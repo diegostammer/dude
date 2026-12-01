@@ -14,7 +14,7 @@ Thanks for your interest! DUDE is in an early stage, so the most useful contribu
 
 ## Licensing of contributions
 
-By contributing, you agree that your contribution is licensed under the GNU GPL v3.0 or later. Your contribution is also subject to any additional permissions listed in the `LICENSE` notice, such as permission to link with proprietary database client libraries, if the project adopts it.
+By contributing, you agree that your contribution is licensed under the GNU GPL v3.0 or later, **including the additional permission in [`LICENSING.md`](LICENSING.md)**, which allows linking with proprietary database client libraries.
 
 ## Commit style
 

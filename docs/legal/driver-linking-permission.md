@@ -1,6 +1,6 @@
-# Proposed additional permission (GPL-3.0 section 7) — NOT YET ADOPTED
+# Additional permission (GPL-3.0 section 7) — ADOPTED
 
-**Status:** proposal awaiting the copyright holder's decision. This is not legal advice.
+**Status:** adopted by the copyright holder on 2026-12-01. The binding text is in [`LICENSING.md`](../../LICENSING.md). This page keeps the rationale. It is not legal advice.
 
 ## Why
 

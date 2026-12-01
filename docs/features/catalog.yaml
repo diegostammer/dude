@@ -287,10 +287,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
   variants: []
-  milestone: M8
+  milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0017
   key: connectivity|launch command line connection argument
   title: Launch from command line with connection arguments
@@ -373,7 +373,7 @@
   milestone: M10
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0022
   key: connectivity|connect azure data explorer
   title: Connect to Azure Data Explorer
@@ -386,10 +386,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/kusto-extension
   variants: []
-  milestone: M8
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: CONN-0023
   key: connectivity|connect log analytic workspace
   title: Connect to Log Analytics workspaces
@@ -402,10 +402,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/azure-monitor-logs-extension
   variants: []
-  milestone: M8
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: CONN-0024
   key: connectivity|connect timescaledb
   title: Connect to TimescaleDB
@@ -978,7 +978,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: CONN-0054
   key: connectivity|group data source nested folder
   title: Group data sources into nested folders
@@ -1232,7 +1232,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: CONN-0068
   key: connectivity|ssh authentication password key pair agent
   title: SSH authentication with password, key pair or agent
@@ -1735,7 +1735,7 @@
   milestone: M5
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0097
   key: connectivity|oracle cloud wallet connection
   title: Oracle Cloud wallet connections
@@ -1754,7 +1754,7 @@
   milestone: M5
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0098
   key: connectivity|oracle kerbero authentication
   title: Oracle Kerberos authentication
@@ -3197,7 +3197,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: CONN-0179
   key: connectivity|test ssh configuration
   title: Test SSH configuration
@@ -4461,7 +4461,7 @@
   milestone: M5
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0251
   key: connectivity|oracle connect role sysdba sysoper os authentication
   title: Oracle connect role (SYSDBA/SYSOPER) and OS authentication
@@ -4778,7 +4778,7 @@
   milestone: M5
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0270
   key: connectivity|licensed database pack connection
   title: Licensed database packs per connection
@@ -5056,7 +5056,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0287
   key: connectivity|browse microsoft fabric workspace
   title: Browse Microsoft Fabric workspaces
@@ -5070,10 +5070,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/release-notes-22
   variants: []
-  milestone: M8
+  milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0288
   key: connectivity|browse registered server connect window
   title: Browse registered servers from connect window
@@ -5251,7 +5251,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0299
   key: connectivity|azure tenant selection
   title: Azure tenant selection
@@ -5267,7 +5267,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0300
   key: connectivity|connect analysi service instance
   title: Connect to Analysis Services instances
@@ -5280,10 +5280,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/object/object-explorer
   variants: []
-  milestone: M8
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: CONN-0301
   key: connectivity|connect integration service
   title: Connect to Integration Services
@@ -5296,10 +5296,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/object/object-explorer
   variants: []
-  milestone: M8
+  milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0302
   key: connectivity|connect reporting service
   title: Connect to Reporting Services
@@ -5312,10 +5312,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/components-features
   variants: []
-  milestone: M8
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: CONN-0303
   key: connectivity|connect azure sql managed instance synapse fabric
   title: Connect to Azure SQL, Managed Instance, Synapse and Fabric
@@ -5333,7 +5333,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0304
   key: connectivity|command line launch confirmation prompt
   title: Command-line launch confirmation prompt
@@ -5448,7 +5448,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0311
   key: connectivity|create delete fabric sql database
   title: Create and delete Fabric SQL databases
@@ -5461,10 +5461,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/release-notes-22
   variants: []
-  milestone: M8
+  milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0312
   key: connectivity|connect azure storage
   title: Connect to Azure Storage
@@ -5480,7 +5480,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: CONN-0313
   key: connectivity|cloud versu local connection icon
   title: Cloud versus local connection icons
@@ -6223,10 +6223,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/azure-view
   variants: []
-  milestone: M2
+  milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: EXPL-0010
   key: explorer|object search widget
   title: Object search widget
@@ -10116,10 +10116,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/kusto-extension
   variants: []
-  milestone: M8
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: EDIT-0014
   key: sql-editor|powershell editing
   title: PowerShell editing
@@ -13257,10 +13257,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/scripting/database-engine-scripting
   variants: []
-  milestone: M8
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: EDIT-0197
   key: sql-editor|xml editor
   title: XML editor
@@ -14167,25 +14167,6 @@
   acceptance: null
   tests: []
   status: planned
-- id: EDIT-0253
-  key: sql-editor|code snippet library
-  title: Code snippet library
-  description: Side pane of built-in and user snippets filtered by label, search and database type; preset ones can be hidden.
-  category: sql-editor
-  engines:
-  - mysql
-  source_tools:
-  - Navicat Premium
-  - MySQL Workbench
-  source_urls:
-  - https://dev.mysql.com/doc/workbench/en/wb-sql-editor-snippets.html
-  - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_code_snippet.html
-  variants:
-  - SQL snippets library
-  milestone: M5
-  acceptance: null
-  tests: []
-  status: planned
 - id: EDIT-0254
   key: sql-editor|code completion template
   title: Code completion templates
@@ -14317,6 +14298,25 @@
   tests: []
   status: planned
 - id: EDIT-0262
+  key: sql-editor|code snippet library
+  title: Code snippet library
+  description: Side pane of built-in and user snippets filtered by label, search and database type; preset ones can be hidden.
+  category: sql-editor
+  engines:
+  - mysql
+  source_tools:
+  - Navicat Premium
+  - MySQL Workbench
+  source_urls:
+  - https://dev.mysql.com/doc/workbench/en/wb-sql-editor-snippets.html
+  - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_code_snippet.html
+  variants:
+  - SQL snippets library
+  milestone: M5
+  acceptance: null
+  tests: []
+  status: planned
+- id: EDIT-0263
   key: sql-editor|code snippet library
   title: Code snippets library
   description: Library of reusable snippets (stored as JSON) inserted into the editor.
@@ -20499,7 +20499,7 @@
   milestone: M5
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: EXEC-0166
   key: execution|spool sql
   title: Spool SQL
@@ -20515,7 +20515,7 @@
   milestone: M5
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: EXEC-0167
   key: execution|highlight statement under cursor
   title: Highlight statement under cursor
@@ -23609,33 +23609,6 @@
   acceptance: null
   tests: []
   status: planned
-- id: GRID-0181
-  key: results-grid|export result
-  title: Export results
-  description: Exports grids to CSV, TSV, HTML, XML, Excel (xls/xlsx) or SQL, or writes one column per record to separate
-    files.
-  category: results-grid
-  engines:
-  - oracle
-  - sqlserver
-  source_tools:
-  - SSMS
-  - Oracle SQL Developer
-  - DbVisualizer
-  - PL/SQL Developer
-  source_urls:
-  - https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
-  - https://learn.microsoft.com/en-us/ssms/release-notes-22
-  - https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-15-0/
-  - https://www.dbvis.com/docs/ug/working-with-result-sets/exporting-a-grid/
-  variants:
-  - Export grid wizard
-  - Results grid with export
-  - Results grid zoom
-  milestone: M3
-  acceptance: null
-  tests: []
-  status: planned
 - id: GRID-0182
   key: results-grid|import csv result set
   title: Import CSV into result set
@@ -24910,6 +24883,33 @@
   tests: []
   status: planned
 - id: GRID-0260
+  key: results-grid|export result
+  title: Export results
+  description: Exports grids to CSV, TSV, HTML, XML, Excel (xls/xlsx) or SQL, or writes one column per record to separate
+    files.
+  category: results-grid
+  engines:
+  - oracle
+  - sqlserver
+  source_tools:
+  - SSMS
+  - Oracle SQL Developer
+  - DbVisualizer
+  - PL/SQL Developer
+  source_urls:
+  - https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+  - https://learn.microsoft.com/en-us/ssms/release-notes-22
+  - https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-15-0/
+  - https://www.dbvis.com/docs/ug/working-with-result-sets/exporting-a-grid/
+  variants:
+  - Export grid wizard
+  - Results grid with export
+  - Results grid zoom
+  milestone: M3
+  acceptance: null
+  tests: []
+  status: planned
+- id: GRID-0261
   key: results-grid|export result
   title: Export results
   description: Result sets export to CSV, tab-separated, HTML, JSON, SQL INSERT, Excel or XML.
@@ -27230,10 +27230,10 @@
   - Data import/restore wizard
   - Import Table Data wizard
   - Import table data wizard
-  milestone: M3
+  milestone: M2
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: IOEX-0045
   key: import-export|saved export import jobs premium
   title: Saved export/import jobs (Premium)
@@ -27920,7 +27920,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: IOEX-0087
   key: import-export|multi format export saved selection
   title: Multi-format export with saved selections
@@ -34109,7 +34109,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: XFER-0002
   key: transfer-migration|oracle migration assessment
   title: Oracle migration assessment
@@ -34695,10 +34695,10 @@
   source_urls:
   - https://dev.mysql.com/doc/workbench/en/heatwave-migration-assistant.html
   variants: []
-  milestone: M3
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: XFER-0037
   key: transfer-migration|data masking during transfer
   title: Data masking during transfer
@@ -34945,7 +34945,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: XFER-0052
   key: transfer-migration|duplicate database transfer
   title: Duplicate database and Transfer To
@@ -35068,7 +35068,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: BKUP-0005
   key: backup-restore|attach database
   title: Attach database
@@ -35556,7 +35556,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: BKUP-0031
   key: backup-restore|partial backup transportable tablespace
   title: Partial backups and transportable tablespaces
@@ -36171,10 +36171,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
   variants: []
-  milestone: M4
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: ADMN-0007
   key: admin-security|pin lock before connecting
   title: PIN lock before connecting
@@ -37194,7 +37194,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: ADMN-0068
   key: admin-security|enterprise firewall management
   title: Enterprise Firewall management
@@ -37210,7 +37210,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: ADMN-0069
   key: admin-security|reset password expired random temporary password
   title: Reset password to expired with random temporary password
@@ -38384,10 +38384,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/components-features
   variants: []
-  milestone: M8
+  milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: ADMN-0141
   key: admin-security|analysi service administration
   title: Analysis Services administration
@@ -38400,10 +38400,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/components-features
   variants: []
-  milestone: M8
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: ADMN-0142
   key: admin-security|reporting service administration
   title: Reporting Services administration
@@ -38416,10 +38416,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/components-features
   variants: []
-  milestone: M8
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: ADMN-0143
   key: admin-security|row level security dynamic data masking object
   title: Row-level security and dynamic data masking objects
@@ -41896,7 +41896,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: DBUG-0042
   key: debugging-profiling|profiler trace save file table
   title: Profiler trace save to file or table
@@ -42976,7 +42976,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: AUTO-0055
   key: automation-scheduling|job step flow control
   title: Job step flow control
@@ -44518,7 +44518,7 @@
   milestone: M5
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: AI-0002
   key: ai|machine learning extension
   title: Machine Learning extension
@@ -44922,7 +44922,7 @@
   milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: AI-0025
   key: ai|external agent agent client protocol
   title: External agents via Agent Client Protocol
@@ -45226,7 +45226,7 @@
   milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: AI-0042
   key: ai|ai metadata scope control
   title: AI metadata scope control
@@ -45400,10 +45400,10 @@
   variants:
   - Agent mode with tools
   - Copilot Agent mode
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: AI-0052
   key: ai|external mcp server ai tool pro
   title: External MCP servers as AI tools (PRO)
@@ -46240,10 +46240,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/github-copilot/chat
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: AI-0102
   key: ai|inline chat editor
   title: Inline chat in editor
@@ -46256,10 +46256,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/github-copilot/overview
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: AI-0103
   key: ai|copilot code action document explain fix optimize
   title: 'Copilot code actions: document, explain, fix, optimize'
@@ -46275,10 +46275,10 @@
   - https://tabularis.dev/wiki/ai-assistant
   variants:
   - Fix with AI, explain and optimize
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: AI-0104
   key: ai|copilot code completion
   title: Copilot code completions
@@ -46291,10 +46291,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/github-copilot/code-completions
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: AI-0105
   key: ai|next edit suggestion
   title: Next edit suggestions
@@ -46307,10 +46307,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/github-copilot/next-edit-suggestions
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: AI-0106
   key: ai|agent tool approval
   title: Agent tool approvals
@@ -46404,10 +46404,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/github-copilot/database-instructions
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: AI-0112
   key: ai|copilot execution context
   title: Copilot execution context user
@@ -46420,10 +46420,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/github-copilot/execution-context
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: AI-0113
   key: ai|chat context thread
   title: Chat context and threads
@@ -46472,7 +46472,7 @@
   milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: AI-0116
   key: ai|connection banner response
   title: Connection banner in responses
@@ -46504,7 +46504,7 @@
   milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: AI-0118
   key: ai|copilot walkthrough
   title: Copilot walkthrough
@@ -46520,7 +46520,7 @@
   milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: AI-0119
   key: ai|sync chat active editor
   title: Sync chat to active editor
@@ -46860,7 +46860,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: COLB-0005
   key: collaboration-vcs|table designer inside project
   title: Table designer inside projects
@@ -47172,7 +47172,7 @@
   milestone: M6
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: COLB-0024
   key: collaboration-vcs|gitlab integration
   title: GitLab integration
@@ -47552,7 +47552,7 @@
   milestone: M6
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: COLB-0047
   key: collaboration-vcs|share snippet team project
   title: Share snippets to team projects
@@ -47568,7 +47568,7 @@
   milestone: M6
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: COLB-0048
   key: collaboration-vcs|prem server
   title: On-Prem Server
@@ -47584,7 +47584,7 @@
   milestone: M6
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: COLB-0049
   key: collaboration-vcs|shared project member right
   title: Shared projects with member rights
@@ -47959,7 +47959,7 @@
   milestone: M6
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: COLB-0072
   key: collaboration-vcs|encrypted connection file export
   title: Encrypted connection file export
@@ -48020,10 +48020,10 @@
   source_urls:
   - https://tablepro.app/features/sync-and-teams
   variants: []
-  milestone: M6
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: COLB-0076
   key: collaboration-vcs|markdown schema note
   title: Markdown schema notes
@@ -48121,7 +48121,7 @@
   milestone: M6
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: NOSQ-0001
   key: nosql|jupyter notebook
   title: Jupyter notebooks
@@ -48231,10 +48231,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-kqlmagic
   variants: []
-  milestone: M8
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: NOSQ-0008
   key: nosql|kusto kernel notebook
   title: Kusto kernel notebooks
@@ -48247,10 +48247,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/kusto-extension
   variants: []
-  milestone: M8
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: NOSQ-0009
   key: nosql|log analytic kernel notebook
   title: Log Analytics kernel notebooks
@@ -48263,10 +48263,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-azure-monitor-logs
   variants: []
-  milestone: M8
+  milestone: post-1.0
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: plugin-post-1.0
 - id: NOSQ-0010
   key: nosql|chart sql notebook
   title: Charts in SQL notebooks
@@ -48551,10 +48551,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
   variants: []
-  milestone: M4
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: NOSQ-0028
   key: nosql|net interactive notebook
   title: .NET Interactive notebooks
@@ -52068,7 +52068,7 @@
   milestone: M8
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: EXTN-0002
   key: extensibility|extension authoring apis
   title: Extension authoring APIs
@@ -52285,7 +52285,7 @@
   milestone: M8
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: EXTN-0015
   key: extensibility|custom plugin repositorie
   title: Custom plugin repositories
@@ -52535,10 +52535,10 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/big-data-tools-remote-file-systems.html
   variants: []
-  milestone: M8
+  milestone: M9
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: EXTN-0030
   key: extensibility|kerbero configuration big data tool
   title: Kerberos configuration for big data tools
@@ -52852,7 +52852,7 @@
   milestone: M8
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: EXTN-0049
   key: extensibility|python plugin
   title: Python plugins
@@ -53013,7 +53013,7 @@
   milestone: M5
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: EXTN-0059
   key: extensibility|kafka integration
   title: Kafka integration
@@ -53335,7 +53335,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: PLAT-0003
   key: platform-packaging|cros platform desktop application
   title: Cross-platform desktop application
@@ -53439,7 +53439,7 @@
   milestone: M1
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: PLAT-0008
   key: platform-packaging|window msi enterprise deployment
   title: Windows MSI enterprise deployment
@@ -53552,7 +53552,7 @@
   milestone: M1
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: PLAT-0015
   key: platform-packaging|invalidate cache repair ide
   title: Invalidate caches and repair IDE
@@ -53764,7 +53764,7 @@
   milestone: M1
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: PLAT-0028
   key: platform-packaging|cros platform installer package
   title: Cross-platform installers and packages
@@ -53797,10 +53797,10 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/getting-started/installation/index.html
   variants: []
-  milestone: M1
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: PLAT-0030
   key: platform-packaging|browser only lite edition
   title: Browser-only Lite edition
@@ -53852,7 +53852,7 @@
   milestone: M1
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: PLAT-0033
   key: platform-packaging|automatic update beta channel
   title: Automatic updates and beta channel
@@ -53881,10 +53881,10 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/getting-started/installing-a-pro-edition-license/
   variants: []
-  milestone: M1
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: PLAT-0035
   key: platform-packaging|gui command line argument
   title: GUI command-line arguments
@@ -54046,10 +54046,10 @@
   source_urls:
   - https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise.html
   variants: []
-  milestone: M3
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: PLAT-0045
   key: platform-packaging|setting log file location
   title: Settings and log files location
@@ -54162,7 +54162,7 @@
   milestone: M1
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent
 - id: PLAT-0052
   key: platform-packaging|command line offline installation
   title: Command-line and offline installation
@@ -54288,10 +54288,10 @@
   source_urls:
   - https://tablepro.app/ios
   variants: []
-  milestone: M1
+  milestone: null
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: out-of-scope
 - id: PLAT-0060
   key: platform-packaging|self hosted web mode
   title: Self-hosted web mode
@@ -54356,4 +54356,4 @@
   milestone: M5
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: equivalent

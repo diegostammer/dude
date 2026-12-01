@@ -1,6 +1,6 @@
 # Third-party dependency licence audit
 
-Policy: the shipped application uses only **MIT, Apache-2.0, BSD or PostgreSQL**-licensed packages. All of these are compatible with GPL-3.0. Proprietary database client libraries (Oracle, Db2, Teradata, SAP HANA) are never bundled: they are downloaded on first use, after the user accepts the vendor's licence (see [legal/](legal/)). Commercial add-ons, such as Avalonia Accelerate's TreeDataGrid, are not used.
+Policy: the shipped application uses only **MIT, Apache-2.0, BSD or PostgreSQL**-licensed packages. All of these are compatible with GPL-3.0. Proprietary database client libraries (Oracle, Db2, Teradata, SAP HANA) are never bundled: they are downloaded on first use, after the user accepts the vendor's licence (see [LICENSING.md](../LICENSING.md)). Commercial add-ons, such as Avalonia Accelerate's TreeDataGrid, are not used.
 
 The audit below was checked against nuget.org on 2026-12-01. It is re-run automatically by the licence gate from M1 onwards.
 
