@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.WelcomeView"
+             x:DataType="vm:WelcomeDocumentViewModel">
+  <ScrollViewer>
+    <Grid ColumnDefinitions="*,Auto,*" Margin="24">
+      <StackPanel Grid.Column="1" Width="760" Spacing="24" Margin="0,24">
+        <Grid ColumnDefinitions="Auto,*">
+          <c:Mascot Width="96" Height="112" Margin="0,0,24,0" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+            <TextBlock Classes="h1" Text="{l:Tr Welcome.Title}" />
+            <TextBlock Classes="muted" Text="{l:Tr Welcome.Tagline}" />
+            <TextBlock Classes="muted" FontSize="12" Text="{Binding Version, StringFormat='v{0}'}" />
+          </StackPanel>
+        </Grid>
+
+        <Grid ColumnDefinitions="*,24,*">
+          <Border Classes="card">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="h2" Text="{l:Tr Welcome.Start}" Margin="0,0,0,6" />
+              <Button Classes="action" Name="OpenWorkspaceAction" Command="{Binding RunCommand}" CommandParameter="file.openWorkspace" Content="{l:Tr Cmd.OpenWorkspace}" />
+              <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="view.commandPalette" Content="{l:Tr Cmd.CommandPalette}" />
+              <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="app.settings.appearance" Content="{l:Tr Welcome.Personalize}" />
+              <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="app.settings.keymap" Content="{l:Tr Cmd.Keymap}" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="card">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="h2" Text="{l:Tr Welcome.Recent}" Margin="0,0,0,6" />
+              <TextBlock Classes="muted" Text="{l:Tr Welcome.NoRecent}" IsVisible="{Binding !HasRecentWorkspaces}" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding RecentWorkspaces}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding}" Classes="muted" TextTrimming="CharacterEllipsis" Margin="0,2" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="{l:Tr Welcome.Roadmap}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Welcome.RoadmapBody}" />
+          </StackPanel>
+        </Border>
+
+        <CheckBox Name="ShowOnStartup" IsChecked="{Binding ShowOnStartup}" Content="{l:Tr Welcome.ShowOnStartup}" />
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

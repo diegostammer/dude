@@ -1,0 +1,86 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Dude.App"
+             xmlns:dockTheme="using:Dock.Avalonia.Themes.Fluent"
+             xmlns:svc="using:Dude.App.Services"
+             x:Class="Dude.App.App"
+             Name="DUDE"
+             RequestedThemeVariant="Default">
+  <Application.DataTemplates>
+    <app:ViewLocator />
+  </Application.DataTemplates>
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <Color x:Key="DudeAccentColor">#E8743B</Color>
+      <SolidColorBrush x:Key="DudeAccentBrush" Color="{DynamicResource DudeAccentColor}" />
+      <!-- Vector icons (font- and emoji-independent). -->
+      <StreamGeometry x:Key="IconBell">M12,22 A2.5,2.5 0 0 0 14.5,19.5 H9.5 A2.5,2.5 0 0 0 12,22 Z M19,17 V11 A7,7 0 0 0 13.5,4.2 V3.5 A1.5,1.5 0 0 0 10.5,3.5 V4.2 A7,7 0 0 0 5,11 V17 L3,19 V19.5 H21 V19 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconSettings">M3,5 H21 V7 H3 Z M3,11 H21 V13 H3 Z M3,17 H21 V19 H3 Z M14,3 H17 V9 H14 Z M6,9 H9 V15 H6 Z M11,15 H14 V21 H11 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconPresent">M2,4 H22 V16 H2 Z M4,6 V14 H20 V6 Z M11,16 H13 V19 H17 V21 H7 V19 H11 Z</StreamGeometry>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="DudeChromeBrush" Color="#F4F1EC" />
+          <SolidColorBrush x:Key="DudeSurfaceBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#6B6258" />
+          <SolidColorBrush x:Key="DudeBorderBrush" Color="#E2DCD3" />
+          <SolidColorBrush x:Key="DudeOverlayBrush" Color="#66000000" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="DudeChromeBrush" Color="#1E1B19" />
+          <SolidColorBrush x:Key="DudeSurfaceBrush" Color="#262220" />
+          <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#A89F95" />
+          <SolidColorBrush x:Key="DudeBorderBrush" Color="#3A3431" />
+          <SolidColorBrush x:Key="DudeOverlayBrush" Color="#99000000" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="{x:Static svc:ThemeService.HighContrastLight}">
+          <SolidColorBrush x:Key="DudeChromeBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeSurfaceBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeBorderBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeOverlayBrush" Color="#CC000000" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="{x:Static svc:ThemeService.HighContrastDark}">
+          <SolidColorBrush x:Key="DudeChromeBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeSurfaceBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#FFFF00" />
+          <SolidColorBrush x:Key="DudeBorderBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeOverlayBrush" Color="#CC000000" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <dockTheme:DockFluentTheme />
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource DudeMutedTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="28" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource DudeAccentBrush}" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Button.action">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource DudeSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DudeBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+  </Application.Styles>
+</Application>

@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Dude.App.Controls.Mascot"
+             ToolTip.Tip="The Dude">
+  <!-- DUDE's mascot: an original, laid-back database cylinder wearing sunglasses. -->
+  <Viewbox Stretch="Uniform">
+    <Canvas Width="120" Height="140">
+      <!-- body -->
+      <Path Fill="{DynamicResource DudeAccentBrush}"
+            Data="M10,30 L10,110 A50,16 0 0 0 110,110 L110,30 Z" />
+      <!-- disk rings -->
+      <Path Stroke="#33000000" StrokeThickness="3" Data="M10,62 A50,16 0 0 0 110,62" />
+      <Path Stroke="#33000000" StrokeThickness="3" Data="M10,90 A50,16 0 0 0 110,90" />
+      <!-- lid -->
+      <Ellipse Canvas.Left="10" Canvas.Top="14" Width="100" Height="32" Fill="#F7A274" />
+      <Ellipse Canvas.Left="22" Canvas.Top="20" Width="76" Height="20" Fill="#FFC9A6" Opacity="0.6" />
+      <!-- sunglasses -->
+      <Path Fill="#1F1A17" Data="M24,52 h30 a4,4 0 0 1 4,4 v6 a10,10 0 0 1 -10,10 h-14 a10,10 0 0 1 -10,-10 v-6 a4,4 0 0 1 0,-4 z" />
+      <Path Fill="#1F1A17" Data="M66,52 h30 a4,4 0 0 1 0,4 v6 a10,10 0 0 1 -10,10 h-14 a10,10 0 0 1 -10,-10 v-6 a4,4 0 0 1 4,-4 z" />
+      <Rectangle Canvas.Left="56" Canvas.Top="55" Width="12" Height="4" Fill="#1F1A17" />
+      <Path Stroke="#5FFFFFFF" StrokeThickness="2" Data="M30,58 l8,0" />
+      <Path Stroke="#5FFFFFFF" StrokeThickness="2" Data="M72,58 l8,0" />
+      <!-- relaxed smile -->
+      <Path Stroke="#1F1A17" StrokeThickness="3.5" StrokeLineCap="Round" Data="M48,86 Q62,96 76,84" />
+    </Canvas>
+  </Viewbox>
+</UserControl>

@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.ExplorerToolView"
+             x:DataType="vm:ExplorerToolViewModel">
+  <StackPanel Margin="14" Spacing="8">
+    <TextBlock Classes="h2" Text="{l:Tr Explorer.Title}" />
+    <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Explorer.Empty}" />
+  </StackPanel>
+</UserControl>

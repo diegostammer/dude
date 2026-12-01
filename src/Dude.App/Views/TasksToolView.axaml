@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.TasksToolView"
+             x:DataType="vm:TasksToolViewModel">
+  <DockPanel Margin="8">
+    <Button DockPanel.Dock="Top" Content="{l:Tr Tasks.ClearFinished}" Command="{Binding ClearFinishedCommand}" Margin="0,0,0,6" />
+    <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{l:Tr Tasks.Empty}" IsVisible="{Binding !Items.Count}" />
+    <ItemsControl ItemsSource="{Binding Items}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:TaskRowViewModel">
+          <Grid ColumnDefinitions="2*,*,2*,Auto" Margin="0,4">
+            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding State}" Classes="muted" VerticalAlignment="Center" />
+            <ProgressBar Grid.Column="2" Value="{Binding Percent}" IsIndeterminate="{Binding IsIndeterminate}" Margin="8,0" />
+            <Button Grid.Column="3" Content="{l:Tr Tasks.Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </DockPanel>
+</UserControl>

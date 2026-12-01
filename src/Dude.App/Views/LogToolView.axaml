@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:lg="using:Dude.Core.Logging"
+             x:Class="Dude.App.Views.LogToolView"
+             x:DataType="vm:LogToolViewModel">
+  <ListBox ItemsSource="{Binding Entries}" Margin="4" FontFamily="Cascadia Mono, JetBrains Mono, Consolas, Menlo, monospace" FontSize="12">
+    <ListBox.ItemTemplate>
+      <DataTemplate x:DataType="lg:LogEntry">
+        <TextBlock Text="{Binding}" TextWrapping="NoWrap" />
+      </DataTemplate>
+    </ListBox.ItemTemplate>
+  </ListBox>
+</UserControl>

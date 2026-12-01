@@ -25,6 +25,9 @@ public sealed record CommandLineOptions
 
     public bool ShowHelp { get; init; }
 
+    /// <summary>Saves a PNG of the main window to this file once it has rendered, then exits (CI smoke tests).</summary>
+    public string? Screenshot { get; init; }
+
     /// <summary>Files to open (SQL scripts, workspaces).</summary>
     public IReadOnlyList<string> Files { get; init; } = [];
 
@@ -40,6 +43,7 @@ public sealed record CommandLineOptions
           --log-level <level>     Trace, Debug, Information, Warning, Error or Critical.
           --clear-caches          Delete cached data before starting.
           --reset-layout          Start with the default window layout.
+          --screenshot <file>     Save a PNG of the main window once it has rendered, then exit.
           --version               Print the version and exit.
           -h, --help              Print this help and exit.
         """;
@@ -108,6 +112,9 @@ public static class CommandLineParser
                     break;
                 case "--clear-caches":
                     options = options with { ClearCaches = true };
+                    break;
+                case "--screenshot":
+                    options = options with { Screenshot = Value() };
                     break;
                 case "--reset-layout":
                     options = options with { ResetLayout = true };

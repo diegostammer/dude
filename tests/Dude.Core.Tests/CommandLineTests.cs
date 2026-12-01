@@ -11,7 +11,7 @@ public class CommandLineTests
     {
         var result = CommandLineParser.Parse([
             "--portable", "--config-dir", "/c", "--workspace", "/w", "--new-instance", "--lang", "pt-BR",
-            "--log-level", "debug", "--clear-caches", "--reset-layout", "--version", "--help", "a.sql", "b.sql",
+            "--log-level", "debug", "--clear-caches", "--reset-layout", "--version", "--help", "--screenshot", "s.png", "a.sql", "b.sql",
         ]);
         result.Success.ShouldBeTrue();
         var o = result.Options;
@@ -25,6 +25,7 @@ public class CommandLineTests
         o.ResetLayout.ShouldBeTrue();
         o.ShowVersion.ShouldBeTrue();
         o.ShowHelp.ShouldBeTrue();
+        o.Screenshot.ShouldBe("s.png");
         o.Files.ShouldBe(["a.sql", "b.sql"]);
     }
 
@@ -45,6 +46,7 @@ public class CommandLineTests
     [InlineData("--workspace")]
     [InlineData("--lang")]
     [InlineData("--log-level")]
+    [InlineData("--screenshot")]
     public void Option_without_value_is_an_error(string option)
     {
         CommandLineParser.Parse([option]).Errors.ShouldContain($"Option {option} needs a value.");
