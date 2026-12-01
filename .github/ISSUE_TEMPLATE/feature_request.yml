@@ -1,0 +1,11 @@
+name: Feature request
+description: Suggest a capability, or point to a catalog entry you need first
+labels: [enhancement]
+body:
+  - type: input
+    id: catalog
+    attributes: { label: Feature catalog ID (if any), placeholder: "SQL-EDIT-042" }
+  - type: textarea
+    id: need
+    attributes: { label: What do you need to do, and why? }
+    validations: { required: true }

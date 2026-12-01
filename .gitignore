@@ -1,0 +1,16 @@
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+TestResults/
+coverage/
+artifacts/
+publish/
+*.received.*
+.tools/
+.env
+*.env.local

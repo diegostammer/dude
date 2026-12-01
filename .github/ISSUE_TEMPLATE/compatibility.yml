@@ -1,0 +1,12 @@
+name: Database version compatibility
+description: Report a database version that fails to connect or misbehaves
+labels: [compatibility]
+body:
+  - type: input
+    id: engine
+    attributes: { label: Engine, edition and exact server version }
+    validations: { required: true }
+  - type: textarea
+    id: details
+    attributes: { label: What failed (error message, feature)? }
+    validations: { required: true }

@@ -1,0 +1,22 @@
+# Roadmap
+
+DUDE is delivered in milestones. Each milestone is one pull request that passes the local CI, the coverage gate and the feature-catalog gate.
+
+| Milestone | Scope |
+|---|---|
+| **M0** | Research and repository: feature catalog of 16 reference tools, compatibility policy, licensing |
+| **M1** | Desktop skeleton:<br>- Avalonia shell, docking, themes, keymaps (default/Vim/Emacs), command palette, search everywhere<br>- settings, secret storage, i18n (en, pt-BR)<br>- packaging for every platform, CI |
+| **M2** | Core + **PostgreSQL**:<br>- connections (SSH/TLS), explorer, query console, streaming grid with transactional editing<br>- import/export, history, production safe mode<br>- first SQL language services, PostgreSQL administration |
+| **M3** | **MySQL / MariaDB**: driver, language services, administration |
+| **M4** | **SQL Server**: driver, language services, administration (Agent, XEvents, Query Store, …) |
+| **M5** | **Oracle**: driver, language services, administration, PL/SQL debugging and profiling |
+| **M6** | Deep code intelligence: inspections and quick-fixes, intentions, refactorings, navigation, live templates, local history, Git, diff |
+| **M7** | Designers and modelling:<br>- table/object designers, ER and data modelling<br>- schema/data compare and sync, transfer, dump/restore, visual query builder, visual plans |
+| **M8** | Plugin SDK: plugin host, generic ADO.NET and ODBC adapters, SDK and conformance-kit packages |
+| **M9** | Productivity and analysis: data generator, profiling, data dictionary, charts/dashboards, notebooks, scheduler, AI assistant, MCP server, multi-server query, result diff |
+| **M10** | SQLite, MongoDB, Redis |
+| **M11** | Snowflake, Db2, Elasticsearch/OpenSearch, Cassandra/ScyllaDB, ClickHouse, DuckDB |
+| **M12** | Databricks, BigQuery, DynamoDB, Neo4j, SAP HANA, Teradata, InfluxDB |
+| **M13** | 1.0: feature catalog complete, all installers, auto-update, user guide |
+
+Pre-releases (0.x) are planned after M2, M5, M7 and M10.
