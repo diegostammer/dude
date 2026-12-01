@@ -1,0 +1,70 @@
+# Manual milestone/status corrections on top of the automatic category -> milestone mapping.
+# Each entry: ID: {milestone: Mx | post-1.0 | null, status: planned|equivalent|out-of-scope, reason: "..."}
+# M1 triage (2026-12-01): UI items that need a later subsystem move to that subsystem's milestone.
+UIUX-0005: {milestone: M9, reason: "Needs the integrated terminal (productivity milestone)."}
+UIUX-0006: {milestone: M9, reason: "Integrated terminal."}
+UIUX-0007: {milestone: M13, reason: "Feature tour content needs the finished features."}
+UIUX-0013: {milestone: M2, reason: "Zen mode applies to the SQL editor (M2)."}
+UIUX-0014: {milestone: M2, reason: "Editor font size controls belong to the SQL editor (M2)."}
+UIUX-0019: {milestone: M2, reason: "Searching database objects needs the explorer (M2)."}
+UIUX-0022: {milestone: M6, reason: "Go to file / Select In is part of navigation (M6)."}
+UIUX-0023: {milestone: M6, reason: "Navigation bar (M6)."}
+UIUX-0024: {milestone: M6, reason: "Recent locations and changes need local history (M6)."}
+UIUX-0025: {milestone: M6, reason: "Structure view of scripts (M6)."}
+UIUX-0026: {milestone: M6, reason: "Needs inspections (M6)."}
+UIUX-0027: {milestone: M2, reason: "Go to line/column is an editor feature (M2)."}
+UIUX-0028: {milestone: M6, reason: "Bookmarks (M6)."}
+UIUX-0043: {milestone: M13, reason: "Feature trainer content needs the finished features."}
+UIUX-0044: {milestone: M13, reason: "Tips and quick start content need the finished features."}
+UIUX-0045: {milestone: M6, reason: "Settings sync uses the Git/WebDAV workspace sync (M6)."}
+UIUX-0047: {milestone: M6, reason: "Tasks and contexts (M6)."}
+UIUX-0054: {milestone: M2, reason: "Needs connection types (M2)."}
+UIUX-0055: {milestone: M2, reason: "SQL editor layout (M2)."}
+UIUX-0061: {milestone: M6, reason: "Editor navigation history (M6)."}
+UIUX-0064: {milestone: M2, reason: "Variables are used by connections and SQL (M2)."}
+UIUX-0069: {milestone: M2, reason: "Tab labels with connection colours (M2)."}
+UIUX-0072: {milestone: M9, reason: "Printing of grids, charts and graphs (M9)."}
+UIUX-0077: {milestone: M2, reason: "Restoring editor/data tabs needs those tabs (M2)."}
+UIUX-0080: {milestone: M2, reason: "Reopening script files (M2)."}
+UIUX-0092: {milestone: M2, reason: "Object URIs need connections and objects (M2)."}
+UIUX-0093: {milestone: M2, reason: "Object URIs need connections and objects (M2)."}
+UIUX-0095: {milestone: M2, reason: "Connection colours (M2)."}
+UIUX-0096: {milestone: M2, reason: "Starred connections (M2)."}
+UIUX-0097: {milestone: M2, reason: "Favorites of database objects (M2)."}
+UIUX-0099: {milestone: M2, reason: "Session restore of editor/data tabs (M2)."}
+UIUX-0100: {milestone: M2, reason: "SQL preview before saving data/DDL (M2)."}
+UIUX-0101: {milestone: M2, reason: "Executed-SQL history log (M2)."}
+UIUX-0122: {milestone: M9, reason: "Built-in web browser (M9)."}
+UIUX-0126: {milestone: M2, reason: "Auto recovery of script files (M2)."}
+UIUX-0127: {milestone: M2, reason: "Connections per window (M2)."}
+UIUX-0131: {milestone: M2, reason: "Per-connection icon and colour (M2)."}
+UIUX-0132: {milestone: M2, reason: "Quick connection switching (M2)."}
+UIUX-0134: {milestone: M2, reason: "Split editor view (M2)."}
+PLAT-0005: {status: equivalent, reason: "DUDE collects no usage data at all; the settings page states it."}
+PLAT-0008: {milestone: M13, reason: "MSI enterprise deployment with the final installers (M13)."}
+PLAT-0009: {milestone: null, status: out-of-scope, reason: "Owner decision: DUDE is free software, no open-core editions (same as PLAT-0034)."}
+PLAT-0010: {milestone: M13, reason: "Offline operation guide is part of the user guide (M13)."}
+PLAT-0011: {milestone: M13, reason: "In-app updates via Velopack (M13)."}
+PLAT-0013: {milestone: M8, reason: "Plugin installation (M8)."}
+PLAT-0018: {milestone: M2, reason: "Connection issue reports (M2)."}
+PLAT-0019: {status: equivalent, reason: "DUDE collects no usage statistics."}
+PLAT-0020: {milestone: M2, reason: "Bundled drivers arrive with the engines (M2+)."}
+PLAT-0021: {milestone: M2, reason: "Blocking connections of untrusted projects needs connections (M2)."}
+PLAT-0022: {milestone: M13, reason: "Onboarding tour needs the finished features."}
+PLAT-0023: {milestone: M2, reason: "dude:// URL handling goes with object URIs (M2)."}
+PLAT-0024: {milestone: M9, reason: "Cloud storage browser goes with the remote file browser (M9)."}
+PLAT-0025: {milestone: M2, reason: "Command-line control of a running instance (open connection/script) (M2)."}
+PLAT-0026: {milestone: M2, reason: "Ad-hoc connections from the command line (M2)."}
+PLAT-0033: {milestone: M13, reason: "Automatic updates and beta channel (M13)."}
+PLAT-0036: {status: equivalent, reason: "DUDE has no telemetry to opt out of."}
+PLAT-0038: {milestone: null, status: out-of-scope, reason: "Owner decision: DUDE is desktop-only (same as PLAT-0029)."}
+PLAT-0039: {milestone: M13, reason: "Built-in auto-update (M13)."}
+PLAT-0040: {milestone: M2, reason: "Command-line connection switches (M2)."}
+PLAT-0042: {milestone: M13, reason: "Update check (M13)."}
+PLAT-0043: {milestone: null, status: out-of-scope, reason: "Owner decision: DUDE is free software, no commercial edition (same as PLAT-0034)."}
+PLAT-0052: {milestone: M13, reason: "Command-line and offline installation with the final installers (M13)."}
+PLAT-0054: {milestone: M13, reason: "Release channels (M13)."}
+PLAT-0055: {milestone: M13, reason: "In-product updates (M13)."}
+PLAT-0057: {status: equivalent, reason: "DUDE is cross-platform rather than Windows-only."}
+PLAT-0058: {milestone: M13, reason: "Local help content is the bundled user guide (M13)."}
+PLAT-0060: {milestone: null, status: out-of-scope, reason: "Owner decision: DUDE is desktop-only (same as PLAT-0029)."}

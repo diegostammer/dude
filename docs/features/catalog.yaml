@@ -14297,7 +14297,7 @@
   acceptance: null
   tests: []
   status: planned
-- id: EDIT-0262
+- id: EDIT-0263
   key: sql-editor|code snippet library
   title: Code snippet library
   description: Side pane of built-in and user snippets filtered by label, search and database type; preset ones can be hidden.
@@ -14316,7 +14316,7 @@
   acceptance: null
   tests: []
   status: planned
-- id: EDIT-0263
+- id: EDIT-0264
   key: sql-editor|code snippet library
   title: Code snippets library
   description: Library of reusable snippets (stored as JSON) inserted into the editor.
@@ -24882,7 +24882,7 @@
   acceptance: null
   tests: []
   status: planned
-- id: GRID-0260
+- id: GRID-0261
   key: results-grid|export result
   title: Export results
   description: Exports grids to CSV, TSV, HTML, XML, Excel (xls/xlsx) or SQL, or writes one column per record to separate
@@ -24909,7 +24909,7 @@
   acceptance: null
   tests: []
   status: planned
-- id: GRID-0261
+- id: GRID-0262
   key: results-grid|export result
   title: Export results
   description: Result sets export to CSV, tab-separated, HTML, JSON, SQL INSERT, Excel or XML.
@@ -49781,7 +49781,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/integrated-terminal
   variants: []
-  milestone: M1
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -49797,7 +49797,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/integrated-terminal
   variants: []
-  milestone: M1
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -49813,7 +49813,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -49913,7 +49913,7 @@
   source_urls:
   - https://www.beekeeperstudio.io/features
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -49929,7 +49929,7 @@
   source_urls:
   - https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -50033,7 +50033,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/search-in-ide.html
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -50081,7 +50081,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/database-object-and-file-navigation.html
   variants: []
-  milestone: M1
+  milestone: M6
   acceptance: null
   tests: []
   status: planned
@@ -50097,7 +50097,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/database-object-and-file-navigation.html
   variants: []
-  milestone: M1
+  milestone: M6
   acceptance: null
   tests: []
   status: planned
@@ -50113,7 +50113,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/recent-files-and-changes.html
   variants: []
-  milestone: M1
+  milestone: M6
   acceptance: null
   tests: []
   status: planned
@@ -50130,7 +50130,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/code-structure.html
   variants: []
-  milestone: M1
+  milestone: M6
   acceptance: null
   tests: []
   status: planned
@@ -50146,7 +50146,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/code-editor-navigation.html
   variants: []
-  milestone: M1
+  milestone: M6
   acceptance: null
   tests: []
   status: planned
@@ -50162,7 +50162,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/code-editor-navigation.html
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -50179,7 +50179,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/bookmarks.html
   variants: []
-  milestone: M1
+  milestone: M6
   acceptance: null
   tests: []
   status: planned
@@ -50429,7 +50429,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/feature-trainer.html
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -50445,7 +50445,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/quick-start-guide.html
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -50461,7 +50461,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/sharing-your-ide-settings.html
   variants: []
-  milestone: M1
+  milestone: M6
   acceptance: null
   tests: []
   status: planned
@@ -50502,7 +50502,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/managing-tasks-and-context.html
   variants: []
-  milestone: M1
+  milestone: M6
   acceptance: null
   tests: []
   status: planned
@@ -50614,7 +50614,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Connection-Types/
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -50631,7 +50631,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/SQL-Editor/
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -50738,7 +50738,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Shortcuts/
   variants: []
-  milestone: M1
+  milestone: M6
   acceptance: null
   tests: []
   status: planned
@@ -50793,7 +50793,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Pre-configured-Variables/
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -50873,7 +50873,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/changing-the-tab-label/
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -50921,7 +50921,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/printing/
   variants: []
-  milestone: M1
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -51002,7 +51002,7 @@
   source_urls:
   - https://dbxio.com/en/docs/query-editor
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51057,7 +51057,7 @@
   source_urls:
   - https://www.heidisql.com/screenshots.php
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51253,7 +51253,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/share_uri.html
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51270,7 +51270,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/share_uri.html
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51303,7 +51303,7 @@
   source_urls:
   - https://www.navicat.com/en/products/navicat-ui?page=feature&product=navicat-premium
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51319,7 +51319,7 @@
   source_urls:
   - https://www.navicat.com/en/products/navicat-ui?page=feature&product=navicat-premium
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51335,7 +51335,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/favorites.html
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51369,7 +51369,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/options_settings.html
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51386,7 +51386,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/options_settings.html
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51403,7 +51403,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/log_files.html
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51742,7 +51742,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/sql-server-management-studio-web-browser
   variants: []
-  milestone: M1
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -51806,7 +51806,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/menu-help/options-environment-general-page
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51823,7 +51823,7 @@
   source_urls:
   - https://tablepro.app/features/connections
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51888,7 +51888,7 @@
   source_urls:
   - https://tabularis.dev/wiki/connections
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51904,7 +51904,7 @@
   source_urls:
   - https://github.com/TabularisDB/tabularis
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -51937,7 +51937,7 @@
   source_urls:
   - https://tabularis.dev/wiki/quick-navigator
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -53397,7 +53397,7 @@
   milestone: M1
   acceptance: null
   tests: []
-  status: planned
+  status: equivalent
 - id: PLAT-0006
   key: platform-packaging|preview feature toggle
   title: Preview features toggle
@@ -53452,7 +53452,7 @@
   source_urls:
   - https://docs.beekeeperstudio.io/installation/
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -53468,10 +53468,10 @@
   source_urls:
   - https://github.com/beekeeper-studio/beekeeper-studio
   variants: []
-  milestone: M1
+  milestone: null
   acceptance: null
   tests: []
-  status: planned
+  status: out-of-scope
 - id: PLAT-0010
   key: platform-packaging|offline operation guidance
   title: Offline operation guidance
@@ -53485,7 +53485,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/working-offline.html
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -53501,7 +53501,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/update.html
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -53533,7 +53533,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/install-plugins-from-the-command-line.html
   variants: []
-  milestone: M1
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -53613,7 +53613,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/reporting-connection-issues.html
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -53632,7 +53632,7 @@
   milestone: M1
   acceptance: null
   tests: []
-  status: planned
+  status: equivalent
 - id: PLAT-0020
   key: platform-packaging|bundled jdbc driver
   title: Bundled JDBC drivers
@@ -53645,7 +53645,7 @@
   source_urls:
   - https://blog.jetbrains.com/datagrip/2026/07/16/datagrip-2026-2-ai-agent-skills-mcp-tools-and-cli-commands-for-data-source-management-bundled-jdbc-drivers-and-improved-session-control/
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -53662,7 +53662,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/release-notes-datagrip.html
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -53678,7 +53678,7 @@
   source_urls:
   - https://blog.jetbrains.com/datagrip/2026/07/16/datagrip-2026-2-ai-agent-skills-mcp-tools-and-cli-commands-for-data-source-management-bundled-jdbc-drivers-and-improved-session-control/
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -53694,7 +53694,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/jetbrainsd.html
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -53711,7 +53711,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Cloud-Storage/
   variants: []
-  milestone: M1
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -53728,7 +53728,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Command-Line/
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -53745,7 +53745,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Command-Line/
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -53865,7 +53865,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/getting-started/checking-for-updates/
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -53919,7 +53919,7 @@
   milestone: M1
   acceptance: null
   tests: []
-  status: planned
+  status: equivalent
 - id: PLAT-0037
   key: platform-packaging|desktop package
   title: Desktop packages
@@ -53948,10 +53948,10 @@
   source_urls:
   - https://dbxio.com/en/docs/getting-started
   variants: []
-  milestone: M1
+  milestone: null
   acceptance: null
   tests: []
-  status: planned
+  status: out-of-scope
 - id: PLAT-0039
   key: platform-packaging|built auto update
   title: Built-in auto-update
@@ -53964,7 +53964,7 @@
   source_urls:
   - https://github.com/t8y2/dbx
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -53981,7 +53981,7 @@
   source_urls:
   - https://www.heidisql.com/help.php
   variants: []
-  milestone: M1
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -54014,7 +54014,7 @@
   source_urls:
   - https://www.heidisql.com/download.php
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -54030,10 +54030,10 @@
   source_urls:
   - https://dev.mysql.com/doc/workbench/en/wb-editions.html
   variants: []
-  milestone: M1
+  milestone: null
   acceptance: null
   tests: []
-  status: planned
+  status: out-of-scope
 - id: PLAT-0044
   key: platform-packaging|enterprise only feature
   title: Enterprise-only features
@@ -54175,7 +54175,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/install/create-offline
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -54207,7 +54207,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/install/channels-release
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -54223,7 +54223,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/install/update
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -54258,7 +54258,7 @@
   milestone: M1
   acceptance: null
   tests: []
-  status: planned
+  status: equivalent
 - id: PLAT-0058
   key: platform-packaging|local help content
   title: Local help content
@@ -54271,7 +54271,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/install/local-help-content
   variants: []
-  milestone: M1
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -54305,10 +54305,10 @@
   source_urls:
   - https://tabularis.dev/wiki/web-mode
   variants: []
-  milestone: M1
+  milestone: null
   acceptance: null
   tests: []
-  status: planned
+  status: out-of-scope
 - id: PLAT-0061
   key: platform-packaging|window installer command line restriction
   title: Windows installer with command-line restrictions
