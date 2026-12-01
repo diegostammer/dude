@@ -1,0 +1,942 @@
+- tool: Allround Automations PL/SQL Developer
+  category: platform-packaging
+  feature: No server-side install, Oracle Net only
+  description: Runs with only an Oracle client/Instant Client; nothing has to be installed in the database.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/
+- tool: Allround Automations PL/SQL Developer
+  category: execution
+  feature: Multi-threaded non-blocking IDE
+  description: Queries, programs and debug sessions run in background threads so the UI stays responsive and executions can be cancelled.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/
+- tool: Allround Automations PL/SQL Developer
+  category: connectivity
+  feature: Multiple simultaneous connections with Connection List
+  description: Dockable hierarchical list of connections and folders showing which windows belong to which connection; open windows per connection.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: connectivity
+  feature: Window connection pinning
+  description: Windows either follow the main connection or stay pinned to their own connection.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-10-0/
+- tool: Allround Automations PL/SQL Developer
+  category: connectivity
+  feature: Edition-based redefinition connections
+  description: A connection can target a specific edition, set at session start, with color indicators per edition.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-10-0/
+- tool: Allround Automations PL/SQL Developer
+  category: connectivity
+  feature: Workspace Manager connections
+  description: A connection can enter a specific DBMS_WM workspace automatically.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-10-0/
+- tool: Allround Automations PL/SQL Developer
+  category: connectivity
+  feature: Proxy user connections and set current schema
+  description: Connects through proxy users and switches the current schema.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: connectivity
+  feature: Read-only connections
+  description: Command-line patterns mark databases or users as read-only so no changes can be made through them.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-15-0/
+- tool: Allround Automations PL/SQL Developer
+  category: connectivity
+  feature: Command-line connection, NLS_LANG, TNS_ADMIN and Instant Client parameters
+  description: Startup parameters select user, database, edition, workspace, workset, Instant Client path and environment.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/release-notes/
+- tool: Allround Automations PL/SQL Developer
+  category: connectivity
+  feature: Connection import/export
+  description: Imports and exports connection definitions.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/release-notes/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Program Window for stored program units
+  description: Editor for packages, procedures, functions, triggers and types with compile and multiple units per window.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: SQL Window with result grid
+  description: Runs one or more SQL statements and shows editable results in grids.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Test Window for running and debugging PL/SQL
+  description: Scripts an anonymous block with variables to execute or debug a program unit.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/integrated-debugger/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Command Window (SQL*Plus-like)
+  description: SQL*Plus-compatible command console with built-in script editor and syntax highlighting.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Command Window extra commands
+  description: Supports BEAUTIFY, ZIP, CD/DIR, environment variables, SHOW CONNECTION, EXIT WINDOW and SET FEEDBACK SQL_ID.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-13-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Multi-level undo/redo, column and split editing
+  description: Editor supports unlimited undo, rectangular column selection with typing, and split views of one file.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Find and replace with regex and preserve case
+  description: Regex find/replace with special characters, subexpressions, regex syntax picker, separate history and case-preserving replace.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-16-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Macro recorder and macro library
+  description: Records keystroke macros, stores them in a library and replays or repeats them; playback undone as one step.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Bookmarks and bookmark list
+  description: Named bookmarks with a dockable list and goto/rename/delete actions.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-15-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Code folding
+  description: Folds procedures, loops and if-blocks; fold/unfold keys.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Structure highlighting
+  description: Highlights matching if/then/else, case, loops and all uses of the identifier under cursor; highlights related transaction statements.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-14-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Insert column/value pairing highlight
+  description: Highlights the value expression matching a column in INSERT column lists and all table.column occurrences.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-13-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Special Paste and copy from/to host language
+  description: Converts code between SQL and string literals of host languages like C++ or Java.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Compare editor to database source or file
+  description: Compares the buffer with another file, database source or object from another edition.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Web search from editor
+  description: Looks up the selected text with predefined or user-defined web searches.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Java source editing
+  description: Edits Java source stored in the database.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: MLE module editing
+  description: Edits and compiles Oracle 23ai MLE modules.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Programming ligature fonts
+  description: Renders code ligatures with fonts like Fira Code without changing alignment.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Duplicate line, font zoom, remove trailing blanks
+  description: Editor commands for duplicating lines, Ctrl +/- zoom and trimming trailing whitespace.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-13-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: PL/SQL Clipboard history
+  description: Dockable history of copied code with filter and preview; double-click to paste again.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: To-Do items
+  description: To-do markers in source collected in a To-Do List at object or project level.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Template List
+  description: Library of code templates for snippets and new files with filter across folders.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-16-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Auto Replace
+  description: Typed abbreviations are replaced automatically with expansions.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/release-notes/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Open in VS Code
+  description: Sends the current file to Visual Studio Code.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: PL/SQL Beautifier with rule sets
+  description: Formats code by user rules; can run automatically on open, save or compile; per-project rules.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-beautifier/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Search List and Window List
+  description: Dockable lists of search hits and open windows with icons, status and middle-click close.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-15-0/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Code Assistant
+  description: Lists columns, members and parameters while typing with contains/starts-with filtering, synonyms, sub-records and package spec declarations.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Object popup menu in editor
+  description: Right-click on an object name to describe it, view/edit its source or query/edit its data.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Hyperlink navigation
+  description: Ctrl-click jumps to a variable, type, routine, view or exception declaration; right-click opens query results for tables.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Code Contents
+  description: Tree of functions, procedures, variables, types and exceptions in a unit for navigation.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Code Hierarchy bar
+  description: Shows the nesting path of the cursor position above the editor.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Compiler hints
+  description: Warns about unused declarations or assignments, NULL comparisons, missing RETURN, implicit conversions and naming convention violations; ignorable per line.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Compile with Oracle warnings and PL/Scope
+  description: Compiles with PL/SQL warnings and PL/Scope identifier/statement collection settings.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-13-0/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Refactoring
+  description: Extracts code into a procedure, renames variables/parameters and extracts constants.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/pl-sql-editor/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Context help from Oracle PDF manuals
+  description: F1 searches indexed Oracle manuals and opens the page; error help jumps to Oracle Help Center.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-16-0/
+- tool: Allround Automations PL/SQL Developer
+  category: ai
+  feature: AI Assistant with many providers
+  description: Uses OpenAI, Gemini, Copilot, Llama, Grok, Claude, Mistral, DeepSeek, Ollama, Azure on-site and others with the user's own API key.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/ai-assistant
+- tool: Allround Automations PL/SQL Developer
+  category: ai
+  feature: AI Create from natural language
+  description: Generates SQL or PL/SQL from a request, sending referenced table definitions as context.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/ai-assistant
+- tool: Allround Automations PL/SQL Developer
+  category: ai
+  feature: AI Modify, Finish, Fix, Optimize, Add Comments
+  description: Edits selected code per instruction, completes partial code, fixes errors, optimizes or comments it.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/ai-assistant
+- tool: Allround Automations PL/SQL Developer
+  category: ai
+  feature: AI Review, Explain and Ask Question
+  description: Reviews code for correctness/performance, explains it, or answers a question about it in a dialog.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/ai-assistant
+- tool: Allround Automations PL/SQL Developer
+  category: ai
+  feature: Custom AI functions
+  description: Users define or modify AI functions with prompts and output options.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/ai-assistant
+- tool: Allround Automations PL/SQL Developer
+  category: ai
+  feature: AI usage report and cost control
+  description: Reports AI usage per month and system; admins can disable AI via policy.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: ai
+  feature: AI from Object Browser
+  description: Explain/review/ask functions run on the source of a selected object.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Query By Example in result grid
+  description: QBE mode to search records by typing criteria in grid cells.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Editable result sets with refresh after post
+  description: Edits query results directly (rowid-based) and optionally refreshes posted rows.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/release-notes/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Multiple result sets and pinned results
+  description: Shows several result sets at once, pins them across executions and compares them.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-14-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Compare records in result set
+  description: Highlights differences between selected records.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-11-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Single record view with column comments
+  description: Shows the current row vertically with comments.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-14-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Column filter and sort in result toolbar
+  description: Filters a column by typed text (including multi-line paste) and sorts.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Column totals
+  description: Computes count/sum and similar totals for a grid column.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/release-notes/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Copy as expression list, copy header, copy to Excel
+  description: Copies grid data as SQL expression list, headers, HTML or straight into Excel.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: CLOB/BLOB fetch on demand
+  description: Large columns are fetched only when viewed.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-14-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Large Data Editor
+  description: Edits LOB and long data as text, XML, HTML or JSON (with parse, format and folding), images and hex.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Export results
+  description: Exports grids to CSV, TSV, HTML, XML, Excel (xls/xlsx) or SQL, or writes one column per record to separate files.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-15-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Comment directives for export and tab names
+  description: Comments like EXCEL=, CSV= and TAB=Name with date variables and row counts control export and tab captions.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-13-0/
+- tool: Allround Automations PL/SQL Developer
+  category: execution
+  feature: Substitution and bind variables in SQL Window
+  description: '&-substitution and :bind variables with typed prompts, defaults and lists; toggle from status bar.'
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-16-0/
+- tool: Allround Automations PL/SQL Developer
+  category: execution
+  feature: DBMS_OUTPUT capture
+  description: DBMS output tab with unlimited buffer and new-output indicator.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-16-0/
+- tool: Allround Automations PL/SQL Developer
+  category: execution
+  feature: Long-query notification and timing
+  description: Shows running time and notifies when long queries finish.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-8-0/
+- tool: Allround Automations PL/SQL Developer
+  category: execution
+  feature: Transaction status indicator
+  description: Window status shows open transaction; commit/rollback buttons.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: execution
+  feature: Automatic statistics after execution
+  description: Collects session statistics (CPU, I/O, scans, sorts) for each executed statement or program.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: monitoring-performance
+  feature: Explain Plan Window
+  description: Shows execution plans with copy and templates.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-11-0/
+- tool: Allround Automations PL/SQL Developer
+  category: debugging-profiling
+  feature: Integrated PL/SQL debugger
+  description: Step in/over/out, run to cursor, run until exception, breakpoints with conditions and messages, without modifying code.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/integrated-debugger/
+- tool: Allround Automations PL/SQL Developer
+  category: debugging-profiling
+  feature: Debug triggers and object types
+  description: Steps into triggers and type methods.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/integrated-debugger/
+- tool: Allround Automations PL/SQL Developer
+  category: debugging-profiling
+  feature: Variable list with compound values
+  description: Shows local/global variables automatically, expands records, objects, collections and cursors; Old/New in triggers and Self in methods.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: debugging-profiling
+  feature: Error breakpoints
+  description: Breaks when a specific exception occurs, handled or not.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: debugging-profiling
+  feature: Save/load breakpoints
+  description: Breakpoint sets can be saved and restored.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: debugging-profiling
+  feature: DBMS_DEBUG and DBMS_DEBUG_JDWP support with setup wizard
+  description: Chooses the debug API; a wizard configures JDWP ports, privileges and firewall.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: debugging-profiling
+  feature: Grant debug privileges from UI
+  description: Debug object privileges can be granted and revoked from the tool.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: debugging-profiling
+  feature: Execution trace in Test Window
+  description: Traces calls, exceptions, SQL or every line executed.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/integrated-debugger/
+- tool: Allround Automations PL/SQL Developer
+  category: debugging-profiling
+  feature: PL/SQL Profiler
+  description: Line-level timing from DBMS_PROFILER shown next to the source.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: debugging-profiling
+  feature: Test Manager regression testing
+  description: Defines test sets of test scripts with expected results, runs them, launches the debugger on failure and runs from Command Window; global variables between scripts.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: debugging-profiling
+  feature: Standard tests per program unit
+  description: Stores reusable test definitions for a function or procedure.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: monitoring-performance
+  feature: Load Tester
+  description: Defines step scripts with loops, delays and random-data variables, runs them in concurrent threads with chosen accounts and charts real-time results.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-13-0/
+- tool: Allround Automations PL/SQL Developer
+  category: explorer
+  feature: Object Browser
+  description: Configurable tree of objects with describe, view source, test script creation, enable/disable triggers and constraints, recompile, query/edit data and drag names into editors.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: explorer
+  feature: Object dependency expansion
+  description: Recursively expands objects referenced by or referencing an object.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: explorer
+  feature: Object Browser filters
+  description: Custom folders with where/order-by filters.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-13-0/
+- tool: Allround Automations PL/SQL Developer
+  category: explorer
+  feature: File Browser
+  description: Dockable tree of chosen local/network folders for opening, saving, renaming and deleting files with VCS status.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: explorer
+  feature: Find Database Objects
+  description: Searches object sources and names for text.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: explorer
+  feature: Describe window
+  description: Describes objects including view comments.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/release-notes/
+- tool: Allround Automations PL/SQL Developer
+  category: explorer
+  feature: 23ai domains, annotations and assertions
+  description: Object Browser folders and editors for domains, annotations and assertions.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: explorer
+  feature: Test database link
+  description: Tests a database link from the browser.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-13-0/
+- tool: Allround Automations PL/SQL Developer
+  category: schema-design
+  feature: Table Definition Editor
+  description: Form-based create/alter of tables with columns, keys, indexes, partitions, identity, default on null, invisible columns, external tables and row archival.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-11-0/
+- tool: Allround Automations PL/SQL Developer
+  category: schema-design
+  feature: Forms for non-PL/SQL objects
+  description: Creates and alters sequences, synonyms, libraries, directories, jobs, queues, users and roles without writing DDL.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: schema-design
+  feature: View DDL of objects
+  description: Generates DDL for any object, optionally with FORCE for views.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: schema-design
+  feature: Compile Invalid Objects tool
+  description: Lists and recompiles invalid objects.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: schema-design
+  feature: Refresh materialized views
+  description: Refreshes materialized views from popup menu.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-14-0/
+- tool: Allround Automations PL/SQL Developer
+  category: schema-design
+  feature: Edition-based objects
+  description: Supports editioning views, cross-edition triggers and non-editionable units.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-10-0/
+- tool: Allround Automations PL/SQL Developer
+  category: admin-security
+  feature: User editor and privilege management
+  description: Creates and alters users and roles, grants and change password.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: admin-security
+  feature: DBMS Scheduler tool
+  description: Manages scheduler jobs, programs, schedules, windows, credentials, file watchers and destinations; shows run info and stops running jobs.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: admin-security
+  feature: Session Window
+  description: Lists sessions with details, single record view and kill (immediate).
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: monitoring-performance
+  feature: Monitor dbms_alert and dbms_pipe events
+  description: Tool to watch alerts and pipes.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Query Builder
+  description: 'Graphical builder: drag tables/views, select columns, where and order by, FK-based joins; replaceable by plug-in.'
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: modeling
+  feature: Diagram Window
+  description: Diagram of selected objects with relations, notes, zoom, line descriptions, add related tables, sort, print and save as image; serves as a workspace.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-8-0/
+- tool: Allround Automations PL/SQL Developer
+  category: compare-sync
+  feature: Compare User Objects
+  description: Compares a selection of objects with another user/database and generates/saves a sync script.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: compare-sync
+  feature: Compare Table Data
+  description: Compares data between tables and generates DML.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: compare-sync
+  feature: Internal difference viewer
+  description: Built-in diff with in-line change marking, ignoring case, whitespace or comments.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-14-0/
+- tool: Allround Automations PL/SQL Developer
+  category: import-export
+  feature: Export User Objects
+  description: Exports DDL for selected objects to one or many files.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: import-export
+  feature: Export/Import Tables
+  description: Exports and imports table data in SQL insert format, PL/SQL Developer's own format or via Oracle export/import utilities, optionally zipped.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: import-export
+  feature: Text Importer
+  description: Imports delimited/fixed text with mapping and field types.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/release-notes/
+- tool: Allround Automations PL/SQL Developer
+  category: import-export
+  feature: ODBC Importer
+  description: Imports data from any ODBC source.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: import-export
+  feature: Excel Importer
+  description: Imports a sheet range directly from an Excel file or pasted cells.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: data-editing
+  feature: Data Generator
+  description: Generates test data for tables.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: reporting-bi
+  feature: Reports with custom report files
+  description: Standard and custom reports against data or dictionary, added to the Reports menu with CSS style libraries and dark styles.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: reporting-bi
+  feature: Query Reporter command-line tool
+  description: Freeware runner for reports outside the IDE.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: reporting-bi
+  feature: plsqldoc HTML documentation plug-in
+  description: Generates Javadoc-like HTML docs from comments in packages, procedures, types, tables and views.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/plsqldoc-plug-in/
+- tool: Allround Automations PL/SQL Developer
+  category: collaboration-vcs
+  feature: Projects
+  description: Groups files, database objects, notes and options; compile all and move between databases.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/
+- tool: Allround Automations PL/SQL Developer
+  category: collaboration-vcs
+  feature: Worksets
+  description: Named sets of open windows whose contents and positions persist even unsaved.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-14-0/
+- tool: Allround Automations PL/SQL Developer
+  category: collaboration-vcs
+  feature: Built-in Git and Subversion
+  description: Shows file VCS status and runs VCS operations from windows, File Browser and projects; branch in status bar.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-14-0/
+- tool: Allround Automations PL/SQL Developer
+  category: collaboration-vcs
+  feature: SCC Version Control plug-in
+  description: Integrates with any SCC-compatible VCS.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/plug-ins/
+- tool: Allround Automations PL/SQL Developer
+  category: extensibility
+  feature: Plug-In interface
+  description: DLL plug-ins add menus, windows and events (before/after execute, templates).
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/plug-ins/
+- tool: Allround Automations PL/SQL Developer
+  category: extensibility
+  feature: Third-party plug-ins
+  description: Active Query Builder, FTP file interface, PL/SQL Wrapper, dependency viewer, NamedSQL and others.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/plug-ins/
+- tool: Allround Automations PL/SQL Developer
+  category: extensibility
+  feature: External tools with editor context
+  description: External tools receive file, line, column or editor text, optionally hidden.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: ui-ux-productivity
+  feature: Ribbon UI with Quick Access Toolbar
+  description: Ribbon interface that can auto-hide or revert to classic toolbars.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: ui-ux-productivity
+  feature: SDI and MDI modes
+  description: Tabbed single document or overlapping windows.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: ui-ux-productivity
+  feature: Dark and light styles
+  description: Dark and light themes.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-15-0/
+- tool: Allround Automations PL/SQL Developer
+  category: ui-ux-productivity
+  feature: Crash recovery
+  description: Restores open windows and unsaved content after a crash.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/
+- tool: Allround Automations PL/SQL Developer
+  category: ui-ux-productivity
+  feature: Configurable key mapping
+  description: Function keys and shortcuts are fully configurable.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/release-notes/
+- tool: Allround Automations PL/SQL Developer
+  category: ui-ux-productivity
+  feature: Application title formatting
+  description: Title can show connection, window, workset and project info.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-17-0/
+- tool: Allround Automations PL/SQL Developer
+  category: ui-ux-productivity
+  feature: High-DPI and translations
+  description: Scales for 4K screens; language packs including AI translations.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: platform-packaging
+  feature: Policy file and user preferences
+  description: Admin policies (e.g. disable AI) and exportable preferences.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/release-notes/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: SQL Window auto refresh
+  description: Re-executes a query on a timer, reusing substitution values; window list shows auto-refresh status.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-8-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Copy all result sets to Excel
+  description: Exports multiple result sets of a SQL Window into one Excel workbook.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-8-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Clear single result tab and case-sensitive sort
+  description: Clears one result tab and sorts grid columns case-sensitively.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-8-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Result-only view and fit window to grid
+  description: Align options hide the editor to show only results or size the window to the result width.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-11-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Refresh result set button
+  description: Re-runs the query behind the current result set.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-11-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Custom exporters including clipboard target
+  description: User-defined export formats that can write to the clipboard.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-10-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Null value color for mandatory columns
+  description: Highlights null cells in NOT NULL columns.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: results-grid
+  feature: Update invisible columns
+  description: Edits Oracle invisible columns in result sets.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-13-0/
+- tool: Allround Automations PL/SQL Developer
+  category: import-export
+  feature: Text Importer progress and failure counts
+  description: Import runs are interruptible and report failed records; generated script uses Oracle field types.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-8-0/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Compiler preferences
+  description: Configures compile options such as warnings and debug info.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-8-0/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Code Assistant file listing in Command Window
+  description: Typing @ in the Command Window lists script files in the directory.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-13-0/
+- tool: Allround Automations PL/SQL Developer
+  category: code-intelligence
+  feature: Code Assistant DML column completion without alias
+  description: Suggests column names from the DML statement context even without an alias.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: sql-editor
+  feature: Beautify SQL from Session Window
+  description: Formats SQL selected in the Session Window.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-13-0/
+- tool: Allround Automations PL/SQL Developer
+  category: ui-ux-productivity
+  feature: Docking tool windows
+  description: Dockable/floating tool windows like browsers, lists and clipboard.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-8-0/
+- tool: Allround Automations PL/SQL Developer
+  category: ui-ux-productivity
+  feature: Window type color coding
+  description: Each window type has its own icon color in lists, tabs and titles.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-12-0/
+- tool: Allround Automations PL/SQL Developer
+  category: ui-ux-productivity
+  feature: Colored or grey icon sets and reduced icon sizes
+  description: Preferences for icon color and size.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-16-0/
+- tool: Allround Automations PL/SQL Developer
+  category: ui-ux-productivity
+  feature: Horizontal mouse wheel and multi-monitor layouts
+  description: Horizontal scrolling in editors/grids and layout saved per monitor setup.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/release-notes/
+- tool: Allround Automations PL/SQL Developer
+  category: extensibility
+  feature: Customized syntax highlighting plug-in
+  description: Adds user keywords with chosen highlight schemes.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/plug-ins/
+- tool: Allround Automations PL/SQL Developer
+  category: extensibility
+  feature: Connection Manager plug-in
+  description: Hierarchical list of connection profiles with optional passwords.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/plug-ins/
+- tool: Allround Automations PL/SQL Developer
+  category: extensibility
+  feature: PL/SQL Wrapper interface plug-in
+  description: Front end to Oracle's wrap utility to obfuscate source.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/plug-ins/
+- tool: Allround Automations PL/SQL Developer
+  category: extensibility
+  feature: FTP file interface plug-in
+  description: Load and save files over FTP from the IDE.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/plug-ins/
+- tool: Allround Automations PL/SQL Developer
+  category: extensibility
+  feature: Dependency viewer plug-in
+  description: Finds usages of functions, procedures, types and variables in PL/SQL source.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/plug-ins/
+- tool: Allround Automations PL/SQL Developer
+  category: extensibility
+  feature: NamedSQL plug-ins
+  description: Store and recall frequently used SQL in files or in the database.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/plug-ins/
+- tool: Allround Automations PL/SQL Developer
+  category: extensibility
+  feature: FindAll and Sort lines plug-ins
+  description: Lists all matching lines in the editor and sorts selected lines.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/plug-ins/
+- tool: Allround Automations PL/SQL Developer
+  category: compare-sync
+  feature: Compare User Objects trigger status and SQL*Plus-safe output
+  description: Comparison includes trigger enable state and emits SQL*Plus settings in scripts; system indexes are ignored.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-15-0/
+- tool: Allround Automations PL/SQL Developer
+  category: admin-security
+  feature: DBMS Scheduler credentials and file watchers
+  description: Creates, alters and drops scheduler credentials and file watchers and assigns them to jobs.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-15-0/
+- tool: Allround Automations PL/SQL Developer
+  category: schema-design
+  feature: Partitioned indexes and logging options in table editor
+  description: Table editor handles local partitioned indexes, logging, rowdependencies and comments in a text editor.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-9-0/
+- tool: Allround Automations PL/SQL Developer
+  category: schema-design
+  feature: Oracle 12c column features
+  description: Identity columns, default on null, domain indexes and extended strings beyond 4000 bytes.
+  engines: [oracle]
+  source_url: https://www.allroundautomations.com/products/pl-sql-developer/features/new-features-pl-sql-11-0/

@@ -1,0 +1,589 @@
+# TablePro (macOS/Linux/iOS; Free/Pro/Team) clean-room feature inventory from the GitHub README, tablepro.app and docs.tablepro.app only.
+- tool: TablePro
+  category: connectivity
+  feature: Built-in and plugin database drivers
+  description: Twelve engines are built in (PostgreSQL, MySQL, MariaDB, SQLite, Redis, ClickHouse, CockroachDB, Redshift, TiDB, OceanBase, Databend, PGlite) and about 35 more install as plugins (SQL Server, Oracle, MongoDB, DuckDB, Snowflake, BigQuery, Cassandra, DynamoDB, Elasticsearch, Neo4j, Trino and others).
+  engines: [postgresql, mysql, mariadb, sqlite, redis, clickhouse, cockroachdb, redshift, tidb, oceanbase, sqlserver, oracle, mongodb, duckdb, snowflake, bigquery, cassandra, dynamodb, elasticsearch, neo4j, trino, saphana, teradata, spanner, firestore, influxdb, kafka]
+  source_url: https://docs.tablepro.app/databases.md
+- tool: TablePro
+  category: connectivity
+  feature: Paste URL to fill connection form
+  description: A pasted connection URL, including JDBC and +ssh forms, fills the connection form.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: explorer
+  feature: Nested groups, tags, colors and favorites for connections
+  description: Connections are organized with nested groups, tags, colors and favorites.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: ui-ux-productivity
+  feature: Multiple connections per window or one per window
+  description: Connections open together in one window with a connections strip or each in its own window, remembering the last open tab.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: connectivity
+  feature: Import connections from other clients
+  description: Connections import from TablePlus, Sequel Ace, DBeaver, DataGrip, Beekeeper Studio and Navicat, including passwords where possible.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: connectivity
+  feature: Project folder scan for database settings
+  description: A project folder is scanned for database settings in environment, framework and Docker files.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: connectivity
+  feature: Import RDS and Aurora from AWS profile
+  description: Databases visible to an AWS profile are discovered and imported.
+  engines: [postgresql, mysql]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: connectivity
+  feature: SSH tunnels with jump hosts and saved profiles
+  description: SSH tunnels authenticate by password, key, agent or prompt, chain jump hosts and are saved as reusable profiles, without requiring the ssh binary.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: connectivity
+  feature: TLS modes up to identity verification
+  description: TLS modes range from required to verify-identity with CA and client certificates.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: connectivity
+  feature: SOCKS5, Cloudflare Access, Cloud SQL Auth Proxy and custom commands
+  description: Connections can go through a SOCKS5 proxy, Cloudflare Access, Cloud SQL Auth Proxy or a custom shell command such as kubectl port-forward.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: connectivity
+  feature: Cloud identity sign-in
+  description: AWS IAM tokens (key, profile or Identity Center), Microsoft Entra ID or Kerberos for SQL Server, and Google sign-in for BigQuery, Spanner and Cloud SQL.
+  engines: [postgresql, mysql, mariadb, sqlserver, bigquery, spanner]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: admin-security
+  feature: Keychain password storage
+  description: Passwords and SSH passphrases are stored in the macOS Keychain or Linux keyring.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: admin-security
+  feature: Credential profiles with external secret sources
+  description: Reusable logins read passwords from 1Password, Vault, AWS Secrets Manager, a command, a file or the environment.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: connectivity
+  feature: Environment variable placeholders (Pro)
+  description: Connection fields can contain environment variable references resolved at connect time.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: connectivity
+  feature: Connect and query timeouts per connection
+  description: Each connection sets connect and query timeouts.
+  engines: [generic]
+  source_url: https://tablepro.app/features/connections
+- tool: TablePro
+  category: sql-editor
+  feature: SQL editor with schema autocomplete
+  description: Completion covers tables, columns, aliases, CTEs and subqueries from cached metadata.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: execution
+  feature: Run statement, selection or script
+  description: Runs the current statement, selection or whole tab as a batch, stoppable between statements, with one result per row-returning statement.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/sql-editor.md
+- tool: TablePro
+  category: execution
+  feature: Batches in a transaction with rollback on failure
+  description: Ordinary batches run in one transaction that rolls back if a statement fails, reporting the failing position.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: execution
+  feature: Manual commit mode with transaction bar
+  description: Per-connection manual commit shows an open-transaction bar with commit and rollback and a failed-transaction state.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/sql-editor.md
+- tool: TablePro
+  category: execution
+  feature: SQL Server GO batch splitting
+  description: SQL Server scripts run batch by batch split on GO.
+  engines: [sqlserver]
+  source_url: https://docs.tablepro.app/features/sql-editor.md
+- tool: TablePro
+  category: sql-editor
+  feature: Statement navigation and gutter run buttons
+  description: The current statement is highlighted, each has a gutter run button, and shortcuts step, run-and-advance and extend selection by statement.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/sql-editor.md
+- tool: TablePro
+  category: code-intelligence
+  feature: Syntax diagnostics for brackets and look-alike characters
+  description: Unmatched brackets, unterminated comments, curly quotes, full-width punctuation and special spaces are underlined with suggested replacements.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/sql-editor.md
+- tool: TablePro
+  category: sql-editor
+  feature: Invisible character markers and removal
+  description: Control, zero-width and special space characters are shown and removable.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/sql-editor.md
+- tool: TablePro
+  category: sql-editor
+  feature: Find and replace with regex
+  description: Find/replace supports contains, whole word, prefix, suffix and regex with capture groups.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/sql-editor.md
+- tool: TablePro
+  category: sql-editor
+  feature: Multiple cursors
+  description: The editor supports multiple cursors.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/sql-editor.md
+- tool: TablePro
+  category: sql-editor
+  feature: Tab version history
+  description: A tab can revert to recent versions and browse, compare and restore its full history.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/sql-editor.md
+- tool: TablePro
+  category: sql-editor
+  feature: SQL formatter with per-folder settings
+  description: Formats the statement at the cursor preserving comments and literals, with indent, keyword case and width options and folder-level settings files.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/sql-editor.md
+- tool: TablePro
+  category: sql-editor
+  feature: Vim and Emacs modes
+  description: Vim and Emacs key bindings are available.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/sql-editor.md
+- tool: TablePro
+  category: sql-editor
+  feature: Code folding
+  description: Statements, CTEs, subqueries and BEGIN blocks fold in the gutter.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/overview
+- tool: TablePro
+  category: ui-ux-productivity
+  feature: Open Quickly
+  description: A fuzzy finder jumps to tables, views, databases and saved queries.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: execution
+  feature: Named parameters
+  description: Named :parameters are filled in a panel and run as prepared statements.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: execution
+  feature: Searchable query history
+  description: History is searchable by text, source, failures and time range, kept locally for 90 days.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: sql-editor
+  feature: Saved queries and linked SQL folders
+  description: Queries are saved, and a folder of .sql files links into the sidebar with two-way updates and Git status.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: monitoring-performance
+  feature: EXPLAIN visualization
+  description: Plans display as a diagram, cost tree or raw output, with BigQuery dry-run cost estimates.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: monitoring-performance
+  feature: EXPLAIN compare
+  description: Two plan runs are compared side by side for timing and plan differences.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: monitoring-performance
+  feature: Query Insights (Pro)
+  description: Local history reveals slow, failing and most-run queries grouped by shape and compared across time periods.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: reporting-bi
+  feature: Result charts (Pro)
+  description: Results plot as bar, line, area or scatter charts.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: results-grid
+  feature: Map view for geometry
+  description: Geometry columns display on a map and selecting a shape finds its row.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: nosql
+  feature: MongoDB shell and Redis CLI in editor
+  description: The editor runs mongosh-style MongoDB commands and Redis CLI commands.
+  engines: [mongodb, redis]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: results-grid
+  feature: Configurable result cap
+  description: Results are capped at 10,000 rows by default, adjustable to 500,000; explicit LIMIT wins.
+  engines: [generic]
+  source_url: https://tablepro.app/features/querying
+- tool: TablePro
+  category: results-grid
+  feature: Server-side sorting, paging and filters
+  description: Data grids sort and page on the server and filter with 18 operators or a SQL condition, with saved filter presets per table.
+  engines: [generic]
+  source_url: https://tablepro.app/features/data-editing
+- tool: TablePro
+  category: results-grid
+  feature: Highlight rules
+  description: Rules highlight rows or cells.
+  engines: [generic]
+  source_url: https://tablepro.app/features/data-editing
+- tool: TablePro
+  category: results-grid
+  feature: Foreign key follow and preview
+  description: Foreign keys open the referenced row or preview it in place.
+  engines: [generic]
+  source_url: https://tablepro.app/features/data-editing
+- tool: TablePro
+  category: data-editing
+  feature: Pending edits with SQL preview and undo
+  description: Edits, inserts and deletes stay pending with SQL preview and undo; save checks affected row counts in a transaction.
+  engines: [generic]
+  source_url: https://tablepro.app/features/data-editing
+- tool: TablePro
+  category: data-editing
+  feature: Typed cell editors
+  description: Editors for dates, ENUM/SET, arrays, JSON, hex binary and images.
+  engines: [generic]
+  source_url: https://tablepro.app/features/data-editing
+- tool: TablePro
+  category: data-editing
+  feature: Data Rewind (Pro)
+  description: After saving, previous values can be restored; they are kept encrypted locally for seven days.
+  engines: [generic]
+  source_url: https://tablepro.app/features/data-editing
+- tool: TablePro
+  category: results-grid
+  feature: Copy as CSV, JSON, Markdown, IN list or DML
+  description: Rows copy as CSV, JSON, Markdown, an IN list or INSERT/UPDATE statements.
+  engines: [generic]
+  source_url: https://tablepro.app/features/data-editing
+- tool: TablePro
+  category: results-grid
+  feature: Per-column display formats and binary decoders
+  description: Columns display Unix timestamps as dates, binary as UUIDs, and decode MessagePack, Protobuf, igbinary or Avro with schema files or a registry.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/json-viewer.md
+- tool: TablePro
+  category: results-grid
+  feature: JSON viewer with tree and text modes
+  description: JSON cells open inline, in a popover or a window with editable text, searchable tree, key path copy and array element editing.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/json-viewer.md
+- tool: TablePro
+  category: results-grid
+  feature: PHP serialized, binary, hex and image viewers
+  description: Specialized viewers show PHP serialized data, decoded binary, editable hex dumps and images including SVG.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/json-viewer.md
+- tool: TablePro
+  category: results-grid
+  feature: Row details inspector
+  description: A side panel edits fields of the selected row with content-specific editors and shows table stats when nothing is selected.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/json-viewer.md
+- tool: TablePro
+  category: results-grid
+  feature: Row as JSON
+  description: A row prints as a JSON object with optional foreign key expansion and filtering; full results can switch to JSON mode.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/json-viewer.md
+- tool: TablePro
+  category: nosql
+  feature: MongoDB Extended JSON and Redis grid editing
+  description: MongoDB documents edit as Extended JSON and Redis strings, key names and TTLs edit in the grid.
+  engines: [mongodb, redis]
+  source_url: https://tablepro.app/features/data-editing
+- tool: TablePro
+  category: admin-security
+  feature: Safe Mode levels per connection
+  description: Six levels from silent to read-only, with dialogs showing full statements and Touch ID or password for risky operations, applied to AI and MCP too.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/safe-mode.md
+- tool: TablePro
+  category: admin-security
+  feature: Dangerous statement warnings
+  description: DROP, TRUNCATE and unfiltered DELETE warn even in the most permissive level.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/safe-mode.md
+- tool: TablePro
+  category: admin-security
+  feature: Tamper-evident execution log
+  description: A local hash-chained log records authorization decisions.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/safe-mode.md
+- tool: TablePro
+  category: admin-security
+  feature: Organization-enforced minimum Safe Mode
+  description: A macOS configuration profile can enforce a minimum level.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/safe-mode.md
+- tool: TablePro
+  category: schema-design
+  feature: Structure tab editing
+  description: Columns, indexes, foreign keys and CHECK constraints are edited with DDL preview and extra confirmation for risky changes.
+  engines: [generic]
+  source_url: https://tablepro.app/features/schema
+- tool: TablePro
+  category: schema-design
+  feature: SQLite table rebuilds
+  description: Unsupported SQLite alterations are performed by rebuilding the table after confirmation.
+  engines: [sqlite]
+  source_url: https://tablepro.app/features/schema
+- tool: TablePro
+  category: modeling
+  feature: ER diagram with crow's foot notation
+  description: Diagrams show columns, keys and FK lines between exact columns, cardinality, self-references, compact mode and junction collapsing.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/er-diagram.md
+- tool: TablePro
+  category: modeling
+  feature: Editable ER diagram
+  description: Foreign keys and columns are added, renamed or dropped and tables created in the diagram, staged with SQL preview and saved.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/er-diagram.md
+- tool: TablePro
+  category: modeling
+  feature: ER diagram export
+  description: Diagrams export as PNG, SVG, PDF, Mermaid or Graphviz DOT, or copy as image.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/er-diagram.md
+- tool: TablePro
+  category: code-intelligence
+  feature: Build join query from diagram
+  description: Selected diagram tables produce a join query.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/er-diagram.md
+- tool: TablePro
+  category: compare-sync
+  feature: Schema and data compare and sync (Pro)
+  description: Two databases are compared including views, routines and triggers, and FK-ordered sync scripts are generated, excluding destructive changes unless allowed, with saved comparisons.
+  engines: [generic]
+  source_url: https://tablepro.app/features/schema
+- tool: TablePro
+  category: transfer-migration
+  feature: Copy tables across databases and engines
+  description: Tables and data copy to another database, including across engines, after reviewing DDL, row counts and type conversions.
+  engines: [generic]
+  source_url: https://tablepro.app/features/schema
+- tool: TablePro
+  category: transfer-migration
+  feature: Duplicate database and Transfer To
+  description: A database can be duplicated, and rows transfer between open connections with column mapping and optional pre-delete.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/import-export.md
+- tool: TablePro
+  category: monitoring-performance
+  feature: Server dashboard
+  description: Shows active sessions, server metrics and slow queries with cancel or terminate, per engine.
+  engines: [postgresql, mysql, mariadb, sqlserver, clickhouse, oracle, mongodb, redis, cockroachdb]
+  source_url: https://docs.tablepro.app/features/server-dashboard.md
+- tool: TablePro
+  category: reporting-bi
+  feature: Saved query dashboard tiles
+  description: Saved read-only queries pin to the dashboard as value, line chart or table tiles with refresh intervals and layout.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/server-dashboard.md
+- tool: TablePro
+  category: monitoring-performance
+  feature: Table health checks
+  description: Read-only checks find bloat, unused, redundant or invalid indexes, missing keys, unindexed FKs, sequence exhaustion, wraparound risk and stale stats, with fix SQL and history.
+  engines: [postgresql, mysql, mariadb]
+  source_url: https://docs.tablepro.app/features/table-health.md
+- tool: TablePro
+  category: admin-security
+  feature: Users and roles manager
+  description: Users and roles are created and dropped, privileges granted down to columns with staged review, role attributes and memberships edited.
+  engines: [mysql, mariadb, postgresql, sqlserver, oracle]
+  source_url: https://docs.tablepro.app/features/users-roles.md
+- tool: TablePro
+  category: admin-security
+  feature: Maintenance operations
+  description: VACUUM, OPTIMIZE and similar maintenance shows SQL before running.
+  engines: [postgresql, mysql]
+  source_url: https://tablepro.app/features/schema
+- tool: TablePro
+  category: explorer
+  feature: Sidebar folders for tables
+  description: Tables and views are grouped into sidebar folders.
+  engines: [generic]
+  source_url: https://tablepro.app/features/schema
+- tool: TablePro
+  category: explorer
+  feature: Routine and trigger source tabs
+  description: Routines and triggers open in source tabs and can be sent to the editor.
+  engines: [generic]
+  source_url: https://tablepro.app/features/schema
+- tool: TablePro
+  category: import-export
+  feature: Multi-format export with saved selections
+  description: Tables or results export to CSV, JSON/NDJSON, SQL, MongoDB MQL, XLSX, Markdown and Parquet with per-table filters, columns and row limits, streamed with progress.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/import-export.md
+- tool: TablePro
+  category: import-export
+  feature: SQL export options
+  description: SQL dumps support gzip, batch and max insert sizes, insert/skip/replace/update modes, splitting, snapshot transaction, DEFINER exclusion and FK-ordered tables.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/import-export.md
+- tool: TablePro
+  category: reporting-bi
+  feature: Data dictionary export
+  description: A schema description exports as Markdown or HTML.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/import-export.md
+- tool: TablePro
+  category: import-export
+  feature: Import SQL, CSV, TSV, JSON and XLSX
+  description: Imports into new or existing tables from many files with error policy, encoding, FK-check disable, pause/stop, column mapping and insert/update/upsert modes.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/import-export.md
+- tool: TablePro
+  category: import-export
+  feature: Data file editor
+  description: CSV, TSV, JSON, NDJSON and Excel files open in their own window to filter, find/replace, compute stats, clean up, split or merge columns, dedupe and save back.
+  engines: [csv, json, xlsx]
+  source_url: https://docs.tablepro.app/features/data-files.md
+- tool: TablePro
+  category: backup-restore
+  feature: Backup and restore with native tools
+  description: Databases back up and restore through dump tools reusing the SSH tunnel and SSL settings, with version-matched client selection.
+  engines: [postgresql, redshift, mysql, duckdb]
+  source_url: https://docs.tablepro.app/features/backup-restore.md
+- tool: TablePro
+  category: ai
+  feature: AI providers including local and on-device models
+  description: Supports Claude, OpenAI, GitHub Copilot, ChatGPT sign-in, xAI, Meta, Requesty, Ollama, llama.cpp, MLX, Claude Code and Apple Intelligence.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/ai-assistant.md
+- tool: TablePro
+  category: ai
+  feature: AI chat with Ask, Edit and Agent modes
+  description: Chats read schema only, run data-changing queries, or loop through tools with per-call approval and Safe Mode.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/ai-assistant.md
+- tool: TablePro
+  category: ai
+  feature: AI context attachments and slash commands
+  description: Schema, tables, current query, results and saved queries attach with @; slash commands review, explain, optimize and fix, plus custom commands.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/ai-assistant.md
+- tool: TablePro
+  category: ai
+  feature: AI query actions and inline suggestions
+  description: Review, explain, optimize and fix with diffs and apply to editor, plus ghost-text completions.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/ai-assistant.md
+- tool: TablePro
+  category: ai
+  feature: Per-connection AI policy and rules
+  description: Each connection allows, asks or forbids AI and carries its own AI rules text.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/ai-assistant.md
+- tool: TablePro
+  category: ai
+  feature: Built-in MCP server
+  description: A local MCP server lets Claude, Cursor and Zed use saved connections without seeing passwords, with one-click client setup and limits on rows and timeouts.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/mcp.md
+- tool: TablePro
+  category: ai
+  feature: MCP tokens, approvals and activity log
+  description: Scoped, expiring tokens, per-connection approval modes, a connected clients view and a 90-day activity log.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/mcp.md
+- tool: TablePro
+  category: ai
+  feature: External MCP tools for the assistant
+  description: The assistant calls tools from outside MCP servers with per-call approval.
+  engines: [generic]
+  source_url: https://tablepro.app/features/ai-mcp
+- tool: TablePro
+  category: automation-scheduling
+  feature: AppleScript, URL scheme and Raycast
+  description: Connections open and queries run through AppleScript, tablepro:// links and a Raycast extension.
+  engines: [generic]
+  source_url: https://tablepro.app/features/ai-mcp
+- tool: TablePro
+  category: extensibility
+  feature: Signed plugin registry
+  description: Drivers and formats install on demand from a registry or local file with checksum and signature checks, auto-update and optional modules.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/plugins.md
+- tool: TablePro
+  category: collaboration-vcs
+  feature: iCloud sync (Pro)
+  description: Connections, settings, profiles, favorites, saved queries and folders sync across Macs, optionally with passwords.
+  engines: [generic]
+  source_url: https://tablepro.app/features/sync-and-teams
+- tool: TablePro
+  category: collaboration-vcs
+  feature: Encrypted connection file export
+  description: Connections export as files, optionally including passwords encrypted with a passphrase.
+  engines: [generic]
+  source_url: https://tablepro.app/features/sync-and-teams
+- tool: TablePro
+  category: collaboration-vcs
+  feature: Linked folders of connection files (Pro)
+  description: A folder of connection files such as a Git checkout is watched and connections update when files change.
+  engines: [generic]
+  source_url: https://tablepro.app/features/sync-and-teams
+- tool: TablePro
+  category: collaboration-vcs
+  feature: Team Catalog and Team Library (Team)
+  description: Teams publish password-free connections and saved queries to a shared folder or server that members pull.
+  engines: [generic]
+  source_url: https://tablepro.app/features/sync-and-teams
+- tool: TablePro
+  category: collaboration-vcs
+  feature: Handoff between Apple devices (Pro)
+  description: An open connection or table continues on another Apple device.
+  engines: [generic]
+  source_url: https://tablepro.app/features/sync-and-teams
+- tool: TablePro
+  category: platform-packaging
+  feature: Native macOS, Linux and iOS apps
+  description: Native apps ship for macOS 13+ (Homebrew, releases), Linux beta (PPA, COPR, Flatpak) and iPhone/iPad.
+  engines: [generic]
+  source_url: https://github.com/TableProApp/TablePro
+- tool: TablePro
+  category: platform-packaging
+  feature: iPhone and iPad app
+  description: Mobile app browses rows as cards, filters, edits with key, runs queries, exports results and has Face ID lock, widgets and Shortcuts.
+  engines: [generic]
+  source_url: https://tablepro.app/ios
+- tool: TablePro
+  category: ui-ux-productivity
+  feature: Themes and interface languages
+  description: Light, dark and system themes and 12 UI languages.
+  engines: [generic]
+  source_url: https://tablepro.app
+- tool: TablePro
+  category: ui-ux-productivity
+  feature: Rebindable shortcuts
+  description: Keyboard shortcuts can be rebound.
+  engines: [generic]
+  source_url: https://docs.tablepro.app/features/overview

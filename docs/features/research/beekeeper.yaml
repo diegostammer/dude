@@ -1,0 +1,589 @@
+# Beekeeper Studio (Community + paid Indie/Pro/Business tiers) clean-room feature inventory from public docs and website only.
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: Engine coverage across free and paid tiers
+  description: Community supports PostgreSQL, MySQL, SQLite, SQL Server, Redshift, CockroachDB, MariaDB, TiDB, BigQuery, Redis, GreengageDB and ScyllaDB; paid tiers add Oracle, Cassandra, Firebird, LibSQL/Turso, DuckDB, SurrealDB, ClickHouse, SQL Anywhere, MongoDB, Trino, DynamoDB and Snowflake.
+  engines: [postgresql, mysql, sqlite, sqlserver, redshift, cockroachdb, mariadb, tidb, bigquery, redis, oracle, cassandra, firebird, libsql, duckdb, surrealdb, clickhouse, sqlanywhere, mongodb, trino, dynamodb, snowflake]
+  source_url: https://www.beekeeperstudio.io/pricing
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: SSH tunnel with keepalive
+  description: Connections can tunnel through an SSH server with a configurable port and keepalive interval.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/connecting/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: SSH bastion (jump) host
+  description: The SSH connection can hop through an intermediate bastion host.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/connecting/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: Reads ~/.ssh/config
+  description: Host aliases, Match blocks, IdentityFile, Port and User are resolved from the user's SSH config, with an option to skip Match exec blocks.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/connecting/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: SSH authentication modes
+  description: Automatic (agent, then config identity, then default key), key file, or username and password.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/connecting/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: SSL modes and custom certificates
+  description: SSL can trust the server, require a certificate or verify it, using custom CA/cert/key files, and maps libpq sslmode values.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/connecting/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: Saved connections with optional password saving
+  description: Named connections are saved, optionally including passwords.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/connecting/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: Import connection from database URL
+  description: A connection URL can be pasted and parsed into the connection form.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/connecting/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: Socket or TCP connection mode
+  description: Connections use a local socket or host and port.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/connecting/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: Bundled demo database
+  description: A demo SQLite database ships with the app for exploration.
+  engines: [sqlite]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/connecting/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: Open database files and URLs from the OS
+  description: Double-clicking .db/.sqlite files or opening URLs from a terminal launches a connection.
+  engines: [sqlite]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/sqlite/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: Create a new SQLite database
+  description: A new SQLite file can be created from the app by choosing name and location.
+  engines: [sqlite]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/sqlite/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: SQLite runtime extensions (opt-in)
+  description: When enabled in security config, a runtime extension can be loaded on every SQLite connection.
+  engines: [sqlite]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/sqlite/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: AWS IAM authentication for RDS (Business)
+  description: RDS PostgreSQL/MySQL can authenticate through the local AWS CLI session with auto-discovered profiles and region.
+  engines: [postgresql, mysql]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/amazon-rds/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: Azure Entra ID authentication (Business)
+  description: MySQL, PostgreSQL and SQL Server connect via Entra ID using browser SSO, Azure CLI login, group names or service principal credentials.
+  engines: [mysql, postgresql, sqlserver]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/azure-entraid/
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: Kerberos and Windows authentication (Business)
+  description: Kerberos/GSSAPI and Windows auth are available in the Business tier, including MongoDB via connection URL.
+  engines: [sqlserver, mongodb]
+  source_url: https://www.beekeeperstudio.io/pricing
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: CockroachDB JWT authentication
+  description: CockroachDB connections can authenticate with JWT.
+  engines: [cockroachdb]
+  source_url: https://www.beekeeperstudio.io/features
+- tool: Beekeeper Studio
+  category: connectivity
+  feature: Redis connections with ACL users and TLS
+  description: Redis connects with optional username for ACLs, password, SSH tunnel and TLS.
+  engines: [redis]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/redis/
+- tool: Beekeeper Studio
+  category: explorer
+  feature: Entity sidebar
+  description: A left sidebar lists tables, views and routines of the connected database for opening and context actions.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/getting-started-guide/
+- tool: Beekeeper Studio
+  category: explorer
+  feature: Folders for connections and saved queries
+  description: Connections and saved queries are organized in folders with drag-and-drop reordering.
+  engines: [generic]
+  source_url: https://www.beekeeperstudio.io/features
+- tool: Beekeeper Studio
+  category: explorer
+  feature: Pin items
+  description: Tables and items can be pinned and unpinned, with the pinned state persisted.
+  engines: [generic]
+  source_url: https://www.beekeeperstudio.io/features
+- tool: Beekeeper Studio
+  category: ui-ux-productivity
+  feature: Global quick search
+  description: A shortcut opens a fuzzy search across tables and saved items.
+  engines: [generic]
+  source_url: https://www.beekeeperstudio.io/features
+- tool: Beekeeper Studio
+  category: ui-ux-productivity
+  feature: Tabbed workspace with tab persistence
+  description: Queries and tables open in tabs that are restored across sessions; each query tab has its own editor and run state.
+  engines: [generic]
+  source_url: https://www.beekeeperstudio.io/features
+- tool: Beekeeper Studio
+  category: ui-ux-productivity
+  feature: Multi-window support
+  description: Several application windows can be open at once.
+  engines: [generic]
+  source_url: https://www.beekeeperstudio.io/features
+- tool: Beekeeper Studio
+  category: ui-ux-productivity
+  feature: Zen editor mode
+  description: A distraction-free mode hides surrounding UI for the SQL editor.
+  engines: [generic]
+  source_url: https://www.beekeeperstudio.io/features
+- tool: Beekeeper Studio
+  category: ui-ux-productivity
+  feature: Editor font size controls
+  description: Shortcuts increase, decrease and reset editor font size.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: ui-ux-productivity
+  feature: Keyboard shortcuts reference and customizable keybindings
+  description: A shortcuts reference is in the Help menu and keybindings for general, tabs, quick search, editor, grid and AI shell are configurable.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/configuration/
+- tool: Beekeeper Studio
+  category: ui-ux-productivity
+  feature: Themes with light/dark/auto modes
+  description: Built-in Default, Solarized, Dracula and GitHub themes each have light and dark variants, with auto mode following the OS.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/themes/
+- tool: Beekeeper Studio
+  category: extensibility
+  feature: Community theme packages
+  description: Custom themes are built with a manifest and color system and published for others to install, with auto-update.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/theme_development/
+- tool: Beekeeper Studio
+  category: ui-ux-productivity
+  feature: INI configuration system
+  description: Default, user and admin config files control update checks, layout, result limits, grid page size, timeouts, pool size and per-database overrides.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/configuration/
+- tool: Beekeeper Studio
+  category: sql-editor
+  feature: Syntax-highlighted SQL editor
+  description: Queries are written in a highlighted editor with find and replace.
+  engines: [generic]
+  source_url: https://www.beekeeperstudio.io/features
+- tool: Beekeeper Studio
+  category: code-intelligence
+  feature: Context-aware autocomplete
+  description: Tables are suggested after FROM/JOIN and columns after a table or alias dot; completion can be triggered manually.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: code-intelligence
+  feature: Autocomplete identifier quoting and keyword casing
+  description: Identifiers are auto-quoted per engine (or always), keywords keep typed case or are forced upper/lower, and keyword or schema completion can be disabled.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: sql-editor
+  feature: Vim keymap
+  description: A Vim mode with status line, ex commands (:w, :q, :tabnew), relative numbers, clipboard register and a .vimrc-style mapping file.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: sql-editor
+  feature: Alternative editor keymaps
+  description: Besides default bindings the editor offers alternative keymaps.
+  engines: [generic]
+  source_url: https://www.beekeeperstudio.io/pricing
+- tool: Beekeeper Studio
+  category: execution
+  feature: Run all, current statement or selection
+  description: Queries run as the full script, the statement at the cursor or the selected text, with configurable primary and secondary actions.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: execution
+  feature: Query parameters with prompts
+  description: Named, numbered or positional parameters prompt for values at run time; syntax is configurable per engine.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: execution
+  feature: Multiple result sets selector
+  description: When a script returns several result sets a status-bar dropdown switches between them.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: execution
+  feature: Cancel running query
+  description: A running query can be cancelled, including via Escape in Vim mode.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: execution
+  feature: Run query to file (paid)
+  description: Full query results are streamed directly to a CSV file without loading in the grid.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: execution
+  feature: Automatic transaction detection
+  description: Explicit BEGIN statements are detected and the connection is held until commit or rollback.
+  engines: [postgresql, cockroachdb, redshift, mysql, mariadb, sqlserver, firebird, oracle]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: execution
+  feature: Manual commit mode
+  description: A toggle switches the editor to manual commit with Begin, Commit and Rollback buttons and per-tab reserved connections.
+  engines: [postgresql, cockroachdb, redshift, mysql, mariadb, sqlserver, firebird, oracle]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/manual-transaction-management/
+- tool: Beekeeper Studio
+  category: execution
+  feature: Idle transaction auto-rollback with warning
+  description: Idle manual transactions roll back after a timeout, with an advance warning and option to extend.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/manual-transaction-management/
+- tool: Beekeeper Studio
+  category: execution
+  feature: Query history per connection
+  description: Executed queries are listed in a history panel per connection.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: sql-editor
+  feature: Saved queries
+  description: Queries are saved by name, renamed and reopened from a sidebar panel.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/saving_queries/
+- tool: Beekeeper Studio
+  category: sql-editor
+  feature: Import SQL files as saved queries
+  description: One or more .sql files, or whole directories recursively, are imported into saved queries.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/saving_queries/
+- tool: Beekeeper Studio
+  category: sql-editor
+  feature: Configurable SQL formatter presets
+  description: A formatter dialog with live preview edits options of built-in presets (default, pgFormatter, prettier-sql) and saves custom presets applied from a menu.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql-query-formatter/
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: Result row limit and truncation
+  description: Results are capped (default 50,000 rows) with a configurable maximum.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editor/
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: Query magics column formatting
+  description: Column alias suffixes render values as links, emails, checkmarks, images, money, progress bars, star ratings, converted Unix time or custom enum labels.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/query-magics/
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: Goto magic linking to other tables
+  description: An alias suffix turns values into links that open another table filtered by a column.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/query-magics/
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: Sortable result tables
+  description: Result columns can be sorted.
+  engines: [generic]
+  source_url: https://www.beekeeperstudio.io/features
+- tool: Beekeeper Studio
+  category: data-editing
+  feature: Edit query results (paid)
+  description: An Edit Data mode makes query results editable, including across joins and aliases, mapping columns to source tables and generating update scripts.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql_editor/editing-data/
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: Spreadsheet table view
+  description: Tables open in a grid supporting range selection, column hiding and resizing.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/editing-data/
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: GUI and raw SQL filters
+  description: Table data filters via a builder (=, <, >, LIKE, IN) or a raw WHERE clause; more than two filters require a paid tier.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/editing-data/
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: Clickable foreign keys
+  description: Foreign key values link to the referenced row.
+  engines: [generic]
+  source_url: https://www.beekeeperstudio.io/features
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: Generate IN list from selection
+  description: Selected values are turned into an IN (...) clause.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/editing-data/
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: Copy as TSV, CSV, JSON, Markdown or SQL insert
+  description: Cells, rows or selections copy in spreadsheet-friendly TSV or as CSV, JSON, Markdown or INSERT statements.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/data-export/
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: Binary display format
+  description: Binary data displays as base64 or hex.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/configuration/
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: Data type colors and grid tuning
+  description: Grids color cells by data type and allow configuring page size, column widths and edit trigger.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/configuration/
+- tool: Beekeeper Studio
+  category: data-editing
+  feature: Inline cell editing with staged, color-coded changes
+  description: Edits, inserts and deletes are staged and colored (green, orange, red) until applied in one transaction, reset, or copied as SQL.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/editing-data/
+- tool: Beekeeper Studio
+  category: data-editing
+  feature: Set NULL, clone and delete rows
+  description: Backspace sets selected cells to NULL; rows can be cloned or deleted from the context menu and added with a plus button.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/editing-data/
+- tool: Beekeeper Studio
+  category: data-editing
+  feature: Paste spreadsheet ranges and new rows
+  description: Ranges copied from Excel or Google Sheets paste into cells or as new rows.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/editing-data/
+- tool: Beekeeper Studio
+  category: data-editing
+  feature: JSON and large value editor modal
+  description: A modal editor with highlighting and validation edits JSON and long values.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/editing-data/
+- tool: Beekeeper Studio
+  category: results-grid
+  feature: JSON row sidebar (paid)
+  description: A side panel shows the selected row as nested JSON with inline expansion of foreign keys, copy and fuzzy or regex search.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/json-sidebar/
+- tool: Beekeeper Studio
+  category: schema-design
+  feature: No-code table creator
+  description: Tables are created from a form with columns, auto-increment primary keys (including composite keys), or the CREATE TABLE SQL is copied to an editor.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/modify-tables/
+- tool: Beekeeper Studio
+  category: schema-design
+  feature: Structure editor for columns, indexes, relations and triggers
+  description: Existing tables' columns, indexes, foreign keys and triggers are edited with engine-specific unsupported actions disabled.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/modify-tables/
+- tool: Beekeeper Studio
+  category: schema-design
+  feature: PostgreSQL partition editor
+  description: Partitions of PostgreSQL partitioned tables are created and edited.
+  engines: [postgresql]
+  source_url: https://www.beekeeperstudio.io/features
+- tool: Beekeeper Studio
+  category: modeling
+  feature: Interactive ER diagram (paid)
+  description: An auto-generated diagram shows tables and relationships including cross-schema links, and exports as image or to clipboard.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/entity-relationship-diagrams-erd/
+- tool: Beekeeper Studio
+  category: import-export
+  feature: Import CSV, JSON, JSONL and Excel (paid)
+  description: A wizard imports a file into an existing or new table with whitespace trimming, separator detection, NULL markers and a 10-row preview.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/importing-data-csv-json-etc/
+- tool: Beekeeper Studio
+  category: import-export
+  feature: Create table from imported file
+  description: Importing into a new table infers column names and types and lets the user set schema, name and primary key.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/importing-data-csv-json-etc/
+- tool: Beekeeper Studio
+  category: import-export
+  feature: Import mapping with truncate, append or upsert
+  description: Existing-table imports auto-map columns, allow ignoring columns, and either truncate, append or upsert by primary key, inside a transaction.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/importing-data-csv-json-etc/
+- tool: Beekeeper Studio
+  category: import-export
+  feature: Export query results
+  description: Results download or copy as CSV, Excel, JSON, Markdown or TSV, with a full-result download option.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/data-export/
+- tool: Beekeeper Studio
+  category: import-export
+  feature: Export tables and multiple tables
+  description: Single, filtered or multiple tables export to CSV, SQL inserts, JSON or JSONL, one file per table, with progress notification.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/data-export/
+- tool: Beekeeper Studio
+  category: backup-restore
+  feature: Backup and restore wizards (paid)
+  description: Wizards drive pg_dump/pg_restore, mysqldump/mysql and sqlite3 with object selection, common flags, custom flags and live logs.
+  engines: [postgresql, mysql, mariadb, sqlite]
+  source_url: https://docs.beekeeperstudio.io/user_guide/backup-restore/
+- tool: Beekeeper Studio
+  category: backup-restore
+  feature: Copy generated backup command
+  description: The generated native-tool command can be reviewed and copied to run in a terminal, with secrets passed as environment variables.
+  engines: [postgresql, mysql, mariadb, sqlite]
+  source_url: https://docs.beekeeperstudio.io/user_guide/backup-restore/
+- tool: Beekeeper Studio
+  category: nosql
+  feature: MongoDB table view, editing and SQL
+  description: MongoDB collections get table view, filtering, editing, structure view, REPL-style queries and SQL querying (paid).
+  engines: [mongodb]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/mongodb/
+- tool: Beekeeper Studio
+  category: nosql
+  feature: MongoDB client-side field-level encryption
+  description: MongoDB connections support client-side field-level and queryable encryption.
+  engines: [mongodb]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/mongodb/
+- tool: Beekeeper Studio
+  category: nosql
+  feature: Redis key browser and value editor
+  description: Redis keys are browsed and their values edited, including ReJSON documents with highlighting.
+  engines: [redis]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/redis/
+- tool: Beekeeper Studio
+  category: ai
+  feature: AI Shell agent (paid)
+  description: An AI agent tab lists schemas, tables, relations and routines, uses saved queries and open tabs as context, and writes and runs SQL with permission.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql-ai-shell/
+- tool: Beekeeper Studio
+  category: ai
+  feature: AI Shell custom instructions and read-only auto-run
+  description: Custom instructions append to the system prompt and read-only queries can be allowed to run automatically.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql-ai-shell/
+- tool: Beekeeper Studio
+  category: ai
+  feature: Bring-your-own AI provider
+  description: AI Shell uses the user's provider account such as Anthropic or a local Ollama server.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sql-ai-shell/
+- tool: Beekeeper Studio
+  category: ai
+  feature: Redis commands via AI Shell
+  description: Redis commands can be run through the AI Shell.
+  engines: [redis]
+  source_url: https://docs.beekeeperstudio.io/user_guide/connecting/redis/
+- tool: Beekeeper Studio
+  category: extensibility
+  feature: Plugin system with tabs and sidebar views
+  description: Plugins are sandboxed mini-apps opening as tabs or panels with controlled access to connections and queries.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/plugins/
+- tool: Beekeeper Studio
+  category: extensibility
+  feature: Plugin manager
+  description: Plugins are browsed, installed, auto-updated (per-plugin toggle), uninstalled, pinned to versions and disabled per registry or individually.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/plugins/
+- tool: Beekeeper Studio
+  category: extensibility
+  feature: Plugin menu placements and SDK
+  description: Plugins add menu items to about twenty places (editor, grid cells, headers, tabs, sidebar entities, status bars) and read the invoking context via an SDK.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/plugin_development/capabilities/
+- tool: Beekeeper Studio
+  category: extensibility
+  feature: Private plugin registries (Business)
+  description: Teams distribute plugins through a self-hosted GitHub-based registry, including private repos with tokens.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/plugins/
+- tool: Beekeeper Studio
+  category: collaboration-vcs
+  feature: Cloud workspaces (paid)
+  description: Connections and queries sync to a cloud workspace across computers, with private and team folders, member invitations and admin roles.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/cloud-storage-team-workspaces/
+- tool: Beekeeper Studio
+  category: collaboration-vcs
+  feature: Per-item sharing permissions
+  description: Queries, connections and folders in workspaces get team-wide and per-member view/edit access.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/sharing/
+- tool: Beekeeper Studio
+  category: collaboration-vcs
+  feature: Import queries from PopSQL repositories
+  description: Queries synced from PopSQL to Git can be imported recursively into a local or team workspace.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/installation/popsql-migration/
+- tool: Beekeeper Studio
+  category: admin-security
+  feature: PIN lock before connecting
+  description: A PIN can be required before connecting, with minimum length and enterprise enforcement.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/security/
+- tool: Beekeeper Studio
+  category: admin-security
+  feature: Auto-disconnect on suspend, lock or idle
+  description: Connections close when the system suspends, the screen locks or the user is idle beyond a threshold.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/security/
+- tool: Beekeeper Studio
+  category: admin-security
+  feature: Privacy mode
+  description: A toggle hides hostnames, ports and database names in connection lists and settings.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/security/
+- tool: Beekeeper Studio
+  category: admin-security
+  feature: Offline operation and telemetry opt-in
+  description: The app works fully offline (including license validation) and telemetry is opt-in; cloud features can be disabled by admins.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/security/
+- tool: Beekeeper Studio
+  category: admin-security
+  feature: Enterprise policy config
+  description: A system config file enforces settings such as PIN and auto-disconnect across installations.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/security/
+- tool: Beekeeper Studio
+  category: admin-security
+  feature: Encrypted saved passwords in workspaces
+  description: Passwords saved in cloud workspaces are encrypted at the application level.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/user_guide/security/
+- tool: Beekeeper Studio
+  category: platform-packaging
+  feature: Desktop builds for Windows, macOS and Linux
+  description: Builds exist for Windows x64/ARM64, macOS Intel and Apple Silicon, and Linux.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/installation/
+- tool: Beekeeper Studio
+  category: platform-packaging
+  feature: Windows MSI enterprise deployment
+  description: An MSI package supports managed enterprise installs.
+  engines: [generic]
+  source_url: https://docs.beekeeperstudio.io/installation/
+- tool: Beekeeper Studio
+  category: platform-packaging
+  feature: Open-core licensing
+  description: The Community edition is GPLv3 and paid features are unlocked in-app from the same codebase.
+  engines: [generic]
+  source_url: https://github.com/beekeeper-studio/beekeeper-studio

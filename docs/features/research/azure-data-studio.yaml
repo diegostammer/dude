@@ -1,0 +1,1164 @@
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Connection dialog with saved profiles"
+  description: "A connection pane creates and saves connection profiles with server, auth type, database, server group and display name."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/connect
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Connection string input"
+  description: "A connection can be defined by pasting a connection string, with optional name and group."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Advanced connection properties"
+  description: "An advanced tab exposes driver options such as application name, command timeout, packet size and failover settings."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Encryption options strict/mandatory/optional"
+  description: "All three encryption modes plus trust server certificate and host name in certificate are supported."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/connect
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Secure enclave connection settings"
+  description: "Connections can enable Always Encrypted with secure enclaves including attestation protocol and URL."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Microsoft Entra authentication"
+  description: "Azure SQL connections support Entra universal MFA through linked accounts and a SQL authentication provider that refreshes tokens."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/connect
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Windows Kerberos authentication on macOS/Linux"
+  description: "Integrated auth works from non-Windows clients after Kerberos configuration."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/enable-kerberos
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Linked Azure accounts"
+  description: "Multiple Azure accounts can be added and used for connections and resource browsing."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/azure-view
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Custom and sovereign Azure clouds"
+  description: "Cloud endpoints for national or custom clouds can be configured."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/azure-connectivity
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Firewall rule creation prompt"
+  description: "When an Azure SQL firewall blocks access the tool offers to add a client IP rule with description."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Change password on expired login"
+  description: "Users can set a new password when a SQL login is expired or must change."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "SQL Server alias support"
+  description: "Connections can use client-configured SQL Server aliases."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Multiple profiles to same target"
+  description: "Several saved connections to the same server can coexist with different names and options."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Connection pooling and clear pool command"
+  description: "MSSQL connections are pooled by default and a command clears idle pooled connections."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Dataverse TDS endpoint connectivity"
+  description: "Connections to Microsoft Dataverse through its TDS endpoint are supported."
+  engines: [dataverse]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Power BI datamart connectivity"
+  description: "The SQL endpoint of Power BI datamarts can be queried."
+  engines: [powerbi]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Launch with connection from command line"
+  description: "The executable accepts server, database, user and auth arguments, and opens a script connected."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/command-line
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "URI launch handler"
+  description: "A custom URI scheme opens the app and connects or opens the connection dialog with given options from a browser."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/command-line
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Connect to PostgreSQL"
+  description: "An extension adds PostgreSQL connection, query editing, dashboards and snippets."
+  engines: [postgresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/postgres-extension
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Connect to MySQL"
+  description: "An extension adds MySQL connections with native or Entra auth, object explorer, IntelliSense and database creation."
+  engines: [mysql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/mysql-extension
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Connect to Azure Cosmos DB for MongoDB"
+  description: "An extension connects to Cosmos DB Mongo API accounts and provisions and scales collections."
+  engines: [mongodb]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/azure-cosmos-db-mongodb
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Connect to Azure Data Explorer"
+  description: "A Kusto extension connects to ADX clusters for KQL querying."
+  engines: [kusto]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/kusto-extension
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Connect to Log Analytics workspaces"
+  description: "An extension connects to Azure Monitor Logs workspaces for KQL queries."
+  engines: [loganalytics]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/azure-monitor-logs-extension
+- tool: Azure Data Studio
+  category: connectivity
+  feature: "Connect to TimescaleDB"
+  description: "PostgreSQL connectivity extends to managed TimescaleDB."
+  engines: [postgresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/quickstart-timescaledb
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Servers view with server groups"
+  description: "A sidebar lists saved connections organized into colored server groups with descriptions."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/server-groups
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Drag and drop between groups"
+  description: "Connections can be moved between server groups by dragging."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/server-groups
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Object Explorer tree"
+  description: "Connected servers expand into databases and objects for browsing."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/what-is-azure-data-studio
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Object Explorer filtering"
+  description: "Folders can be filtered by name, owner, schema and dates."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Group by schema"
+  description: "Objects can be organized by schema across all MSSQL connections."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Inline node actions"
+  description: "Hover actions on nodes edit, delete or refresh."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Collapse all"
+  description: "A command collapses every expanded node."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Expand timeout setting"
+  description: "A setting controls how long Object Explorer waits when expanding nodes."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Azure resource view"
+  description: "An Azure tree lists SQL servers, databases, managed instances, Synapse pools and PostgreSQL resources per subscription and tenant."
+  engines: [azuresql, postgresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/azure-view
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Object search widget"
+  description: "Dashboards include a search box to find tables, views and procedures and act on them."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-sql-editor
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Go to definition and peek definition"
+  description: "Object definitions open in a new editor or inline peek window."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-sql-editor
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Script as Create/Select/Drop/Alter/Execute"
+  description: "Context menus script objects to new editors."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-sql-editor
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Select top 1000"
+  description: "Tables and temporal history tables can be queried with a single command."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Double-click opens designer"
+  description: "Double-clicking users or tables opens their designer."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Ledger objects in tree"
+  description: "Ledger tables and views appear with icons and scripting support."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: explorer
+  feature: "Central Management Servers"
+  description: "An extension shows CMS server groups and registered servers."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/sql-server-cms-extension
+- tool: Azure Data Studio
+  category: explorer
+  feature: "File explorer workspace"
+  description: "Folders open in an explorer pane for working with script files."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/source-control
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "SQL editor with IntelliSense"
+  description: "A query editor provides completion, syntax coloring, error underline and parameter help."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/what-is-azure-data-studio
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "Built-in SQL snippets"
+  description: "Typing sql lists snippets for creating databases, tables, views, procedures and more."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/code-snippets
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "User-defined snippets"
+  description: "Users write their own snippet JSON with placeholders."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/code-snippets
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "Snippet placeholder fields"
+  description: "Inserted snippets highlight fields that are tabbed through."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/code-snippets
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "Multi-cursor editing"
+  description: "Several cursors can edit text simultaneously."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-sql-editor
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "Command palette"
+  description: "A searchable palette exposes every command."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/integrated-terminal
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "SQLCMD mode"
+  description: "The query editor can enable SQLCMD mode for directives and variables."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "Change connection of editor"
+  description: "An editor can be reattached to a different connection or database."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "Session ID in tab"
+  description: "Editor tabs show the server session id."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "Parse query"
+  description: "A toolbar button checks the query syntax."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "Export query editor as notebook"
+  description: "A query editor can be converted into a SQL notebook."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "Integrated terminal"
+  description: "Multiple terminals with Bash, PowerShell or cmd run inside the app."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/integrated-terminal
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "KQL editor"
+  description: "KQL queries are authored with IntelliSense and executed against ADX."
+  engines: [kusto]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/kusto-extension
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "PowerShell editing"
+  description: "A PowerShell extension adds editing, IntelliSense and debugging for scripts."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/powershell-extension
+- tool: Azure Data Studio
+  category: execution
+  feature: "Run query or selection"
+  description: "Queries or the selected statement run with results below."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-sql-editor
+- tool: Azure Data Studio
+  category: execution
+  feature: "Cancel query"
+  description: "A running query can be stopped."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-sql-editor
+- tool: Azure Data Studio
+  category: execution
+  feature: "Messages pane with timing"
+  description: "Messages show row counts, prints, errors and execution time."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-sql-editor
+- tool: Azure Data Studio
+  category: execution
+  feature: "Query history"
+  description: "An extension records executed queries with status, searchable and filterable, persistent across sessions."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: execution
+  feature: "Run or open from query history"
+  description: "Double-clicking a history entry opens or immediately re-runs it."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: execution
+  feature: "Query history size limit"
+  description: "The number of stored history entries can be capped."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Results grid"
+  description: "A grid shows multiple result sets with resizable columns."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-sql-editor
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Grid sort and filter"
+  description: "Column headers offer sort and value filters."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Save as CSV, JSON, Excel, XML, Markdown"
+  description: "Result sets can be saved to multiple file formats from the grid toolbar."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Excel export options"
+  description: "Saving to Excel supports number formats and warns on Excel limits."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Copy with headers and copy headers only"
+  description: "Shortcuts copy selected cells with headers or only headers."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Selection aggregates"
+  description: "Selecting numeric cells shows count, sum, average, min and max."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "JSON and XML cell viewers"
+  description: "JSON and XML values open formatted in a new tab."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Charts from results"
+  description: "A chart viewer turns a result set into bar, line, pie, scatter, time series and other charts."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-build-custom-insight-sql-server
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Chart configuration"
+  description: "Chart data direction, axis labels and legend can be configured and charts copied or saved as image."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-build-custom-insight-sql-server
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Create insight from chart"
+  description: "A configured chart can be turned into a dashboard insight widget definition."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-build-custom-insight-sql-server
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "SandDance visualization"
+  description: "Results or CSV files open in SandDance for interactive unit visualizations including 3D views."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/sanddance-extension
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Results action bar toggle"
+  description: "The results toolbar can be shown or hidden."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Long text display"
+  description: "Full display of strings beyond 65k characters."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: data-editing
+  feature: "Edit Data grid"
+  description: "Table rows are edited, inserted and deleted in a grid."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-sql-editor
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Estimated and actual plan viewer"
+  description: "A graphical plan viewer displays estimated plans or actual plans when enabled."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/query-plan-viewer
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Plan operator properties"
+  description: "Selecting an operator shows its properties with filtering and copy."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/query-plan-viewer
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Top operations pane"
+  description: "A table lists plan operators sorted by cost with links to the nodes."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/query-plan-viewer
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Find node and highlight expensive operator"
+  description: "Search finds nodes; the costliest operator by chosen metric is highlighted."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Plan comparison"
+  description: "Two plans are compared side by side with property differences flagged."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Save, open and view plan XML"
+  description: "Plans can be saved as .sqlplan, opened from file and shown as XML."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/query-plan-viewer
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Collapse plan subtrees"
+  description: "Operator subtrees can be collapsed in large plans."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Server and database dashboards"
+  description: "Connected servers and databases have dashboards with properties, tasks and widgets."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/insight-widgets
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Insight widgets from T-SQL"
+  description: "Dashboard widgets render counts, charts or tables from user T-SQL queries."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/insight-widgets
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Insight details flyout"
+  description: "Widgets can define a details query shown in a side panel."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/insight-widgets
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Built-in slow queries insight"
+  description: "A sample insight shows top queries from Query Store."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-qds-sql-server
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Table space usage insight"
+  description: "A sample insight charts space used per table."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-table-space-sql-server
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Dashboard customization in settings"
+  description: "Dashboard tabs and widgets are configured through JSON settings."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/insight-widgets
+- tool: Azure Data Studio
+  category: debugging-profiling
+  feature: "Profiler extension"
+  description: "Live XEvent-based tracing with Standard and T-SQL templates."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/sql-server-profiler-extension
+- tool: Azure Data Studio
+  category: debugging-profiling
+  feature: "Open XEL files"
+  description: "Profiler can open saved .xel files up to about 1 GB."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Jupyter notebooks"
+  description: "Notebooks mix markdown text cells with executable code cells and saved outputs in ipynb format."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-guidance
+- tool: Azure Data Studio
+  category: nosql
+  feature: "SQL kernel notebooks"
+  description: "SQL notebooks run T-SQL cells against an attached server and render result grids."
+  engines: [sqlserver, postgresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-sql-kernel
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Change notebook connection"
+  description: "The Attach to selector switches the server or database of a SQL notebook."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-sql-kernel
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Python kernel notebooks"
+  description: "A Python 3 kernel runs code cells using a configured local Python installation."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-python-kernel
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Notebook package manager"
+  description: "A dialog installs and manages Python packages for notebook kernels."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-python-kernel
+- tool: Azure Data Studio
+  category: nosql
+  feature: "PowerShell notebooks"
+  description: "A PowerShell kernel runs PowerShell code cells with streamed output."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Kqlmagic in Python notebooks"
+  description: "KQL queries against ADX, Log Analytics and Application Insights run from Python notebooks via a magic command."
+  engines: [kusto]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-kqlmagic
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Kusto kernel notebooks"
+  description: "Notebooks can use a native KQL kernel."
+  engines: [kusto]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/kusto-extension
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Log Analytics kernel notebooks"
+  description: "Notebooks can query Azure Monitor Logs workspaces."
+  engines: [loganalytics]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-azure-monitor-logs
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Charts in SQL notebooks"
+  description: "SQL cell results can be rendered as charts."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "WYSIWYG markdown editing"
+  description: "Text cells offer a rich-text toolbar with markdown conversion and side-by-side preview."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Run all and run cell"
+  description: "Cells run individually or all in order, with clear outputs."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-guidance
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Split and collapsible cells"
+  description: "Cells can be split and code cells collapsed."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Notebook views"
+  description: "Dashboards built from notebook cells, with resize, move and hide."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-views
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Papermill parameterization"
+  description: "A parameters cell is injected with new values to run the same notebook differently via Papermill."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/parameterize-papermill
+- tool: Azure Data Studio
+  category: nosql
+  feature: "URI parameterization"
+  description: "Parameters are passed in the notebook-open URI query string."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/parameterize-uri
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Run with Parameters action"
+  description: "A toolbar action prompts for parameter values and opens a new parameterized notebook copy."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/run-with-parameters
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Jupyter Books"
+  description: "Notebooks and markdown are organized into navigable books with a table of contents."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Trusted notebooks"
+  description: "Notebooks must be trusted before outputs and scripts render."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Python dependencies wizard"
+  description: "A wizard installs Python and required packages for notebooks."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Cosmos DB Mongo shell and collections"
+  description: "The Mongo extension provides query editing and collection provisioning."
+  engines: [mongodb]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/azure-cosmos-db-mongodb
+- tool: Azure Data Studio
+  category: nosql
+  feature: "MongoDB Atlas extension"
+  description: "An extension connects and queries MongoDB Atlas clusters."
+  engines: [mongodb]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: compare-sync
+  feature: "Schema Compare"
+  description: "Compares databases, dacpacs and SQL projects with actions list."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/schema-compare-extension
+- tool: Azure Data Studio
+  category: compare-sync
+  feature: "Schema compare include/exclude"
+  description: "Individual differences can be excluded from apply."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/schema-compare-extension
+- tool: Azure Data Studio
+  category: compare-sync
+  feature: "Schema compare apply and script"
+  description: "Changes are applied to the target or a script generated."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/schema-compare-extension
+- tool: Azure Data Studio
+  category: compare-sync
+  feature: "Schema compare options and scmp files"
+  description: "Comparison options set scope and comparisons saved/opened as scmp."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/schema-compare-extension
+- tool: Azure Data Studio
+  category: compare-sync
+  feature: "Data-tier application wizard"
+  description: "Deploys dacpacs, extracts dacpacs, imports and exports bacpacs."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/sql-server-dacpac-extension
+- tool: Azure Data Studio
+  category: compare-sync
+  feature: "Generate deploy script and data loss warnings"
+  description: "The dacpac wizard can generate a deployment script and warns about potential data loss."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: collaboration-vcs
+  feature: "SQL Database Projects"
+  description: "Projects hold schema as SQL files, build to dacpac and publish to targets."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/build-and-publish-changes-to-table-using-sql-projects
+- tool: Azure Data Studio
+  category: collaboration-vcs
+  feature: "Create project from database"
+  description: "A project is generated from an existing database."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/build-and-publish-changes-to-table-using-sql-projects
+- tool: Azure Data Studio
+  category: collaboration-vcs
+  feature: "Project publish profiles"
+  description: "Publish settings and SQLCMD variables are saved as profiles."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: collaboration-vcs
+  feature: "Project target platforms"
+  description: "Projects target SQL Server, Azure SQL, Synapse serverless, Fabric warehouses and Fabric mirrored databases."
+  engines: [sqlserver, azuresql, synapse, fabric]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: collaboration-vcs
+  feature: "Table designer inside projects"
+  description: "Tables in SQL projects can be edited with the table designer."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: collaboration-vcs
+  feature: "Git source control"
+  description: "Built-in Git manager supports init, staging, commit, diff, branch and sync."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/source-control
+- tool: Azure Data Studio
+  category: collaboration-vcs
+  feature: "Open folder workspaces"
+  description: "Workspaces scope settings and files."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/settings
+- tool: Azure Data Studio
+  category: import-export
+  feature: "Import flat file wizard"
+  description: "Converts CSV or TXT into a new table with inferred schema."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/sql-server-import-extension
+- tool: Azure Data Studio
+  category: import-export
+  feature: "Import wizard column modification"
+  description: "Inferred names, types and nullability can be adjusted before import."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/sql-server-import-extension
+- tool: Azure Data Studio
+  category: schema-design
+  feature: "Table Designer"
+  description: "A visual table designer with columns, keys, indexes, constraints and a live script preview."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/overview-of-the-table-designer-in-azure-data-studio
+- tool: Azure Data Studio
+  category: schema-design
+  feature: "Graph tables in designer"
+  description: "Node and edge tables can be created."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/create-graph-tables-in-azure-data-studio
+- tool: Azure Data Studio
+  category: schema-design
+  feature: "Memory-optimized tables in designer"
+  description: "In-memory tables with hash indexes are configurable."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/create-memory-optimized-tables-in-azure-data-studio
+- tool: Azure Data Studio
+  category: schema-design
+  feature: "Temporal tables in designer"
+  description: "System-versioned tables with period columns are created."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/create-temporal-tables-in-azure-data-studio
+- tool: Azure Data Studio
+  category: schema-design
+  feature: "Preview database updates"
+  description: "Before saving, the designer shows the change script and risks."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: schema-design
+  feature: "Designer computed columns, filtered and included indexes"
+  description: "Advanced column and index options are supported."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: backup-restore
+  feature: "Backup dialog"
+  description: "Databases are backed up with type, destination and options; scripts can be generated."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-backup-restore-sql-server
+- tool: Azure Data Studio
+  category: backup-restore
+  feature: "Restore dialog"
+  description: "Restores from backup files with status in task history."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-backup-restore-sql-server
+- tool: Azure Data Studio
+  category: backup-restore
+  feature: "Restore from URL and S3"
+  description: "Restores can read from Azure URL or S3-compatible storage."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: backup-restore
+  feature: "Backup to URL for Managed Instance"
+  description: "Managed instances can back up to Azure Blob URLs."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: backup-restore
+  feature: "Attach and detach database"
+  description: "Preview dialogs attach and detach databases."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: backup-restore
+  feature: "Task history"
+  description: "Long-running tasks like backup show progress in a task pane."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/tutorial-backup-restore-sql-server
+- tool: Azure Data Studio
+  category: automation-scheduling
+  feature: "SQL Agent jobs"
+  description: "An extension lists jobs, shows history and starts or stops them."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/sql-server-agent-extension
+- tool: Azure Data Studio
+  category: admin-security
+  feature: "Admin pack"
+  description: "An extension pack bundles Agent, Profiler, Import, dacpac, schema compare and SSMS integration."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: admin-security
+  feature: "User management dialogs"
+  description: "Logins, users and server/database roles can be created with securables."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: admin-security
+  feature: "Server and database properties"
+  description: "Properties dialogs show and edit server and database settings."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: admin-security
+  feature: "Create database dialog with ledger"
+  description: "New databases can be created, optionally with ledger enabled."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: admin-security
+  feature: "SQL Assessment"
+  description: "An extension evaluates instances and databases against best-practice rules."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: transfer-migration
+  feature: "Azure SQL migration extension"
+  description: "Assesses SQL Server, recommends Azure SKUs and migrates databases online or offline."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/azure-sql-migration-extension
+- tool: Azure Data Studio
+  category: transfer-migration
+  feature: "Oracle migration assessment"
+  description: "Assesses Oracle databases for migration to Azure SQL or PostgreSQL."
+  engines: [oracle]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: transfer-migration
+  feature: "Data virtualization wizard"
+  description: "Creates external tables over remote sources via PolyBase."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/data-virtualization-extension
+- tool: Azure Data Studio
+  category: platform-packaging
+  feature: "Deployment wizards"
+  description: "Wizards deploy SQL Server containers, Azure SQL Database, Azure SQL VMs and SQL Edge."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/deploy-sql-container
+- tool: Azure Data Studio
+  category: platform-packaging
+  feature: "Azure Arc data services"
+  description: "An extension deploys and manages Arc-enabled SQL MI and PostgreSQL."
+  engines: [sqlserver, postgresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/azure-arc-extension
+- tool: Azure Data Studio
+  category: platform-packaging
+  feature: "Cross-platform desktop"
+  description: "Runs on Windows, macOS (including Arm64) and Linux."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/what-is-azure-data-studio
+- tool: Azure Data Studio
+  category: platform-packaging
+  feature: "Open source"
+  description: "Source code is available under MIT license."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/what-is-azure-data-studio
+- tool: Azure Data Studio
+  category: platform-packaging
+  feature: "Usage data controls"
+  description: "Telemetry can be disabled in settings."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/usage-data-collection
+- tool: Azure Data Studio
+  category: platform-packaging
+  feature: "Preview features toggle"
+  description: "A setting enables preview features."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/preview-features
+- tool: Azure Data Studio
+  category: ai
+  feature: "GitHub Copilot extension"
+  description: "AI inline suggestions in SQL editors from comments or code, with a completion panel."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/github-copilot-extension-overview
+- tool: Azure Data Studio
+  category: ai
+  feature: "Machine Learning extension"
+  description: "Manages Python/R packages in database, imports ONNX models and makes predictions."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/machine-learning-extension
+- tool: Azure Data Studio
+  category: extensibility
+  feature: "Extension marketplace"
+  description: "Extensions install from a built-in manager or VSIX."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/add-extensions
+- tool: Azure Data Studio
+  category: extensibility
+  feature: "Extension authoring APIs"
+  description: "APIs for dashboards, wizards, connection providers, notebooks and more."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensibility-apis
+- tool: Azure Data Studio
+  category: extensibility
+  feature: "Keymap extensions"
+  description: "Keymap extensions import shortcut schemes from other tools."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/keymap-extension
+- tool: Azure Data Studio
+  category: extensibility
+  feature: "Dashboard extensions"
+  description: "Extensions contribute dashboard tabs and widgets."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/dashboard-extension
+- tool: Azure Data Studio
+  category: extensibility
+  feature: "Wizard extensions"
+  description: "Extensions build multi-page wizards."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/wizard-extension
+- tool: Azure Data Studio
+  category: extensibility
+  feature: "Jupyter Book extensions"
+  description: "Extensions ship Jupyter Books as distributable content."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/jupyter-book-extension
+- tool: Azure Data Studio
+  category: extensibility
+  feature: "Provider events hook"
+  description: "Extensions can hook into provider events."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: ui-ux-productivity
+  feature: "Keyboard shortcut editor"
+  description: "Shortcuts are viewed and rebound in an editor, including table shortcuts."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/keyboard-shortcuts
+- tool: Azure Data Studio
+  category: ui-ux-productivity
+  feature: "User and workspace settings"
+  description: "Settings stored as JSON at user and workspace scope with a UI editor."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/settings
+- tool: Azure Data Studio
+  category: ui-ux-productivity
+  feature: "Welcome page"
+  description: "A start page offers quick actions and recent items."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/connect
+- tool: Azure Data Studio
+  category: ui-ux-productivity
+  feature: "Auto-closing notifications"
+  description: "Notifications close on task completion."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: debugging-profiling
+  feature: "Profiler session templates"
+  description: "Trace sessions start from selectable templates, including an Azure SQL specific one, and can be renamed."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/sql-server-profiler-extension
+- tool: Azure Data Studio
+  category: ui-ux-productivity
+  feature: "Run selected text in terminal"
+  description: "Editor text can be sent to the active terminal for execution."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/integrated-terminal
+- tool: Azure Data Studio
+  category: ui-ux-productivity
+  feature: "Multiple terminals"
+  description: "Several terminal instances can be open and switched."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/integrated-terminal
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Move and convert cells"
+  description: "Cells can be reordered and converted between text and code types."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Find in notebook"
+  description: "Text search works across notebook cells."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Pin notebooks"
+  description: "Frequently used notebooks can be pinned in the Notebooks viewlet."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "SQL notebook results streaming"
+  description: "Large SQL results stream into notebook outputs progressively."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Spark kernels for Big Data Clusters"
+  description: "PySpark and Spark kernels run against SQL Server 2019 Big Data Clusters."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: ".NET Interactive notebooks"
+  description: "An extension adds C#, F# and PowerShell kernels via .NET Interactive."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Open notebook from browser"
+  description: "Notebooks can be opened from a web link into the app."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Use own Python or Anaconda"
+  description: "Notebooks can use an existing Python or Anaconda install."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Clear all outputs and run all toolbar"
+  description: "Notebook toolbar runs all cells or clears every output."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: nosql
+  feature: "Markdown toolbar shortcuts"
+  description: "Keyboard shortcuts drive markdown formatting in text cells."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: admin-security
+  feature: "Big Data Cluster management"
+  description: "Wizards deploy SQL Server 2019 Big Data Clusters, dashboards show health and HDFS ACLs and tiering mounts are managed."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Smart chart detection"
+  description: "Charting picks a suitable chart type automatically from data shape."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Double-click row selection"
+  description: "Double-clicking selects an entire result row."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Shift multi-cell selection"
+  description: "Shift-click extends grid selections."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Formatted XML in varchar columns"
+  description: "XML stored in character columns opens formatted."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: results-grid
+  feature: "Disable JSON special handling"
+  description: "An option turns off JSON detection in results."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "Offline editor language flavor"
+  description: "The default SQL dialect for unconnected editors can be chosen."
+  engines: [sqlserver, mysql, postgresql]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: sql-editor
+  feature: "Text highlight shortcut"
+  description: "A shortcut highlights text in markdown cells."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: extensibility
+  feature: "Third-party extensions (SQL Prompt, IntelliCode, Plan Explorer, Idera)"
+  description: "Partner extensions add formatting/IntelliSense, AI code suggestions, plan analysis and performance insights."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: ui-ux-productivity
+  feature: "Feature tour"
+  description: "A guided walkthrough introduces connections, notebooks and other features."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: ui-ux-productivity
+  feature: "Welcome page quick actions"
+  description: "The welcome page links New Query, New File and New Notebook actions."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: ui-ux-productivity
+  feature: "Table keyboard shortcut customization"
+  description: "Grid/table shortcuts can be customized."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Dashboard actions toolbar"
+  description: "Dashboards show an actions toolbar for common tasks like backup, restore and new query."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
+- tool: Azure Data Studio
+  category: monitoring-performance
+  feature: "Dashboard color detection from hex"
+  description: "Insight widgets accept hexadecimal color values."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio

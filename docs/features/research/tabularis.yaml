@@ -1,0 +1,781 @@
+# Tabularis clean-room feature inventory from the GitHub README, tabularis.dev and its wiki only.
+- tool: Tabularis
+  category: connectivity
+  feature: Built-in drivers plus plugin drivers
+  description: PostgreSQL, MySQL/MariaDB and SQLite are built in; about thirty plugin drivers add BigQuery, ClickHouse, D1, MongoDB, DuckDB, DynamoDB, Elasticsearch, Firestore, Db2, Informix, Cassandra, Redis, SQL Server, Oracle, Trino, SurrealDB, Firebird, CockroachDB, LibSQL and more.
+  engines: [postgresql, mysql, mariadb, sqlite, bigquery, clickhouse, d1, mongodb, duckdb, dynamodb, elasticsearch, firestore, db2, informix, cassandra, redis, sqlserver, oracle, trino, surrealdb, firebird, cockroachdb, libsql]
+  source_url: https://github.com/TabularisDB/tabularis
+- tool: Tabularis
+  category: connectivity
+  feature: Connection profiles with keychain password storage
+  description: Profiles are saved locally, with passwords in the OS keychain or optionally in plain text.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Import connection strings (URL and JDBC)
+  description: A connection can be created by pasting a URL or JDBC string.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Open data files as tables
+  description: CSV, TSV, JSON, NDJSON and Parquet files are opened as queryable tables, including by drag and drop.
+  engines: [csv, json, parquet]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Create new SQLite database
+  description: A new SQLite database file can be created from the app.
+  engines: [sqlite]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Connection test with step progress and diagnostics
+  description: Testing shows step-by-step progress, classified errors and a copyable diagnostics report.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Grid and list connection manager with search
+  description: Connections appear as grid or list with search, double-click to connect, drag reordering and reopening last connections at startup.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Open a connection in its own window
+  description: Any connection can be opened in a separate application window.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Duplicate, edit, disconnect and delete connections
+  description: Saved connections can be cloned, edited, disconnected or removed.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: explorer
+  feature: Nested connection groups and colored tags
+  description: Connections are organized in nested groups with bulk move/delete and searchable colored tags.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: admin-security
+  feature: Environment labels with production guard
+  description: Connections are labeled development, staging or production; production asks for confirmation before non-read-only statements.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: ui-ux-productivity
+  feature: Per-connection icon, emoji, image and accent color
+  description: Each connection can have a custom icon, emoji or uploaded image and an accent color, optionally shown as a colored bar.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: TLS modes with CA and client certificates
+  description: TLS settings include modes, CA certificate and client certificate for mutual TLS.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: SSH tunnels with ProxyJump and reusable SSH profiles
+  description: SSH tunnels use password or key auth, support ProxyJump via system SSH, detect tunnel readiness, and are shareable as profiles.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Kubernetes port-forward tunnels
+  description: Connections can reach databases inside Kubernetes through port forwarding.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: AWS SSM port-forwarding tunnels
+  description: Connections can tunnel through AWS Systems Manager.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Per-connection HTTP/SOCKS5 proxy
+  description: A proxy can be overridden for an individual connection.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Shared credential profiles
+  description: Common logins are stored once and reused by multiple connections.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: admin-security
+  feature: Backend-enforced read-only connections
+  description: A connection can be set read-only, enforced in the backend.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: AWS RDS IAM auth and cleartext plugin for MySQL
+  description: MySQL connections can authenticate with RDS IAM tokens or the cleartext password plugin for bastions.
+  engines: [mysql]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Unix socket connections local or over SSH
+  description: Connections can use Unix sockets locally or through SSH.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Multi-database and multi-schema connections
+  description: One connection can browse all or selected MySQL databases or multiple PostgreSQL databases with schema selection and a default database, persisting the selection.
+  engines: [mysql, mariadb, postgresql]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Connect and query timeouts with server-side cancel
+  description: Per-connection connect timeouts and query timeouts that stop the statement on the server.
+  engines: [postgresql, mysql, sqlite]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Startup SQL per pooled connection
+  description: A script runs on each new pooled connection.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: PgBouncer pooler mode
+  description: A connection can declare it goes through PgBouncer to adapt behavior.
+  engines: [postgresql]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Health checks with auto-reconnect
+  description: Connections are periodically checked and can reconnect once automatically.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: results-grid
+  feature: Detect JSON inside text columns
+  description: Text columns containing JSON can be detected and rendered as JSON, per connection.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Export and import connection lists
+  description: Connections export encrypted, without passwords or with passwords, and import with encrypted file detection.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: backup-restore
+  feature: Automatic encrypted connection backups
+  description: Connection settings are backed up to a local folder or WebDAV with retention.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: connectivity
+  feature: Import connections from other tools and project files
+  description: Connections import from DBeaver, Beekeeper, TablePlus, DataGrip, Sequel Ace, HeidiSQL, Navicat, MySQL Workbench, .env and Docker Compose files.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/connections
+- tool: Tabularis
+  category: explorer
+  feature: Schema tree with inline sidebar editing
+  description: A tree shows tables, columns, keys, indexes, views and routines, with context actions to show data, count rows, modify schema, duplicate or delete tables.
+  engines: [generic]
+  source_url: https://github.com/TabularisDB/tabularis
+- tool: Tabularis
+  category: explorer
+  feature: Pinned objects group
+  description: Tables, views and materialized views can be pinned to a group at the top.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/schema-management
+- tool: Tabularis
+  category: explorer
+  feature: Column usage finder
+  description: For a column, shows foreign keys, view references and matching query-history usage with confidence, copyable with literals redacted.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/schema-management
+- tool: Tabularis
+  category: ui-ux-productivity
+  feature: Command palette
+  description: A palette searches actions and objects together (or separately), runs editor, connection, AI, result and table commands and shows shortcut hints.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/quick-navigator
+- tool: Tabularis
+  category: explorer
+  feature: Fuzzy object search across databases
+  description: Typo-tolerant search over tables, views, routines and triggers, ranked and grouped by database/schema, with hover quick actions and reveal in sidebar.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/quick-navigator
+- tool: Tabularis
+  category: ui-ux-productivity
+  feature: Numbered quick connection switching
+  description: Holding a modifier in the sidebar shows numbered badges to switch connections by key.
+  engines: [generic]
+  source_url: https://github.com/TabularisDB/tabularis
+- tool: Tabularis
+  category: sql-editor
+  feature: Monaco SQL editor
+  description: A Monaco-based editor with highlighting, multi-cursor, occurrence selection, line duplication, minimap, whitespace markers and font zoom.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: code-intelligence
+  feature: Scope-aware autocomplete
+  description: Completion resolves aliases, scopes and clauses, suggests CTE and derived table columns, ranks nearest-table columns and caches metadata with manual refresh.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: sql-editor
+  feature: Dialect-aware SQL formatter
+  description: SQL is formatted per dialect with a configurable style.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: sql-editor
+  feature: Text transforms and IN-list conversion
+  description: Case transforms, comment stripping, statement selection and converting selected values into an IN list.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: sql-editor
+  feature: Invisible character cleanup
+  description: Invisible or look-alike characters are detected and cleaned from SQL.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: sql-editor
+  feature: Vim mode
+  description: The editor offers Vim keybindings.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: sql-editor
+  feature: Statement folding with previews
+  description: Statements fold, with hover previews of folded content.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: sql-editor
+  feature: Personal snippets with placeholders
+  description: Users keep searchable SQL snippets with placeholders, exportable as JSON.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: sql-editor
+  feature: SQL file editing and linked script folders
+  description: Local .sql files open and save with change tracking, external-change handling and an explorer linking up to 16 folders.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: collaboration-vcs
+  feature: Git diff and commit of scripts
+  description: Changed scripts can be diff-reviewed and selectively committed to Git from the desktop app.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: ui-ux-productivity
+  feature: Advanced tab management
+  description: Tabs can be pinned, duplicated, renamed, reopened after closing, reordered, laid out vertically and show running indicators.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: ui-ux-productivity
+  feature: Split view
+  description: Two panes can be shown side by side, with commands scoped to the active pane.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/quick-navigator
+- tool: Tabularis
+  category: execution
+  feature: Run statement, selection or all
+  description: Queries run at cursor, on selection or all statements with separate result tabs.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: execution
+  feature: Smart statement splitting
+  description: Splitting respects quotes, PL/SQL blocks, dollar quoting, DELIMITER and T-SQL GO batches.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: execution
+  feature: Query parameters prompt once
+  description: Parameters across all statements are filled in a single prompt.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: execution
+  feature: Long-query desktop notifications
+  description: Desktop notifications fire when long-running queries finish.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: execution
+  feature: Per-tab PostgreSQL transactions with indicator
+  description: PostgreSQL transactions persist per tab with a visible transaction indicator; Run All shares a session.
+  engines: [postgresql]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: admin-security
+  feature: Destructive statement confirmations
+  description: DROP, TRUNCATE and writes without WHERE require confirmation, optionally with a countdown.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: execution
+  feature: Preview UPDATE/DELETE effects
+  description: PostgreSQL updates and deletes can be previewed without writing.
+  engines: [postgresql]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: execution
+  feature: Query history with insights
+  description: Per-connection history supports search, filters, date ranges, favorites, rerun, export as SQL, pausing capture, retention and performance comparisons over time.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: results-grid
+  feature: Tabbed or stacked multi-result views
+  description: Multiple results show as named tabs or stacked, in a detachable window or collapsible panel, with timing and column counts.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: reporting-bi
+  feature: Quick charts from results
+  description: Bar and line charts are drawn from loaded result rows.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/editor
+- tool: Tabularis
+  category: results-grid
+  feature: Virtualized grid with pagination controls
+  description: Large results render virtually with per-tab page size (50 to all), page field and on-demand COUNT(*).
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: Column sizing, freezing and transposed layout
+  description: Columns resize or auto-fit, the first column can be frozen and a transposed fields-as-rows layout is saved per tab.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: Find in loaded cells
+  description: Loaded cells are searched with an optional case-sensitive mode.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: Conditional formatting rules
+  description: Formatting rules color cells per connection, schema and table; values can also be colored by data type.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: WHERE/ORDER BY/LIMIT toolbar and structured filter panel
+  description: Toolbar inputs accept SQL clauses with autocomplete, and a filter panel builds rows of conditions combined with all/any.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: Frequent-value picker and filter by cell
+  description: Filters can pick from a column's most frequent values or filter by a cell value.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: Column statistics popover
+  description: Shows counts, distinct values, NULLs, min/max and top values for a column.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: Grid auto-refresh
+  description: Data refreshes every 5 to 60 seconds, pausing during edits or selection.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: Jump to column
+  description: A picker jumps to a named column.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: data-editing
+  feature: Pending-change editing with undo/redo
+  description: Cell edits, inserts and deletes are staged, submitted as generated DML or rolled back, with 50-step undo/redo.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: data-editing
+  feature: Typed cell editors
+  description: Date pickers, ENUM dropdowns, SET checkboxes and boolean checkboxes edit typed values.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: data-editing
+  feature: Bulk edit selections
+  description: Selected cells can be filled down, set to a value or NULL, trimmed or case-converted.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: data-editing
+  feature: Special value shortcuts
+  description: Cells can be set to NULL, DEFAULT, empty, current timestamp, generated or a random UUID.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: data-editing
+  feature: Edit tables without primary keys
+  description: Rows in keyless tables are identified using comparable columns; composite keys are fully supported.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: Copy formats
+  description: Cells, rows, columns or ranges copy as CSV, JSON, SQL INSERT/UPDATE, Markdown, HTML table or IN list, with configurable delimiter, headers and NULL text.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: data-editing
+  feature: Spreadsheet paste as pending changes
+  description: Pasted spreadsheet data is staged with header detection and fill.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: Row editor sidebar
+  description: A resizable side panel edits the selected or pinned row.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: import-export
+  feature: Grid export with progress
+  description: Results export as CSV, JSON, NDJSON, Markdown or HTML for all, loaded or selected rows, with cancel.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: JSON cell viewer and editor
+  description: JSON cells open inline or in a separate window with tree, Monaco and raw modes, diff and side-by-side views.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: BLOB preview and hex editor
+  description: BLOBs show a preview, image hover and hex display with a small-BLOB hex/text editor and size limits.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: Foreign key navigation and related records panel
+  description: FK cells click through to referenced rows and a panel shows related records inline.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: admin-security
+  feature: Sensitive column masking
+  description: Columns with sensitive names are masked by default, revealable per cell or column, with per-connection overrides.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/data-grid
+- tool: Tabularis
+  category: results-grid
+  feature: MySQL geometry support
+  description: Initial display support exists for MySQL GEOMETRY values.
+  engines: [mysql]
+  source_url: https://github.com/TabularisDB/tabularis
+- tool: Tabularis
+  category: sql-editor
+  feature: SQL notebooks
+  description: Notebooks mix SQL cells (with per-cell database) and Markdown cells with inline results, autosaved per connection.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/notebooks
+- tool: Tabularis
+  category: sql-editor
+  feature: Notebook cell references and parameters
+  description: Cells reference other cells' results and share typed parameters (text, number, boolean, date, list) with validation.
+  engines: [postgresql, mysql, mariadb, sqlite]
+  source_url: https://tabularis.dev/wiki/notebooks
+- tool: Tabularis
+  category: reporting-bi
+  feature: Notebook charts and KPI cards
+  description: Cell results become bar, line or pie charts or single-value KPI cards.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/notebooks
+- tool: Tabularis
+  category: execution
+  feature: Notebook run all with parallel cells
+  description: Run All uses per-database queues, optional stop-on-error, parallel-marked cells and a summary.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/notebooks
+- tool: Tabularis
+  category: reporting-bi
+  feature: Notebook report view and export
+  description: A read-only report view includes selected cells; notebooks export as HTML, Markdown or SQL and cell results as CSV or JSON.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/notebooks
+- tool: Tabularis
+  category: sql-editor
+  feature: Notebook cell management and history
+  description: Cells can be renamed, reordered, duplicated, disabled, collapsed, with last-10-run history, outline and undo timeline.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/notebooks
+- tool: Tabularis
+  category: sql-editor
+  feature: Visual query builder
+  description: Tables dragged onto a canvas are joined by dragging columns (inner/left/right/full/cross) with WHERE, HAVING, aggregates, GROUP BY, ORDER BY and LIMIT generating SQL.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/visual-query-builder
+- tool: Tabularis
+  category: monitoring-performance
+  feature: Visual EXPLAIN plan explorer
+  description: Plans display as interactive graph, table, diagram, stats and raw views with overview and node details.
+  engines: [postgresql, mysql, mariadb, sqlite]
+  source_url: https://tabularis.dev/wiki/visual-explain
+- tool: Tabularis
+  category: monitoring-performance
+  feature: EXPLAIN ANALYZE with safety opt-in
+  description: Plans can include ANALYZE, with warnings and opt-in for data-modifying statements.
+  engines: [postgresql, mysql, mariadb]
+  source_url: https://tabularis.dev/wiki/visual-explain
+- tool: Tabularis
+  category: monitoring-performance
+  feature: Automatic plan issue detection
+  description: Nodes are flagged for hotspots, estimate gaps, disk sorts, large scans, heap fetches and similar problems.
+  engines: [postgresql, mysql, mariadb]
+  source_url: https://tabularis.dev/wiki/visual-explain
+- tool: Tabularis
+  category: monitoring-performance
+  feature: Plan snapshots and comparison
+  description: Plans can be saved as snapshots and compared against a baseline.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/visual-explain
+- tool: Tabularis
+  category: ai
+  feature: AI plan analysis
+  description: Execution plans are interpreted by the AI with a customizable prompt.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/visual-explain
+- tool: Tabularis
+  category: monitoring-performance
+  feature: Web plan viewer
+  description: A browser tool visualizes pasted plans.
+  engines: [postgresql, mysql]
+  source_url: https://tabularis.dev/wiki/visual-explain
+- tool: Tabularis
+  category: schema-design
+  feature: Table creation and column editing
+  description: Tables are created and columns added, renamed, modified or dropped with searchable types, not-null, PK, auto-increment and defaults.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/schema-management
+- tool: Tabularis
+  category: schema-design
+  feature: Index and foreign key editing
+  description: Indexes (including unique) and foreign keys with ON DELETE/UPDATE actions are created and dropped, with DDL preview.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/schema-management
+- tool: Tabularis
+  category: schema-design
+  feature: Column comment editing
+  description: Table and column comments are displayed and column comments edited.
+  engines: [postgresql, mysql]
+  source_url: https://tabularis.dev/wiki/schema-management
+- tool: Tabularis
+  category: collaboration-vcs
+  feature: Markdown schema notes
+  description: Local notes per connection, table, column or domain are kept, exported, imported and optionally fed to AI.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/schema-management
+- tool: Tabularis
+  category: schema-design
+  feature: PostgreSQL serial types and extension types
+  description: Auto-increment maps to SERIAL variants and types from popular extensions are offered.
+  engines: [postgresql]
+  source_url: https://tabularis.dev/wiki/schema-management
+- tool: Tabularis
+  category: code-intelligence
+  feature: Generate CREATE/SELECT/UPDATE/DELETE per table
+  description: Template statements are generated per table and copied or opened in a console.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/schema-management
+- tool: Tabularis
+  category: modeling
+  feature: Interactive ER diagram window
+  description: A separate window shows tables and FK edges with automatic top-down or left-right layout, zoom, minimap, focus, fullscreen and schema switching.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/er-diagram
+- tool: Tabularis
+  category: modeling
+  feature: ER diagram export to Mermaid, DBML and Markdown
+  description: The diagram's model exports as Mermaid, DBML or Markdown.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/er-diagram
+- tool: Tabularis
+  category: backup-restore
+  feature: SQL dump of database
+  description: A database dumps to .sql with structure, data or both for selected tables, cancellable with progress.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/dump-import
+- tool: Tabularis
+  category: backup-restore
+  feature: Scheduled daily dumps
+  description: Daily database dumps run on a schedule with retention.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/dump-import
+- tool: Tabularis
+  category: backup-restore
+  feature: Import SQL dump file
+  description: A .sql file or zipped dump imports in one transaction with progress and cancel.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/dump-import
+- tool: Tabularis
+  category: import-export
+  feature: Single-table SQL export and import
+  description: One table exports with structure, indexes and rows, and imports with fail, recreate or append options.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/dump-import
+- tool: Tabularis
+  category: transfer-migration
+  feature: Row transfer between tables
+  description: Rows copy from PostgreSQL into another PostgreSQL or SQLite table with column mapping, conversions, duplicate handling and batched commits.
+  engines: [postgresql, sqlite]
+  source_url: https://tabularis.dev/wiki/dump-import
+- tool: Tabularis
+  category: import-export
+  feature: Clipboard and file import wizard
+  description: Clipboard or file data in CSV, TSV, JSON or Markdown is parsed, types inferred, and loaded into a new or existing table with mapping.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/clipboard-import
+- tool: Tabularis
+  category: ai
+  feature: Text-to-SQL with schema snapshot
+  description: Natural language generates SQL using a snapshot of the schema and optional schema notes.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/ai-assistant
+- tool: Tabularis
+  category: ai
+  feature: Many AI providers including local Ollama
+  description: Supports OpenAI, Anthropic, MiniMax, OpenRouter, Requesty, API Route, any OpenAI-compatible endpoint, Ollama and installable providers like Gemini, with model lists and proxy routing.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/ai-assistant
+- tool: Tabularis
+  category: ai
+  feature: ChatGPT account sign-in
+  description: Users can sign in with a ChatGPT plan instead of an API key, managing multiple accounts.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/ai-assistant
+- tool: Tabularis
+  category: ai
+  feature: AI ghost-text suggestions
+  description: Inline SQL suggestions appear as ghost text accepted with Tab.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/ai-assistant
+- tool: Tabularis
+  category: ai
+  feature: Fix with AI, explain and optimize
+  description: Failed queries can be fixed by AI and the current query explained or optimized.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/ai-assistant
+- tool: Tabularis
+  category: ai
+  feature: AI naming of result tabs and notebook cells
+  description: AI generates names for result tabs and notebook cells.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/ai-assistant
+- tool: Tabularis
+  category: ai
+  feature: Editable AI prompts
+  description: Prompts for generation, explanation, naming and plan analysis can be customized.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/ai-assistant
+- tool: Tabularis
+  category: ai
+  feature: Built-in MCP server
+  description: A stdio MCP mode lets AI agents list connections, databases and tables, describe tables and run queries, with JSON or compact TOON output.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/mcp-server
+- tool: Tabularis
+  category: ai
+  feature: One-click MCP client setup
+  description: Configuration installs automatically for Claude Desktop, Claude Code, Cursor, Windsurf, Antigravity and Codex.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/mcp-server
+- tool: Tabularis
+  category: ai
+  feature: MCP read-only policies
+  description: MCP queries are classified and non-SELECT, multi-statement or unclassified SQL is blocked on read-only connections, with allow-list policies.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/mcp-readonly-mode
+- tool: Tabularis
+  category: ai
+  feature: MCP approval gates
+  description: Agent queries pause for human approval, edit-then-approve or denial with pre-flight EXPLAIN, notification and timeout.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/mcp-approval-gates
+- tool: Tabularis
+  category: ai
+  feature: AI activity audit log
+  description: All MCP tool calls are logged with SQL, duration, status and client, grouped into sessions, exportable as JSONL/CSV or a notebook.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/ai-audit-log
+- tool: Tabularis
+  category: admin-security
+  feature: MySQL users and privileges manager
+  description: Users are created, re-passworded and dropped and privileges granted or revoked per global, database and table scope.
+  engines: [mysql, mariadb]
+  source_url: https://tabularis.dev/wiki/user-management
+- tool: Tabularis
+  category: extensibility
+  feature: JSON-RPC plugin drivers in any language
+  description: Drivers are external executables speaking JSON-RPC over stdio, installed from a registry without restart.
+  engines: [generic]
+  source_url: https://github.com/TabularisDB/tabularis
+- tool: Tabularis
+  category: extensibility
+  feature: UI extensions and theme plugins
+  description: Plugins can extend the UI and declarative themes can be imported.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki
+- tool: Tabularis
+  category: ui-ux-productivity
+  feature: Remappable keyboard shortcuts
+  description: Built-in platform-aware shortcuts are remappable and saved to a file.
+  engines: [generic]
+  source_url: https://github.com/TabularisDB/tabularis
+- tool: Tabularis
+  category: ui-ux-productivity
+  feature: Localized interface
+  description: The UI is available in about thirteen languages.
+  engines: [generic]
+  source_url: https://github.com/TabularisDB/tabularis
+- tool: Tabularis
+  category: ui-ux-productivity
+  feature: Follow system theme
+  description: The theme follows the OS light/dark setting, including on Linux.
+  engines: [generic]
+  source_url: https://github.com/TabularisDB/tabularis
+- tool: Tabularis
+  category: ui-ux-productivity
+  feature: Real-time log viewer
+  description: A log viewer filters by level, expands SQL entries and exports .log files.
+  engines: [generic]
+  source_url: https://github.com/TabularisDB/tabularis
+- tool: Tabularis
+  category: ui-ux-productivity
+  feature: Relocatable config storage and session restore
+  description: Config can move to a synced folder, and tabs and queries are restored on reconnect.
+  engines: [generic]
+  source_url: https://github.com/TabularisDB/tabularis
+- tool: Tabularis
+  category: platform-packaging
+  feature: Cross-platform desktop packages
+  description: Ships via WinGet, installers, Homebrew, DMG, Snap, Flatpak, AppImage, deb, rpm and AUR, with update checks.
+  engines: [generic]
+  source_url: https://github.com/TabularisDB/tabularis
+- tool: Tabularis
+  category: platform-packaging
+  feature: Self-hosted web mode
+  description: A web server mode serves the same UI in a browser with one-time token login, sub-path, managed mode and Docker/Helm deployment.
+  engines: [generic]
+  source_url: https://tabularis.dev/wiki/web-mode

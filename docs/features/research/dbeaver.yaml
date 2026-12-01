@@ -1,0 +1,2060 @@
+# DBeaver (Community + Lite/Enterprise/Ultimate/PRO) clean-room feature inventory.
+# Written from public documentation only (dbeaver.com/docs and the GitHub wiki). No source code consulted.
+- tool: DBeaver
+  category: connectivity
+  feature: New connection wizard with searchable driver catalog
+  description: A wizard opened from toolbar, navigator or a global shortcut lists all database drivers grouped by section, with search and sorting by title or popularity score, before showing the connection form.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Create-Connection/
+- tool: DBeaver
+  category: connectivity
+  feature: Test connection before saving
+  description: The connection dialog has a test action that opens a trial session, reports success or the driver error, and preloads databases, schemas and isolation levels for the remaining settings.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Create-Connection/
+- tool: DBeaver
+  category: connectivity
+  feature: Host/port/database or file-path connection form
+  description: Server drivers take host, port, database, user and password; embedded drivers take a database file path instead.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Create-Connection/
+- tool: DBeaver
+  category: connectivity
+  feature: Connection naming with variables, description and target project
+  description: Each connection has a display name (which may contain variables), a free-text description, an assigned project and an optional navigator folder.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Create-Connection/
+- tool: DBeaver
+  category: connectivity
+  feature: Create a connection from a natural-language AI chat request
+  description: When AI tools are enabled, the AI chat can create a new connection configuration from a plain-language description.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Create-Connection/
+- tool: DBeaver
+  category: connectivity
+  feature: Edit, rename, copy/paste and delete saved connections
+  description: Saved connections can be edited with a re-test, renamed in place, duplicated by copy and paste into another folder, and deleted after confirmation.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Manage-Connections/
+- tool: DBeaver
+  category: connectivity
+  feature: Connect, disconnect and disconnect-all actions
+  description: Connections can be opened or closed from toolbar, menu or context menu, and a single command closes every open connection.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Manage-Connections/
+- tool: DBeaver
+  category: connectivity
+  feature: Commit, roll back or cancel prompt for open transactions on disconnect/reconnect
+  description: Closing or reconnecting a session that holds an uncommitted transaction asks the user whether to commit, roll it back or abort the action.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Manage-Connections/
+- tool: DBeaver
+  category: connectivity
+  feature: Invalidate and reconnect a stale session
+  description: A broken or stale session can be invalidated and re-established without changing the saved configuration.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Manage-Connections/
+- tool: DBeaver
+  category: explorer
+  feature: Connection folders and subfolders
+  description: Connections can be grouped into nested folders, created via shortcut, and moved by drag and drop.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Manage-Connections/
+- tool: DBeaver
+  category: connectivity
+  feature: Connection types (Development, Test, Production and custom)
+  description: Every connection is tagged with a type that carries a color and behavior defaults; users can create, edit, delete and reset custom types with identifier, name and description.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Connection-Types/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: Color-coded connections, editors and tabs by connection type
+  description: The connection type color tints navigator nodes, editors and tabs so production sessions are visually distinct.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Connection-Types/
+- tool: DBeaver
+  category: connectivity
+  feature: Per-type default auto-commit setting
+  description: A connection type decides whether new sessions start in auto-commit mode (on for development/test, off for production by default).
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Connection-Types/
+- tool: DBeaver
+  category: execution
+  feature: Smart commit mode
+  description: In auto-commit sessions, a data-modifying statement automatically switches the session into a manual transaction, optionally returning to auto-commit after commit or rollback.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Connection-Types/
+- tool: DBeaver
+  category: admin-security
+  feature: Confirm SQL execution of data-modifying statements
+  description: A connection type option requires confirmation before running INSERT, UPDATE or DELETE statements (enabled for production by default).
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Connection-Types/
+- tool: DBeaver
+  category: admin-security
+  feature: Confirm grid data changes before saving
+  description: A connection type option shows a confirmation before edits made in the data grid are written to the database.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Connection-Types/
+- tool: DBeaver
+  category: connectivity
+  feature: Idle transaction auto-termination
+  description: Transactions left idle for longer than a per-type timeout are rolled back and closed automatically.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Connection-Types/
+- tool: DBeaver
+  category: connectivity
+  feature: Idle connection auto-close
+  description: Connections idle beyond a configurable timeout are closed automatically (per type and per connection; zero disables).
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Configure-Connection-Initialization-Settings/
+- tool: DBeaver
+  category: connectivity
+  feature: Connection initialization settings (isolation level, default catalog/schema, keep-alive)
+  description: Per connection the user sets auto-commit, transaction isolation level, default database and schema to select on connect, and a keep-alive ping interval.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Configure-Connection-Initialization-Settings/
+- tool: DBeaver
+  category: connectivity
+  feature: Bootstrap queries run at session start
+  description: A list of SQL statements runs on every new session, with an option to ignore failures and continue connecting.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Configure-Connection-Initialization-Settings/
+- tool: DBeaver
+  category: automation-scheduling
+  feature: Shell commands on connection events
+  description: External commands can run before/after connect and before/after disconnect, with working directory, wait timeout, post-start pause, optional process panel and termination at disconnect.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Working-with-Shell-Commands-in-DBeaver/
+- tool: DBeaver
+  category: admin-security
+  feature: Trusted shell command allowlist
+  description: Shell commands attached to connections must be confirmed once and are remembered in an editable allowlist file.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Working-with-Shell-Commands-in-DBeaver/
+- tool: DBeaver
+  category: connectivity
+  feature: Password obtained from a shell command
+  description: An authentication mode reads the database password from the output of a configured external command at connect time.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Password-from-Shell-Command/
+- tool: DBeaver
+  category: connectivity
+  feature: Multiple authentication models
+  description: Connections can authenticate with native user/password, a shell-command password, a reusable DBeaver profile, Microsoft Entra ID or Kerberos, plus engine-specific methods.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Create-Connection/
+- tool: DBeaver
+  category: connectivity
+  feature: SSH tunnel with password, key or agent authentication
+  description: A connection can tunnel through SSH using password, private key with passphrase, or a running SSH agent (Pageant/ssh-agent), with saved credentials and a tunnel test button.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SSH-Configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: Chained SSH jump hosts
+  description: Multiple jump servers can be chained in front of the final SSH host.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SSH-Configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: SSH advanced options (implementation, host-key bypass, keep-alive, timeout)
+  description: The tunnel lets the user choose the SSH library, skip host key verification, set a keep-alive interval and a connect timeout.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SSH-Configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: Manual local/remote port forwarding for SSH
+  description: The forwarded local port is random by default but local and remote ports can be pinned, which is needed for URL-based connections.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SSH-Configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: Shared SSH tunnels and tunnel explorer
+  description: Connections with identical SSH settings reuse one tunnel, and a tunnel explorer view lists each tunnel, its forwards and the connections using it.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SSH-Configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: SSL/TLS configuration with CA, client certificate, key and keystore
+  description: SSL settings accept CA cert, client cert, client private key, keystore and password, expected hostname, SSL mode, socket factory and optional cipher suites, with a test button.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SSL-Configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: SSL verification toggles (self-signed, skip hostname check, force TLS 1.2, public key retrieval)
+  description: Users can allow self-signed certificates, skip hostname validation, force TLS 1.2, require server certificate verification and allow public key retrieval where the engine supports it.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SSL-Configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: Truststore management and custom certificate import
+  description: Custom CA certificates can be imported into the application's truststore, including importing CAs from a local Java installation.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Managing-Truststore-Settings/
+- tool: DBeaver
+  category: connectivity
+  feature: Per-connection SOCKS/HTTP proxy
+  description: A connection can route through a manual proxy with host, port and credentials, or (Lite/Enterprise/Ultimate) auto-detect from browser, OS or HTTP(S)_PROXY environment variables.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Proxy-configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: Global network proxy and bypass list
+  description: Application-wide proxy (direct, manual HTTP/HTTPS/SOCKS, or native OS) with a host bypass list for updates and licensing traffic.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Proxy-configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: Separate proxy for driver downloads
+  description: Driver library downloads can use their own proxy host and credentials independent of database connections.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Proxy-configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: Kubernetes port-forward connections (PRO)
+  description: Connects to a database service inside a cluster by running kubectl port-forward, with config file, context, namespace, resource finder, port and a forwarding test.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Kubernetes-configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: AWS SSM Session Manager tunnel (PRO)
+  description: Reaches databases behind an EC2 instance through AWS Systems Manager, with instance ID, region and access-key/profile/default credentials.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AWS-SSM-Configuration/
+- tool: DBeaver
+  category: connectivity
+  feature: Reusable network profiles (global and project-scoped)
+  description: SSH, proxy, Kubernetes and SSM settings can be saved as named profiles, global or per project (local overrides global), copied, deleted and applied to connections.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Network-profiles/
+- tool: DBeaver
+  category: connectivity
+  feature: Driver manager (create, copy, edit, delete, restore drivers)
+  description: A driver manager lists all JDBC drivers; users can add custom ones, copy and edit existing ones, hide built-in ones and un-delete them.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Driver-Manager/
+- tool: DBeaver
+  category: connectivity
+  feature: Custom driver definition (class, URL template, default port, embedded/no-auth flags)
+  description: A driver definition holds name, driver class, URL template with host/port/database placeholders, default port, embedded flag and a no-authentication option.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Driver-Manager/
+- tool: DBeaver
+  category: connectivity
+  feature: Driver libraries from JAR files, folders or Maven artifacts
+  description: Driver libraries can be local jars, whole folders or Maven coordinates, with download/update, class finder, and a full classpath viewer.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Driver-Manager/
+- tool: DBeaver
+  category: connectivity
+  feature: Automatic driver download and version switching
+  description: Missing drivers are fetched from Maven on first use, can be checked for updates at startup, and a connection can be switched to another driver version.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Driver-Manager/
+- tool: DBeaver
+  category: connectivity
+  feature: Driver dialect tuning parameters
+  description: Advanced driver options control ping query, dual table, identifier quoting, LIKE escaping, script delimiters, catalog/schema handling, DDL syntax variants and date/time formats.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Driver-Manager/
+- tool: DBeaver
+  category: connectivity
+  feature: Driver properties editor
+  description: A tab exposes every JDBC driver property for viewing and editing per connection.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Driver-Manager/
+- tool: DBeaver
+  category: connectivity
+  feature: ODBC data sources (PRO)
+  description: Connections through ODBC drivers are supported in Lite, Enterprise and Ultimate editions.
+  engines: [odbc]
+  source_url: https://dbeaver.com/docs/dbeaver/ODBC-JDBC-Driver/
+- tool: DBeaver
+  category: connectivity
+  feature: Separate metadata and per-editor connections
+  description: Metadata reads and each SQL editor can use their own physical connection (always, never or engine default), so browsing does not block running queries.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Separate-Connections/
+- tool: DBeaver
+  category: admin-security
+  feature: Read-only connection flag with toolbar toggle
+  description: A connection can be marked read-only to block all modifications, toggled quickly from a toolbar button.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Managing-security-restrictions-for-database-connection/
+- tool: DBeaver
+  category: admin-security
+  feature: Granular connection restrictions (data edit, structure edit, script execution, import)
+  description: Individual connections can block grid data editing, DDL/structure changes, script execution and data import separately.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Managing-security-restrictions-for-database-connection/
+- tool: DBeaver
+  category: admin-security
+  feature: OS-integrated credential storage
+  description: Passwords and secure settings can be stored through the operating system's secure storage (the only provider in Community).
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Security/
+- tool: DBeaver
+  category: admin-security
+  feature: Master password protection (PRO)
+  description: All saved credentials can be encrypted under a single master password requested at startup.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Managing-Master-Password/
+- tool: DBeaver
+  category: admin-security
+  feature: Secure storage browser and encryption algorithm choice (PRO)
+  description: An advanced view lists all secured entries, allows removing them, and lets the user pick the encryption algorithm for new storages.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Security/
+- tool: DBeaver
+  category: admin-security
+  feature: External secret managers for connection credentials (PRO)
+  description: Credentials can be resolved at runtime from AWS Secrets Manager, AWS Parameter Store, Azure Key Vault, HashiCorp Vault, CyberArk or Google Secret Manager by secret name.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Secret-Providers/
+- tool: DBeaver
+  category: admin-security
+  feature: Change current database user password
+  description: The logged-in database user's password can be changed from the connection context menu.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Change-current-user-password/
+- tool: DBeaver
+  category: execution
+  feature: Transaction log viewer
+  description: A per-session log lists executed data-changing statements color-coded by outcome (pending, committed, rolled back, failed), optionally including previous transactions and non-transactional queries.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Transaction-Log/
+- tool: DBeaver
+  category: execution
+  feature: Pending transactions dialog with commit/rollback
+  description: A dialog lists all connections with open transactions and their statement counters, showing the statements and letting the user commit or roll back each.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Pending-Transactions/
+- tool: DBeaver
+  category: connectivity
+  feature: Expired password prompt and replacement on connect
+  description: When the server reports an expired password during login, the user is asked for a new one and the connection proceeds after the change (DB2, MySQL, Oracle, SAP HANA).
+  engines: [db2, mysql, oracle, saphana]
+  source_url: https://dbeaver.com/docs/dbeaver/Change-current-user-password/
+- tool: DBeaver
+  category: connectivity
+  feature: Selectable trust store source (Java, macOS Keychain, Windows stores, custom)
+  description: Users choose which certificate store validates TLS, and can import .cer/.crt files with aliases into a custom store, inspect and delete them, and auto-trust extra cloud provider CAs.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Managing-Truststore-Settings/
+- tool: DBeaver
+  category: connectivity
+  feature: ODBC via OS DSN or manual settings (PRO)
+  description: An ODBC connection can reuse a DSN from the OS driver manager or be fully configured in-app, and an existing connection can be switched to ODBC.
+  engines: [odbc]
+  source_url: https://dbeaver.com/docs/dbeaver/ODBC-JDBC-Driver/
+- tool: DBeaver
+  category: explorer
+  feature: Database navigator tree
+  description: A tree of connections, catalogs, schemas, tables, views, procedures and other objects; opening a node launches its editor or viewer.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Show all databases of a connection
+  description: Option to list every database on the server instead of only the default one.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Navigator quick filter bar
+  description: Typing in a filter box narrows and highlights matching nodes among the expanded part of the tree with partial matching.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Hide object / show only object filter shortcuts
+  description: Context actions hide a selected object or show only it, toggle filters on and off and clear them; the filter scope cycles between connection, container and object levels.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Link navigator with active editor
+  description: The tree can follow the active SQL or data editor, scrolling to and highlighting its object or schema.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Show connected-only toggle and collapse all
+  description: Toolbar buttons collapse the whole tree and switch between all connections and only the connected ones.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Navigator context actions (copy, paste, rename, delete, refresh)
+  description: Objects in the tree can be copied, pasted, renamed, refreshed and dropped from the context menu.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Copy advanced info (fully qualified name)
+  description: A context action copies the object's fully qualified name and extra details to the clipboard.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Read data in SQL console from navigator
+  description: A table can be opened directly in a SQL console pre-filled with a select query.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Open recent script for a connection
+  description: From a connection node the user can open a new SQL editor or jump to the most recently edited script for that connection.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Navigator display preferences
+  description: Options show host names, object comments, statistics such as table size, action icons and tooltips, and color nodes by connection type.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Navigator sorting and behavior preferences
+  description: Alphabetical, case-insensitive and folders-first sorting; configurable double-click action; default editor page; auto-expand on connect; long-list fetch size; restore tree state at startup.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: sql-editor
+  feature: Drag objects from navigator into SQL editor
+  description: Dragging a tree node into an editor inserts its name.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Navigator/
+- tool: DBeaver
+  category: explorer
+  feature: Simple, Advanced and Custom navigator view modes
+  description: Per connection the tree shows either tables only, every object with folders and system objects, or a custom selection of object kinds.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Simple-and-Advanced-View/
+- tool: DBeaver
+  category: explorer
+  feature: Toggle system objects, utility objects and folders
+  description: The custom view can show or hide system schemas, utility objects such as template databases, and grouping folders, or merge all tables across schemas into one list.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Simple-and-Advanced-View/
+- tool: DBeaver
+  category: explorer
+  feature: Saved object filters with include/exclude masks
+  description: Filters with include and exclude name patterns (%, _ wildcards) can be applied to any container, scoped globally per object type or locally, saved by name and reused.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Configure-Filters/
+- tool: DBeaver
+  category: explorer
+  feature: Bookmarks to database objects
+  description: Any object can be bookmarked by shortcut with a name and folder; bookmarks live in the project tree and can be opened, renamed and deleted.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Bookmarks/
+- tool: DBeaver
+  category: collaboration-vcs
+  feature: Projects grouping connections, scripts and diagrams
+  description: Workspaces contain multiple projects, each with its own connections, scripts, diagrams and resources and a configurable storage folder.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Projects/
+- tool: DBeaver
+  category: collaboration-vcs
+  feature: Project export and import
+  description: Projects can be exported to an archive and imported into another workspace.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Projects/
+- tool: DBeaver
+  category: collaboration-vcs
+  feature: Link and unlink external folders as projects via command line
+  description: Command-line switches attach an existing folder as a project or detach a project without deleting files.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Projects/
+- tool: DBeaver
+  category: admin-security
+  feature: Project password and encrypted project configuration (PRO)
+  description: A per-project password encrypts stored credentials with a derived key, and the whole project configuration can optionally be encrypted.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Project-security/
+- tool: DBeaver
+  category: explorer
+  feature: Unified search view with history and pinning
+  description: Metadata, full-text, file and Git searches share one results view that supports re-run, cancel, progress tracking, pinning results and session search history.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Search-Tool/
+- tool: DBeaver
+  category: explorer
+  feature: Database metadata search
+  description: Finds tables, columns, procedures, constraints and data types by name across selected connections, with starts-with/contains/LIKE matching, case sensitivity, result limit, and optional search in comments and DDL.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/DB-Metadata-Search/
+- tool: DBeaver
+  category: explorer
+  feature: Database full-text data search
+  description: Searches table contents for a string across connections or chosen objects, with per-table row limit, case sensitivity, indexed-only fast mode, and options to include numbers, LOBs and foreign tables.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/DB-Full-Text-Search/
+- tool: DBeaver
+  category: explorer
+  feature: Workspace file text search
+  description: Searches text inside workspace files such as saved SQL scripts.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Search-Tool/
+- tool: DBeaver
+  category: collaboration-vcs
+  feature: Git commit search (PRO)
+  description: Finds commits in Git-tracked projects by message, author, committer or SHA.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Search-Tool/
+- tool: DBeaver
+  category: schema-design
+  feature: Database object editor with Properties, Data and Diagram tabs
+  description: Opening an object shows a multi-tab editor with properties of the object and its children, a data tab for tables/views, and an ER diagram tab, plus a breadcrumb path to parents.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-Object-Editor/
+- tool: DBeaver
+  category: connectivity
+  feature: Cloud explorer for AWS, GCP and Azure (Ultimate)
+  description: Discovers database endpoints in configured cloud accounts and regions, grouped by service, and adds them as connections by drag and drop with SSO, profile or key authentication.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Cloud-Explorer/
+- tool: DBeaver
+  category: platform-packaging
+  feature: Cloud storage browser for S3, GCS and Azure Blob (Ultimate)
+  description: A file browser for cloud buckets supports upload, download, folders, search, column choices and drag-and-drop, and is usable as a target for exports, backups and compare reports.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Cloud-Storage/
+- tool: DBeaver
+  category: sql-editor
+  feature: Multiple SQL scripts per connection saved in project
+  description: Each connection can have many named script files stored in the project's Scripts folder and reopened later.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Editor/
+- tool: DBeaver
+  category: sql-editor
+  feature: Dialect-aware syntax highlighting
+  description: Keywords and functions are highlighted according to the dialect of the connected database.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Editor/
+- tool: DBeaver
+  category: code-intelligence
+  feature: Ctrl+hover hyperlinks to database objects
+  description: Holding a modifier and hovering a table or view name turns it into a link that opens the object's editor; F4 opens the definition under the cursor.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Editor/
+- tool: DBeaver
+  category: sql-editor
+  feature: Active connection switcher for an open script
+  description: The connection bound to a script can be changed (or unset) via shortcut while keeping the SQL text.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Editor/
+- tool: DBeaver
+  category: sql-editor
+  feature: Active catalog/schema selector with search
+  description: A toolbar selector changes the default catalog/schema for the editor, with a searchable list and configurable columns.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Editor/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: SQL editor layout controls
+  description: The results pane can be toggled, maximized, focused by shortcut and arranged horizontally or vertically relative to the script.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Editor/
+- tool: DBeaver
+  category: sql-editor
+  feature: Script outline view
+  description: A tree outline of the statements and clauses in the script follows the caret and jumps to a section on click.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Editor/
+- tool: DBeaver
+  category: code-intelligence
+  feature: Inline error markers and error list
+  description: Failed statements get a margin icon with a tooltip, and an error list links each server, semantic or spelling error back to the offending text.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Editor/
+- tool: DBeaver
+  category: code-intelligence
+  feature: Semantic analysis of SQL
+  description: The editor resolves tables, aliases, columns and schemas from FROM clauses, colors them distinctly, flags unknown columns, and can validate names against live metadata.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Code-Editor/
+- tool: DBeaver
+  category: sql-editor
+  feature: Code folding in scripts
+  description: Statement blocks can be folded and unfolded.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Code-Editor/
+- tool: DBeaver
+  category: sql-editor
+  feature: Highlight occurrences of word under cursor or selection
+  description: All other occurrences of the current word or selected text are highlighted.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Code-Editor/
+- tool: DBeaver
+  category: sql-editor
+  feature: Smart caret movement inside identifiers
+  description: Word-wise caret movement stops at underscores and identifier parts.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Code-Editor/
+- tool: DBeaver
+  category: sql-editor
+  feature: Auto-close quotes and brackets
+  description: Single quotes, double quotes and brackets are closed automatically while typing.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Code-Editor/
+- tool: DBeaver
+  category: sql-editor
+  feature: Keyword case conversion while typing
+  description: Keywords are converted to the configured upper or lower case when Enter is pressed.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Code-Editor/
+- tool: DBeaver
+  category: sql-editor
+  feature: Strip source-code string syntax on paste
+  description: When pasting SQL copied from program code, surrounding quotes, concatenation operators and escape sequences are removed.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Code-Editor/
+- tool: DBeaver
+  category: code-intelligence
+  feature: Context-aware auto-completion
+  description: Completion proposes objects, columns, keywords and functions using a semantic, legacy or combined engine.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Assist-and-Auto-Complete/
+- tool: DBeaver
+  category: code-intelligence
+  feature: Expand asterisk into column list
+  description: Invoking completion after * replaces it with the full list of table columns.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Assist-and-Auto-Complete/
+- tool: DBeaver
+  category: code-intelligence
+  feature: Word completion from the current script
+  description: A hippie-style engine proposes words already present in the open script.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Assist-and-Auto-Complete/
+- tool: DBeaver
+  category: code-intelligence
+  feature: Quick fix for detected SQL problems
+  description: Hovering an annotation or pressing the quick-fix shortcut offers corrections such as fixing invalid column references, and optionally an AI explain-and-fix.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Assist-and-Auto-Complete/
+- tool: DBeaver
+  category: sql-editor
+  feature: SQL templates with variables
+  description: Named snippets are inserted by name plus Tab or from a list; they support cursor, date, time, user, selection and schema/table/column variables and are user-editable.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Templates/
+- tool: DBeaver
+  category: sql-editor
+  feature: Format SQL selection or script
+  description: A shortcut reformats the selected SQL text or the whole script.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Formatting/
+- tool: DBeaver
+  category: sql-editor
+  feature: Change selected text to upper or lower case
+  description: Context actions convert the selection's case.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Formatting/
+- tool: DBeaver
+  category: sql-editor
+  feature: Toggle line and block comments
+  description: Shortcuts comment or uncomment the current lines or wrap the selection in a block comment.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Formatting/
+- tool: DBeaver
+  category: sql-editor
+  feature: Trim leading/trailing whitespace on lines
+  description: A format action strips surrounding spaces from the current or each selected line.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Formatting/
+- tool: DBeaver
+  category: sql-editor
+  feature: Spell checking in scripts (PRO)
+  description: Misspellings are underlined with quick fixes to replace, add to dictionary or ignore; settings include ignore rules, custom dictionary files and proposal limits.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Spelling/
+- tool: DBeaver
+  category: execution
+  feature: Execute current statement
+  description: Runs the statement under the cursor or the selected text and shows its result.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Execute statement into a new result tab
+  description: Runs the current statement and keeps previous results by opening an additional tab.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Execute script
+  description: Runs the whole script or selected statements sequentially.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Execute script statements in parallel tabs
+  description: Each statement of the script runs concurrently with its own result tab.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Multiple result sets in a single tab
+  description: A toggle shows all result sets from one script execution stacked in one tab, each collapsible.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Editor/
+- tool: DBeaver
+  category: execution
+  feature: Confirm DROP statements
+  description: Running a DROP asks for confirmation by default.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Evaluate SQL expression
+  description: A context action evaluates the selected expression on the server and shows its value.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Select row count for a query
+  description: Computes how many rows a query would return without fetching them.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Export query results directly from the editor
+  description: A query can be executed straight into the data transfer wizard to write its results to a file or another table.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: results-grid
+  feature: Result tab naming, pinning and detaching
+  description: Result tabs are auto-named after the source table or given custom titles, can be pinned, detached into separate views and closed in bulk.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Named and positional query parameters with bind dialog
+  description: Queries containing :name or ? placeholders prompt a dialog to bind values before execution.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Script variables via @set and ${var}
+  description: Scripts can assign variables (including computed expressions) and reference them in later statements; @unset removes them.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Client-Side-Scripting/
+- tool: DBeaver
+  category: execution
+  feature: Variables panel
+  description: A side panel lists current script variables and bound parameters, allowing add, edit, delete and filter without editing the script.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Variables-panel/
+- tool: DBeaver
+  category: execution
+  feature: Script commit mode options
+  description: Script runs can commit at the end, after each statement, every N statements, or never.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Script error handling policy
+  description: On error the script can stop and roll back, stop and commit, or ignore and continue.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Statement timeout and execution statistics
+  description: A per-statement timeout can be set, and execution statistics are shown after a script run.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Pre/post execution behaviors
+  description: Options to reconnect before execution, refresh active schema, clear the output log and beep when a query finishes.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Configurable statement delimiters and blank-line splitting
+  description: Users configure the statement delimiter and whether blank lines separate statements.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Execution/
+- tool: DBeaver
+  category: execution
+  feature: Client-side commands (@echo, @include, @export)
+  description: Scripts support client commands to print messages, run another script file, and launch a preconfigured data export.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Client-Side-Scripting/
+- tool: DBeaver
+  category: execution
+  feature: Interactive script commands @pause and @accept (PRO)
+  description: Scripts can pause for user acknowledgment or prompt for input into a variable.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Client-Side-Scripting/
+- tool: DBeaver
+  category: execution
+  feature: Dialect CLI command compatibility (MySQL source, Oracle PAUSE/ACCEPT, Exasol define)
+  description: Selected native CLI commands are interpreted inside scripts for compatibility with MySQL, Oracle SQL*Plus and Exasol scripts.
+  engines: [mysql, oracle, exasol]
+  source_url: https://dbeaver.com/docs/dbeaver/Client-Side-Scripting/
+- tool: DBeaver
+  category: import-export
+  feature: Scripted export command with JSON settings
+  description: An @export command with a JSON body sets producer, consumer and format options so the following query's results are exported without the wizard.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Export-Command/
+- tool: DBeaver
+  category: execution
+  feature: Execute script with native database client
+  description: A script file can be run through the installed native CLI (mysql, psql, SQL*Plus) with output shown in a console-like log.
+  engines: [mysql, mariadb, postgresql, oracle]
+  source_url: https://dbeaver.com/docs/dbeaver/Execute-Script-with-Local-Client/
+- tool: DBeaver
+  category: execution
+  feature: SQL terminal output view
+  description: Results, errors, server output and statistics are printed as text in a terminal-like pane, optionally including the executed query text.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Terminal/
+- tool: DBeaver
+  category: sql-editor
+  feature: Save, rename, revert and export scripts
+  description: Scripts are saved to the project, renamed, reverted to the disk version, exported to a folder, and unsaved changes are marked in the margin and title.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Script-Management/
+- tool: DBeaver
+  category: sql-editor
+  feature: Load external .sql file into editor
+  description: A shortcut imports an existing SQL file into the editor.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Script-Management/
+- tool: DBeaver
+  category: sql-editor
+  feature: Throw-away SQL console
+  description: A console runs queries without a backing file; it can be promoted to a saved script.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Script-Management/
+- tool: DBeaver
+  category: sql-editor
+  feature: Linked external script folders
+  description: An external directory can be linked into a project as the scripts location.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Script-Management/
+- tool: DBeaver
+  category: execution
+  feature: Query manager (execution history log)
+  description: A view logs every executed query with time, duration, affected rows and errors, filterable by type (user, script, metadata, DDL), with persistent history and retention in PRO editions.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Query-Manager/
+- tool: DBeaver
+  category: execution
+  feature: Query history filters by time, connection and schema (PRO)
+  description: History can be narrowed by time range, connection, catalog or schema and cleared manually or on a schedule.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Query-Manager/
+- tool: DBeaver
+  category: code-intelligence
+  feature: Generate SELECT/INSERT/UPDATE/DELETE/MERGE statements from objects
+  description: From the navigator, grid or ER diagram, DML statements are generated for selected tables or rows and shown for copying.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Generation/
+- tool: DBeaver
+  category: code-intelligence
+  feature: Generate JOIN from multiple selected tables
+  description: Selecting several tables produces a join query using their relationships.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Generation/
+- tool: DBeaver
+  category: schema-design
+  feature: Generate DDL for selected objects with options
+  description: DDL is generated for one or many objects with options for qualified names, compact output, separate FKs, permissions, partitions, comments, casting and saving to file.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Generation/
+- tool: DBeaver
+  category: monitoring-performance
+  feature: Explain execution plan from SQL editor
+  description: Generates the plan for the current query with engine-specific EXPLAIN options (analyze, verbose, costs, buffers, timing), re-evaluation and saving to file.
+  engines: [mysql, postgresql, sqlserver, oracle, db2, saphana, clickhouse, vertica, firebird, exasol, hsqldb, couchbase]
+  source_url: https://dbeaver.com/docs/dbeaver/Query-Execution-Plan/
+- tool: DBeaver
+  category: monitoring-performance
+  feature: Graphical plan diagram with heavy route
+  description: The plan renders as a node graph with cost bars, row counts and percentage of total cost; the most expensive path is colored, with horizontal/vertical and compact/tree layouts and zoom.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Query-Execution-Plan/
+- tool: DBeaver
+  category: monitoring-performance
+  feature: Tabular plan view with node details
+  description: A simple table view of plan steps shows per-node details and links back to the source query.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Query-Execution-Plan/
+- tool: DBeaver
+  category: ai
+  feature: AI explanation of execution plans
+  description: The plan can be sent to the AI assistant for an explanation and optimization suggestions.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Query-Execution-Plan/
+- tool: DBeaver
+  category: sql-editor
+  feature: Visual query builder (PRO)
+  description: A canvas where tables are dragged in, columns ticked and relationships drawn generates SQL; it round-trips with the text editor and can execute in the same or a new tab.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Visual-Query-Builder/
+- tool: DBeaver
+  category: sql-editor
+  feature: Query builder column, aggregate and grouping settings
+  description: The builder sets per-column expressions, aliases, grouping and COUNT/AVG/MAX/MIN/SUM or custom aggregates, with column ordering.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Visual-Query-Builder/
+- tool: DBeaver
+  category: sql-editor
+  feature: Query builder joins, conditions and sorting
+  description: Joins are auto-created from foreign keys and changeable to inner/left/right/full/cross/natural; WHERE conditions and ORDER BY clauses are built from forms.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Visual-Query-Builder/
+- tool: DBeaver
+  category: results-grid
+  feature: Grid and plain-text result presentations
+  description: Results switch between a spreadsheet grid and a fixed-width text rendering with a shortcut.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-View-and-Format/
+- tool: DBeaver
+  category: results-grid
+  feature: Record (transposed) view
+  description: A row is shown with columns as rows for easier reading of wide tables; several selected rows can be compared side by side.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-View-and-Format/
+- tool: DBeaver
+  category: results-grid
+  feature: JSON and XML document views of results (PRO)
+  description: Result sets can be rendered as JSON or XML documents in dedicated presentations.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Editor/
+- tool: DBeaver
+  category: results-grid
+  feature: Cell and header hints
+  description: Cells show inline hints such as foreign key descriptions (PRO), array element counts, binary size, time zone and SRID; headers show key and read-only markers; hint scope is configurable.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-View-and-Format/
+- tool: DBeaver
+  category: results-grid
+  feature: Value display format modes
+  description: Values can be shown in display, editable or database-native formats.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-View-and-Format/
+- tool: DBeaver
+  category: results-grid
+  feature: Per-column value transformers
+  description: Columns can be transformed for display as URL links, numbers, binary encodings or geometry (SRID, axis swap), with bulk editing and reset.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-View-and-Format/
+- tool: DBeaver
+  category: results-grid
+  feature: Expand structured values and arrays into columns
+  description: Nested structures and arrays can be flattened into separate grid columns.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-View-and-Format/
+- tool: DBeaver
+  category: results-grid
+  feature: Boolean display styles
+  description: Booleans render as text or icons/checkboxes with custom labels, colors, font style and alignment.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-View-and-Format/
+- tool: DBeaver
+  category: results-grid
+  feature: Conditional row coloring rules
+  description: Rows can be colored by a column value, by data type, or by advanced rules with operators, ranges, gradients and regular expressions, optionally limited to certain columns.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-View-and-Format/
+- tool: DBeaver
+  category: results-grid
+  feature: Group row striping
+  description: Consecutive rows sharing values in chosen columns alternate background color, optionally sorting on load.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-View-and-Format/
+- tool: DBeaver
+  category: results-grid
+  feature: SQL WHERE filter box with history
+  description: A filter field above the grid accepts a SQL condition, keeps back/forward history and offers autocompletion.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Filters/
+- tool: DBeaver
+  category: results-grid
+  feature: Quick filters from cell value
+  description: Context and header menus filter by equals, not equals, greater, less, custom value, clipboard content, IS NULL or IS NOT NULL.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Filters/
+- tool: DBeaver
+  category: results-grid
+  feature: Saved named grid filters
+  description: Current filter configurations can be saved, renamed, reused and removed via a manage-filters dialog.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Filters/
+- tool: DBeaver
+  category: results-grid
+  feature: Order/filter settings dialog
+  description: A dialog controls column visibility, pinning, multi-column sort priority, column order and custom WHERE/ORDER BY text.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Filters/
+- tool: DBeaver
+  category: results-grid
+  feature: Multi-column sorting from headers
+  description: Clicking header sort icons sorts by one or more columns, server-side or client-side.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Filters/
+- tool: DBeaver
+  category: results-grid
+  feature: Pin, hide and reorder columns
+  description: Columns can be pinned in place, hidden or shown, and reordered by dragging or alphabetical sort.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Filters/
+- tool: DBeaver
+  category: results-grid
+  feature: Paged fetching with configurable fetch size
+  description: Rows load in segments of a configurable size, with auto-fetch on scroll, fetch-next-page and fetch-all commands.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Navigation/
+- tool: DBeaver
+  category: results-grid
+  feature: Calculate total row count
+  description: A button counts all rows of the underlying query.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Navigation/
+- tool: DBeaver
+  category: results-grid
+  feature: Go to row number and keyboard row navigation
+  description: Users jump to a specific row, first/last row, or move with paging keys.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Navigation/
+- tool: DBeaver
+  category: results-grid
+  feature: Navigate foreign keys from cells
+  description: A link on a foreign key cell opens the referenced table filtered to that value, in place or in a new editor; referencing tables can also be opened.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Navigation/
+- tool: DBeaver
+  category: results-grid
+  feature: Back/forward navigation history in data editor
+  description: The data editor keeps a history of visited tables and filters with back and forward commands.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Navigation/
+- tool: DBeaver
+  category: results-grid
+  feature: Manual and timed auto-refresh
+  description: Data can be refreshed on demand or automatically at preset or custom intervals, with stop-on-error option.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Refresh/
+- tool: DBeaver
+  category: data-editing
+  feature: Inline cell editing
+  description: Cells are edited in place by double-click or Enter, with changes staged until saved.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Viewing-and-Editing/
+- tool: DBeaver
+  category: data-editing
+  feature: Separate cell editor dialog for long values
+  description: A larger editor dialog or tab opens for multi-line or complex values.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Viewing-and-Editing/
+- tool: DBeaver
+  category: data-editing
+  feature: Set cell to NULL or column default
+  description: Context actions set a cell to NULL or to its default value.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Viewing-and-Editing/
+- tool: DBeaver
+  category: data-editing
+  feature: Add, duplicate and delete rows
+  description: Rows can be inserted (optionally after the current row), copied as new rows, or marked for deletion until save.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Viewing-and-Editing/
+- tool: DBeaver
+  category: data-editing
+  feature: Save or cancel pending edits with SQL preview
+  description: Staged changes are applied or discarded together, and the generated DML can be previewed before saving.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Viewing-and-Editing/
+- tool: DBeaver
+  category: data-editing
+  feature: LOB editing with file load/save and image preview
+  description: BLOB/CLOB values can be opened in a tab, loaded from or saved to files and previewed as images.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Viewing-and-Editing/
+- tool: DBeaver
+  category: results-grid
+  feature: Advanced copy with format options
+  description: Copy can include headers and row numbers with custom delimiters, quoting and value format, or produce CSV, JSON, HTML, Markdown, SQL, XML, DbUnit, TXT or source code.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Viewing-and-Editing/
+- tool: DBeaver
+  category: data-editing
+  feature: Advanced paste into grid
+  description: Pasting tabular clipboard data can insert multiple new rows, ignore quotes and map a NULL marker, with type conversion.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Viewing-and-Editing/
+- tool: DBeaver
+  category: results-grid
+  feature: Open value with external application
+  description: A cell's content can be opened with an external program.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Editor/
+- tool: DBeaver
+  category: results-grid
+  feature: Key status indicator in data editor
+  description: The editor shows whether the table has a primary key, a virtual key or no unique key and flags read-only results.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Editor/
+- tool: DBeaver
+  category: results-grid
+  feature: Value viewer panel
+  description: A side panel shows the selected cell as text, JSON, XML, binary or HTML preview, edits it with optional auto-apply, and loads or saves file content.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Value-Panel/
+- tool: DBeaver
+  category: results-grid
+  feature: References panel (parent and child rows)
+  description: A panel shows the parent row referenced by the current row's foreign key, or all child rows referencing the selected key, with a jump to the table.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/References-Panel/
+- tool: DBeaver
+  category: results-grid
+  feature: Grouping panel with aggregates
+  description: Dragging columns into a panel groups the results and computes COUNT, SUM, AVG, MIN, MAX and other functions per group, with sorting and percent-of-total.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Grouping-Panel/
+- tool: DBeaver
+  category: results-grid
+  feature: Find duplicates via grouping
+  description: The grouping panel can show only groups whose count is greater than one.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Grouping-Panel/
+- tool: DBeaver
+  category: results-grid
+  feature: Calc panel statistics for selected cells
+  description: Selected cells are summarized live with count, distinct count, null count, sum, average, min, max, median and mode, optionally per column group, with copy of results.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Calc-Panel/
+- tool: DBeaver
+  category: results-grid
+  feature: Metadata panel for result columns
+  description: A read-only panel lists each result column's type, length, precision, nullability, default, constraints and source table.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Metadata-Panel/
+- tool: DBeaver
+  category: monitoring-performance
+  feature: Query trace panel for Cassandra/Yugabyte
+  description: Shows trace events of a query with timing, source node and thread for distributed CQL engines.
+  engines: [cassandra, yugabyte]
+  source_url: https://dbeaver.com/docs/dbeaver/Query-Trace-Panel/
+- tool: DBeaver
+  category: monitoring-performance
+  feature: BigQuery result details panel
+  description: Shows job ID, location, bytes processed and billed, cache hit, slot time and modified partitions for each query.
+  engines: [bigquery]
+  source_url: https://dbeaver.com/docs/dbeaver/Result-Details-Panel/
+- tool: DBeaver
+  category: reporting-bi
+  feature: Charts from result sets (PRO)
+  description: Query or grouping results can be plotted as bar, line or pie charts with axis column, labels, sorting, regex parsing, aggregation and row/column caps.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Managing-Charts/
+- tool: DBeaver
+  category: reporting-bi
+  feature: Chart export, copy, print and zoom
+  description: Charts can be copied, saved as PNG, printed and zoomed.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Managing-Charts/
+- tool: DBeaver
+  category: data-editing
+  feature: JSON/XML column editing with formatting
+  description: JSON and XML cell content opens in dedicated editors with folding, auto-format and word wrap.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Working-with-XML-and-JSON/
+- tool: DBeaver
+  category: data-editing
+  feature: Dictionary lookup editing for foreign keys
+  description: Foreign key cells can be edited by picking from the referenced table's values shown with description columns, searchable and paged.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Working-with-Dictionary-Data/
+- tool: DBeaver
+  category: results-grid
+  feature: Spatial map viewer
+  description: Geometry columns render on an interactive Leaflet map with tile layer choice, labels, per-object popups, coordinate copy, lasso bounds copy, image export and print.
+  engines: [postgresql, mysql, mariadb, sqlite, clickhouse, oracle, sqlserver, duckdb]
+  source_url: https://dbeaver.com/docs/dbeaver/Working-with-Spatial-GIS-data/
+- tool: DBeaver
+  category: results-grid
+  feature: Custom map tile layers
+  description: Users can add custom tile layers or hide built-in ones for the spatial viewer.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Working-with-Spatial-GIS-data/
+- tool: DBeaver
+  category: results-grid
+  feature: Curved geometry display
+  description: Circular strings, compound curves and curve polygons can be displayed on the map.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Working-with-Spatial-GIS-data/
+- tool: DBeaver
+  category: results-grid
+  feature: Virtual (calculated) columns
+  description: Client-side computed columns defined by expressions (math, JSON path, XPath, WKT, row references) are shown in results without changing the schema.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Virtual-column-expressions/
+- tool: DBeaver
+  category: data-editing
+  feature: Virtual unique keys for keyless tables
+  description: A client-side key definition lets tables without a primary key be edited.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Virtual-Keys/
+- tool: DBeaver
+  category: modeling
+  feature: Virtual foreign keys
+  description: Client-side foreign keys link tables for navigation and diagrams even when the database has no such constraint.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Virtual-Keys/
+- tool: DBeaver
+  category: results-grid
+  feature: Data editor preferences (ordering mode, LIMIT usage, auto row count)
+  description: Preferences select client/server/adaptive ordering, use of SQL LIMIT for fetching, automatic row counting, cancel timeout and subselect filters.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Editor-preferences/
+- tool: DBeaver
+  category: results-grid
+  feature: Grid appearance preferences
+  description: Options for zebra rows, type colorization, type icons, whitespace display, right-aligned numbers and dates, column descriptions in headers and auto-sized widths.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Editor-preferences/
+- tool: DBeaver
+  category: results-grid
+  feature: Highlight occurrences of selected cell value
+  description: Other cells with the same value as the selected one are highlighted.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Editor-preferences/
+- tool: DBeaver
+  category: results-grid
+  feature: Configurable double-click action in grid
+  description: Double-click can open an editor, start inline edit, copy the cell or paste its value into the SQL editor.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Editor-preferences/
+- tool: DBeaver
+  category: results-grid
+  feature: Auto-switch to record mode for single rows
+  description: The editor switches between grid and record layout automatically based on row count.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Editor-preferences/
+- tool: DBeaver
+  category: results-grid
+  feature: LOB and binary handling preferences
+  description: Settings for binary formatter, encoding, max in-memory LOB size, LOB caching and treating LONG columns as LOBs.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Editor-preferences/
+- tool: DBeaver
+  category: results-grid
+  feature: Data format profiles (locale, date/time, numbers)
+  description: Named profiles define locale and patterns for dates, times, timestamps and numbers (grouping, digits, rounding, scientific notation), globally or per connection, with native-format bypass and preview.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Managing-Data-Formats/
+- tool: DBeaver
+  category: data-editing
+  feature: Mock data generator (Enterprise/Ultimate)
+  description: Fills one or many tables with generated rows using per-column generators, row count, batch size, NULL percentage, seed and optional pre-delete, respecting keys, and can be saved as a task.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Mock-Data-Generation/
+- tool: DBeaver
+  category: data-editing
+  feature: Mock data generator types
+  description: Generators include random/sequence/constant values, prices, coordinates, UUIDs, regex patterns, names, emails, addresses, phone numbers, credit cards and foreign key lookups.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Mock-Data-Generation/
+- tool: DBeaver
+  category: monitoring-performance
+  feature: Connection dashboards with built-in server charts
+  description: Per-connection monitoring dashboards show predefined live charts for MySQL, PostgreSQL, Oracle, Exasol and BigQuery.
+  engines: [mysql, postgresql, oracle, exasol, bigquery]
+  source_url: https://dbeaver.com/docs/dbeaver/Dashboards/
+- tool: DBeaver
+  category: reporting-bi
+  feature: Custom dashboard charts defined by SQL
+  description: Users create charts from a SQL query with value types, update interval, fetch type and default bar/pie/time-series view, and assemble them into project dashboards.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Dashboards/
+- tool: DBeaver
+  category: reporting-bi
+  feature: Dashboard web and Tableau charts
+  description: Project dashboards can embed web pages such as Grafana panels with variables, and Tableau views.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Dashboards/
+- tool: DBeaver
+  category: reporting-bi
+  feature: Detachable dashboard panels
+  description: Whole dashboards or single charts can be detached to another window or monitor and exported as images.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Dashboards/
+- tool: DBeaver
+  category: schema-design
+  feature: PostgreSQL array column types
+  description: Array data types are offered when defining columns, and array values are displayed and edited.
+  engines: [postgresql]
+  source_url: https://dbeaver.com/docs/dbeaver/PostgreSQL-Arrays/
+- tool: DBeaver
+  category: modeling
+  feature: Auto-generated ER diagram for a table or schema
+  description: The object editor shows an entity-relationship diagram of a table with its related tables or of a whole schema.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/ER-Diagrams/
+- tool: DBeaver
+  category: modeling
+  feature: Diagram search, outline minimap and zoom
+  description: Diagrams support searching tables and columns, a miniature outline for navigation, zoom levels and panning.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/ER-Diagrams/
+- tool: DBeaver
+  category: modeling
+  feature: Open diagram centered on an object and its relations
+  description: A command opens a new diagram focused on the selected table and its related objects.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/ER-Diagrams/
+- tool: DBeaver
+  category: modeling
+  feature: Diagram notations (IDEF1X, Crow's Foot, Bachman)
+  description: Relationship notation is switchable; Bachman notation is limited to Enterprise/Ultimate/Team.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/How-to-use-Diagrams/
+- tool: DBeaver
+  category: modeling
+  feature: Connector routing styles
+  description: Relationship lines can use shortest-path or (in PRO) orthogonal routing.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/How-to-use-Diagrams/
+- tool: DBeaver
+  category: modeling
+  feature: Diagram attribute visibility and styles
+  description: Entities can show all columns, any keys, primary keys only or none, with optional icons, types, nullability, comments, qualified names and alphabetical ordering.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/How-to-use-Diagrams/
+- tool: DBeaver
+  category: modeling
+  feature: Diagram layout tools
+  description: Auto-arrange, manual moves, keep-layout, grid display and snap with custom grid size, and z-order controls.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/ER-Diagrams/
+- tool: DBeaver
+  category: modeling
+  feature: Custom colors and notes on diagrams
+  description: Entities can be given custom colors, and free-text notes can be placed on the canvas.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/How-to-use-Diagrams/
+- tool: DBeaver
+  category: modeling
+  feature: Show views and partitions in diagrams
+  description: Diagram options include views and table partitions and can colorize objects from other connections or schemas.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/ER-Diagrams/
+- tool: DBeaver
+  category: modeling
+  feature: Diagram export (PNG, GIF, BMP, GraphML, SVG) and print
+  description: Diagrams can be saved as raster images or GraphML (SVG in PRO) and printed with page mode and margin settings.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/ER-Diagrams/
+- tool: DBeaver
+  category: modeling
+  feature: Custom ER diagrams across connections
+  description: User-created diagrams combine tables dragged from any connection or database type, with notes and analysis-only custom relationships stored as virtual foreign keys.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Custom-Diagrams/
+- tool: DBeaver
+  category: modeling
+  feature: Diagram edit mode generating DDL (Enterprise/Ultimate)
+  description: In edit mode the diagram can create tables, columns, foreign keys and indexes; changes become a reviewable SQL script that is applied on save or reverted.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Edit-mode/
+- tool: DBeaver
+  category: modeling
+  feature: Keyboard-only diagram operation
+  description: Diagrams can be navigated and manipulated entirely with keyboard shortcuts.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/How-to-use-Diagrams/
+- tool: DBeaver
+  category: import-export
+  feature: Data export wizard to many formats
+  description: Tables, queries or result grids export to CSV, DbUnit, HTML, JSON, Markdown, SQL INSERTs, source code, TXT, XML, and (PRO) XLSX and Parquet.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-transfer/
+- tool: DBeaver
+  category: import-export
+  feature: Export extraction settings
+  description: Exports can use a separate connection, pre-count rows, reuse already-fetched rows, export only selected rows or columns, run multi-threaded and fetch in segments.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-export/
+- tool: DBeaver
+  category: import-export
+  feature: CSV export options
+  description: Delimiter, row delimiter, header position and case, quote character and rules, escape mode, NULL string and number formatting.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-export/
+- tool: DBeaver
+  category: import-export
+  feature: SQL INSERT export options
+  description: Rows per INSERT, keyword and identifier case, target table name, schema omission, native date literals, generated columns, upsert keyword and ON CONFLICT clause.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-export/
+- tool: DBeaver
+  category: import-export
+  feature: XLSX export options (PRO)
+  description: Row numbers, borders, header font, boolean labels, date format, rows per sheet, sheet split by column, SQL on a second sheet and append to existing workbook.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-export/
+- tool: DBeaver
+  category: import-export
+  feature: JSON, Markdown, HTML, TXT and XML export options
+  description: JSON ISO dates and nested values, Markdown Confluence mode, HTML titles and images, TXT column widths and borders, XML DOCTYPE.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-export/
+- tool: DBeaver
+  category: import-export
+  feature: Export output options (patterns, encoding, split, compress, clipboard)
+  description: Output files use name patterns with variables, encoding and BOM, conflict policy, single-file mode, ZIP compression, size-based splitting, or go to the clipboard; binaries can be inlined or saved to files.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Export-Command/
+- tool: DBeaver
+  category: import-export
+  feature: Export to synced folders or cloud storage
+  description: Output can target a local sync folder or (Ultimate) a remote cloud storage directory.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-transfer-external-storage/
+- tool: DBeaver
+  category: automation-scheduling
+  feature: Email export results via SMTP profiles (PRO)
+  description: Export tasks can email the produced files or just success/failure notices through saved, testable SMTP profiles, skipping empty results.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-transfer-email/
+- tool: DBeaver
+  category: automation-scheduling
+  feature: Send export results to Slack (PRO)
+  description: Export tasks post reports or result files to a Slack channel using token or OAuth profiles, on success or failure.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Transfer-Slack/
+- tool: DBeaver
+  category: import-export
+  feature: CSV import with parsing options
+  description: CSV import sets encoding, delimiter, header row, quote and escape characters, NULL marker, empty-as-NULL, date pattern, trim, time zone and type-detection sample size.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-import/
+- tool: DBeaver
+  category: import-export
+  feature: XLSX and XML import (PRO)
+  description: Spreadsheet import with header row, empty-row skipping and single or all sheets; XML import reading elements and/or attributes with a configurable row element.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-import/
+- tool: DBeaver
+  category: import-export
+  feature: Import column mapping to new or existing tables
+  description: Source columns map to target columns with type editing; targets can be existing, new, skipped or recreated tables, with DDL preview.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-migration/
+- tool: DBeaver
+  category: import-export
+  feature: Duplicate handling on import (ignore, replace, upsert)
+  description: Load settings choose an engine-specific conflict strategy such as INSERT IGNORE, REPLACE, ON CONFLICT DO NOTHING/UPDATE or UPDATE OR INSERT.
+  engines: [mysql, postgresql, sqlite, oracle, firebird]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Import-and-Replace/
+- tool: DBeaver
+  category: transfer-migration
+  feature: Table-to-table data migration between databases
+  description: Data from tables or queries is copied into tables in the same or another database, including across different engines.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-migration/
+- tool: DBeaver
+  category: transfer-migration
+  feature: Migration mapping rules
+  description: Rules normalize target name case, replace spaces and cap type lengths, saved globally or per data source.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-migration/
+- tool: DBeaver
+  category: transfer-migration
+  feature: Migrate primary and foreign keys
+  description: Key constraints can be carried over when creating target tables.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-migration/
+- tool: DBeaver
+  category: transfer-migration
+  feature: Column value transforms during transfer
+  description: A target column can be set to NULL, a constant or an expression result while loading.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-migration/
+- tool: DBeaver
+  category: transfer-migration
+  feature: Target table properties (tablespace, partitioning, comment)
+  description: For new target tables the user can set tablespace, partitioning and table comment where supported.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-migration/
+- tool: DBeaver
+  category: ai
+  feature: AI smart mapping of target types (PRO)
+  description: AI suggests target column types and custom mapping strategies during migration.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-migration/
+- tool: DBeaver
+  category: transfer-migration
+  feature: Data load settings
+  description: Options to transfer auto-generated columns, truncate target, disable referential checks, commit interval, multi-row inserts, skip bind values, disable batches, ignore duplicates and use native bulk load.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-migration/
+- tool: DBeaver
+  category: transfer-migration
+  feature: Post-transfer actions
+  description: After loading, the target table can be opened, a finish message shown, and results emailed or sent to Slack.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-migration/
+- tool: DBeaver
+  category: transfer-migration
+  feature: Background transfer with notification
+  description: Transfers run in the background while the user keeps working and notify on completion.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-transfer/
+- tool: DBeaver
+  category: compare-sync
+  feature: Data compare of tables and queries (Enterprise/Ultimate)
+  description: Compares rows of table pairs or query results, within or across databases and engines, keyed by chosen columns.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-compare/
+- tool: DBeaver
+  category: compare-sync
+  feature: Data compare column mapping and key selection
+  description: Columns can be included, excluded or remapped, and single or composite key columns chosen per side.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-compare/
+- tool: DBeaver
+  category: compare-sync
+  feature: Data compare limits and storage options
+  description: Settings cap compared and differing rows, choose included change kinds, keep results in memory or a temporary database, and use separate read connections.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-compare/
+- tool: DBeaver
+  category: compare-sync
+  feature: Data diff viewer with sync script export
+  description: Results highlight inserted, updated and deleted rows with counts, and export a SQL sync script for either side, an HTML report or Daff format.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-compare/
+- tool: DBeaver
+  category: compare-sync
+  feature: Compare two result tabs in the SQL editor
+  description: A result set can be compared with another result tab or a table without re-running the query.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-compare/
+- tool: DBeaver
+  category: compare-sync
+  feature: Schema compare via Liquibase (Enterprise/Ultimate)
+  description: Compares two schemas, databases or objects, selectable by object type, and shows the DDL needed to make the target match the source.
+  engines: [mysql, mariadb, postgresql, oracle, sqlserver, db2, snowflake, bigquery, sqlite, saphana, teradata, vertica, cockroachdb, yugabytedb]
+  source_url: https://dbeaver.com/docs/dbeaver/Schema-compare/
+- tool: DBeaver
+  category: compare-sync
+  feature: Schema compare create/alter/drop toggles
+  description: Users choose whether the diff creates missing objects, alters changed ones and drops extra ones, with case-insensitive name matching.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Schema-compare/
+- tool: DBeaver
+  category: compare-sync
+  feature: Schema compare report formats
+  description: Diffs export as DDL, Liquibase changelog, JSON, YAML or text, with file name patterns.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Schema-compare/
+- tool: DBeaver
+  category: compare-sync
+  feature: Selective schema migration from diff
+  description: Individual changes are selected in a tree and the resulting SQL is run on the target or opened in the SQL editor.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Schema-compare/
+- tool: DBeaver
+  category: compare-sync
+  feature: Liquibase changelog generation (Enterprise/Ultimate)
+  description: Produces a Liquibase changelog that recreates the structure of a schema or container.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Liquibase-Changelog/
+- tool: DBeaver
+  category: compare-sync
+  feature: Liquibase PRO extended objects
+  description: With a Liquibase PRO key, comparisons include check constraints, triggers, procedures, functions and Oracle synonyms and packages.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Liquibase-PRO/
+- tool: DBeaver
+  category: compare-sync
+  feature: Simple structure compare HTML report
+  description: Compares two same-engine objects structurally (optionally properties and routine source) and outputs an HTML report showing only differences.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Simple-Structure-Compare/
+- tool: DBeaver
+  category: automation-scheduling
+  feature: Saved tasks for tool configurations
+  description: Export, import, compare, mock data, SQL script, changelog, shell command and backup settings can be saved as reusable tasks organized in folders.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Task-Management/
+- tool: DBeaver
+  category: automation-scheduling
+  feature: Task timeouts
+  description: Each task can have a preset or custom timeout.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Task-Management/
+- tool: DBeaver
+  category: automation-scheduling
+  feature: Run tasks from the command line
+  description: A command-line switch runs a saved task in the background.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Task-Management/
+- tool: DBeaver
+  category: automation-scheduling
+  feature: Engine-specific maintenance tasks
+  description: Database-specific task types such as table maintenance, statistics collection and trigger control are available for MySQL, Oracle and Exasol.
+  engines: [mysql, oracle, exasol]
+  source_url: https://dbeaver.com/docs/dbeaver/Task-Management/
+- tool: DBeaver
+  category: automation-scheduling
+  feature: Task scheduler via OS scheduler (Enterprise/Ultimate)
+  description: Tasks are scheduled hourly, daily, weekly or with custom recurrence through Windows Task Scheduler or cron, with run logs per execution.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Task-Scheduler/
+- tool: DBeaver
+  category: automation-scheduling
+  feature: Composite tasks
+  description: Several tasks (including nested composites) run as one ordered unit with optional continue-on-error and per-task timeouts.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Composite-Tasks/
+- tool: DBeaver
+  category: automation-scheduling
+  feature: SQL script tasks with variables and multiple targets
+  description: Saved scripts run in order against one or more connections, with ignore-errors, result dumping to log, auto-commit and prompted task variables.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Script-Task/
+- tool: DBeaver
+  category: backup-restore
+  feature: Native-tool database dump and restore
+  description: Backup and restore wizards drive mysqldump/pg_dump/pg_restore style tools with configurable local client path and extra arguments, savable as tasks.
+  engines: [mysql, mariadb, postgresql, greenplum, tidb, yugabytedb, timescaledb, singlestore]
+  source_url: https://dbeaver.com/docs/dbeaver/Backup-Restore/
+- tool: DBeaver
+  category: backup-restore
+  feature: MySQL dump options
+  description: Choose tables, locking method (none, single transaction, lock all), DROP/CREATE inclusion, extended inserts, events, comments, DEFINER removal, hex blobs and structure-only.
+  engines: [mysql, mariadb]
+  source_url: https://dbeaver.com/docs/dbeaver/Backup-Restore/
+- tool: DBeaver
+  category: backup-restore
+  feature: PostgreSQL backup formats and options
+  description: Directory, tar, custom or plain formats with compression level, encoding, INSERT instead of COPY, privilege and owner exclusion and create/drop database statements.
+  engines: [postgresql]
+  source_url: https://dbeaver.com/docs/dbeaver/Backup-Restore/
+- tool: DBeaver
+  category: backup-restore
+  feature: PostgreSQL global backup (roles and tablespaces)
+  description: A cluster-wide dump of global objects, roles or tablespaces, optionally with role passwords.
+  engines: [postgresql]
+  source_url: https://dbeaver.com/docs/dbeaver/Backup-Restore/
+- tool: DBeaver
+  category: backup-restore
+  feature: Restore with clean and create options
+  description: Restores accept dump files with options to drop objects first, create the database and discard owners, or disable FK checks for MySQL.
+  engines: [postgresql, mysql]
+  source_url: https://dbeaver.com/docs/dbeaver/Backup-Restore/
+- tool: DBeaver
+  category: collaboration-vcs
+  feature: Git integration for projects (Enterprise/Ultimate)
+  description: Projects can be shared to or cloned from Git, with stage, commit, push, pull, reset and history views; Community needs an add-on.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Project-team-work/
+- tool: DBeaver
+  category: debugging-profiling
+  feature: PL/pgSQL debugger
+  description: Debugs PostgreSQL functions with breakpoints, step over, continue, variable inspection and input parameter configuration, using the pldebugger extension.
+  engines: [postgresql]
+  source_url: https://dbeaver.com/docs/dbeaver/PGDebugger/
+- tool: DBeaver
+  category: monitoring-performance
+  feature: Session manager
+  description: Lists active or all server sessions (optionally inactive and background processes) with manual or timed refresh, and can kill or disconnect a session.
+  engines: [postgresql, mysql, mariadb, oracle, sqlserver, db2, exasol, greenplum, redshift, mongodb, netezza]
+  source_url: https://dbeaver.com/docs/dbeaver/Session-Manager-Guide/
+- tool: DBeaver
+  category: monitoring-performance
+  feature: Lock manager
+  description: Shows current locks with waiting and holding statements to identify blockers and deadlocks, with auto-refresh and killing the waiting session.
+  engines: [postgresql, oracle, db2, greenplum, exasol, alloydb]
+  source_url: https://dbeaver.com/docs/dbeaver/Lock-Manager/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: Background tasks view with cancel
+  description: Long operations run in the background, and a view shows their progress and lets the user cancel them or clear finished ones.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Background-Tasks/
+- tool: DBeaver
+  category: ai
+  feature: Multiple AI providers and profiles
+  description: The assistant can use OpenAI, GitHub Copilot and, in PRO, Azure OpenAI, Gemini, Ollama, Anthropic Claude, Amazon Bedrock and Grok, configured as named profiles.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-Smart-Assistance/
+- tool: DBeaver
+  category: ai
+  feature: AI chat with schema context
+  description: A chat panel turns natural language into SQL that can be executed, opened in an editor or copied, per connection, with multiple conversations and stop/reset controls.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-chat/
+- tool: DBeaver
+  category: ai
+  feature: AI metadata scope control
+  description: The user limits which schema metadata is sent (current schema, database, all or custom) and whether keys, comments and sample rows are included.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-chat/
+- tool: DBeaver
+  category: ai
+  feature: Open files as tables from AI chat
+  description: CSV, JSON, Parquet, XML, XLSX or SQLite files dropped into chat can be opened as queryable tables or imported.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-chat/
+- tool: DBeaver
+  category: ai
+  feature: Image attachments and voice dictation in AI chat
+  description: Chat messages can include images for vision-capable models and can be dictated through OS speech input.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-chat/
+- tool: DBeaver
+  category: ai
+  feature: Per-conversation model switching and usage display
+  description: Each chat can pick its own AI profile and model and display token counts and response times.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-chat/
+- tool: DBeaver
+  category: ai
+  feature: Inline @ai command in SQL editor
+  description: Typing an @ai request in a script generates SQL and runs it, with confirmation for data-modifying or DDL statements and a preview of the generated query.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-command/
+- tool: DBeaver
+  category: ai
+  feature: AI execution safety policy per query type
+  description: Settings decide whether AI-generated SELECT, DML, DDL and other statements run immediately, ask for confirmation or run with autocommit disabled.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-Assistance-settings/
+- tool: DBeaver
+  category: ai
+  feature: AI ghost-text autocomplete (PRO)
+  description: Whole-statement suggestions appear as ghost text, guided by a preceding comment, and are accepted with Tab or arrow.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-query-suggestion/
+- tool: DBeaver
+  category: ai
+  feature: Explain query with AI (PRO)
+  description: A selected query is explained in plain language in the chat with follow-up questions.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-query-explanation/
+- tool: DBeaver
+  category: ai
+  feature: AI fix for SQL errors
+  description: After a failure, the assistant explains the error and proposes a corrected query.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/SQL-Editor/
+- tool: DBeaver
+  category: ai
+  feature: Describe database object with AI (PRO)
+  description: Generates a plain-language description of a schema, table, view, index, trigger or procedure from its metadata.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-smart-metadata-description/
+- tool: DBeaver
+  category: ai
+  feature: AI agent tools (PRO)
+  description: The assistant can call built-in tools to run exports, imports and compares, read metadata and sample rows, open editors and scripts, and ask clarifying questions, with ask/always-allow permission per tool.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-Tools-and-MCP/
+- tool: DBeaver
+  category: ai
+  feature: External MCP servers as AI tools (PRO)
+  description: HTTP or stdio MCP servers can be registered (form or raw JSON), with status, tool counts and encrypted settings, and used by the assistant.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-Tools-and-MCP/
+- tool: DBeaver
+  category: ai
+  feature: Built-in MCP server (PRO)
+  description: The application can run a localhost MCP server exposing per-connection endpoints so external AI clients can use database tools, with generated client configuration.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Model-Context-Protocol-Server/
+- tool: DBeaver
+  category: ai
+  feature: Custom AI prompt instructions
+  description: Users append their own instructions to the prompts used for SQL generation and (PRO) explanations, error fixes, autocompletion, compare analysis and mapping.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-Assistance-settings/
+- tool: DBeaver
+  category: ai
+  feature: AI response language and join style settings
+  description: Responses can be in a chosen language, and generated SQL can prefer explicit joins or sub-queries and be formatted.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-Assistance-settings/
+- tool: DBeaver
+  category: ai
+  feature: AI data privacy consent and request logging
+  description: The first AI use per connection requires consent, and full AI requests can be written to a debug log for review.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/AI-Assistance-and-Data-Privacy/
+- tool: DBeaver
+  category: ai
+  feature: AI analysis of data compare results
+  description: The data compare result viewer can send changes to the AI for analysis.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-compare/
+- tool: DBeaver
+  category: nosql
+  feature: MongoDB document browsing and editing (PRO)
+  description: Collections are browsed and edited as grid, text or JSON documents with BSON types, users and current operations visible in the navigator.
+  engines: [mongodb]
+  source_url: https://dbeaver.com/docs/dbeaver/MongoDB/
+- tool: DBeaver
+  category: nosql
+  feature: MongoDB JavaScript and shell commands in editor (PRO)
+  description: The SQL editor runs JavaScript and a subset of mongo shell commands against the current database.
+  engines: [mongodb]
+  source_url: https://dbeaver.com/docs/dbeaver/MongoDB/
+- tool: DBeaver
+  category: nosql
+  feature: SQL dialect over MongoDB (PRO)
+  description: SELECT with WHERE, ORDER BY, GROUP BY, HAVING and simple joins, plus INSERT, UPDATE, DELETE and CREATE/DROP collection, translated for MongoDB.
+  engines: [mongodb]
+  source_url: https://dbeaver.com/docs/dbeaver/MongoDB/
+- tool: DBeaver
+  category: nosql
+  feature: Redis standalone, cluster and sentinel connections (PRO)
+  description: Connects to Redis in standalone, cluster or sentinel mode with database number, timeouts and client name options.
+  engines: [redis]
+  source_url: https://dbeaver.com/docs/dbeaver/Redis/
+- tool: DBeaver
+  category: nosql
+  feature: Redis hierarchical key tree (PRO)
+  description: Keys are grouped into a tree by a configurable delimiter, with key filters and limits on keys read.
+  engines: [redis]
+  source_url: https://dbeaver.com/docs/dbeaver/Redis/
+- tool: DBeaver
+  category: nosql
+  feature: Redis CLI commands and Lua scripts in editor (PRO)
+  description: Redis commands in CLI syntax and Lua scripts are executed from the SQL editor.
+  engines: [redis]
+  source_url: https://dbeaver.com/docs/dbeaver/Redis/
+- tool: DBeaver
+  category: nosql
+  feature: Cassandra CQL browsing, editing and querying (PRO)
+  description: Keyspaces and tables are browsed and edited like relational data, CQL runs in the editor, with query tracing and logical ER diagrams.
+  engines: [cassandra]
+  source_url: https://dbeaver.com/docs/dbeaver/Cassandra/
+- tool: DBeaver
+  category: nosql
+  feature: DynamoDB tables and JSON documents (PRO)
+  description: Browse tables, global tables and indexes, view flattened or document data, edit JSON documents, and query with simplified SQL or native JSON requests.
+  engines: [dynamodb]
+  source_url: https://dbeaver.com/docs/dbeaver/AWS-DynamoDB/
+- tool: DBeaver
+  category: nosql
+  feature: Couchbase buckets and N1QL (PRO)
+  description: Browse buckets, indexes, cluster info and users, view JSON documents and run N1QL queries.
+  engines: [couchbase]
+  source_url: https://dbeaver.com/docs/dbeaver/Couchbase/
+- tool: DBeaver
+  category: nosql
+  feature: InfluxDB InfluxQL/Flux querying with graphs (PRO)
+  description: Browse measurements, fields and tags and run InfluxQL or Flux, viewing results as grid or graph (read-only).
+  engines: [influxdb]
+  source_url: https://dbeaver.com/docs/dbeaver/InfluxDB/
+- tool: DBeaver
+  category: nosql
+  feature: Neo4j graph browsing (PRO)
+  description: Nodes, properties, relationships, constraints and indexes are mapped to tables, columns and foreign keys for browsing and export.
+  engines: [neo4j]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-driver-Neo4j/
+- tool: DBeaver
+  category: connectivity
+  feature: Query flat files as tables (CSV, JSON, Parquet, XML, XLSX)
+  description: File drivers expose files or folders (subfolders as schemas) as read-only tables, with complex queries executed through an internal SQLite copy that can be persisted.
+  engines: [csv, json, parquet, xml, xlsx]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-driver-Files-MultiSource/
+- tool: DBeaver
+  category: connectivity
+  feature: Companion .ddl files describing flat-file schemas
+  description: A same-named DDL file defines column names, types, indexes and row ranges for a CSV or other file source.
+  engines: [csv]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-driver-CSV/
+- tool: DBeaver
+  category: modeling
+  feature: Virtual database from DDL scripts (PRO)
+  description: A folder of CREATE TABLE/ALTER/INDEX scripts is parsed into a browsable structure with keys and relationships, without a live database.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Database-driver-DDL/
+- tool: DBeaver
+  category: execution
+  feature: Federated cross-database queries (Ultimate)
+  description: A multi-source connection joins tables from several connections of different engines in one read-only SQL query, exportable as a Calcite model.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Multi-Source-Database-Driver/
+- tool: DBeaver
+  category: platform-packaging
+  feature: Command-line control of a running instance
+  description: Command-line switches open files, open connections from a parameter string, close tabs, disconnect all, stop, dump threads and bring the window to front.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Command-Line/
+- tool: DBeaver
+  category: platform-packaging
+  feature: Ad-hoc connection definition from command line
+  description: A pipe-separated parameter defines driver, URL or host/port/database, credentials, properties, folder and auto-connect/open-console behavior, optionally saved.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Command-Line/
+- tool: DBeaver
+  category: automation-scheduling
+  feature: Headless task execution with variables (PRO)
+  description: Tasks run from the command line with exit codes, passing variables inline or from a properties file.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Command-Line/
+- tool: DBeaver
+  category: platform-packaging
+  feature: Workspace, language and JVM options at launch
+  description: Launch parameters set workspace path, UI locale, memory, splash, cache cleaning and instance reuse.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Command-Line/
+- tool: DBeaver
+  category: platform-packaging
+  feature: Cross-platform installers and packages
+  description: Distributed as Windows/macOS installers, silent Windows install, ZIP, DEB, RPM and as an Eclipse plugin, with auto-update on Windows and macOS.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Installation/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: Light, dark and classic themes with high-contrast support
+  description: The UI theme is selectable, and Windows high-contrast mode is followed automatically.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/User-Interface-Themes/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: Localized user interface
+  description: The UI is available in about 14 languages, selectable in preferences or by launch parameter.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/UI-Language/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: Screen reader and keyboard-only accessibility
+  description: Works with NVDA, JAWS and Narrator, offers a keyboard-only key scheme, keyboard navigation of panes, grids and diagrams, and adjustable fonts.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Accessibility-Guide/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: Customizable keyboard shortcuts
+  description: Any command can be rebound, and a key-assist dialog lists current bindings.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Shortcuts/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: Quick access command palette
+  description: A shortcut opens a searchable list of actions and UI elements.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Shortcuts/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: Editor navigation history
+  description: Shortcuts move backward and forward through editor locations and edit positions and list open editors.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Shortcuts/
+- tool: DBeaver
+  category: sql-editor
+  feature: Insert generated UUID
+  description: A shortcut generates a UUID and inserts it into the editor.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Shortcuts/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: Toolbar customization
+  description: Main, SQL editor and result set toolbars can have sections and buttons added or removed.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Toolbar-Customization/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: Configurable confirmation dialogs
+  description: Each confirmation (UPDATE/DELETE without WHERE, closing result tabs, read all rows, exit, commit on disconnect, etc.) can be shown or suppressed with a default answer.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Configure-Confirmations/
+- tool: DBeaver
+  category: ui-ux-productivity
+  feature: Pre-configured variables
+  description: Connection, project, system and date/time variables can be referenced in connection settings, scripts, file names and dashboards.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Pre-configured-Variables/
+- tool: DBeaver
+  category: connectivity
+  feature: Import connections from other tools
+  description: Connections can be imported from DbVisualizer, MySQL Workbench, DataGrip, Navicat, SQL Developer, pgAdmin 4, SQuirreL and Toad, or from CSV/XML lists (secrets excluded).
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/How-to-import-Connections-from-External-Tools/
+- tool: DBeaver
+  category: admin-security
+  feature: Pre-provisioned connections and lock password
+  description: Administrators ship connection JSON files with encrypted credentials and environment variable placeholders, and can lock settings behind a password.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Admin-Manage-Connections/
+- tool: DBeaver
+  category: admin-security
+  feature: Admin policy restrictions
+  description: Through configuration or Windows registry, administrators block export, import, copy, data editing, script execution, plugin installs, update checks and credential saving, and enforce master password rules.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Admin-Preference-Restrictions/
+- tool: DBeaver
+  category: schema-design
+  feature: Properties editor with persist and revert
+  description: Object properties and child items are edited in tabs, with item creation, deletion, filtering, column choice and a persist step that applies the generated changes or reverts them.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Properties-Editor/
+- tool: DBeaver
+  category: schema-design
+  feature: Create and drop tables with cascade option
+  description: New tables are designed in the properties editor and saved; tables are dropped after confirmation with an optional cascade.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/New-Table-Creation/
+- tool: DBeaver
+  category: schema-design
+  feature: Column editor
+  description: Columns are added, renamed, retyped and dropped with identity, collation, not-null, default and comment settings.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Creating-columns/
+- tool: DBeaver
+  category: schema-design
+  feature: Index editor
+  description: Unique, single or composite indexes are created, viewed and dropped.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Creating-Indexes/
+- tool: DBeaver
+  category: schema-design
+  feature: Foreign key editor with actions and deferrability
+  description: Foreign keys pick the referenced table and unique key, local columns (including a new column inline), ON DELETE/UPDATE rules and deferrable settings.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Utilizing-Foreign-Keys/
+- tool: DBeaver
+  category: schema-design
+  feature: Primary, unique and check constraint editor
+  description: Constraints of type primary key, unique or check expression are created, modified and dropped.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Implementing-Constraints/
+- tool: DBeaver
+  category: schema-design
+  feature: Trigger and trigger function editor
+  description: Functions with language and return type and the triggers binding them to tables are created, edited and dropped.
+  engines: [postgresql]
+  source_url: https://dbeaver.com/docs/dbeaver/Incorporating-Triggers/
+- tool: DBeaver
+  category: schema-design
+  feature: Partition management
+  description: Partitioned tables and partitions (and Oracle subpartitions with RANGE/HASH/LIST/SYSTEM types) are created and dropped from the properties editor.
+  engines: [postgresql, oracle]
+  source_url: https://dbeaver.com/docs/dbeaver/How-to-work-with-database-Partitions/
+- tool: DBeaver
+  category: results-grid
+  feature: Find and replace in result grid
+  description: A find bar searches fetched rows with case, regex, whole-word and selection scope, can filter to matching rows, keeps history and replaces values in editable results.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Data-Search/
+- tool: DBeaver
+  category: reporting-bi
+  feature: Tableau integration (Enterprise/Ultimate)
+  description: Tableau profiles expose Tableau data sources as connections, let custom SQL stored in Tableau be edited and synced back, and show Tableau views in dashboards.
+  engines: [generic]
+  source_url: https://dbeaver.com/docs/dbeaver/Tableau-integration-in-DBeaver/

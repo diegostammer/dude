@@ -1,0 +1,481 @@
+# HeidiSQL clean-room feature inventory from heidisql.com help, screenshots, download and home pages and the GitHub README.
+- tool: HeidiSQL
+  category: connectivity
+  feature: Multi-engine connectivity
+  description: Connects to MariaDB, MySQL, SQL Server, PostgreSQL, SQLite, Interbase, Firebird, ProxySQL and Redshift, with experimental Oracle and Snowflake via ODBC.
+  engines: [mariadb, mysql, sqlserver, postgresql, sqlite, interbase, firebird, proxysql, redshift, oracle, snowflake]
+  source_url: https://www.heidisql.com/
+- tool: HeidiSQL
+  category: connectivity
+  feature: Session manager with saved sessions
+  description: A session manager stores named connection sessions and creates new ones.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: Session folders with drag and drop
+  description: Sessions can be grouped into folders and moved between them by dragging.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: Prompt for credentials option
+  description: A session can ask for user and password on each connect instead of storing them.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: Windows authentication
+  description: Sessions can use Windows authentication for MySQL, MariaDB and SQL Server.
+  engines: [mysql, mariadb, sqlserver]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: Compressed client/server protocol
+  description: MySQL and MariaDB sessions can enable protocol compression.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: SQLite encryption cipher settings
+  description: SQLite sessions accept cipher and encryption parameters for encrypted database files.
+  engines: [sqlite]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: Session database filter and comment
+  description: A session can restrict which databases appear in the tree and carry a comment shown in the session list.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: Selectable client library
+  description: The database client library (for example libmariadb or libmysql) used by a session can be chosen.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: SSH tunnel via plink or OpenSSH
+  description: MariaDB, MySQL and PostgreSQL connections can tunnel through SSH using plink or ssh.exe with host, port, user, password or key, local port and timeout.
+  engines: [mariadb, mysql, postgresql]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: SSL connection settings
+  description: Sessions accept SSL key, CA certificate, certificate, cipher and verification level.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: SQL Server via ODBC with encryption
+  description: SQL Server can connect through the Microsoft ODBC driver with instance names, browser-resolved ports, Windows auth, SSL modes and extra connection string parameters.
+  engines: [sqlserver]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: Oracle and Snowflake via ODBC (experimental)
+  description: Oracle (service name, SSH supported) and Snowflake (account URL, warehouse, role) sessions use ODBC drivers with tree browsing, queries, grid editing, table/view editing, export and text search.
+  engines: [oracle, snowflake]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: Per-session time zone
+  description: Oracle and Snowflake sessions can set a time zone.
+  engines: [oracle, snowflake]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: connectivity
+  feature: Multiple connections in one window
+  description: Several server connections are open simultaneously in one application window.
+  engines: [generic]
+  source_url: https://www.heidisql.com/
+- tool: HeidiSQL
+  category: connectivity
+  feature: Cleartext authentication plugin option
+  description: Sessions can enable cleartext authentication for servers requiring it.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: explorer
+  feature: Database tree
+  description: A tree lists databases, tables, views, routines, triggers and events, with columns shown as children of tables.
+  engines: [generic]
+  source_url: https://www.heidisql.com/?t=44414
+- tool: HeidiSQL
+  category: explorer
+  feature: Group tree objects by type
+  description: Tree style options group objects into folders by object type.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: explorer
+  feature: Favorite objects and favorites-only filter
+  description: Tables and other objects can be starred and the tree filtered to show only favorites.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: explorer
+  feature: Database object list with switchable columns
+  description: A database tab lists tables and views with details such as size and rows, with selectable columns and actions to rename, drop, empty or modify.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: explorer
+  feature: Filterable, sortable database list at connect
+  description: The databases shown for a connection can be filtered and sorted.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: explorer
+  feature: Print object lists
+  description: Lists of tables, columns, variables and similar can be printed with chosen columns.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: schema-design
+  feature: Create database with charset and collation
+  description: Databases are created or altered with character set and collation.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: schema-design
+  feature: Visual table editor with generated SQL
+  description: Tables are designed in a GUI while the CREATE and ALTER statements remain visible.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: schema-design
+  feature: Index sizes in table editor
+  description: The table editor shows each index's size in its own column.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/?t=44414
+- tool: HeidiSQL
+  category: schema-design
+  feature: View editor
+  description: Views are created and modified from a SELECT definition with a data tab and a reformatter to restore readable code.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: schema-design
+  feature: Stored procedure and function editor
+  description: Stored routines are created and edited.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: schema-design
+  feature: Trigger editor
+  description: Triggers are created and modified.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: schema-design
+  feature: Scheduled event editor
+  description: MySQL/MariaDB scheduled events are created and modified.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: schema-design
+  feature: Copy table dialog
+  description: A table is copied within the same database or to another database.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: schema-design
+  feature: Bulk table editor
+  description: Several tables are changed at once, such as moving them to another database or changing engine or collation.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/
+- tool: HeidiSQL
+  category: admin-security
+  feature: Table maintenance (optimize, check, analyze, repair)
+  description: Batches of tables are optimized, checked, analyzed or repaired.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: results-grid
+  feature: Data tab grid browser
+  description: Table and view data is browsed in a grid with switchable columns, sorting and filters.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: results-grid
+  feature: Color-coded data types
+  description: Grid values are colored by data type, configurable in preferences.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: results-grid
+  feature: Quick filters with top values
+  description: Context menu filters include a list of the 30 most frequent values per column.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: results-grid
+  feature: Client-side filter panel
+  description: A filter panel narrows the displayed rows without a server query.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: results-grid
+  feature: Find and replace in grid and editor
+  description: Search and replace works on table rows and in query editors, with regular expressions.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: results-grid
+  feature: BLOB hex/text toggle
+  description: Binary columns toggle between hex and text display; the hex editor is part of the text editor.
+  engines: [generic]
+  source_url: https://www.heidisql.com/download.php
+- tool: HeidiSQL
+  category: results-grid
+  feature: UNIX timestamp display as date
+  description: Integer UNIX timestamps can be displayed as date/time values.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: results-grid
+  feature: Image BLOB preview
+  description: Image BLOBs (JPEG, PNG, GIF, BMP, PSD and more) can be previewed.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: data-editing
+  feature: Inline grid editing
+  description: Cells are edited in the grid with F2 or a click.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: data-editing
+  feature: Insert special values (NULL, functions, GUID)
+  description: The context menu inserts NULL, SQL function calls or a new GUID into a cell.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: data-editing
+  feature: Specialized cell editors
+  description: Dedicated editors exist for long text, hex/binary, ENUM, SET and date/time values.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: sql-editor
+  feature: Query tabs
+  description: Multiple query tabs open with a shortcut and load .sql files from disk.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: sql-editor
+  feature: Syntax highlighting and code completion
+  description: The editor highlights SQL and proposes completions.
+  engines: [generic]
+  source_url: https://www.heidisql.com/
+- tool: HeidiSQL
+  category: sql-editor
+  feature: SQL snippets
+  description: Reusable SQL snippets are available in the query editor.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: sql-editor
+  feature: SQL reformatter
+  description: Messy SQL is reformatted with an internal or online formatter.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: code-intelligence
+  feature: Query helpers panel
+  description: A side panel lists the selected table's columns, reserved words and SQL functions for insertion.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: code-intelligence
+  feature: Generate basic queries from columns
+  description: Generate items in the helpers panel build SELECT and other simple statements from chosen columns.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: code-intelligence
+  feature: Built-in MariaDB help browser
+  description: MariaDB server help topics can be browsed in the app.
+  engines: [mariadb]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: execution
+  feature: Execute queries
+  description: Queries run from a shortcut or play button.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: execution
+  feature: Send batch in one go
+  description: A batch of statements is sent to the server in one round trip.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: execution
+  feature: Custom delimiter and DELIMITER command
+  description: A custom statement delimiter is set for compound statements, or the DELIMITER command is used in code.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: execution
+  feature: Multiple result tabs
+  description: A batch produces one result tab per query.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: data-editing
+  feature: Editable query results
+  description: Results of queries can be edited in the grid.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: execution
+  feature: Bind parameters
+  description: Queries with named parameters are run after binding values.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: monitoring-performance
+  feature: Query profiling
+  description: Per-step timing of executed queries is shown, similar to SHOW PROFILE.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: execution
+  feature: Run large SQL files without loading
+  description: Huge SQL files are executed directly from disk with a progress dialog and statistics.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: execution
+  feature: Run SQL file with encoding choice
+  description: A .sql file is executed from the File menu with a chosen encoding.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: import-export
+  feature: SQL export (dump)
+  description: Databases and tables export as SQL to a file, a zipped file or the clipboard, with options to drop/create databases and tables, structure-only mode and a maximum INSERT size.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: transfer-migration
+  feature: Export directly to another database or server
+  description: The SQL export can write straight into another database on the same server or a database of another session.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: compare-sync
+  feature: Synchronize via export
+  description: Exporting with drop/create options into another session or database is used to copy and synchronize structure and data.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: import-export
+  feature: Export grid rows to text formats
+  description: Grid rows export as CSV, HTML, XML, SQL, LaTeX, Textile/wiki, PHP array, Markdown or JSON.
+  engines: [generic]
+  source_url: https://www.heidisql.com/
+- tool: HeidiSQL
+  category: import-export
+  feature: CSV/text file import
+  description: Delimited text files import into tables with format settings and an optional client-side parser.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: import-export
+  feature: Insert files into BLOB/TEXT columns
+  description: Many binary or text files are batch-loaded into columns using placeholders for file content and name, optionally wrapped in SQL functions.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: admin-security
+  feature: User manager
+  description: User accounts and privileges are managed, including roles and authentication plugin selection, for MySQL/MariaDB, SQL Server and PostgreSQL.
+  engines: [mysql, mariadb, sqlserver, postgresql]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: monitoring-performance
+  feature: Process list with kill
+  description: Running client processes are listed with their SQL and can be killed.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: monitoring-performance
+  feature: Server variables list and editor
+  description: Server variables are listed with a filter and edited at session or global scope by double-click.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: monitoring-performance
+  feature: Command statistics graphs
+  description: Counts of executed SQL command types are shown as graphs.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: explorer
+  feature: Find text on server
+  description: Searches for text in a table, a database or every table of every database on the server.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: ui-ux-productivity
+  feature: Launch command-line client with current session
+  description: A parallel mysql command-line window opens using the active connection settings.
+  engines: [mysql, mariadb]
+  source_url: https://www.heidisql.com/
+- tool: HeidiSQL
+  category: platform-packaging
+  feature: Command-line connection switches
+  description: Switches select a stored session, override host, user, password, port, socket, library, databases, auth, SSL and SSH settings, or open SQL files.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: platform-packaging
+  feature: Portable mode
+  description: A marker or settings file next to the executable stores all settings in a portable file loaded at start and saved on exit, with a custom settings path switch.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php
+- tool: HeidiSQL
+  category: platform-packaging
+  feature: Windows, Linux and macOS builds
+  description: Windows installer, portable zip, winget and Chocolatey; Linux deb, rpm, Flatpak, tarballs, ARM64 and AUR/FreeBSD; macOS arm64 app.
+  engines: [generic]
+  source_url: https://www.heidisql.com/download.php
+- tool: HeidiSQL
+  category: platform-packaging
+  feature: Update check
+  description: The app checks for new releases, optionally at startup, showing release info.
+  engines: [generic]
+  source_url: https://www.heidisql.com/download.php
+- tool: HeidiSQL
+  category: ui-ux-productivity
+  feature: Dark mode
+  description: A dark theme is available on Windows, Linux and macOS.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: ui-ux-productivity
+  feature: Keyboard shortcut customizer
+  description: Default shortcuts can be overridden.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: ui-ux-productivity
+  feature: Reopen files and tab click preferences
+  description: Previously open files are restored and tab mouse actions are configurable.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: ui-ux-productivity
+  feature: Unicode support throughout
+  description: International characters display in editors, tree, logs and grids.
+  engines: [generic]
+  source_url: https://www.heidisql.com/screenshots.php
+- tool: HeidiSQL
+  category: ui-ux-productivity
+  feature: Translated user interface
+  description: The UI is translated into many languages through community translation files.
+  engines: [generic]
+  source_url: https://www.heidisql.com/help.php

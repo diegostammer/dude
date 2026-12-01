@@ -30,7 +30,7 @@
 
 ## License
 
-DUDE is free software, released under the [GNU General Public License v3.0 or later](LICENSE).
+DUDE is free software, released under the [GNU General Public License v3.0 or later](LICENSE), with an [additional permission](LICENSING.md) that allows connecting through vendors' proprietary database client libraries. Those libraries are never bundled; they are downloaded on first use.
 
 ## Contributing
 

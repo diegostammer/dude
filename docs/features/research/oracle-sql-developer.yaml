@@ -1,0 +1,1086 @@
+- tool: Oracle SQL Developer
+  category: connectivity
+  feature: Connections navigator with folders
+  description: Tree of saved connections that can be grouped into folders, exported/imported and shared.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: connectivity
+  feature: Basic, TNS, LDAP and custom JDBC URL connections
+  description: Connection types include host/port/service or SID, TNS alias, LDAP and custom JDBC URL, using thin or thick driver.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: connectivity
+  feature: Cloud wallet connections
+  description: Connects to Autonomous Database using a cloud wallet file; supports loading from cloud storage.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: connectivity
+  feature: OS authentication and proxy authentication
+  description: Connections can authenticate via the operating system or connect through a proxy user.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: connectivity
+  feature: SSH tunneled connections
+  description: Defines SSH hosts with local or remote port forwards and routes connections through them.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: connectivity
+  feature: Advanced JDBC security
+  description: Configures native network encryption, Kerberos and other advanced security properties for JDBC connections.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: connectivity
+  feature: Connection roles SYSDBA etc.
+  description: Connections can log in with administrative roles such as SYSDBA.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: connectivity
+  feature: Reset expired password on connect
+  description: Prompts to set a new password when the account password has expired.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: connectivity
+  feature: Third-party database connections
+  description: Connects to MySQL, SQL Server, Sybase, DB2, Teradata, PostgreSQL, Amazon Redshift and Hive for browsing and migration.
+  engines: [mysql, sqlserver, db2, teradata, postgresql, redshift]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: connectivity
+  feature: TimesTen connections
+  description: Browses and manages TimesTen cache groups and replication schemes.
+  engines: [timesten]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: connectivity
+  feature: NoSQL and cloud connections
+  description: Creates Oracle NoSQL and cloud service connections.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: explorer
+  feature: Object browser by type
+  description: Navigator groups tables, views, indexes, packages, procedures, functions, triggers, types, sequences, synonyms, materialized views/logs, database links, directories, editions, queues, XML schemas, scheduler objects and other users' objects.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: explorer
+  feature: Object filters
+  description: Filters object lists by name patterns and other criteria per node.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: explorer
+  feature: Type-ahead in navigators
+  description: Typing in a navigator jumps to matching nodes.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: explorer
+  feature: Find Database Object
+  description: Searches for objects by name or source text across schemas.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: explorer
+  feature: Recent objects list
+  description: Shows recently opened objects.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: explorer
+  feature: Object editor tabs
+  description: Opening an object shows tabs for columns, data, constraints, grants, statistics, triggers, dependencies, details, partitions, indexes and SQL (DDL).
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: explorer
+  feature: Freeze view to keep multiple object tabs
+  description: Pins an object tab so opening another object creates a new tab.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: explorer
+  feature: Describe object window
+  description: Shift+F4 popup describing the object under the cursor.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: explorer
+  feature: Recycle bin
+  description: Lists dropped objects and supports flashback/purge.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: schema-design
+  feature: Create/Edit Table with advanced options
+  description: Dialog for columns, keys, constraints, indexes, partitioning, storage, LOB, in-memory, external and index-organized properties with DDL preview.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: schema-design
+  feature: Quick table creation
+  description: Simple dialog to create a table with columns and primary key.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: schema-design
+  feature: Create/edit views, indexes, sequences, synonyms, triggers, types, packages
+  description: Dialogs for most schema object types with generated DDL panel.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: schema-design
+  feature: Flashback table support
+  description: Restores tables to an earlier state from the table context menu.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: schema-design
+  feature: Materialized view and log management
+  description: Creates materialized views and logs.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: schema-design
+  feature: XML schema and XMLType support
+  description: Registers XML schemas, creates XML documents from schemas and browses the XML DB repository.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: schema-design
+  feature: Editions support
+  description: Lists editions and sets the current edition.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: schema-design
+  feature: Hive table creation
+  description: Creates Hive tables with partitions, buckets, skew and storage options.
+  engines: [hive]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: SQL Worksheet
+  description: Editor for SQL, PL/SQL and SQL*Plus commands per connection with execute statement (F9) and run script (F5).
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: Unshared worksheets
+  description: Opens additional worksheets with their own session for the same connection.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: SQL*Plus and SQLcl command support in worksheet
+  description: Many SQL*Plus/SQLcl commands run in the worksheet's script mode.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: Formatter with advanced settings and CLI
+  description: Formats code with configurable rules; formatting can be run from the command line on files.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: Snippets palette and user-defined snippets
+  description: Component palette of code fragments by category, plus user-defined snippets.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: SQL history
+  description: F8 dockable history of executed statements to replace or append to worksheet text, excluding password-bearing statements.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: Worksheet bookmarks and accelerators
+  description: Numbered bookmarks for worksheets and lines.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: Extended paste
+  description: Choose from recent clipboard entries when pasting.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: Go to last edit location
+  description: Jumps back to the last edited place across editors.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: Find/replace and find/highlight
+  description: Find and replace with options and highlight occurrences.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: External editor and file editing
+  description: Edits SQL files and opens them in external editors; detects externally modified files.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: Query Builder
+  description: Drag tables into a diagram, join, choose columns and set WHERE, GROUP BY, HAVING and ORDER BY clauses.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: sql-editor
+  feature: OLAP DML statements
+  description: Enters OLAP DML in the worksheet.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: code-intelligence
+  feature: Completion insight
+  description: Suggests tables, columns and procedure signatures with multi-select of names.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: code-intelligence
+  feature: Semantic analysis tips
+  description: Squiggles and gutter markers for compile errors, parse errors and warnings with resolution tooltips.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: code-intelligence
+  feature: SQL injection detection
+  description: Warns when PL/SQL parameters flow into dynamic SQL unsafely.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: code-intelligence
+  feature: Refactoring
+  description: Extract variable/function/CTE, rename local variable or procedure, surround with, and new procedure from selection.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: code-intelligence
+  feature: Go to subprogram implementation
+  description: Navigates from a package spec to the body implementation.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: execution
+  feature: Bind variables prompt
+  description: Prompts for bind values when executing statements.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: execution
+  feature: Script output pane
+  description: Shows SQL*Plus-like output of run script.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: execution
+  feature: Output formatting hints
+  description: Comments such as /*csv*/, /*insert*/, /*json*/, /*html*/, /*xml*/, /*loader*/, /*fixed*/, /*text*/, /*delimited*/ and /*ansiconsole*/ change how run-script output is formatted.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: execution
+  feature: DBMS Output and OWA Output panes
+  description: Captures DBMS_OUTPUT and OWA/HTP output.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: execution
+  feature: Commit/rollback and uncommitted changes warning
+  description: Transaction buttons and a warning when closing with pending changes.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: results-grid
+  feature: Results grid with export
+  description: Query results grid with sort, filter, single-record view, export and copy.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: results-grid
+  feature: Gauges in results
+  description: Renders values as graphical gauges using a SQLDEV:GAUGE expression.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: results-grid
+  feature: View/edit whole cell value
+  description: Popup to view or edit long values and LOBs.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: data-editing
+  feature: Table data tab editing
+  description: Edit, insert and delete rows in the Data tab with commit/rollback and filter.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: monitoring-performance
+  feature: Explain plan pane
+  description: Shows the execution plan tree for a statement.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: monitoring-performance
+  feature: Autotrace pane
+  description: Runs a statement and shows its plan together with session statistics.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: monitoring-performance
+  feature: SQL Tuning Advisor
+  description: Runs the tuning advisor on a statement and shows recommendations.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: monitoring-performance
+  feature: Real Time SQL Monitor
+  description: Lists monitored long-running/parallel statements and shows their detailed reports.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: monitoring-performance
+  feature: Instance Viewer
+  description: Graphical dashboard of clients, sessions, processes, waits, memory, storage, CPU and top SQL.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: monitoring-performance
+  feature: AWR snapshots, baselines and templates
+  description: Manages AWR snapshots, baselines and baseline templates.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: monitoring-performance
+  feature: ADDM findings
+  description: Shows Automatic Database Diagnostic Monitor results.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: monitoring-performance
+  feature: ASH report viewer
+  description: Generates Active Session History reports.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: monitoring-performance
+  feature: SQL trace file viewer
+  description: Opens .trc files in a formatted display.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: monitoring-performance
+  feature: Sessions and locks reports
+  description: DBA reports listing sessions, locks, parameters and storage.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: debugging-profiling
+  feature: PL/SQL debugger
+  description: Runs or debugs procedures with breakpoints, step into/over/out, data and watch panes, and expression watches.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: debugging-profiling
+  feature: Remote debugging
+  description: Listens for JDWP debug connections initiated by external sessions via DBMS_DEBUG_JDWP.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: debugging-profiling
+  feature: Debugger port and firewall configuration
+  description: Debugger port range preferences.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: debugging-profiling
+  feature: Hierarchical profiler
+  description: Profiles PL/SQL with DBMS_HPROF.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: debugging-profiling
+  feature: Run/Debug/Profile parameters dialog
+  description: Generates an anonymous block for entering parameters before running.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: debugging-profiling
+  feature: Unit testing framework
+  description: Repository-based unit tests for PL/SQL with test implementations, expected results, startup/teardown and validations.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/19.4/rptug/sql-developer-unit-testing.html
+- tool: Oracle SQL Developer
+  category: debugging-profiling
+  feature: Unit test suites, library and reports
+  description: Organizes tests into suites, reuses library items, uses dynamic value queries and lookups, and reports results.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/19.4/rptug/sql-developer-unit-testing.html
+- tool: Oracle SQL Developer
+  category: debugging-profiling
+  feature: Unit test command line
+  description: Runs unit tests and suites from the command line.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/19.4/rptug/sql-developer-unit-testing.html
+- tool: Oracle SQL Developer
+  category: admin-security
+  feature: DBA panel
+  description: Separate DBA navigator for administrative connections.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: admin-security
+  feature: CDB/PDB management
+  description: Creates, clones, plugs, unplugs, drops and changes state of pluggable databases.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: admin-security
+  feature: Initialization parameters
+  description: Views and edits database parameters.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: admin-security
+  feature: Undo management, restore points and feature usage
+  description: Shows undo settings, manages restore points and database feature usage.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: admin-security
+  feature: Database status and startup/shutdown
+  description: Shows instance status and restarts the database.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: admin-security
+  feature: Data Guard
+  description: Shows Data Guard configuration.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: admin-security
+  feature: Sharding
+  description: Shows Oracle Sharding configuration.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: admin-security
+  feature: Resource Manager
+  description: Manages consumer groups, mappings, plans and settings and views statistics.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: admin-security
+  feature: SQL Translation Framework
+  description: Installs translators and manages translation profiles.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: admin-security
+  feature: Users, roles, profiles and audit settings
+  description: Creates/edits users with quotas, system privileges and granted roles; roles; profiles; audit settings.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: admin-security
+  feature: Storage management
+  description: Archive logs, control files, datafiles, redo log groups, rollback segments, tablespaces and temporary tablespace groups.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: backup-restore
+  feature: RMAN backup jobs and settings
+  description: Creates backup jobs, lists backup sets and image copies, edits RMAN settings and schedules RMAN actions.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: backup-restore
+  feature: Data Pump export/import jobs
+  description: Wizards create Data Pump export and import jobs and list existing jobs.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: automation-scheduling
+  feature: Scheduler objects
+  description: Manages jobs, programs, schedules, chains, windows, window groups, job classes, credentials, destinations and file watchers.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: automation-scheduling
+  feature: Scheduler design editor
+  description: Visual editor for designing scheduler chains and jobs.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: transfer-migration
+  feature: Database Copy
+  description: Copies objects, schemas or tablespaces with data from one connection to another.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: compare-sync
+  feature: Database Diff
+  description: Compares objects between two connections and generates DDL to update the destination.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: compare-sync
+  feature: Diff objects
+  description: Compares two individual objects.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: import-export
+  feature: Database Export (unload)
+  description: Exports DDL and optionally data for selected objects to files, worksheet or clipboard as SQL insert statements and other formatted files.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: import-export
+  feature: Data Import Wizard
+  description: Imports .xls/.csv and delimited files into new or existing tables with column mapping and preview; can load from cloud storage.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: collaboration-vcs
+  feature: Cart
+  description: Collects objects from connections into carts to deploy, export, diff or copy them, with saved configurations.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: collaboration-vcs
+  feature: Deploy cart to cloud
+  description: Deploys cart objects to Oracle cloud via object storage.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: collaboration-vcs
+  feature: Git integration
+  description: Clone, commit, branch, tag, merge, push/pull, revert and patch generation.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: collaboration-vcs
+  feature: Subversion integration
+  description: Check out, commit, update, pending changes and repository browsing.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: collaboration-vcs
+  feature: Perforce and CVS integration
+  description: Perforce changelists, sync and submit; CVS import.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: collaboration-vcs
+  feature: Change Manager change plans
+  description: Creates change plans for Oracle Enterprise Manager deployment.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: reporting-bi
+  feature: Predefined reports
+  description: About your database, objects, ASH/AWR, charts, DBA, data dictionary, PL/SQL, security, streams, table, XML and Data Modeler reports.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: reporting-bi
+  feature: User-defined reports
+  description: Custom reports with SQL, charts, gauges, master-detail, folders and import/export.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: reporting-bi
+  feature: Report bind variables
+  description: Reports prompt for bind variable values.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: reporting-bi
+  feature: PDF export formatting
+  description: Headers/footers for PDF output.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: transfer-migration
+  feature: Third-party database migration
+  description: Captures source databases, converts to Oracle, generates DDL and migrates data, with a wizard.
+  engines: [sqlserver, mysql, sybase, db2, teradata, redshift]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/migrating-third-party-databases.html
+- tool: Oracle SQL Developer
+  category: transfer-migration
+  feature: Copy tables to Oracle
+  description: Quick copy of selected third-party tables to Oracle.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/migrating-third-party-databases.html
+- tool: Oracle SQL Developer
+  category: transfer-migration
+  feature: Translation scratch editor
+  description: Translates third-party SQL to Oracle interactively.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/migrating-third-party-databases.html
+- tool: Oracle SQL Developer
+  category: transfer-migration
+  feature: Migration command line
+  description: Runs migrations from the command line.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/migrating-third-party-databases.html
+- tool: Oracle SQL Developer
+  category: extensibility
+  feature: REST Data Services integration
+  description: Installs ORDS, auto-enables REST on schemas, tables and views, and develops RESTful modules, templates and handlers.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-REST.html
+- tool: Oracle SQL Developer
+  category: extensibility
+  feature: Kafka integration
+  description: Registers Kafka clusters and creates views over topics for SQL access.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: extensibility
+  feature: Spatial support
+  description: Spatial metadata maintenance, geometry validation and map visualization.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: extensibility
+  feature: RDF and property graph support
+  description: Works with RDF and property graphs.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: extensibility
+  feature: Extensions
+  description: Manage features, updates and third-party extensions.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: extensibility
+  feature: External tools
+  description: Configures external programs launchable from menus.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: extensibility
+  feature: APEX applications
+  description: Browses, deploys or imports APEX applications.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: ui-ux-productivity
+  feature: Look-and-feel and shortcut customization
+  description: Changes UI look-and-feel and keyboard shortcut schemes.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: ui-ux-productivity
+  feature: Toolbar customization
+  description: Customize toolbars.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
+- tool: Oracle SQL Developer
+  category: ui-ux-productivity
+  feature: Command-line interface
+  description: Runs some features (export, format) headless.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: modeling
+  feature: Data Modeler in SQL Developer
+  description: Integrated Data Modeler for viewing and creating models.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer
+  category: platform-packaging
+  feature: Cross-platform Java desktop app
+  description: Runs on Windows, macOS and Linux with a bundled or configured JDK.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Design containing multiple model types
+  description: A design holds a logical model, multiple relational and physical models, a data types model, process model, multidimensional model and business information.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Logical model (ER)
+  description: Entities, attributes, unique identifiers, inheritances (supertype/subtype), relations, arcs and logical views on diagrams with subviews.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Relational models
+  description: Tables, columns, indexes, relations and views on relational diagrams; multiple relational models per design.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Physical models per RDBMS site
+  description: Database-specific physical details such as tablespaces, segments, clusters, users, roles, synonyms, sequences, stored procedures, external tables and directories.
+  engines: [oracle, sqlserver, db2]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Data types model
+  description: Distinct, structured, collection and logical types with a data types diagram.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Process model and data flow diagrams
+  description: Data flow diagrams with processes, flows, information stores, external agents and transformation packages.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Multidimensional model
+  description: Cubes, dimensions, levels, hierarchies, measures, slices and rollup links for OLAP designs.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Export multidimensional model to XMLA and Analytic Workspaces
+  description: Exports dimensional models to Microsoft XMLA or Oracle Analytic Workspaces.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Business information objects
+  description: Attaches contacts, documents, emails, locations, resource locators, responsible parties and telephones to model objects.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Subviews and displays
+  description: Splits large diagrams into subviews and alternate displays; show/hide elements.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Forward engineering logical to relational
+  description: Generates or updates a relational model from the logical model, optionally creating a subview.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Reverse engineering relational to logical
+  description: Updates the logical model from a relational model.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Engineering status and compare mapping
+  description: Shows engineering status and maps objects between models.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Top-down, bottom-up and targeted modeling
+  description: Supports designing from logical to physical, deriving from existing databases, and maintaining existing databases.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Import from data dictionary
+  description: Reverse-engineers schemas from live database dictionaries into a relational model.
+  engines: [oracle, sqlserver, db2]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Import DDL files
+  description: Parses DDL scripts into a relational model.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Import ERwin, Oracle Designer and XMLA
+  description: Imports models from ERwin files, Oracle Designer repositories and Microsoft XMLA.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Domains and domain administration
+  description: Reusable domains with types and constraints; types-to-domains conversion and domain import.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Discovered and implied foreign keys
+  description: Creates FKs discovered from column naming and implied FKs among tables or views.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Table-to-view and view-to-table wizards
+  description: Generates views from tables or tables from views.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Naming standards with glossary
+  description: Glossary editor for classification words and abbreviations used to validate and transform names; object name templates.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Name abbreviations from CSV
+  description: Replaces strings in object names per a CSV abbreviation list.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Fixed object names administration
+  description: Locks names of chosen objects against changes.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Design rules checking
+  description: Runs built-in design rules to find violations in the design.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Custom rules, rule sets and libraries
+  description: User-defined design rules and transformation scripts grouped in rule sets and libraries.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Transformation scripts
+  description: Scripts that transform the model, and table DDL transformation scripts included in generated DDL.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: compare-sync
+  feature: Compare/merge relational models
+  description: Compares a model from a design file or database with the current one and merges chosen differences.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: compare-sync
+  feature: Compare modeling designs
+  description: Compares two whole designs.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: compare-sync
+  feature: Synchronize model and data dictionary in both directions
+  description: Synchronize Model with Data Dictionary pulls live changes into the model; Synchronize Data Dictionary with Model produces DDL to update the database.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: DDL generation with options
+  description: Generates DDL per database type and version with options for drops, comments, storage and selected objects, viewed in a DDL file editor.
+  engines: [oracle, sqlserver, db2]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Sensitive types and TSDP policies
+  description: Defines sensitive types and Transparent Sensitive Data Protection policies generated in DDL.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Mask templates
+  description: Templates for data masking associated with columns.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Spatial definitions
+  description: Spatial column definitions in relational models.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Change requests
+  description: Tracks change requests linked to model objects.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Classification types and common properties
+  description: Sets classification types and bulk-sets common properties.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-dialogs.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Find object with search profiles
+  description: Searches model objects with profiles limiting searched properties.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: reporting-bi
+  feature: Standard and custom reports
+  description: Generates design content reports saved as HTML, with standard configurations and custom report templates.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: reporting-bi
+  feature: Reporting repository schema
+  description: Exports designs into a reporting schema queried with SQL Developer reports, including design rule reports.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: reporting-bi
+  feature: Print/export diagrams to PDF, PNG, JPG, SVG and HTML
+  description: Saves diagrams as images, PDF, SVG or HTML/SVG and prints them.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: modeling
+  feature: Split and merge tables
+  description: Relational diagram actions to split one table into two or merge tables.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: collaboration-vcs
+  feature: Git integration for designs
+  description: Clone, commit, branch, merge, rebase, stash, revert, conflict resolution and history for design files.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: collaboration-vcs
+  feature: Subversion integration for designs
+  description: Check-out, commit, pending changes, merge, locking and XML metadata comparator.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: collaboration-vcs
+  feature: Share diagrams with SQL Developer Web
+  description: Imports/exports diagrams through a database table used by SQL Developer Web.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: ui-ux-productivity
+  feature: Export/import preferences
+  description: Exports and imports preferences and design settings.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer Data Modeler
+  category: connectivity
+  feature: Third-party JDBC drivers
+  description: Configures third-party JDBC drivers for dictionary import.
+  engines: [generic]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
+- tool: Oracle SQL Developer for VS Code
+  category: platform-packaging
+  feature: VS Code extension
+  description: Free extension providing SQL Developer features inside Visual Studio Code.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/toc.htm
+- tool: Oracle SQL Developer for VS Code
+  category: connectivity
+  feature: Connections with OCI, Entra ID and Kerberos
+  description: Creates connections including OCI, Microsoft Entra ID and Kerberos authentication, organized in folders.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/toc.htm
+- tool: Oracle SQL Developer for VS Code
+  category: connectivity
+  feature: Licensed database packs per connection
+  description: Records which database packs are licensed to gate diagnostic features.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/toc.htm
+- tool: Oracle SQL Developer for VS Code
+  category: sql-editor
+  feature: SQL Notebook
+  description: YAML-based notebook of SQL/PL/SQL code cells and Markdown cells attached to a connection.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/using-sql-notebook.html
+- tool: Oracle SQL Developer for VS Code
+  category: reporting-bi
+  feature: Notebook chart output
+  description: Renders cell output as charts.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/toc.htm
+- tool: Oracle SQL Developer for VS Code
+  category: sql-editor
+  feature: Worksheet with SQLcl commands
+  description: SQL worksheet supporting SQLcl commands, script runner, explain plan, SQL history and snippets.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/toc.htm
+- tool: Oracle SQL Developer for VS Code
+  category: monitoring-performance
+  feature: Task Monitor
+  description: Shows progress of running tasks such as imports, exports and scripts.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/task-monitor.html
+- tool: Oracle SQL Developer for VS Code
+  category: monitoring-performance
+  feature: Real Time SQL Monitor dashboard
+  description: Lists monitored statements with status, duration and parallelism.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/real-time-sql-monitor.html
+- tool: Oracle SQL Developer for VS Code
+  category: monitoring-performance
+  feature: ASH and AWR reports
+  description: Generates ASH reports for preset or custom periods and AWR HTML reports between snapshots.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/performance-reports.html
+- tool: Oracle SQL Developer for VS Code
+  category: modeling
+  feature: Schema diagrams
+  description: Diagrams of tables, views and duality views with dependencies, search, save and export.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/using-schema-diagrams.html
+- tool: Oracle SQL Developer for VS Code
+  category: schema-design
+  feature: JSON-relational duality views
+  description: Creates, edits and inserts/updates data in duality views and shows the JSON data guide diagram.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/working-json-relational-duality-views.html
+- tool: Oracle SQL Developer for VS Code
+  category: schema-design
+  feature: MLE JavaScript modules and environments
+  description: Creates, compiles and deletes JavaScript modules and MLE environments; post-execution debugging of JS modules.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/managing-javascript-modules.html
+- tool: Oracle SQL Developer for VS Code
+  category: ai
+  feature: AI Enrichment
+  description: Adds descriptions and annotations to schemas, table groups, tables and columns to make data AI-ready; exports to JSON.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/ai-enrichment.html
+- tool: Oracle SQL Developer for VS Code
+  category: ai
+  feature: SQLcl MCP Server
+  description: Exposes database operations to AI agents via the Model Context Protocol using saved SQLcl connections, with monitoring and logs.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/sqlcl-mcp-server.html
+- tool: Oracle SQL Developer for VS Code
+  category: extensibility
+  feature: APEXlang applications
+  description: Exports, generates, imports and compares APEX applications with language services.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/working-apexlang-applications.html
+- tool: Oracle SQL Developer for VS Code
+  category: code-intelligence
+  feature: Drag-and-drop code generation
+  description: Generates connection code and Java code for database objects by dragging.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/using-drag-and-drop-code-generation.html
+- tool: Oracle SQL Developer for VS Code
+  category: admin-security
+  feature: DBA users, roles and scheduler jobs
+  description: Creates/edits users and roles, clones, locks and expires users, and manages scheduler jobs from a dashboard.
+  engines: [oracle]
+  source_url: https://docs.oracle.com/en/database/oracle/sql-developer-vscode/26.3/sqdnx/toc.htm

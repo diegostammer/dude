@@ -14,6 +14,7 @@ Usage: scripts/catalog/build_catalog.py [--threshold 0.62] [--check]
 from __future__ import annotations
 
 import argparse
+import math
 import re
 import sys
 from collections import Counter, defaultdict
@@ -27,6 +28,7 @@ RESEARCH = ROOT / "docs" / "features" / "research"
 CATALOG = ROOT / "docs" / "features" / "catalog.yaml"
 MATRIX = ROOT / "docs" / "features" / "matrix.md"
 EXCEPTIONS = ROOT / "docs" / "features" / "exceptions.md"
+PROPOSALS = ROOT / "docs" / "features" / "exception-proposals.yaml"
 
 CATEGORIES = {
     "connectivity": "CONN", "explorer": "EXPL", "sql-editor": "EDIT", "code-intelligence": "CODE",
@@ -60,6 +62,9 @@ TOOL_ALIASES = {
     "dbeaver": "DBeaver", "datagrip": "DataGrip", "ssms": "SSMS", "azure data studio": "Azure Data Studio",
     "dbvisualizer": "DbVisualizer", "toad": "TOAD", "oracle sql developer": "Oracle SQL Developer",
     "beekeeper studio": "Beekeeper Studio", "navicat premium": "Navicat Premium",
+    "quest toad for oracle": "TOAD", "quest toad data point": "TOAD",
+    "allround automations pl/sql developer": "PL/SQL Developer",
+    "oracle sql developer for vs code": "Oracle SQL Developer",
 }
 
 ENGINE_ALIASES = {
@@ -102,6 +107,12 @@ EXCEPTION_PATTERNS = [
     r"\bteam server\b", r"\bords\b|rest data services", r"enterprise backup", r"\blicen[cs]e (server|key)\b",
     r"\bmarketplace\b", r"\bdbvis (pro )?license\b", r"\btoad intelligence central\b",
     r"\bquest\b", r"\bsettings sync\b",
+    # From the research reports: features that need a vendor server, cloud account or OS-vendor ecosystem.
+    r"\bfabric\b", r"azure arc", r"big data cluster", r"\bhdfs\b", r"\bkusto\b|\bkql\b|log analytics",
+    r"heatwave", r"\boci\b", r"audit inspector", r"enterprise firewall", r"\bicloud\b", r"\bhandoff\b",
+    r"\bios\b|\biphone\b|\bipad\b", r"\bcopilot\b", r"(dbvisualizer|jetbrains|github) account",
+    r"azure (storage|portal|resource|sql migration|migration|cosmos)", r"backup to url",
+    r"managed instance link", r"\bjvm\b", r"\bjetbrains ai\b", r"\bspark\b",
 ]
 
 STOP = set("a an the of to for in on and or with by from into via as is are be its it this that each per "
@@ -134,13 +145,14 @@ def tokens(text: str) -> list[str]:
     return [w[:-1] if len(w) > 4 and w.endswith("s") else w for w in words if w not in STOP]
 
 
-def similarity(a: dict, b: dict) -> float:
+def similarity(a: dict, b: dict, idf: dict[str, float]) -> float:
+    """IDF-weighted Jaccard over title tokens: shared rare words count, shared domain words barely do."""
     ta, tb = set(a["_tok"]), set(b["_tok"])
     if not ta or not tb:
         return 0.0
-    jac = len(ta & tb) / len(ta | tb)
-    seq = SequenceMatcher(None, " ".join(a["_tok"]), " ".join(b["_tok"])).ratio()
-    return max(jac, seq)
+    inter = sum(idf.get(t, 1.0) for t in ta & tb)
+    union = sum(idf.get(t, 1.0) for t in ta | tb)
+    return inter / union if union else 0.0
 
 
 def engines_compatible(a: list[str], b: list[str]) -> bool:
@@ -177,26 +189,32 @@ def load_research() -> tuple[list[dict], list[str]]:
 
 
 def cluster(items: list[dict], threshold: float) -> list[list[dict]]:
+    """Greedy clustering per category. A cluster holds at most one entry per tool: each research
+    file already lists a tool's capabilities as distinct, so two entries of the same tool never merge."""
+    df = Counter(t for it in items for t in set(it["_tok"]))
+    n = len(items) or 1
+    idf = {t: math.log(n / c) for t, c in df.items()}
     by_cat = defaultdict(list)
     for it in items:
         by_cat[it["category"]].append(it)
     clusters: list[list[dict]] = []
     for cat in CATEGORIES:
-        reps: list[list[dict]] = []
+        groups: list[list[dict]] = []
         for it in by_cat.get(cat, []):
             best, best_score = None, threshold
-            for group in reps:
-                rep = group[0]
-                if not engines_compatible(rep["engines"], it["engines"]):
+            for group in groups:
+                if any(g["tool"] == it["tool"] for g in group):
                     continue
-                score = similarity(rep, it)
+                if not engines_compatible(group[0]["engines"], it["engines"]):
+                    continue
+                score = max(similarity(g, it, idf) for g in group)
                 if score >= best_score:
                     best, best_score = group, score
             if best is None:
-                reps.append([it])
+                groups.append([it])
             else:
                 best.append(it)
-        clusters.extend(reps)
+        clusters.extend(groups)
     return clusters
 
 
@@ -230,6 +248,7 @@ def build(threshold: float) -> tuple[list[dict], list[str]]:
         used[prefix] = max(used[prefix], int(num))
 
     catalog = []
+    assigned: set[str] = set()
     for group in cluster(items, threshold):
         # Representative: prefer DataGrip's wording, then the most detailed description.
         rep = sorted(group, key=lambda g: (g["tool"] != "DataGrip", -len(g["description"])))[0]
@@ -238,12 +257,15 @@ def build(threshold: float) -> tuple[list[dict], list[str]]:
                        key=lambda t: TOOL_ORDER.index(t) if t in TOOL_ORDER else 99)
         key = key_of(rep["category"], rep["feature"])
         prev = old.get(key)
+        if prev and prev["id"] in assigned:  # same normalised title in an engine-incompatible cluster
+            prev = None
         if prev:
             fid = prev["id"]
         else:
             prefix = CATEGORIES[rep["category"]]
             used[prefix] += 1
             fid = f"{prefix}-{used[prefix]:04d}"
+        assigned.add(fid)
         text = " ".join([rep["feature"], rep["description"]] + [g["feature"] for g in group])
         entry = {
             "id": fid,
@@ -262,8 +284,27 @@ def build(threshold: float) -> tuple[list[dict], list[str]]:
             or ("exception-candidate" if is_exception_candidate(text) else "planned"),
         }
         catalog.append(entry)
+    apply_decisions(catalog)
     catalog.sort(key=lambda e: (list(CATEGORIES).index(e["category"]), e["id"]))
     return catalog, problems
+
+
+def apply_decisions(catalog: list[dict]) -> None:
+    """Owner-approved exception decisions override the automatic status (and milestone hints)."""
+    proposals = yaml.safe_load(PROPOSALS.read_text(encoding="utf-8")) if PROPOSALS.exists() else {}
+    for e in catalog:
+        prop = proposals.get(e["id"])
+        if not prop or prop.get("decision") != "approved":
+            continue
+        kind = prop["proposal"]
+        e["status"] = "planned" if kind == "implement" else kind
+        hint = re.search(r"\((M\d+)", str(prop.get("reason", "")))
+        if kind in ("implement", "equivalent") and hint:
+            e["milestone"] = hint.group(1)
+        elif kind == "plugin-post-1.0":
+            e["milestone"] = "post-1.0"
+        elif kind == "out-of-scope":
+            e["milestone"] = None
 
 
 def write_outputs(catalog: list[dict]) -> None:
@@ -275,7 +316,7 @@ def write_outputs(catalog: list[dict]) -> None:
     tools_present = [t for t in TOOL_ORDER if any(t in e["source_tools"] for e in catalog)]
     tools_present += sorted({t for e in catalog for t in e["source_tools"]} - set(tools_present))
     per_tool = Counter(t for e in catalog for t in e["source_tools"])
-    per_ms = Counter(e["milestone"] for e in catalog)
+    per_ms = Counter(e["milestone"] or "none" for e in catalog)
     per_status = Counter(e["status"] for e in catalog)
 
     lines = ["# Feature matrix", "",
@@ -286,7 +327,7 @@ def write_outputs(catalog: list[dict]) -> None:
              "| Tool | Features in catalog |", "|---|---|"]
     lines += [f"| {t} | {per_tool[t]} |" for t in tools_present]
     lines += ["", "| Milestone | Features |", "|---|---|"]
-    lines += [f"| {m} | {per_ms[m]} |" for m in MILESTONE_ORDER if per_ms[m]]
+    lines += [f"| {m} | {per_ms[m]} |" for m in MILESTONE_ORDER + ["post-1.0", "none"] if per_ms[m]]
     short = {t: SHORT.get(t, t[:4].upper()) for t in tools_present}
     lines += ["", "Column key: " + ", ".join(f"{short[t]} = {t}" for t in tools_present), ""]
     for cat in CATEGORIES:
@@ -299,25 +340,36 @@ def write_outputs(catalog: list[dict]) -> None:
         for e in rows:
             marks = " | ".join("✔" if t in e["source_tools"] else "" for t in tools_present)
             title = e["title"].replace("|", "\\|")
-            lines.append(f"| {e['id']} | {title} | {', '.join(e['engines'])} | {e['milestone']} | {marks} |")
+            lines.append(f"| {e['id']} | {title} | {', '.join(e['engines'])} | {e['milestone'] or '—'} | {marks} |")
         lines.append("")
     MATRIX.write_text("\n".join(lines), encoding="utf-8")
 
-    exc = [e for e in catalog if e["status"] in ("exception-candidate", "equivalent", "out-of-scope")]
+    proposals = yaml.safe_load(PROPOSALS.read_text(encoding="utf-8")) if PROPOSALS.exists() else {}
+    exc = [e for e in catalog if e["status"] in ("exception-candidate", "equivalent", "out-of-scope",
+                                                  "plugin-post-1.0") or e["id"] in proposals]
+    counts = Counter((proposals.get(e["id"]) or {}).get("proposal", "undecided") for e in exc)
     out = ["# Exception candidates", "",
-           "Features that depend on a vendor's own cloud service, server product or licensing system. "
-           "For each one the owner decides: **implement**, **equivalent** (DUDE-native design), or "
-           "**out-of-scope** (with reason). Nothing is dropped silently.", "",
-           "| ID | Feature | Tools | Proposed | Decision |", "|---|---|---|---|---|"]
+           "Features that depend on a vendor's own cloud service, server product, licensing system or "
+           "runtime (for example the JVM). Every decision below was approved by the owner on 2026-12-01; "
+           "nothing is dropped silently.", "",
+           "- **implement**: false positive, or doable with public APIs/SQL. Becomes a normal feature.",
+           "- **equivalent**: a DUDE-native design gives the same outcome.",
+           "- **plugin-post-1.0**: needs a separate vendor server product. Optional plugin after 1.0.",
+           "- **out-of-scope**: contradicts an owner decision, or the product no longer exists.", "",
+           "Totals: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())), "",
+           "| ID | Feature | Tools | Proposed | Reason | Decision |", "|---|---|---|---|---|---|"]
     for e in exc:
         title = e["title"].replace("|", "\\|")
-        out.append(f"| {e['id']} | {title} | {', '.join(e['source_tools'])} | {e['status']} | pending |")
+        prop = proposals.get(e["id"]) or {}
+        reason = str(prop.get("reason", "")).replace("|", "\\|")
+        out.append(f"| {e['id']} | {title} | {', '.join(e['source_tools'])} | "
+                   f"{prop.get('proposal', 'undecided')} | {reason} | {prop.get('decision', 'pending')} |")
     EXCEPTIONS.write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--threshold", type=float, default=0.62)
+    ap.add_argument("--threshold", type=float, default=0.4)
     ap.add_argument("--check", action="store_true", help="only validate research files")
     args = ap.parse_args()
     catalog, problems = build(args.threshold)

@@ -1,0 +1,1548 @@
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Create connection from driver list"
+  description: "A new connection starts by picking a database driver; missing drivers are downloaded automatically."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/create-a-new-database-connection/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Create connection from JDBC URL"
+  description: "Pasting a JDBC URL suggests the matching driver and fills the connection."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/create-a-new-database-connection/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Server info or URL settings format"
+  description: "Connection details are entered as host/port/database fields or as a raw database URL."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/create-a-new-database-connection/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Database type auto-detect"
+  description: "The database type is detected automatically from the driver."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/create-a-new-database-connection/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Test connection"
+  description: "A button checks that the database is reachable before connecting."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/create-a-new-database-connection/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Connection notes"
+  description: "Connections carry a free-text description."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/create-a-new-database-connection/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Connect several connections at once"
+  description: "Multiple selected connections can be connected together."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/connecting-and-disconnecting/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Connect at startup"
+  description: "Connections can be marked to connect automatically when the app starts."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/connecting-and-disconnecting/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Connection folders and sorting"
+  description: "Connections are organized into folders, copied, removed, sorted and moved."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/managing-connections/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Import connections from other tools"
+  description: "Connections exported from other tools such as Oracle SQL Developer can be imported, optionally without passwords."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/importing-connections-from-other-tools/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Driver Manager"
+  description: "A driver manager lists JDBC drivers with status, allows user drivers, adding jar files and updating drivers."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/managing-database-drivers/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Automatic driver download from Maven"
+  description: "Drivers are fetched from Maven repositories, with offline use supported."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/managing-database-drivers/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Multiple versions of one driver"
+  description: "Several versions of the same driver can coexist and be chosen per connection."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/managing-database-drivers/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Driver properties per connection"
+  description: "JDBC driver properties can be set for each connection, including calling driver methods."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/configuring-connection-properties/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Connection and database-type properties"
+  description: "Behavior settings exist per database type and can be overridden per connection."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/configuring-connection-properties/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Metadata cache"
+  description: "Fetched object metadata is cached and can be refreshed from menu, tree or completion popup."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/metadata-cache/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "SSL/TLS encryption via driver"
+  description: "Encrypted connections are configured through driver properties with truststore support."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/security/ssl/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "JVM-wide truststore"
+  description: "A custom truststore can be set for all connections via JVM properties, with prompts for untrusted certificates."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/security/ssl/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "SSH tunnel configurations"
+  description: "Reusable SSH configurations (host, port, user, auth type) are defined once and shared by many connections."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/security/using-ssh/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "SSH config file support"
+  description: "SSH settings can come from an OpenSSH config file host entry."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/security/using-ssh/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Test SSH configuration"
+  description: "An SSH configuration can be tested independently."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/security/using-ssh/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "SSO, MFA and browser-based auth"
+  description: "Driver-supported single sign-on and multi-factor authentication work with the tool."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/security/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Single shared physical connection"
+  description: "All tabs of a connection can share one physical connection to avoid repeated MFA prompts."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/using-a-single-shared-physical-connection/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Connection keep-alive"
+  description: "Idle connections are periodically validated with a keep-alive SQL to prevent server or network timeouts."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/using-connection-keep-alive/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Validation and keep-alive SQL"
+  description: "The query used for validation and keep-alive is configurable per connection or database type."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/using-connection-keep-alive/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Oracle TNS names"
+  description: "Oracle connections can use TNS aliases from tnsnames.ora."
+  engines: [oracle]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/using-oracle-tns-names/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Variables in connection fields"
+  description: "Name, user, password, URL and SSH fields can hold variables with defaults and choice lists prompted at connect time."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/using-variables-in-connection-fields/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Connection hooks"
+  description: "SQL runs automatically right after connect and before disconnect."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/executing-sql-at-connect-and-disconnect/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Bulk edit connections"
+  description: "A connections editor changes a setting across several disconnected connections at once (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/edit-multiple-database-connections/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Change database password"
+  description: "Users can change their database password from the tool."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/changing-database-password/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Password save policy"
+  description: "Passwords can be saved between sessions, during session only or cleared at disconnect, or prompted every time."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/setting-common-authentication-options/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Master password and password vault"
+  description: "Saved passwords are encrypted in a vault protected by a master password, Touch ID or Windows Hello."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/setting-a-master-password/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Lock vault and master password rules"
+  description: "The vault can be locked and administrators can enforce master password rules."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/setting-a-master-password/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Shared connection folders"
+  description: "A mounted folder of connections, e.g. on a network drive or Git repo, is shared by a team with private settings kept separate (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/sharing-database-connections/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Confirm before connecting from scripts"
+  description: "A permission asks before a script opens a connection."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/connection-permissions-confirming-connect/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Delimited identifiers and qualification settings"
+  description: "Settings control quoting and schema-qualification of generated names."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/delimited-identifiers-and-qualifiers/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Production permission mode"
+  description: "A connection marked Production allows SELECT, asks for other statements and denies updates and deletes by default."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/read-only-connections/
+- tool: DbVisualizer
+  category: connectivity
+  feature: "Read-only connections"
+  description: "Connections can be set read-only via driver method, property or connection hook."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-connection-options/read-only-connections/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Databases tree"
+  description: "A navigation tree shows connections, databases, schemas and their object types per driver profile."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/main-window-layout/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Object View tabs"
+  description: "Double-clicking any object opens a tab with sub-tabs such as Info, Columns, Data, DDL, References and Navigator."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/managing-database-objects/opening-a-database-object/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Opened objects shown in bold"
+  description: "Objects already opened are emphasized in the tree."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/managing-database-objects/opening-a-database-object/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Object right-click actions"
+  description: "Context menus offer create, alter, drop, rename, export and script actions per object type."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/managing-database-objects/opening-a-database-object/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Actions on multiple objects"
+  description: "One action, e.g. drop table, runs over several selected objects of the same type."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/managing-database-objects/perform-actions-on-multiple-database-objects/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Table row count in tree"
+  description: "Row counts can be displayed next to each table node."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/managing-database-objects/showing-row-count-in-the-tree/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Tree filters"
+  description: "Objects are filtered by name patterns per type, below a node or for the whole tree (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/managing-database-objects/filtering-database-objects/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Hide object types"
+  description: "Specific object types can be hidden from the tree."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/managing-database-objects/filtering-database-objects/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Show only default database or schema"
+  description: "The tree can be limited to the default catalog or schema."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/managing-database-objects/filtering-database-objects/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Filter sets"
+  description: "Named sets of filters can be saved and switched."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/managing-database-objects/filtering-database-objects/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Custom object labels"
+  description: "Tree labels for objects can be customized."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/managing-database-objects/filtering-database-objects/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Locate object in tree"
+  description: "From a tab, favorite or a name in a script, the corresponding tree node is selected; tree and tabs can stay in sync."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/managing-database-objects/locating-an-object-in-the-databases-tab/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Search all objects of a connection"
+  description: "A Search tab finds objects by name pattern or regex across the whole connection."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/finding-database-objects-and-data/searching-database-objects/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Look up object from editor"
+  description: "A name in the SQL editor can be looked up to open its object."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/finding-database-objects-and-data/searching-database-objects/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Quick search in grids and trees"
+  description: "An inline search filters or highlights matches in grids and tree views with regex and case options."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/finding-database-objects-and-data/using-quick-search/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Favorites"
+  description: "Objects and scripts are added to a Favorites tab with folders, sorting and a toolbar."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/accessing-frequently-used-objects/using-favorites/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Files tab with mounted folders"
+  description: "Script folders are mounted into a Files tab with quick search and details."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/accessing-frequently-used-objects/using-files/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Pre-mounted bookmarks and monitors folders"
+  description: "Bookmarks, monitors and home folders are mounted by default."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/accessing-frequently-used-objects/using-files/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Table DDL tab"
+  description: "The DDL of a table is shown in a tab and can be opened in an editor."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/viewing-the-table-ddl/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Table references graph"
+  description: "A graph shows tables related by foreign keys to the current table with layouts and link highlighting."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/viewing-table-relationships/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Schema-wide references graph"
+  description: "The Tables node graph shows all FK links in a schema like an ER diagram, with table selection options."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-schemas/viewing-entity-relationships/
+- tool: DbVisualizer
+  category: explorer
+  feature: "ER graph layout and export"
+  description: "Graph layouts can be changed, links highlighted and the graph exported or printed."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-schemas/viewing-entity-relationships/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Relationship navigator"
+  description: "A Navigator tab follows primary/foreign key links from selected rows step by step to related rows, building a graph (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/navigating-table-relationships/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Tagging navigator nodes"
+  description: "Nodes in the navigator graph can be tagged and the graph arranged or exported."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/navigating-table-relationships/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Find tab or script by name"
+  description: "A quick switcher locates open tabs and unopened scripts by name."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/finding-database-objects-and-data/finding-tabs-and-scripts-by-name/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Search in Tool Properties"
+  description: "Settings can be searched by name in the properties dialog."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/finding-database-objects-and-data/search-in-tool-properties/
+- tool: DbVisualizer
+  category: explorer
+  feature: "Keep tabs open between sessions"
+  description: "Open tabs are restored on restart."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/accessing-frequently-used-objects/keeping-tabs-open-between-sessions/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "SQL Commander editor"
+  description: "A SQL editor tab with connection, database and schema selectors runs scripts against any connection."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/selecting-database-connection-catalog-and-schema/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Editor status bar"
+  description: "The editor status bar shows caret position and other editing state."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/editing-sql-scripts/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Multiple carets"
+  description: "Several lines can be edited simultaneously with multiple carets."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/editing-sql-scripts/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Highlight occurrences"
+  description: "Selecting text highlights all its occurrences."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/editing-sql-scripts/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Statement folding"
+  description: "Statements can be folded to hide parts of long scripts."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/editing-sql-scripts/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Editor macros"
+  description: "Edit sequences can be recorded and played back repeatedly."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/editing-sql-scripts/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Generate SQL for an object"
+  description: "Statements like SELECT or INSERT for an object can be generated into the editor."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/editing-sql-scripts/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Select current statement"
+  description: "Commands select the statement around the caret."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/editing-sql-scripts/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Find and replace in editor"
+  description: "Find and replace work in the active editor with options."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/finding-database-objects-and-data/finding-and-replacing-text-in-the-editor/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Search in all open editors"
+  description: "Text is searched across all open SQL editors."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/finding-database-objects-and-data/search-in-all-open-editors/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "SQL formatter"
+  description: "Formatting applies to the whole buffer, the current statement, or copies formatted SQL to the clipboard (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/formatting-sql/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Formatting profiles and engines"
+  description: "Formatting settings are saved as profiles and a formatting engine can be selected."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/formatting-sql/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Editor templates"
+  description: "Typing a shortcut and Tab inserts predefined snippet templates, which can be created and edited."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-editor-templates/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Morph selection"
+  description: "Selected text is transformed into delimited, quoted or prefixed lists with preview, to editor or clipboard."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/morph-selection/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Editor font, zoom and colors"
+  description: "Font, zoom level and syntax colors are configurable."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/customizing-the-sql-editor/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Show special characters and column guide"
+  description: "Whitespace characters and a vertical column guide can be displayed."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/customizing-the-sql-editor/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Tab key and comment delimiter settings"
+  description: "What Tab inserts and which comment delimiters are used are configurable."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/customizing-the-sql-editor/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Vim mode"
+  description: "A basic Vim emulation for navigation and editing can be enabled."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/customizing-the-sql-editor/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Open, save and recent scripts"
+  description: "Scripts open from file, recent list, drag-and-drop or the Files tab and are saved with chosen line breaks."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/opening-and-saving-scripts/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "External file change detection"
+  description: "The editor detects when another program changes an open script file."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/opening-and-saving-scripts/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Compare scripts"
+  description: "A script is diffed against another editor tab or its saved file (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/comparing-sql-scripts/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Bookmarks folder for SQL"
+  description: "Frequently used SQL is stored as bookmark scripts with associated connection, catalog and schema."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/managing-frequently-used-sql/
+- tool: DbVisualizer
+  category: sql-editor
+  feature: "Quick Load"
+  description: "A type-ahead finder loads tabs, recent files, bookmarks, monitors and history entries into an editor."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/managing-frequently-used-sql/
+- tool: DbVisualizer
+  category: code-intelligence
+  feature: "Auto completion"
+  description: "Completion suggests table, column and keyword names with configurable behavior."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/editing-sql-scripts/
+- tool: DbVisualizer
+  category: code-intelligence
+  feature: "Error markers in editor"
+  description: "Failed statements and exact error positions are marked in the editor and margin."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/locating-sql-errors/
+- tool: DbVisualizer
+  category: code-intelligence
+  feature: "AI assistance in editor"
+  description: "The editor can send code to the AI Assistant for help."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/editing-sql-scripts/
+- tool: DbVisualizer
+  category: execution
+  feature: "Execute script, selection or current statement"
+  description: "The whole script, the selection or the statement at caret is executed."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/executing-sql-statements/
+- tool: DbVisualizer
+  category: execution
+  feature: "Configurable statement delimiters"
+  description: "Scripts are split into statements at delimiters configured in settings, such as a trailing semicolon."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/executing-sql-statements/
+- tool: DbVisualizer
+  category: execution
+  feature: "Execute buffer as one statement"
+  description: "The whole editor or selection is sent as a single statement."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/executing-complex-statements/
+- tool: DbVisualizer
+  category: execution
+  feature: "SQL dialect recognition for blocks"
+  description: "Complex statements like triggers are recognized by syntax and sent whole."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/executing-complex-statements/
+- tool: DbVisualizer
+  category: execution
+  feature: "SQL block markers"
+  description: "Begin/end markers delimit a block to send as one statement."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/executing-complex-statements/
+- tool: DbVisualizer
+  category: execution
+  feature: "Stop on error"
+  description: "Script execution can stop or continue after errors."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/executing-sql-statements/
+- tool: DbVisualizer
+  category: execution
+  feature: "Strip comments before execution"
+  description: "Comments can be removed before statements are sent."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/executing-sql-statements/
+- tool: DbVisualizer
+  category: execution
+  feature: "Reconnect after lost connection"
+  description: "A lost connection can be reestablished during execution."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/executing-sql-statements/
+- tool: DbVisualizer
+  category: execution
+  feature: "Run external script file"
+  description: "@run executes a script file with optional variable values; @cd sets the base folder."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/executing-an-external-script/
+- tool: DbVisualizer
+  category: execution
+  feature: "Log tab"
+  description: "A log lists each statement's status, duration and result count with links to the editor and failure filtering."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-the-log-tab/
+- tool: DbVisualizer
+  category: execution
+  feature: "Fix errors with AI from log"
+  description: "Failed statements in the log can be sent to the AI Assistant for fixes."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-the-log-tab/
+- tool: DbVisualizer
+  category: execution
+  feature: "Copy and save the log"
+  description: "The execution log can be copied or saved."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-the-log-tab/
+- tool: DbVisualizer
+  category: execution
+  feature: "DBMS output tab"
+  description: "Oracle and Db2 DBMS_OUTPUT messages appear in a dedicated tab."
+  engines: [oracle, db2]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-the-dbms-output-tab/
+- tool: DbVisualizer
+  category: execution
+  feature: "SQL history"
+  description: "All executed statements are stored with connection and time, browsable, sortable and re-runnable."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/re-executing-sql-statements/
+- tool: DbVisualizer
+  category: execution
+  feature: "History navigation in editor"
+  description: "Previous and next history entries can be loaded into the editor."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/re-executing-sql-statements/
+- tool: DbVisualizer
+  category: execution
+  feature: "History size limit"
+  description: "The SQL history can be limited."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/re-executing-sql-statements/
+- tool: DbVisualizer
+  category: execution
+  feature: "Parameterized SQL with variables"
+  description: "Variables with default values and choice lists prompt for values when executed."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/parameterized-sql-variables-and-parameter-markers/
+- tool: DbVisualizer
+  category: execution
+  feature: "Parameter markers"
+  description: "Named and unnamed JDBC parameter markers are prompted at execution."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/parameterized-sql-variables-and-parameter-markers/
+- tool: DbVisualizer
+  category: execution
+  feature: "SQL Commander permissions"
+  description: "Per statement type and permission mode, execution is allowed, confirmed or denied (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-permissions-in-the-sql-commander/
+- tool: DbVisualizer
+  category: execution
+  feature: "Procedure editor permissions"
+  description: "Confirmation can be required before saving, compiling or executing code objects."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-permissions-in-the-sql-commander/
+- tool: DbVisualizer
+  category: execution
+  feature: "Auto commit toggle"
+  description: "Auto commit is toggled per editor, per connection or per database type."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/handling-transactions/auto-commit-commit-and-rollback/
+- tool: DbVisualizer
+  category: execution
+  feature: "Commit and rollback"
+  description: "Explicit commit and rollback with uncommitted change warnings."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/handling-transactions/auto-commit-commit-and-rollback/
+- tool: DbVisualizer
+  category: execution
+  feature: "Transaction isolation level"
+  description: "Isolation level is chosen per connection."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/handling-transactions/setting-transaction-isolation/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Result set tabs per query"
+  description: "Each query result appears in its own tab below the editor."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/viewing-a-result-set/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Grid, text, chart and map views"
+  description: "A result set can be shown as grid, plain text, chart or map."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/viewing-a-result-set/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Merge result sets"
+  description: "Several results can be merged into one text output, automatically after each run if chosen."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/viewing-a-result-set/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Compare results"
+  description: "Two result grids can be compared."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/viewing-a-result-set/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Pin result tabs"
+  description: "Pinned result tabs are kept when scripts re-run; existing results can be preserved by default."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/pinning-result-sets/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Detach results window"
+  description: "Logs and results can be shown in their own window."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/pinning-result-sets/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Max rows and max chars"
+  description: "Rows fetched and characters per value are limited and can be increased on demand."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/setting-max-rows-and-max-chars/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Multi-column sort"
+  description: "Rows are sorted by clicking headers, with Ctrl-click adding sort columns."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/viewing-table-data/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Row filtering and column value filters"
+  description: "Grids filter rows with where filters or by column values."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/viewing-table-data/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Choose visible columns"
+  description: "Columns can be hidden, reordered, resized and wrapped."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/viewing-table-data/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Copy and compare data"
+  description: "Cells and rows are copied in various formats and compared."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/viewing-table-data/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Generate SQL from rows"
+  description: "Selected rows can generate INSERT, UPDATE or DELETE statements."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/viewing-table-data/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Find values or columns in grid"
+  description: "Search finds values or jumps to a column by name."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/finding-database-objects-and-data/finding-data-in-a-grid/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Value viewer"
+  description: "A side viewer shows the selected cell as text, XML, JSON, PDF or image."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/using-the-grid-viewers/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Record viewer"
+  description: "A side viewer shows the selected row transposed as name/value pairs."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/using-the-grid-viewers/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Aggregates viewer and status bar"
+  description: "Sum, average and other aggregates of selected cells appear in a viewer and status bar."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/using-the-grid-viewers/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "JSON value editing"
+  description: "JSON values can be edited in a structured viewer."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/using-the-grid-viewers/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Data display formats"
+  description: "Date, time and number formats used in grids are configurable."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/changing-the-data-display-format/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Charts from result sets"
+  description: "Results render as line, point, area, bar, pie and other charts with selectable category and series columns."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/working-with-charts/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Chart configuration, zoom and export"
+  description: "Charts have configurable titles, colors and legend, can be zoomed and exported, printed or copied."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/working-with-charts/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Map view for geographic data"
+  description: "Geographic columns are plotted as points, lines or polygons on an interactive map with color and labels."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/working-with-maps/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Export map"
+  description: "The map view can be exported."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/working-with-maps/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Export grid wizard"
+  description: "Grids export to CSV, HTML, SQL, XML, Excel, JSON, TXT and more with value formatting options."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/exporting-a-grid/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Export selection only"
+  description: "Only selected cells can be exported."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/exporting-a-grid/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Test data generation on export"
+  description: "The export wizard can generate test data values for columns (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/exporting-a-grid/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Open grid in spreadsheet or browser"
+  description: "A grid can be opened directly in a spreadsheet application or browser."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/exporting-a-grid/
+- tool: DbVisualizer
+  category: results-grid
+  feature: "Save export settings"
+  description: "Export settings can be saved and reused."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/exporting-a-grid/
+- tool: DbVisualizer
+  category: data-editing
+  feature: "Inline grid editing"
+  description: "Table data and single-table result sets are edited in-grid with changes saved in one transaction (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/editing-table-data/
+- tool: DbVisualizer
+  category: data-editing
+  feature: "Preview and confirm changes"
+  description: "Pending edits can be previewed as SQL and confirmed before saving."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/editing-table-data/
+- tool: DbVisualizer
+  category: data-editing
+  feature: "Row identification for edits"
+  description: "The tool determines how edited rows are identified, e.g. by primary key."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/editing-table-data/
+- tool: DbVisualizer
+  category: data-editing
+  feature: "Copy and paste into grid"
+  description: "Data can be pasted into grids."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/editing-table-data/
+- tool: DbVisualizer
+  category: data-editing
+  feature: "Data type checking"
+  description: "Entered values are checked against column types."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/editing-table-data/
+- tool: DbVisualizer
+  category: data-editing
+  feature: "Edit in value and record viewers"
+  description: "Values can be edited in side viewers."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/using-the-grid-viewers/
+- tool: DbVisualizer
+  category: data-editing
+  feature: "Editable result set rules"
+  description: "Results are editable only for single-table queries with matching columns; a read-only indicator explains why not."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-result-sets/editing-a-result-set/
+- tool: DbVisualizer
+  category: data-editing
+  feature: "BLOB and CLOB viewing and editing"
+  description: "Binary and large text values are viewed and edited, loaded from or saved to files."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/working-with-binary-and-blob-data/
+- tool: DbVisualizer
+  category: nosql
+  feature: "Document data grid"
+  description: "MongoDB and Couchbase documents show nested fields as expandable column groups."
+  engines: [mongodb, couchbase]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/working-with-document-data/
+- tool: DbVisualizer
+  category: nosql
+  feature: "Document filtering with shell syntax"
+  description: "A where filter in MongoDB shell syntax limits fetched documents."
+  engines: [mongodb]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/working-with-document-data/
+- tool: DbVisualizer
+  category: nosql
+  feature: "View and edit whole documents"
+  description: "Full documents can be viewed and edited."
+  engines: [mongodb, couchbase]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/working-with-document-data/
+- tool: DbVisualizer
+  category: nosql
+  feature: "Document scripts"
+  description: "Scripts can run against document databases."
+  engines: [mongodb, couchbase]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/working-with-document-data/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Create Table dialog"
+  description: "Tables are created without SQL by defining columns, primary key, foreign keys, unique and check constraints."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/creating-a-table/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Alter Table dialog"
+  description: "Existing tables are changed visually with columns, keys, constraints and MySQL/MariaDB indexes (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/altering-a-table/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "DDL preview before execution"
+  description: "Create and alter dialogs show the generated SQL before running it."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/altering-a-table/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Create Index dialog"
+  description: "Indexes are defined with columns and sort order without writing SQL."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/creating-an-index/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Create Trigger dialog"
+  description: "Triggers are created from a dialog with stub code edited in a trigger editor."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/creating-a-trigger/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Table and column comments"
+  description: "Comments on tables and columns can be added or edited for supported databases."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/managing-table-and-column-comments/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Script Table dialog"
+  description: "SELECT, INSERT, UPDATE, DELETE or CREATE statements are generated for one or more tables with quoting and qualification options."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/scripting-a-table/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Views handling"
+  description: "Views are created via CREATE VIEW (optionally from the Query Builder) and browsed like tables."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/working-with-views/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Create Schema dialog"
+  description: "New schemas are created from the Schemas node."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-schemas/creating-a-schema/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Create procedures, functions and packages"
+  description: "Code objects are created from dialogs with stubs, including packages (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-procedures-functions-and-other-code-objects/creating-a-code-object/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Code object editor with compile errors"
+  description: "Procedures, functions and packages are edited, saved and compiled with errors underlined and validity status."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-procedures-functions-and-other-code-objects/editing-a-code-object/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Execute code object"
+  description: "Procedures and functions run from their editor with parameter prompts or via @call."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-procedures-functions-and-other-code-objects/executing-a-code-object/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Script code object"
+  description: "CREATE or call statements for code objects are generated."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-procedures-functions-and-other-code-objects/scripting-a-code-object/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "@ddl command"
+  description: "A client-side command prints DDL of tables, indexes, views, procedures and more within scripts."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-client-side-commands/ddl-get-the-ddl-for-an-object/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Query Builder"
+  description: "A visual builder creates SELECT statements by adding tables to a diagram and joining them (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/creating-queries-graphically/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Automatic joins in Query Builder"
+  description: "Joins are created automatically from keys and join types can be changed."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/creating-queries-graphically/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Query Builder columns, conditions, grouping and sorting"
+  description: "Output columns, expressions, conditions, grouping and sorting are set in grids."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/creating-queries-graphically/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "Edit existing query in builder"
+  description: "An existing SELECT can be loaded into the builder for visual editing."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/creating-queries-graphically/
+- tool: DbVisualizer
+  category: schema-design
+  feature: "JOIN clause or WHERE join style"
+  description: "The builder can express joins as JOIN clauses or WHERE conditions."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/creating-queries-graphically/
+- tool: DbVisualizer
+  category: import-export
+  feature: "Export code objects"
+  description: "Procedures, functions and packages export as SQL, XML or TXT."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-procedures-functions-and-other-code-objects/exporting-a-code-object/
+- tool: DbVisualizer
+  category: compare-sync
+  feature: "Compare schemas, databases or tables"
+  description: "Two relational schemas, databases or tables are compared structurally with differences listed (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-schemas/comparing-schemas/
+- tool: DbVisualizer
+  category: compare-sync
+  feature: "Generate migration script from comparison"
+  description: "A script making the target match the source is generated from the comparison."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-schemas/comparing-schemas/
+- tool: DbVisualizer
+  category: compare-sync
+  feature: "Compare with schema snapshot"
+  description: "A schema structure saved to a snapshot file can be compared later against a live schema."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-schemas/comparing-schemas/
+- tool: DbVisualizer
+  category: compare-sync
+  feature: "@compare schema and @snapshot schema commands"
+  description: "Schema comparison and snapshots can be scripted with client-side commands."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-schemas/comparing-schemas/
+- tool: DbVisualizer
+  category: compare-sync
+  feature: "Compare table data"
+  description: "Data of tables can be compared from the comparison window."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-schemas/comparing-schemas/
+- tool: DbVisualizer
+  category: compare-sync
+  feature: "Compare table structure"
+  description: "Two tables are compared for columns, indexes and other properties."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/comparing-tables/
+- tool: DbVisualizer
+  category: compare-sync
+  feature: "Compare texts and grids"
+  description: "Any two editors, DDL tabs, clipboard or grids can be diffed side by side with merge arrows for editable text."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/comparing-data/
+- tool: DbVisualizer
+  category: compare-sync
+  feature: "Compare two cells"
+  description: "Values of two grid cells can be compared."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/comparing-data/
+- tool: DbVisualizer
+  category: import-export
+  feature: "Export table"
+  description: "Table data exports to CSV, HTML, SQL, TXT, XML, Excel or JSON; SQL and XML can include DDL."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/exporting-a-table/
+- tool: DbVisualizer
+  category: import-export
+  feature: "Export to file, editor or clipboard"
+  description: "Export output can go to a file, an SQL Commander tab or the clipboard."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/exporting-a-table/
+- tool: DbVisualizer
+  category: import-export
+  feature: "Export BLOB/CLOB values to files"
+  description: "Large object values are exported as separate files."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/exporting-a-table/
+- tool: DbVisualizer
+  category: import-export
+  feature: "Variables in export fields"
+  description: "Export file names and fields can use variables."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/exporting-a-table/
+- tool: DbVisualizer
+  category: import-export
+  feature: "Export schema"
+  description: "All or selected objects of a schema export as DDL and/or data in SQL, XML, CSV, HTML, TXT, Excel or JSON (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-schemas/exporting-a-schema/
+- tool: DbVisualizer
+  category: import-export
+  feature: "Import table data wizard"
+  description: "CSV or Excel files import into an existing or new table with file format, data type and mapping steps (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/importing-table-data/
+- tool: DbVisualizer
+  category: import-export
+  feature: "Import BLOB/CLOB data"
+  description: "Large object columns can be imported from files."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/importing-table-data/
+- tool: DbVisualizer
+  category: import-export
+  feature: "Saved import settings"
+  description: "Import settings can be saved for reuse."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/importing-table-data/
+- tool: DbVisualizer
+  category: import-export
+  feature: "Copy table between connections"
+  description: "A table with data is copied to another connection or within one, for several major databases."
+  engines: [postgresql, mysql, oracle, sqlserver, db2, h2]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/copying-a-table/
+- tool: DbVisualizer
+  category: import-export
+  feature: "@copy table command"
+  description: "Table copying can be scripted with a client-side command."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-tables/copying-a-table/
+- tool: DbVisualizer
+  category: import-export
+  feature: "@export command"
+  description: "Scripts export query results to CSV, Excel, JSON, HTML, XML, SQL or fixed-width text files (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-client-side-commands/export-export-query-result/
+- tool: DbVisualizer
+  category: import-export
+  feature: "@import command"
+  description: "Scripts import CSV, Excel, fixed-width text, XML or JSON files into tables with parse, target and execute steps (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-client-side-commands/import-importing-data/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "Client-side commands"
+  description: "@-prefixed commands control scripts: stop/continue on error, no rows or warnings, dry run, sleep, delimiter, autocommit, maxrows."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-client-side-commands/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "Dry run mode"
+  description: "Scripts can be tested with dry run without executing statements."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-client-side-commands/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "@set variables and result naming"
+  description: "Commands set max rows/chars, server output and name the next result tab."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-client-side-commands/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "@describe and @call"
+  description: "Commands show table columns or call procedures from scripts."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-client-side-commands/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "@echo and @log"
+  description: "Scripts write messages to the log tab or spool the log to a file."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-client-side-commands/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "@notify and @beep"
+  description: "Scripts raise notifications or play a sound, e.g. when a long job ends."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-client-side-commands/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "@mail command"
+  description: "Scripts send email with attachments such as exported results via configured mail server accounts (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-client-side-commands/mail-send-emails-and-attach-files/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "@open and @window"
+  description: "Scripts open files or URLs and minimize or restore the main window."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/using-client-side-commands/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "dbviscmd command-line interface"
+  description: "A CLI runs SQL or script files against saved connections without the GUI (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/command-line-interface/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "Scheduled jobs via OS scheduler"
+  description: "dbviscmd is designed to be run by cron or Windows Task Scheduler for nightly exports or cleanup."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/command-line-interface/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "CLI connection management"
+  description: "The CLI can create, modify and list connections."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/command-line-interface/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "CLI execution options"
+  description: "Options set catalog/schema, stop conditions, max rows, comment stripping and reconnect policy."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/command-line-interface/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "CLI password sources"
+  description: "Passwords can come from a file, environment variable or master password file."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/command-line-interface/
+- tool: DbVisualizer
+  category: automation-scheduling
+  feature: "CLI in CI/CD pipelines"
+  description: "The CLI runs migrations or test data loads in build pipelines, connecting via URL and driver."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/command-line-interface/
+- tool: DbVisualizer
+  category: monitoring-performance
+  feature: "Data monitors"
+  description: "Monitor scripts with connection and title track query results such as row counts or row count changes."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/monitoring-data-changes/creating-a-monitored-query/
+- tool: DbVisualizer
+  category: monitoring-performance
+  feature: "Monitor auto reload"
+  description: "The Monitor window reruns all monitors on a configurable interval."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/monitoring-data-changes/running-a-monitored-query/
+- tool: DbVisualizer
+  category: monitoring-performance
+  feature: "Monitor charts"
+  description: "In Pro, monitor results can be shown as text or charts, not just grids."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/monitoring-data-changes/running-a-monitored-query/
+- tool: DbVisualizer
+  category: monitoring-performance
+  feature: "Start monitors at startup"
+  description: "The monitor window can open and start automatically."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/monitoring-data-changes/running-a-monitored-query/
+- tool: DbVisualizer
+  category: monitoring-performance
+  feature: "Explain plan"
+  description: "The execution plan of a query is shown as tree, graph or text depending on the database (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/analyzing-explain-query-performance/
+- tool: DbVisualizer
+  category: monitoring-performance
+  feature: "Explain plan cost coloring"
+  description: "Plan nodes are colored by relative cost with details on selection."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/analyzing-explain-query-performance/
+- tool: DbVisualizer
+  category: monitoring-performance
+  feature: "Explain graph zoom and detail level"
+  description: "The plan graph can be zoomed and its detail level changed."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/analyzing-explain-query-performance/
+- tool: DbVisualizer
+  category: monitoring-performance
+  feature: "Compare explain plans"
+  description: "Plans can be kept and compared, e.g. before and after adding an index."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/analyzing-explain-query-performance/
+- tool: DbVisualizer
+  category: monitoring-performance
+  feature: "Explain plan settings per database"
+  description: "Explain behavior is configurable in connection properties for some databases."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-sql/analyzing-explain-query-performance/
+- tool: DbVisualizer
+  category: ai
+  feature: "AI Assistant panel"
+  description: "A chat panel helps write and improve SQL, understand and design schemas and fix errors (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/using-ai/
+- tool: DbVisualizer
+  category: ai
+  feature: "Run, copy or insert AI-generated code"
+  description: "Code blocks in answers can be executed, copied or inserted into the editor."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/using-ai/
+- tool: DbVisualizer
+  category: ai
+  feature: "AI query permissions"
+  description: "Queries run from the assistant are checked against separate AI permission settings."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/using-ai/
+- tool: DbVisualizer
+  category: ai
+  feature: "Database context for AI"
+  description: "Schema context of the current editor or object can be included per question, with a view of what was sent."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/using-ai/
+- tool: DbVisualizer
+  category: ai
+  feature: "AI model selection"
+  description: "The model used by the assistant can be chosen."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/using-ai/
+- tool: DbVisualizer
+  category: ai
+  feature: "Built-in AI connection"
+  description: "An AI connection bundled with the user's account works without API keys."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/using-ai/ai-connection/
+- tool: DbVisualizer
+  category: ai
+  feature: "Bring your own OpenAI or Anthropic key"
+  description: "A custom AI connection uses the user's own provider account and API key."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/using-ai/ai-connection/
+- tool: DbVisualizer
+  category: ai
+  feature: "Local models via Ollama or LM Studio"
+  description: "The assistant can use locally hosted models or any OpenAI/Anthropic-compatible service."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/using-ai/ai-connection/
+- tool: DbVisualizer
+  category: ai
+  feature: "Administrator AI settings"
+  description: "Administrators can preset or restrict AI settings."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/using-ai/ai-connection/
+- tool: DbVisualizer
+  category: ai
+  feature: "Local context selection model"
+  description: "A downloaded local model and user guide index select relevant tables and docs on the client before sending."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/using-ai/local-context/
+- tool: DbVisualizer
+  category: ai
+  feature: "Disable all AI features"
+  description: "A setting turns off every AI feature."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/using-ai/
+- tool: DbVisualizer
+  category: collaboration-vcs
+  feature: "Git integration"
+  description: "Git repositories are added or cloned and scripts versioned with commit, push, pull and branch operations (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-git/
+- tool: DbVisualizer
+  category: collaboration-vcs
+  feature: "Git change view and undo"
+  description: "Changes are viewed as diffs and can be undone."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-git/
+- tool: DbVisualizer
+  category: collaboration-vcs
+  feature: "Git conflict resolution"
+  description: "Merge conflicts are resolved inside the tool."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-git/
+- tool: DbVisualizer
+  category: collaboration-vcs
+  feature: "Git commit history browser"
+  description: "A Git Log view browses commit history."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-git/
+- tool: DbVisualizer
+  category: collaboration-vcs
+  feature: "GitHub authentication"
+  description: "Remote repositories on GitHub can use GitHub sign-in."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-git/
+- tool: DbVisualizer
+  category: collaboration-vcs
+  feature: "Workspaces"
+  description: "Separate workspaces hold their own connections, settings, favorites and drivers, switchable or opened at startup (Pro)."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/working-with-workspaces/
+- tool: DbVisualizer
+  category: admin-security
+  feature: "Client audit log"
+  description: "Executed statements, optionally metadata queries and connection state changes, are logged to a file with sensitive data masking."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/settings-and-administration/audit-logging/
+- tool: DbVisualizer
+  category: admin-security
+  feature: "Enforced audit logging for all users"
+  description: "Administrators can enable audit logging for all users."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/settings-and-administration/audit-logging/
+- tool: DbVisualizer
+  category: admin-security
+  feature: "Settings for all users"
+  description: "Administrators can define settings applied to every user."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/settings-and-administration/configuring-dbvisualizer/
+- tool: DbVisualizer
+  category: admin-security
+  feature: "Proxy and server certificates settings"
+  description: "Proxy settings and trusted server certificates are managed in Tool Properties."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/reference-material/tool-properties/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Customizable main window"
+  description: "Sidebars, navigation, tool and bottom areas can be shown, hidden and customized."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/main-window-layout/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Tab grouping, splitting and floating"
+  description: "Tabs can be moved, grouped, shown side by side, maximized or floated."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/rearranging-tabs/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Tab label patterns and connection colors"
+  description: "Tab labels use configurable patterns, tabs can be renamed, and connections get tab colors or borders."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/changing-the-tab-label/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Appearance and fonts"
+  description: "Look-and-feel themes, colors and application/grid/editor fonts are configurable."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/changing-the-gui-appearance/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Keymaps"
+  description: "Key bindings for almost all actions are changed in custom keymaps."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/changing-keyboard-shortcuts/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Notifications view"
+  description: "Notifications report finished scripts, Git operations and more, configurable and raisable from scripts."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/notifications/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Printing grids, charts and graphs"
+  description: "Grids, charts and graphs print with page setup."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/printing/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Internationalization fonts and encoding"
+  description: "Fonts and file encodings can be set for non-Latin data."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/internationalization-and-localization-i18n-and-l10n/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Built-in file chooser"
+  description: "A custom file chooser supports tilde paths and dragging files from the OS."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-the-most-out-of-the-gui/working-with-files/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Tool Properties"
+  description: "A central settings dialog covers appearance, key bindings, tree, tabs, vault, drivers, permissions, grids, SQL Commander, formatting, history and AI."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/reference-material/tool-properties/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Export and import settings"
+  description: "Connections, drivers, favorites and other settings export to a file and import elsewhere."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/settings-and-administration/exporting-and-importing-settings/
+- tool: DbVisualizer
+  category: ui-ux-productivity
+  feature: "Demo database"
+  description: "A bundled H2 sample database can be installed for exploring features."
+  engines: [h2]
+  source_url: https://www.dbvis.com/docs/ug/getting-started/installing-the-demo-database/
+- tool: DbVisualizer
+  category: platform-packaging
+  feature: "Cross-platform installers"
+  description: "Installers and archives exist for Windows, macOS and Linux (RPM, DEB, tar.gz), with silent install."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-started/installing/
+- tool: DbVisualizer
+  category: platform-packaging
+  feature: "JVM options and memory"
+  description: "Java VM options such as heap size are configurable per user."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/reference-material/installation-structure/
+- tool: DbVisualizer
+  category: platform-packaging
+  feature: "Automatic updates and beta channel"
+  description: "Updates are checked and downloaded periodically, with beta versions optional."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-started/checking-for-updates/
+- tool: DbVisualizer
+  category: platform-packaging
+  feature: "Free and Pro editions with license"
+  description: "A Pro license key file or string unlocks Pro features, with a free trial."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/getting-started/installing-a-pro-edition-license/
+- tool: DbVisualizer
+  category: platform-packaging
+  feature: "GUI command-line arguments"
+  description: "Startup arguments open a workspace, connect with credentials, open scripts and set window title."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/reference-material/gui-command-line-arguments/
+- tool: DbVisualizer
+  category: platform-packaging
+  feature: "Telemetry opt-out"
+  description: "Anonymous usage statistics and error reports can be turned off."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/settings-and-administration/telemetry/
+- tool: DbVisualizer
+  category: extensibility
+  feature: "Database profiles"
+  description: "XML profiles define the object tree, object views and actions per database type."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-profiles/understanding-database-profiles/
+- tool: DbVisualizer
+  category: extensibility
+  feature: "Extending database profiles"
+  description: "Custom profiles extend the generic or an existing profile with conditional processing and icons."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-profiles/extending-a-database-profile/
+- tool: DbVisualizer
+  category: extensibility
+  feature: "Creating new database profiles"
+  description: "Users can author a profile for a database not yet supported."
+  engines: [generic]
+  source_url: https://www.dbvis.com/docs/ug/database-profiles/creating-a-database-profile/

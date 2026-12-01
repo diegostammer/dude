@@ -1,0 +1,1734 @@
+- tool: Navicat Premium
+  category: connectivity
+  feature: Single client for many relational, NoSQL and cloud engines
+  description: One application connects to MySQL, MariaDB, PostgreSQL, SQL Server, Oracle, SQLite, MongoDB, Redis and Snowflake with a consistent UI per engine.
+  engines: [mysql, mariadb, postgresql, sqlserver, oracle, sqlite, mongodb, redis, snowflake]
+  source_url: https://www.navicat.com/en/products/navicat-premium
+- tool: Navicat Premium
+  category: connectivity
+  feature: Managed cloud database presets
+  description: Connection types for hosted services such as Amazon RDS/Aurora/Redshift/DocumentDB/ElastiCache, Azure SQL/Cosmos DB for MongoDB, Google Cloud SQL/Memorystore, Oracle Cloud, MongoDB Atlas and Redis Enterprise Cloud, with an endpoint field instead of a raw host.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-premium
+- tool: Navicat Premium
+  category: connectivity
+  feature: Additional compatible engines
+  description: Connects to wire-compatible or derived engines such as TiDB, PolarDB, OceanBase, GaussDB/openGauss, Dameng, Fujitsu Enterprise Postgres and Microsoft Garnet.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-premium-release-note
+- tool: Navicat Premium
+  category: connectivity
+  feature: SSH tunnel with password, public key or both
+  description: Routes the database connection through an SSH bastion using password, private key with passphrase, or combined password plus key authentication.
+  engines: [mysql, mariadb, postgresql, sqlserver, oracle, mongodb, redis]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_ssh_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: HTTP tunnel via uploaded server script
+  description: Connects through a PHP tunneling script placed on the web server next to the database, for hosts that only expose HTTP; supports base64 encoding of outgoing queries to pass web application firewalls, plus HTTP auth and proxy settings.
+  engines: [mysql, mariadb, postgresql, sqlite]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_http_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: SSH and HTTP tunnels are mutually exclusive
+  description: Enabling one tunnel type disables the other for the same connection.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_http_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: SSL/TLS with client certificates
+  description: Encrypts sessions with optional client key, client certificate, CA certificate, cipher list and server certificate verification.
+  engines: [mysql, mariadb, postgresql, mongodb, redis]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_ssl_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: PostgreSQL SSL modes and CRL
+  description: Lets the user choose require / verify-ca / verify-full modes and supply a root certificate and certificate revocation list.
+  engines: [postgresql]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_ssl_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: Oracle Basic and TNS connection types
+  description: Connects to Oracle through OCI either by host/port/service name or SID, or by a net service name alias from tnsnames.ora.
+  engines: [oracle]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_gen_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: Oracle connect role (SYSDBA/SYSOPER) and OS authentication
+  description: Lets an Oracle session log in with Default, SYSOPER or SYSDBA privilege and optionally authenticate with the operating system account.
+  engines: [oracle]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_adv_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: SQL Server Windows and Microsoft Entra authentication
+  description: Supports SQL login, Windows integrated auth and Entra ID password, integrated, MFA, managed identity and service principal modes.
+  engines: [sqlserver]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_gen_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: SQLite create-or-open database file
+  description: A SQLite connection can open an existing file or create a new SQLite 3 (or legacy SQLite 2) database file; encrypted SQLite files can be opened with cipher and password.
+  engines: [sqlite]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_gen_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: MongoDB topology types and auth mechanisms
+  description: Connects to standalone, replica set (with members and read preference) or sharded clusters, optionally via SRV record, with no auth, password, LDAP, Kerberos or X.509.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_gen_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: Paste connection string / URI to fill connection form
+  description: Pasting a standard database URI or MongoDB URI parses host, port, credentials, database and SSL/SSH settings into the connection dialog.
+  engines: [generic, mongodb]
+  source_url: https://www.navicat.com/en/products/connections-security?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: connectivity
+  feature: Redis standalone, cluster and Sentinel connections
+  description: Connects to standalone, cluster or Sentinel deployments with master/replica role, password or ACL user auth, Sentinel and group credentials, extra Sentinel nodes and Sentinel-specific SSL with SNI.
+  engines: [redis]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_gen_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: Snowflake connection methods
+  description: Connects to Snowflake with user credentials, DSN, native Okta SSO, browser-based SSO, key-pair or MFA passcode, with default warehouse and role.
+  engines: [snowflake]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_gen_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: Enterprise authentication mechanisms
+  description: Supports PAM, LDAP, Kerberos, MFA and SSO where the engine offers them.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/connections-security?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: connectivity
+  feature: Advanced connection options
+  description: Per-connection settings for auto-connect on startup, client character set/encoding, driver version, connect/read/write/execution timeouts, keepalive ping interval, session limit, compression, named pipe/socket and extra driver parameters.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_adv_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: Initial queries on connect
+  description: Runs a user-specified list of statements each time the connection opens.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_adv_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: MongoDB retryable reads/writes and timeouts
+  description: Exposes driver flags for retryable reads/writes, server selection timeout and socket timeout.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_adv_settings.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: Multiple connection profiles per connection
+  description: Stores several named variants of settings (e.g. different users or network routes) under one connection and switches the active profile from the navigation tree.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_profile.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: Connection manager window with bulk actions
+  description: Central window to create, edit, delete, star, hide/unhide, group and color-tag many connections at once, and search connection info by keyword.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_manage.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: Copy connection as Navicat or MongoDB URI
+  description: Shows and copies a URI that represents an existing connection.
+  engines: [generic, mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_manage.html
+- tool: Navicat Premium
+  category: connectivity
+  feature: Settings location per connection
+  description: Each connection gets its own folder for saved queries, profiles, backups and other artifacts, which the user can relocate.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/con_adv_settings.html
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Share any object by Navicat URI
+  description: Generates a URI for a connection, database, table, view, routine, query, pipeline or model so teammates can open the exact object; host info can be stripped.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/share_uri.html
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Open object from URI with connection mapping
+  description: Opening a shared URI maps it to the most similar local connection, an existing one chosen by the user, or a newly created connection.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/share_uri.html
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Native desktop builds for Windows, macOS and Linux
+  description: Platform-native UI on all three desktop OSes.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-ui?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: platform-packaging
+  feature: Linux distribution as AppImage and Flatpak
+  description: Ships Linux builds as AppImage for x86_64 and aarch64 and as a Flatpak.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-premium
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Connection color coding propagated to tabs
+  description: A color assigned to a connection tints every object beneath it in the tree and the open object tabs, signalling the environment.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-ui?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Starred connections and show-starred filter
+  description: Marks priority connections with a star and toggles the tree to show only starred ones.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-ui?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Favorites with numbered hotkeys
+  description: Bookmarks frequently used objects or tools into a Favorites menu and opens them with Ctrl+1..9.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/favorites.html
+- tool: Navicat Premium
+  category: explorer
+  feature: Virtual groups for connections and objects
+  description: Organizes connections and database objects into user-defined folders without altering the database; groups can be flattened away.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/organization_customization.html
+- tool: Navicat Premium
+  category: explorer
+  feature: Hide unused connections
+  description: Hides connections from the navigation pane until unhidden.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-ui?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: explorer
+  feature: Navigation pane filter bar
+  description: Typing in the tree filter narrows connections, groups and objects and auto-expands matches; can filter by connection type or vendor.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-ui?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: explorer
+  feature: Locate active tab's object in tree
+  description: Highlights the object behind the current editor tab in the navigation pane.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-ui?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: explorer
+  feature: Type-to-jump in tree views
+  description: Typing while a tree has focus jumps to matching items.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-ui?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: explorer
+  feature: Find in database/schema for data or structure
+  description: Searches a connection, database or schema for matching data values or object definitions using contains, whole word, prefix or regex, optionally case-insensitive; double-click opens the hit.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/search_filter.html
+- tool: Navicat Premium
+  category: explorer
+  feature: Object pane list, detail and ER diagram views
+  description: The objects tab lists objects as names, as a detail grid with selectable columns, or as an ER diagram of the current schema.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/main_window.html
+- tool: Navicat Premium
+  category: explorer
+  feature: Inline ER diagram foreign key editing
+  description: In the schema ER view the user can draw, edit or delete foreign keys between tables, zoom and export the diagram to PNG.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/main_window.html
+- tool: Navicat Premium
+  category: explorer
+  feature: Information pane with DDL, usage and dependencies
+  description: Side pane shows general properties, DDL, objects in a tablespace, members/used-by relations, privileges and identifiers for the selected object.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/main_window.html
+- tool: Navicat Premium
+  category: explorer
+  feature: Option to show objects under schema/table in tree
+  description: Navigation tree can expand down to schema objects and to child objects of tables (columns, indexes, etc.).
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/options_settings.html
+- tool: Navicat Premium
+  category: explorer
+  feature: Open table quick mode and open-table shortcut
+  description: Opens a table directly (or in a lightweight quick mode) and lets the user create a desktop shortcut that opens a given table.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/mysql_object.html
+- tool: Navicat Premium
+  category: explorer
+  feature: Empty or truncate table from tree
+  description: Context actions to delete all rows or truncate a table.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/mysql_object.html
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Focus mode
+  description: Full-screen mode that hides everything except the active editor, available in data editor, designers, query, pipeline, automation, model and server monitor.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/organization_customization.html
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Light and dark themes
+  description: Switches the application between a light and a dark color theme.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-ui?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Keyboard shortcuts for most features
+  description: Hot keys cover nearly every command with a reference list.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/hot_keys.html
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Tab opening policy and session restore
+  description: Options decide whether new tabs open in the main window, last tab window or new window, and whether startup restores previous tabs or a chosen tab set.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/options_settings.html
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Safe confirm dialog and SQL preview before save
+  description: Options to require confirmation for destructive actions in the main window and to always show generated SQL before saving designer changes.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/options_settings.html
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: History log viewer
+  description: Viewer for the log of all statements Navicat sent, with error-only filter, pause tracking and toggles for date, time, server, session id and execution time.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/log_files.html
+- tool: Navicat Premium
+  category: ui-ux-productivity
+  feature: Detachable windows and multiple forms per object
+  description: Editors can be undocked into separate windows and the same object may be opened in multiple forms if enabled.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/options_settings.html
+- tool: Navicat Premium
+  category: explorer
+  feature: Console with native CLI per engine
+  description: Opens an interactive command-line console per connection; uses SQL*Plus for Oracle, mongo shell for MongoDB, SnowSQL for Snowflake and a built-in Redis console with completion.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/console.html
+- tool: Navicat Premium
+  category: schema-design
+  feature: Tabbed table designer
+  description: Visual editor for columns, indexes, foreign keys, checks, triggers, options, comment and storage, with field-name search inside the Fields tab.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/mysql_object.html
+- tool: Navicat Premium
+  category: schema-design
+  feature: SQL preview with Changes view
+  description: Every designer shows the exact DDL generated from on-screen edits before it is applied.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/object-designer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: schema-design
+  feature: Before/after side-by-side DDL diff in designers
+  description: Designers can display the full object definition before and after the edit with additions and changes highlighted.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/object-designer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: schema-design
+  feature: Oracle table kinds
+  description: Creates normal, external and index-organized Oracle tables.
+  engines: [oracle]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/oracle_object.html
+- tool: Navicat Premium
+  category: schema-design
+  feature: PostgreSQL normal, foreign and partitioned tables
+  description: Creates ordinary, foreign and declaratively partitioned tables.
+  engines: [postgresql]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/postgresql_object.html
+- tool: Navicat Premium
+  category: schema-design
+  feature: MongoDB normal and time-series collections
+  description: Designer for ordinary and time-series collections with validation rules and indexes.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/mongodb_object.html
+- tool: Navicat Premium
+  category: schema-design
+  feature: View designer with SQL editor, preview and explain
+  description: Edits view/materialized view definitions in a SQL editor with live data preview, explain plan, beautify and minify.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/object-designer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: schema-design
+  feature: Visual view builder
+  description: Builds view queries by dragging tables onto a canvas and setting joins and clauses visually, with live SQL sync.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/object-designer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: schema-design
+  feature: Materialized view refresh
+  description: Creates materialized views and triggers a refresh from the tree.
+  engines: [oracle, postgresql, snowflake]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/oracle_object.html
+- tool: Navicat Premium
+  category: schema-design
+  feature: Function/procedure wizard or direct coding
+  description: Routine creation can use a step-by-step wizard for name, parameters and return type or skip straight to raw code.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/object-designer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: schema-design
+  feature: Execute routine with parameter input
+  description: Runs functions/procedures from the designer and shows result sets and output.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/mysql_object.html
+- tool: Navicat Premium
+  category: schema-design
+  feature: MySQL/MariaDB events and tablespaces
+  description: Designers for scheduled events, tablespaces and sequences on MySQL/MariaDB.
+  engines: [mysql, mariadb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/mysql_object.html
+- tool: Navicat Premium
+  category: schema-design
+  feature: Oracle object coverage
+  description: Manages packages, synonyms (private/public), database links (private/public), Java objects, materialized view logs, types, XML schemas, directories, tablespaces and the recycle bin.
+  engines: [oracle]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/oracle_object.html
+- tool: Navicat Premium
+  category: schema-design
+  feature: PostgreSQL object coverage
+  description: Manages schemas, types, domains, foreign servers, aggregates, conversions, operators, operator classes, casts, languages, sequences, triggers and tablespaces.
+  engines: [postgresql]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/postgresql_object.html
+- tool: Navicat Premium
+  category: schema-design
+  feature: SQL Server object coverage
+  description: Manages schemas, synonyms, backup devices, linked servers, server and database triggers, assemblies, partition functions and partition schemes.
+  engines: [sqlserver]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/sqlserver_object.html
+- tool: Navicat Premium
+  category: schema-design
+  feature: Snowflake object coverage
+  description: Manages Snowflake databases, schemas, tables, views and other warehouse objects with role selection for execution.
+  engines: [snowflake]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/snowflake_object.html
+- tool: Navicat Premium
+  category: nosql
+  feature: MongoDB map-reduce designer
+  description: Edits and runs map-reduce jobs with step previews and can schedule them in automation.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/mongodb_object.html
+- tool: Navicat Premium
+  category: nosql
+  feature: MongoDB GridFS file management
+  description: Dedicated form to upload and download GridFS files with parallel transfers.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/en/products/object-designer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: nosql
+  feature: MongoDB server-side function editor
+  description: Edits and executes stored JavaScript functions.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/mongodb_object.html
+- tool: Navicat Premium
+  category: nosql
+  feature: Redis show/hide empty databases
+  description: Lists Redis logical databases with an option to hide empty ones.
+  engines: [redis]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/redis_object.html
+- tool: Navicat Premium
+  category: ai
+  feature: Generate table structure from natural language
+  description: AI turns a plain-language description into columns and data types in the table designer.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/object-designer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ai
+  feature: AI table review
+  description: AI suggests missing fields, audits data types, recommends indexes and answers custom design questions about the current table.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/object-designer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ai
+  feature: AI-generated table and column comments
+  description: Fill with AI writes a table summary and column comments from structure and relationships.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/ai-assistant?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ai
+  feature: Saved reusable AI actions
+  description: User prompts can be stored as named actions and rerun later.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/object-designer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Multi-statement query editor
+  description: Editor for writing and running several statements in one tab, with identifiers pane drag-in.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Beautify with options and minify SQL
+  description: Formats SQL with configurable brace limits and keyword casing, or compresses it by removing whitespace.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Indent, comment toggle and case conversion
+  description: Format menu actions for indent/outdent, comment/uncomment and upper/lower case on the selection.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: code-intelligence
+  feature: Real-time syntax and reference error detection
+  description: Underlines syntax errors and invalid column/table references while typing with hover diagnostics.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: ai
+  feature: Fix with AI from error popup
+  description: The diagnostic popup offers an AI fix that proposes corrected code for the error.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_fix_ai.html
+- tool: Navicat Premium
+  category: code-intelligence
+  feature: Hover info with breadcrumbs and DDL
+  description: Hovering a table or column shows metadata, its path breadcrumb with actions to locate/open designer/open viewer, and its DDL.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: code-intelligence
+  feature: Ctrl-click go to declaration
+  description: Ctrl-clicking an identifier opens its designer or data, or locates it in the tree; default action configurable.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: code-intelligence
+  feature: Rename symbol refactoring
+  description: Renames an alias or identifier consistently throughout the script.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: code-intelligence
+  feature: Assign alias refactoring
+  description: Introduces an alias for a table and rewrites all qualified references, joins and filters to use it.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: code-intelligence
+  feature: Usage highlighting
+  description: Clicking an identifier highlights all its occurrences in the script.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: code-intelligence
+  feature: Context-aware code completion
+  description: Suggests tables, views, fields and keywords relevant to the lexical scope, with icons and metadata.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_code_completion.html
+- tool: Navicat Premium
+  category: code-intelligence
+  feature: JOIN ON condition completion
+  description: Proposes ON clauses based on foreign keys or matching column names.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_code_completion.html
+- tool: Navicat Premium
+  category: code-intelligence
+  feature: MongoDB $lookup and Redis key-pattern completion
+  description: Completion suggests $lookup conditions for MongoDB and key patterns based on prefixes for Redis.
+  engines: [mongodb, redis]
+  source_url: https://www.navicat.com/en/products/code-insight-refactoring?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: code-intelligence
+  feature: Refresh completion metadata cache
+  description: Command to reload schema info used for completion; option to auto-update.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_code_completion.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Clipboard stack
+  description: Keeps the last ten copy/cut items; repeated Ctrl+Shift+V cycles through them.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Code folding
+  description: Collapses and expands foldable blocks from the gutter.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Dialect-aware syntax highlighting with custom colors
+  description: Colors keywords per target engine; colors configurable and highlighting disabled above a file size.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Brace and BEGIN/END matching
+  description: Highlights matching (), [], {} and BEGIN...END pairs.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Find/replace with regex, incremental and highlight all
+  description: Find bar supports match case, whole word, regex, incremental search, highlight all and replace all.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Copy with quotes for programming languages
+  description: Copies selected SQL wrapped as a string literal for a chosen programming language.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Word wrap and per-editor zoom
+  description: Toggles word wrap and zooms text in one editor without affecting others.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_editor.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Code snippet library
+  description: Side pane of built-in and user snippets filtered by label, search and database type; preset ones can be hidden.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_code_snippet.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Snippets with tab-navigable placeholders
+  description: Snippets inserted via completion or drag-and-drop expose placeholders navigated with Tab.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_code_snippet.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Create snippet from selection
+  description: Selected editor text becomes a new snippet with name, DB type, label and remarks.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_code_snippet.html
+- tool: Navicat Premium
+  category: collaboration-vcs
+  feature: Share snippets to team projects
+  description: Custom snippets can be moved or copied into a cloud/on-prem project.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_code_snippet.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Saved queries per connection
+  description: Queries are saved as named objects under a connection/database and appear in the tree.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Visual query builder
+  description: Drag tables/views onto a canvas, set aliases, pick output fields with DISTINCT and aggregates, and configure INNER/LEFT/RIGHT/CROSS joins.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_builder.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Query builder clause tabs
+  description: Dedicated tabs for WHERE, GROUP BY, HAVING, ORDER BY and LIMIT with bracket grouping, negation, custom conditions and AND/OR toggles.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_builder.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Query builder subqueries and expressions
+  description: Adds expressions and nested subqueries into the diagram; converts joins between ON and USING.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_builder.html
+- tool: Navicat Premium
+  category: sql-editor
+  feature: Two-way sync between builder and SQL
+  description: The SQL pane updates live as the visual query changes.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/query-editing?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: nosql
+  feature: MongoDB find builder and aggregate builder
+  description: Visual builders for find (filter, projection, sort, limit) and aggregate commands in the query designer.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_find_builder.html
+- tool: Navicat Premium
+  category: execution
+  feature: Run all, run selected, run current statement
+  description: Executes the whole script, the highlighted text, or the statement under the cursor.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_results.html
+- tool: Navicat Premium
+  category: execution
+  feature: Continue on error
+  description: Script execution can skip failing statements and keep going.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_results.html
+- tool: Navicat Premium
+  category: execution
+  feature: Connection/database/schema picker on toolbar
+  description: Query tab chooses target connection, database and schema (and Snowflake role) from drop-downs.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_results.html
+- tool: Navicat Premium
+  category: execution
+  feature: Query parameters prompt
+  description: Placeholders like [$name] trigger an input dialog at run time; raw mode passes values unquoted.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_results.html
+- tool: Navicat Premium
+  category: results-grid
+  feature: Multiple result tabs (up to 20)
+  description: Each result-producing statement opens its own result tab.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_results.html
+- tool: Navicat Premium
+  category: results-grid
+  feature: Custom result tab names via comment
+  description: A NAME comment before a statement sets its result tab title.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_results.html
+- tool: Navicat Premium
+  category: results-grid
+  feature: Pinned result tabs
+  description: Pinning keeps a result after re-execution, showing its SQL and execution time on hover.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_results.html
+- tool: Navicat Premium
+  category: results-grid
+  feature: Result layout placement
+  description: Results can show below the editor, at its right, or on a full page.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_results.html
+- tool: Navicat Premium
+  category: monitoring-performance
+  feature: MySQL query profiling and status
+  description: Shows per-stage profiling (locks, statistics) and session status counters for the run query.
+  engines: [mysql, mariadb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_results.html
+- tool: Navicat Premium
+  category: monitoring-performance
+  feature: Visual explain plan with cost threshold
+  description: Graphical plan marks operations above a configurable cost percentage in red; nodes show statistics, can be filtered by type, searched, zoomed and saved as PNG.
+  engines: [mysql, mariadb, postgresql, oracle, sqlserver, sqlite, mongodb, snowflake]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_explain.html
+- tool: Navicat Premium
+  category: monitoring-performance
+  feature: Explain plan as JSON, text and grid
+  description: Alternate plan renderings in JSON, text and tabular forms.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_explain.html
+- tool: Navicat Premium
+  category: monitoring-performance
+  feature: Explain statistics per node type and relation
+  description: Aggregates plan metrics per operator type and per table.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_explain.html
+- tool: Navicat Premium
+  category: monitoring-performance
+  feature: Explain selected text
+  description: Explains only the highlighted statement or subquery.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_explain.html
+- tool: Navicat Premium
+  category: ai
+  feature: Ask AI inside query editor
+  description: Prompts AI in place to generate, explain, optimize, format or convert SQL to another dialect.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/query_ask_ai.html
+- tool: Navicat Premium
+  category: ai
+  feature: AI diff review before applying
+  description: AI-suggested code is shown side by side with highlighted changes before it replaces editor text.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/query-editing?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ai
+  feature: Pin AI actions to toolbar
+  description: Favorite AI actions can be pinned for one-click use.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/query-editing?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ai
+  feature: AI chat pane with multiple providers
+  description: Chat panel that can use OpenAI, Anthropic, Google Gemini, DeepSeek, Ollama and others, switching models in session.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/ai_chat.html
+- tool: Navicat Premium
+  category: ai
+  feature: Attach schema and tab context to AI chat
+  description: User can feed database structures or open tabs as context for the chat.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/ai-assistant?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ai
+  feature: Open AI answer in new query tab
+  description: Generated code moves to a fresh editor tab with one click.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/ai-assistant?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ai
+  feature: Compare answers across AI models
+  description: Same prompt can be answered by different models and compared.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/ai-assistant?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ai
+  feature: Fork a chat session
+  description: Branches a conversation at a message into a new session.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/ai-assistant?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ai
+  feature: AI for MongoDB and Redis commands
+  description: Natural language to MongoDB scripts or Redis commands with in-editor repair.
+  engines: [mongodb, redis]
+  source_url: https://www.navicat.com/en/products/ai-assistant?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Grid view with deferred batch save
+  description: Edits many rows without autosave; changed cells are color-highlighted, a status bar counts pending edits, and changes are applied or discarded together.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Form view with record sidebar
+  description: Single-record vertical form for long text and wide tables, with a sidebar to jump to any record and choose preview fields.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Explicit transactions in data editor
+  description: Begin/commit/rollback buttons in the table viewer, optionally auto-beginning a transaction on first edit.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_rdbms.html
+- tool: Navicat Premium
+  category: data-editing
+  feature: Navigation bar with paging and record limit
+  description: Add/delete/apply/discard/refresh/stop buttons, first/previous/next/last page and record navigation, and a configurable records-per-page limit.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_rdbms.html
+- tool: Navicat Premium
+  category: data-editing
+  feature: Text cell editor with syntax highlighting
+  description: Large text editor for cells that highlights XML, HTML, CSS and similar content.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: JSON cell editor
+  description: Formats nested JSON in a cell and edits key/value pairs.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Hex editor for binary data
+  description: Shows and edits BLOB/binary cell content as hexadecimal.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Image viewer with load/save/clear
+  description: Renders images stored in cells and allows uploading, exporting or clearing them.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Web view of HTML cell content
+  description: Renders HTML stored in a cell as a styled page.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Foreign key lookup picker
+  description: From an FK cell, jumps to the referenced parent row or opens a pop-up to search, sort and pick a parent value with extra reference columns.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Raw mode cell values
+  description: Lets a cell take a server function or SQL expression instead of a literal value.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Find and replace in grid data
+  description: Incremental search in cell values, stepping through matches, with bulk replace reviewed before commit.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Go to record number
+  description: Jumps to a row position on the current page.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Quick filter from cell value
+  description: Right-click a value to filter the grid by it.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Filter and sort pane with builder and text modes
+  description: Builds multi-condition filters with brackets, negation and many operators (contains, begins/ends with, between, in list, null/empty, MongoDB exists/type) or edits filter text with completion; criteria can be toggled individually.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_filter_wizard.html
+- tool: Navicat Premium
+  category: results-grid
+  feature: Multi-column sorting
+  description: Header click sorts by one column; the pane sorts by an ordered list of fields.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Copy to spreadsheet and paste rows from clipboard
+  description: Copies rows as tab-delimited data and pastes clipboard data to update or append rows.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Copy rows as INSERT/UPDATE SQL or JSON
+  description: Converts selected rows into INSERT or UPDATE statements or JSON.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Copy options for values, headers or both
+  description: Context menu copies values only, field names only, or tab-separated names plus data.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Save cell or selection as text or PNG
+  description: Quick save of a cell or selection to a .txt or image file without the export wizard.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Column type and comment in headers
+  description: Grid headers can show data type and column comment.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Reorder, freeze and hide columns
+  description: Drag column headers to reorder, freeze key columns on the left, and toggle column visibility.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Table profiles saving view layout
+  description: Saves filters, sort order and visible columns as a named profile listed under the table in the tree.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: results-grid
+  feature: Session operation history with counters
+  description: Panel tracks executed statements with status and timestamps, counts selects/inserts/updates/deletes/errors, and reopens any statement in a new query.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: ai
+  feature: Fill with AI in the data grid
+  description: Generates, translates, summarizes or classifies cell values using other columns as context, mapping source fields to multiple target fields.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_fill_ai.html
+- tool: Navicat Premium
+  category: ai
+  feature: Fill with AI personas, preview and saved actions
+  description: AI fill supports custom instructions/personas, a preview before writing, and saving prompt setups for reuse.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Data profiling of table or query results
+  description: Profiles a full table or a sampled subset, showing per-column quality bars (distinct, unique, null, non-null) and value histograms in compact or detailed modes.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_profiling.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Column statistics panel
+  description: Detailed per-column metrics such as count, distinct, unique, empty string, min and max with distribution chart; statistics can be copied.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_profiling_2.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Profiling spotlight
+  description: Selects one or more values to highlight them across all profiling charts and tables.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_profiling_2.html
+- tool: Navicat Premium
+  category: nosql
+  feature: MongoDB grid, tree and JSON document views
+  description: Collection data shown as a flat grid, an expandable tree of nested documents/arrays, or raw JSON, with expand/collapse all.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_mongodb.html
+- tool: Navicat Premium
+  category: nosql
+  feature: MongoDB field type coloring
+  description: Grid cells colored by BSON type using a configurable type color set.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_mongodb.html
+- tool: Navicat Premium
+  category: nosql
+  feature: MongoDB schema analysis
+  description: Samples documents (with filter and projection) and charts field types, value distributions and outliers per field.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/schema_analysis.html
+- tool: Navicat Premium
+  category: nosql
+  feature: Aggregation pipeline designer
+  description: Builds pipelines stage by stage with enable/disable, reorder, per-stage input/output preview, script preview, explain, result export and import from a script file.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/agg_pipeline.html
+- tool: Navicat Premium
+  category: nosql
+  feature: Redis key browser grid and namespace tree
+  description: Shows keys flat or grouped by namespace delimiter; nested structures can be flattened.
+  engines: [redis]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_redis.html
+- tool: Navicat Premium
+  category: nosql
+  feature: Redis key editor for all data types
+  description: Creates and edits keys, values, data types and TTL directly.
+  engines: [redis]
+  source_url: https://www.navicat.com/en/products/data-editor-for-rdbms?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: nosql
+  feature: Redis key search and incremental fetch
+  description: Searches keys by substring (optionally case-sensitive) or glob pattern, sorts by name/type/TTL, and loads keys in configurable batches with fetch more/fetch all.
+  engines: [redis]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_redis.html
+- tool: Navicat Premium
+  category: nosql
+  feature: Redis Pub/Sub window
+  description: Subscribes to channels and patterns, publishes messages, pauses/resumes, colors channels, mutes server messages and archives message logs.
+  engines: [redis]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/pub_sub.html
+- tool: Navicat Premium
+  category: nosql
+  feature: Redis command monitor
+  description: Streams every command processed by the server live, with export to text and clear.
+  engines: [redis]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/command_monitor.html
+- tool: Navicat Premium
+  category: data-editing
+  feature: Data masking on existing tables
+  description: Applies masking rules in place on tables or collections.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_masking.html
+- tool: Navicat Premium
+  category: transfer-migration
+  feature: Data masking during transfer
+  description: Masks columns while copying data to another database, optionally turning views into masked tables and filtering rows with SQL.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-masking?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Automatic masking rule suggestion
+  description: Assigns default masking techniques from column names, types and lengths.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-masking?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Masking techniques
+  description: Substitution with realistic fake values or patterns, numeric/date variance, hashing, shuffling and nulling, with prefix/suffix preservation, fixed-length masks, lookup tables and regex rules.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_masking_substitution.html
+- tool: Navicat Premium
+  category: data-editing
+  feature: Masking preview side by side
+  description: Split view compares original and masked values before running.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-masking?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: import-export
+  feature: Import wizard for many formats
+  description: Imports TXT, CSV, JSON, XML, Excel, Access, Parquet, data from a URL, or an ODBC source.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/import_wizard.html
+- tool: Navicat Premium
+  category: import-export
+  feature: Batch import of mixed files
+  description: One run imports several files of different formats (e.g. CSVs plus multi-sheet workbook) into new or existing tables with file preview.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/import-export?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: import-export
+  feature: Import field mapping and type conversion
+  description: Maps source columns to targets, changes types, sets delimiters and previews before import.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/import-export?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: import-export
+  feature: Import modes
+  description: Append, update matching, append-or-update, skip duplicates, delete matching, or replace target contents.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/import-export?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: import-export
+  feature: Drag-and-drop file to import
+  description: Dropping a file onto the app starts import into a new table or collection.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-premium-release-note
+- tool: Navicat Premium
+  category: import-export
+  feature: Export wizard for many formats
+  description: Exports tables, views, collections or query results to TXT, CSV, JSON, XML, Excel, Access, Parquet and others.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/export_wizard.html
+- tool: Navicat Premium
+  category: import-export
+  feature: Export multiple objects to one file or folder
+  description: Several objects go into one workbook as sheets or into separate files in a folder.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/import-export?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: import-export
+  feature: Export column, encoding and header control
+  description: Choose exported columns, file encoding and header formatting.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/import-export?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: import-export
+  feature: Saved import/export profiles with email
+  description: Import/export settings are saved as profiles, scheduled, and exported files can be emailed.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/import-export?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: import-export
+  feature: mongoimport/mongoexport wrappers
+  description: Runs MongoDB's own import/export tools with options and message log.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/mongo_import_export.html
+- tool: Navicat Premium
+  category: transfer-migration
+  feature: Cross-engine data transfer
+  description: Copies schema objects and data between live connections of different engines (SQL, MongoDB, Snowflake), mapping structures to the target.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_transfer.html
+- tool: Navicat Premium
+  category: transfer-migration
+  feature: Transfer to SQL script file
+  description: Transfers objects and data into a script file instead of a live target.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-transfer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: transfer-migration
+  feature: Object and field selection with renaming
+  description: Picks objects and fields, renames them at the target, and can turn views into tables.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-transfer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: transfer-migration
+  feature: Batched and parallel bulk transfer
+  description: Large tables move in chunks with row ranges and optional parallelism to avoid timeouts.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-transfer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: transfer-migration
+  feature: Transfer creation and insert rules
+  description: Options for constraint preservation, insert modes, BLOB encoding and transactional commits.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-transfer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: transfer-migration
+  feature: Transfer progress log
+  description: Live record counts and a log pinpointing failing steps.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-transfer?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Data synchronization between databases
+  description: Compares rows of two live databases and applies chosen inserts/updates/deletes to the target.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_sync.html
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Auto and manual table/key mapping for data sync
+  description: Matches tables, keys and fields automatically or manually when names differ, with SQL WHERE filters to limit compared rows.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-synchronization?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Row-level diff viewer with selection
+  description: Side-by-side diff filtered by insert/update/delete/different; rows or whole tables can be excluded.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-synchronization?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Sync script preview, reorder and send to editor
+  description: Generated DML can be reviewed, reordered for dependencies, or opened in a query editor; run in a transaction and in batches.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-synchronization?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Structure synchronization
+  description: Compares schemas between two connections and generates DDL to align the target.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/structure_sync.html
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Structure compare options
+  description: Skip schema properties, server defaults and chosen object types in comparisons.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/structure-synchronization?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Grouped diff tree with line-level DDL diff
+  description: Results grouped by operation or category, with per-object DDL compared line by line.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/structure-synchronization?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Column-level selection of structure changes
+  description: Expands a table to include or exclude individual columns, indexes and keys from the sync.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/structure-synchronization?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Structure sync script reorder and send to editor
+  description: Deployment DDL can be reordered for dependencies or sent to the query editor before execution, with a message log during run.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/structure-synchronization?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: compare-sync
+  feature: MongoDB structure synchronization
+  description: Compares collections, validation rules and indexes, including search indexes, and generates scripts.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/en/products/structure-synchronization?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Test data generation wizard
+  description: Generates rows for tables or documents for collections with a sample preview before writing.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_generate.html
+- tool: Navicat Premium
+  category: data-editing
+  feature: Smart generator auto-selection
+  description: Picks generators by column name and type and keeps related columns coherent (e.g. name with matching email).
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-generation?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: data-editing
+  feature: Generator library
+  description: Number, date/time, sequence, enum, text, boolean, image/binary, UUID, regex, personal, payment, business, location, product and computer generators, in multiple locales.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_generate_generic.html
+- tool: Navicat Premium
+  category: data-editing
+  feature: Foreign-key-aware generation order
+  description: Child rows reuse real parent keys and tables are ordered so parents are generated first.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-generation?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: backup-restore
+  feature: Built-in backup with object selection
+  description: Snapshot backup of chosen objects with comment, single-transaction or lock-tables consistency and custom file name.
+  engines: [mysql, mariadb, postgresql, sqlite, snowflake]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/build_in_backup_restore.html
+- tool: Navicat Premium
+  category: backup-restore
+  feature: Restore options
+  description: Restores into existing or new database with overwrite toggles per object type, empty table, extended inserts, auto-increment values, rollback on error.
+  engines: [mysql, mariadb, postgresql, sqlite, snowflake]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/build_in_backup_restore.html
+- tool: Navicat Premium
+  category: backup-restore
+  feature: Extract SQL from backup
+  description: Produces a SQL script from a backup file, even one outside the backup list.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/backup-restore?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: backup-restore
+  feature: Cross-platform backup files
+  description: Backups taken on one OS restore on any other.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/backup-restore?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: backup-restore
+  feature: Redis backup and restore
+  description: Backs up keys by pattern and type, with volatile keys and TTL, and restores with delete-before-restore and async options; can extract commands.
+  engines: [redis]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/build_in_backup_restore_redis.html
+- tool: Navicat Premium
+  category: backup-restore
+  feature: Oracle Data Pump export/import UI
+  description: Configures Data Pump jobs with mode, content, metadata/data filters, query, sampling, remapping, encryption, compression, parallelism, flashback SCN/time, network link and log settings.
+  engines: [oracle]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/oracle_data_pump.html
+- tool: Navicat Premium
+  category: backup-restore
+  feature: SQL Server native backup and restore
+  description: Full, differential and log backups to devices or media sets with expiry, password, compression, checksum and verify; restore from backup sets or files.
+  engines: [sqlserver]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/backup_restore_sqlserver.html
+- tool: Navicat Premium
+  category: backup-restore
+  feature: mongodump/mongorestore wrappers
+  description: Exports collections to BSON and restores dumps.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/mongo_dump_restore.html
+- tool: Navicat Premium
+  category: backup-restore
+  feature: Dump structure/data to SQL file
+  description: Dumps structure only or structure and data to a script file.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/dump_execute_sql.html
+- tool: Navicat Premium
+  category: execution
+  feature: Execute SQL file with progress
+  description: Runs a large script file with continue on error, multiple queries per round-trip and optional autocommit off.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/dump_execute_sql.html
+- tool: Navicat Premium
+  category: nosql
+  feature: Execute Redis command file
+  description: Runs a file of Redis commands with batch size control.
+  engines: [redis]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/dump_execute_sql.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Conceptual, logical and physical models
+  description: Creates models at three abstraction levels, physical ones bound to a target engine and version.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_model.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Hybrid model with logical/physical view toggle
+  description: One model holds logical entities and physical tables together; the canvas toggles between layers, dimming or hiding the other layer.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_diagram_canvas.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Relational, dimensional and Data Vault 2.0 methods
+  description: Model method can be relational, dimensional (facts/dimensions) or Data Vault 2.0 (hubs, links, satellites).
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/model?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: modeling
+  feature: MongoDB physical models
+  description: Models MongoDB collections, validation rules and indexes and forward-engineers them.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/en/products/model?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: modeling
+  feature: Model workspace with multiple models and assets
+  description: A workspace holds models, diagrams, data dictionaries, naming standards and glossaries, with dependency tracking between items.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/model?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: modeling
+  feature: Model objects designer
+  description: Creates databases, schemas, tables, views, materialized views, functions/procedures and sequences inside the model with the same designers as live objects.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_model_object.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Hierarchical bulk field editor
+  description: Edits field properties across many tables in one grid with flatten mode and filters for selected or modified items.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_model_bulk_editor.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Naming standards
+  description: Defines input splitting and output case/separator styles plus prefixes and suffixes for tables, fields, constraints and indexes, applied to a model.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_naming_standard.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Business glossary with abbreviations
+  description: Glossary of words with abbreviations, prime/modifier/class word roles, CSV import/export and application to models.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_glossary.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Auto-format physical names
+  description: Physical names are derived automatically from logical names using the naming standard and glossary.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_auto_format.html
+- tool: Navicat Premium
+  category: modeling
+  feature: AI assistance in model editor
+  description: Ask AI helps generate schemas, fields and design reviews inside the modeler.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/model?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: modeling
+  feature: Multiple diagrams sharing model objects
+  description: Objects defined once can appear in several diagrams; a diagram may combine objects from multiple models.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/model?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: modeling
+  feature: Canvas drag-and-drop field moves
+  description: Moves fields between tables, duplicates with Ctrl/Cmd, or drags fields to empty canvas to create a new table.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_hints_tips.html
+- tool: Navicat Premium
+  category: modeling
+  feature: In-canvas field entry with type prediction
+  description: Adds fields directly on the canvas with Tab/arrow keys, * marks primary key, and data types are guessed from field names.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_hints_tips.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Diagram alignment, snapping and guides
+  description: Grid, page borders, snap to grid, alignment guides at centers/edges and relative sizing/spacing guides, plus align/distribute commands.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_diagram_canvas.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Auto layout
+  description: Lays out the whole diagram, a selection or a layer with quality, distance and auto-size settings.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_diagram_auto_layout.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Layers, grouping and locking
+  description: Diagram objects can be put on layers, grouped and locked.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/model?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: modeling
+  feature: Labels, notes, shapes and images on diagrams
+  description: Adds labels, notes, shapes and images with font, size, z-order, grouping and lock options.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_diagram_visual.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Diagram fullscreen preview, print and export
+  description: Fullscreen review mode and export to PDF, PNG, SVG or JPG or printing.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_diagram_export.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Reverse engineer database to model
+  description: Imports selected tables, views, functions and sequences from a live database into a new or existing model, with skip/overwrite/duplicate conflict rules.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_reverse_to_model.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Import SQL script into model
+  description: Parses a .sql file or pasted DDL into a model offline.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_import_sql.html
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Synchronize database to model
+  description: Compares a live schema against the model, shows grouped differences and side-by-side DDL, and applies chosen changes to the model.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_sync_to_model.html
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Synchronize model to database
+  description: Forward-engineers model changes to a live database through a comparison tree, DDL diff and script preview.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_sync_to_database.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Export model to SQL script
+  description: Generates DDL for selected model objects with options for DROP statements, schema prefixes and constraints.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_export_sql.html
+- tool: Navicat Premium
+  category: compare-sync
+  feature: Compare two model workspaces
+  description: Highlights structural differences between two model workspaces and resolves them.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_compare.html
+- tool: Navicat Premium
+  category: modeling
+  feature: Model conversion
+  description: Converts a model to another engine, version or model type (e.g. conceptual to physical), optionally with its diagrams, converting data types automatically.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/model_conversion.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Data dictionary PDF generator
+  description: Generates PDF documentation for selected servers, databases, schemas or models, with object selection, ordering and DDL preview.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_dictionary.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Data dictionary layout themes
+  description: Cover themes, logo, title/subtitle, background, table of contents, breadcrumb headers, footers, fonts, paper size, orientation and margins.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_dictionary.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Scheduled data dictionary generation
+  description: Data dictionary settings saved as profiles can run on schedule and be emailed.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/data-dictionary?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: BI workspace
+  description: Workspace grouping data sources, charts, dashboards and parameters, with Used By/Using dependency tabs.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: BI data sources from databases, files and ODBC
+  description: Data sources join tables, saved queries and MongoDB pipelines from multiple connections, files or ODBC.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_datasource.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Cross-source visual joins
+  description: Joins tables, queries and pipelines across different connections on a canvas with configurable join types.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/bi?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Live and archive data source modes
+  description: Data source reads live from the database or from a stored snapshot for offline reporting.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_datasource.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: BI custom fields
+  description: Adds calculated fields via expressions, type conversion, value mapping and custom sort orders; filters, sorts and projects source data.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_datasource_field.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Profiling inside BI data sources
+  description: Runs data profiling on a BI data source before charting.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_datasource_data_profiling.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: 20+ chart types
+  description: Vertical/horizontal and stacked bar, line, area and stacked area, combined bar-and-line, pie/donut, scatter, heatmap, treemap, tornado, waterfall, gauge, KPI value, table, pivot table and control widgets.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_chart_comparison.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Drag-and-drop chart shelves
+  description: Fields dragged to axis, group and value shelves with aliases, labels, colors and number/date formats.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_chart.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: In-chart aggregations and running totals
+  description: Applies aggregate functions, running totals and date bucketing inside a chart.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/bi?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Reference, target and trend lines
+  description: Adds target thresholds, average lines and trend lines to charts.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/bi?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: KPI value card with previous value comparison
+  description: Value chart shows a metric with previous value and difference trend.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_chart_performance.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: BI global parameters
+  description: Typed parameters with list or range rules drive queries, filters, titles and URLs and can be changed while presenting.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_parameter.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Multi-page dashboards with page links
+  description: Dashboards of charts, text, images and shapes over multiple pages with clickable navigation between pages.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_dashboard_design.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Cross-filtering interaction controls
+  description: Clicking a chart element filters or highlights related charts on the page.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_dashboard_design.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Dashboard auto-tile layout
+  description: Snaps components into grid tiles or positions them freely with alignment guides and layering.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/bi?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Dashboard presentation mode with auto refresh
+  description: Full-screen interactive presentation with parameter controls, sorting and periodic data refresh.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_dashboard_present.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Dashboard print and export
+  description: Prints dashboards or exports them to document/image formats; can be scheduled in automation.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_dashboard_print.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: BI themes
+  description: Switches color theme for charts and dashboards.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_theme.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Create BI workspace from table
+  description: A table or collection viewer can spawn a new BI workspace using its data.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_rdbms.html
+- tool: Navicat Premium
+  category: automation-scheduling
+  feature: Batch jobs combining many tasks
+  description: A batch job sequences queries, backups, imports/exports, transfers, syncs, data dictionary builds, BI exports and map-reduce across connections, in user order.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/automation.html
+- tool: Navicat Premium
+  category: automation-scheduling
+  feature: OS-level task scheduling
+  description: Batch jobs run on a schedule with start/end dates via the operating system scheduler, or manually; runnable headless from command line.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/automation.html
+- tool: Navicat Premium
+  category: automation-scheduling
+  feature: Email notification with placeholders
+  description: Sends success/failure emails via SMTP with templated subject/body and attached output files; test mail button.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/automation.html
+- tool: Navicat Premium
+  category: automation-scheduling
+  feature: Continue on error and job history
+  description: Batch jobs can keep going after errors and record run history with start/end times, duration and result.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/automation?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: automation-scheduling
+  feature: Timestamped output files
+  description: Backup jobs can append a timestamp to file names.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/automation.html
+- tool: Navicat Premium
+  category: automation-scheduling
+  feature: Saved profiles for every wizard
+  description: Transfer, sync, import, export, backup, generation, masking and dictionary settings saved as profiles reusable in automation.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/automation?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: admin-security
+  feature: User designer per engine
+  description: Creates and edits users with passwords, expiry, limits, SSL requirements, host and auth plugin for MySQL/MariaDB.
+  engines: [mysql, mariadb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/security_mysql.html
+- tool: Navicat Premium
+  category: admin-security
+  feature: Roles and role membership
+  description: Role designer to define roles and grant role membership to users and roles.
+  engines: [mysql, mariadb, postgresql, oracle, sqlserver, mongodb, snowflake]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/security_mysql.html
+- tool: Navicat Premium
+  category: admin-security
+  feature: Privilege grid with filters
+  description: Grants server and object privileges via a checkbox grid filtered by privilege or object.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/security_mysql.html
+- tool: Navicat Premium
+  category: admin-security
+  feature: Privilege manager
+  description: Object-centric dialog to grant privileges on a chosen object to many users at once.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/security_privilege_manager.html
+- tool: Navicat Premium
+  category: admin-security
+  feature: Oracle users with quotas and profiles
+  description: Oracle users with password/external/global auth, default and temp tablespace, profile, lock, role grants and tablespace quotas.
+  engines: [oracle]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/security_oracle.html
+- tool: Navicat Premium
+  category: admin-security
+  feature: PostgreSQL users, groups and roles
+  description: Users/roles with superuser, create-db, expiry, group membership and grant option privileges.
+  engines: [postgresql]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/security_postgresql.html
+- tool: Navicat Premium
+  category: admin-security
+  feature: SQL Server logins and database users
+  description: Logins with policy enforcement, default DB and language, certificate/asymmetric key mapping, server roles, user mappings and permissions.
+  engines: [sqlserver]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/security_sqlserver.html
+- tool: Navicat Premium
+  category: admin-security
+  feature: MongoDB users and roles
+  description: Users with mechanisms, custom data, built-in/user roles and authentication restrictions; custom roles with privileges.
+  engines: [mongodb]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/security_mongodb.html
+- tool: Navicat Premium
+  category: admin-security
+  feature: Redis ACL users
+  description: ACL users with enable/password, command, key-pattern and channel permissions added singly or in batch.
+  engines: [redis]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/security_redis.html
+- tool: Navicat Premium
+  category: admin-security
+  feature: Snowflake users and roles
+  description: Users with default role/warehouse/namespace, expiry, lock, secondary roles and role hierarchies.
+  engines: [snowflake]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/security_snowflake.html
+- tool: Navicat Premium
+  category: admin-security
+  feature: SQLite user management
+  description: Manages users of SQLite user authentication extension.
+  engines: [sqlite]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/security_sqlite.html
+- tool: Navicat Premium
+  category: monitoring-performance
+  feature: Server monitor process list
+  description: Shows processes from several servers with auto refresh, pin-on-top and kill process.
+  engines: [mysql, mariadb, postgresql, oracle, sqlserver, mongodb, redis, snowflake]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/server_monitor.html
+- tool: Navicat Premium
+  category: monitoring-performance
+  feature: Server variables viewer/editor
+  description: Lists server variables and allows editing on MySQL, MariaDB, Oracle and Redis.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/server_monitor.html
+- tool: Navicat Premium
+  category: monitoring-performance
+  feature: Server status counters
+  description: Displays server status values.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/server_monitor.html
+- tool: Navicat Premium
+  category: collaboration-vcs
+  feature: Navicat Cloud sync
+  description: Hosted service syncing connections, queries, snippets, pipelines, models, BI workspaces and virtual groups across machines; passwords and data stay local.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/collaboration_cloud.html
+- tool: Navicat Premium
+  category: collaboration-vcs
+  feature: On-Prem Server
+  description: Self-hosted collaboration server with the same project sync, added by host/port or URI.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/collaboration_onprem.html
+- tool: Navicat Premium
+  category: collaboration-vcs
+  feature: Shared projects with member rights
+  description: Projects shared with members as Can Manage & Edit, Can Edit or Can View, without sharing database passwords.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/collaboration_project.html
+- tool: Navicat Premium
+  category: collaboration-vcs
+  feature: Push synchronization and cache control
+  description: Real-time push sync of project changes with cache clearing.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/collaboration_push.html
+- tool: Navicat Premium
+  category: collaboration-vcs
+  feature: Personal profile sync
+  description: Syncs connection profiles, table profiles, colors and star/hide settings to the user's account.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/collaboration_sync_profile.html
+- tool: Navicat Premium
+  category: collaboration-vcs
+  feature: Centralized account administration portal
+  description: Web portal for users, projects and licenses with 2-step verification, LDAP/AD and SSO.
+  engines: [generic]
+  source_url: https://www.navicat.com/en/products/navicat-collaboration?page=feature&product=navicat-premium
+- tool: Navicat Premium
+  category: debugging-profiling
+  feature: PL/SQL debugger
+  description: Debugs Oracle procedures, functions, packages and triggers with breakpoints, step over/in/out/to end, call stack, locals, parameters and watches.
+  engines: [oracle]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/debugger_oracle.html
+- tool: Navicat Premium
+  category: debugging-profiling
+  feature: PL/pgSQL debugger
+  description: Debugs PostgreSQL functions with breakpoints, stepping, call stack, locals, parameters and watches.
+  engines: [postgresql]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/debugger_postgresql.html
+- tool: Navicat Premium
+  category: reporting-bi
+  feature: Separate data filter and display filter in charts
+  description: Charts can filter the source data or only the displayed data, with a display filter pane to clear it.
+  engines: [generic]
+  source_url: https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/bi_chart_filter.html
