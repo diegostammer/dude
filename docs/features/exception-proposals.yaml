@@ -1,0 +1,90 @@
+# Proposed decision for every exception candidate, awaiting the owner's approval.
+# proposal: implement | equivalent | plugin-post-1.0 | out-of-scope
+#   implement        -> a normal catalog feature (false positive, or doable with public APIs/SQL)
+#   equivalent       -> DUDE-native design that gives the same outcome (described in `reason`)
+#   plugin-post-1.0  -> needs a separate vendor server product; delivered as an optional plugin after 1.0
+#   out-of-scope     -> contradicts an owner decision or the product no longer exists
+CONN-0016: {proposal: implement, reason: "Power BI datamarts expose a TDS SQL endpoint; covered by the SQL Server driver (M4)."}
+CONN-0021: {proposal: implement, reason: "Cosmos DB for MongoDB speaks the MongoDB wire protocol; covered by the MongoDB driver (M10)."}
+CONN-0022: {proposal: plugin-post-1.0, reason: "Azure Data Explorer (Kusto/KQL) is a separate engine; Kusto plugin with KQL editor and notebooks."}
+CONN-0023: {proposal: plugin-post-1.0, reason: "Log Analytics is an Azure Monitor service queried with KQL; part of the Kusto plugin."}
+CONN-0053: {proposal: equivalent, reason: "Templates live in the DUDE workspace and sync through Git/WebDAV instead of a vendor account."}
+CONN-0067: {proposal: equivalent, reason: "No JVM: per-driver environment variables, working directory and process options for out-of-process drivers."}
+CONN-0096: {proposal: implement, reason: "False positive (OCI = Oracle Call Interface). Thick mode via Oracle Instant Client is the legacy path (M5)."}
+CONN-0097: {proposal: implement, reason: "Oracle Cloud wallets (mTLS) are supported by ODP.NET managed (M5)."}
+CONN-0178: {proposal: equivalent, reason: "No JVM: app-wide custom CA/truststore setting plus per-connection CA."}
+CONN-0250: {proposal: implement, reason: "False positive: Basic/TNS connection types (M5)."}
+CONN-0269: {proposal: implement, reason: "False positive: OCI IAM, Entra ID and Kerberos auth are client-side features (M5/M4)."}
+CONN-0286: {proposal: implement, reason: "Azure Resource Manager APIs are public; browse servers by subscription after Entra sign-in (M4)."}
+CONN-0287: {proposal: implement, reason: "Fabric REST APIs are public; browse workspaces and SQL endpoints (M4)."}
+CONN-0298: {proposal: implement, reason: "Accounts manager for several Entra/GitHub identities (M4)."}
+CONN-0299: {proposal: implement, reason: "Tenant selection during Entra sign-in (M4)."}
+CONN-0300: {proposal: plugin-post-1.0, reason: "Needs SQL Server Analysis Services; SSAS plugin (ADOMD/XMLA)."}
+CONN-0301: {proposal: implement, reason: "Integration Services catalog (SSISDB) is managed with T-SQL procedures in SQL Server (M4)."}
+CONN-0302: {proposal: plugin-post-1.0, reason: "Needs SQL Server Reporting Services; SSRS plugin over its REST API."}
+CONN-0303: {proposal: implement, reason: "Azure SQL, Managed Instance, Synapse and Fabric SQL are TDS endpoints (M4)."}
+CONN-0310: {proposal: implement, reason: "Open the matching portal URL in the browser (M4)."}
+CONN-0311: {proposal: implement, reason: "Fabric REST API create/delete of SQL databases (M4)."}
+CONN-0312: {proposal: implement, reason: "Azure Storage SDK is public; needed for backup-to-URL and bacpac (M4)."}
+EXPL-0009: {proposal: implement, reason: "Same as Azure resource browsing (M4)."}
+EDIT-0013: {proposal: plugin-post-1.0, reason: "KQL editor ships with the Kusto plugin."}
+EDIT-0196: {proposal: plugin-post-1.0, reason: "MDX/DMX/XMLA/DAX editors ship with the SSAS plugin."}
+EXEC-0165: {proposal: implement, reason: "False positive: script runner for SQL*Plus-style scripts (M5)."}
+EXEC-0166: {proposal: implement, reason: "False positive: SPOOL output to file (M5)."}
+IOEX-0044: {proposal: implement, reason: "False positive: generic import/export wizard (M2); 'save as SSIS package' is the only part tied to SSIS and becomes 'save as DUDE job'."}
+IOEX-0086: {proposal: implement, reason: "bacpac/dacpac via DacFx (MIT) (M4)."}
+XFER-0001: {proposal: equivalent, reason: "Microsoft's assessment rules are proprietary; DUDE ships its own compatibility checks for Azure SQL targets."}
+XFER-0036: {proposal: plugin-post-1.0, reason: "Requires an Oracle Cloud (OCI) account and HeatWave service."}
+XFER-0051: {proposal: implement, reason: "Managed Instance link uses T-SQL plus public Azure APIs (M4)."}
+BKUP-0004: {proposal: implement, reason: "BACKUP/RESTORE ... TO URL is T-SQL; needs the Azure Storage connection (M4)."}
+BKUP-0030: {proposal: implement, reason: "Drives the mysqlbackup binary when the user has it installed, like other native tools (M3)."}
+ADMN-0006: {proposal: out-of-scope, reason: "SQL Server Big Data Clusters were retired by Microsoft."}
+ADMN-0067: {proposal: implement, reason: "Generic audit-log viewer for MySQL Enterprise, Percona and MariaDB audit plugins (M3)."}
+ADMN-0068: {proposal: implement, reason: "MySQL Enterprise Firewall is managed through SQL when the plugin is installed (M3)."}
+ADMN-0140: {proposal: implement, reason: "SSISDB catalog folders, projects, environments and executions via T-SQL (M4)."}
+ADMN-0141: {proposal: plugin-post-1.0, reason: "Needs SQL Server Analysis Services; SSAS plugin."}
+ADMN-0142: {proposal: plugin-post-1.0, reason: "Needs SQL Server Reporting Services; SSRS plugin."}
+DBUG-0041: {proposal: implement, reason: "False positive: SQL Trace/XEvent-based profiler against the engine (M4)."}
+AUTO-0054: {proposal: implement, reason: "Agent job step types are configured through msdb procedures (M4)."}
+AI-0001: {proposal: equivalent, reason: "DUDE AI assistant with user-chosen providers (Claude, OpenAI-compatible, Ollama, and GitHub Models where the API allows)."}
+AI-0024: {proposal: implement, reason: "Agent mode inside DUDE through MCP/agent protocols (M9)."}
+AI-0041: {proposal: implement, reason: "False positive: multiple AI providers and profiles (M9)."}
+AI-0051: {proposal: implement, reason: "AI agent tools with per-category consent (M9)."}
+AI-0101: {proposal: equivalent, reason: "DUDE AI chat window (M9)."}
+AI-0102: {proposal: equivalent, reason: "DUDE inline AI chat in the editor (M9)."}
+AI-0103: {proposal: equivalent, reason: "DUDE AI code actions: document, explain, fix, optimize (M9)."}
+AI-0104: {proposal: equivalent, reason: "DUDE AI inline completions (M9)."}
+AI-0105: {proposal: equivalent, reason: "DUDE AI next-edit suggestions (M9)."}
+AI-0111: {proposal: implement, reason: "AI instructions stored as database comments/extended properties (M9)."}
+AI-0112: {proposal: implement, reason: "AI runs queries under a configurable lower-privilege login (M9)."}
+AI-0115: {proposal: implement, reason: "Admin policy for AI features (enable/disable, allowed providers) (M9)."}
+AI-0117: {proposal: equivalent, reason: "Ask AI from the command palette (M9)."}
+AI-0118: {proposal: equivalent, reason: "First-run AI walkthrough (M9)."}
+COLB-0004: {proposal: implement, reason: "SQL database projects with target platform selection (M4/M7)."}
+COLB-0023: {proposal: implement, reason: "GitHub/GitLab integration through public APIs (M6)."}
+COLB-0046: {proposal: equivalent, reason: "Workspace sync through Git, WebDAV or GitHub Gist instead of a vendor cloud; secrets never synced."}
+COLB-0047: {proposal: equivalent, reason: "Shared snippets through a team Git repository."}
+COLB-0048: {proposal: equivalent, reason: "Team sharing through a shared Git repository; no DUDE server product."}
+COLB-0071: {proposal: equivalent, reason: "Same workspace sync (Git/WebDAV/Gist); iCloud Drive folders also work as a sync folder."}
+COLB-0075: {proposal: out-of-scope, reason: "Apple Handoff between Apple devices; DUDE is desktop-only and cross-platform."}
+COLB-0081: {proposal: equivalent, reason: "Publish to a shared Git repository / file share."}
+NOSQ-0007: {proposal: plugin-post-1.0, reason: "Part of the Kusto plugin."}
+NOSQ-0008: {proposal: plugin-post-1.0, reason: "Part of the Kusto plugin."}
+NOSQ-0009: {proposal: plugin-post-1.0, reason: "Part of the Kusto plugin."}
+NOSQ-0027: {proposal: out-of-scope, reason: "SQL Server Big Data Clusters were retired by Microsoft."}
+EXTN-0001: {proposal: equivalent, reason: "DUDE plugin index hosted on GitHub with signed packages (M8)."}
+EXTN-0014: {proposal: equivalent, reason: "DUDE plugin manager with the same index (M8)."}
+EXTN-0029: {proposal: implement, reason: "Remote file browser (SFTP/S3) for scripts and dumps (M9)."}
+EXTN-0048: {proposal: equivalent, reason: "dotnet new plugin template, signing tool and plugin index (M8)."}
+EXTN-0058: {proposal: implement, reason: "ORDS is configured through PL/SQL packages in the database (M5)."}
+PLAT-0002: {proposal: equivalent, reason: "Arc-enabled SQL Managed Instance connects as a normal SQL Server endpoint; Arc control plane is Azure-only."}
+PLAT-0007: {proposal: implement, reason: "False positive: Windows, Linux and macOS builds (M1)."}
+PLAT-0014: {proposal: equivalent, reason: "No JVM: .NET runtime/GC settings at launch."}
+PLAT-0027: {proposal: equivalent, reason: "Startup options: workspace path, language, runtime settings."}
+PLAT-0029: {proposal: out-of-scope, reason: "Owner decision: DUDE is desktop-only."}
+PLAT-0032: {proposal: equivalent, reason: "No JVM: .NET runtime/GC settings at launch."}
+PLAT-0034: {proposal: out-of-scope, reason: "DUDE is free software; every feature is included, no editions or licence keys."}
+PLAT-0044: {proposal: out-of-scope, reason: "DUDE is free software; no enterprise-only features."}
+PLAT-0051: {proposal: equivalent, reason: "Native installers per OS (Velopack, MSI/NSIS, dmg, deb/rpm/AppImage, AUR)."}
+PLAT-0059: {proposal: out-of-scope, reason: "Owner decision: DUDE is desktop-only (no iPhone/iPad app)."}
+PLAT-0063: {proposal: equivalent, reason: "Auto-update via Velopack; no subscription licensing."}

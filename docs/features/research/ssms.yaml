@@ -1,0 +1,2724 @@
+- tool: SSMS
+  category: connectivity
+  feature: "Modern connection dialog"
+  description: "A redesigned connect window (default in v22) with recent and favorite connection lists, a browse tab and collapsible property sections."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: connectivity
+  feature: "Classic connection dialog toggle"
+  description: "Users can switch between the legacy and the modern connect window through an options setting."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Recent connections list with sorting"
+  description: "The connect window keeps up to 60 recent connections, which can be sorted by date added or by name."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Pin favorite connections"
+  description: "Frequently used connections can be pinned into a favorites list separate from the recent history."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Custom display name for a connection"
+  description: "A friendly name can be assigned to a saved connection and is shown on editor tabs instead of the server name."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Paste and copy connection strings"
+  description: "A full connection string can be pasted to fill the connect form, or the current settings copied out as a string."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Import and export saved connections"
+  description: "The saved connection list of the connect window can be exported to a file and imported on another machine."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: connectivity
+  feature: "Automatically preselect last connection"
+  description: "An option makes the connect window open with the most recently used connection already selected."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: connectivity
+  feature: "Reset connection properties button"
+  description: "A single button clears all fields in the connection properties section of the connect window."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: connectivity
+  feature: "Browse local and network servers"
+  description: "The browse tab enumerates SQL Server instances found on the local machine and on the network."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Browse Azure resources by subscription"
+  description: "Signed-in users can browse Azure SQL servers, databases and managed instances per tenant and subscription, with search and filters."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: connectivity
+  feature: "Browse Microsoft Fabric workspaces"
+  description: "The browse tab lists Fabric workspaces and their SQL databases, warehouses and SQL analytics endpoints for direct connection."
+  engines: [fabric]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: connectivity
+  feature: "Browse registered servers from connect window"
+  description: "Servers saved in Registered Servers can be picked from the browse tab of the connect window."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Multiple authentication methods"
+  description: "Connections support Windows auth, SQL logins and several Microsoft Entra modes (password, integrated, interactive MFA, service principal, managed identity, default)."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/ssms-connect-query-sql-server
+- tool: SSMS
+  category: connectivity
+  feature: "Encryption mode selection including strict TDS 8"
+  description: "The connect window offers optional, mandatory and strict encryption, the last one using TDS 8.0 and TLS 1.3."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/components-features
+- tool: SSMS
+  category: connectivity
+  feature: "Trust server certificate option"
+  description: "A checkbox lets the client skip certificate chain validation for encrypted connections."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/ssms-connect-query-sql-server
+- tool: SSMS
+  category: connectivity
+  feature: "Host name in certificate override"
+  description: "An expected certificate host name can be supplied when it differs from the server name being connected to."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: connectivity
+  feature: "Connection timeout and execution timeout settings"
+  description: "Per-connection login timeout and query execution timeout values can be set in the connect properties."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Additional connection parameters"
+  description: "Arbitrary extra connection-string keywords can be appended on an advanced page of the connect dialog."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/ssms-connect-query-sql-server
+- tool: SSMS
+  category: connectivity
+  feature: "Always Encrypted connection settings"
+  description: "The connect dialog has a section to enable column encryption and to specify an enclave attestation protocol and URL."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Default database per connection"
+  description: "A specific initial database can be chosen when connecting instead of the login default."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/ssms-connect-query-sql-server
+- tool: SSMS
+  category: connectivity
+  feature: "Custom color per connection"
+  description: "A color can be assigned to a connection so that its query editor status bar is tinted for quick recognition."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/ssms-connect-query-sql-server
+- tool: SSMS
+  category: connectivity
+  feature: "Remember password option"
+  description: "SQL login passwords can optionally be stored with the saved connection profile."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Change expired password at login"
+  description: "When a SQL login must change its password, the tool prompts for a new one during connection."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Create Azure firewall rule on connect failure"
+  description: "If an Azure SQL connection is blocked by the server firewall, the tool offers to add a rule for the client IP after sign-in."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Multiple Azure and GitHub accounts"
+  description: "Users can sign in with several Azure and GitHub identities and switch between them inside the tool."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/sign-in-access-multiple-accounts
+- tool: SSMS
+  category: connectivity
+  feature: "Azure tenant selection"
+  description: "Dialogs that touch Azure resources (firewall rules, storage browser, backup to URL) allow choosing the tenant."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Sovereign and custom Azure cloud endpoints"
+  description: "Users can register additional Azure cloud endpoints such as national clouds for sign-in and browsing."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: connectivity
+  feature: "Connect to Analysis Services instances"
+  description: "Object Explorer can connect to SSAS multidimensional and tabular servers and Azure Analysis Services."
+  engines: [ssas]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/object-explorer
+- tool: SSMS
+  category: connectivity
+  feature: "Connect to Integration Services"
+  description: "Object Explorer can connect to the SSIS service or catalog to manage packages."
+  engines: [ssis]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/object-explorer
+- tool: SSMS
+  category: connectivity
+  feature: "Connect to Reporting Services"
+  description: "Object Explorer can connect to a report server for administration (SQL Server 2022 and earlier)."
+  engines: [ssrs]
+  source_url: https://learn.microsoft.com/en-us/ssms/components-features
+- tool: SSMS
+  category: connectivity
+  feature: "Connect to Azure SQL, Managed Instance, Synapse and Fabric"
+  description: "The same client connects to cloud offerings including Azure SQL Database, Managed Instance, Synapse dedicated pools and Fabric SQL endpoints."
+  engines: [azuresql, synapse, fabric]
+  source_url: https://learn.microsoft.com/en-us/ssms/components-features
+- tool: SSMS
+  category: connectivity
+  feature: "Launch from command line with connection arguments"
+  description: "The executable accepts server, database, user, authentication type, encryption and file arguments to open pre-connected."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/ssms-utility
+- tool: SSMS
+  category: connectivity
+  feature: "Command-line launch confirmation prompt"
+  description: "When started with connection arguments, the tool shows a confirmation of the target connection before connecting."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Open script, project or solution files from command line"
+  description: "File paths given at launch are opened in editors or loaded as a project or solution."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/ssms-utility
+- tool: SSMS
+  category: connectivity
+  feature: "Connection pooling for tool features"
+  description: "Background features reuse pooled connections to reduce connection overhead against the server."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/connection-pooling-sql-server-management-studio
+- tool: SSMS
+  category: connectivity
+  feature: "Close idle pooled connections command"
+  description: "A menu command forcibly closes idle pooled connections held open by the tool."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/connection-pooling-sql-server-management-studio
+- tool: SSMS
+  category: connectivity
+  feature: "Reconnect a disconnected query window"
+  description: "A query editor that lost its connection can be reconnected without reopening the script."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: connectivity
+  feature: "Change connection of an open query editor"
+  description: "An open editor can be switched to a different server or credentials without losing its text."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/ssms-connect-query-sql-server
+- tool: SSMS
+  category: connectivity
+  feature: "Local Azure SQL Database container deployment"
+  description: "The tool can create and manage local Azure SQL Database emulator containers through Docker Desktop and connect to them."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/ssms-connect-query-azure-sql-database-container
+- tool: SSMS
+  category: connectivity
+  feature: "Open in Fabric portal or Database Hub"
+  description: "Context actions open the selected Fabric or Azure SQL database in the Fabric web portal or Fabric Database Hub."
+  engines: [fabric, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: connectivity
+  feature: "Create and delete Fabric SQL databases"
+  description: "Dialogs exist to provision and remove SQL databases inside a Microsoft Fabric workspace."
+  engines: [fabric]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: connectivity
+  feature: "Connect to Azure Storage"
+  description: "A dialog connects to an Azure Storage account to browse containers, used for backup and restore to URL."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: connectivity
+  feature: "Cloud versus local connection icons"
+  description: "Saved connections show distinct icons for cloud and on-premises targets."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: explorer
+  feature: "Object Explorer tree"
+  description: "A hierarchical tree shows servers, databases and all their objects grouped by object type, supporting multiple simultaneous server connections."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/object-explorer
+- tool: SSMS
+  category: explorer
+  feature: "Object Explorer filter settings"
+  description: "Folders such as Tables or Procedures can be filtered by name, schema, owner and creation date with operators like contains or equals."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/tutorials/ssms-tricks
+- tool: SSMS
+  category: explorer
+  feature: "Remove Object Explorer filter"
+  description: "A filtered folder shows a filter marker and can be reset to show all objects."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/tutorials/ssms-tricks
+- tool: SSMS
+  category: explorer
+  feature: "Group objects by schema"
+  description: "A toolbar toggle reorganizes database objects under schema folders instead of type folders, with a default set in options."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/open-and-configure-object-explorer
+- tool: SSMS
+  category: explorer
+  feature: "Object Explorer Details pane"
+  description: "A tabular companion view lists children of the selected node with sortable, configurable property columns."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/object-explorer-details-pane
+- tool: SSMS
+  category: explorer
+  feature: "Object search from Details pane"
+  description: "The details pane can search for objects by name pattern across a server or database scope."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/object-explorer-details-pane
+- tool: SSMS
+  category: explorer
+  feature: "Details pane navigation toolbar"
+  description: "Back, forward, up and synchronize buttons move through the details view and sync with the tree."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/object-explorer-details-pane
+- tool: SSMS
+  category: explorer
+  feature: "Choose columns in Details pane"
+  description: "Users add or remove property columns such as row count, size or creation date and reorder them."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/object-explorer-details-pane
+- tool: SSMS
+  category: explorer
+  feature: "Multi-select actions in Details pane"
+  description: "Several objects selected in the details list can be scripted, deleted or otherwise acted on together."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/object-explorer-details-pane
+- tool: SSMS
+  category: explorer
+  feature: "Hide system objects"
+  description: "An option hides system databases and system objects from the tree."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/hide-system-objects-in-object-explorer
+- tool: SSMS
+  category: explorer
+  feature: "View object dependencies"
+  description: "A dialog shows objects that depend on, or are depended on by, the selected object as an expandable tree."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/object-dependencies
+- tool: SSMS
+  category: explorer
+  feature: "Context menu Script As"
+  description: "Right-clicking an object generates CREATE, ALTER, DROP, DROP and CREATE, SELECT, INSERT, UPDATE, DELETE or EXECUTE scripts to an editor, file, clipboard or job."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/tutorials/scripting-ssms
+- tool: SSMS
+  category: explorer
+  feature: "Select top N rows"
+  description: "A context command opens a query editor with a SELECT TOP statement for a table or view and runs it."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/tutorials/scripting-ssms
+- tool: SSMS
+  category: explorer
+  feature: "Edit top N rows"
+  description: "A context command opens an editable grid on the first rows of a table."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/edit-rows-in-the-results-pane-visual-database-tools
+- tool: SSMS
+  category: explorer
+  feature: "Rename objects inline"
+  description: "Objects can be renamed directly in the tree."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/manage-objects-by-using-object-explorer
+- tool: SSMS
+  category: explorer
+  feature: "Delete objects with dependency check"
+  description: "The delete dialog lists objects to drop and can show their dependencies before deletion."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/delete-objects
+- tool: SSMS
+  category: explorer
+  feature: "Object properties dialogs"
+  description: "Each object type has a multi-page properties window to view and change settings, scriptable before applying."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/object-explorer
+- tool: SSMS
+  category: explorer
+  feature: "Refresh nodes"
+  description: "Any tree node can be refreshed to pick up schema changes made elsewhere."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/manage-objects-by-using-object-explorer
+- tool: SSMS
+  category: explorer
+  feature: "Drag object names into editor"
+  description: "Dragging a tree node into a query window inserts the object name, and dragging a Columns folder inserts the column list."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/drag-and-drop-text
+- tool: SSMS
+  category: explorer
+  feature: "Show policy health in tree"
+  description: "An Object Explorer toggle shows policy-based-management compliance state icons on nodes."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: explorer
+  feature: "Vector type details in tree"
+  description: "Columns using the vector data type show their dimension and base type in the tree."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: explorer
+  feature: "Object Explorer startup behavior"
+  description: "Options control whether Object Explorer and the connect dialog open at startup."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/open-and-configure-object-explorer
+- tool: SSMS
+  category: explorer
+  feature: "Properties window"
+  description: "A tool window shows read-only properties of the selected node, connection or editor."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/properties-window-management-studio
+- tool: SSMS
+  category: explorer
+  feature: "Registered Servers window"
+  description: "A tool window stores server registrations in groups per server type for quick connection."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/register-servers/register-servers
+- tool: SSMS
+  category: explorer
+  feature: "Register a connected server"
+  description: "A server already connected in Object Explorer can be registered in one step."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/register-servers/register-a-connected-server-sql-server-management-studio
+- tool: SSMS
+  category: explorer
+  feature: "Local server groups"
+  description: "Registered servers can be organized into nested local groups that can be created, renamed, moved and removed."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/register-servers/create-or-edit-a-server-group-sql-server-management-studio
+- tool: SSMS
+  category: explorer
+  feature: "Central Management Server"
+  description: "A SQL Server instance can host a shared list of server registrations and groups that all team members see."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/register-servers/create-a-central-management-server-and-server-group
+- tool: SSMS
+  category: explorer
+  feature: "Export and import registered servers"
+  description: "Registrations and groups can be saved to an XML file, optionally without credentials, and imported elsewhere."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/register-servers/export-registered-server-information-sql-server-management-studio
+- tool: SSMS
+  category: explorer
+  feature: "Open Object Explorer for a group"
+  description: "Connecting to a server group opens all its members in Object Explorer."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/register-servers/connect-to-a-registered-server-sql-server-management-studio
+- tool: SSMS
+  category: explorer
+  feature: "Server status indicators in Registered Servers"
+  description: "Registered servers can show whether the service is running, using WMI."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/configure-wmi-to-show-server-status-in-sql-server-tools
+- tool: SSMS
+  category: explorer
+  feature: "View offline logs of registered servers"
+  description: "Log files of a registered server can be opened even when the instance is not running."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/logs/log-file-viewer
+- tool: SSMS
+  category: execution
+  feature: "Multi-server query against a server group"
+  description: "A query window opened on a group runs the same statement on every member server concurrently."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/register-servers/execute-statements-against-multiple-servers-simultaneously
+- tool: SSMS
+  category: execution
+  feature: "Multi-server connection counter"
+  description: "The status bar shows how many of the group servers are connected, e.g. 4 of 4."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/register-servers/execute-statements-against-multiple-servers-simultaneously
+- tool: SSMS
+  category: results-grid
+  feature: "Merged multi-server results"
+  description: "Results from all servers can be combined in one grid or kept in separate grids per server."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/register-servers/execute-statements-against-multiple-servers-simultaneously
+- tool: SSMS
+  category: results-grid
+  feature: "Add server name and login columns"
+  description: "Multi-server results can include extra columns naming the source server and the login used."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/register-servers/execute-statements-against-multiple-servers-simultaneously
+- tool: SSMS
+  category: execution
+  feature: "Cancel multi-server connection attempt"
+  description: "A button aborts an in-progress connection to the members of a group."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: execution
+  feature: "Policy evaluation against a server group"
+  description: "Policies can be evaluated against all servers of a CMS group at once."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/register-servers/create-a-central-management-server-and-server-group
+- tool: SSMS
+  category: sql-editor
+  feature: "T-SQL query editor with syntax coloring"
+  description: "A code editor for Transact-SQL that colors keywords, functions, strings, comments and system objects distinctly."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/color-coding-in-query-editors
+- tool: SSMS
+  category: sql-editor
+  feature: "Editors for MDX, DMX, XMLA and DAX"
+  description: "Separate editor types exist for Analysis Services query and scripting languages."
+  engines: [ssas]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/database-engine-scripting
+- tool: SSMS
+  category: sql-editor
+  feature: "XML editor"
+  description: "An XML editor with schema-aware coloring and validation opens XML columns and files."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/xml-editor-sql-server-management-studio
+- tool: SSMS
+  category: sql-editor
+  feature: "Comment and uncomment selection"
+  description: "Toolbar buttons and chorded shortcuts toggle line comments on selected text."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/tutorials/ssms-tricks
+- tool: SSMS
+  category: sql-editor
+  feature: "Increase and decrease indent"
+  description: "Selected lines can be indented or outdented with toolbar buttons or Tab and Shift+Tab."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/tutorials/ssms-tricks
+- tool: SSMS
+  category: sql-editor
+  feature: "Code outlining and collapsible regions"
+  description: "Statement blocks show expand/collapse markers in the margin so long scripts can be folded."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/code-outlining
+- tool: SSMS
+  category: sql-editor
+  feature: "Editor bookmarks"
+  description: "Lines can be bookmarked, named, grouped into folders and navigated through a Bookmarks window across files."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/manage-bookmarks
+- tool: SSMS
+  category: sql-editor
+  feature: "Quick find and replace"
+  description: "An inline find bar searches the active document with match case, whole word and regex options."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/find-and-replace
+- tool: SSMS
+  category: sql-editor
+  feature: "Regular expression search"
+  description: "Find and replace supports regular expression patterns."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/search-text-with-regular-expressions
+- tool: SSMS
+  category: sql-editor
+  feature: "Find and replace in files"
+  description: "Text can be searched or replaced across files in folders, open documents or a project, with results in a list window."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/find-in-files
+- tool: SSMS
+  category: sql-editor
+  feature: "Incremental search"
+  description: "Typing progressively searches the current document and jumps to each match."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/search-an-active-document-incrementally
+- tool: SSMS
+  category: sql-editor
+  feature: "Go to line and code navigation"
+  description: "Commands jump to a line number and move between matching delimiters or previous edit positions."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/navigate-code-and-text
+- tool: SSMS
+  category: sql-editor
+  feature: "Split editor window"
+  description: "A splitter divides an editor into two synchronized panes of the same document."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/manage-the-editor-and-view-mode
+- tool: SSMS
+  category: sql-editor
+  feature: "Word wrap and virtual space"
+  description: "Editor options enable soft wrapping of long lines and placing the caret past the end of a line."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/manage-the-editor-and-view-mode
+- tool: SSMS
+  category: sql-editor
+  feature: "Tabbed or MDI document layout"
+  description: "Documents can be shown as tabs or as floating multiple-document windows."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/manage-the-editor-and-view-mode
+- tool: SSMS
+  category: sql-editor
+  feature: "Font, color and style customization"
+  description: "Fonts, sizes and colors for each editor element are configurable."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/change-font-color-size-and-style
+- tool: SSMS
+  category: sql-editor
+  feature: "Tabs and indentation settings"
+  description: "Tab size, indent size, smart indent and tabs-versus-spaces are configurable per language."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/manage-code-formatting
+- tool: SSMS
+  category: sql-editor
+  feature: "Convert tabs to spaces and back"
+  description: "Edit commands tabify or untabify selected text."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: sql-editor
+  feature: "Line numbers display"
+  description: "Line numbers can be shown in the editor margin."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/configure-editors-sql-server-management-studio
+- tool: SSMS
+  category: sql-editor
+  feature: "Scroll bar map mode"
+  description: "The vertical scroll bar can render a miniature map of the script with change and error markers."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: sql-editor
+  feature: "Fast scroll with modifier"
+  description: "Holding Alt accelerates mouse-wheel scrolling with a configurable multiplier."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: sql-editor
+  feature: "Compress blank lines"
+  description: "Lines with no alphanumeric content can be rendered at reduced height to fit more code."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: sql-editor
+  feature: "Drag and drop text"
+  description: "Selected text can be moved or copied within and between editors by dragging."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/drag-and-drop-text
+- tool: SSMS
+  category: sql-editor
+  feature: "Print scripts and results"
+  description: "Editor contents and results can be printed."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/print-code-and-results
+- tool: SSMS
+  category: sql-editor
+  feature: "File encoding control"
+  description: "Scripts can be saved with a chosen encoding and line ending."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/solution/manage-files-with-encoding
+- tool: SSMS
+  category: sql-editor
+  feature: "Associate file extensions with editors"
+  description: "Custom file extensions can be mapped to a particular editor type."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/associate-file-extensions-to-a-code-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "Rename editor tabs"
+  description: "Query tabs, including unsaved ones, can be given custom names."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/rename-tabs
+- tool: SSMS
+  category: sql-editor
+  feature: "Configurable tab text"
+  description: "Options choose which elements (file name, server, database, login) appear in a query tab title."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/rename-tabs
+- tool: SSMS
+  category: sql-editor
+  feature: "Colored status bar per server"
+  description: "The query editor status bar takes a custom color assigned to the server, signaling the environment."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/status-bar-database-engine-query-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "Query editor status bar info"
+  description: "The status bar shows connection state, server, login, database, elapsed time and row count."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/status-bar-database-engine-query-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "Database selector dropdown"
+  description: "A toolbar list switches the current database of the editor connection."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: sql-editor
+  feature: "SQLCMD mode"
+  description: "A per-editor mode allows SQLCMD directives mixed with T-SQL, with a default-on option."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/sqlcmd-scripts-query-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "SQLCMD variables with setvar"
+  description: "Scripts can define and reference variables using setvar and $(name) substitution, including environment variables."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/sqlcmd-scripts-query-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "SQLCMD connect directive"
+  description: "A script can switch its target server mid-run with a connect directive."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/sqlcmd-scripts-query-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "SQLCMD include file"
+  description: "A directive reads and executes another script file inline."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/sqlcmd-scripts-query-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "SQLCMD operating system commands"
+  description: "Lines prefixed with two exclamation marks run shell commands and show their output in messages."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/sqlcmd-scripts-query-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "SQLCMD output and error redirection"
+  description: "Directives redirect results or errors to a file, stdout or stderr."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/sqlcmd-scripts-query-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "SQLCMD on-error behavior"
+  description: "A directive selects whether to stop or continue the script after an error."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/sqlcmd-scripts-query-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "GO with repeat count"
+  description: "The batch separator accepts a count to repeat the preceding batch several times."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/sqlcmd-scripts-query-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "SQLCMD command shading"
+  description: "SQLCMD directives are highlighted with a shaded background to separate them from T-SQL."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/sqlcmd-scripts-query-editor
+- tool: SSMS
+  category: sql-editor
+  feature: "Configurable batch separator"
+  description: "The word used to split scripts into batches (default GO) can be changed."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/menu-help/options-query-execution
+- tool: SSMS
+  category: sql-editor
+  feature: "Template Explorer"
+  description: "A tool window lists hundreds of built-in script templates grouped by object type and task."
+  engines: [sqlserver, ssas]
+  source_url: https://learn.microsoft.com/en-us/ssms/template/template-explorer
+- tool: SSMS
+  category: sql-editor
+  feature: "Custom templates"
+  description: "Users can create folders and their own templates that appear in Template Explorer."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/template/template-explorer
+- tool: SSMS
+  category: sql-editor
+  feature: "Template parameter replacement dialog"
+  description: "Placeholders in angle-bracket form are filled through a grid showing name, type and value."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/template/replace-template-parameters
+- tool: SSMS
+  category: sql-editor
+  feature: "Code snippets insertion"
+  description: "A snippet picker inserts predefined statement skeletons at the caret."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/transact-sql-code-snippets
+- tool: SSMS
+  category: sql-editor
+  feature: "Surround-with snippets"
+  description: "Selected code can be wrapped in BEGIN/END, IF, WHILE or TRY/CATCH style blocks."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/insert-surround-with-transact-sql-snippets
+- tool: SSMS
+  category: sql-editor
+  feature: "Snippet field tabbing"
+  description: "Inserted snippets expose replaceable fields that users tab through to complete."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/complete-transact-sql-snippets
+- tool: SSMS
+  category: sql-editor
+  feature: "Custom snippet authoring"
+  description: "Users can add their own snippet XML files through a snippet manager."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/add-transact-sql-snippets
+- tool: SSMS
+  category: sql-editor
+  feature: "Built-in snippets for indexes, security and AI objects"
+  description: "Snippet libraries cover index types, external AI models, security and schema objects."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: sql-editor
+  feature: "SQL formatter on demand"
+  description: "A built-in formatter reformats the whole script or a selection via menu or shortcut."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/format-t-sql
+- tool: SSMS
+  category: sql-editor
+  feature: "Format on save"
+  description: "An option automatically formats scripts when saved, also controllable through an editorconfig file."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/format-t-sql
+- tool: SSMS
+  category: sql-editor
+  feature: "Formatter options"
+  description: "Formatter settings control keyword and identifier casing, comma placement, JOIN/ON line breaks, list layout, brackets, alias style and tabs versus spaces."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: sql-editor
+  feature: "Formatter settings preview"
+  description: "The formatter settings dialog shows a live before-and-after sample."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: sql-editor
+  feature: "Integrated terminal"
+  description: "A terminal pane runs command-line and PowerShell commands inside the tool."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: code-intelligence
+  feature: "IntelliSense completion list"
+  description: "Context-aware completion proposes keywords, objects, columns and functions as you type."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/intellisense-sql-server-management-studio
+- tool: SSMS
+  category: code-intelligence
+  feature: "Parameter info"
+  description: "Shows parameter lists for functions and procedures while typing a call."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/parameter-info-intellisense
+- tool: SSMS
+  category: code-intelligence
+  feature: "Quick info tooltips"
+  description: "Hovering an identifier shows its declaration or type."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/quick-info-intellisense
+- tool: SSMS
+  category: code-intelligence
+  feature: "Complete word"
+  description: "A command completes the identifier being typed when unambiguous."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/complete-word-intellisense
+- tool: SSMS
+  category: code-intelligence
+  feature: "Brace and keyword pair matching"
+  description: "Matching parentheses, quotes and BEGIN/END pairs are highlighted."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/automatic-matching-of-syntax-pairs
+- tool: SSMS
+  category: code-intelligence
+  feature: "Syntax and semantic error underlining"
+  description: "Unknown objects and syntax errors are underlined and listed in an Error List window."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: code-intelligence
+  feature: "Refresh local IntelliSense cache"
+  description: "A command reloads the cached object metadata after schema changes."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/troubleshooting-intellisense
+- tool: SSMS
+  category: code-intelligence
+  feature: "IntelliSense configuration"
+  description: "Options toggle statement completion, error underlining, and casing of suggestions, and set a max script size."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/configure-intellisense-sql-server-management-studio
+- tool: SSMS
+  category: code-intelligence
+  feature: "IntelliSense for latest T-SQL syntax"
+  description: "Completion covers new features like vector and JSON types, regex functions and vector search syntax."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: code-intelligence
+  feature: "IntelliSense follows USE context"
+  description: "Switching databases inside a script changes the completion context."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: code-intelligence
+  feature: "File health indicator"
+  description: "A marker in the editor shows the count of detected issues and opens the error list."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: execution
+  feature: "Execute script or selection"
+  description: "F5 runs the full script or only the selected text."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/f1-help/database-engine-query-editor-sql-server-management-studio
+- tool: SSMS
+  category: execution
+  feature: "Cancel executing query"
+  description: "A command stops a running query batch."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/f1-help/database-engine-query-editor-sql-server-management-studio
+- tool: SSMS
+  category: execution
+  feature: "Parse without executing"
+  description: "A command checks script syntax on the server without running it."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/f1-help/database-engine-query-editor-sql-server-management-studio
+- tool: SSMS
+  category: execution
+  feature: "Query execution timeout"
+  description: "A per-session timeout in seconds cancels long queries automatically."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/menu-help/options-query-execution
+- tool: SSMS
+  category: execution
+  feature: "SET ROWCOUNT and TEXTSIZE defaults"
+  description: "Default row limits and text size for each session are configurable."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/menu-help/options-query-execution
+- tool: SSMS
+  category: execution
+  feature: "Advanced session SET options"
+  description: "Options set NOCOUNT, NOEXEC, ARITHABORT, ANSI settings, isolation level, deadlock priority, lock timeout and similar before each session."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/menu-help/options-query-execution
+- tool: SSMS
+  category: execution
+  feature: "Prompt to commit open transactions"
+  description: "On closing an editor with an open transaction the tool asks whether to commit."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: execution
+  feature: "Client statistics"
+  description: "A toggle collects client-side timing, network and row statistics per execution and compares runs side by side."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/f1-help/database-engine-query-editor-sql-server-management-studio
+- tool: SSMS
+  category: execution
+  feature: "Default diagnostics toggles"
+  description: "Settings decide whether actual plan, client statistics and live statistics are on by default for new windows."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: execution
+  feature: "Query options dialog per window"
+  description: "Execution and result settings can be overridden for the current editor only."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/menu-help/options-query-execution
+- tool: SSMS
+  category: execution
+  feature: "Messages tab"
+  description: "Server messages, row counts, prints and errors appear in a separate tab with clickable error locations."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/work-with-query-results
+- tool: SSMS
+  category: execution
+  feature: "Execution completion notification"
+  description: "The status bar shows elapsed time and completion state; errors switch focus to messages."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/status-bar-database-engine-query-editor
+- tool: SSMS
+  category: results-grid
+  feature: "Results to grid"
+  description: "Results display as one grid per result set with headers."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/work-with-query-results
+- tool: SSMS
+  category: results-grid
+  feature: "Results to text"
+  description: "Results render as delimited plain text with configurable column separator and width."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/work-with-query-results
+- tool: SSMS
+  category: results-grid
+  feature: "Results to file"
+  description: "Output is written straight to a report file instead of the screen."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/work-with-query-results
+- tool: SSMS
+  category: results-grid
+  feature: "Destination keyboard shortcuts"
+  description: "Shortcuts switch the active editor between grid, text and file output."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/work-with-query-results
+- tool: SSMS
+  category: results-grid
+  feature: "Copy with or without headers"
+  description: "Selected cells, rows or columns copy to the clipboard, optionally including column headers."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/work-with-query-results
+- tool: SSMS
+  category: results-grid
+  feature: "Save results as CSV, TXT, JSON, XML, Excel or Markdown"
+  description: "The grid context menu exports a result set to multiple file formats with optional headers."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/work-with-query-results
+- tool: SSMS
+  category: results-grid
+  feature: "Results grid zoom"
+  description: "The results area can be zoomed independently of the editor."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: results-grid
+  feature: "Column data type tooltip"
+  description: "Hovering a column header shows the column's data type."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: results-grid
+  feature: "Thousands separator in grid"
+  description: "Numeric values can be displayed with a customizable grouping separator."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: results-grid
+  feature: "Custom grid cell border color"
+  description: "The grid's cell border color is user configurable."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: results-grid
+  feature: "JSON viewer from grid"
+  description: "JSON values in a cell open in a formatted viewer."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: results-grid
+  feature: "XML viewer from grid"
+  description: "Clicking XML values opens them in the XML editor."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/xml-editor-sql-server-management-studio
+- tool: SSMS
+  category: results-grid
+  feature: "Spatial results tab"
+  description: "Geometry and geography results are drawn on a map with column, label and projection choices plus zoom and grid lines."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/spatial-results-window
+- tool: SSMS
+  category: results-grid
+  feature: "Results in separate tab"
+  description: "Results can be shown in a separate tab instead of under the editor."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/sql/2014/database-engine/options-query-results-sql-server-results-to-grid-page?view=sql-server-2014
+- tool: SSMS
+  category: results-grid
+  feature: "Max characters retrieved settings"
+  description: "Options cap characters retrieved for non-XML and XML data in grid and text modes."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/sql/2014/database-engine/options-query-results-sql-server-results-to-grid-page?view=sql-server-2014
+- tool: SSMS
+  category: results-grid
+  feature: "Discard results after execution"
+  description: "An option runs queries without displaying returned rows."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/previous-versions/sql/2014/database-engine/options-query-results-sql-server-results-to-grid-page?view=sql-server-2014
+- tool: SSMS
+  category: results-grid
+  feature: "Multiple result sets per batch"
+  description: "Each result set of a batch gets its own grid pane, scrollable together."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/work-with-query-results
+- tool: SSMS
+  category: results-grid
+  feature: "Save results with encoding"
+  description: "Results-to-file can save with an explicit text encoding."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/quickstarts/work-with-query-results
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Estimated execution plan"
+  description: "Shows the graphical plan the optimizer would use without running the query."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/display-the-estimated-execution-plan
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Actual execution plan"
+  description: "A toggle captures the plan with runtime row counts and statistics alongside results."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/display-an-actual-execution-plan
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Operator tooltips and properties"
+  description: "Hovering or selecting a plan operator shows estimated versus actual rows, costs, I/O and warnings, with full details in the Properties window."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/display-an-actual-execution-plan
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Plan zoom and navigation"
+  description: "Plans can be zoomed in/out, fit to window, panned and searched."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/display-an-actual-execution-plan
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Find node in plan"
+  description: "A search locates plan operators by property value."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/display-an-actual-execution-plan
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Show plan XML"
+  description: "The underlying XML of a graphical plan can be opened in an editor."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/save-an-execution-plan-in-xml-format
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Save and open plan files"
+  description: "Plans are saved as .sqlplan files and reopened later for analysis."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/save-an-execution-plan-in-xml-format
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Open plan in a new tab"
+  description: "A plan can be detached into its own document tab."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Live query statistics"
+  description: "While a query runs, the plan animates operator progress, row flow and elapsed time."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/live-query-statistics
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Live statistics from Activity Monitor"
+  description: "A running query of any session can be opened in a live plan view from the process list."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/live-query-statistics
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Compare showplan"
+  description: "Two plans (files, current plus saved, or Query Store plans) are shown together with matching regions highlighted."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/compare-execution-plans
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Side-by-side plan layout and dual properties"
+  description: "Plan comparison toggles between stacked and side-by-side layouts and shows both operators' properties together."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/compare-execution-plans
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Analyze actual execution plan"
+  description: "An analysis panel detects scenarios such as inaccurate cardinality estimates and suggests causes per operator."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/analyze-an-actual-execution-plan
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Multi-statement plan analysis"
+  description: "Plan analysis lets users pick which statement of a multi-statement plan to inspect."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/analyze-an-actual-execution-plan
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Missing index hints in plans"
+  description: "Plans display optimizer missing-index suggestions which can be scripted out."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/display-an-actual-execution-plan
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Plan warnings"
+  description: "Warnings such as implicit conversion, spills or stale statistics are flagged on operators."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Actual I/O statistics in plans"
+  description: "Per-operator I/O counters including version-store reads are shown when provided."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Activity Monitor overview"
+  description: "A dashboard shows processor time, waiting tasks, database I/O and batch requests charts."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance-monitor/activity-monitor
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Activity Monitor processes pane"
+  description: "Lists sessions with login, database, status, command, wait and blocking info."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance-monitor/activity-monitor
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Kill process from Activity Monitor"
+  description: "A selected session can be terminated from the process list."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance-monitor/open-activity-monitor-sql-server-management-studio
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Resource waits pane"
+  description: "Aggregates wait time by category."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance-monitor/activity-monitor
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Data file I/O pane"
+  description: "Shows read/write throughput and latency per database file."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance-monitor/activity-monitor
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Recent and active expensive queries"
+  description: "Panes list the costliest recent and running queries with links to their plans."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance-monitor/activity-monitor
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Activity Monitor column filtering and sorting"
+  description: "Columns can be reordered, sorted and filtered via header dropdowns."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance-monitor/activity-monitor
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Activity Monitor refresh interval"
+  description: "The polling interval of the monitor can be changed or paused."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance-monitor/open-activity-monitor-sql-server-management-studio
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Store settings page"
+  description: "Database properties include a page to enable Query Store and configure capture, retention and size."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Store regressed queries report"
+  description: "Identifies queries whose performance got worse over time with plan history."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/best-practice-with-the-query-store
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Store overall resource consumption"
+  description: "Charts total database resource consumption per metric over configurable intervals."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/best-practice-with-the-query-store
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Store top resource consuming queries"
+  description: "Ranks queries by a chosen metric over a time window."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/best-practice-with-the-query-store
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Store queries with forced plans"
+  description: "Lists all queries currently pinned to a plan."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/best-practice-with-the-query-store
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Store queries with high variation"
+  description: "Finds queries whose duration, CPU, I/O or memory vary greatly."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/best-practice-with-the-query-store
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Store wait statistics report"
+  description: "Breaks down wait categories and the queries contributing to them."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/best-practice-with-the-query-store
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Store tracked queries"
+  description: "Follows the runtime metrics of a chosen query id in near real time."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/best-practice-with-the-query-store
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Force and unforce plans from reports"
+  description: "A plan selected in a Query Store report can be forced or unforced with a button."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/best-practice-with-the-query-store
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Compare plans in Query Store"
+  description: "Two plans of a query selected in a report open in plan comparison."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/best-practice-with-the-query-store
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Store replica selector"
+  description: "Reports can display data for a chosen readable secondary replica."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Store report time format"
+  description: "Reports can present times as local or UTC with second-level interval selection."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Store hints"
+  description: "Hints can be attached to queries via Query Store without changing code."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/query-store-hints
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Performance Dashboard report"
+  description: "A built-in report shows CPU, waits, I/O, expensive queries, missing indexes and blocking."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/performance-dashboard
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Database Engine Tuning Advisor"
+  description: "A separate tool analyzes a workload and recommends indexes, indexed views, partitioning and statistics."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/database-engine-tuning-advisor
+- tool: SSMS
+  category: monitoring-performance
+  feature: "DTA workload sources"
+  description: "DTA accepts workloads from script files, trace files/tables, plan cache or Query Store."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/database-engine-tuning-advisor
+- tool: SSMS
+  category: monitoring-performance
+  feature: "DTA recommendations and reports"
+  description: "DTA outputs estimated improvement, recommendation scripts and summary reports."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/start-and-use-the-database-engine-tuning-advisor
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Analyze query in DTA from editor"
+  description: "The editor context menu sends the current query to the tuning advisor."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/performance/start-and-use-the-database-engine-tuning-advisor
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Query Hint Recommendation tool"
+  description: "An add-on tries hint combinations within a time budget and recommends the best hints for a statement."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/query-hint-tool/hint-tool-overview
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Log File Viewer"
+  description: "A viewer combines SQL Server, Agent, Database Mail, job history and Windows event logs with filtering and search."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/logs/log-file-viewer
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Log File Viewer export"
+  description: "Log entries can be exported to a file for sharing."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/logs/log-file-viewer
+- tool: SSMS
+  category: monitoring-performance
+  feature: "Data collection management data warehouse"
+  description: "Collector sets gather performance data into a management data warehouse with reports."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/data-collection/data-collection
+- tool: SSMS
+  category: debugging-profiling
+  feature: "XEvent Profiler quick sessions"
+  description: "Object Explorer offers preconfigured Standard and T-SQL live event sessions."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/use-the-ssms-xe-profiler
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Extended Events new session dialog"
+  description: "A dialog creates event sessions by choosing events, actions, predicates and targets."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/quick-start-extended-events-in-sql-server
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Extended Events session wizard"
+  description: "A wizard creates sessions from templates step by step."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/quick-start-extended-events-in-sql-server
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Start and stop XEvent sessions"
+  description: "Sessions can be started, stopped, scripted, exported and imported from the tree."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/quick-start-extended-events-in-sql-server
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Watch live event data"
+  description: "A live data viewer streams events of a running session."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/advanced-viewing-of-target-data-from-extended-events-in-sql-server
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Open xel event files"
+  description: "Event files are opened in the viewer from disk or merged from multiple files."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/advanced-viewing-of-target-data-from-extended-events-in-sql-server
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Event viewer column selection and merging"
+  description: "Users choose visible columns and merge columns into one."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/advanced-viewing-of-target-data-from-extended-events-in-sql-server
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Event viewer filters"
+  description: "Events can be filtered by time and field values."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/advanced-viewing-of-target-data-from-extended-events-in-sql-server
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Event viewer grouping and aggregation"
+  description: "Events can be grouped by a column and aggregated with count, sum, average etc."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/advanced-viewing-of-target-data-from-extended-events-in-sql-server
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Event viewer bookmarks and find"
+  description: "Rows can be bookmarked and searched."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/advanced-viewing-of-target-data-from-extended-events-in-sql-server
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Show runtime query plan from event"
+  description: "A captured plan event opens as a graphical plan."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/advanced-viewing-of-target-data-from-extended-events-in-sql-server
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Export event data"
+  description: "Event data exports to a table, xel, or CSV file."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/advanced-viewing-of-target-data-from-extended-events-in-sql-server
+- tool: SSMS
+  category: debugging-profiling
+  feature: "SQL Server Profiler"
+  description: "A tool (deprecated) creates SQL Trace sessions with event selection and filters for the database engine and SSAS."
+  engines: [sqlserver, ssas]
+  source_url: https://learn.microsoft.com/en-us/sql/tools/sql-server-profiler/sql-server-profiler
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Profiler trace templates"
+  description: "Traces start from templates that can be customized and saved."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/tools/sql-server-profiler/sql-server-profiler
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Profiler trace save to file or table"
+  description: "Trace output is written to a file or table for later analysis."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/tools/sql-server-profiler/sql-server-profiler
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Profiler trace replay"
+  description: "Saved traces can be replayed against a server for testing."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/tools/sql-server-profiler/replay-traces
+- tool: SSMS
+  category: debugging-profiling
+  feature: "Correlate trace with performance counters"
+  description: "Profiler can align trace events with Performance Monitor logs on a shared timeline."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/tools/sql-server-profiler/sql-server-profiler
+- tool: SSMS
+  category: reporting-bi
+  feature: "Standard reports"
+  description: "Server and database nodes offer built-in reports such as disk usage, top queries, schema changes and index usage."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/custom-reports-in-management-studio
+- tool: SSMS
+  category: reporting-bi
+  feature: "Custom reports"
+  description: "User-built RDL reports can be added and run from Object Explorer nodes with node context parameters."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/custom-reports-in-management-studio
+- tool: SSMS
+  category: reporting-bi
+  feature: "Print and export reports"
+  description: "Reports can be printed or exported to Excel, PDF or Word."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/object/custom-reports-in-management-studio
+- tool: SSMS
+  category: automation-scheduling
+  feature: "SQL Server Agent node"
+  description: "Object Explorer exposes Agent jobs, alerts, operators, proxies and error logs, and can start, stop or restart the Agent service."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/sql-server-agent
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Create Agent job"
+  description: "A job dialog defines name, owner, category, description and enabled state."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/create-a-job
+- tool: SSMS
+  category: automation-scheduling
+  feature: "T-SQL job steps"
+  description: "Job steps run T-SQL against a chosen database."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/create-a-transact-sql-job-step
+- tool: SSMS
+  category: automation-scheduling
+  feature: "CmdExec and PowerShell job steps"
+  description: "Job steps can run operating system commands or PowerShell scripts."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/create-a-powershell-script-job-step
+- tool: SSMS
+  category: automation-scheduling
+  feature: "SSIS and SSAS job steps"
+  description: "Job steps can execute Integration Services packages or Analysis Services commands and queries."
+  engines: [sqlserver, ssis, ssas]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/create-an-analysis-services-job-step
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Job step flow control"
+  description: "Each step defines next action on success and failure, retry attempts and retry interval."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/set-job-step-success-or-failure-flow
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Job step output logging"
+  description: "Step output can be written to a file, a table or job history."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/job-step-properties-new-job-step-advanced-page
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Job tokens"
+  description: "Job steps can use replaceable tokens such as server name, job id or date."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/use-tokens-in-job-steps
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Job schedules"
+  description: "Schedules support one-time, recurring daily/weekly/monthly, Agent start and CPU idle triggers, shareable between jobs."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/create-a-schedule
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Job notifications"
+  description: "Jobs notify operators by email, pager or net send, write to the Windows event log, or auto-delete on completion."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/notify-an-operator-of-job-status
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Start job at step and stop job"
+  description: "A job can be started manually, optionally at a chosen step, or stopped while running."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/start-a-job
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Enable or disable jobs"
+  description: "Jobs can be toggled without deleting them."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/disable-or-enable-a-job
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Job categories"
+  description: "Jobs can be grouped into user-defined categories."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/create-a-job-category
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Job history viewer"
+  description: "Run history per job and step is browsable with outcome, duration and messages; history can be cleared or resized."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/view-the-job-history
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Job Activity Monitor"
+  description: "A window lists all jobs with status, last/next run and outcome, filterable and actionable."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/job-activity-monitor
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Agent operators"
+  description: "Operators with email and pager contacts and on-duty schedules can be created."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/create-an-operator
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Fail-safe operator"
+  description: "A fallback operator receives pages when no others are reachable."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/designate-a-fail-safe-operator
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Alerts on error number or severity"
+  description: "Alerts fire on specific error numbers or severity levels per database, optionally matching message text."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/create-an-alert-using-severity-level
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Performance condition alerts"
+  description: "Alerts fire when a performance counter crosses a threshold."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/use-performance-objects
+- tool: SSMS
+  category: automation-scheduling
+  feature: "WMI event alerts"
+  description: "Alerts fire on WMI event queries."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/create-a-wmi-event-alert
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Alert responses"
+  description: "Alerts can run a job and notify operators, with delay between responses."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/define-the-response-to-an-alert-sql-server-management-studio
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Agent proxies and credentials"
+  description: "Proxies map credentials to subsystems so job steps run under other security contexts."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/create-a-sql-server-agent-proxy
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Multiserver administration"
+  description: "A master server distributes jobs to enlisted target servers and collects their status."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/create-a-multiserver-environment
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Agent properties"
+  description: "Agent settings cover auto-restart, error log, alert system mail profile, job history limits, idle CPU and connection."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/sql-server-agent-properties-general-page
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Agent error log viewer"
+  description: "Agent error logs can be viewed, recycled and configured."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/agent/view-sql-server-agent-error-log-sql-server-management-studio
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Script any action to an Agent job"
+  description: "Dialogs offer a script-to-job option that wraps the generated T-SQL in a new job."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/tutorials/scripting-ssms
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Maintenance Plan Wizard"
+  description: "A wizard builds plans with integrity checks, shrink, index rebuild/reorganize, statistics update, cleanup, backups and notifications."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/maintenance-plans/use-the-maintenance-plan-wizard
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Maintenance plan designer"
+  description: "A design surface composes maintenance tasks into workflows with precedence constraints and subplans with schedules."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/maintenance-plans/create-a-maintenance-plan-maintenance-plan-design-surface
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Multiserver maintenance plans"
+  description: "Plans can target several servers in a master/target setup and log to remote servers."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/maintenance-plans/maintenance-plans
+- tool: SSMS
+  category: automation-scheduling
+  feature: "Maintenance plan reporting"
+  description: "Plans write text reports and send email reports of execution."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/maintenance-plans/use-the-maintenance-plan-wizard
+- tool: SSMS
+  category: admin-security
+  feature: "Database Mail configuration wizard"
+  description: "A wizard enables Database Mail and sets up profiles, SMTP accounts, security and system parameters."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/database-mail/configure-database-mail
+- tool: SSMS
+  category: admin-security
+  feature: "Send test email"
+  description: "A command sends a test message through a Database Mail profile."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/database-mail/configure-database-mail
+- tool: SSMS
+  category: admin-security
+  feature: "Database Mail log"
+  description: "Mail send history and errors appear in the log viewer."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/logs/log-file-viewer
+- tool: SSMS
+  category: backup-restore
+  feature: "Back Up Database dialog"
+  description: "A dialog performs full, differential or transaction log backups to disk, URL or devices with copy-only option."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/create-a-full-database-backup-sql-server
+- tool: SSMS
+  category: backup-restore
+  feature: "Differential backup"
+  description: "Differential backups capture changes since the last full backup."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/create-a-differential-database-backup-sql-server
+- tool: SSMS
+  category: backup-restore
+  feature: "Transaction log backup"
+  description: "Log backups with truncate or tail-log options are available in the backup dialog."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/back-up-a-transaction-log-sql-server
+- tool: SSMS
+  category: backup-restore
+  feature: "Backup to URL"
+  description: "Backups can be written to Azure Blob Storage with credential or SAS setup from the dialog."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/sql-server-backup-to-url
+- tool: SSMS
+  category: backup-restore
+  feature: "Backup media options"
+  description: "Options set media set overwrite/append, verify after backup, checksums, continue on error and expiry."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/create-a-full-database-backup-sql-server
+- tool: SSMS
+  category: backup-restore
+  feature: "Backup compression"
+  description: "Backups can be compressed according to server default or per backup."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/create-a-full-database-backup-sql-server
+- tool: SSMS
+  category: backup-restore
+  feature: "Encrypted backups"
+  description: "Backups can be encrypted with a chosen algorithm and a certificate or asymmetric key."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/create-an-encrypted-backup
+- tool: SSMS
+  category: backup-restore
+  feature: "Backup devices"
+  description: "Logical backup devices pointing to disk files can be defined and reused."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/define-a-logical-backup-device-for-a-disk-file-sql-server
+- tool: SSMS
+  category: backup-restore
+  feature: "Restore Database dialog"
+  description: "Restores from a database's backup history or device files, building the restore plan automatically."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/restore-a-database-backup-using-ssms
+- tool: SSMS
+  category: backup-restore
+  feature: "Point-in-time restore timeline"
+  description: "A timeline lets users pick a restore point and the tool selects the needed backups."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/restore-a-database-backup-using-ssms
+- tool: SSMS
+  category: backup-restore
+  feature: "Restore options"
+  description: "Options include overwrite, keep replication, restrict access, recovery state (with recovery, norecovery, standby), relocating files and tail-log backup."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/restore-a-database-backup-using-ssms
+- tool: SSMS
+  category: backup-restore
+  feature: "Restore files and filegroups"
+  description: "Individual files or filegroups can be restored."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/restore-files-and-filegroups-sql-server
+- tool: SSMS
+  category: backup-restore
+  feature: "Page restore"
+  description: "Damaged pages can be restored from backups via a dialog that lists suspect pages."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/restore-pages-sql-server
+- tool: SSMS
+  category: backup-restore
+  feature: "Restore from Azure URL"
+  description: "Backups stored in Azure Blob Storage can be browsed and restored."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/restore-a-database-backup-using-ssms
+- tool: SSMS
+  category: backup-restore
+  feature: "Verify backup media"
+  description: "Backup sets can be verified for readability before restoring."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/create-a-full-database-backup-sql-server
+- tool: SSMS
+  category: backup-restore
+  feature: "Attach database"
+  description: "A dialog attaches database files (mdf/ldf) to an instance, letting users relocate files."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/databases/attach-a-database
+- tool: SSMS
+  category: backup-restore
+  feature: "Detach database"
+  description: "A dialog detaches a database, optionally dropping connections and updating statistics."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/databases/detach-a-database
+- tool: SSMS
+  category: backup-restore
+  feature: "Take offline and bring online"
+  description: "Databases can be set offline or online from the context menu."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/databases/detach-a-database
+- tool: SSMS
+  category: schema-design
+  feature: "Generate Scripts wizard"
+  description: "A wizard scripts a whole database or chosen objects to a file, clipboard, query window or notebook."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/generate-and-publish-scripts-wizard
+- tool: SSMS
+  category: schema-design
+  feature: "Advanced scripting options"
+  description: "Options include schema and/or data, target server version, permissions, indexes, triggers, USE statement, DROP/IF EXISTS and collation."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/generate-and-publish-scripts-wizard
+- tool: SSMS
+  category: schema-design
+  feature: "Script per object or single file"
+  description: "Generated scripts can go to one file or one file per object with chosen encoding."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/scripting/generate-and-publish-scripts-wizard
+- tool: SSMS
+  category: schema-design
+  feature: "Generate Scripts object search"
+  description: "The redesigned scripting wizard lets users search objects when choosing what to script."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: schema-design
+  feature: "Script the action of any dialog"
+  description: "Most dialogs provide a Script button to output the T-SQL they would run."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/tutorials/scripting-ssms
+- tool: SSMS
+  category: import-export
+  feature: "Import and Export Wizard"
+  description: "A wizard copies data between SQL Server, Oracle, flat files, Excel, Access, ODBC/OLE DB sources and destinations, with optional SSIS package save."
+  engines: [sqlserver, oracle, generic]
+  source_url: https://learn.microsoft.com/en-us/sql/integration-services/import-export-data/import-and-export-data-with-the-sql-server-import-and-export-wizard
+- tool: SSMS
+  category: import-export
+  feature: "Import Flat File wizard"
+  description: "A smart wizard infers column names, types and delimiters from a CSV or text file and creates a new table."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/import-export/import-flat-file-wizard
+- tool: SSMS
+  category: import-export
+  feature: "Import flat file column editing"
+  description: "Users can adjust inferred column names, types, nullability and primary key before import."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/import-export/import-flat-file-wizard
+- tool: SSMS
+  category: import-export
+  feature: "Import data-tier application"
+  description: "A BACPAC file is imported to create a new database with data."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/data-tier-applications/import-a-bacpac-file-to-create-a-new-user-database
+- tool: SSMS
+  category: import-export
+  feature: "Export data-tier application"
+  description: "A database with its data is exported to a BACPAC file locally or to Azure Storage."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/data-tier-applications/export-a-data-tier-application
+- tool: SSMS
+  category: compare-sync
+  feature: "Extract DACPAC"
+  description: "The schema of a database is extracted into a DACPAC package."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/create-dacpac-bacpac
+- tool: SSMS
+  category: compare-sync
+  feature: "Apply DACPAC to existing database"
+  description: "A wizard deploys a DACPAC or BACPAC onto an existing database with change preview."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/apply-dacpac-bacpac
+- tool: SSMS
+  category: compare-sync
+  feature: "Generate DACPAC deployment script"
+  description: "Before applying, a deployment script can be produced for review."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: compare-sync
+  feature: "Create database from DACPAC or BACPAC"
+  description: "A command creates a new database from a package file."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/create-database-from-dacpac-bacpac
+- tool: SSMS
+  category: compare-sync
+  feature: "Register and upgrade data-tier application"
+  description: "Databases can be registered as DACs and upgraded in place from a newer package."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/data-tier-applications/data-tier-applications
+- tool: SSMS
+  category: compare-sync
+  feature: "Schema Compare"
+  description: "Compares databases, DACPAC files and SQL projects, listing actions to sync a target."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/schema-compare
+- tool: SSMS
+  category: compare-sync
+  feature: "Schema compare exclusions and options"
+  description: "Individual differences can be excluded and comparison options control scope."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/schema-compare
+- tool: SSMS
+  category: compare-sync
+  feature: "Schema compare apply or script"
+  description: "Differences are applied directly to the target or emitted as a script."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/schema-compare
+- tool: SSMS
+  category: compare-sync
+  feature: "Save comparison as scmp"
+  description: "A comparison definition is saved to a file for reuse."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/schema-compare
+- tool: SSMS
+  category: compare-sync
+  feature: "Group schema compare results"
+  description: "Results can be grouped by action, schema or object type."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: collaboration-vcs
+  feature: "SQL database projects"
+  description: "SDK-style SQL projects can be created, built and published, with object item templates."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/build-database-projects-by-using-sql-server-management-studio
+- tool: SSMS
+  category: collaboration-vcs
+  feature: "Create project from database"
+  description: "An existing database is imported into a new SQL project."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: collaboration-vcs
+  feature: "Project database references"
+  description: "Projects can reference DACPACs, other projects, NuGet packages or system databases."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: collaboration-vcs
+  feature: "Publish project with profiles"
+  description: "Projects publish to a target with SQLCMD variables, advanced publish settings and saved publish profiles."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: collaboration-vcs
+  feature: "Project target platform selection"
+  description: "A SQL project targets a specific SQL Server or Azure platform version."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: transfer-migration
+  feature: "Copy Database Wizard"
+  description: "Moves or copies databases plus logins, jobs and other server objects between instances on a schedule."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/databases/use-the-copy-database-wizard
+- tool: SSMS
+  category: transfer-migration
+  feature: "Deploy database to Azure SQL"
+  description: "A wizard deploys an on-premises database to Azure SQL Database via BACPAC."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/data-tier-applications/deploy-a-database-by-using-a-dac
+- tool: SSMS
+  category: transfer-migration
+  feature: "Migration to Azure assessment"
+  description: "A migration component assesses SQL Server readiness and migrates to Azure SQL targets."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/migrate/migrate-sql-server-azure-sql
+- tool: SSMS
+  category: transfer-migration
+  feature: "SQL Server upgrade assessment"
+  description: "A component assesses upgrading to newer SQL Server versions."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/migrate/upgrade-sql-server
+- tool: SSMS
+  category: transfer-migration
+  feature: "Managed Instance link wizard"
+  description: "Wizards configure a link replicating to Azure SQL Managed Instance and perform failover readiness checks."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: admin-security
+  feature: "Create and edit logins"
+  description: "A login dialog creates Windows, SQL or Entra logins with default database, password policy, server roles and user mappings."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/create-a-login
+- tool: SSMS
+  category: admin-security
+  feature: "Login status and securables"
+  description: "Login properties manage server permissions on securables and enable/disable or lock state."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/create-a-login
+- tool: SSMS
+  category: admin-security
+  feature: "Create database users"
+  description: "A user dialog maps users to logins, certificates or none, sets default schema, owned schemas and role memberships."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/create-a-database-user
+- tool: SSMS
+  category: admin-security
+  feature: "Server roles"
+  description: "User-defined server roles can be created with members and permissions."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/create-a-server-role
+- tool: SSMS
+  category: admin-security
+  feature: "Application roles"
+  description: "Application roles with passwords and owned schemas can be created."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/create-an-application-role
+- tool: SSMS
+  category: admin-security
+  feature: "Permissions grid on securables"
+  description: "Properties pages grant, deny or revoke specific permissions to principals with grant option, plus effective permissions view."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/grant-a-permission-to-a-principal
+- tool: SSMS
+  category: admin-security
+  feature: "Credentials"
+  description: "Credentials storing external identities can be created and mapped to logins."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/create-a-credential
+- tool: SSMS
+  category: admin-security
+  feature: "Login auditing setting"
+  description: "Server properties choose whether failed and/or successful logins are logged."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/configure-login-auditing-sql-server-management-studio
+- tool: SSMS
+  category: admin-security
+  feature: "SQL Server Audit"
+  description: "Server audits and server/database audit specifications are created and enabled from dialogs."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/create-a-server-audit-and-server-audit-specification
+- tool: SSMS
+  category: admin-security
+  feature: "View audit logs"
+  description: "Audit logs are opened in the log viewer, including merging audit files."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/auditing/view-a-sql-server-audit-log
+- tool: SSMS
+  category: admin-security
+  feature: "Always Encrypted wizard"
+  description: "A wizard encrypts, decrypts or re-encrypts columns, creating column master and encryption keys as needed."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-wizard-ssms-21
+- tool: SSMS
+  category: admin-security
+  feature: "Always Encrypted assessment"
+  description: "The wizard assesses tables to find columns eligible for encryption."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-wizard-ssms-21
+- tool: SSMS
+  category: admin-security
+  feature: "Online Always Encrypted encryption"
+  description: "The wizard can encrypt incrementally while the application stays online, or in place with secure enclaves."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/always-encrypted-wizard-ssms-21
+- tool: SSMS
+  category: admin-security
+  feature: "Always Encrypted key management"
+  description: "Dialogs create and rotate column master keys (certificate store, Azure Key Vault, Managed HSM) and column encryption keys."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/configure-always-encrypted-keys-using-ssms
+- tool: SSMS
+  category: admin-security
+  feature: "Vulnerability assessment (legacy)"
+  description: "Older versions scanned a database for security misconfigurations with baselines; removed in 19.1 in favor of Defender for SQL."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/sql-vulnerability-assessment
+- tool: SSMS
+  category: admin-security
+  feature: "Data Discovery and Classification"
+  description: "Scans columns for sensitive data, recommends classifications and stores labels and information types."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/sql-data-discovery-and-classification
+- tool: SSMS
+  category: admin-security
+  feature: "Classification report"
+  description: "A report summarizes classified columns by label and information type."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/sql-data-discovery-and-classification
+- tool: SSMS
+  category: admin-security
+  feature: "Transparent Data Encryption management"
+  description: "A dialog creates the database encryption key and turns TDE on or off."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption
+- tool: SSMS
+  category: admin-security
+  feature: "Ledger tables"
+  description: "Ledger databases and tables are visible and manageable in the tree."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-overview
+- tool: SSMS
+  category: admin-security
+  feature: "Server properties dialog"
+  description: "Pages set memory, processors, security mode, connections, database defaults, advanced options and server permissions."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/server-properties/server-properties-window
+- tool: SSMS
+  category: admin-security
+  feature: "Database properties dialog"
+  description: "Pages edit files, filegroups, options, change tracking, permissions, extended properties, mirroring, log shipping and Query Store."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: admin-security
+  feature: "Database scoped configuration page"
+  description: "Database properties include a page listing and editing scoped configuration values."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: admin-security
+  feature: "New database dialog"
+  description: "A dialog creates a database with files, growth, collation, recovery model and options; Azure variant selects service tier."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: admin-security
+  feature: "Shrink database and files"
+  description: "Dialogs shrink a database or individual files with reorganize options."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/databases/shrink-a-database
+- tool: SSMS
+  category: admin-security
+  feature: "Index rebuild and reorganize"
+  description: "Index dialogs rebuild or reorganize indexes, show fragmentation and set online options."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/indexes/reorganize-and-rebuild-indexes
+- tool: SSMS
+  category: admin-security
+  feature: "New index dialog"
+  description: "Creates clustered, nonclustered, columnstore, XML, spatial, full-text, JSON and vector indexes with included columns and filters."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: admin-security
+  feature: "Statistics management"
+  description: "Statistics can be created, updated and their histogram details viewed."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/statistics/create-statistics
+- tool: SSMS
+  category: admin-security
+  feature: "Create Partition Wizard"
+  description: "A wizard partitions a table with function and scheme definition."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/partitions/create-partitioned-tables-and-indexes
+- tool: SSMS
+  category: admin-security
+  feature: "Data Compression Wizard"
+  description: "A wizard applies row or page compression and estimates savings."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/data-compression/enable-compression-on-a-table-or-index
+- tool: SSMS
+  category: admin-security
+  feature: "Linked server wizard"
+  description: "A wizard creates linked servers with provider, security mapping and encryption options."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: admin-security
+  feature: "Resource Governor UI"
+  description: "Resource pools, workload groups and classifier settings are managed via dialogs."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/resource-governor/resource-governor
+- tool: SSMS
+  category: admin-security
+  feature: "Full-text catalog management"
+  description: "Full-text catalogs and indexes are created, populated and scheduled."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/search/create-and-manage-full-text-catalogs
+- tool: SSMS
+  category: admin-security
+  feature: "Database snapshots"
+  description: "Database snapshots appear under a folder and can be reverted to."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/databases/create-a-database-snapshot-transact-sql
+- tool: SSMS
+  category: admin-security
+  feature: "Error log viewer and recycling"
+  description: "SQL Server error logs are viewed, searched and their retention count configured."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/tutorials/ssms-tricks
+- tool: SSMS
+  category: admin-security
+  feature: "Azure SQL Database create dialog"
+  description: "Azure databases are created with compute tier and storage selection."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: admin-security
+  feature: "Windows logins on Managed Instance"
+  description: "Windows accounts can be created as logins on Azure SQL Managed Instance."
+  engines: [azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: admin-security
+  feature: "Auto index compaction and time zone database options"
+  description: "New SQL Server 2025 database options are surfaced in properties."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: admin-security
+  feature: "Always On availability group wizard"
+  description: "A wizard creates availability groups with replicas, endpoints, listener and data synchronization."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/database-engine/availability-groups/windows/use-the-availability-group-wizard-sql-server-management-studio
+- tool: SSMS
+  category: admin-security
+  feature: "Always On dashboard"
+  description: "A dashboard shows replica roles, synchronization health, estimated data loss and recovery time."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/database-engine/availability-groups/windows/use-the-always-on-dashboard-sql-server-management-studio
+- tool: SSMS
+  category: admin-security
+  feature: "Availability group failover wizard"
+  description: "A wizard performs planned or forced failover to a chosen replica."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/database-engine/availability-groups/windows/perform-a-planned-manual-failover-of-an-availability-group-sql-server
+- tool: SSMS
+  category: admin-security
+  feature: "Replication configuration wizards"
+  description: "Wizards configure distribution, publications and push or pull subscriptions."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/replication/publish/create-a-publication
+- tool: SSMS
+  category: admin-security
+  feature: "Replication Monitor"
+  description: "A monitor shows publication and subscription status, latency and agent history."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/replication/monitor/start-the-replication-monitor
+- tool: SSMS
+  category: admin-security
+  feature: "Log shipping configuration"
+  description: "Database properties configure log shipping primary, secondaries, schedules and monitor server."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/database-engine/log-shipping/configure-log-shipping-sql-server
+- tool: SSMS
+  category: admin-security
+  feature: "Policy-Based Management"
+  description: "Facets, conditions and policies define and check configuration rules across instances."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/policy-based-management/administer-servers-by-using-policy-based-management
+- tool: SSMS
+  category: admin-security
+  feature: "Evaluate policies from object"
+  description: "Policies are evaluated against a chosen object with results and optional apply."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/policy-based-management/evaluate-a-policy-based-management-policy-from-an-object
+- tool: SSMS
+  category: admin-security
+  feature: "SSIS catalog management"
+  description: "SSISDB catalog, folders, projects, environments and executions are managed; packages run and reports viewed."
+  engines: [ssis]
+  source_url: https://learn.microsoft.com/en-us/ssms/components-features
+- tool: SSMS
+  category: admin-security
+  feature: "Analysis Services administration"
+  description: "SSAS databases can be processed, backed up, restored and scripted using XMLA."
+  engines: [ssas]
+  source_url: https://learn.microsoft.com/en-us/ssms/components-features
+- tool: SSMS
+  category: admin-security
+  feature: "Reporting Services administration"
+  description: "Roles, shared schedules and jobs of a report server are managed."
+  engines: [ssrs]
+  source_url: https://learn.microsoft.com/en-us/ssms/components-features
+- tool: SSMS
+  category: admin-security
+  feature: "Row-level security and dynamic data masking objects"
+  description: "Security policies and masked columns are shown and scriptable."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/sql/relational-databases/security/row-level-security
+- tool: SSMS
+  category: ai
+  feature: "Copilot chat window"
+  description: "A chat pane answers natural-language questions about the connected database and writes T-SQL using schema context."
+  engines: [sqlserver, azuresql, fabric]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/chat
+- tool: SSMS
+  category: ai
+  feature: "Inline chat in editor"
+  description: "Copilot can be invoked inline in the query editor to edit or generate code in place."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/overview
+- tool: SSMS
+  category: ai
+  feature: "Copilot code actions: document, explain, fix, optimize"
+  description: "Slash commands and right-click actions document, explain, fix or optimize selected T-SQL."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/overview
+- tool: SSMS
+  category: ai
+  feature: "Copilot code completions"
+  description: "Ghost-text single and multi-line completions appear while typing, accepted fully or partially."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/code-completions
+- tool: SSMS
+  category: ai
+  feature: "Next edit suggestions"
+  description: "Copilot predicts the next edit location and change based on recent edits."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/next-edit-suggestions
+- tool: SSMS
+  category: ai
+  feature: "Copilot Agent mode"
+  description: "Agent mode pursues a multi-step goal, running queries, reading plans and changing schema after user approval."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/agent-mode
+- tool: SSMS
+  category: ai
+  feature: "Agent tool approvals"
+  description: "Each query or command proposed by the agent requires explicit approval before execution."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/agent-mode
+- tool: SSMS
+  category: ai
+  feature: "Agent opens tool windows"
+  description: "From chat the agent can open Activity Monitor, XEvent Profiler, Schema Compare or Generate Scripts."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ai
+  feature: "Agent interacts with Object Explorer"
+  description: "Agent tools can act on objects connected in Object Explorer."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ai
+  feature: "Agent diagnostic skills"
+  description: "Built-in skills cover slow query investigation, waits, I/O pressure, memory, statistics, connections and geo DR."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ai
+  feature: "Agent query performance tuning"
+  description: "Agent mode walks through diagnosing and tuning a slow query."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/query-performance-tuning-ssms-github-copilot
+- tool: SSMS
+  category: ai
+  feature: "Custom agent skills"
+  description: "Users add reusable skill files in repo or user folders that the agent activates by description."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/agent-skills
+- tool: SSMS
+  category: ai
+  feature: "MCP server integration"
+  description: "External Model Context Protocol servers can be added and their tools enabled for Agent mode."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/mcp-servers
+- tool: SSMS
+  category: ai
+  feature: "Custom instructions files"
+  description: "Repository and user-level instruction files add standing guidance to every prompt."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/custom-instructions
+- tool: SSMS
+  category: ai
+  feature: "Database instructions via extended properties"
+  description: "Descriptions stored as database metadata guide Copilot about business meaning of objects."
+  engines: [sqlserver, azuresql]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/database-instructions
+- tool: SSMS
+  category: ai
+  feature: "Copilot execution context user"
+  description: "A database-level file designates a lower-privilege user that Copilot impersonates when running queries."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/execution-context
+- tool: SSMS
+  category: ai
+  feature: "Chat context and threads"
+  description: "The active editor, selection and connection are automatically included; threads keep separate histories; extra files can be attached."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/chat-context
+- tool: SSMS
+  category: ai
+  feature: "Chat interacts with results pane"
+  description: "Chat can read the results grid, messages, execution plan and client statistics."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ai
+  feature: "Model picker and bring your own model"
+  description: "Users choose among several hosted LLMs or add their own via provider API keys."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/ai-models
+- tool: SSMS
+  category: ai
+  feature: "Copilot admin controls"
+  description: "Group policy disables Copilot, restricts MCP servers and excludes content."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/admin-controls
+- tool: SSMS
+  category: ai
+  feature: "Connection banner in responses"
+  description: "Each answer states which server and database it was generated against."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ai
+  feature: "Ask Copilot in feature search"
+  description: "Feature search can route questions to Copilot about the tool itself."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ai
+  feature: "Copilot walkthrough"
+  description: "A guided walkthrough introduces Copilot features."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ai
+  feature: "Sync chat to active editor"
+  description: "The chat context follows the currently active query editor automatically."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: schema-design
+  feature: "Table Designer"
+  description: "A visual designer creates and alters tables with column grid, data types, nullability, defaults, identity and computed columns."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/design-tables-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Table designer relationships, indexes and constraints"
+  description: "Dialogs within the table designer manage foreign keys, indexes, check constraints and full-text indexes."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/design-tables-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Designer change script generation"
+  description: "Table designer changes can be saved as a change script instead of applied."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/design-tables-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Prevent saving changes requiring table re-creation"
+  description: "An option blocks designer changes that would drop and recreate a table."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/menu-help/options-designers-table-and-database-designers-page
+- tool: SSMS
+  category: schema-design
+  feature: "View designer"
+  description: "Views are designed visually with diagram, criteria, SQL and results panes."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/design-queries-and-views-how-to-topics-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Query designer"
+  description: "The editor offers a visual query builder with table diagram, criteria grid, generated SQL and results."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/design-queries-and-views-how-to-topics-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Query designer joins"
+  description: "Joins are drawn between tables, with inner, outer and self joins and join property editing."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/query-with-joins-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Query designer grouping and aggregates"
+  description: "Criteria pane supports group by, aggregates, having and sorting."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/group-rows-in-query-results-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Query designer action queries"
+  description: "Builds insert, update, delete and make-table queries visually."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/types-of-queries-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Query designer parameters"
+  description: "Parameter placeholders can be used in visual queries."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/parameter-queries-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Database diagrams"
+  description: "Diagrams display tables and relationships, allowing schema changes from the diagram."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/design-database-diagrams-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Diagram layout tools"
+  description: "Tables can be auto-arranged, autosized, annotated and shown with varying detail levels."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/work-with-diagram-layout-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Add related tables to diagram"
+  description: "Related tables of a selected table are added automatically."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/add-related-tables-to-diagrams-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Copy diagram image"
+  description: "A diagram image can be copied to the clipboard."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/copy-an-image-of-a-database-diagram-to-the-clipboard-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Draw relationships in diagrams"
+  description: "Foreign keys are created by dragging between columns."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/create-relationships-between-tables-on-a-diagram-visual-database-tools
+- tool: SSMS
+  category: schema-design
+  feature: "Vector and JSON support in designers"
+  description: "Designers handle the vector data type and JSON/vector indexes."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: schema-design
+  feature: "Extended properties editing"
+  description: "Objects' extended properties can be viewed and edited from properties pages."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/github-copilot/database-instructions
+- tool: SSMS
+  category: data-editing
+  feature: "Edit rows grid"
+  description: "An editable grid allows inserting, updating and deleting table rows."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/edit-rows-in-the-results-pane-visual-database-tools
+- tool: SSMS
+  category: data-editing
+  feature: "Edit grid with custom SQL"
+  description: "The edit grid's underlying query can be changed through SQL and criteria panes to filter rows being edited."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/work-with-data-in-the-results-pane-visual-database-tools
+- tool: SSMS
+  category: data-editing
+  feature: "Add new rows in grid"
+  description: "A new-row line at the bottom inserts records."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/add-new-rows-in-the-results-pane-visual-database-tools
+- tool: SSMS
+  category: data-editing
+  feature: "Delete rows in grid"
+  description: "Selected rows are deleted from the table."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/visual-db-tools/delete-rows-in-the-results-pane-visual-database-tools
+- tool: SSMS
+  category: data-editing
+  feature: "Vector data editing"
+  description: "The edit data window supports vector columns."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: collaboration-vcs
+  feature: "Git integration"
+  description: "A Git menu supports creating and cloning repositories, committing, branching and viewing diffs of scripts."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/components-features
+- tool: SSMS
+  category: collaboration-vcs
+  feature: "Git diff viewer"
+  description: "File changes are compared in a side-by-side diff tool with copy support."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: collaboration-vcs
+  feature: "Git settings"
+  description: "Git-specific options are configurable from the Git menu."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: collaboration-vcs
+  feature: "Solution Explorer"
+  description: "Scripts, connections and miscellaneous files are organized into solutions and projects."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/solution/solution-explorer
+- tool: SSMS
+  category: collaboration-vcs
+  feature: "Project connections"
+  description: "Projects store connections that queries are associated with."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/solution/associate-a-query-with-a-connection-in-a-project
+- tool: SSMS
+  category: collaboration-vcs
+  feature: "Schema compare and publish files in Solution Explorer"
+  description: "scmp and publish profile files open their tools directly."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Dark and multiple themes"
+  description: "Light, dark and additional color themes apply across editors, Object Explorer and dialogs."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Presenter mode"
+  description: "A toggle enlarges fonts in editors, results and Object Explorer with configurable font settings."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/presenter-mode
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Keyboard shortcut customization"
+  description: "Commands can be rebound and shortcut schemes chosen."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/customize-menus-and-shortcut-keys
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Query shortcuts"
+  description: "Ctrl+number key slots run user-defined statements, e.g. sp_who, with the selection as parameter."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/sql-server-management-studio-keyboard-shortcuts
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Menu and toolbar customization"
+  description: "Menus and toolbars can be rearranged and custom toolbars created."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/customize-menus-and-shortcut-keys
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Import and export settings"
+  description: "All environment settings can be exported and imported between installations or versions."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/tutorials/import-export-settings
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Dockable tool windows"
+  description: "Tool windows dock, float, auto-hide and tab together; layouts can be reset."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/tool-windows-in-sql-server-management-studio
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Feature search"
+  description: "A search box finds menu commands and options by name."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Startup options"
+  description: "Startup can open Object Explorer, a new query window, or empty environment."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Unified settings experience"
+  description: "Settings migrate to a searchable settings tab."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Output window SMO channel"
+  description: "The output window shows a channel with management library events for diagnosing."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Built-in web browser"
+  description: "A web browser window can be opened inside the tool."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/sql-server-management-studio-web-browser
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "High-DPI modern UI"
+  description: "Refreshed icons and layout scale on high-DPI displays."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Localized UI"
+  description: "The UI is available in many languages including Czech, Polish and Turkish."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Toolbox for maintenance tasks"
+  description: "A toolbox window offers draggable items for designers like maintenance plans."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/use-the-toolbox
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Prompt to save unsaved query windows"
+  description: "An option controls prompting to save unsaved query windows on close."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/menu-help/options-query-execution
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Auto recovery of files"
+  description: "Unsaved scripts are periodically saved and recovered after a crash."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/menu-help/options-environment-general-page
+- tool: SSMS
+  category: ui-ux-productivity
+  feature: "Recent files and projects lists"
+  description: "Menus list recently used files and solutions."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: extensibility
+  feature: "External tools menu"
+  description: "Users add external programs to the Tools menu with arguments such as current server or database."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/add-an-external-tool-to-the-tools-menu-sql-server-management-studio
+- tool: SSMS
+  category: extensibility
+  feature: "SMO and DacFx libraries"
+  description: "Management functionality is exposed through public management object and DAC libraries usable by scripts."
+  engines: [sqlserver]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-21
+- tool: SSMS
+  category: platform-packaging
+  feature: "Visual Studio Installer based setup"
+  description: "Installation uses workloads and components; optional parts include AI assistance, SSIS, SSAS/SSRS, migration and DevOps."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/install/install
+- tool: SSMS
+  category: platform-packaging
+  feature: "Command-line and offline installation"
+  description: "Installs can be scripted with parameters and an offline layout created."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/install/create-offline
+- tool: SSMS
+  category: platform-packaging
+  feature: "Side-by-side versions"
+  description: "Multiple major versions can be installed together."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/install/side-by-side
+- tool: SSMS
+  category: platform-packaging
+  feature: "Release channels"
+  description: "Release and preview channels can be chosen for updates."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/install/channels-release
+- tool: SSMS
+  category: platform-packaging
+  feature: "In-product updates"
+  description: "Updates are applied via the installer with notifications."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/install/update
+- tool: SSMS
+  category: platform-packaging
+  feature: "64-bit and Arm64 support"
+  description: "The application is 64-bit and has initial Windows Arm64 support."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/release-notes-22
+- tool: SSMS
+  category: platform-packaging
+  feature: "Windows-only desktop app"
+  description: "The tool runs only on Windows."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/system-requirements
+- tool: SSMS
+  category: platform-packaging
+  feature: "Usage data opt-out"
+  description: "Telemetry collection can be disabled."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/sql-server-management-studio-telemetry-ssms
+- tool: SSMS
+  category: platform-packaging
+  feature: "Local help content"
+  description: "Offline help documentation can be installed."
+  engines: [generic]
+  source_url: https://learn.microsoft.com/en-us/ssms/install/local-help-content

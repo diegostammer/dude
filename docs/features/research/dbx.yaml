@@ -1,0 +1,913 @@
+# DBX (t8y2/dbx, Tauri-based) clean-room feature inventory from the README, releases page and dbxio.com docs only.
+- tool: DBX
+  category: connectivity
+  feature: 100+ engines via native, agent and JDBC drivers
+  description: Relational, analytical, search, vector, time-series, document, key-value, message queue and config stores are supported through built-in Rust drivers, native agents or JDBC agents.
+  engines: [mysql, postgresql, sqlite, d1, redis, mongodb, duckdb, clickhouse, sqlserver, oracle, elasticsearch, couchdb, qdrant, milvus, weaviate, mariadb, tidb, oceanbase, opengauss, starrocks, doris, redshift, dameng, tdengine, cockroachdb, snowflake, trino, hive, db2, neo4j, cassandra, bigquery, spanner, databricks, saphana, teradata, vertica, firebird, influxdb, questdb, etcd, zookeeper]
+  source_url: https://github.com/t8y2/dbx
+- tool: DBX
+  category: connectivity
+  feature: Custom JDBC connections and vendor JAR import
+  description: Any JDBC driver can be used through the optional JDBC plugin by importing vendor driver JARs.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/driver-management
+- tool: DBX
+  category: connectivity
+  feature: Driver manager with one-click installs
+  description: Agent drivers show install status, version, size and updates; they install with progress, upgrade individually or all at once, and install offline from ZIP bundles.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/driver-management
+- tool: DBX
+  category: connectivity
+  feature: Managed JRE per driver
+  description: Drivers use system Java or a managed JRE, with different versions per driver and repair of a corrupted runtime.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/driver-management
+- tool: DBX
+  category: monitoring-performance
+  feature: Driver runtime monitor
+  description: Active drivers/agents show protocol, sessions, PID, memory, CPU, uptime and last error, and can be stopped or restarted.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/driver-management
+- tool: DBX
+  category: connectivity
+  feature: Connection URL parsing
+  description: A pasted connection URL is parsed into fields for review before saving.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/getting-started
+- tool: DBX
+  category: connectivity
+  feature: Test-then-save connection workflow
+  description: Connections are tested before being saved.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/getting-started
+- tool: DBX
+  category: connectivity
+  feature: Layered tunnels and proxies
+  description: Per connection, SSH, SOCKS5, HTTP CONNECT and PHP HTTP tunnel layers can be chained in order.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ssh-tunnel
+- tool: DBX
+  category: connectivity
+  feature: Reusable tunnel profiles
+  description: SSH, proxy and HTTP tunnel settings are saved as shared profiles, testable and detachable per connection.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ssh-tunnel
+- tool: DBX
+  category: connectivity
+  feature: SSH authentication options
+  description: SSH supports private key with passphrase, key with password fallback, password only and none auth, with timeout and fixed local port.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ssh-tunnel
+- tool: DBX
+  category: admin-security
+  feature: SSH host key verification
+  description: Host keys are verified before sending credentials; unknown fingerprints can be accepted once or saved, and changed keys are compared before deciding.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ssh-tunnel
+- tool: DBX
+  category: connectivity
+  feature: Expose tunnel to LAN or fixed port
+  description: The SSH listener can use a fixed local port or be exposed to the local network for sharing with other tools.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ssh-tunnel
+- tool: DBX
+  category: connectivity
+  feature: PHP HTTP tunnel
+  description: Database traffic can be forwarded through a PHP tunnel script with token and host allow-list.
+  engines: [mysql, postgresql]
+  source_url: https://dbxio.com/en/docs/ssh-tunnel
+- tool: DBX
+  category: connectivity
+  feature: Remote SQLite over SSH
+  description: A SQLite file on a remote host is opened over SSH via a temporary worker, and can be backed up and restored.
+  engines: [sqlite]
+  source_url: https://dbxio.com/en/docs/ssh-tunnel
+- tool: DBX
+  category: connectivity
+  feature: Auto-reconnect
+  description: Connections reconnect automatically after being lost.
+  engines: [generic]
+  source_url: https://github.com/t8y2/dbx
+- tool: DBX
+  category: connectivity
+  feature: Separate database and AI proxy settings
+  description: Proxy settings can be configured for database connections and for AI traffic.
+  engines: [generic]
+  source_url: https://github.com/t8y2/dbx
+- tool: DBX
+  category: connectivity
+  feature: Import connections from other tools
+  description: Connections import from Navicat, DBeaver, DataGrip (including Keychain passwords), SQLark, RedisDesktopManager and Another Redis Desktop Manager, preserving names and groups as drafts.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/connection-import
+- tool: DBX
+  category: explorer
+  feature: Nested connection groups with bulk actions
+  description: Connections are grouped in nested folders with drag-and-drop, copy/paste, multi-select, colors, notes and pins.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: explorer
+  feature: Virtual database folders
+  description: Databases can be grouped into local virtual folders that are nested, renamed, hidden and ordered.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: explorer
+  feature: Pinning across levels
+  description: Connections, databases, schemas and tables can be pinned.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: explorer
+  feature: Sticky tree headers and tab-tree sync
+  description: Active database rows stay visible while scrolling and the tree follows the active tab.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: explorer
+  feature: Tree search with regex and remote object search
+  description: Searches connections, databases, schemas, tables, views, columns, indexes and comments, with regex, per-database scope and remote search for routines, triggers, sequences and packages.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: explorer
+  feature: Visible scope settings
+  description: Databases, schemas, system schemas or prefixed tables can be hidden, with auto-adding new ones.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: explorer
+  feature: Configurable tree metadata
+  description: The tree can show comments, types, constraints and counts.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: explorer
+  feature: Object context actions
+  description: Create, rename, delete, truncate and edit comments, charsets or collations from the tree.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: transfer-migration
+  feature: Copy and paste tables across databases
+  description: Tables or structures are copied in the tree and pasted into compatible databases as structure and data, structure only or data only.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-transfer
+- tool: DBX
+  category: code-intelligence
+  feature: Generate SQL templates from objects
+  description: SELECT, INSERT, UPDATE, DELETE and other templates are generated from tables.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: explorer
+  feature: Copy qualified names
+  description: Table, column or schema names are copied with qualification and quoting options.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: explorer
+  feature: Reveal file databases in file manager
+  description: Local file databases can be shown in the OS file manager.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: explorer
+  feature: SQL Server linked servers browsing
+  description: Linked servers appear in the tree for SQL Server.
+  engines: [sqlserver]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: explorer
+  feature: Database-wide object search
+  description: A search finds objects across an entire database.
+  engines: [generic]
+  source_url: https://github.com/t8y2/dbx
+- tool: DBX
+  category: sql-editor
+  feature: CodeMirror SQL editor with themes
+  description: A CodeMirror 6 editor with dialect highlighting, hover details and nine editor themes.
+  engines: [generic]
+  source_url: https://github.com/t8y2/dbx
+- tool: DBX
+  category: code-intelligence
+  feature: Metadata-aware completion
+  description: Completes keywords, functions, objects, aliases, CTEs, JOIN conditions and snippets, with a preferred-alias option.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: code-intelligence
+  feature: Completion from unexecuted DDL
+  description: Tables and columns defined by DDL in the editor are suggested before running it.
+  engines: [postgresql, mysql, sqlite]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: code-intelligence
+  feature: Semantic diagnostics
+  description: Unresolved tables, columns and aliases are flagged.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: code-intelligence
+  feature: Ctrl-click navigation and alias jump
+  description: Ctrl/Cmd-click jumps to related objects or to an alias declaration, and referenced tables can be located in the tree.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: sql-editor
+  feature: Quick Open object search
+  description: A quick-open dialog searches database objects.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: sql-editor
+  feature: Bookmarks across SQL tabs
+  description: Bookmarks in all open SQL tabs are searchable with jump-to-line.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: sql-editor
+  feature: Vim mode with vimrc and app actions
+  description: Desktop Vim mode loads custom mappings, syncs registers with the clipboard and runs app actions from commands.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: sql-editor
+  feature: Compact and fold SQL
+  description: SQL can be compacted or folded without execution.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: sql-editor
+  feature: Highly configurable SQL formatter
+  description: Dialect-aware formatting with layout styles, case rules, indent style, operator/FROM layout, list modes per statement, comma position, alias alignment, live preview and JSON import/export of settings.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/sql-formatter
+- tool: DBX
+  category: nosql
+  feature: Mongo shell formatter
+  description: A separate formatter handles MongoDB shell code.
+  engines: [mongodb]
+  source_url: https://dbxio.com/en/docs/sql-formatter
+- tool: DBX
+  category: sql-editor
+  feature: Snippets with tab stops
+  description: Built-in and custom snippets expand from completion with ordered, named and repeated fields, adapting to the active dialect, importable and exportable as JSON.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/sql-snippets
+- tool: DBX
+  category: sql-editor
+  feature: SQL quick actions
+  description: Shortcut-bound SQL templates (e.g., first N rows, count) run on the selection or identifier under the caret, with per-dialect templates and conflict detection.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/sql-quick-actions
+- tool: DBX
+  category: sql-editor
+  feature: SQL library and external SQL files
+  description: Reusable queries are organized in folders, and desktop users work with external .sql files in a file tree with per-file connection assignment.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: sql-editor
+  feature: Global file search with in-place editing
+  description: Desktop search across files previews matches and allows editing and saving with change protection.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: ui-ux-productivity
+  feature: Tab restoration options
+  description: Query tabs restore all, only pinned or none at startup.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: execution
+  feature: Execution scope control and cancellation
+  description: Runs the selection, current statement or whole editor (with a target picker), in the current or a new result tab, and stops queries when supported.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: execution
+  feature: Multi-statement progress feedback
+  description: Shows the current statement, totals, completion and errors during script runs.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: execution
+  feature: DML effect preview
+  description: UPDATE, INSERT or DELETE impact is previewed via a read-only SELECT.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: execution
+  feature: Parameter detection and prompt
+  description: Multiple placeholder syntaxes are detected and prompted for before execution.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: execution
+  feature: Query history with retention
+  description: History has retention limits, date filters, search, restore and marks AI-assisted runs.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: execution
+  feature: Run SQL files
+  description: SQL files, including full dumps, are executed against a connection.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/table-import
+- tool: DBX
+  category: results-grid
+  feature: Result tabs, list mode and pinning
+  description: Results appear as tabs or a list, with run history and pinned results for comparison.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: monitoring-performance
+  feature: Visual explain plan
+  description: Plans show as trees with summaries and raw output.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: monitoring-performance
+  feature: Oracle session diagnostics
+  description: Existing session SQL, plans, waits and long operations are inspected without running the target SQL.
+  engines: [oracle, oceanbase]
+  source_url: https://dbxio.com/en/docs/query-editor
+- tool: DBX
+  category: monitoring-performance
+  feature: Process and session views and dashboards
+  description: MySQL and PostgreSQL get dashboards and process/session views.
+  engines: [mysql, postgresql]
+  source_url: https://dbxio.com/en/docs/specialized-workspaces
+- tool: DBX
+  category: debugging-profiling
+  feature: PL/SQL debugger
+  description: Debugs Oracle and OceanBase Oracle procedures, functions, package members and anonymous blocks with parameters, compile-debug, breakpoints with conditions, stepping, call stack, watches, variable assignment, DBMS output and session recovery.
+  engines: [oracle, oceanbase]
+  source_url: https://dbxio.com/en/docs/plsql-debug
+- tool: DBX
+  category: debugging-profiling
+  feature: REF CURSOR preview in debugger
+  description: REF CURSOR outputs can be previewed during PL/SQL debugging.
+  engines: [oracle]
+  source_url: https://github.com/t8y2/dbx/releases
+- tool: DBX
+  category: execution
+  feature: Run Oracle procedures from member list
+  description: Package members open at their implementation and procedures run from the member list with parameter entry.
+  engines: [oracle]
+  source_url: https://github.com/t8y2/dbx/releases
+- tool: DBX
+  category: results-grid
+  feature: Virtual-scrolling grid with layout persistence
+  description: Large results scroll virtually; columns resize, auto-fit, reorder, freeze left/right and persist layout per table or query.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: results-grid
+  feature: Column search and visibility
+  description: Columns are shown, hidden or searched by name or comment, and NULL/empty columns can be hidden.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: results-grid
+  feature: Display density and transposed view
+  description: Font, row height and width density are adjustable, and a transposed view keeps selection and editing.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: results-grid
+  feature: Client-side and server-side filtering
+  description: Loaded rows filter by value, list or range, while WHERE/ORDER BY run on the database with suggestions; DataGrip-style and LIKE/NOT LIKE context filters.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: results-grid
+  feature: Switchable filter groups
+  description: Filter rules are organized in switchable groups with bulk enable/disable.
+  engines: [generic]
+  source_url: https://github.com/t8y2/dbx/releases
+- tool: DBX
+  category: results-grid
+  feature: Saved default filters and sort per table
+  description: The current filters and sort can be saved as the table's defaults.
+  engines: [generic]
+  source_url: https://github.com/t8y2/dbx/releases
+- tool: DBX
+  category: results-grid
+  feature: Selection count and sum
+  description: The status shows count and sum of the selected cells.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: results-grid
+  feature: Column formatters
+  description: Per-column or global formatters for dates, JSON paths, masking, templates, numbers and booleans.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: results-grid
+  feature: Cell detail panel
+  description: Long text, SQL and JSON are formatted with JSON path inspection; binary shows hex/ASCII; images, geometry maps and timezone values are previewed, and the panel can be pinned.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: results-grid
+  feature: Codec plugin decoding
+  description: Values can be decoded by codec plugins as a read-only preview.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: results-grid
+  feature: Foreign key navigation
+  description: Foreign keys can be followed to referenced records.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: results-grid
+  feature: Auto-refresh small result sets
+  description: Small changing result sets refresh automatically.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: results-grid
+  feature: Copy formats with options
+  description: Copy as TSV, CSV, JSON, Markdown, SQL INSERT/UPDATE (or MySQL REPLACE) with headers, quoting, comment-as-name and qualified names.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: data-editing
+  feature: Inline editing with SQL preview
+  description: Cell edits, inserts, clones and deletions are held locally and saved after previewing the generated DML.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: data-editing
+  feature: Typed editors and test value generation
+  description: Date/time, enum and JSON fields have dedicated controls, and test values can be generated for selected cells.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: data-editing
+  feature: Paste TSV as new rows and keyboard row add
+  description: Tab-separated data pastes as new rows; arrowing past the last row adds a row; Esc reverts a cell change.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: data-editing
+  feature: Bulk column update by WHERE
+  description: In MySQL table views a column can be updated for all rows matching a condition, with an affected-row estimate.
+  engines: [mysql]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: import-export
+  feature: Export results
+  description: Results export to CSV/TSV, JSON, Markdown, XLSX (multi-sheet when large) or SQL.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-grid
+- tool: DBX
+  category: schema-design
+  feature: Table structure editor
+  description: Tabs for columns, indexes, foreign keys, triggers and DDL support adding, renaming, retyping, reordering columns and setting nullability, defaults, identity, charset, collation and comments, with DDL preview.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/table-structure
+- tool: DBX
+  category: schema-design
+  feature: Index management
+  description: Indexes are created, dropped and rebuilt, including unique and special types, included columns, filters and comments.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/table-structure
+- tool: DBX
+  category: schema-design
+  feature: Preset fields for new tables
+  description: New tables can start from presets such as primary keys, timestamps and audit columns.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/table-structure
+- tool: DBX
+  category: schema-design
+  feature: Oracle-family foreign keys and triggers
+  description: Oracle foreign keys (composite, actions, enabled/validated/RELY) and triggers are created, edited, compiled and dropped.
+  engines: [oracle, oceanbase]
+  source_url: https://dbxio.com/en/docs/table-structure
+- tool: DBX
+  category: schema-design
+  feature: View and routine source editing
+  description: Views, procedures, functions and triggers open in source editors where supported, with update SQL preview.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: schema-design
+  feature: Rename databases
+  description: MySQL and MariaDB databases can be renamed.
+  engines: [mysql, mariadb]
+  source_url: https://github.com/t8y2/dbx/releases
+- tool: DBX
+  category: modeling
+  feature: ER diagram
+  description: Tables are added to an ER diagram with preserved layout, undo and expandable field cards.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-browser
+- tool: DBX
+  category: modeling
+  feature: Column-level field lineage
+  description: For a column, related tables, columns, views and historical SQL are shown with Certain/Likely/Possible confidence inferred from FKs, view definitions, query history and names.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/field-lineage
+- tool: DBX
+  category: reporting-bi
+  feature: Database documentation viewer
+  description: Tables, columns, indexes and relationships are browsed as documentation with Markdown notes, color-coded table groups and export to HTML.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/database-docs
+- tool: DBX
+  category: automation-scheduling
+  feature: DBML export and schema drift check in CI
+  description: The CLI exports documentation as DBML and supports drift checks in CI.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/database-docs
+- tool: DBX
+  category: compare-sync
+  feature: Schema diff across connections
+  description: Compares tables, keys, constraints, indexes, views, routines, sequences, triggers and owners, shows dependencies and conflicts, and deploys selected changes or exports SQL.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-diff
+- tool: DBX
+  category: compare-sync
+  feature: Schema diff rename detection and type mapping
+  description: Likely renames are detected by similarity, and types are mapped across dialects.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-diff
+- tool: DBX
+  category: compare-sync
+  feature: Rollback SQL and transactional deploy
+  description: Deployment can run in a transaction with progress, and rollback SQL can be generated.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-diff
+- tool: DBX
+  category: compare-sync
+  feature: Saved comparison configurations
+  description: Compare setups are created, renamed, duplicated and imported/exported as JSON.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-diff
+- tool: DBX
+  category: compare-sync
+  feature: Table data comparison and sync
+  description: Rows are compared by key columns between tables, differences filtered and selected, and INSERT/UPDATE/DELETE sync statements generated and run.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/schema-diff
+- tool: DBX
+  category: transfer-migration
+  feature: Multi-table data transfer wizard
+  description: Tables move between connections, databases or schemas with create/rebuild/append/overwrite/upsert modes, name case, batch size and timeout.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-transfer
+- tool: DBX
+  category: transfer-migration
+  feature: Export query results to a table
+  description: A result set is written to a new or existing table in another database.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-transfer
+- tool: DBX
+  category: transfer-migration
+  feature: Transfer preview and background progress
+  description: A plan with DDL preview is confirmed before transfer, which runs in the background with per-table progress, errors and cancel.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/data-transfer
+- tool: DBX
+  category: import-export
+  feature: Table import from files
+  description: CSV, TSV, delimited text, JSON, Excel, SQL INSERT scripts, Parquet and Navicat backups import into new or existing tables with parsing options, mapping, batch size and error reports.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/table-import
+- tool: DBX
+  category: import-export
+  feature: Reusable import mapping templates
+  description: Column mappings for existing-table imports are saved as templates.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/table-import
+- tool: DBX
+  category: backup-restore
+  feature: Logical database export to SQL
+  description: Selected tables, views, sequences, routines, triggers and events export as SQL with structure and/or data, per database or for all databases.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/database-export
+- tool: DBX
+  category: backup-restore
+  feature: Scheduled database backups
+  description: MySQL, PostgreSQL and openGauss backups run hourly, daily or weekly with table patterns, name templates, gzip or Navicat-compatible output, retention and history.
+  engines: [mysql, postgresql, opengauss]
+  source_url: https://dbxio.com/en/docs/database-backup
+- tool: DBX
+  category: backup-restore
+  feature: Restore from backups
+  description: Selected tables or full contents restore from backup files, including Navicat archives.
+  engines: [mysql, postgresql]
+  source_url: https://dbxio.com/en/docs/database-backup
+- tool: DBX
+  category: import-export
+  feature: Preview data files with DuckDB
+  description: Parquet, CSV and JSON files dropped in are previewed through DuckDB.
+  engines: [duckdb]
+  source_url: https://github.com/t8y2/dbx
+- tool: DBX
+  category: nosql
+  feature: Redis key browser
+  description: Keys list with type, size and TTL, filter by pattern or fuzzy match, hierarchical grouping, value search and fetch-all or stop scans.
+  engines: [redis]
+  source_url: https://dbxio.com/en/docs/redis
+- tool: DBX
+  category: nosql
+  feature: Redis type editors
+  description: Editors for strings (with gzip/zlib decompression), hashes, lists, sets, sorted sets, streams and RedisJSON.
+  engines: [redis]
+  source_url: https://dbxio.com/en/docs/redis
+- tool: DBX
+  category: nosql
+  feature: Redis TTL and key creation
+  description: Keys are created with type, content and TTL, and TTLs are edited relatively or absolutely with live countdowns.
+  engines: [redis]
+  source_url: https://dbxio.com/en/docs/redis
+- tool: DBX
+  category: nosql
+  feature: Redis command line
+  description: CLI-style commands run with history and table/JSON output, with risky commands confirmed or blocked.
+  engines: [redis]
+  source_url: https://dbxio.com/en/docs/redis
+- tool: DBX
+  category: nosql
+  feature: Redis pub/sub and MONITOR
+  description: Subscribe to channels or patterns, publish messages, and stream live MONITOR output.
+  engines: [redis]
+  source_url: https://dbxio.com/en/docs/redis
+- tool: DBX
+  category: nosql
+  feature: Redis server dashboard and slowlog
+  description: Server info, keyspace, memory, replication, cluster summaries, per-key memory and Slowlog entries are shown.
+  engines: [redis]
+  source_url: https://dbxio.com/en/docs/redis
+- tool: DBX
+  category: nosql
+  feature: Redis bulk operations
+  description: Selected or grouped keys can be deleted or given expiry in bulk, and the database flushed.
+  engines: [redis]
+  source_url: https://dbxio.com/en/docs/redis
+- tool: DBX
+  category: nosql
+  feature: MongoDB document workspace
+  description: Collections are browsed with paging, filters, sorting, grid and document views, and documents created, cloned, edited and deleted with change review.
+  engines: [mongodb]
+  source_url: https://dbxio.com/en/docs/mongodb
+- tool: DBX
+  category: nosql
+  feature: MongoDB shell queries with autocomplete
+  description: Shell-style commands run in query tabs with completion of databases, collections, fields and operators.
+  engines: [mongodb]
+  source_url: https://dbxio.com/en/docs/mongodb
+- tool: DBX
+  category: nosql
+  feature: MongoDB collection and index management
+  description: Collections are created, renamed and dropped, and indexes viewed and dropped.
+  engines: [mongodb]
+  source_url: https://dbxio.com/en/docs/mongodb
+- tool: DBX
+  category: nosql
+  feature: MongoDB GridFS management
+  description: GridFS buckets and files are created, uploaded, downloaded, previewed and inspected.
+  engines: [mongodb]
+  source_url: https://dbxio.com/en/docs/mongodb
+- tool: DBX
+  category: nosql
+  feature: MongoDB import, export, backup and restore
+  description: Collections import from CSV/JSON/NDJSON/BSON and export to CSV/NDJSON/BSON, and databases are backed up and restored compatibly with mongodump.
+  engines: [mongodb]
+  source_url: https://dbxio.com/en/docs/mongodb
+- tool: DBX
+  category: nosql
+  feature: Vector database workspaces
+  description: Qdrant, Milvus, Weaviate and ChromaDB collections are browsed, Top-K similarity searches run and vectors upserted or deleted.
+  engines: [qdrant, milvus, weaviate, chromadb]
+  source_url: https://dbxio.com/en/docs/specialized-workspaces
+- tool: DBX
+  category: nosql
+  feature: Search engine index browsing
+  description: Elasticsearch, Easysearch, Meilisearch and Manticore indexes and documents are browsed.
+  engines: [elasticsearch, meilisearch]
+  source_url: https://dbxio.com/en/docs/specialized-workspaces
+- tool: DBX
+  category: nosql
+  feature: CouchDB documents with Mango filters
+  description: CouchDB documents are edited with revision handling, filtered with Mango selectors and REST requests run.
+  engines: [couchdb]
+  source_url: https://dbxio.com/en/docs/specialized-workspaces
+- tool: DBX
+  category: nosql
+  feature: DynamoDB PartiQL
+  description: PartiQL SELECT/INSERT/UPDATE/DELETE run in the editor with paginated results.
+  engines: [dynamodb]
+  source_url: https://dbxio.com/en/docs/specialized-workspaces
+- tool: DBX
+  category: nosql
+  feature: HBase browser
+  description: Namespaces, tables, column families and rows are browsed and tables altered.
+  engines: [hbase]
+  source_url: https://dbxio.com/en/docs/specialized-workspaces
+- tool: DBX
+  category: nosql
+  feature: Message queue workspaces
+  description: Kafka, RocketMQ, RabbitMQ and Pulsar topics, consumer groups and messages are managed, sent, traced and monitored; MQTT supports subscribe and publish.
+  engines: [kafka, rabbitmq, pulsar, rocketmq, mqtt]
+  source_url: https://dbxio.com/en/docs/specialized-workspaces
+- tool: DBX
+  category: nosql
+  feature: Config and service registry workspaces
+  description: etcd, ZooKeeper, Nacos and Consul keys, configs, services, health, history diffs and ACLs are managed.
+  engines: [etcd, zookeeper, nacos, consul]
+  source_url: https://dbxio.com/en/docs/specialized-workspaces
+- tool: DBX
+  category: ai
+  feature: Multi-provider AI assistant
+  description: Presets for Claude, OpenAI, Gemini, DeepSeek, Qwen, MiniMax and Ollama plus compatible and custom endpoints, with model discovery, connection test and reasoning controls.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ai-assistant
+- tool: DBX
+  category: ai
+  feature: Local CLI agents as AI backends
+  description: Claude Code, Codex and Pi installed locally can serve as the assistant on desktop.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ai-assistant
+- tool: DBX
+  category: ai
+  feature: Ask mode
+  description: Generates, explains, optimizes, repairs or translates SQL without executing it.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ai-assistant
+- tool: DBX
+  category: ai
+  feature: Agent mode with tools
+  description: The agent lists tables, reads columns, samples data and runs read-only queries, with limits on turns and retries.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ai-assistant
+- tool: DBX
+  category: ai
+  feature: AI context binding and @-mentions
+  description: Conversations keep their own connection/schema and use editor SQL, errors, results, metadata and notes; tables and saved SQL files are referenced with @.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ai-assistant
+- tool: DBX
+  category: ai
+  feature: AI skills, instructions and templates
+  description: Global instructions, prompt templates per database type and SKILL.md files tailor the assistant.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ai-assistant
+- tool: DBX
+  category: ai
+  feature: AI write safety
+  description: AI-proposed writes need confirmation tied to the exact target, and production writes are returned for manual execution.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/production-safety
+- tool: DBX
+  category: ai
+  feature: AI SQL block actions and conversation history
+  description: SQL in answers can be test-run, executed or applied to the editor; conversations are saved, pinned and exported to Markdown.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/ai-assistant
+- tool: DBX
+  category: ai
+  feature: AI charts
+  description: The assistant renders charts including scatter, heatmap, funnel and stacked variants.
+  engines: [generic]
+  source_url: https://github.com/t8y2/dbx/releases
+- tool: DBX
+  category: ai
+  feature: MCP server for coding agents
+  description: A standalone MCP server (stdio or HTTP) lets agents list connections and schemas, read routine source, run SQL, Mongo and Redis commands, manage sessions and transactions and open tables in the desktop UI.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/mcp
+- tool: DBX
+  category: ai
+  feature: MCP access modes and allowlists
+  description: MCP access is read-only, data read/write or full, restricted by connection allowlist, tool allowlist and optional desktop confirmation for risky calls.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/mcp
+- tool: DBX
+  category: ai
+  feature: MCP call history
+  description: MCP calls are recorded with client, tool, target and outcome.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/mcp
+- tool: DBX
+  category: automation-scheduling
+  feature: Standalone CLI
+  description: A dbx command lists connections, describes schemas, gathers context and runs SQL or Mongo commands with JSON/CSV output and stable exit codes.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/cli
+- tool: DBX
+  category: admin-security
+  feature: CLI write guards
+  description: The CLI is read-only by default, with flags to allow writes and separately dangerous DDL.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/cli
+- tool: DBX
+  category: ai
+  feature: CLI agent skill setup
+  description: A CLI command installs the official agent skill for coding agents offline.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/cli
+- tool: DBX
+  category: automation-scheduling
+  feature: Desktop deep links
+  description: dbx:// links open DBX, prefill new connections from a DSN, create one-time connections or update saved ones.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/cli
+- tool: DBX
+  category: extensibility
+  feature: Web API
+  description: A documented web API exposes backend functions for scripts.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/what-is-dbx
+- tool: DBX
+  category: admin-security
+  feature: Read-only connections with timed unlock
+  description: Read-only connections block writes but can be unlocked for 1 or 5 minutes after confirmation.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/production-safety
+- tool: DBX
+  category: admin-security
+  feature: Production protection per connection or database
+  description: Production scope requires a fresh confirmation for each write and shows an indicator.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/production-safety
+- tool: DBX
+  category: admin-security
+  feature: Dangerous SQL confirmation
+  description: Dangerous statements require confirmation in every entry point, and dropping targets on production is blocked.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/production-safety
+- tool: DBX
+  category: admin-security
+  feature: Environment watermark
+  description: A per-connection watermark text, size and color marks the environment.
+  engines: [generic]
+  source_url: https://github.com/t8y2/dbx/releases
+- tool: DBX
+  category: admin-security
+  feature: Encrypted credential storage
+  description: Credentials are stored encrypted in the OS keychain on desktop or a managed key file on web/Docker, with a migration wizard for legacy plaintext.
+  engines: [generic]
+  source_url: https://github.com/t8y2/dbx
+- tool: DBX
+  category: admin-security
+  feature: Web login with captcha and lockout
+  description: Docker deployments require a login password with captcha policy and lockout.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/getting-started
+- tool: DBX
+  category: collaboration-vcs
+  feature: Encrypted config export/import
+  description: Configuration exports with AES-GCM encryption and imports elsewhere.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/what-is-dbx
+- tool: DBX
+  category: collaboration-vcs
+  feature: Configuration cloud sync
+  description: Connections, layout, saved SQL and settings sync via WebDAV (scheduled), GitHub Gist, Gitee or GitLab, with optional encrypted credentials.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/cloud-sync
+- tool: DBX
+  category: extensibility
+  feature: Plugin system with sandboxed UI and sidecars
+  description: Plugins add workbench tabs, connection and filesystem providers, menus, result views and AI tools, run in a sandboxed iframe with declared permissions and optional Rust/Go sidecars.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/plugin-development
+- tool: DBX
+  category: extensibility
+  feature: Plugin CLI, templates and signed marketplace
+  description: A plugin CLI scaffolds and packages plugins, and store maintainers review and sign marketplace releases.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/plugin-development
+- tool: DBX
+  category: platform-packaging
+  feature: Desktop packages
+  description: Homebrew, DMG, Scoop, MSI, WinGet, Flatpak, deb, rpm, AppImage and a Windows portable build.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/getting-started
+- tool: DBX
+  category: platform-packaging
+  feature: Docker self-hosting and web version
+  description: A multi-arch Docker image serves the web UI with persistent volume and reverse-proxy base path.
+  engines: [generic]
+  source_url: https://dbxio.com/en/docs/getting-started
+- tool: DBX
+  category: ui-ux-productivity
+  feature: Dark mode and localization
+  description: Dark mode syncs the native title bar and the UI is available in English, Simplified Chinese and Spanish.
+  engines: [generic]
+  source_url: https://github.com/t8y2/dbx
+- tool: DBX
+  category: platform-packaging
+  feature: Built-in auto-update
+  description: The desktop app updates itself.
+  engines: [generic]
+  source_url: https://github.com/t8y2/dbx

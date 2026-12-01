@@ -1,0 +1,1686 @@
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Home screen connection tiles"
+  description: "The home tab lists saved MySQL connections as tiles that open a SQL editor session on click."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-home.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Connection groups via name prefix"
+  description: "Connections are grouped into folders by prefixing the name with a group and slash, or moved via context menu."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-home.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Manage Server Connections dialog"
+  description: "A dialog creates, duplicates, deletes, reorders and edits stored connections."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-manage-server-connections.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Test connection with SSL details"
+  description: "Testing a connection reports success plus the TLS protocol and cipher in use."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-manage-server-connections.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Standard TCP/IP connection"
+  description: "Connections specify host, port, user, optional stored password and default schema."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Local socket or named pipe connection"
+  description: "Connections can use a Unix socket file or Windows named pipe."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-socket.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "TCP/IP over SSH tunnel"
+  description: "Connections tunnel through an SSH server with password or OpenSSH key file authentication."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-ssh.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "SSH host fingerprint verification"
+  description: "Unknown SSH hosts prompt for fingerprint confirmation and changed fingerprints block connection."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-ssh.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "SSH preferences"
+  description: "Timeouts, retry count, buffer size, config file and known-hosts file paths for SSH are configurable."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-ssh.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "LDAP user/password authentication"
+  description: "A connection method sends LDAP simple credentials to servers using LDAP pluggable auth."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-ldap-kerberos.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "LDAP SASL Kerberos authentication"
+  description: "A Linux-only method authenticates through LDAP using SASL GSSAPI/Kerberos."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-ldap-kerberos.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Native Kerberos authentication"
+  description: "A method authenticates with Kerberos tickets obtained via kinit."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-ldap-kerberos.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "SSL modes"
+  description: "Use SSL can be No, If available, Require, Require and Verify CA, or Require and Verify Identity."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "SSL key, cert, CA and cipher files"
+  description: "Client key, certificate, CA file and allowed cipher list are configurable per connection."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "SSL certificate wizard"
+  description: "A wizard generates self-signed CA, server and client certificates with OpenSSL and a sample config file."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-ssl-wizard.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Compression protocol option"
+  description: "Client/server traffic compression can be enabled per connection."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "ANSI quotes identifier option"
+  description: "A connection can force double quotes to be treated as identifier quotes."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Cleartext authentication plugin option"
+  description: "A connection can allow sending passwords in cleartext for certain auth plugins."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Connection timeout and SQL_MODE override"
+  description: "Connect timeout and a session SQL_MODE override are set per connection."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Extra driver options"
+  description: "Arbitrary connector option=value pairs can be added per connection."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Password storage vault"
+  description: "Passwords are stored in the OS keychain (Windows encrypted file, macOS Keychain, Linux libsecret)."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-vault.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Remote management via SSH or WMI"
+  description: "A server management wizard configures SSH or Windows access to the host for service control and config file editing."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-server-management-wizard.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "System profile per connection"
+  description: "Host OS and installation type preset start/stop/status commands and config file location."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-system-profile.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Custom start, stop and status commands"
+  description: "The commands used to control the MySQL service can be customized."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-server-management-wizard.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Session keep-alive interval"
+  description: "A preference sends periodic keep-alive messages to prevent idle disconnection."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Read and connect timeout preferences"
+  description: "DBMS read timeout and connection timeout intervals are configurable."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Reconnect to server"
+  description: "A menu command re-establishes a dropped SQL editor connection."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-main-menu.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "caching_sha2_password support"
+  description: "Connections support the default MySQL 8 authentication plugin."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Open connection from command line"
+  description: "Launch arguments open a named connection, an admin tab, a script or a model."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-command-line-options.html
+- tool: MySQL Workbench
+  category: connectivity
+  feature: "Old authentication password update"
+  description: "Users and Privileges offers an Upgrade button to convert accounts still using pre-4.1 password hashing."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-secure-auth.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Schema navigator tree"
+  description: "A sidebar lists schemas with tables, views, stored procedures and functions."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Hide internal schemas"
+  description: "System schemas are hidden unless a preference shows metadata and internal schemas."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Set default schema"
+  description: "A context command issues USE so the schema becomes the session default, shown in bold."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Filter to this schema"
+  description: "The tree can be restricted to a single schema."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Insert object names by double-click"
+  description: "Double-clicking a table, view or column inserts its name in the editor."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-query-panel.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Copy to clipboard statement generators"
+  description: "Context menu copies names, SELECT/INSERT/UPDATE/DELETE templates, CREATE DDL or a join select for selected tables."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Send to SQL editor"
+  description: "Generated statements can be inserted directly into the query editor."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Select row references and delete with references"
+  description: "Tools generate queries to find or delete rows along with referencing rows."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Select rows limit 200"
+  description: "A context command opens table rows in an editable results tab."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Create, alter, drop schema"
+  description: "Dialogs create schemas and change name, charset or collation, or drop them."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Truncate and drop table"
+  description: "Tables can be emptied or removed from the context menu with confirmation."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Refresh all"
+  description: "The schema tree resynchronizes with the server."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Schema Inspector"
+  description: "An inspector shows schema details with tabs for tables, indexes, triggers and more."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-object-management-inspector.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Table Inspector"
+  description: "An inspector shows table info, columns, indexes and lets users analyze and create indexes."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-object-management-inspector.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Session information panel"
+  description: "A panel shows connection name, host, port, server version, login user, current user and SSL state."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-connection-information-panel.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Object info panel"
+  description: "Selecting an object shows a summary such as its columns."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-connection-information-panel.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Restore expanded tree state"
+  description: "The tree remembers expanded schema nodes across sessions."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Load spatial data from shapefile"
+  description: "A schema command imports an ESRI shapefile into a new or existing table with optional spatial index and SRID conversion."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Table data search"
+  description: "Text is searched across selected schemas and tables using contains, equals, LIKE or REGEXP with match limits."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-table-search.html
+- tool: MySQL Workbench
+  category: explorer
+  feature: "Search non-text columns option"
+  description: "Data search can cast non-text columns to CHAR to include them."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-table-search.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "SQL query tab"
+  description: "Each connection opens a SQL editor tab; more query tabs can be added to the same connection."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-query-panel.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Open and save SQL scripts"
+  description: "Script files can be opened into and saved from query tabs."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Query versus file tabs"
+  description: "A preference creates lightweight query tabs that do not prompt to save."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Editor snapshot restore"
+  description: "Open editor contents are saved on close or crash and restored on restart."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Auto-save scripts interval"
+  description: "Scripts are auto-saved at a configurable interval."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Beautify query"
+  description: "A command reformats SQL with indentation and uppercase keywords."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Change keyword case"
+  description: "Commands convert selected keywords to upper or lower case."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-main-menu.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Toggle comment on lines"
+  description: "A shortcut comments or uncomments selected lines with a configurable comment style."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-main-menu.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Find and replace"
+  description: "Find, advanced find, find next/previous and search-and-replace work in editors."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-keys.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Show invisible characters"
+  description: "A toggle displays spaces, tabs and line feeds."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Word wrap toggle"
+  description: "Long lines can be soft-wrapped."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Matching parenthesis highlight"
+  description: "The editor highlights matching brackets."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Custom statement delimiter"
+  description: "A non-standard delimiter is used when writing routines and triggers."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-general-editors.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Indentation settings"
+  description: "Tab-to-spaces, indent width and tab width are configurable."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-general-editors.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Syntax checker SQL_MODE and case sensitivity"
+  description: "The parser honors a configured SQL_MODE and identifier case sensitivity."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-general-editors.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "SQL snippets library"
+  description: "A snippets panel provides built-in DB management, DDL and DML statement templates."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-snippets.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "My snippets"
+  description: "User snippets are stored locally and can be added from editor content, edited and renamed."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-snippets.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Shared snippets on server"
+  description: "Snippets can be stored in a hidden server schema so all users of that server share them."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-snippets.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Insert snippet into editor or clipboard"
+  description: "A snippet can be inserted at the cursor or copied to the clipboard."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-snippets.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Context help panel"
+  description: "A side panel shows reference help for the keyword or function at the cursor, offline and version matched."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-help.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Automatic or manual context help"
+  description: "Help updates as the caret moves, or only on demand."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-help.html
+- tool: MySQL Workbench
+  category: sql-editor
+  feature: "Font and color scheme settings"
+  description: "Fonts for editor, grid and shell plus a color scheme are configurable."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-fonts-and-colors.html
+- tool: MySQL Workbench
+  category: code-intelligence
+  feature: "Auto-completion"
+  description: "Completion suggests keywords, functions, schemas, tables and columns while typing or via shortcut."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-main-menu.html
+- tool: MySQL Workbench
+  category: code-intelligence
+  feature: "Uppercase keyword completion option"
+  description: "Completed keywords can be inserted in upper case."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: code-intelligence
+  feature: "Live syntax error markers"
+  description: "The editor parses SQL and marks syntax errors, with a cap on displayed errors."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: code-intelligence
+  feature: "Version-aware SQL grammar"
+  description: "The parser covers MySQL 5.6 to 8.0 syntax including new 8.0 statements."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: code-intelligence
+  feature: "Completion in object editors and models"
+  description: "Auto-completion also works in object editors and modeling."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Execute all or selection"
+  description: "Runs the whole script or the selected text."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Execute statement at cursor"
+  description: "Runs only the statement under the caret."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Execute to text output"
+  description: "Results can be rendered as plain text like the command-line client."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-main-menu.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Vertical text output"
+  description: "Results can be shown vertically, one column per line."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-main-menu.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Stop execution"
+  description: "A button stops the running script without closing the connection."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Continue on error toggle"
+  description: "Scripts either stop at the first failing statement or continue."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Auto-commit toggle"
+  description: "Auto-commit can be turned off per connection, shared by its tabs."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Commit and rollback buttons"
+  description: "Explicit transaction commit and rollback are available on the toolbar."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Row limit for SELECT"
+  description: "An automatic LIMIT is added to queries with selectable sizes or no limit."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-main-menu.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Safe updates mode"
+  description: "UPDATE and DELETE without key-based WHERE or LIMIT are blocked by default."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Max result sets per editor"
+  description: "The number of result tabs per editor is capped with a warning."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Action output log"
+  description: "An output panel lists each action with its time, action text and server response."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-history.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "History output"
+  description: "Executed statements are kept per connection with timestamps and can be reviewed."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-history.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "History length limit"
+  description: "Queries longer than a configured size are not stored in history."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Progress update interval"
+  description: "Status update frequency during execution is configurable."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "Explain current statement"
+  description: "EXPLAIN output is produced for the statement at the cursor."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-toolbar.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Result grid per statement"
+  description: "Each result-returning statement gets its own result tab."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Rename, pin and close result tabs"
+  description: "Result tabs can be renamed, pinned so later runs open new tabs, or closed."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Column sorting and reset"
+  description: "Columns are sorted by clicking headers and the sort can be reset."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Filter rows in results"
+  description: "A filter box searches all cells case-insensitively."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Preserve row filter"
+  description: "A preference keeps the filter when results refresh."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Wrap cell content"
+  description: "Cell text can wrap and grow row height."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Copy row variants"
+  description: "Rows copy as quoted CSV, tab separated, unquoted or with column names."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Copy field"
+  description: "Single field values can be copied quoted or unquoted."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Export results"
+  description: "Result sets export to CSV, tab-separated, HTML, JSON, SQL INSERT, Excel or XML."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Import CSV into result set"
+  description: "Records from a CSV file can be loaded into an editable result."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-admin-export-import-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Form editor view"
+  description: "A form view shows one record at a time with fields for editing."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-main-menu.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Field types view"
+  description: "A view lists column metadata of the result set."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-main-menu.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Query stats view"
+  description: "A view shows per-query performance schema statistics such as timing, rows, temp tables, joins, sort and index use."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-main-menu.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Value editor for BLOB and JSON"
+  description: "Fields open in a dedicated editor with text, binary and JSON views."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Load and save field value from file"
+  description: "Field contents can be loaded from or saved to a file."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Show geometry point in browser"
+  description: "Point values open in an online map with configurable URL."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Max field value length"
+  description: "Displayed field values are truncated to a configurable size."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Binary as string option"
+  description: "BINARY/VARBINARY can be displayed as character strings."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: results-grid
+  feature: "Read-only indicator with reason"
+  description: "When results cannot be edited an icon explains why (e.g., no primary key)."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-query-panel.html
+- tool: MySQL Workbench
+  category: data-editing
+  feature: "Edit cells in result grid"
+  description: "Results with a primary or unique key can be edited inline."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-query-panel.html
+- tool: MySQL Workbench
+  category: data-editing
+  feature: "Add and delete rows"
+  description: "Rows can be added or deleted in the grid and applied."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: data-editing
+  feature: "Review changes before apply"
+  description: "Edits produce a SQL review dialog before being applied."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: data-editing
+  feature: "Commit or discard result edits"
+  description: "Pending grid edits are committed or discarded."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-main-menu.html
+- tool: MySQL Workbench
+  category: data-editing
+  feature: "Set field to NULL"
+  description: "A context command sets a cell to NULL."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: data-editing
+  feature: "Mark value as function"
+  description: "Prefixing input marks it as an SQL expression rather than a literal."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: data-editing
+  feature: "Paste row"
+  description: "A copied row can be pasted over the selected row."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: data-editing
+  feature: "Change text case of values"
+  description: "Context commands capitalize, uppercase or lowercase text values."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-results.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Table editor"
+  description: "A tabbed editor creates or alters tables with columns, indexes, foreign keys, triggers, partitioning and options."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-table-editor.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Column definition grid"
+  description: "Columns are edited with type, PK, NN, UQ, binary, unsigned, zerofill, auto-increment, generated and default settings."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-table-editor-columns-tab.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Index editor"
+  description: "Indexes are defined with type, columns, order and options including invisible indexes."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-table-editor-indexes-tab.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Foreign key editor"
+  description: "Foreign keys are defined with referenced table, column pairs and ON UPDATE/ON DELETE actions."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-table-editor.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Trigger editor"
+  description: "Table triggers are written per timing and event inside the table editor."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-table-editor.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Partitioning editor"
+  description: "Table partitioning and subpartitioning schemes are configured."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-table-editor.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Table options"
+  description: "Storage engine, charset, collation, row format and other options are set."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-table-editor.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "CHECK constraints support"
+  description: "Check constraints are supported in DDL handling."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Apply SQL script review"
+  description: "Editor changes generate an ALTER script that is reviewed before execution."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Online DDL algorithm and lock defaults"
+  description: "Default ALGORITHM and LOCK clauses for ALTER TABLE are configurable and overridable."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "View editor with DDL reformat"
+  description: "Views are edited as SQL, with server DDL reformatted."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-sql-editor.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Create table like template"
+  description: "Tables are created from user-defined table templates."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-design-table-templates.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Table templates manager"
+  description: "Reusable templates with predefined columns are created and edited."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-design-table-templates.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Table maintenance"
+  description: "Analyze, optimize, check and checksum operations run on selected tables."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-sql-editor-navigator.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Model files"
+  description: "Data models are saved as files containing schemas, diagrams, scripts and notes."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-model-editor.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Model overview"
+  description: "A model page lists EER diagrams, physical schemas, schema privileges, SQL scripts and model notes."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-model-editor.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Multiple EER diagrams per model"
+  description: "A model can hold several diagrams in tabs."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-eer-diagram-editor.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Diagram object tools"
+  description: "Toolbar tools place tables, views, routine groups, layers, notes and images on the canvas."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-vertical-toolbar.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Hand pan and eraser tools"
+  description: "Canvas tools pan the diagram or delete objects."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-vertical-toolbar.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Relationship tools"
+  description: "Tools draw 1:1 and 1:n non-identifying, 1:1 and 1:n identifying, n:m and existing-column relationships."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-vertical-toolbar.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Relationship highlight color key"
+  description: "Hovering lines or tables highlights linked fields and incoming/outgoing foreign keys in color."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-eer-color-key.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Model navigator minimap"
+  description: "A minimap shows the full canvas with draggable viewport and zoom slider."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-navigator-panel.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Layers"
+  description: "Rectangular layers group related objects and move them together."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-layers.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Notes, text and images on diagrams"
+  description: "Free text notes and images can be placed on diagrams."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-vertical-toolbar.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Routines and routine groups"
+  description: "Stored procedures and functions are modeled and grouped for diagram display."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-routines-routine-groups.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Schema privileges in model"
+  description: "Users and roles with privileges are modeled."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-model-editor.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Model SQL scripts"
+  description: "Arbitrary SQL scripts are stored inside the model."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-model-editor.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Catalog tree palette"
+  description: "A palette lists all schema objects to drag onto diagrams."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-eer-diagram-editor.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Properties palette"
+  description: "Properties such as color, size and name of selected diagram objects are edited."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-eer-diagram-editor.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Diagram markers"
+  description: "Positions can be bookmarked with markers and jumped to via shortcuts."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-keys.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Model undo history"
+  description: "Model changes support undo with configurable history size."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-modeling.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Model auto-save"
+  description: "Models are auto-saved at an interval."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-modeling.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Naming defaults for PK, columns and FKs"
+  description: "Templates set default names and types for new PKs, columns, FKs and associative tables."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-modeling.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Target MySQL version for generated SQL"
+  description: "A preference sets which MySQL version generated scripts target."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-modeling.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Diagram display options"
+  description: "Options show column types, flags, schema names and limit columns per table and ENUM lengths."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-modeling.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Relationship drawing options"
+  description: "Line crossings and captions on relationship lines are configurable."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-modeling.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Color presets and fonts"
+  description: "Table, view, layer and note color presets and modeling fonts are configurable."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-modeling.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Print diagram"
+  description: "Diagrams print with page setup and preview with scaling and multipage view."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-printing-options.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Export diagram to PDF or PostScript"
+  description: "Diagrams are exported as PDF or PS files."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-printing-options.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Export diagram to PNG via scripting"
+  description: "A scripting function exports a diagram to a PNG image."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Reverse engineer from SQL script"
+  description: "A CREATE script is parsed into a model."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-importing-sql-script.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Reverse engineer from live database"
+  description: "One or more schemas of a server are imported into a model and placed on a diagram."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-reverse-engineer-live.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Forward engineer SQL CREATE script"
+  description: "A wizard writes the model to a script with options for DROP, schema drop, sorting, FK skipping, USE, separate indexes, users and INSERTs."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-forward-engineering-sql-scripts.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Model INSERT data"
+  description: "Tables in the model can hold sample rows exported as INSERT statements."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-forward-engineering-sql-scripts.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Forward engineer to live server"
+  description: "A wizard creates model objects on a server with object filter and script review."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-forward-engineering-live-server.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Object export filter"
+  description: "Forward engineering can include or exclude tables, views, routines, triggers and users."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-forward-engineering-sql-scripts.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Alphabetical table sort option"
+  description: "Generated scripts can sort tables alphabetically instead of by dependency."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: compare-sync
+  feature: "Synchronize model with database"
+  description: "Differences between model and live database are listed and applied in either direction."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-database-synchronization.html
+- tool: MySQL Workbench
+  category: compare-sync
+  feature: "Per-object sync direction"
+  description: "Each object can be set to update model, update source, or ignore."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-database-synchronization.html
+- tool: MySQL Workbench
+  category: compare-sync
+  feature: "Synchronize with any source"
+  description: "Any combination of model, live DB and script can be compared and synchronized."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-database-synchronization.html
+- tool: MySQL Workbench
+  category: compare-sync
+  feature: "Generate ALTER script"
+  description: "Sync can output an ALTER script to file or clipboard instead of executing."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-database-synchronization.html
+- tool: MySQL Workbench
+  category: compare-sync
+  feature: "Table mapping for sync"
+  description: "Renamed tables are mapped between source and target."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-database-synchronization.html
+- tool: MySQL Workbench
+  category: compare-sync
+  feature: "Compare schemas diff report"
+  description: "A report lists differences between catalogs from models, scripts or live databases."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-database-diff-report.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Model validation"
+  description: "Validation plugins check models for consistency, duplicates, empty content, integrity, logic, syntax and efficiency issues (commercial)."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-validation-plugins.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "DBDoc model reporting"
+  description: "HTML or text documentation of the model is generated from templates with options (commercial)."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-model-reporting.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Custom DBDoc templates"
+  description: "Report templates are customized with Google template markers."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/dbdoc-templates.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Column context defaults"
+  description: "Context menu sets defaults like NULL, 0 or CURRENT_TIMESTAMP and moves, copies or pastes columns."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-table-editor-columns-tab.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Column collation and comment"
+  description: "Per-column collation and comments are set in a details panel."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-table-editor-columns-tab.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Prefix and descending index columns"
+  description: "Index columns can have prefix length and ASC/DESC order."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-table-editor-indexes-tab.html
+- tool: MySQL Workbench
+  category: schema-design
+  feature: "Index storage, block size, parser and comment"
+  description: "Per-index storage type, key block size, full-text parser and comment are configurable."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-table-editor-indexes-tab.html
+- tool: MySQL Workbench
+  category: modeling
+  feature: "Reverse engineering object filters"
+  description: "Specific tables, views and routines can be chosen when importing."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-reverse-engineer-live.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Client connections list"
+  description: "A management view lists active and sleeping client threads."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-client-connections.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Kill query or connection"
+  description: "Selected client statements or whole connections can be killed."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-client-connections.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Connection details, locks and attributes"
+  description: "A details view shows thread info, metadata locks held/waited, and client attributes."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-client-connections.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Server logs viewer"
+  description: "Error log and slow query log entries are browsed with paging and refresh."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-instance-server-logs.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Startup and shutdown"
+  description: "The MySQL service can be started or stopped with a startup message log."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-instance-startup-shutdown.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Options file editor"
+  description: "my.cnf/my.ini settings are edited in categorized tabs with search and option group selection."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-instance-options-file.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "User accounts list"
+  description: "Accounts are listed by user and host and can be added, deleted and refreshed."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-users-and-privileges.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Login settings"
+  description: "Login name, host pattern, authentication plugin and password are set per account."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-users-and-privileges.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Expire password"
+  description: "An account's password can be expired to force a change."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-users-and-privileges.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Account resource limits"
+  description: "Per-hour query, update, connection and concurrent connection limits are set."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-users-and-privileges.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Administrative role presets"
+  description: "Predefined role bundles like DBA, BackupAdmin or MonitorAdmin assign global privileges."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-users-and-privileges.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Global privileges checklist"
+  description: "Individual global privileges can be toggled directly."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-users-and-privileges.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Schema privileges entries"
+  description: "Privileges are granted per schema, wildcard pattern or all schemas, grouped by object, DDL and other rights."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-users-and-privileges.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Revoke all privileges"
+  description: "A button revokes all privileges of an account."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-users-and-privileges.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Random passwords and lock settings"
+  description: "SQL support covers random passwords, failed login lock and roles syntax."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Server status page"
+  description: "Shows running state, features, directories, replication, security settings and memory/connection/hit-rate graphs."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-server-status.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Status and system variables browser"
+  description: "Variables are listed with descriptions, filterable by name or category."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-status-variables.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Persist system variables"
+  description: "Global variables can be persisted across restarts and persisted values reset."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-status-variables.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Custom variable groups"
+  description: "Users create their own variable groups."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-status-variables.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Copy variables to clipboard"
+  description: "All or selected variables can be copied."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-navigator-management-status-variables.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Audit Inspector"
+  description: "Enterprise audit log files are cached, browsed and filtered by event type (Enterprise)."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-audit-inspector.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Enterprise Firewall management"
+  description: "Firewall plugin install, mode per account, rule recording and rule import/export are managed (Enterprise)."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-firewall.html
+- tool: MySQL Workbench
+  category: backup-restore
+  feature: "Enterprise Backup profiles"
+  description: "Backup jobs define content, storage location and schedule (MySQL Enterprise Backup)."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise-backup-online-backup.html
+- tool: MySQL Workbench
+  category: backup-restore
+  feature: "Scheduled full and incremental backups"
+  description: "Full and incremental backups are scheduled via OS task scheduler or cron."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise-backup-online-backup.html
+- tool: MySQL Workbench
+  category: backup-restore
+  feature: "Partial backups and transportable tablespaces"
+  description: "Selected objects can be included or excluded from backups."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise-backup-online-backup.html
+- tool: MySQL Workbench
+  category: backup-restore
+  feature: "Backup compression and redo-only incrementals"
+  description: "Options compress backups, skip unused pages, apply log and use redo-log-only incrementals."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise-backup-online-backup.html
+- tool: MySQL Workbench
+  category: backup-restore
+  feature: "Backup to image file"
+  description: "A single-file backup image can be created on demand."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise-backup-online-backup.html
+- tool: MySQL Workbench
+  category: backup-restore
+  feature: "Copy backup command"
+  description: "The equivalent command line for a backup job can be copied."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise-backup-online-backup.html
+- tool: MySQL Workbench
+  category: backup-restore
+  feature: "Backup recovery wizard"
+  description: "Restore from a profile, image file or folder with content preview."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise-backup-backup-recovery.html
+- tool: MySQL Workbench
+  category: backup-restore
+  feature: "Backup history and logs"
+  description: "Recent backup activity is listed with viewable logs."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise-backup-online-backup.html
+- tool: MySQL Workbench
+  category: backup-restore
+  feature: "Encrypted table backup password"
+  description: "An encryption password is supplied for backing up encrypted tables."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise-backup-online-backup.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Performance dashboard"
+  description: "Live graphs show network traffic, connections, statement rates and InnoDB buffer pool and I/O activity."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-dashboard.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Dashboard tooltips"
+  description: "Hovering graphs shows totals and per-second detail."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-dashboard.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Performance schema reports"
+  description: "Over 20 sys-schema reports cover memory, I/O hot spots, costly statements, schema stats, waits, InnoDB and user resource use."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-reports.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Unused indexes report"
+  description: "A report lists indexes never used."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-reports.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Full table scan reports"
+  description: "Reports list statements and tables doing full scans."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-reports.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Report export and copy query"
+  description: "Reports export to file, copy rows and copy the underlying query."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-reports.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Performance schema setup"
+  description: "An easy setup toggles instrumentation fully on or off with advanced per-instrument tuning."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-reports.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Install sys schema helper"
+  description: "For older servers Workbench installs its bundled sys schema."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-reports.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Query statistics"
+  description: "Per-query performance schema stats with graphs appear in a results tab."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-query-statistics.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Visual explain"
+  description: "Execution plans are drawn as diagrams of tables, operations, subqueries and joins."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-explain.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Explain cost color coding"
+  description: "Access types are colored from blue (cheap) to red (full scans)."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-explain.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Explain cost and row labels"
+  description: "Diagram boxes show rows, relative costs and keys used."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-explain.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Tabular, JSON and traditional explain"
+  description: "Plans can be viewed as table, raw JSON or traditional format."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-performance-explain.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Explain analyze support"
+  description: "EXPLAIN ANALYZE output is supported."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Hash join visualization"
+  description: "Hash joins are labeled in plans for newer servers."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: monitoring-performance
+  feature: "Visual/tabular explain switcher"
+  description: "A dropdown switches between visual and tabular plan views."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-tutorial-visual-explain-dbt3.html
+- tool: MySQL Workbench
+  category: import-export
+  feature: "Data export wizard"
+  description: "Schemas or selected tables are dumped with mysqldump to a project folder of per-table files or a single file."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-admin-export-import-management.html
+- tool: MySQL Workbench
+  category: import-export
+  feature: "Export routines and events"
+  description: "Stored routines and events can be included in a dump."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-admin-export-import-management.html
+- tool: MySQL Workbench
+  category: import-export
+  feature: "Structure-only export"
+  description: "Table data can be skipped to export only DDL."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-admin-export-import-management.html
+- tool: MySQL Workbench
+  category: import-export
+  feature: "Advanced dump options"
+  description: "Options such as table locks, REPLACE instead of INSERT and identifier quoting tune the dump."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-admin-export-import-management.html
+- tool: MySQL Workbench
+  category: import-export
+  feature: "Data import/restore wizard"
+  description: "Dump folders or SQL files are imported into an existing or new schema with progress log."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-admin-export-import-management.html
+- tool: MySQL Workbench
+  category: import-export
+  feature: "Selective table import from dump folder"
+  description: "Specific tables can be chosen when importing from a dump project folder."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-admin-export-import-management.html
+- tool: MySQL Workbench
+  category: import-export
+  feature: "Custom mysqldump and mysql paths"
+  description: "Paths to external dump and client tools and the export directory are configurable."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-administration.html
+- tool: MySQL Workbench
+  category: import-export
+  feature: "Table data export wizard"
+  description: "A single table exports to CSV or JSON with separators, columns and encoding options."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-admin-export-import-table.html
+- tool: MySQL Workbench
+  category: import-export
+  feature: "Table data import wizard"
+  description: "CSV or JSON files import into a table with column mapping, type mapping and encoding."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-admin-export-import-table.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "Migration wizard"
+  description: "A wizard migrates schemas and data from other RDBMS into MySQL."
+  engines: [sqlserver, postgresql, sybase, sqlite, sqlanywhere, access, mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-migration-overview-supported.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "Supported migration sources"
+  description: "SQL Server, Access, PostgreSQL, Sybase ASE, SQL Anywhere, SQLite and MySQL are supported sources."
+  engines: [sqlserver, postgresql, sybase, sqlite, sqlanywhere, access, mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-migration-overview-supported.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "Generic ODBC migration"
+  description: "Tables and data from other ODBC sources migrate using a generic type map."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-migration-overview-generic.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "Source reverse engineering step"
+  description: "Source metadata is fetched and reverse engineered with logs."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-migration-wizard-reverse-engineering.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "Automatic object conversion"
+  description: "Source objects are converted to MySQL with default type and default-value mappings."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-migration-wizard-migration.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "Manual mapping editing"
+  description: "Migration problems, object renames and column type/default mappings are reviewed and edited."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-migration-wizard-manual-editing.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "Show generated code during migration"
+  description: "Each step shows the MySQL code generated for the selected object."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-migration-wizard-manual-editing.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "Target creation options"
+  description: "The target schema is created directly, saved as a script, or existing schemas kept."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-migration-wizard-schema-target-options.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "Online data copy"
+  description: "Table data copies directly with configurable worker threads and truncate option."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-migration-wizard-data-migration-setup.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "Batch and shell data copy scripts"
+  description: "Scripts are generated to copy data later or via native dump and LOAD DATA."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-migration-wizard-data-migration-setup.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "Migration report"
+  description: "A final report summarizes the migration."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-migration-wizard-report.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "SSH tunneling in migration"
+  description: "Migration and table copy support SSH tunnels."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "wbcopytables utility"
+  description: "A command-line tool copies tables or key ranges from ODBC or MySQL sources with threads, truncation and trigger handling."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wbcopytables.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "MySQL-to-MySQL schema transfer"
+  description: "A wizard copies schemas between MySQL servers, e.g. for upgrades."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-command-line-options.html
+- tool: MySQL Workbench
+  category: transfer-migration
+  feature: "HeatWave Migration Assistant"
+  description: "A companion assistant migrates on-premises MySQL to OCI HeatWave with provisioning and cold or hot migration."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/heatwave-migration-assistant.html
+- tool: MySQL Workbench
+  category: extensibility
+  feature: "Python plugins"
+  description: "Python modules exposed as menu or context-menu plugins extend the application."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-plugins.html
+- tool: MySQL Workbench
+  category: extensibility
+  feature: "Plugin menu placement"
+  description: "Plugins declare captions and groups to appear in model, diagram or Plugins menus."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-plugins.html
+- tool: MySQL Workbench
+  category: extensibility
+  feature: "User modules folder"
+  description: "Plugins are installed by placing files into a per-user modules folder."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-plugins.html
+- tool: MySQL Workbench
+  category: extensibility
+  feature: "Scripting shell"
+  description: "An interactive Python shell explores the GRT object tree and runs scripts."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-scripting-shell.html
+- tool: MySQL Workbench
+  category: extensibility
+  feature: "GRT object model"
+  description: "Models, connections and objects are exposed through a generic runtime tree for scripts."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-grt-data-organization.html
+- tool: MySQL Workbench
+  category: extensibility
+  feature: "MForms GUI toolkit"
+  description: "Plugins build cross-platform dialogs with forms, boxes, tables and scroll views."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mforms.html
+- tool: MySQL Workbench
+  category: extensibility
+  feature: "Run script file"
+  description: "A menu command runs a Python script file within the app."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-keys.html
+- tool: MySQL Workbench
+  category: extensibility
+  feature: "Command-line script execution"
+  description: "Launch options run Python code or a script file and optionally quit when done."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-command-line-options.html
+- tool: MySQL Workbench
+  category: extensibility
+  feature: "Diagram scripting functions"
+  description: "Scripts can activate diagrams and export them to PNG."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: extensibility
+  feature: "MySQL Utilities console"
+  description: "A menu opens the MySQL Utilities unified console shell."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-utilities.html
+- tool: MySQL Workbench
+  category: ui-ux-productivity
+  feature: "Home screen panes"
+  description: "The home screen switches between connections, models and migration."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-home.html
+- tool: MySQL Workbench
+  category: ui-ux-productivity
+  feature: "Recent models list"
+  description: "Recently opened models show with date and associated database."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-home.html
+- tool: MySQL Workbench
+  category: ui-ux-productivity
+  feature: "Create EER model from database shortcut"
+  description: "The models pane offers creating a model from an existing database."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-home.html
+- tool: MySQL Workbench
+  category: ui-ux-productivity
+  feature: "Keyboard navigation on home screen"
+  description: "Tab and Enter navigate tiles and context menus open via keyboard."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-what-is-new-8.html
+- tool: MySQL Workbench
+  category: ui-ux-productivity
+  feature: "Keyboard shortcuts"
+  description: "Shortcuts cover execution, formatting, completion, find, modeling tools and diagram markers."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-keys.html
+- tool: MySQL Workbench
+  category: ui-ux-productivity
+  feature: "Sidebar and secondary sidebar panels"
+  description: "Navigator, SQL additions and output panels can be shown or hidden."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-develop-sql-editor-help.html
+- tool: MySQL Workbench
+  category: ui-ux-productivity
+  feature: "Welcome message toggle"
+  description: "The welcome links on the home screen can be hidden."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-others.html
+- tool: MySQL Workbench
+  category: ui-ux-productivity
+  feature: "Configurable map service URL"
+  description: "The online map used for geometry points is configurable."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-others.html
+- tool: MySQL Workbench
+  category: ui-ux-productivity
+  feature: "Multiple instances option"
+  description: "Windows users can allow several app instances."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-others.html
+- tool: MySQL Workbench
+  category: ui-ux-productivity
+  feature: "Log level setting"
+  description: "Application log verbosity is configurable."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-preferences-others.html
+- tool: MySQL Workbench
+  category: ui-ux-productivity
+  feature: "Accessibility options"
+  description: "Fonts are adjustable, a Windows high-contrast scheme is available and screen readers are supported via MSAA."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-accessibility.html
+- tool: MySQL Workbench
+  category: platform-packaging
+  feature: "Cross-platform desktop"
+  description: "Runs on Windows, macOS and Linux."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-installing.html
+- tool: MySQL Workbench
+  category: platform-packaging
+  feature: "Community and commercial editions"
+  description: "A GPL community edition and Standard/Enterprise commercial editions exist."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-editions.html
+- tool: MySQL Workbench
+  category: platform-packaging
+  feature: "Enterprise-only features"
+  description: "Enterprise backup, audit, firewall, model validation and DBDoc require commercial editions."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise.html
+- tool: MySQL Workbench
+  category: platform-packaging
+  feature: "Settings and log files location"
+  description: "Configuration, connection and log files live in a per-user data directory."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-configuring-files.html
+- tool: MySQL Workbench
+  category: platform-packaging
+  feature: "Command-line launch options"
+  description: "Options set log level, open models or scripts and start wizards."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-command-line-options.html
+- tool: MySQL Workbench
+  category: platform-packaging
+  feature: "Open source code on GitHub"
+  description: "Source code is published and buildable from tarball or RPM."
+  engines: [generic]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-installing.html
+- tool: MySQL Workbench
+  category: execution
+  feature: "SQL history persisted per connection"
+  description: "SQL history and action logs are stored on disk per connection."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-configuring-files.html
+- tool: MySQL Workbench
+  category: admin-security
+  feature: "Reset password to expired with random temporary password"
+  description: "For MySQL 5.6+ an account can be reset to an expired random password."
+  engines: [mysql]
+  source_url: https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-secure-auth.html

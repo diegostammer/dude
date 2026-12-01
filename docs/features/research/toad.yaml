@@ -1,0 +1,1254 @@
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: Login window with saved login records
+  description: Central login dialog lists saved connection records with user, database and method; records can be added, edited, grouped into a tree and deleted.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: TNS, Direct and LDAP connection methods
+  description: Connects through tnsnames.ora aliases, a direct host/port/service descriptor, or LDAP directory naming using the client's sqlnet/ldap config files.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: IFILE support in TNS names
+  description: Follows IFILE includes inside tnsnames.ora up to three levels deep and can open the referenced file.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: Clientless connection mode
+  description: Connects without an installed Oracle client using a managed driver; optional switch to a full client for features like Kerberos.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/63997_ToadForOracle_15.1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: Multiple Oracle homes selection
+  description: Chooses which installed Oracle client home a connection uses and can filter the login list by home.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: Wallet location and server DN match for direct connections
+  description: Direct connections can specify a wallet directory and require server certificate DN matching (TCPS).
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: SSH tunnel to cloud databases
+  description: Connections can be routed through an SSH tunnel, e.g. for Oracle Cloud databases; login window shows SSH/TCPS/native security per record.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80684_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: Saved passwords and auto-connect on startup
+  description: Passwords can be stored for login records and chosen connections can open automatically when the app starts.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: Import/export connection settings
+  description: Exports and imports login records and connection settings; can also import SQL Developer connections.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: Multiple simultaneous sessions with connection bar
+  description: Several sessions stay open at once; a connection bar switches the active session and each window can be rebound to another connection.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: Connection colors with rule-based suggestions
+  description: Colors the UI per connection (e.g. red for production), suggests colors via user rules, and can override color when a specific role is enabled.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: Auto reconnect and idle disconnect
+  description: Optionally reconnects once after a dropped session and disconnects after a configured idle period; slow connection attempts can time out.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: Test/reconnect sessions dialog
+  description: Tests chosen open sessions and reconnects those that were lost.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: execution
+  feature: Commit/rollback with pending-transaction prompts
+  description: Explicit commit and rollback buttons; prompts about uncommitted work when closing a session.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: Favorite connections filter
+  description: Marks favorite login records and shows only favorites.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: connectivity
+  feature: SQLNET and TNSNames editors
+  description: Built-in editors for sqlnet.ora and tnsnames.ora with sorting, filtering and encryption/integrity parameters.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: explorer
+  feature: Schema Browser
+  description: Two-pane browser listing object types and objects on the left and tabbed detail pages (columns, indexes, constraints, triggers, data, script, grants, dependencies, stats) on the right.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: explorer
+  feature: Schema Browser display styles
+  description: Left side can be shown as tabs, a drop-down or a tree, and tab styles are configurable.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: explorer
+  feature: Schema Browser object filters
+  description: Named and default filters reduce listed objects; saved filters can be reapplied and a quick filter narrows the list as you type.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: explorer
+  feature: Favorites tab with folders
+  description: Groups favorite objects into folders with custom drag ordering and drag-in from other windows.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80684_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: explorer
+  feature: Schema Browser data tab with auto refresh
+  description: Shows table data in a grid with filter/sort, saved per-table queries and periodic refresh.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: explorer
+  feature: Parent/child master-detail grids in Schema Browser
+  description: Splits the data tab to show child or parent table rows linked to the selected row.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: explorer
+  feature: Describe window (Quick Describe)
+  description: Shows structure of any object under the cursor or selected anywhere in the app (F4/Ctrl+D).
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: explorer
+  feature: Object Search
+  description: Searches object names, column names and source text across chosen schemas with exact/partial and valid/invalid filters.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: explorer
+  feature: Jump Search
+  description: Global search box for Toad features, menu items, recent files, saved SQL, code analysis rules and web resources.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: explorer
+  feature: Icon legend and object status
+  description: Icons mark object types and status such as invalid or disabled.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: schema-design
+  feature: Create/Alter object windows
+  description: Form-based dialogs to create or alter tables, indexes, constraints, views, sequences, synonyms, users, tablespaces and many other Oracle objects with script preview.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: schema-design
+  feature: Use existing object as template
+  description: Opens a create dialog pre-filled from an existing object to build a similar one.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: schema-design
+  feature: Drop objects with recycle bin/purge
+  description: Drops objects with options to purge, and drops blocking constraints when dropping an index.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: schema-design
+  feature: Flashback dropped tables from recycle bin
+  description: Restores dropped tables and their dependent objects from the recycle bin.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: schema-design
+  feature: Rebuild table, index and LOB segments
+  description: Rebuilds single or multiple tables, indexes or LOB segments, generating the rebuild script.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: schema-design
+  feature: Copy objects or data to another schema
+  description: Copies object definitions and/or table data into another schema or connection.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: schema-design
+  feature: Column datatype conversion via online redefinition
+  description: Converts column datatypes using DBMS_REDEFINITION.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: schema-design
+  feature: Oracle 23ai object support
+  description: Supports SQL Firewall, tablespace shrink, hybrid partitioned tables, VECTOR types/indexes, read-only users, staging tables and other 23ai features.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: schema-design
+  feature: Blockchain and immutable tables, JSON datatype
+  description: Supports Oracle 21c blockchain/immutable tables, JSON type and multivalue JSON indexes.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/63997_ToadForOracle_15.1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Object privileges grid
+  description: Views, grants and revokes object privileges to users and roles per object.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Configure grantees for system privileges
+  description: Grants or revokes a system privilege across many users and roles from one dialog.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: User and role management
+  description: Creates and alters users and roles, locks accounts, expires passwords and shows lock/expiry dates.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Proxy users view
+  description: Displays proxy user relationships in both directions.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Unified audit policies
+  description: Lists, creates, enables and disables unified audit policies including column-level policies.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Audit SQL and system privileges
+  description: Configures auditing of SQL statements, system privileges and object operations.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: SQL Firewall administration
+  description: Manages Oracle 23ai SQL Firewall from the Database menu.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Sensitive Data Protection
+  description: Scans schemas (including comments) with rules for personal data patterns in multiple languages to find sensitive columns.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/62275_ToadForOracle_14.2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Tabbed SQL and PL/SQL Editor
+  description: Multi-tab editor for scripts and stored code with SQL and PL/SQL desktops that change which result/debug panes are shown.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Navigator outline panel
+  description: Outline of statements and program units in the current tab; click to jump.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Object Palette
+  description: Lists objects of the current schema for drag-in into code.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Current schema selector
+  description: Toolbar picker to change the schema code runs against.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Find, find in files, incremental search, goto line
+  description: Find/replace with show-all highlighting and all-editors scope, find in files with concurrent searches, incremental search and goto line.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Find-and-replace macros
+  description: Saves find/replace operations as reusable macros (e.g. quote and comma-join pasted IDs).
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Editor macros
+  description: Records and plays keystroke macros.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Bookmarks
+  description: Numbered bookmarks to jump around a buffer.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Automatic editor backup and document recovery
+  description: Periodically backs up editor content and restores windows and sessions after a crash.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Use an external editor
+  description: Round-trips buffer text through an external editor; also Open in other editor.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Code formatting (Formatter)
+  description: Formats SQL/PL/SQL according to configurable formatter options.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Code folding with fold-all levels
+  description: Folds code regions and can collapse all regions to a chosen level.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Upper/lower case and swap lines
+  description: Changes case of selection and swaps current and previous line.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Code snippets library
+  description: Library of reusable snippets (stored as JSON) inserted into the editor.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/62275_ToadForOracle_14.2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Code completion templates
+  description: Keyword-triggered templates expand into code with keyword substitutions; default and custom templates.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Auto replace substitutions
+  description: Typing a phrase automatically replaces it with defined text.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Strip/Make code statement
+  description: Converts SQL between host-language string syntax (e.g. Java, C#, VB) and plain SQL with custom templates.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: SQL Recall (saved and recent SQL)
+  description: History of executed statements plus named saved SQL with import/export and execution from the list.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Fullscreen editor toggle
+  description: F2 hides other panes to maximize the editor.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Wrap utility
+  description: Front end to Oracle's wrap to obfuscate PL/SQL source.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Compare editor to database or file
+  description: Compares the buffer with the stored object source or a file.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: High-DPI editor rendering options
+  description: Advanced rendering options for high-DPI displays and caret width.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Code Insight completion
+  description: Pick list of objects, columns and PL/SQL members while typing, with contains or starts-with filtering.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Alias tracking and aliases file
+  description: Resolves table aliases for completion and can use a predefined aliases file.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Rename identifiers refactoring
+  description: Renames variables, parameters or calls in PL/SQL.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Find unused variables
+  description: Lists unused variables and identifiers in PL/SQL.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Extract procedure refactoring
+  description: Moves selected code into a new procedure.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Generate ANSI join syntax
+  description: Converts statements to ANSI join syntax manually or automatically.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Code statistics
+  description: Counts lines, statements and other basic metrics of code.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Describe (parse) selected query
+  description: Parses a selected query to show columns and objects it uses.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Code Analysis rule checking
+  description: Analyzes PL/SQL/SQL against configurable rule sets (formerly CodeXpert) and lists violations by severity.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Code Analysis metrics
+  description: Computes Halstead volume, McCabe cyclomatic complexity, maintainability index and similar metrics.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: CRUD matrix from code analysis
+  description: Shows create/read/update/delete usage of tables by analyzed code.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Custom code analysis rules and rule sets
+  description: Clones, edits and creates rules and rule sets; rules can be ignored inline.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Archive code analysis results for reporting
+  description: Writes analysis results to database tables and reports them via the Reports Manager.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: code-intelligence
+  feature: Code Road Map
+  description: Visual map of calls and dependencies of a program unit.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: ai
+  feature: AI Explain
+  description: AI-enabled editions explain selected code to aid comprehension.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: ai
+  feature: AI Code with GitHub Copilot
+  description: Integrates GitHub Copilot for AI code assistance in AI-enabled licenses, enabled per user by license admins.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80684_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: execution
+  feature: Execute statement or script
+  description: Runs the statement at the cursor (with results in grid) or the whole script with script output.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: execution
+  feature: Execute scripts with @ and SQL*Plus compatibility
+  description: Runs scripts that reference other scripts via @ and supports many SQL*Plus commands.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: execution
+  feature: Toad/Quest Script Runner
+  description: Runs long scripts in a separate lightweight process with DBMS output and timing.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: execution
+  feature: Substitution and bind variables prompt
+  description: Prompts for &substitution and :bind values at execution; can be disabled per action.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/62275_ToadForOracle_14.2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: execution
+  feature: DBMS Output panel
+  description: Captures DBMS_OUTPUT with polling and CLOB support.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: execution
+  feature: Execute procedure dialog
+  description: Runs procedures/functions with parameter entry; ref cursor output shown in embedded grids.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: execution
+  feature: Spool SQL
+  description: Shows the SQL Toad itself issues to the database, optionally including OCI describes.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80684_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: execution
+  feature: Highlight statement under cursor
+  description: Highlights the current statement boundaries before running.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: execution
+  feature: Execute long-running scripts in background
+  description: Scripts can run in a background thread while the user continues working.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: results-grid
+  feature: Editable result grids with post/revert
+  description: Edits rows in result sets backed by ROWID, with post and revert of changes, insert and delete rows.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: results-grid
+  feature: Popup editor and special type viewers
+  description: Popup editor for long text plus editors for BLOB, dates, BFILE, nested tables, VARRAYs, object types, cursors and ANYDATA.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: results-grid
+  feature: Sort, group and Excel-style filtering
+  description: Sorts, groups rows by column and filters with column drop-downs.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: results-grid
+  feature: Single record view
+  description: Shows the current row as a vertical record.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: results-grid
+  feature: Anchor and hide columns
+  description: Freezes a column and toggles column visibility; layouts can be saved and loaded.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: results-grid
+  feature: Grid calculations and calculator
+  description: Calculates sum/average/count over selected cells and offers a calculator for editable cells.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: results-grid
+  feature: Row numbers and ROWID display
+  description: Optionally shows row numbers and ROWID columns.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: results-grid
+  feature: Pivot grid
+  description: Pivots result data with totals.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: results-grid
+  feature: Search in grids
+  description: Finds values within a result grid.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: results-grid
+  feature: Copy column names and selected row count
+  description: Copies headers to clipboard and shows how many rows are selected.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: results-grid
+  feature: Foreign key lookup in grid
+  description: While editing, opens a lookup of parent rows to pick FK values.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: import-export
+  feature: Export Dataset
+  description: Exports grid data to many formats such as delimited text, Excel, HTML, XML and SQL SELECT/INSERT/MERGE statements (optionally multi-row values).
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: import-export
+  feature: Export data to flat file
+  description: Writes table data to fixed-width or delimited files.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: import-export
+  feature: Import Table Data wizard
+  description: Imports text, Excel and other files into tables with mapping and resume after connection loss.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/62275_ToadForOracle_14.2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: import-export
+  feature: Export DDL
+  description: Extracts DDL for selected objects to clipboard, file, editor or another schema.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80684_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: import-export
+  feature: Generate Schema Script
+  description: Produces a full schema DDL script set with per-type files and a run report.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/62275_ToadForOracle_14.2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: import-export
+  feature: Data Subset wizard
+  description: Copies a referentially intact subset of data from one schema to another with WHERE clauses and masking.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: import-export
+  feature: Export/Import Utility wizards
+  description: Front ends for legacy exp/imp utilities.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: import-export
+  feature: Export File Browser
+  description: Browses contents of export dump files before importing and can export tables to CSV.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Visual Query Builder for SELECT/INSERT/UPDATE/DELETE
+  description: Builds statements by placing tables, views or synonyms in a model area, joining columns and choosing output columns.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Query Builder where/having and subqueries
+  description: Populates WHERE and HAVING clauses visually and creates subqueries.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Reverse-engineer SQL into Query Builder
+  description: Sends an existing query from the editor to the builder, which reconstructs the diagram including nested subqueries and calculated fields.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: sql-editor
+  feature: Query templates
+  description: Ready-made query templates for common dictionary lookups usable from the Schema Browser and editor.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Explain plan viewer
+  description: Shows the plan for a statement in tree or grid form with adaptive plan support.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Save, load and compare explain plans
+  description: Keeps previous plans automatically for comparison and saves/loads plans as XML or images.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Auto Trace statistics
+  description: Runs a statement with lightweight trace to show execution statistics alongside results.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Auto Optimize SQL
+  description: Generates alternative rewrites of a statement, runs them and compares timings with the original.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: SQL Optimizer integration
+  description: Sends SQL to the separate SQL Optimizer for Oracle product for deeper rewrite and index analysis.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Oracle Tuning Advisor front end
+  description: Runs the Oracle SQL Tuning Advisor on statements from Toad.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Benchmark Factory load testing hand-off
+  description: Sends code or objects to Benchmark Factory for scalability testing with simulated users.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: PL/SQL debugger with breakpoints and stepping
+  description: 'Debugs stored code compiled with debug info: breakpoints, run to cursor, step over/into/out, halt.'
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: Compile with or without debug information
+  description: Toggles debug compilation of PL/SQL objects.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: Watches and smart watches
+  description: Adds expressions to watch and optionally auto-watches every variable in scope.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: Call stack, DBMS output and PL/SQL results panes
+  description: Debug desktop shows call stack, breakpoints list, output and returned values.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: Set parameters for debug runs including triggers
+  description: Defines input parameter values, and debugs triggers via generated anonymous blocks.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: Script debugger
+  description: Debugs SQL scripts with breakpoints, run to cursor, step over and trace into.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: Debug external sessions
+  description: Attaches to another session that initialized DBMS_DEBUG to debug code called from an external application.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: DBMS Profiler integration
+  description: Profiles PL/SQL runs with DBMS_PROFILER and shows per-line timing in the editor profiler tab.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: Hierarchical profiler integration
+  description: Uses the PL/SQL hierarchical profiler to report time by subprogram call tree.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: Unit tests from execution results
+  description: Creates utPLSQL or Code Tester unit tests from parameters and results of a run.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: utPLSQL support
+  description: Creates and runs utPLSQL test suites with matchers and setup/teardown options.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: Code Tester for Oracle integration
+  description: Launches the bundled Code Tester product to build and run PL/SQL regression tests.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: debugging-profiling
+  feature: Unit Test Manager
+  description: Manages and runs unit tests from within Toad.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/62275_ToadForOracle_14.2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: collaboration-vcs
+  feature: Team Coding
+  description: 'Database-side source control: check-out/check-in locks on database objects and scripts with a Locked By indicator in editor and browser.'
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: collaboration-vcs
+  feature: Team Coding VCS integration
+  description: Links Team Coding to version control systems such as Git and Azure DevOps Server, with revision history limits for faster checkouts.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: collaboration-vcs
+  feature: Team Coding Manager
+  description: Administrative window for Team Coding projects and settings.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/62275_ToadForOracle_14.2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: collaboration-vcs
+  feature: Project Manager
+  description: Tree of projects mixing connections, objects, local files, directories and FTP sites with configurable node actions.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: collaboration-vcs
+  feature: Project Manager file syntax check and FTP
+  description: Checks syntax of files from the project tree and uploads editor files to FTP by drag and drop.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: compare-sync
+  feature: Compare single objects
+  description: Compares two object definitions side by side and generates a sync script.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: compare-sync
+  feature: Compare schemas with sync script
+  description: Compares a reference schema (live or definition file) with targets, with exclusion files, and generates synchronization scripts.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: compare-sync
+  feature: Multi-schema compare
+  description: Compares several schema pairs in one run.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: compare-sync
+  feature: Schema definition snapshot files
+  description: Saves a schema or database definition file (with date/time variables) for later compare.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: compare-sync
+  feature: Compare databases
+  description: Compares database-level objects such as tablespaces, roles, users and parameters with preview panel.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: compare-sync
+  feature: Compare data between tables or queries
+  description: Compares row data of two tables or SQL queries, shows source-only, target-only and differing rows and generates sync DML; settings savable.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: compare-sync
+  feature: Compare multiple tables
+  description: Compares and synchronizes data for many tables between two schemas with name filters and LOB length option.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: compare-sync
+  feature: Data duplicates finder
+  description: Shows duplicate rows by chosen key columns and lets the user delete them.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: compare-sync
+  feature: File and text differences viewer
+  description: Compares files or object sources with rules and merges differences.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: automation-scheduling
+  feature: Automation Designer apps and actions
+  description: Builds apps made of actions (import, export, compare, report, FTP, email, scripts, health check, etc.) that can be shared and rerun.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: automation-scheduling
+  feature: Action parameter files
+  description: Some actions accept INI-style parameter files so the same action runs with different inputs.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: automation-scheduling
+  feature: Task Scheduler integration
+  description: Schedules apps and actions through the Windows Task Scheduler with triggers and conditions.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: automation-scheduling
+  feature: Run actions from the command line
+  description: Executes apps or actions headless via command-line parameters; Get command line generates the call.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: automation-scheduling
+  feature: Action recall/rerun menu
+  description: Recently executed actions can be rerun from a menu.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: automation-scheduling
+  feature: Save wizard settings as actions
+  description: Most wizards (export, compare, Data Pump, etc.) can save their settings as Toad actions or schedule them.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Session Browser
+  description: Lists sessions with grouping, search, column filters, blocking/blocked highlighting and lock details; kill/disconnect sessions and start trace with SQL preview.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Session lock and blocking detail tabs
+  description: Locks tab with a blocking/blocked sessions subtab and hover lock details for the selected session.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Top Session Finder
+  description: Finds sessions consuming the most resources by chosen statistics.
+  engines: [oracle]
+  source_url: https://forums.toadworld.com/t/toad-for-oracle-identify-sessions-with-top-resource-consumption-top-session-finder/43358
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Database Monitor
+  description: Real-time charts of instance statistics with configurable alert thresholds and display scaling.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/62275_ToadForOracle_14.2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Database Browser
+  description: Tree of all connected databases with summary pages, opening/closing PDB instances on RAC and blocked/blocking session indicators.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Database Probe
+  description: Single-instance overview dashboard of key performance areas.
+  engines: [oracle]
+  source_url: https://forums.toadworld.com/t/how-can-i-use-the-dashboard-utility-for-oracle-using-toad/38669
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: DB Health Check/Health Scan
+  description: Runs a configurable set of checks against one or more databases and reports failures; can run from automation.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: AWR browser and ADDM/AWR reports
+  description: Browses AWR snapshots with charts and generates ADDM and AWR reports, optionally using CDB views.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80684_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Statspack browser
+  description: Browses Statspack snapshots and SQL summaries.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Shared Pool Browser (SGA trace)
+  description: Lists statements in the shared pool with statistics and allows purging individual statements.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Trace File Browser
+  description: Loads and analyzes SQL trace files (local or remote), identifies DML/commits in loops, purges local traces.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Alert log viewer
+  description: Reads the database alert log through UTL_FILE.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Index monitoring
+  description: Enables and reviews index usage monitoring.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Redo log manager and switch frequency map
+  description: Manages redo log groups/members and visualizes log switch frequency.
+  engines: [oracle]
+  source_url: https://forums.toadworld.com/t/redolog-switch-frequency-map/50823
+- tool: Quest Toad for Oracle
+  category: monitoring-performance
+  feature: Spotlight on Oracle integration
+  description: Bundled Spotlight product for real-time diagnostics in higher editions.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Instance Manager
+  description: Starts up, shuts down and changes status of instances (needs SYSDBA/SYSOPER).
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Administer tablespaces
+  description: Tablespace manager with space, datafiles, IO and shrink actions.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Toad Space Manager
+  description: Collects historical space usage with server-side jobs to track growth.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Analyze All objects
+  description: Gathers or deletes statistics for many objects and lists chained rows.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: LogMiner front end
+  description: Mines redo/archive logs using DBMS_LOGMNR to see historical changes.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: Objects flashback
+  description: Uses DBMS_FLASHBACK to view data as of a past time or SCN.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: backup-restore
+  feature: Data Pump export and import wizards
+  description: Configures Data Pump export/import jobs and saves them as actions.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: backup-restore
+  feature: Data Pump Job Manager
+  description: Tracks and controls running Data Pump jobs independent of the window that started them.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: backup-restore
+  feature: RMAN script templates
+  description: Generates RMAN scripts from the Database Browser using configurable templates.
+  engines: [oracle]
+  source_url: https://forums.toadworld.com/t/toad-und-rman/32527
+- tool: Quest Toad for Oracle
+  category: admin-security
+  feature: DBMS Scheduler job management
+  description: Creates and manages scheduler jobs, programs, windows and job classes and views run logs.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/63997_ToadForOracle_15.1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: reporting-bi
+  feature: HTML Schema Doc Generator
+  description: Generates HTML documentation for a schema with object listings and references.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/62275_ToadForOracle_14.2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: reporting-bi
+  feature: HTML Database Doc Generator
+  description: Generates HTML documentation of database-level configuration.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80684_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: reporting-bi
+  feature: Reports Manager
+  description: Library of built-in and custom reports with master/detail datasets, runnable on demand.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: reporting-bi
+  feature: Master/Detail Browser
+  description: Browses and edits linked datasets from several tables or queries with FK or custom relations and XML output.
+  engines: [oracle]
+  source_url: https://i.dell.com/sites/csdocuments/Shared-Content_data-Sheets_Documents/en/guidetousingtoadfororacle.pdf
+- tool: Quest Toad for Oracle
+  category: modeling
+  feature: ER diagram/Toad Data Modeler bundle
+  description: Higher editions bundle Toad Data Modeler and erwin Data Modeler Lite for ER modeling.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: ui-ux-productivity
+  feature: Workspaces
+  description: Named sets of windows and connections; import/export, confirmation options and cancel while loading.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: ui-ux-productivity
+  feature: Customizable toolbars, menus and shortcuts
+  description: Create, rename and reorder toolbars/menus/commands, customize shortcuts and print shortcut list.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: ui-ux-productivity
+  feature: Self-configuring menus
+  description: Menus adapt to frequently used commands based on usage.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: ui-ux-productivity
+  feature: Dark mode and color styles
+  description: Dark and other color themes.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/63997_ToadForOracle_15.1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: ui-ux-productivity
+  feature: Accessibility features
+  description: Screen reader support, keyboard focus of toolbars and docked panels, configurable focus shortcuts.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: ui-ux-productivity
+  feature: Window tabs per server or user
+  description: Shows window bars and connection bars; Back to last window menu.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: ui-ux-productivity
+  feature: Manage user settings with backup restore
+  description: Backs up user settings and restores individual settings.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: ui-ux-productivity
+  feature: Toad Advisor and support bundle
+  description: Self-diagnosis assistant and a bundle of environment info for support.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/80683_GuideToUsingToadForOracle.pdf
+- tool: Quest Toad for Oracle
+  category: platform-packaging
+  feature: Windows installer with command-line restrictions
+  description: MSI installer supports silent options such as preventing bundled-product prompts and read-only mode.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: platform-packaging
+  feature: Toad for Oracle on Mac
+  description: macOS build with bundled Instant Client and some limitations (no scheduler, no VCS).
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: platform-packaging
+  feature: Subscription licensing and auto update
+  description: Online license management and Quest Auto Update.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/82280_ToadForOracle_2026_R1_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: extensibility
+  feature: External tools menu
+  description: Configures external applications launchable from Toad.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad for Oracle
+  category: transfer-migration
+  feature: FTP remote file browser
+  description: Remote system browser for transferring files, with UTC conversion option.
+  engines: [oracle]
+  source_url: https://support-public.cfm.quest.com/79809_ToadForOracle_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: connectivity
+  feature: Cross-platform data source catalog
+  description: Native connections to Oracle, SQL Server/Azure SQL, Db2 LUW and z/OS, SAP ASE/IQ/SQL Anywhere/HANA, Teradata, MySQL, Snowflake and Databricks, plus generic ODBC.
+  engines: [oracle, sqlserver, db2, mysql, snowflake, teradata, sap-hana, databricks]
+  source_url: https://support-public.cfm.quest.com/80563_ToadDataPoint_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: connectivity
+  feature: BI, NoSQL, Excel and Access sources
+  description: Queries business-intelligence and NoSQL providers, Excel workbooks and Access databases as data sources; Oracle Fusion read-only access.
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/80563_ToadDataPoint_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: sql-editor
+  feature: Cross-connection queries
+  description: Writes SQL that joins tables from different connections and platforms in one query.
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/80563_ToadDataPoint_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: sql-editor
+  feature: Query Builder with grouped AND/OR conditions
+  description: Diagram-based builder supporting horizontally grouped WHERE conditions and multiple OR lines.
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/76384_ToadDataPoint_6.3_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: reporting-bi
+  feature: Pivot grid with configurable data area
+  description: Pivot grids whose data values can be arranged on rows or columns, exportable to Excel/CSV.
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/76384_ToadDataPoint_6.3_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: reporting-bi
+  feature: Dimensional viewer
+  description: Dimensional analysis of result sets with calculated and rollup columns exportable to Excel.
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/43280_ToadDataPoint_4.3_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: data-editing
+  feature: Transform and Cleanse
+  description: Visual data preparation steps that filter, clean and reshape result sets.
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/43280_ToadDataPoint_4.3_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: reporting-bi
+  feature: Data profiling
+  description: Profiles result sets or tables to summarize value distributions and quality.
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/43280_ToadDataPoint_4.3_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: automation-scheduling
+  feature: Workbook workflows
+  description: Toad Workbook chains query, transform, pivot, report and share steps into a reusable workflow file.
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/76384_ToadDataPoint_6.3_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: automation-scheduling
+  feature: Automation scripts with activities and variables
+  description: Automation designer with activities such as export wizard, select-to-file, refresh snapshot and set variable, scheduled runs and result variables.
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/43280_ToadDataPoint_4.3_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: compare-sync
+  feature: Data compare
+  description: Compares data between sources with filter options.
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/76384_ToadDataPoint_6.3_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: ai
+  feature: AI Ask in workbooks
+  description: Natural-language prompts generate queries and filter/clean results in Query and Transform steps (subscription).
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/80563_ToadDataPoint_2025_R2_ReleaseNotes.pdf
+- tool: Quest Toad Data Point
+  category: collaboration-vcs
+  feature: Publish to Toad Intelligence Central
+  description: Publishes views, snapshots and workbooks to a shared server with shared or personal authentication keys.
+  engines: [generic]
+  source_url: https://support-public.cfm.quest.com/43280_ToadDataPoint_4.3_ReleaseNotes.pdf

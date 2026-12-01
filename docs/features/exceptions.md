@@ -1,0 +1,97 @@
+# Exception candidates
+
+Features that depend on a vendor's own cloud service, server product, licensing system or runtime (for example the JVM). Each one has a **proposed** decision; the owner approves or changes it. Nothing is dropped silently.
+
+- **implement**: false positive, or doable with public APIs/SQL. Becomes a normal feature.
+- **equivalent**: a DUDE-native design gives the same outcome.
+- **plugin-post-1.0**: needs a separate vendor server product. Optional plugin after 1.0.
+- **out-of-scope**: contradicts an owner decision, or the product no longer exists.
+
+Totals: equivalent 26, implement 39, out-of-scope 7, plugin-post-1.0 12
+
+| ID | Feature | Tools | Proposed | Reason | Decision |
+|---|---|---|---|---|---|
+| CONN-0016 | Power BI datamart connectivity | Azure Data Studio | implement | Power BI datamarts expose a TDS SQL endpoint; covered by the SQL Server driver (M4). | pending |
+| CONN-0021 | Connect to Azure Cosmos DB for MongoDB | Azure Data Studio | implement | Cosmos DB for MongoDB speaks the MongoDB wire protocol; covered by the MongoDB driver (M10). | pending |
+| CONN-0022 | Connect to Azure Data Explorer | Azure Data Studio | plugin-post-1.0 | Azure Data Explorer (Kusto/KQL) is a separate engine; Kusto plugin with KQL editor and notebooks. | pending |
+| CONN-0023 | Connect to Log Analytics workspaces | Azure Data Studio | plugin-post-1.0 | Log Analytics is an Azure Monitor service queried with KQL; part of the Kusto plugin. | pending |
+| CONN-0053 | Data source templates stored in the user account | DataGrip | equivalent | Templates live in the DUDE workspace and sync through Git/WebDAV instead of a vendor account. | pending |
+| CONN-0067 | Driver VM options, environment variables and working directory | DataGrip | equivalent | No JVM: per-driver environment variables, working directory and process options for out-of-process drivers. | pending |
+| CONN-0096 | Oracle OCI (thick) driver mode | DataGrip | implement | False positive (OCI = Oracle Call Interface). Thick mode via Oracle Instant Client is the legacy path (M5). | pending |
+| CONN-0097 | Oracle Cloud wallet connections | DataGrip, Oracle SQL Developer | implement | Oracle Cloud wallets (mTLS) are supported by ODP.NET managed (M5). | pending |
+| CONN-0178 | JVM-wide truststore | DbVisualizer | equivalent | No JVM: app-wide custom CA/truststore setting plus per-connection CA. | pending |
+| CONN-0250 | Oracle Basic and TNS connection types | Navicat Premium | implement | False positive: Basic/TNS connection types (M5). | pending |
+| CONN-0269 | Connections with OCI, Entra ID and Kerberos | Oracle SQL Developer | implement | False positive: OCI IAM, Entra ID and Kerberos auth are client-side features (M5/M4). | pending |
+| CONN-0286 | Browse Azure resources by subscription | SSMS | implement | Azure Resource Manager APIs are public; browse servers by subscription after Entra sign-in (M4). | pending |
+| CONN-0287 | Browse Microsoft Fabric workspaces | SSMS | implement | Fabric REST APIs are public; browse workspaces and SQL endpoints (M4). | pending |
+| CONN-0298 | Multiple Azure and GitHub accounts | SSMS | implement | Accounts manager for several Entra/GitHub identities (M4). | pending |
+| CONN-0299 | Azure tenant selection | SSMS | implement | Tenant selection during Entra sign-in (M4). | pending |
+| CONN-0300 | Connect to Analysis Services instances | SSMS | plugin-post-1.0 | Needs SQL Server Analysis Services; SSAS plugin (ADOMD/XMLA). | pending |
+| CONN-0301 | Connect to Integration Services | SSMS | implement | Integration Services catalog (SSISDB) is managed with T-SQL procedures in SQL Server (M4). | pending |
+| CONN-0302 | Connect to Reporting Services | SSMS | plugin-post-1.0 | Needs SQL Server Reporting Services; SSRS plugin over its REST API. | pending |
+| CONN-0303 | Connect to Azure SQL, Managed Instance, Synapse and Fabric | SSMS | implement | Azure SQL, Managed Instance, Synapse and Fabric SQL are TDS endpoints (M4). | pending |
+| CONN-0310 | Open in Fabric portal or Database Hub | SSMS | implement | Open the matching portal URL in the browser (M4). | pending |
+| CONN-0311 | Create and delete Fabric SQL databases | SSMS | implement | Fabric REST API create/delete of SQL databases (M4). | pending |
+| CONN-0312 | Connect to Azure Storage | SSMS | implement | Azure Storage SDK is public; needed for backup-to-URL and bacpac (M4). | pending |
+| EXPL-0009 | Azure resource view | Azure Data Studio | implement | Same as Azure resource browsing (M4). | pending |
+| EDIT-0013 | KQL editor | Azure Data Studio | plugin-post-1.0 | KQL editor ships with the Kusto plugin. | pending |
+| EDIT-0196 | Editors for MDX, DMX, XMLA and DAX | SSMS | plugin-post-1.0 | MDX/DMX/XMLA/DAX editors ship with the SSAS plugin. | pending |
+| EXEC-0165 | Toad/Quest Script Runner | TOAD | implement | False positive: script runner for SQL*Plus-style scripts (M5). | pending |
+| EXEC-0166 | Spool SQL | TOAD | implement | False positive: SPOOL output to file (M5). | pending |
+| IOEX-0044 | Import and Export Wizard | MySQL Workbench, SSMS, DbGate, Oracle SQL Developer, DbVisualizer, TOAD | implement | False positive: generic import/export wizard (M2); 'save as SSIS package' is the only part tied to SSIS and becomes 'save as DUDE job'. | pending |
+| IOEX-0086 | Export data-tier application | SSMS | implement | bacpac/dacpac via DacFx (MIT) (M4). | pending |
+| XFER-0001 | Migration to Azure assessment | SSMS, Azure Data Studio | equivalent | Microsoft's assessment rules are proprietary; DUDE ships its own compatibility checks for Azure SQL targets. | pending |
+| XFER-0036 | HeatWave Migration Assistant | MySQL Workbench | plugin-post-1.0 | Requires an Oracle Cloud (OCI) account and HeatWave service. | pending |
+| XFER-0051 | Managed Instance link wizard | SSMS | implement | Managed Instance link uses T-SQL plus public Azure APIs (M4). | pending |
+| BKUP-0004 | Backup to URL | SSMS, Azure Data Studio | implement | BACKUP/RESTORE ... TO URL is T-SQL; needs the Azure Storage connection (M4). | pending |
+| BKUP-0030 | Enterprise Backup profiles | MySQL Workbench | implement | Drives the mysqlbackup binary when the user has it installed, like other native tools (M3). | pending |
+| ADMN-0006 | Big Data Cluster management | Azure Data Studio | out-of-scope | SQL Server Big Data Clusters were retired by Microsoft. | pending |
+| ADMN-0067 | Audit Inspector | MySQL Workbench | implement | Generic audit-log viewer for MySQL Enterprise, Percona and MariaDB audit plugins (M3). | pending |
+| ADMN-0068 | Enterprise Firewall management | MySQL Workbench | implement | MySQL Enterprise Firewall is managed through SQL when the plugin is installed (M3). | pending |
+| ADMN-0140 | SSIS catalog management | SSMS | implement | SSISDB catalog folders, projects, environments and executions via T-SQL (M4). | pending |
+| ADMN-0141 | Analysis Services administration | SSMS | plugin-post-1.0 | Needs SQL Server Analysis Services; SSAS plugin. | pending |
+| ADMN-0142 | Reporting Services administration | SSMS | plugin-post-1.0 | Needs SQL Server Reporting Services; SSRS plugin. | pending |
+| DBUG-0041 | SQL Server Profiler | SSMS | implement | False positive: SQL Trace/XEvent-based profiler against the engine (M4). | pending |
+| AUTO-0054 | SSIS and SSAS job steps | SSMS | implement | Agent job step types are configured through msdb procedures (M4). | pending |
+| AI-0001 | AI Code with GitHub Copilot | Azure Data Studio, TOAD | equivalent | DUDE AI assistant with user-chosen providers (Claude, OpenAI-compatible, Ollama, and GitHub Models where the API allows). | pending |
+| AI-0024 | Coding agents inside the IDE | DataGrip | implement | Agent mode inside DUDE through MCP/agent protocols (M9). | pending |
+| AI-0041 | Multiple AI providers and profiles | Navicat Premium, DBeaver | implement | False positive: multiple AI providers and profiles (M9). | pending |
+| AI-0051 | AI agent tools (PRO) | SSMS, DBeaver, DBX | implement | AI agent tools with per-category consent (M9). | pending |
+| AI-0101 | Copilot chat window | SSMS | equivalent | DUDE AI chat window (M9). | pending |
+| AI-0102 | Inline chat in editor | SSMS | equivalent | DUDE inline AI chat in the editor (M9). | pending |
+| AI-0103 | Copilot code actions: document, explain, fix, optimize | SSMS, Tabularis | equivalent | DUDE AI code actions: document, explain, fix, optimize (M9). | pending |
+| AI-0104 | Copilot code completions | SSMS | equivalent | DUDE AI inline completions (M9). | pending |
+| AI-0105 | Next edit suggestions | SSMS | equivalent | DUDE AI next-edit suggestions (M9). | pending |
+| AI-0111 | Database instructions via extended properties | SSMS | implement | AI instructions stored as database comments/extended properties (M9). | pending |
+| AI-0112 | Copilot execution context user | SSMS | implement | AI runs queries under a configurable lower-privilege login (M9). | pending |
+| AI-0115 | Copilot admin controls | SSMS | implement | Admin policy for AI features (enable/disable, allowed providers) (M9). | pending |
+| AI-0117 | Ask Copilot in feature search | SSMS | equivalent | Ask AI from the command palette (M9). | pending |
+| AI-0118 | Copilot walkthrough | SSMS | equivalent | First-run AI walkthrough (M9). | pending |
+| COLB-0004 | Project target platforms | SSMS, Azure Data Studio | implement | SQL database projects with target platform selection (M4/M7). | pending |
+| COLB-0023 | GitHub integration | DataGrip | implement | GitHub/GitLab integration through public APIs (M6). | pending |
+| COLB-0046 | Navicat Cloud sync | Navicat Premium, DBX | equivalent | Workspace sync through Git, WebDAV or GitHub Gist instead of a vendor cloud; secrets never synced. | pending |
+| COLB-0047 | Share snippets to team projects | Navicat Premium | equivalent | Shared snippets through a team Git repository. | pending |
+| COLB-0048 | On-Prem Server | Navicat Premium | equivalent | Team sharing through a shared Git repository; no DUDE server product. | pending |
+| COLB-0071 | iCloud sync (Pro) | TablePro | equivalent | Same workspace sync (Git/WebDAV/Gist); iCloud Drive folders also work as a sync folder. | pending |
+| COLB-0075 | Handoff between Apple devices (Pro) | TablePro | out-of-scope | Apple Handoff between Apple devices; DUDE is desktop-only and cross-platform. | pending |
+| COLB-0081 | Publish to Toad Intelligence Central | TOAD | equivalent | Publish to a shared Git repository / file share. | pending |
+| NOSQ-0007 | Kqlmagic in Python notebooks | Azure Data Studio | plugin-post-1.0 | Part of the Kusto plugin. | pending |
+| NOSQ-0008 | Kusto kernel notebooks | Azure Data Studio | plugin-post-1.0 | Part of the Kusto plugin. | pending |
+| NOSQ-0009 | Log Analytics kernel notebooks | Azure Data Studio | plugin-post-1.0 | Part of the Kusto plugin. | pending |
+| NOSQ-0027 | Spark kernels for Big Data Clusters | Azure Data Studio | out-of-scope | SQL Server Big Data Clusters were retired by Microsoft. | pending |
+| EXTN-0001 | Extension marketplace | Azure Data Studio | equivalent | DUDE plugin index hosted on GitHub with signed packages (M8). | pending |
+| EXTN-0014 | Plugin marketplace and management | DataGrip | equivalent | DUDE plugin manager with the same index (M8). | pending |
+| EXTN-0029 | Remote file systems browser | DataGrip | implement | Remote file browser (SFTP/S3) for scripts and dumps (M9). | pending |
+| EXTN-0048 | Plugin CLI, templates and signed marketplace | DBX | equivalent | dotnet new plugin template, signing tool and plugin index (M8). | pending |
+| EXTN-0058 | REST Data Services integration | Oracle SQL Developer | implement | ORDS is configured through PL/SQL packages in the database (M5). | pending |
+| PLAT-0002 | Azure Arc data services | Azure Data Studio | equivalent | Arc-enabled SQL Managed Instance connects as a normal SQL Server endpoint; Arc control plane is Azure-only. | pending |
+| PLAT-0007 | Windows, Linux and macOS builds | Beekeeper Studio, DbGate, TablePro, HeidiSQL | implement | False positive: Windows, Linux and macOS builds (M1). | pending |
+| PLAT-0014 | Configurable memory heap and boot runtime | DataGrip | equivalent | No JVM: .NET runtime/GC settings at launch. | pending |
+| PLAT-0027 | Workspace, language and JVM options at launch | DBeaver | equivalent | Startup options: workspace path, language, runtime settings. | pending |
+| PLAT-0029 | Self-hosted web app (Docker, NPM, AWS, Azure) | DbGate | out-of-scope | Owner decision: DUDE is desktop-only. | pending |
+| PLAT-0032 | JVM options and memory | DbVisualizer | equivalent | No JVM: .NET runtime/GC settings at launch. | pending |
+| PLAT-0034 | Free and Pro editions with license | DbVisualizer | out-of-scope | DUDE is free software; every feature is included, no editions or licence keys. | pending |
+| PLAT-0044 | Enterprise-only features | MySQL Workbench | out-of-scope | DUDE is free software; no enterprise-only features. | pending |
+| PLAT-0051 | Visual Studio Installer based setup | SSMS | equivalent | Native installers per OS (Velopack, MSI/NSIS, dmg, deb/rpm/AppImage, AUR). | pending |
+| PLAT-0059 | iPhone and iPad app | TablePro | out-of-scope | Owner decision: DUDE is desktop-only (no iPhone/iPad app). | pending |
+| PLAT-0063 | Subscription licensing and auto update | TOAD | equivalent | Auto-update via Velopack; no subscription licensing. | pending |

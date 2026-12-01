@@ -1,0 +1,877 @@
+# DbGate (Community / Premium / Team Premium / Lite) clean-room feature inventory from public docs, site and release notes only.
+- tool: DbGate
+  category: connectivity
+  feature: Server connection form with host, port and credentials
+  description: Connections are added from the File menu or connections widget by entering host, optional port, user and password.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/getting-started/connection/index.html
+- tool: DbGate
+  category: connectivity
+  feature: Password storage modes
+  description: Each connection chooses to save the password encrypted, save it in clear text, prompt for password only, or prompt for both login and password.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/getting-started/connection/index.html
+- tool: DbGate
+  category: connectivity
+  feature: Read-only connection option
+  description: A connection can be flagged read-only, blocking data edits and possibly SQL execution on engines without read-only sessions.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/getting-started/connection/index.html
+- tool: DbGate
+  category: connectivity
+  feature: Default database and single-database view
+  description: A connection can open a default database and optionally show only that database in the tree.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/getting-started/connection/index.html
+- tool: DbGate
+  category: connectivity
+  feature: SSH tunnel and SSL connection options
+  description: Connections can be routed through an SSH tunnel and encrypted with SSL.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/getting-started/connection/index.html
+- tool: DbGate
+  category: connectivity
+  feature: Create or open SQLite database files
+  description: A new SQLite database file can be created or an existing file opened directly as a connection.
+  engines: [sqlite]
+  source_url: https://docs.dbgate.io/dbgate/getting-started/connection/index.html
+- tool: DbGate
+  category: connectivity
+  feature: Broad engine support
+  description: Community covers MySQL, MariaDB, PostgreSQL, CockroachDB, SQL Server, Oracle, SQLite, DuckDB, Firebird, ClickHouse, Cassandra, MongoDB and Redis; Premium adds Redshift, libSQL/Turso, Cloudflare D1, legacy MongoDB, Cosmos DB, DynamoDB and Firestore.
+  engines: [mysql, mariadb, postgresql, cockroachdb, sqlserver, oracle, sqlite, duckdb, firebird, clickhouse, cassandra, mongodb, redis, redshift, libsql, d1, cosmosdb, dynamodb, firestore]
+  source_url: https://github.com/dbgate/dbgate
+- tool: DbGate
+  category: connectivity
+  feature: Cloud identity authentication (Azure Managed Identity, Amazon IAM, Entra)
+  description: Premium/Team editions can authenticate database connections with Azure managed identity, AWS IAM or Microsoft Entra.
+  engines: [sqlserver, postgresql, mysql]
+  source_url: https://www.dbgate.io/compare/
+- tool: DbGate
+  category: connectivity
+  feature: Export and import connection definitions
+  description: Connection lists can be exported and imported between installations.
+  engines: [generic]
+  source_url: https://www.dbgate.io/compare/
+- tool: DbGate
+  category: connectivity
+  feature: Files as a data source (CSV, XML, JSON, JSONL, ZIP, Excel)
+  description: Flat files and archives can be opened as browsable data sources.
+  engines: [csv, json, xml, xlsx]
+  source_url: https://www.dbgate.io/compare/
+- tool: DbGate
+  category: connectivity
+  feature: Per-connection default transaction isolation level
+  description: A connection can define its default isolation level, and the level can be changed within a query tab.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2026-03-19-7-1-3-transaction-isolation/
+- tool: DbGate
+  category: connectivity
+  feature: Automatic SSL for Azure databases
+  description: Connections to Azure-hosted databases use SSL automatically.
+  engines: [sqlserver, postgresql, mysql]
+  source_url: https://www.dbgate.io/news/2025-11-19-6-7-0-localization/
+- tool: DbGate
+  category: connectivity
+  feature: Redis Cluster connections
+  description: Redis connections support cluster deployments.
+  engines: [redis]
+  source_url: https://www.dbgate.io/news/2025-08-11-free-redis-clients/
+- tool: DbGate
+  category: explorer
+  feature: Object tree for tables, views, procedures, functions and collections
+  description: The database tree lists tables, views, stored procedures, functions and MongoDB collections.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/schema-editor/index.html
+- tool: DbGate
+  category: explorer
+  feature: Database search including schema information
+  description: The object search shows schema information alongside matching objects.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/
+- tool: DbGate
+  category: explorer
+  feature: Show only non-empty tables option
+  description: The tree can be limited to tables that contain rows.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2025-10-02-6-6-4-new-llms/
+- tool: DbGate
+  category: results-grid
+  feature: Spreadsheet-style data browser
+  description: Tables open in an Excel-like grid with keyboard navigation, header-click sorting and a filter row.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Column manager
+  description: A column panel finds columns by name and hides or shows them.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Drag-and-drop column reordering
+  description: Grid columns can be reordered by dragging headers.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/
+- tool: DbGate
+  category: results-grid
+  feature: Advanced copy formats
+  description: Selections can be copied as CSV, YAML, SQL INSERT statements or MongoDB insert commands.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Fetch all rows
+  description: A button loads every remaining row into the grid.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/
+- tool: DbGate
+  category: results-grid
+  feature: Filter expression language per column type
+  description: Typed filters support null/not-null, custom SQL with a column placeholder, text contains/starts/ends/not and empty checks, numeric comparisons, date parts and relative dates, and booleans; space means AND and comma means OR.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-filtering/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Filter validity coloring
+  description: Filter inputs turn green when valid and red when invalid (and ignored).
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-filtering/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Predefined filter menus, value picker and visual filter builder
+  description: Filters can be chosen from menus, by picking distinct values, by typing expressions, or by building them visually and editing manually; one command clears all filters.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-filtering/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Advanced AND/OR filtering with IN from pasted values (Premium)
+  description: Complex conditions combine AND/OR with LIKE and IN, and pasting a column of values generates an IN list.
+  engines: [generic]
+  source_url: https://www.dbgate.io/tutorials/advanced-data-browsing-dbgate/
+- tool: DbGate
+  category: results-grid
+  feature: Relation hints for foreign keys
+  description: Numeric foreign key cells show the referenced row's descriptive text beside the value.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Inline foreign key column expansion
+  description: Referenced tables' columns can be expanded inline in the grid and filtered on.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Open referenced row
+  description: A command jumps from a foreign key value to the referenced record.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Master/detail views (Premium)
+  description: Related child records from other tables are shown side by side with the selected master row.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Form view for single rows
+  description: A row can be shown vertically as a form, with expandable foreign keys, useful for wide tables.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Cell data viewer with form mode and bulk editing
+  description: A cell viewer panel shows the selected value, including a form view that edits multiple values at once and filters columns.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2025-12-17-6-8-0-cell-form-view/
+- tool: DbGate
+  category: results-grid
+  feature: JSON detection and minify in cell viewer
+  description: The cell viewer detects JSON content, and edited JSON can be minified on save.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2026-06-08-7-2-0-editable-query-results/
+- tool: DbGate
+  category: results-grid
+  feature: Binary value viewing with encoding choice
+  description: BLOB/bytea values can be viewed, edited and exported, with selectable character encoding.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2026-07-21-7-2-3-mcp-server/
+- tool: DbGate
+  category: results-grid
+  feature: Grid grouping with aggregates (Premium)
+  description: Rows can be grouped by one or more columns from the header menu with GROUP BY aggregation.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Side-by-side tabs (Premium)
+  description: Two tabs can be displayed next to each other.
+  engines: [generic]
+  source_url: https://www.dbgate.io/
+- tool: DbGate
+  category: data-editing
+  feature: Inline cell editing with staged changes
+  description: Cells are edited in place; changes are staged and a generated SQL change script can be reviewed before Save or Revert.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: data-editing
+  feature: Insert and delete rows
+  description: Rows are added or removed from toolbar or context menu.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: data-editing
+  feature: Copy and paste row ranges between tables
+  description: Ranges of rows can be copied and pasted, including into another table.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: data-editing
+  feature: Data editor macros (Premium)
+  description: Macros transform selected cells, such as changing case, stripping diacritics or generating UUIDs.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/data-browser/index.html
+- tool: DbGate
+  category: data-editing
+  feature: Batch updates in data browser
+  description: Multiple rows can be updated together from the data browser.
+  engines: [generic]
+  source_url: https://www.dbgate.io/features/
+- tool: DbGate
+  category: data-editing
+  feature: Editable query results (Premium)
+  description: Results of queries mapping to one table or an updatable view can be edited and saved with a reviewed change script.
+  engines: [postgresql, mysql, mariadb, sqlserver, oracle, sqlite, cockroachdb, libsql, duckdb, clickhouse]
+  source_url: https://www.dbgate.io/news/2026-06-08-7-2-0-editable-query-results/
+- tool: DbGate
+  category: sql-editor
+  feature: SQL query tabs
+  description: New query tabs open from the toolbar or a connection/database context menu.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/sql-editor/index.html
+- tool: DbGate
+  category: execution
+  feature: Execute script, current statement or selection
+  description: The editor runs the whole script, the statement under the cursor, or the selected text.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/sql-editor/index.html
+- tool: DbGate
+  category: execution
+  feature: Multiple result tabs and messages pane
+  description: Each result set gets its own tab and a messages tab lists row counts and errors.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/sql-editor/index.html
+- tool: DbGate
+  category: execution
+  feature: Explicit transaction control
+  description: Scripts can run inside a transaction that is then committed or rolled back.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/sql-editor/index.html
+- tool: DbGate
+  category: execution
+  feature: Query parameters
+  description: Queries can contain parameters that are supplied at execution time.
+  engines: [generic]
+  source_url: https://www.dbgate.io/features/
+- tool: DbGate
+  category: execution
+  feature: Query history
+  description: Executed queries are kept in a history, including across multiple queries.
+  engines: [generic]
+  source_url: https://www.dbgate.io/features/
+- tool: DbGate
+  category: sql-editor
+  feature: SQL formatting
+  description: Scripts are reformatted with consistent indentation and keyword casing.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/sql-editor/index.html
+- tool: DbGate
+  category: code-intelligence
+  feature: Schema-aware code completion
+  description: Tables, columns and keywords from the connected schema are suggested while typing.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/sql-editor/index.html
+- tool: DbGate
+  category: code-intelligence
+  feature: Join helper
+  description: Generates LEFT, INNER or RIGHT JOIN clauses from foreign key relationships.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/sql-editor/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Query results use data browser engine
+  description: Query results can be filtered, sorted, copied and exported like table data.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/sql-editor/index.html
+- tool: DbGate
+  category: sql-editor
+  feature: SQL front matter metadata in scripts
+  description: A YAML header in SQL comments sets title, description, icon, auto-execute on open, editor/result split size and chart definitions.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/developer/sql-front-matter/index.html
+- tool: DbGate
+  category: sql-editor
+  feature: Filter saved scripts by connection and database
+  description: The scripts list can be filtered by connection and database name.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2026-03-19-7-1-3-transaction-isolation/
+- tool: DbGate
+  category: sql-editor
+  feature: Visual query designer (Premium)
+  description: Tables placed on a canvas with automatic FK relations build SELECT statements with chosen columns, sorting, grouping and compound filters.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
+- tool: DbGate
+  category: sql-editor
+  feature: Query designer joins and pseudo-joins
+  description: The designer supports inner, left and right joins and NOT EXISTS style pseudo-joins.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
+- tool: DbGate
+  category: sql-editor
+  feature: Query designer value-set filters
+  description: Designer filters can use the data browser filter engine, including sets of values.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
+- tool: DbGate
+  category: sql-editor
+  feature: Send designed query to SQL editor
+  description: The generated SQL can be viewed and further edited in the SQL editor.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Perspectives (nested read-only views)
+  description: A perspective shows a table with chosen columns plus nested referenced data as an expandable tree, with summary column heuristics.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/perspectives/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Perspective filtering
+  description: Perspectives filter by column, by cell value, or filter parent rows by child criteria.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/perspectives/index.html
+- tool: DbGate
+  category: results-grid
+  feature: Perspective custom joins across databases and engines
+  description: The perspective designer joins on arbitrary conditions, including to tables in other databases, servers or engines and MongoDB collections, by dragging columns.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/perspectives/index.html
+- tool: DbGate
+  category: modeling
+  feature: ER diagram for database or selected tables
+  description: Diagrams are generated for the whole database, a set of tables or the relations of a single table, and tables can be added from the tree.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/er-diagrams/index.html
+- tool: DbGate
+  category: modeling
+  feature: ER diagram styling (Premium)
+  description: Tables can be colored, grouped logically, shown with all/not-null/PK-only columns and with or without types and nullability.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/er-diagrams/index.html
+- tool: DbGate
+  category: modeling
+  feature: ER diagram HTML export
+  description: A diagram can be exported as a self-contained HTML page.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/er-diagrams/index.html
+- tool: DbGate
+  category: modeling
+  feature: Saved and shared diagrams
+  description: Diagrams are saved as app objects and can be shared through cloud or team folders.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/er-diagrams/index.html
+- tool: DbGate
+  category: schema-design
+  feature: Table structure editor
+  description: Tables are created and altered with columns, types, nullability, defaults, primary keys, foreign keys and indexes, plus engine-specific options such as MySQL table engine.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/schema-editor/index.html
+- tool: DbGate
+  category: schema-design
+  feature: SQL preview and recreate warnings
+  description: The generated DDL is shown before applying, and changes that require recreating the table are flagged.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/schema-editor/index.html
+- tool: DbGate
+  category: schema-design
+  feature: Create, drop and modify views, procedures and functions
+  description: Programmable objects can be created, altered and dropped.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/schema-editor/index.html
+- tool: DbGate
+  category: compare-sync
+  feature: Database structure compare and sync (Premium)
+  description: Two databases are compared for differences in columns, views and other objects, and actions are generated to synchronize them, with options to ignore FKs and exclude objects.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/model-compare-deploy/index.html
+- tool: DbGate
+  category: compare-sync
+  feature: Compare database against YAML model (Premium)
+  description: A live database is diffed against a stored model and the differences deployed visually.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/model-compare-deploy/index.html
+- tool: DbGate
+  category: collaboration-vcs
+  feature: Database model as YAML and SQL files
+  description: Table definitions are stored as YAML files and views/procedures/functions as SQL files suitable for Git.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/model-compare-deploy/index.html
+- tool: DbGate
+  category: compare-sync
+  feature: Scaffold model from existing database (Premium)
+  description: An existing database can be exported to a model folder or a single JSON file.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/model-compare-deploy/index.html
+- tool: DbGate
+  category: automation-scheduling
+  feature: Non-destructive model deploy
+  description: Deploying a model creates missing tables and columns and updates views and procedures without dropping anything.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/dbdeploy/index.html
+- tool: DbGate
+  category: automation-scheduling
+  feature: Deploy migration scripts and journal
+  description: Scripts named predeploy, install, uninstall, once and postdeploy run in phases, tracked in a deploy journal table.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/dbdeploy/index.html
+- tool: DbGate
+  category: automation-scheduling
+  feature: Command-line deploy for CI/CD
+  description: Model deployment runs from a Node.js script using the dbgate-api package, copyable from the GUI.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/dbdeploy/index.html
+- tool: DbGate
+  category: compare-sync
+  feature: Generate deploy SQL from model diff
+  description: The difference between the model and the database is emitted as a SQL script.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/dbdeploy/index.html
+- tool: DbGate
+  category: import-export
+  feature: One-click export of tables and query results
+  description: A table, view, collection or query result (with filters applied) is exported in a chosen format directly to a file or browser download.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/export-import/index.html
+- tool: DbGate
+  category: import-export
+  feature: Many import/export formats
+  description: Supports SQL, CSV, CSV for Excel, TSV, JSON, NDJSON, XML, Excel, DBF and YAML.
+  engines: [generic]
+  source_url: https://www.dbgate.io/features/
+- tool: DbGate
+  category: import-export
+  feature: Advanced multi-table export/import wizard
+  description: One tool configures exports and imports across many tables or files with database, file, query or archive sources and mapping to targets.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/export-import/index.html
+- tool: DbGate
+  category: import-export
+  feature: Drag-and-drop file import
+  description: Files can be dropped onto the import tool as sources.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/export-import/index.html
+- tool: DbGate
+  category: import-export
+  feature: Saved export/import jobs (Premium)
+  description: Import and export configurations can be saved and rerun.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/export-import/index.html
+- tool: DbGate
+  category: automation-scheduling
+  feature: Generate JavaScript from export/import jobs
+  description: Any job can be turned into a Node.js script runnable inside the app or from the command line.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/export-import/index.html
+- tool: DbGate
+  category: import-export
+  feature: Export to ZIP (Premium)
+  description: Export output can be packaged into ZIP files.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2025-12-17-6-8-0-cell-form-view/
+- tool: DbGate
+  category: import-export
+  feature: Load CSV into temporary tables
+  description: CSV data can be loaded into temporary tables for querying.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2025-11-19-6-7-0-localization/
+- tool: DbGate
+  category: transfer-migration
+  feature: Data archives (NDJSON folders)
+  description: Table data can be stored as NDJSON/JSONL files in local or server folders and browsed and edited like tables.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/advanced-data-tools/index.html
+- tool: DbGate
+  category: transfer-migration
+  feature: NDJSON viewer/editor for large files
+  description: Large NDJSON files can be opened and edited.
+  engines: [generic]
+  source_url: https://github.com/dbgate/dbgate
+- tool: DbGate
+  category: compare-sync
+  feature: Data deployer (archive vs database compare)
+  description: Data in an archive is compared visually with a database table and synchronized.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/advanced-data-tools/index.html
+- tool: DbGate
+  category: transfer-migration
+  feature: Data replicator
+  description: Copies archive data into a database while preserving relations, from the app or command line, optionally skipping update columns.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/advanced-data-tools/index.html
+- tool: DbGate
+  category: backup-restore
+  feature: Native backup and restore for PostgreSQL and MySQL
+  description: Backups and restores run through pg_dump/psql and mysqldump/mysql, with tools bundled in Team Premium images.
+  engines: [postgresql, mysql, mariadb]
+  source_url: https://docs.dbgate.io/dbgate/database-operations/backup-restore/index.html
+- tool: DbGate
+  category: backup-restore
+  feature: Built-in PostgreSQL dump without pg_dump
+  description: PostgreSQL databases are dumped and restored without external tools; Premium can target a server version and pick tables.
+  engines: [postgresql]
+  source_url: https://www.dbgate.io/news/2026-08-05-7-2-4-postgresql-backup/
+- tool: DbGate
+  category: backup-restore
+  feature: Built-in SQL Server and MySQL/MariaDB backup and restore
+  description: Integrated backup and restore with restore diagnostics and stop-on-error behavior.
+  engines: [sqlserver, mysql, mariadb]
+  source_url: https://www.dbgate.io/news/
+- tool: DbGate
+  category: backup-restore
+  feature: Redis backup and restore
+  description: Redis keys are dumped as command or RESP files with key pattern filters, TTL handling, portable or DUMP payloads, stream groups, multi-database and overwrite control.
+  engines: [redis]
+  source_url: https://www.dbgate.io/news/2026-10-09-7-3-2-redis-backup/
+- tool: DbGate
+  category: backup-restore
+  feature: SQLite, libSQL and Cloudflare D1 backup
+  description: SQLite databases are dumped full, schema-only or data-only with DROP and rowid options; libSQL files and D1 are supported in Premium.
+  engines: [sqlite, libsql, d1]
+  source_url: https://www.dbgate.io/news/2026-10-09-7-3-2-redis-backup/
+- tool: DbGate
+  category: reporting-bi
+  feature: Charts from query results
+  description: Results automatically open a chart tab (bar, line, timeline, pie, polar area) with X field, date grouping, split-by field, multiple Y fields and Sum/Min/Max/Avg/First/Last/Count aggregation.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/charts/index.html
+- tool: DbGate
+  category: reporting-bi
+  feature: Chart definitions saved in SQL script
+  description: Chart settings persist in the script's front matter and can be edited by hand for advanced options such as pie grouping and byte formatting.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/developer/sql-front-matter/index.html
+- tool: DbGate
+  category: reporting-bi
+  feature: Chart HTML export
+  description: Charts can be exported as HTML.
+  engines: [generic]
+  source_url: https://github.com/dbgate/dbgate
+- tool: DbGate
+  category: reporting-bi
+  feature: Geo data on maps
+  description: Spatial columns (MySQL, SQL Server and PostGIS geography) or latitude/longitude columns are shown on a map with popups, from selected rows, in a new tab.
+  engines: [mysql, sqlserver, postgresql]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/maps/index.html
+- tool: DbGate
+  category: reporting-bi
+  feature: Map HTML export
+  description: Maps can be exported to standalone HTML files.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/maps/index.html
+- tool: DbGate
+  category: ai
+  feature: AI database chat (Premium)
+  description: A chat answers natural-language questions with results or SQL, aware of schema and (with permission) data, refining iteratively.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/ai-features/index.html
+- tool: DbGate
+  category: ai
+  feature: AI chat execution modes
+  description: Generated SQL can require approval, auto-run with confirmation for non-SELECT, or be suggested only with no data sent to the model.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/ai-features/index.html
+- tool: DbGate
+  category: ai
+  feature: AI chat chart generation
+  description: The chat can render bar, pie or line charts from its results.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/ai-features/index.html
+- tool: DbGate
+  category: ai
+  feature: AI consultant mode for procedures and views
+  description: The chat analyzes stored procedures and views and lists which objects it examined.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/ai-features/index.html
+- tool: DbGate
+  category: ai
+  feature: AI self-correction of failed queries
+  description: When a generated query fails, the error is sent back to the model to fix.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/ai-features/index.html
+- tool: DbGate
+  category: ai
+  feature: SQL AI assistant
+  description: Generates SQL from a request and opens it in an editor tab.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/ai-features/index.html
+- tool: DbGate
+  category: ai
+  feature: Explain SQL error with AI
+  description: An Explain button describes a SQL error and suggests a fix.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/ai-features/index.html
+- tool: DbGate
+  category: ai
+  feature: Server chat across databases (Premium)
+  description: Connection-level AI chat locates relevant databases on a server and generates SQL across them with confirmation.
+  engines: [postgresql, mysql, mariadb, sqlserver]
+  source_url: https://www.dbgate.io/news/2026-08-18-7-2-5-server-chat/
+- tool: DbGate
+  category: ai
+  feature: Built-in AI gateway and own API keys
+  description: AI works through a vendor gateway with many models and no setup, or with the user's own key for OpenAI-compatible or self-hosted models.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2025-10-02-6-6-4-new-llms/
+- tool: DbGate
+  category: ai
+  feature: ChatGPT account sign-in for Codex models (Premium desktop)
+  description: Desktop users can connect a ChatGPT account through the browser instead of an API key.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2026-08-18-7-2-5-server-chat/
+- tool: DbGate
+  category: ai
+  feature: GraphQL chat
+  description: AI chat can work over GraphQL API connections.
+  engines: [graphql]
+  source_url: https://www.dbgate.io/news/
+- tool: DbGate
+  category: ai
+  feature: Theme AI assistant
+  description: A natural-language assistant generates a full custom color theme that can be applied and saved.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/customization/custom-themes/index.html
+- tool: DbGate
+  category: ai
+  feature: Disable AI features
+  description: All AI features can be switched off in settings.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/working-with-data/ai-features/index.html
+- tool: DbGate
+  category: ai
+  feature: MCP server
+  description: A Model Context Protocol server exposes databases to AI clients; read-only in Community Docker, with query execution, data modification and scoped access control in Team Premium.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2026-07-21-7-2-3-mcp-server/
+- tool: DbGate
+  category: nosql
+  feature: MongoDB collection browsing with JSON view
+  description: Collections are browsed in the grid or as JSON documents and edited.
+  engines: [mongodb]
+  source_url: https://github.com/dbgate/dbgate
+- tool: DbGate
+  category: nosql
+  feature: MongoDB JavaScript editor and runner
+  description: Mongo scripts in Node.js syntax are written and executed in a dedicated editor.
+  engines: [mongodb]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/sql-editor/index.html
+- tool: DbGate
+  category: nosql
+  feature: Mongo shell (Premium)
+  description: A Mongo shell is available for MongoDB connections.
+  engines: [mongodb]
+  source_url: https://www.dbgate.io/compare/
+- tool: DbGate
+  category: nosql
+  feature: Redis key tree
+  description: Keys are shown in a tree view, can be created, renamed and deleted.
+  engines: [redis]
+  source_url: https://www.dbgate.io/news/2025-08-11-free-redis-clients/
+- tool: DbGate
+  category: nosql
+  feature: Redis value editors for all types
+  description: Strings, hashes, lists, sets, sorted sets, JSON and streams can be edited.
+  engines: [redis]
+  source_url: https://www.dbgate.io/features/
+- tool: DbGate
+  category: nosql
+  feature: Redis script generation and runner
+  description: Scripts are generated from selected keys and Redis command scripts are executed.
+  engines: [redis]
+  source_url: https://docs.dbgate.io/dbgate/sql-and-queries/sql-editor/index.html
+- tool: DbGate
+  category: nosql
+  feature: DynamoDB and Firestore support (Premium)
+  description: Document stores DynamoDB and Firestore can be browsed and queried, including in the query designer.
+  engines: [dynamodb, firestore]
+  source_url: https://www.dbgate.io/features/
+- tool: DbGate
+  category: extensibility
+  feature: API connections for GraphQL, OData and OpenAPI (Premium)
+  description: REST, GraphQL and OData endpoints are added as connections and explored like databases, with multiple request tabs and restored tab state.
+  engines: [graphql, odata, openapi]
+  source_url: https://docs.dbgate.io/dbgate/developer/api-connections/index.html
+- tool: DbGate
+  category: extensibility
+  feature: GraphQL schema explorer and query builder
+  description: Schemas are introspected; queries and mutations are built by picking fields and arguments, with variables as form or JSON and tree/table/raw result views.
+  engines: [graphql]
+  source_url: https://docs.dbgate.io/dbgate/developer/api-connections/index.html
+- tool: DbGate
+  category: extensibility
+  feature: OpenAPI request builder
+  description: Endpoints from a Swagger/OpenAPI 2.0 or 3.0 spec are browsed by tag and path and executed with parameters, headers and bodies, inspecting status and response.
+  engines: [openapi]
+  source_url: https://docs.dbgate.io/dbgate/developer/api-connections/index.html
+- tool: DbGate
+  category: extensibility
+  feature: OData query explorer
+  description: Entity sets and types are explored and queried with filter, select, expand, orderby, top, skip and count options in a table view.
+  engines: [odata]
+  source_url: https://docs.dbgate.io/dbgate/developer/api-connections/index.html
+- tool: DbGate
+  category: extensibility
+  feature: API authentication and proxy
+  description: API connections use API key, bearer, basic or no auth, and can go through a proxy.
+  engines: [graphql, odata, openapi]
+  source_url: https://docs.dbgate.io/dbgate/developer/api-connections/index.html
+- tool: DbGate
+  category: import-export
+  feature: Export API responses
+  description: API data exports to JSON, CSV, Excel, SQL INSERT or XML.
+  engines: [graphql, odata, openapi]
+  source_url: https://docs.dbgate.io/dbgate/developer/api-connections/index.html
+- tool: DbGate
+  category: automation-scheduling
+  feature: Node.js scripting API
+  description: The dbgate-api package with engine and file-format plugins enables scripts using table readers, stream copying and plugin registration.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/developer/scripting/index.html
+- tool: DbGate
+  category: automation-scheduling
+  feature: Run JavaScript shell scripts in the app
+  description: Generated or hand-written scripts can be edited and executed inside the application's shell.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/developer/scripting/index.html
+- tool: DbGate
+  category: extensibility
+  feature: Plugin architecture (drivers, file formats, themes)
+  description: Database drivers, file formats and themes are plugins published as NPM packages, scaffolded by a generator and installed from a Plugins widget.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/developer/plugin-development/index.html
+- tool: DbGate
+  category: extensibility
+  feature: Plugins usable outside the app
+  description: Plugins are standalone packages that can be reused in independent Node.js code.
+  engines: [generic]
+  source_url: https://github.com/dbgate/dbgate
+- tool: DbGate
+  category: ui-ux-productivity
+  feature: Tabbed interface with light and dark themes
+  description: Work happens in tabs, with built-in light and dark themes.
+  engines: [generic]
+  source_url: https://www.dbgate.io/
+- tool: DbGate
+  category: ui-ux-productivity
+  feature: Custom JSON color themes
+  description: Themes are JSON files listed in the chooser, editable, renamable and shareable via the cloud or knowledge base.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/customization/custom-themes/index.html
+- tool: DbGate
+  category: ui-ux-productivity
+  feature: Customizable keyboard shortcuts
+  description: Keyboard shortcuts can be customized.
+  engines: [generic]
+  source_url: https://www.dbgate.io/
+- tool: DbGate
+  category: ui-ux-productivity
+  feature: Localized interface
+  description: The UI can be switched to English, French, Spanish, German, Czech, Slovak or Simplified Chinese.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2025-11-19-6-7-0-localization/
+- tool: DbGate
+  category: ui-ux-productivity
+  feature: Settings in a tab and persisted zoom
+  description: Settings open as a tab and the desktop app remembers its zoom level.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2025-10-02-6-6-4-new-llms/
+- tool: DbGate
+  category: collaboration-vcs
+  feature: Cloud storage for connections and scripts
+  description: After signing in (Google, GitHub or magic link) connections, SQL files and other objects can be stored in a private cloud folder.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/dbgate-cloud/index.html
+- tool: DbGate
+  category: collaboration-vcs
+  feature: Shared cloud folders with roles (Premium)
+  description: Premium users create shared folders and invite links with admin, write or read permissions; Community can use them read-only.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/dbgate-cloud/index.html
+- tool: DbGate
+  category: collaboration-vcs
+  feature: Public knowledge base of SQL scripts
+  description: A public library of scripts for tuning, deadlocks and index usage is browsable, with incompatible scripts greyed out and contributions via pull request.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/dbgate-cloud/index.html
+- tool: DbGate
+  category: collaboration-vcs
+  feature: Team files with permissions (Team Premium)
+  description: SQL files, diagrams and charts saved to a team folder in the storage database, with per-user and per-role access.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/admin/team-files/index.html
+- tool: DbGate
+  category: admin-security
+  feature: Web administration interface (Team Premium)
+  description: An admin page manages connections, users, roles, permissions and authentication settings centrally.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/admin/index.html
+- tool: DbGate
+  category: admin-security
+  feature: Multiple sign-in methods (Team Premium)
+  description: Users log in via local accounts, anonymous role, database credentials, OAuth 2.0 (Keycloak, Google with groups), LDAP/Active Directory or Microsoft Entra.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/admin/auth/index.html
+- tool: DbGate
+  category: admin-security
+  feature: Fine-grained database and table permissions (Team Premium)
+  description: Roles and users get view, read, write, run-script or deny levels per database and per table/object, filtered by connection and name regex, with ordered rule overrides.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/admin/permissions/index.html
+- tool: DbGate
+  category: admin-security
+  feature: Environment-variable configuration for web deployments
+  description: Connections, roles, storage, authentication, logging and team folder permissions can be defined through environment variables and Docker secrets.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/customization/index.html
+- tool: DbGate
+  category: admin-security
+  feature: Export path and remote download hardening
+  description: Exports are confined to managed directories and remote downloads block private network targets and local file reads.
+  engines: [generic]
+  source_url: https://www.dbgate.io/news/2026-08-18-7-2-5-server-chat/
+- tool: DbGate
+  category: platform-packaging
+  feature: Desktop apps for Windows, macOS and Linux
+  description: Electron builds ship as MSI or portable ZIP, DMG (arm64/x64/universal), Snap and AppImage with auto-update.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/getting-started/installation/index.html
+- tool: DbGate
+  category: platform-packaging
+  feature: Self-hosted web app (Docker, NPM, AWS, Azure)
+  description: The same UI runs as a web server via Docker image, the dbgate-serve NPM package or cloud marketplace images.
+  engines: [generic]
+  source_url: https://docs.dbgate.io/dbgate/getting-started/installation/index.html
+- tool: DbGate
+  category: platform-packaging
+  feature: Browser-only Lite edition
+  description: A free in-browser variant runs SQLite and DuckDB via WebAssembly, imports CSV/JSON/Excel, draws ER diagrams and exports results.
+  engines: [sqlite, duckdb]
+  source_url: https://docs.dbgate.io/dbgate-lite/index.html
+- tool: DbGate
+  category: platform-packaging
+  feature: Shareable setup links and published read-only views (Lite)
+  description: URL parameters create a temporary database and query, and a publish button creates a read-only page for a CSV/JSON file or report.
+  engines: [sqlite, duckdb]
+  source_url: https://docs.dbgate.io/dbgate-lite/index.html
