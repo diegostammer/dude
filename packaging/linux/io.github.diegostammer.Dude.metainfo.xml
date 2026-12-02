@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.diegostammer.Dude</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>DUDE</name>
+  <summary>Database manager and SQL IDE for many engines</summary>
+  <description>
+    <p>
+      DUDE (DUDE Understands Database Engines) is a free, open-source desktop database manager. It aims to
+      bring together, in one tool, what database people use daily: connections to many engines, a smart SQL
+      editor, data grids, designers, comparison, import and export, and administration tools.
+    </p>
+    <p>DUDE collects no usage data.</p>
+  </description>
+  <launchable type="desktop-id">io.github.diegostammer.Dude.desktop</launchable>
+  <url type="homepage">https://github.com/diegostammer/dude</url>
+  <url type="bugtracker">https://github.com/diegostammer/dude/issues</url>
+  <developer id="io.github.diegostammer">
+    <name>Diego Stammer and DUDE contributors</name>
+  </developer>
+  <content_rating type="oars-1.1" />
+  <categories>
+    <category>Development</category>
+    <category>Database</category>
+  </categories>
+  <provides>
+    <binary>dude</binary>
+  </provides>
+  <releases>
+    <release version="0.1.0" date="2026-12-02">
+      <description>
+        <p>First desktop shell: docking workspace, themes, keymaps, search everywhere, settings and secrets.</p>
+      </description>
+    </release>
+  </releases>
+</component>
