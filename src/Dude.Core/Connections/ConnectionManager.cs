@@ -1,0 +1,457 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using Dude.Core.Platform;
+using Dude.Core.Secrets;
+using Dude.Sdk.Connections;
+using Dude.Sdk.Drivers;
+using Dude.Sdk.Sessions;
+
+namespace Dude.Core.Connections;
+
+/// <summary>The drivers DUDE knows, by id.</summary>
+public sealed class DriverRegistry
+{
+    private readonly Dictionary<string, IDriver> _drivers = new(StringComparer.OrdinalIgnoreCase);
+
+    public IReadOnlyCollection<IDriver> All => _drivers.Values;
+
+    public DriverRegistry Register(IDriver driver)
+    {
+        ArgumentNullException.ThrowIfNull(driver);
+        _drivers[driver.Info.Id] = driver;
+        return this;
+    }
+
+    public IDriver Get(string id) => _drivers.TryGetValue(id, out var driver) ? driver : throw new ConnectionException($"No driver is installed for '{id}'.");
+
+    /// <summary>The driver whose URL schemes accept <paramref name="url"/> (database type auto-detection).</summary>
+    public IDriver? ForUrl(string url) => _drivers.Values.FirstOrDefault(d => d.Info.Accepts(url));
+}
+
+/// <summary>An open connection: its session, the tunnels it needs, and when it was last used.</summary>
+public sealed class Connection : IAsyncDisposable
+{
+    private readonly ConnectionManager _owner;
+
+    internal Connection(ConnectionManager owner, DataSource source, IDbSession session, IReadOnlyList<ITunnel> tunnels, DateTimeOffset now)
+    {
+        _owner = owner;
+        Source = source;
+        Session = session;
+        Tunnels = tunnels;
+        OpenedAt = now;
+        LastUsed = now;
+        LastPing = now;
+    }
+
+    public DataSource Source { get; }
+
+    public IDbSession Session { get; }
+
+    public IReadOnlyList<ITunnel> Tunnels { get; }
+
+    public DateTimeOffset OpenedAt { get; }
+
+    public DateTimeOffset LastUsed { get; private set; }
+
+    internal DateTimeOffset LastPing { get; set; }
+
+    /// <summary>Messages from the startup script (notices and errors).</summary>
+    public List<ServerMessage> StartupMessages { get; } = [];
+
+    /// <summary>The keep-alive found the session dead; the next use reconnects.</summary>
+    public bool IsStale { get; internal set; }
+
+    /// <summary>Marks the connection as used now (resets idle timers).</summary>
+    public void Touch(DateTimeOffset? now = null) => LastUsed = now ?? DateTimeOffset.UtcNow;
+
+    public ValueTask DisposeAsync() => _owner.CloseAsync(this);
+}
+
+/// <summary>What happened to a connection in the background.</summary>
+public sealed record ConnectionEvent(Connection Connection, string Kind, string Message)
+{
+    public const string Lost = "lost";
+    public const string IdleDisconnect = "idle-disconnect";
+    public const string IdleTransactionWarning = "idle-transaction-warning";
+    public const string IdleTransactionRolledBack = "idle-transaction-rolled-back";
+}
+
+/// <summary>Result of "Test connection", with text the user can copy into a support request.</summary>
+public sealed record ConnectionTestResult(bool Succeeded, string Summary, string Diagnostics);
+
+/// <summary>
+/// Opens data sources: shared profiles, before-connect hooks, tunnels (command, SSH, proxy), credentials, the driver
+/// session, transaction defaults, default schema, startup script and after-connect hooks. Keeps sessions alive,
+/// disconnects idle ones and rolls back forgotten transactions.
+/// </summary>
+public sealed class ConnectionManager(
+    DriverRegistry drivers,
+    CredentialResolver credentials,
+    ICommandRunner commands,
+    IPlatform platform,
+    ISecretStore secrets,
+    IEnumerable<ConnectionType>? customTypes = null) : IAsyncDisposable
+{
+    private readonly List<Connection> _open = [];
+    private readonly object _lock = new();
+
+    /// <summary>Asked when an SSH host key is seen for the first time: (host, fingerprint) → trust.</summary>
+    public Func<string, string, bool> TrustNewHostKey { get; init; } = (_, _) => false;
+
+    /// <summary>Reports the SSH host key fingerprint seen for hop <c>index</c> of a data source, so a first-use key can be saved on it.</summary>
+    public Action<DataSource, int, string>? HostKeySeen { get; init; }
+
+    /// <summary>Asked before connecting a data source that has <see cref="DataSource.ConfirmScriptConnections"/> set, for scripted connects.</summary>
+    public Func<DataSource, bool> ConfirmScriptConnection { get; init; } = _ => false;
+
+    public SshAgent? Agent { get; init; }
+
+    public SshConfig? SshConfig { get; init; }
+
+    public string? WorkspaceDirectory { get; init; }
+
+    public TimeSpan HookTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
+    public IReadOnlyList<Connection> Open
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _open];
+            }
+        }
+    }
+
+    public event EventHandler<ConnectionEvent>? Background;
+
+    public event EventHandler? OpenChanged;
+
+    public bool IsConnected(Guid dataSourceId) => Open.Any(c => c.Source.Id == dataSourceId);
+
+    /// <summary>
+    /// Opens a new connection. <paramref name="trusted"/> is false for data sources from an untrusted workspace: then
+    /// no command (hooks, password command, tunnel command) may run. <paramref name="scripted"/> marks connects started
+    /// by scripts or the command line, which may require confirmation.
+    /// </summary>
+    public async Task<Connection> OpenAsync(DataSource source, DataSourceStore? store = null, bool trusted = true, bool scripted = false, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (scripted && source.ConfirmScriptConnections && !ConfirmScriptConnection(source))
+        {
+            throw new ConnectionException($"{source.Name}: the connection from a script was not confirmed.");
+        }
+
+        var effective = Effective(source, store);
+        var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
+        RequireTrust(effective, trusted);
+        var driver = drivers.Get(effective.DriverId);
+        await RunHookAsync(effective.Hooks.BeforeConnect, variables, "before-connect", cancellationToken).ConfigureAwait(false);
+        var tunnels = new List<ITunnel>();
+        IDbSession? session = null;
+        try
+        {
+            var host = variables.Expand(effective.Host)!;
+            var port = effective.Port ?? driver.Info.DefaultPort;
+            if (effective.Tunnel.Enabled)
+            {
+                var tunnel = await Tunnels.StartCommandAsync(effective.Tunnel, commands, variables, cancellationToken).ConfigureAwait(false);
+                tunnels.Add(tunnel);
+                (host, port) = (tunnel.Host, tunnel.Port);
+            }
+            else if (effective.Ssh.Enabled)
+            {
+                var tunnel = await Tunnels.OpenSshAsync(SshRequest(source, effective), host, port, cancellationToken).ConfigureAwait(false);
+                tunnels.Add(tunnel);
+                (host, port) = (tunnel.Host, tunnel.Port);
+            }
+            else if (effective.Proxy.Kind != ProxyKind.None)
+            {
+                var tunnel = Tunnels.OpenProxy(effective.Proxy, secrets.Get(ProxySecretKey(source)), host, port);
+                tunnels.Add(tunnel);
+                (host, port) = (tunnel.Host, tunnel.Port);
+            }
+
+            var password = await credentials.ResolveAsync(effective, effective.PasswordSource, effective.User, variables, cancellationToken).ConfigureAwait(false);
+            var settings = Settings(effective, variables, host, port, password, tunnels.Count > 0);
+            session = await driver.OpenAsync(settings, cancellationToken).ConfigureAwait(false);
+            await session.SetTransactionModeAsync(ConnectionTypes.TransactionModeOf(effective, customTypes), cancellationToken).ConfigureAwait(false);
+            if (effective.IsolationLevel != IsolationLevel.Default)
+            {
+                await session.SetIsolationLevelAsync(effective.IsolationLevel, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (!string.IsNullOrWhiteSpace(effective.DefaultSchema))
+            {
+                await session.SetCurrentSchemaAsync(effective.DefaultSchema, cancellationToken).ConfigureAwait(false);
+            }
+
+            var connection = new Connection(this, effective, session, tunnels, DateTimeOffset.UtcNow);
+            if (!string.IsNullOrWhiteSpace(effective.StartupScript))
+            {
+                await RunStartupScriptAsync(connection, variables.Expand(effective.StartupScript)!, cancellationToken).ConfigureAwait(false);
+            }
+
+            await RunHookAsync(effective.Hooks.AfterConnect, variables, "after-connect", cancellationToken).ConfigureAwait(false);
+            lock (_lock)
+            {
+                _open.Add(connection);
+            }
+
+            OpenChanged?.Invoke(this, EventArgs.Empty);
+            return connection;
+        }
+        catch
+        {
+            if (session is not null)
+            {
+                await session.DisposeAsync().ConfigureAwait(false);
+            }
+
+            foreach (var tunnel in tunnels)
+            {
+                await tunnel.DisposeAsync().ConfigureAwait(false);
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>Opens and closes a connection, collecting what happened for the "Test connection" dialog.</summary>
+    public async Task<ConnectionTestResult> TestAsync(DataSource source, DataSourceStore? store = null, bool trusted = true, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var clock = Stopwatch.StartNew();
+        var log = new StringBuilder();
+        log.AppendLine(CultureInfo.InvariantCulture, $"DUDE connection test, {DateTimeOffset.UtcNow:u}");
+        log.AppendLine(CultureInfo.InvariantCulture, $"Data source: {source.Name} ({source.DriverId}) {source.User}@{source.Host}:{source.Port}/{source.Database}");
+        log.AppendLine(CultureInfo.InvariantCulture, $"OS: {System.Runtime.InteropServices.RuntimeInformation.OSDescription}; .NET {Environment.Version}");
+        try
+        {
+            await using var connection = await OpenAsync(source, store, trusted, false, cancellationToken).ConfigureAwait(false);
+            foreach (var tunnel in connection.Tunnels)
+            {
+                log.AppendLine(CultureInfo.InvariantCulture, $"Tunnel: {tunnel.Description}");
+            }
+
+            var server = connection.Session.Server;
+            log.AppendLine(CultureInfo.InvariantCulture, $"Server: {server.DisplayName}");
+            foreach (var (key, value) in server.Settings.OrderBy(p => p.Key, StringComparer.Ordinal))
+            {
+                log.AppendLine(CultureInfo.InvariantCulture, $"  {key} = {value}");
+            }
+
+            log.AppendLine(CultureInfo.InvariantCulture, $"Connected in {clock.ElapsedMilliseconds} ms.");
+            return new ConnectionTestResult(true, $"Connected to {server.DisplayName} in {clock.ElapsedMilliseconds} ms.", log.ToString());
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.AppendLine(CultureInfo.InvariantCulture, $"Failed after {clock.ElapsedMilliseconds} ms: {e.GetType().Name}: {e.Message}");
+            for (var inner = e.InnerException; inner is not null; inner = inner.InnerException)
+            {
+                log.AppendLine(CultureInfo.InvariantCulture, $"  caused by {inner.GetType().Name}: {inner.Message}");
+            }
+
+            return new ConnectionTestResult(false, e.Message, log.ToString());
+        }
+    }
+
+    public async Task DisconnectAsync(Guid dataSourceId)
+    {
+        foreach (var connection in Open.Where(c => c.Source.Id == dataSourceId))
+        {
+            await CloseAsync(connection).ConfigureAwait(false);
+        }
+    }
+
+    public async Task DisconnectAllAsync()
+    {
+        foreach (var connection in Open)
+        {
+            await CloseAsync(connection).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Background housekeeping, run periodically: keep-alive pings (marking dead sessions stale), idle disconnects,
+    /// and rollback of transactions left idle (warning at half the limit first).
+    /// </summary>
+    public async Task TickAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
+    {
+        foreach (var connection in Open)
+        {
+            var source = connection.Source;
+            if (source.IdleDisconnectMinutes > 0 && now - connection.LastUsed >= TimeSpan.FromMinutes(source.IdleDisconnectMinutes))
+            {
+                Background?.Invoke(this, new ConnectionEvent(connection, ConnectionEvent.IdleDisconnect, $"{source.Name} was idle for {source.IdleDisconnectMinutes} minutes and was disconnected."));
+                await CloseAsync(connection).ConfigureAwait(false);
+                continue;
+            }
+
+            var transactionLimit = ConnectionTypes.IdleTransactionMinutesOf(source, customTypes);
+            if (transactionLimit > 0 && connection.Session.TransactionStatus != TransactionStatus.Idle)
+            {
+                var idle = now - connection.LastUsed;
+                if (idle >= TimeSpan.FromMinutes(transactionLimit))
+                {
+                    await connection.Session.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                    Background?.Invoke(this, new ConnectionEvent(connection, ConnectionEvent.IdleTransactionRolledBack, $"{source.Name}: the open transaction was idle for {transactionLimit} minutes and was rolled back."));
+                }
+                else if (idle >= TimeSpan.FromMinutes(transactionLimit / 2.0))
+                {
+                    Background?.Invoke(this, new ConnectionEvent(connection, ConnectionEvent.IdleTransactionWarning, $"{source.Name}: the open transaction will be rolled back after {transactionLimit} idle minutes."));
+                }
+            }
+
+            if (source.KeepAliveSeconds > 0 && now - connection.LastPing >= TimeSpan.FromSeconds(source.KeepAliveSeconds))
+            {
+                connection.LastPing = now;
+                var alive = connection.Tunnels.All(t => t.IsAlive) && await connection.Session.PingAsync(cancellationToken).ConfigureAwait(false);
+                if (!alive && !connection.IsStale)
+                {
+                    connection.IsStale = true;
+                    Background?.Invoke(this, new ConnectionEvent(connection, ConnectionEvent.Lost, $"{source.Name}: the connection was lost; it reconnects on next use."));
+                }
+            }
+        }
+    }
+
+    /// <summary>Replaces a stale connection with a fresh one to the same data source (invalidate and reconnect).</summary>
+    public async Task<Connection> ReconnectAsync(Connection connection, DataSourceStore? store = null, bool trusted = true, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        await CloseAsync(connection).ConfigureAwait(false);
+        return await OpenAsync(connection.Source, store, trusted, false, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal async ValueTask CloseAsync(Connection connection)
+    {
+        lock (_lock)
+        {
+            if (!_open.Remove(connection))
+            {
+                return;
+            }
+        }
+
+        var variables = new ConnectionVariables(platform, connection.Source, WorkspaceDirectory);
+        await RunHookAsync(connection.Source.Hooks.BeforeDisconnect, variables, "before-disconnect", CancellationToken.None, failQuietly: true).ConfigureAwait(false);
+        await connection.Session.DisposeAsync().ConfigureAwait(false);
+        foreach (var tunnel in connection.Tunnels)
+        {
+            await tunnel.DisposeAsync().ConfigureAwait(false);
+        }
+
+        await RunHookAsync(connection.Source.Hooks.AfterDisconnect, variables, "after-disconnect", CancellationToken.None, failQuietly: true).ConfigureAwait(false);
+        OpenChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public async ValueTask DisposeAsync() => await DisconnectAllAsync().ConfigureAwait(false);
+
+    /// <summary>Key of the proxy password of a data source in the secret store.</summary>
+    public static string ProxySecretKey(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return $"datasource:{source.Id:N}:proxy";
+    }
+
+    /// <summary>The data source with its shared network and credential profiles applied.</summary>
+    public static DataSource Effective(DataSource source, DataSourceStore? store)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var effective = source;
+        if (store?.NetworkProfile(source.NetworkProfileId) is { } network)
+        {
+            effective = effective with { Ssh = network.Ssh, Proxy = network.Proxy, Tunnel = network.Tunnel };
+        }
+
+        if (store?.CredentialProfile(source.CredentialProfileId) is { } credential)
+        {
+            effective = effective with { User = credential.User ?? effective.User, PasswordSource = credential.PasswordSource };
+        }
+
+        return effective;
+    }
+
+    private static void RequireTrust(DataSource source, bool trusted)
+    {
+        var commands = new[] { source.Hooks.BeforeConnect, source.Hooks.AfterConnect, source.Hooks.BeforeDisconnect, source.Hooks.AfterDisconnect }
+            .Any(h => !string.IsNullOrWhiteSpace(h)) || source.PasswordSource == PasswordSource.Command || source.Tunnel.Enabled;
+        if (!trusted && commands)
+        {
+            throw new ConnectionException($"{source.Name} runs commands when connecting, and its workspace is not trusted. Trust the workspace to connect.");
+        }
+    }
+
+    private SshTunnelRequest SshRequest(DataSource original, DataSource effective) => new()
+    {
+        Settings = effective.Ssh,
+        Secret = (_, index) => secrets.Get(original.SshSecretKey(index)),
+        Agent = Agent,
+        Config = SshConfig,
+        HomeDirectory = platform.HomeDirectory,
+        TrustNewHostKey = TrustNewHostKey,
+        HostKeySeen = HostKeySeen is null ? null : (index, fingerprint) => HostKeySeen(original, index, fingerprint),
+        Proxy = effective.Proxy,
+        ProxyPassword = secrets.Get(ProxySecretKey(original)),
+    };
+
+    private ConnectionSettings Settings(DataSource source, ConnectionVariables variables, string host, int port, string? password, bool tunneled)
+    {
+        string? Path(string? value) => variables.Expand(value) is { } expanded && expanded.StartsWith('~') ? platform.HomeDirectory + expanded[1..] : variables.Expand(value);
+        var properties = source.Properties.ToDictionary(p => p.Key, p => variables.Expand(p.Value)!, StringComparer.OrdinalIgnoreCase);
+        return new ConnectionSettings
+        {
+            DriverId = source.DriverId,
+            Transport = tunneled ? Transport.Tcp : source.Transport,
+            Host = host,
+            Port = port,
+            SocketPath = Path(source.SocketPath),
+            Database = variables.Expand(source.Database),
+            User = variables.Expand(source.User),
+            Password = password,
+            Tls = source.Tls with
+            {
+                RootCertificate = Path(source.Tls.RootCertificate),
+                ClientCertificate = Path(source.Tls.ClientCertificate),
+                ClientKey = Path(source.Tls.ClientKey),
+                ClientKeyPassword = source.Tls.ClientKeyPassword ?? secrets.Get($"datasource:{source.Id:N}:tls-key"),
+            },
+            ConnectTimeoutSeconds = source.ConnectTimeoutSeconds,
+            CommandTimeoutSeconds = source.QueryTimeoutSeconds,
+            Properties = properties,
+        };
+    }
+
+    private static async Task RunStartupScriptAsync(Connection connection, string script, CancellationToken cancellationToken)
+    {
+        await foreach (var e in connection.Session.ExecuteAsync(script, new ExecutionOptions { MaxRows = 1 }, cancellationToken).ConfigureAwait(false))
+        {
+            switch (e)
+            {
+                case MessageEvent m:
+                    connection.StartupMessages.Add(m.Message);
+                    break;
+                case RequestCompleted { Error: { } error }:
+                    connection.StartupMessages.Add(error);
+                    break;
+            }
+        }
+    }
+
+    private async Task RunHookAsync(string? hook, ConnectionVariables variables, string stage, CancellationToken cancellationToken, bool failQuietly = false)
+    {
+        if (string.IsNullOrWhiteSpace(hook))
+        {
+            return;
+        }
+
+        var result = await commands.RunAsync(variables.Expand(hook)!, HookTimeout, cancellationToken).ConfigureAwait(false);
+        if (!result.Succeeded && !failQuietly)
+        {
+            throw new ConnectionException($"The {stage} command failed (exit code {result.ExitCode}): {result.Error}".TrimEnd());
+        }
+    }
+}

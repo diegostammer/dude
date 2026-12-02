@@ -21,6 +21,7 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | Npgsql | 11.0.0 | PostgreSQL | PostgreSQL driver |
 | xunit.v3 | 4.0.3 | Apache-2.0 | tests |
 | Shouldly | 4.3.0 | BSD-3-Clause | test assertions |
+| Testcontainers.PostgreSql | 4.17.0 | MIT | database and SSH containers for integration tests (tests only) |
 | Verify.Avalonia | 1.4.1 | MIT | snapshot and screenshot tests |
 | Dock.Avalonia.Themes.Fluent, Dock.Model.Mvvm, Dock.Serializer.SystemTextJson | 12.2.0 | MIT | docking theme and model |
 | Avalonia.Fonts.Inter | 12.2.1 | MIT (Inter font: SIL OFL 1.1) | interface font |

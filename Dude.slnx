@@ -11,6 +11,7 @@
     <Project Path="tests/Dude.Sdk.Tests/Dude.Sdk.Tests.csproj" />
     <Project Path="tests/Dude.Core.Tests/Dude.Core.Tests.csproj" />
     <Project Path="tests/Dude.Drivers.PostgreSql.Tests/Dude.Drivers.PostgreSql.Tests.csproj" />
+    <Project Path="tests/Dude.Integration.Tests/Dude.Integration.Tests.csproj" />
     <Project Path="tests/Dude.App.Tests/Dude.App.Tests.csproj" />
     <Project Path="tests/Dude.Packaging.Tests/Dude.Packaging.Tests.csproj" />
   </Folder>
