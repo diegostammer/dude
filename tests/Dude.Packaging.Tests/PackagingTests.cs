@@ -102,6 +102,7 @@ public class PackagingDefinitionTests
         // Native installers per OS stand in for an installer with optional workloads.
         var ci = Read(".github/workflows/ci.yml");
         ci.ShouldContain("vpk pack");
+        ci.ShouldContain("-setup.exe"); // each Windows installer is named per runtime, next to the other packages
         ci.ShouldContain("hdiutil");
     }
 

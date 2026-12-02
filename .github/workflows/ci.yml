@@ -89,7 +89,10 @@ jobs:
           dotnet tool install -g vpk --version 1.2.161
           vpk pack --packId DUDE --packVersion ${{ steps.version.outputs.value }} --packDir artifacts/publish/${{ matrix.rid }} \
             --mainExe dude.exe --icon packaging/icons/dude.ico --packTitle DUDE --runtime ${{ matrix.rid }} \
-            --outputDir artifacts/packages/velopack-${{ matrix.rid }}
+            --channel ${{ matrix.rid }} --outputDir artifacts/velopack/${{ matrix.rid }}
+          # The installer sits next to the other packages, named like them.
+          cp artifacts/velopack/${{ matrix.rid }}/DUDE-${{ matrix.rid }}-Setup.exe \
+            artifacts/packages/dude-${{ steps.version.outputs.value }}-${{ matrix.rid }}-setup.exe
       - name: macOS disk image check
         if: runner.os == 'macOS'
         run: |
@@ -130,7 +133,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: packages-linux-x64
-          path: artifacts/packages
+          path: artifacts
       - name: Build and install with makepkg and pacman
         run: |
           pacman -Syu --noconfirm --needed icu libx11 libice libsm fontconfig openssl
@@ -160,7 +163,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: packages-linux-x64
-          path: artifacts/packages
+          path: artifacts
       - run: cp artifacts/packages/dude-*-linux-x64.tar.gz artifacts/packages/dude-linux.tar.gz
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
         with:

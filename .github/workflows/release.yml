@@ -29,7 +29,7 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           mkdir -p artifacts/packages
-          find artifacts/downloads -maxdepth 2 -type f \( -name "dude*" -o -name "*.AppImage" \) -exec cp {} artifacts/packages/ \;
+          find artifacts/downloads/packages -maxdepth 1 -type f -exec cp {} artifacts/packages/ \;
           git archive --format=tar.gz --prefix="dude-${version}/" -o "artifacts/packages/dude-${version}-src.tar.gz" "$GITHUB_REF_NAME"
           python3 scripts/release-manifests.py "$version"
       - name: Create the GitHub release
