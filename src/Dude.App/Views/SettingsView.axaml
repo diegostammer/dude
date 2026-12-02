@@ -2,12 +2,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
+             xmlns:txt="using:Dude.Core.Text"
              x:Class="Dude.App.Views.SettingsView"
              x:DataType="vm:SettingsDocumentViewModel">
   <Grid ColumnDefinitions="220,*">
     <DockPanel Margin="10">
-      <TextBox DockPanel.Dock="Top" Name="SettingsFilter" Text="{Binding Filter}" PlaceholderText="{l:Tr Settings.Filter}" Margin="0,0,0,8" />
-      <ListBox Name="PageList" ItemsSource="{Binding VisiblePages}" SelectedItem="{Binding SelectedPage}">
+      <TextBox DockPanel.Dock="Top" Name="SettingsFilter" AutomationProperties.Name="{l:Tr Settings.Filter}" Text="{Binding Filter}" PlaceholderText="{l:Tr Settings.Filter}" Margin="0,0,0,8" />
+      <ListBox Name="PageList" AutomationProperties.Name="{l:Tr Settings.Tab}" ItemsSource="{Binding VisiblePages}" SelectedItem="{Binding SelectedPage}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:SettingsPage">
             <TextBlock Text="{Binding Title}" />
@@ -23,41 +24,83 @@
         <!-- Appearance -->
         <StackPanel Spacing="12" Name="AppearancePage" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=appearance}">
           <TextBlock Text="{l:Tr Settings.Theme}" />
-          <ComboBox Name="ThemeBox" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="240" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.Theme}" Name="ThemeBox" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="240" />
           <TextBlock Text="{l:Tr Settings.Accent}" />
-          <TextBox Text="{Binding AccentColor}" Width="160" HorizontalAlignment="Left" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.Accent}" Text="{Binding AccentColor}" Width="160" HorizontalAlignment="Left" />
           <TextBlock Text="{l:Tr Settings.UiFont}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBox Text="{Binding UiFontFamily}" Width="320" />
-            <NumericUpDown Value="{Binding UiFontSize}" Minimum="9" Maximum="32" Increment="1" Width="130" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.UiFont}" Text="{Binding UiFontFamily}" Width="320" />
+            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.UiFont}" Value="{Binding UiFontSize}" Minimum="9" Maximum="32" Increment="1" Width="130" />
           </StackPanel>
           <TextBlock Text="{l:Tr Settings.EditorFont}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBox Text="{Binding EditorFontFamily}" Width="320" />
-            <NumericUpDown Value="{Binding EditorFontSize}" Minimum="8" Maximum="48" Increment="1" Width="130" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.EditorFont}" Text="{Binding EditorFontFamily}" Width="320" />
+            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.EditorFont}" Value="{Binding EditorFontSize}" Minimum="8" Maximum="48" Increment="1" Width="130" />
           </StackPanel>
           <TextBlock Text="{l:Tr Settings.Zoom}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Slider Value="{Binding ZoomPercent}" Minimum="50" Maximum="300" Width="320" TickFrequency="10" IsSnapToTickEnabled="True" />
+            <Slider AutomationProperties.Name="{l:Tr Settings.Zoom}" Value="{Binding ZoomPercent}" Minimum="50" Maximum="300" Width="320" TickFrequency="10" IsSnapToTickEnabled="True" />
             <TextBlock Text="{Binding ZoomPercent, StringFormat='{}{0:0}%'}" VerticalAlignment="Center" />
           </StackPanel>
+          <TextBlock Text="{l:Tr Settings.GridFont}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox AutomationProperties.Name="{l:Tr Settings.GridFont}" Text="{Binding GridFontFamily}" Width="320" />
+            <NumericUpDown Value="{Binding GridFontSize}" Minimum="8" Maximum="32" Increment="1" Width="130" AutomationProperties.Name="{l:Tr Settings.FontSize}" />
+          </StackPanel>
+          <TextBlock Text="{l:Tr Settings.FallbackFonts}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.FallbackFonts}" Text="{Binding FallbackFontFamilies}" Width="520" HorizontalAlignment="Left" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.FallbackFontsHelp}" />
           <TextBlock Text="{l:Tr Settings.BackgroundImage}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBox Text="{Binding BackgroundImageFile}" Width="420" PlaceholderText="/path/to/image.png" />
-            <NumericUpDown Value="{Binding BackgroundImageOpacity}" Minimum="0" Maximum="100" Increment="5" Width="130" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.BackgroundImage}" Text="{Binding BackgroundImageFile}" Width="360" PlaceholderText="/path/to/image.png" />
+            <NumericUpDown Value="{Binding BackgroundImageOpacity}" Minimum="0" Maximum="100" Increment="5" Width="130" AutomationProperties.Name="{l:Tr Settings.Opacity}" />
+            <ComboBox ItemsSource="{Binding BackgroundFills}" SelectedItem="{Binding BackgroundImageFill}" MinWidth="110" AutomationProperties.Name="{l:Tr Settings.BackgroundFill}" />
           </StackPanel>
           <TextBlock Text="{l:Tr Settings.CustomTheme}" />
-          <TextBox Text="{Binding CustomThemeFile}" Width="420" HorizontalAlignment="Left" PlaceholderText="/path/to/theme.json" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox AutomationProperties.Name="{l:Tr Settings.CustomTheme}" Name="CustomThemeBox" ItemsSource="{Binding CustomThemes}" SelectedItem="{Binding SelectedCustomTheme}" MinWidth="240">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ThemeChoice">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBox Text="{Binding NewThemeName}" Width="200" PlaceholderText="{l:Tr Settings.ThemeName}" AutomationProperties.Name="{l:Tr Settings.ThemeName}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Settings.ThemeNew}" Command="{Binding CreateThemeCommand}" />
+            <Button Content="{l:Tr Settings.ThemeDuplicate}" Command="{Binding DuplicateThemeCommand}" />
+            <Button Content="{l:Tr Settings.ThemeRename}" Command="{Binding RenameThemeCommand}" />
+            <Button Content="{l:Tr Settings.ThemeDelete}" Command="{Binding DeleteThemeCommand}" />
+          </StackPanel>
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding ThemeFolderText}" />
           <CheckBox IsChecked="{Binding ClassicLayout}" Content="{l:Tr Settings.ClassicLayout}" />
         </StackPanel>
 
         <!-- Language -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=language}">
           <TextBlock Text="{l:Tr Settings.Language}" />
-          <ComboBox Name="LanguageBox" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="240">
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.Language}" Name="LanguageBox" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="240">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="l:LanguageItem">
                 <TextBlock Text="{Binding Value}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="{l:Tr Settings.Encoding}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.Encoding}" Name="EncodingBox" ItemsSource="{Binding Encodings}" SelectedItem="{Binding DefaultEncoding}" MinWidth="320">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="txt:EncodingOption">
+                <TextBlock Text="{Binding DisplayName}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <CheckBox IsChecked="{Binding WriteBom}" Content="{l:Tr Settings.WriteBom}" />
+          <TextBlock Text="{l:Tr Settings.FallbackEncoding}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.FallbackEncoding}" ItemsSource="{Binding Encodings}" SelectedItem="{Binding FallbackEncoding}" MinWidth="320">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="txt:EncodingOption">
+                <TextBlock Text="{Binding DisplayName}" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
@@ -66,9 +109,9 @@
         <!-- Keymap -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=keymap}">
           <TextBlock Text="{l:Tr Settings.KeymapPreset}" />
-          <ComboBox ItemsSource="{Binding KeymapPresets}" SelectedItem="{Binding KeymapPreset}" MinWidth="240" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.KeymapPreset}" ItemsSource="{Binding KeymapPresets}" SelectedItem="{Binding KeymapPreset}" MinWidth="240" />
           <TextBlock Text="{l:Tr Settings.Shortcuts}" />
-          <ListBox ItemsSource="{Binding Shortcuts}" SelectedItem="{Binding SelectedShortcut}" MaxHeight="360">
+          <ListBox AutomationProperties.Name="{l:Tr Settings.Shortcuts}" ItemsSource="{Binding Shortcuts}" SelectedItem="{Binding SelectedShortcut}" MaxHeight="360">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:ShortcutRowViewModel">
                 <Grid ColumnDefinitions="2*,*,2*">
@@ -83,40 +126,76 @@
             </ListBox.ItemTemplate>
           </ListBox>
           <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding SelectedShortcut, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBox Text="{Binding SelectedShortcut.Gestures}" Width="320" PlaceholderText="Ctrl+Shift+P, F1" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.Conflict}" Text="{Binding SelectedShortcut.Gestures}" Width="320" PlaceholderText="Ctrl+Shift+P, F1" />
             <Button Content="{l:Tr Settings.Apply}" Command="{Binding ApplyShortcutCommand}" />
           </StackPanel>
           <Button Content="{l:Tr Settings.ResetShortcuts}" Command="{Binding ResetShortcutsCommand}" />
+          <TextBlock Classes="h2" Text="{l:Tr Settings.QuickLists}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.QuickListsHelp}" />
+          <ListBox AutomationProperties.Name="{l:Tr Settings.Conflict}" Name="QuickListBox" ItemsSource="{Binding QuickLists}" SelectedItem="{Binding SelectedQuickList}" MaxHeight="220">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:QuickListRowViewModel">
+                <Grid ColumnDefinitions="160,*,140" ColumnSpacing="6">
+                  <TextBox Text="{Binding Name}" AutomationProperties.Name="{l:Tr Settings.QuickListNameLabel}" />
+                  <TextBox Grid.Column="1" Text="{Binding Commands}" PlaceholderText="view.log, view.tasks" AutomationProperties.Name="{l:Tr Settings.QuickListCommands}" />
+                  <TextBox Grid.Column="2" Text="{Binding Shortcut}" PlaceholderText="Ctrl+Alt+1" AutomationProperties.Name="{l:Tr Settings.QuickListShortcut}" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Settings.QuickListAdd}" Command="{Binding AddQuickListCommand}" />
+            <Button Content="{l:Tr Settings.QuickListRemove}" Command="{Binding RemoveQuickListCommand}" />
+            <Button Content="{l:Tr Settings.Apply}" Command="{Binding SaveQuickListsCommand}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Tabs -->
+        <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=tabs}">
+          <TextBlock Text="{l:Tr Settings.TabPlacement}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.TabPlacement}" ItemsSource="{Binding TabPlacements}" SelectedItem="{Binding TabPlacement}" MinWidth="240" />
+          <CheckBox IsChecked="{Binding AllowMultipleTabsPerObject}" Content="{l:Tr Settings.MultipleTabs}" />
+          <TextBlock Text="{l:Tr Settings.ClosedTabHistory}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ClosedTabHistory}" Value="{Binding ClosedTabHistory}" Minimum="0" Maximum="200" Width="160" HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <!-- Accessibility -->
+        <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=accessibility}">
+          <CheckBox IsChecked="{Binding AlwaysShowFocus}" Content="{l:Tr Settings.AlwaysShowFocus}" />
+          <TextBlock Text="{l:Tr Settings.KeyboardOnly}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.KeyboardOnlyHelp}" />
+          <Button Content="{l:Tr Settings.UseKeyboardOnly}" Command="{Binding UseKeyboardOnlyKeymapCommand}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.ScreenReaderHelp}" />
         </StackPanel>
 
         <!-- Notifications -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=notifications}">
           <CheckBox IsChecked="{Binding ShowToasts}" Content="{l:Tr Settings.ShowToasts}" />
           <TextBlock Text="{l:Tr Settings.AutoClose}" />
-          <NumericUpDown Value="{Binding AutoCloseSeconds}" Minimum="0" Maximum="120" Width="160" HorizontalAlignment="Left" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.AutoClose}" Value="{Binding AutoCloseSeconds}" Minimum="0" Maximum="120" Width="160" HorizontalAlignment="Left" />
           <TextBlock Text="{l:Tr Settings.MutedGroups}" />
-          <TextBox Text="{Binding MutedGroups}" Width="420" HorizontalAlignment="Left" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.MutedGroups}" Text="{Binding MutedGroups}" Width="420" HorizontalAlignment="Left" />
         </StackPanel>
 
         <!-- Passwords -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=passwords}">
           <TextBlock Text="{l:Tr Settings.PasswordStorage}" />
-          <ComboBox ItemsSource="{Binding PasswordStorages}" SelectedItem="{Binding PasswordStorage}" MinWidth="240" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.PasswordStorage}" ItemsSource="{Binding PasswordStorages}" SelectedItem="{Binding PasswordStorage}" MinWidth="240" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.PasswordStorageHelp}" />
         </StackPanel>
 
         <!-- Network -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=network}">
           <TextBlock Text="{l:Tr Settings.Proxy}" />
-          <ComboBox ItemsSource="{Binding ProxyModes}" SelectedItem="{Binding ProxyMode}" MinWidth="240" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.Proxy}" ItemsSource="{Binding ProxyModes}" SelectedItem="{Binding ProxyMode}" MinWidth="240" />
           <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsManualProxy}">
-            <TextBox Text="{Binding ProxyHost}" Width="300" PlaceholderText="proxy.example.com" />
-            <NumericUpDown Value="{Binding ProxyPort}" Minimum="1" Maximum="65535" Width="140" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.Proxy}" Text="{Binding ProxyHost}" Width="300" PlaceholderText="proxy.example.com" />
+            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.Proxy}" Value="{Binding ProxyPort}" Minimum="1" Maximum="65535" Width="140" />
           </StackPanel>
           <TextBlock Text="{l:Tr Settings.ProxyBypass}" />
-          <TextBox Text="{Binding ProxyBypass}" Width="420" HorizontalAlignment="Left" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyBypass}" Text="{Binding ProxyBypass}" Width="420" HorizontalAlignment="Left" />
           <TextBlock Text="{l:Tr Settings.Certificates}" />
-          <TextBox Text="{Binding TrustedCertificates}" AcceptsReturn="True" Height="90" Width="520" HorizontalAlignment="Left" PlaceholderText="/path/to/ca.pem" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.Certificates}" Text="{Binding TrustedCertificates}" AcceptsReturn="True" Height="90" Width="520" HorizontalAlignment="Left" PlaceholderText="/path/to/ca.pem" />
         </StackPanel>
 
         <!-- Startup -->
@@ -130,7 +209,7 @@
         <!-- Presentation -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=presentation}">
           <TextBlock Text="{l:Tr Settings.PresenterScale}" />
-          <NumericUpDown Value="{Binding PresenterScalePercent}" Minimum="100" Maximum="300" Increment="10" Width="160" HorizontalAlignment="Left" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.PresenterScale}" Value="{Binding PresenterScalePercent}" Minimum="100" Maximum="300" Increment="10" Width="160" HorizontalAlignment="Left" />
           <CheckBox IsChecked="{Binding ShowActionOverlay}" Content="{l:Tr Settings.ActionOverlay}" />
         </StackPanel>
 
@@ -138,14 +217,30 @@
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=advanced}">
           <CheckBox IsChecked="{Binding PreviewFeatures}" Content="{l:Tr Settings.Preview}" />
           <TextBlock Text="{l:Tr Settings.LogLevel}" />
-          <ComboBox ItemsSource="{Binding LogLevels}" SelectedItem="{Binding LogLevel}" MinWidth="240" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.LogLevel}" ItemsSource="{Binding LogLevels}" SelectedItem="{Binding LogLevel}" MinWidth="240" />
           <TextBlock Text="{l:Tr Settings.AdvancedOptions}" />
-          <TextBox Text="{Binding AdvancedOptions}" AcceptsReturn="True" Height="120" Width="520" HorizontalAlignment="Left" PlaceholderText="grid.maxRows = 500" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.AdvancedOptions}" Text="{Binding AdvancedOptions}" AcceptsReturn="True" Height="120" Width="520" HorizontalAlignment="Left" PlaceholderText="grid.maxRows = 500" />
+          <TextBlock Classes="h2" Text="{l:Tr Settings.Runtime}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.RuntimeHelp}" />
+          <TextBlock Text="{l:Tr Settings.HeapLimit}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.HeapLimit}" Value="{Binding HeapHardLimitMb}" Minimum="0" Maximum="262144" Increment="256" Width="200" HorizontalAlignment="Left" />
+          <CheckBox IsChecked="{Binding ServerGc}" Content="{l:Tr Settings.ServerGc}" />
+          <CheckBox IsChecked="{Binding ConcurrentGc}" Content="{l:Tr Settings.ConcurrentGc}" />
+          <CheckBox IsChecked="{Binding TieredPgo}" Content="{l:Tr Settings.TieredPgo}" />
+          <SelectableTextBlock Text="{Binding RuntimeSummary}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+          <TextBlock Classes="muted" FontSize="12" Text="{Binding RuntimeCurrent}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Text="{l:Tr Settings.Confirmations}" VerticalAlignment="Center" />
             <TextBlock Text="{Binding SuppressedConfirmationCount}" VerticalAlignment="Center" Classes="muted" />
             <Button Content="{l:Tr Settings.ResetConfirmations}" Command="{Binding ResetConfirmationsCommand}" />
           </StackPanel>
+        </StackPanel>
+
+        <!-- Privacy -->
+        <StackPanel Spacing="12" Name="PrivacyPage" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=privacy}">
+          <TextBlock Classes="h2" Text="{l:Tr Settings.Privacy}" />
+          <TextBlock Name="PrivacyStatement" TextWrapping="Wrap" Text="{l:Tr Settings.PrivacyStatement}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.PrivacyNetwork}" />
         </StackPanel>
 
         <!-- Diagnostics -->

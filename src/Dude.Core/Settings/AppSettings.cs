@@ -106,9 +106,6 @@ public sealed class AccessibilitySettings
 {
     /// <summary>Draws a strong focus rectangle on the focused control, also after mouse clicks.</summary>
     public bool AlwaysShowFocus { get; set; }
-
-    /// <summary>Turns off animations and transitions.</summary>
-    public bool ReduceMotion { get; set; }
 }
 
 public sealed class TextSettings

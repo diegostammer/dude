@@ -36,6 +36,9 @@ public sealed class CommandRegistry
         }
     }
 
+    /// <summary>Removes a command (used for user-defined commands such as quick lists). Returns whether it existed.</summary>
+    public bool Unregister(string id) => _commands.Remove(id);
+
     public CommandDefinition? Find(string id) => _commands.GetValueOrDefault(id);
 
     /// <summary>Runs the command when it exists and can execute. Returns whether it ran.</summary>

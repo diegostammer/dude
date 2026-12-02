@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Dude.App.Localization;
@@ -22,7 +23,8 @@ public sealed class App : Application
     {
         if (Services is not null && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var window = CreateMainWindow(Services);
+            desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
+            var window = CreateWindowManager(Services).OpenStartupWindows();
             desktop.MainWindow = window;
             if (ScreenshotFile is { } file)
             {
@@ -37,21 +39,21 @@ public sealed class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    /// <summary>Builds the main window and wires settings, commands and theme.</summary>
-    public MainWindow CreateMainWindow(AppServices services)
+    /// <summary>Applies language and theme and creates the window manager (which registers the commands).</summary>
+    public WindowManager CreateWindowManager(AppServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         Loc.Instance.SetLanguage(services.Settings.Current.Language);
-        ThemeService.Apply(this, services.Settings.Current.Appearance);
-        var viewModel = new MainWindowViewModel(services);
-        AppCommands.Register(services, viewModel);
-        viewModel.Settings.RefreshShortcuts();
-        viewModel.Settings.AppearanceChanged += (_, _) => ThemeService.Apply(this, services.Settings.Current.Appearance);
+        var manager = new WindowManager(this, services);
+        manager.ApplyTheme();
         if (services.StartupMessage is { } message)
         {
             services.Notifications.Post(Loc.Instance["Settings.Tab"], message, Dude.Core.Notifications.NotificationSeverity.Warning, "settings");
         }
 
-        return new MainWindow { DataContext = viewModel };
+        return manager;
     }
+
+    /// <summary>Builds one main window (not shown) with a fresh window manager.</summary>
+    public MainWindow CreateMainWindow(AppServices services) => CreateWindowManager(services).Open(show: false);
 }

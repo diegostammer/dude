@@ -16,6 +16,8 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(NotificationsToolViewModel)] = () => new NotificationsToolView(),
         [typeof(LogToolViewModel)] = () => new LogToolView(),
         [typeof(TasksToolViewModel)] = () => new TasksToolView(),
+        [typeof(PropertiesToolViewModel)] = () => new PropertiesToolView(),
+        [typeof(FileDocumentViewModel)] = () => new FileDocumentView(),
     };
 
     public Control? Build(object? param) =>

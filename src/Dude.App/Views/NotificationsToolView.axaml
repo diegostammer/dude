@@ -9,7 +9,7 @@
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
       <Button Content="{l:Tr Notifications.Clear}" Command="{Binding ClearAllCommand}" />
     </StackPanel>
-    <ListBox ItemsSource="{Binding Items}">
+    <ListBox ItemsSource="{Binding Items}" AutomationProperties.Name="{l:Tr Notifications.Title}">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="n:Notification">
           <StackPanel>

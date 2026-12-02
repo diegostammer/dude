@@ -35,7 +35,7 @@ public sealed class SingleInstance : IDisposable
     {
         Directory.CreateDirectory(directory);
         var lockPath = Path.Combine(directory, "instance.lock");
-        var socketPath = Path.Combine(directory, "instance.sock");
+        var socketPath = SocketPathFor(directory);
         FileStream lockFile;
         try
         {
@@ -58,6 +58,25 @@ public sealed class SingleInstance : IDisposable
         var instance = new SingleInstance(lockFile, listener);
         _ = instance.AcceptLoopAsync();
         return instance;
+    }
+
+    /// <summary>Longest socket path every supported OS accepts (Linux allows 108 bytes, macOS 104).</summary>
+    internal const int MaxSocketPath = 100;
+
+    /// <summary>
+    /// The socket next to the lock file, or, when that path is too long for a Unix domain socket, a
+    /// short per-folder name in the temporary folder (a hash of the folder keeps instances apart).
+    /// </summary>
+    public static string SocketPathFor(string directory)
+    {
+        var path = Path.Combine(Path.GetFullPath(directory), "instance.sock");
+        if (Encoding.UTF8.GetByteCount(path) <= MaxSocketPath)
+        {
+            return path;
+        }
+
+        var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(directory))))[..16];
+        return Path.Combine(Path.GetTempPath(), $"dude-{hash}.sock");
     }
 
     /// <summary>Sends arguments to the primary instance. Returns false when no instance is listening.</summary>

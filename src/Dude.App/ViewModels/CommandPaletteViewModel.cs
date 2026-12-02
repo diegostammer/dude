@@ -11,6 +11,9 @@ public enum PaletteMode
     All,
     Actions,
     Settings,
+
+    /// <summary>A user-defined quick list: a fixed, numbered set of actions.</summary>
+    QuickList,
 }
 
 /// <summary>One popup for Search Everywhere, the command palette, Find Action and settings search.</summary>
@@ -30,9 +33,45 @@ public sealed partial class CommandPaletteViewModel(SearchEverywhere search) : O
     [ObservableProperty]
     public partial int SelectedIndex { get; set; } = -1;
 
+    /// <summary>Name of the open quick list (shown as the popup title).</summary>
+    [ObservableProperty]
+    public partial string? QuickListName { get; set; }
+
+    public bool IsQuickList => Mode == PaletteMode.QuickList;
+
+    private IReadOnlyList<SearchResult> _quickList = [];
+
+    /// <summary>Opens a quick list: its actions numbered 1–9 (typing a digit runs that entry).</summary>
+    public void OpenQuickList(string name, IReadOnlyList<SearchResult> items)
+    {
+        QuickListName = name;
+        _quickList = [.. items.Select((r, i) => r with { Title = i < 9 ? $"{i + 1}. {r.Title}" : r.Title })];
+        Mode = PaletteMode.QuickList;
+        Query = string.Empty;
+        Refresh();
+        IsOpen = true;
+    }
+
+    /// <summary>Runs the n-th entry (1-based) of an open quick list.</summary>
+    public bool RunNumber(int number)
+    {
+        if (!IsOpen || !IsQuickList || number < 1 || number > Math.Min(9, _quickList.Count))
+        {
+            return false;
+        }
+
+        Close();
+        _quickList[number - 1].Activate();
+        return true;
+    }
+
     partial void OnQueryChanged(string value) => Refresh();
 
-    partial void OnModeChanged(PaletteMode value) => Refresh();
+    partial void OnModeChanged(PaletteMode value)
+    {
+        OnPropertyChanged(nameof(IsQuickList));
+        Refresh();
+    }
 
     [RelayCommand]
     public void Open(PaletteMode mode)
@@ -75,6 +114,18 @@ public sealed partial class CommandPaletteViewModel(SearchEverywhere search) : O
 
     private void Refresh()
     {
+        if (Mode == PaletteMode.QuickList)
+        {
+            Results.Clear();
+            foreach (var item in _quickList.Where(r => Query.Length == 0 || FuzzyMatcher.Score(Query, r.Title) is not null))
+            {
+                Results.Add(item);
+            }
+
+            SelectedIndex = Results.Count > 0 ? 0 : -1;
+            return;
+        }
+
         SearchResultKind? only = Mode switch
         {
             PaletteMode.Actions => SearchResultKind.Action,

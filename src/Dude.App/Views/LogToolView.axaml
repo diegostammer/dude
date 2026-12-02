@@ -2,9 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:lg="using:Dude.Core.Logging"
+             xmlns:l="using:Dude.App.Localization"
              x:Class="Dude.App.Views.LogToolView"
              x:DataType="vm:LogToolViewModel">
-  <ListBox ItemsSource="{Binding Entries}" Margin="4" FontFamily="Cascadia Mono, JetBrains Mono, Consolas, Menlo, monospace" FontSize="12">
+  <ListBox ItemsSource="{Binding Entries}" AutomationProperties.Name="{l:Tr Log.Title}" Margin="4" FontFamily="Cascadia Mono, JetBrains Mono, Consolas, Menlo, monospace" FontSize="12">
     <ListBox.ItemTemplate>
       <DataTemplate x:DataType="lg:LogEntry">
         <TextBlock Text="{Binding}" TextWrapping="NoWrap" />

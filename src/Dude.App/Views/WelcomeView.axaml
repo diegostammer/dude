@@ -25,16 +25,26 @@
               <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="view.commandPalette" Content="{l:Tr Cmd.CommandPalette}" />
               <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="app.settings.appearance" Content="{l:Tr Welcome.Personalize}" />
               <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="app.settings.keymap" Content="{l:Tr Cmd.Keymap}" />
+              <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="file.open" Content="{l:Tr Cmd.OpenFile}" />
+              <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="window.new" Content="{l:Tr Cmd.NewWindow}" />
             </StackPanel>
           </Border>
           <Border Grid.Column="2" Classes="card">
             <StackPanel Spacing="6">
               <TextBlock Classes="h2" Text="{l:Tr Welcome.Recent}" Margin="0,0,0,6" />
               <TextBlock Classes="muted" Text="{l:Tr Welcome.NoRecent}" IsVisible="{Binding !HasRecentWorkspaces}" TextWrapping="Wrap" />
-              <ItemsControl ItemsSource="{Binding RecentWorkspaces}">
+              <ItemsControl Name="RecentList" ItemsSource="{Binding RecentWorkspaces}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="x:String">
-                    <TextBlock Text="{Binding}" Classes="muted" TextTrimming="CharacterEllipsis" Margin="0,2" />
+                    <Button Classes="action" Content="{Binding}" AutomationProperties.Name="{Binding}"
+                            Command="{Binding $parent[UserControl].((vm:WelcomeDocumentViewModel)DataContext).OpenRecentWorkspaceCommand}" CommandParameter="{Binding}">
+                      <Button.ContextMenu>
+                        <ContextMenu>
+                          <MenuItem Header="{l:Tr Welcome.OpenRecent}" Command="{Binding $parent[UserControl].((vm:WelcomeDocumentViewModel)DataContext).OpenRecentWorkspaceCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="{l:Tr Welcome.RemoveRecent}" Command="{Binding $parent[UserControl].((vm:WelcomeDocumentViewModel)DataContext).RemoveRecentWorkspaceCommand}" CommandParameter="{Binding}" />
+                        </ContextMenu>
+                      </Button.ContextMenu>
+                    </Button>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>

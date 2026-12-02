@@ -87,7 +87,10 @@ public sealed class Keymap
         {
             if (!ModifierAliases.TryGetValue(part, out var canonical))
             {
-                key = part.Length == 1 ? part.ToUpperInvariant() : char.ToUpperInvariant(part[0]) + part[1..];
+                // A bare digit means the top-row key ("1" is the same key as "D1").
+                key = part.Length == 1 && char.IsAsciiDigit(part[0]) ? "D" + part
+                    : part.Length == 1 ? part.ToUpperInvariant()
+                    : char.ToUpperInvariant(part[0]) + part[1..];
             }
             else
             {

@@ -6,22 +6,25 @@ using Dude.App.Services;
 using Dude.Core.Commands;
 using Dude.Core.Logging;
 using Dude.Core.Notifications;
+using Dude.Core.Settings;
 using Dude.Core.Tasks;
+using Dock.Model.Controls;
+using Dock.Model.Core;
 using Dock.Model.Mvvm.Controls;
 
 namespace Dude.App.ViewModels;
 
 /// <summary>Start page: mascot, quick actions, recent workspaces.</summary>
-public sealed partial class WelcomeDocumentViewModel : Document
+public sealed partial class WelcomeDocumentViewModel : DudeDocument
 {
+    public const string KindName = "welcome";
+
     private readonly AppServices _services;
 
-    public WelcomeDocumentViewModel(AppServices services)
+    public WelcomeDocumentViewModel(AppServices services, string id = KindName)
+        : base(KindName, id, Loc.Instance["Welcome.Tab"])
     {
         _services = services;
-        Id = "welcome";
-        Title = Loc.Instance["Welcome.Tab"];
-        CanClose = true;
         ShowOnStartup = services.Settings.Current.Startup.ShowWelcomeOnStartup;
     }
 
@@ -30,6 +33,9 @@ public sealed partial class WelcomeDocumentViewModel : Document
     public IReadOnlyList<string> RecentWorkspaces => _services.Settings.Current.RecentWorkspaces;
 
     public bool HasRecentWorkspaces => RecentWorkspaces.Count > 0;
+
+    /// <summary>Opens a recent workspace (set by the main window).</summary>
+    public Action<string>? OpenRecent { get; set; }
 
     [ObservableProperty]
     public partial bool ShowOnStartup { get; set; }
@@ -44,6 +50,18 @@ public sealed partial class WelcomeDocumentViewModel : Document
     public CommunityToolkit.Mvvm.Input.IRelayCommand<string> RunCommand => _run ??= new RelayCommand<string>(id => _services.Commands.TryExecute(id!));
 
     private CommunityToolkit.Mvvm.Input.IRelayCommand<string>? _run;
+
+    [RelayCommand]
+    private void OpenRecentWorkspace(string path) => OpenRecent?.Invoke(path);
+
+    [RelayCommand]
+    private void RemoveRecentWorkspace(string path)
+    {
+        _services.Settings.Current.RecentWorkspaces.Remove(path);
+        _services.Settings.Save();
+        OnPropertyChanged(nameof(RecentWorkspaces));
+        OnPropertyChanged(nameof(HasRecentWorkspaces));
+    }
 }
 
 /// <summary>Left tool window. Lists connections from milestone M2 on.</summary>
@@ -162,12 +180,18 @@ public sealed partial class TaskRowViewModel(BackgroundTask task) : ObservableOb
     private void Cancel() => task.Cancel();
 }
 
-/// <summary>Builds the default window layout.</summary>
+/// <summary>Builds the window layout and implements tab, split, float and sidebar operations on it.</summary>
 public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 {
+    private readonly List<IDockable> _recent = [];
+    private readonly LinkedList<DudeDocument> _closed = new();
+    private readonly Dictionary<string, List<IDockable>> _hiddenSidebars = new(StringComparer.Ordinal);
+
     public WelcomeDocumentViewModel Welcome { get; } = new(services);
 
     public ExplorerToolViewModel Explorer { get; } = new();
+
+    public PropertiesToolViewModel Properties { get; } = new();
 
     public NotificationsToolViewModel NotificationsTool { get; } = new(services.Notifications);
 
@@ -179,78 +203,513 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public ToolDock LeftDock { get; private set; } = null!;
 
+    public ToolDock RightDock { get; private set; } = null!;
+
     public ToolDock BottomDock { get; private set; } = null!;
 
-    public override Dock.Model.Controls.IRootDock CreateLayout()
+    public IRootDock Root { get; private set; } = null!;
+
+    /// <summary>Creates a document of a kind for session restore, reopen and duplicate (set by the window).</summary>
+    public Func<string, string, DudeDocument?>? DocumentCreator { get; set; }
+
+    /// <summary>Raised when the active tab or tool window changes.</summary>
+    public event EventHandler<IDockable?>? ActiveChanged;
+
+    /// <summary>Open tabs and tool windows, most recently used first (the switcher's order).</summary>
+    public IReadOnlyList<IDockable> RecentlyUsed =>
+        [.. _recent.Where(IsOpen).Concat(AllDockables().Where(d => !_recent.Contains(d)))];
+
+    /// <summary>Closed tabs that can be reopened, most recent first.</summary>
+    public IReadOnlyCollection<DudeDocument> ClosedTabs => _closed;
+
+    public override IRootDock CreateLayout()
     {
-        Documents = new DocumentDock
-        {
-            Id = "documents",
-            Title = "Documents",
-            IsCollapsable = false,
-            CanCreateDocument = false,
-            VisibleDockables = CreateList<Dock.Model.Core.IDockable>(Welcome),
-            ActiveDockable = Welcome,
-        };
-        LeftDock = new ToolDock
-        {
-            Id = "left",
-            Title = "Left",
-            Alignment = Dock.Model.Core.Alignment.Left,
-            Proportion = 0.22,
-            VisibleDockables = CreateList<Dock.Model.Core.IDockable>(Explorer),
-            ActiveDockable = Explorer,
-        };
-        BottomDock = new ToolDock
-        {
-            Id = "bottom",
-            Title = "Bottom",
-            Alignment = Dock.Model.Core.Alignment.Bottom,
-            Proportion = 0.25,
-            VisibleDockables = CreateList<Dock.Model.Core.IDockable>(NotificationsTool, LogTool, TasksTool),
-            ActiveDockable = NotificationsTool,
-        };
+        Documents = NewDocumentDock("documents", Welcome);
+        LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer);
+        RightDock = NewToolDock("right", Alignment.Right, 0.22, Properties);
+        BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.25, NotificationsTool, LogTool, TasksTool);
         var center = new ProportionalDock
         {
             Id = "center",
-            Orientation = Dock.Model.Core.Orientation.Vertical,
-            VisibleDockables = CreateList<Dock.Model.Core.IDockable>(Documents, new ProportionalDockSplitter(), BottomDock),
+            Orientation = Orientation.Vertical,
+            VisibleDockables = CreateList<IDockable>(Documents, new ProportionalDockSplitter(), BottomDock),
         };
         var main = new ProportionalDock
         {
             Id = "main",
-            Orientation = Dock.Model.Core.Orientation.Horizontal,
-            VisibleDockables = CreateList<Dock.Model.Core.IDockable>(LeftDock, new ProportionalDockSplitter(), center),
+            Orientation = Orientation.Horizontal,
+            VisibleDockables = CreateList<IDockable>(LeftDock, new ProportionalDockSplitter(), center, new ProportionalDockSplitter(), RightDock),
         };
-        var root = CreateRootDock();
-        root.Id = "root";
-        root.VisibleDockables = CreateList<Dock.Model.Core.IDockable>(main);
-        root.DefaultDockable = main;
-        root.ActiveDockable = main;
-        return root;
+        Root = CreateRootDock();
+        Root.Id = "root";
+        Root.VisibleDockables = CreateList<IDockable>(main);
+        Root.DefaultDockable = main;
+        Root.ActiveDockable = main;
+        return Root;
+    }
+
+    private DocumentDock NewDocumentDock(string id, params IDockable[] documents) => new()
+    {
+        Id = id,
+        Title = "Documents",
+        IsCollapsable = false,
+        CanCreateDocument = false,
+        TabsLayout = TabLayoutFor(services.Settings.Current.Tabs.Placement),
+        VisibleDockables = CreateList(documents),
+        ActiveDockable = documents.FirstOrDefault(),
+    };
+
+    private ToolDock NewToolDock(string id, Alignment alignment, double proportion, params IDockable[] tools) => new()
+    {
+        Id = id,
+        Title = id,
+        Alignment = alignment,
+        Proportion = proportion,
+        VisibleDockables = CreateList(tools),
+        ActiveDockable = tools[0],
+    };
+
+    internal static DocumentTabLayout TabLayoutFor(TabPlacement placement) => placement switch
+    {
+        TabPlacement.Left => DocumentTabLayout.Left,
+        TabPlacement.Right => DocumentTabLayout.Right,
+        _ => DocumentTabLayout.Top,
+    };
+
+    // ---- Lookup -----------------------------------------------------------------------------
+
+    /// <summary>Every dockable reachable from the layout, floating windows included.</summary>
+    public IEnumerable<IDockable> Walk() => Walk(Root);
+
+    private static IEnumerable<IDockable> Walk(IDockable dockable)
+    {
+        yield return dockable;
+        if (dockable is IDock { VisibleDockables: { } children })
+        {
+            foreach (var child in children.ToList())
+            {
+                foreach (var nested in Walk(child))
+                {
+                    yield return nested;
+                }
+            }
+        }
+
+        if (dockable is IRootDock { Windows: { } windows })
+        {
+            foreach (var window in windows.ToList())
+            {
+                if (window.Layout is { } layout)
+                {
+                    foreach (var nested in Walk(layout))
+                    {
+                        yield return nested;
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>Document groups (tab strips) in layout order; the first is the main group.</summary>
+    public IReadOnlyList<IDocumentDock> DocumentGroups => [.. Walk().OfType<IDocumentDock>()];
+
+    public IReadOnlyList<DudeDocument> OpenDocuments => [.. Walk().OfType<DudeDocument>()];
+
+    internal IEnumerable<IDockable> AllDockables() =>
+        Walk().Where(d => d is not IDock && d is not IProportionalDockSplitter);
+
+    private bool IsOpen(IDockable dockable) => AllDockables().Contains(dockable);
+
+    /// <summary>The tab the user worked in last.</summary>
+    public DudeDocument? ActiveDocument =>
+        _recent.OfType<DudeDocument>().FirstOrDefault(IsOpen) ?? Documents.ActiveDockable as DudeDocument ?? OpenDocuments.FirstOrDefault();
+
+    // ---- Activation and history --------------------------------------------------------------
+
+    public override void OnActiveDockableChanged(IDockable? dockable)
+    {
+        base.OnActiveDockableChanged(dockable);
+        Touch(dockable);
+    }
+
+    public override void OnFocusedDockableChanged(IDockable? dockable)
+    {
+        base.OnFocusedDockableChanged(dockable);
+        Touch(dockable);
+    }
+
+    private void Touch(IDockable? dockable)
+    {
+        if (dockable is null or IDock)
+        {
+            return;
+        }
+
+        _recent.Remove(dockable);
+        _recent.Insert(0, dockable);
+        if (dockable is DudeDocument)
+        {
+            Properties.Show(dockable);
+        }
+
+        ActiveChanged?.Invoke(this, dockable);
+    }
+
+    public override void OnDockableClosed(IDockable? dockable)
+    {
+        base.OnDockableClosed(dockable);
+        if (dockable is DudeDocument document)
+        {
+            _closed.Remove(document);
+            _closed.AddFirst(document);
+            while (_closed.Count > Math.Max(0, services.Settings.Current.Tabs.ClosedTabHistory))
+            {
+                _closed.RemoveLast();
+            }
+        }
     }
 
     /// <summary>Brings a document or tool to the front, re-adding a closed document if needed.</summary>
-    public void Show(Dock.Model.Core.IDockable dockable)
+    public void Show(IDockable dockable)
     {
         ArgumentNullException.ThrowIfNull(dockable);
-        if (dockable is Document && !Documents.VisibleDockables!.Contains(dockable))
+        if (dockable is Document && !IsOpen(dockable))
         {
             AddDockable(Documents, dockable);
+            if (dockable is DudeDocument doc)
+            {
+                _closed.Remove(doc);
+            }
+        }
+
+        foreach (var (side, tools) in _hiddenSidebars.ToList())
+        {
+            if (tools.Contains(dockable))
+            {
+                ToggleSidebar(side);
+            }
+        }
+
+        if (Root.HiddenDockables?.Contains(dockable) == true)
+        {
+            RestoreDockable(dockable);
         }
 
         SetActiveDockable(dockable);
-        if (dockable.Owner is Dock.Model.Core.IDock owner)
+        if (dockable.Owner is IDock owner)
         {
             SetFocusedDockable(owner, dockable);
         }
+
+        Touch(dockable);
     }
 
-    /// <summary>Opens a document once; later calls just activate it.</summary>
-    public void OpenDocument(Document document) => Show(document);
+    /// <summary>
+    /// Opens a document. When a tab already shows the same object it is activated instead, unless the
+    /// user allows several tabs per object.
+    /// </summary>
+    public DudeDocument OpenDocument(DudeDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (!services.Settings.Current.Tabs.AllowMultipleTabsPerObject
+            && OpenDocuments.FirstOrDefault(d => d.ObjectKey == document.ObjectKey && d != document) is { } existing)
+        {
+            Show(existing);
+            return existing;
+        }
 
-    internal IEnumerable<Dock.Model.Core.IDockable> AllDockables() =>
-        Documents.VisibleDockables!.Concat(LeftDock.VisibleDockables!).Concat(BottomDock.VisibleDockables!);
+        Show(document);
+        return document;
+    }
+
+    // ---- Tab operations ----------------------------------------------------------------------
+
+    public void CloseTab(DudeDocument? document = null)
+    {
+        if ((document ?? ActiveDocument) is { CanClose: true } target)
+        {
+            CloseDockable(target);
+        }
+    }
+
+    public void CloseOtherTabs(DudeDocument? document = null) => ForTabsOf(document, (doc, all) => all.Where(d => d != doc));
+
+    public void CloseAllTabs(DudeDocument? document = null) => ForTabsOf(document, (_, all) => all);
+
+    public void CloseTabsToRight(DudeDocument? document = null) => ForTabsOf(document, (doc, all) => all.SkipWhile(d => d != doc).Skip(1));
+
+    /// <summary>Closes the chosen tabs of the active tab's group; pinned tabs stay.</summary>
+    private void ForTabsOf(DudeDocument? document, Func<DudeDocument, IList<DudeDocument>, IEnumerable<DudeDocument>> choose)
+    {
+        if ((document ?? ActiveDocument) is not { Owner: IDock owner } target)
+        {
+            return;
+        }
+
+        var tabs = owner.VisibleDockables!.OfType<DudeDocument>().ToList();
+        foreach (var doc in choose(target, tabs).Where(d => d.CanClose).ToList())
+        {
+            CloseDockable(doc);
+        }
+    }
+
+    /// <summary>Reopens the most recently closed tab.</summary>
+    public DudeDocument? ReopenClosedTab()
+    {
+        if (_closed.First is not { } node)
+        {
+            return null;
+        }
+
+        _closed.RemoveFirst();
+        Show(node.Value);
+        return node.Value;
+    }
+
+    /// <summary>Pins or unpins a tab: pinned tabs move to the front of their group and cannot be closed.</summary>
+    public void TogglePin(DudeDocument? document = null)
+    {
+        if ((document ?? ActiveDocument) is not { Owner: IDock owner } doc)
+        {
+            return;
+        }
+
+        doc.IsPinned = !doc.IsPinned;
+        var tabs = owner.VisibleDockables!;
+        var target = doc.IsPinned ? 0 : tabs.OfType<DudeDocument>().Count(d => d.IsPinned);
+        tabs.Remove(doc);
+        tabs.Insert(Math.Min(target, tabs.Count), doc);
+        SetActiveDockable(doc);
+    }
+
+    /// <summary>Opens a second tab on the same object.</summary>
+    public DudeDocument? DuplicateTab(DudeDocument? document = null)
+    {
+        if ((document ?? ActiveDocument) is not { } doc || DocumentCreator?.Invoke(doc.Kind, $"{doc.Kind}-{Guid.NewGuid():N}") is not { } copy)
+        {
+            return null;
+        }
+
+        copy.RestoreState(doc.CaptureState());
+        if (doc.Owner is IDock owner)
+        {
+            AddDockable(owner, copy);
+        }
+
+        Show(copy);
+        return copy;
+    }
+
+    public void RenameTab(string? title, DudeDocument? document = null)
+    {
+        if ((document ?? ActiveDocument) is { } doc)
+        {
+            doc.CustomTitle = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
+        }
+    }
+
+    /// <summary>Activates the next (+1) or previous (-1) tab of the active group, wrapping around.</summary>
+    public void CycleTab(int delta)
+    {
+        if (ActiveDocument is not { Owner: IDock owner } doc)
+        {
+            return;
+        }
+
+        var tabs = owner.VisibleDockables!.OfType<DudeDocument>().ToList();
+        Show(tabs[(tabs.IndexOf(doc) + delta + tabs.Count) % tabs.Count]);
+    }
+
+    /// <summary>Moves the active tab one place left (-1) or right (+1) in its group.</summary>
+    public void MoveTab(int delta)
+    {
+        if (ActiveDocument is not { Owner: IDock owner } doc)
+        {
+            return;
+        }
+
+        var tabs = owner.VisibleDockables!;
+        var index = tabs.IndexOf(doc);
+        var target = Math.Clamp(index + delta, 0, tabs.Count - 1);
+        if (target != index)
+        {
+            MoveDockable(owner, doc, tabs[target]);
+        }
+    }
+
+    /// <summary>Moves the active tab into a new group beside the current one (side-by-side editing).</summary>
+    public void Split(DockOperation operation, DudeDocument? document = null)
+    {
+        if ((document ?? ActiveDocument) is { Owner: IDock owner } doc && owner.VisibleDockables!.Count > 1)
+        {
+            if (operation == DockOperation.Bottom)
+            {
+                NewVerticalDocumentDock(doc);
+            }
+            else
+            {
+                NewHorizontalDocumentDock(doc);
+            }
+
+            if (doc.Owner is IDock group && group != owner)
+            {
+                group.Id = $"documents-{Guid.NewGuid():N}";
+            }
+
+            Show(doc);
+        }
+    }
+
+    /// <summary>Detaches the active tab into its own window.</summary>
+    public void Float(DudeDocument? document = null)
+    {
+        if ((document ?? ActiveDocument) is { } doc)
+        {
+            FloatDockable(doc);
+        }
+    }
+
+    /// <summary>Puts the tab strips of every group on top, left or right.</summary>
+    public void SetTabPlacement(TabPlacement placement)
+    {
+        foreach (var group in DocumentGroups)
+        {
+            group.TabsLayout = TabLayoutFor(placement);
+        }
+    }
+
+    // ---- Sidebars ----------------------------------------------------------------------------
+
+    public ToolDock SidebarFor(string side) => side switch
+    {
+        "left" => LeftDock,
+        "right" => RightDock,
+        _ => BottomDock,
+    };
+
+    public bool IsSidebarVisible(string side) => !_hiddenSidebars.ContainsKey(side);
+
+    /// <summary>Hides or shows every tool window of a sidebar ("left", "right" or "bottom").</summary>
+    public void ToggleSidebar(string side)
+    {
+        if (_hiddenSidebars.Remove(side, out var hidden))
+        {
+            foreach (var tool in hidden)
+            {
+                RestoreDockable(tool);
+            }
+
+            return;
+        }
+
+        hidden = [.. SidebarFor(side).VisibleDockables!];
+        foreach (var tool in hidden)
+        {
+            HideDockable(tool);
+        }
+
+        _hiddenSidebars[side] = hidden;
+    }
+
+    /// <summary>Moves the keyboard focus to the next (+1) or previous (-1) pane: sidebars and tab groups.</summary>
+    public IDockable? CyclePane(int delta)
+    {
+        var panes = new List<IDock> { LeftDock };
+        panes.AddRange(DocumentGroups.Where(g => g.VisibleDockables!.Count > 0).Cast<IDock>());
+        panes.Add(RightDock);
+        panes.Add(BottomDock);
+        panes.RemoveAll(p => p.VisibleDockables is not { Count: > 0 });
+        var current = panes.FindIndex(p => p.ActiveDockable is { } a && _recent.FirstOrDefault() == a);
+        var next = panes[(current + delta + panes.Count) % panes.Count];
+        var target = next.ActiveDockable ?? next.VisibleDockables![0];
+        Show(target);
+        return target;
+    }
+
+    // ---- Session -----------------------------------------------------------------------------
+
+    public WindowSession CaptureSession()
+    {
+        var groups = DocumentGroups;
+        var session = new WindowSession
+        {
+            Groups = Math.Max(1, groups.Count(g => g.VisibleDockables!.Count > 0)),
+            ActiveDocument = ActiveDocument?.Id,
+        };
+        var groupIndex = 0;
+        foreach (var group in groups.Where(g => g.VisibleDockables!.Count > 0))
+        {
+            session.Documents.AddRange(group.VisibleDockables!.OfType<DudeDocument>().Select(d => d.ToSession(groupIndex)));
+            groupIndex++;
+        }
+
+        foreach (var side in new[] { "left", "right", "bottom" })
+        {
+            var dock = SidebarFor(side);
+            session.SideProportions[side] = dock.Proportion;
+            var tools = _hiddenSidebars.TryGetValue(side, out var hidden) ? hidden : [.. dock.VisibleDockables!];
+            session.Tools.AddRange(tools.Select(t => new ToolSession { Id = t.Id!, Side = side, Visible = !_hiddenSidebars.ContainsKey(side) }));
+        }
+
+        return session;
+    }
+
+    /// <summary>Reopens the tabs of a saved window and restores sidebar sizes and visibility.</summary>
+    public void RestoreSession(WindowSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        foreach (var doc in OpenDocuments.ToList())
+        {
+            doc.IsPinned = false;
+            CloseDockable(doc);
+        }
+
+        _closed.Clear();
+        var groupDocks = new Dictionary<int, IDock> { [0] = Documents };
+        foreach (var saved in session.Documents.OrderBy(d => d.Group))
+        {
+            var doc = saved.Kind == WelcomeDocumentViewModel.KindName ? Welcome : DocumentCreator?.Invoke(saved.Kind, saved.Id);
+            if (doc is null)
+            {
+                continue;
+            }
+
+            doc.RestoreState(saved.State);
+            doc.CustomTitle = saved.CustomTitle;
+            if (groupDocks.TryGetValue(saved.Group, out var dock))
+            {
+                AddDockable(dock, doc);
+            }
+            else
+            {
+                // A new group: split the last group to the right and keep adding to it.
+                var last = groupDocks[groupDocks.Keys.Max()];
+                AddDockable(last, doc);
+                Split(DockOperation.Right, doc);
+                groupDocks[saved.Group] = (IDock)doc.Owner!;
+            }
+
+            if (saved.Pinned)
+            {
+                TogglePin(doc);
+            }
+        }
+
+        foreach (var (side, proportion) in session.SideProportions)
+        {
+            SidebarFor(side).Proportion = proportion;
+        }
+
+        foreach (var side in session.Tools.Where(t => !t.Visible).Select(t => t.Side).Distinct().ToList())
+        {
+            ToggleSidebar(side);
+        }
+
+        if (OpenDocuments.FirstOrDefault(d => d.Id == session.ActiveDocument) is { } active)
+        {
+            Show(active);
+        }
+    }
 
     internal static string CommandFor(string toolId) => toolId switch
     {

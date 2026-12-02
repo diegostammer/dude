@@ -3,6 +3,7 @@
              xmlns:app="using:Dude.App"
              xmlns:dockTheme="using:Dock.Avalonia.Themes.Fluent"
              xmlns:svc="using:Dude.App.Services"
+             xmlns:l="using:Dude.App.Localization"
              x:Class="Dude.App.App"
              Name="DUDE"
              RequestedThemeVariant="Default">
@@ -54,6 +55,11 @@
   <Application.Styles>
     <FluentTheme />
     <dockTheme:DockFluentTheme />
+    <!-- Accessibility: the close button of tool windows (part of the docking library's template) gets a name. -->
+    <Style Selector="ContentPresenter#PART_ClosePresenter Button">
+      <Setter Property="AutomationProperties.Name" Value="{l:Tr Common.Close}" />
+      <Setter Property="ToolTip.Tip" Value="{l:Tr Common.Close}" />
+    </Style>
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{DynamicResource DudeMutedTextBrush}" />
     </Style>

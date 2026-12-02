@@ -19,6 +19,9 @@ public sealed partial class MainWindow : Window
     {
         AvaloniaXamlLoader.Load(this);
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, OnWindowKeyUp, RoutingStrategies.Tunnel);
+        AddHandler(DragDrop.DropEvent, OnDrop);
+        AddHandler(DragDrop.DragOverEvent, OnDragOver);
     }
 
     private MainWindowViewModel? ViewModel => DataContext as MainWindowViewModel;
@@ -49,6 +52,28 @@ public sealed partial class MainWindow : Window
                 vm.OpenWorkspaceFolder(path);
             }
         };
+        vm.BrowseFilesRequested += async (_, _) =>
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = Loc.Instance["Cmd.OpenFile"], AllowMultiple = true });
+            vm.OpenFiles(files.Select(f => f.TryGetLocalPath()).OfType<string>());
+        };
+        vm.MenuRequested += (_, _) =>
+        {
+            var menu = this.FindControl<Menu>("ClassicMenu")!;
+            menu.IsVisible = true;
+            if (menu.Items.Count > 0 && menu.Items[0] is MenuItem first)
+            {
+                first.Focus(NavigationMethod.Tab);
+                first.Open();
+            }
+        };
+        vm.ContextMenuRequested += (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control { ContextMenu: { } menu } control)
+            {
+                menu.Open(control);
+            }
+        };
         vm.Palette.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(CommandPaletteViewModel.IsOpen) && vm.Palette.IsOpen)
@@ -56,13 +81,38 @@ public sealed partial class MainWindow : Window
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("PaletteQuery")?.Focus());
             }
         };
+        vm.Prompt.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(PromptViewModel.IsOpen) && vm.Prompt.IsOpen)
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    var box = this.FindControl<TextBox>("PromptText");
+                    box?.Focus();
+                    box?.SelectAll();
+                });
+            }
+        };
     }
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        if (ViewModel is { Palette.IsOpen: true })
+        if (ViewModel is not { } vm || vm.Palette.IsOpen || vm.Prompt.IsOpen)
         {
-            return; // the palette handles its own keys
+            return; // popups handle their own keys
+        }
+
+        if (vm.Switcher.IsOpen)
+        {
+            e.Handled = HandleSwitcherKey(vm.Switcher, e.Key, e.KeyModifiers);
+            return;
+        }
+
+        if (e.Key == Key.Tab && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift))
+        {
+            vm.Switcher.OpenOrNext(-1);
+            e.Handled = true;
+            return;
         }
 
         if (_keys?.Handle(e.Key, e.KeyModifiers) == true)
@@ -70,6 +120,42 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
         }
     }
+
+    internal static bool HandleSwitcherKey(SwitcherViewModel switcher, Key key, KeyModifiers modifiers)
+    {
+        switch (key)
+        {
+            case Key.Tab:
+                switcher.Move(modifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1);
+                return true;
+            case Key.Down:
+                switcher.Move(1);
+                return true;
+            case Key.Up:
+                switcher.Move(-1);
+                return true;
+            case Key.Enter:
+                switcher.Commit();
+                return true;
+            case Key.Escape:
+                switcher.Cancel();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void OnWindowKeyUp(object? sender, KeyEventArgs e)
+    {
+        // Releasing Ctrl ends a Ctrl+Tab switch.
+        if (ViewModel is { Switcher.IsOpen: true } vm && e.Key is Key.LeftCtrl or Key.RightCtrl)
+        {
+            vm.Switcher.Commit();
+            e.Handled = true;
+        }
+    }
+
+    private void OnSwitcherDoubleTapped(object? sender, TappedEventArgs e) => ViewModel?.Switcher.Commit();
 
     private void OnPaletteKeyDown(object? sender, KeyEventArgs e)
     {
@@ -92,6 +178,34 @@ public sealed partial class MainWindow : Window
                 palette.Accept();
                 e.Handled = true;
                 break;
+            case >= Key.D1 and <= Key.D9 when palette.IsQuickList && palette.Query.Length == 0:
+                e.Handled = palette.RunNumber(e.Key - Key.D0);
+                break;
+        }
+    }
+
+    private void OnPromptKeyDown(object? sender, KeyEventArgs e)
+    {
+        var prompt = ViewModel!.Prompt;
+        switch (e.Key)
+        {
+            case Key.Escape:
+                prompt.Cancel();
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                prompt.Accept();
+                e.Handled = true;
+                break;
+            case Key.Tab when prompt.Suggestions.Count > 0:
+                prompt.Complete();
+                if (sender is TextBox box)
+                {
+                    box.CaretIndex = box.Text?.Length ?? 0;
+                }
+
+                e.Handled = true;
+                break;
         }
     }
 
@@ -102,6 +216,19 @@ public sealed partial class MainWindow : Window
         if (e.Source == sender)
         {
             ViewModel?.Palette.Close();
+        }
+    }
+
+    private static void OnDragOver(object? sender, DragEventArgs e) =>
+        e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
+
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        var files = e.DataTransfer.TryGetFiles();
+        if (files is not null && ViewModel is { } vm)
+        {
+            vm.OpenFiles(files.Select(f => f.TryGetLocalPath()).OfType<string>());
+            e.Handled = true;
         }
     }
 }

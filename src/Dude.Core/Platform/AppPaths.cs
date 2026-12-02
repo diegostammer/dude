@@ -27,9 +27,11 @@ public sealed record AppPaths(string Config, string Data, string Cache, string L
     /// <summary>User colour themes (one JSON file each).</summary>
     public string Themes => Path.Combine(Config, "themes");
 
-    public string AdminDefaultsFile => Path.Combine(SystemConfig, "defaults.json");
+    /// <summary>The administrator's defaults, or null when no machine-wide folder is known.</summary>
+    public string? AdminDefaultsFile => SystemConfig.Length == 0 ? null : Path.Combine(SystemConfig, "defaults.json");
 
-    public string AdminPolicyFile => Path.Combine(SystemConfig, "policy.json");
+    /// <summary>The administrator's enforced settings, or null when no machine-wide folder is known.</summary>
+    public string? AdminPolicyFile => SystemConfig.Length == 0 ? null : Path.Combine(SystemConfig, "policy.json");
 
     /// <summary>
     /// Folder name for a channel: "DUDE" (Windows/macOS) or "dude" (Linux) for stable builds, and

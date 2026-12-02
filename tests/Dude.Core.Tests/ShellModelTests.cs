@@ -134,7 +134,6 @@ public class LayeredSettingsTests
         s.Tabs.AllowMultipleTabsPerObject.ShouldBeFalse();
         s.Tabs.ClosedTabHistory.ShouldBe(20);
         s.Accessibility.AlwaysShowFocus.ShouldBeFalse();
-        s.Accessibility.ReduceMotion.ShouldBeFalse();
         s.Text.DefaultEncoding.ShouldBe("utf-8");
         s.Text.WriteBom.ShouldBeFalse();
         s.Text.FallbackEncoding.ShouldBe("windows-1252");
@@ -497,6 +496,9 @@ public class ChannelTests
         paths.Themes.ShouldBe("/home/user/.config/dude/themes");
         var portable = AppPaths.Resolve(new FakePlatform(), portableFlag: true);
         portable.SystemConfig.ShouldBe("/etc/dude");
+        var bare = new AppPaths("/c", "/d", "/k", "/l", Portable: false);
+        bare.AdminDefaultsFile.ShouldBeNull();
+        bare.AdminPolicyFile.ShouldBeNull();
     }
 }
 
@@ -518,5 +520,10 @@ public class KeyboardOnlyTests
         map.Conflicts().ShouldBeEmpty();
         new Keymap(KeymapPresets.Default).Conflicts().ShouldBeEmpty();
         CommandIds.QuickListNamed("db").ShouldBe("quickList.db");
+        Keymap.Normalize("alt+ctrl+1").ShouldBe("Ctrl+Alt+D1");
+        var registry = new CommandRegistry();
+        registry.Register(new CommandDefinition("quickList.db", "db", "View", () => { }));
+        registry.Unregister("quickList.db").ShouldBeTrue();
+        registry.Unregister("quickList.db").ShouldBeFalse();
     }
 }

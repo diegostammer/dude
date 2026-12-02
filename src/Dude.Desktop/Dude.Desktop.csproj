@@ -6,7 +6,11 @@
     <Description>DUDE desktop executable.</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <ApplicationIcon>../../packaging/icons/dude.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="DudeChannel" Value="$(DudeChannel)" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
   </ItemGroup>

@@ -22,7 +22,10 @@ public static class TestAppBuilder
 /// <summary>A main window over throw-away settings; disposed at the end of the test.</summary>
 public sealed class Harness : IDisposable
 {
-    private static readonly string ScreenshotDir = Path.Combine(FindRepoRoot(), "artifacts", "screenshots");
+    /// <summary>The repository root (the folder that holds Dude.slnx).</summary>
+    public static readonly string RepoRoot = FindRepoRoot();
+
+    private static readonly string ScreenshotDir = Path.Combine(RepoRoot, "artifacts", "screenshots");
 
     public Harness(Action<AppServices>? configure = null)
     {

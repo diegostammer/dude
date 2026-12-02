@@ -21,7 +21,8 @@ public sealed class AppServices : IDisposable
         Platform = platform;
         Version = version;
         paths.EnsureCreated();
-        Settings = new SettingsStore(paths.SettingsFile);
+        Settings = new SettingsStore(paths.SettingsFile, paths.AdminDefaultsFile, paths.AdminPolicyFile);
+        Session = new SessionStore(paths.SessionFile);
         StartupMessage = Settings.Load();
         Logs = new DudeLoggerProvider(paths.Logs, Settings.Current.LogLevel);
         LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Trace).AddProvider(Logs));
@@ -43,13 +44,29 @@ public sealed class AppServices : IDisposable
 
     public SettingsStore Settings { get; }
 
+    /// <summary>Windows and tabs of the last session.</summary>
+    public SessionStore Session { get; }
+
     public DudeLoggerProvider Logs { get; }
 
     public ILoggerFactory LoggerFactory { get; }
 
     public CommandRegistry Commands { get; } = new();
 
-    public Keymap Keymap => new(KeymapPresets.ByName(Settings.Current.Keymap), Settings.Current.Shortcuts);
+    /// <summary>The active preset plus the user's shortcuts, including those of quick lists.</summary>
+    public Keymap Keymap
+    {
+        get
+        {
+            var overrides = new Dictionary<string, List<string>>(Settings.Current.Shortcuts, StringComparer.Ordinal);
+            foreach (var list in Settings.Current.QuickLists.Where(q => q.Shortcut is not null))
+            {
+                overrides.TryAdd(CommandIds.QuickListNamed(list.Name), [list.Shortcut!]);
+            }
+
+            return new Keymap(KeymapPresets.ByName(Settings.Current.Keymap), overrides);
+        }
+    }
 
     public SearchEverywhere Search { get; }
 

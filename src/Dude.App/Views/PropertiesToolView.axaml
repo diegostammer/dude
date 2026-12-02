@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.PropertiesToolView"
+             x:DataType="vm:PropertiesToolViewModel">
+  <ListBox Name="PropertyRows" ItemsSource="{Binding Rows}" Margin="4" AutomationProperties.Name="{l:Tr Properties.Title}">
+    <ListBox.ItemTemplate>
+      <DataTemplate x:DataType="vm:PropertyRow">
+        <Grid ColumnDefinitions="110,*">
+          <TextBlock Text="{Binding Name}" Classes="muted" />
+          <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+        </Grid>
+      </DataTemplate>
+    </ListBox.ItemTemplate>
+  </ListBox>
+</UserControl>

@@ -18,5 +18,7 @@
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/diegostammer/dude</RepositoryUrl>
     <Deterministic>true</Deterministic>
+    <!-- Release channel: "stable", or e.g. "preview" for builds that install side by side with stable. -->
+    <DudeChannel Condition="'$(DudeChannel)' == ''">stable</DudeChannel>
   </PropertyGroup>
 </Project>

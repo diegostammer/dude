@@ -7,6 +7,7 @@ using Dude.App.Services;
 using Dude.Core.Commands;
 using Dude.Core.Notifications;
 using Dude.Core.Search;
+using Dude.Core.Settings;
 using Dock.Model.Controls;
 
 namespace Dude.App.ViewModels;
@@ -16,19 +17,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly AppServices _services;
 
-    public MainWindowViewModel(AppServices services)
+    public MainWindowViewModel(AppServices services, WindowManager? windows = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         _services = services;
+        Windows = windows;
         Factory = new DockFactory(services);
         Layout = Factory.CreateLayout();
         Factory.InitLayout(Layout);
+        Factory.DocumentCreator = CreateDocument;
+        Factory.Welcome.OpenRecent = path => OpenWorkspaceFolder(path);
         Palette = new CommandPaletteViewModel(services.Search);
+        Switcher = new SwitcherViewModel(() => Factory.RecentlyUsed, Factory.Show);
         Settings = new SettingsDocumentViewModel(services, this);
-        services.Search.Add(new SettingsSearchProvider(() => Settings.SearchEntries));
-        services.Search.Add(new CalculatorSearchProvider(text => ClipboardRequested?.Invoke(this, text)));
+        Settings.QuickListsChanged += (_, _) => AppCommands.RegisterQuickLists(services, () => Windows?.Active ?? this);
         services.Notifications.Posted += (_, p) => Dispatcher.UIThread.Post(() => OnPosted(p.Notification, p.ShowToast));
         services.Commands.Executed += (_, c) => OnCommandExecuted(c);
+        services.Settings.Changed += (_, _) => RefreshFromSettings();
         if (!services.Settings.Current.Startup.ShowWelcomeOnStartup)
         {
             Factory.CloseDockable(Factory.Welcome);
@@ -36,6 +41,31 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     public AppServices Services => _services;
+
+    /// <summary>All main windows of the application (null in isolated tests).</summary>
+    public WindowManager? Windows { get; }
+
+    public SwitcherViewModel Switcher { get; }
+
+    public PromptViewModel Prompt { get; } = new();
+
+    /// <summary>The window shows its menu bar and focuses it (F10).</summary>
+    public event EventHandler? MenuRequested;
+
+    /// <summary>The window opens the context menu of the focused control (Shift+F10).</summary>
+    public event EventHandler? ContextMenuRequested;
+
+    /// <summary>The window shows the native file picker and calls <see cref="OpenFiles"/>.</summary>
+    public event EventHandler? BrowseFilesRequested;
+
+    /// <summary>Creates a tab of a kind with an id (session restore, duplicate, reopen).</summary>
+    public DudeDocument? CreateDocument(string kind, string id) => kind switch
+    {
+        WelcomeDocumentViewModel.KindName => new WelcomeDocumentViewModel(_services, id) { OpenRecent = path => OpenWorkspaceFolder(path) },
+        SettingsDocumentViewModel.KindName => id == Settings.Id ? Settings : new SettingsDocumentViewModel(_services, this, id),
+        FileDocumentViewModel.KindName => null, // file tabs are recreated from their saved path
+        _ => null,
+    };
 
     public DockFactory Factory { get; }
 
@@ -85,13 +115,58 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public string ZoomText => $"{EffectiveZoom * 100:0}%";
 
-    public string UiFontFamily => _services.Settings.Current.Appearance.UiFontFamily;
+    public string UiFontFamily => ThemeService.WithFallbacks(_services.Settings.Current.Appearance.UiFontFamily, _services.Settings.Current.Appearance);
+
+    /// <summary>The UI font with its fallbacks, as the window's font family.</summary>
+    public Avalonia.Media.FontFamily UiFont => new(UiFontFamily);
 
     public double UiFontSize => _services.Settings.Current.Appearance.UiFontSize;
 
     public string? BackgroundImage => _services.Settings.Current.Appearance.BackgroundImageFile;
 
     public double BackgroundOpacity => _services.Settings.Current.Appearance.BackgroundImageOpacity;
+
+    /// <summary>The background image as a brush (fill, fit, stretch, centre or tile), or null.</summary>
+    public Avalonia.Media.IBrush? BackgroundBrush
+    {
+        get
+        {
+            var appearance = _services.Settings.Current.Appearance;
+            if (Controls.Converters.PathToBitmap.Convert(appearance.BackgroundImageFile, typeof(object), null, System.Globalization.CultureInfo.InvariantCulture) is not Avalonia.Media.Imaging.Bitmap bitmap)
+            {
+                return null;
+            }
+
+            var brush = new Avalonia.Media.ImageBrush(bitmap) { Opacity = appearance.BackgroundImageOpacity };
+            switch (appearance.BackgroundImageFill)
+            {
+                case BackgroundFill.Fit:
+                    brush.Stretch = Avalonia.Media.Stretch.Uniform;
+                    break;
+                case BackgroundFill.Stretch:
+                    brush.Stretch = Avalonia.Media.Stretch.Fill;
+                    break;
+                case BackgroundFill.Center:
+                    brush.Stretch = Avalonia.Media.Stretch.None;
+                    break;
+                case BackgroundFill.Tile:
+                    brush.Stretch = Avalonia.Media.Stretch.None;
+                    brush.TileMode = Avalonia.Media.TileMode.Tile;
+                    brush.AlignmentX = Avalonia.Media.AlignmentX.Left;
+                    brush.AlignmentY = Avalonia.Media.AlignmentY.Top;
+                    brush.DestinationRect = new Avalonia.RelativeRect(0, 0, bitmap.Size.Width, bitmap.Size.Height, Avalonia.RelativeUnit.Absolute);
+                    break;
+                default:
+                    brush.Stretch = Avalonia.Media.Stretch.UniformToFill;
+                    break;
+            }
+
+            return brush;
+        }
+    }
+
+    /// <summary>Draw a strong focus rectangle on every focused control.</summary>
+    public bool AlwaysShowFocus => _services.Settings.Current.Accessibility.AlwaysShowFocus;
 
     public string SearchHint => Loc.Instance.Format("Header.Search", _services.Keymap.GesturesFor(CommandIds.SearchEverywhere).FirstOrDefault() ?? string.Empty);
 
@@ -102,9 +177,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(EffectiveZoom));
         OnPropertyChanged(nameof(ZoomText));
         OnPropertyChanged(nameof(UiFontFamily));
+        OnPropertyChanged(nameof(UiFont));
         OnPropertyChanged(nameof(UiFontSize));
         OnPropertyChanged(nameof(BackgroundImage));
         OnPropertyChanged(nameof(BackgroundOpacity));
+        OnPropertyChanged(nameof(BackgroundBrush));
+        OnPropertyChanged(nameof(AlwaysShowFocus));
         OnPropertyChanged(nameof(SearchHint));
         OnPropertyChanged(nameof(WorkspaceName));
     }
@@ -135,7 +213,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         // Focus mode hides every tool window and leaves only the documents; turning it off restores them.
         if (value)
         {
-            _hiddenByFocus.AddRange(Factory.LeftDock.VisibleDockables!.Concat(Factory.BottomDock.VisibleDockables!));
+            _hiddenByFocus.AddRange(Factory.LeftDock.VisibleDockables!.Concat(Factory.RightDock.VisibleDockables!).Concat(Factory.BottomDock.VisibleDockables!));
             foreach (var tool in _hiddenByFocus)
             {
                 Factory.HideDockable(tool);
@@ -164,7 +242,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public void OpenSettings() => Factory.OpenDocument(Settings);
+    public void OpenSettings() => Factory.Show(Settings);
 
     [RelayCommand]
     public void ShowWelcome() => Factory.Show(Factory.Welcome);
@@ -177,7 +255,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             IsFocusMode = false;
         }
 
-        var tool = Factory.AllDockables().First(d => d.Id == toolId);
+        var tool = Factory.AllDockables().Concat(Factory.Root.HiddenDockables ?? []).First(d => d.Id == toolId);
         Factory.Show(tool);
         if (toolId == "notifications")
         {
@@ -195,7 +273,170 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public void RequestFullScreen() => FullScreenRequested?.Invoke(this, EventArgs.Empty);
 
-    public void RequestExit() => ExitRequested?.Invoke(this, EventArgs.Empty);
+    public void RequestExit()
+    {
+        if (Windows is not null)
+        {
+            Windows.ExitAll();
+        }
+        else
+        {
+            ExitRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Closes only this window (the last one also ends the application).</summary>
+    public void RequestClose() => ExitRequested?.Invoke(this, EventArgs.Empty);
+
+    public void RequestMenu() => MenuRequested?.Invoke(this, EventArgs.Empty);
+
+    public void RequestContextMenu() => ContextMenuRequested?.Invoke(this, EventArgs.Empty);
+
+    public void CopyToClipboard(string text) => ClipboardRequested?.Invoke(this, text);
+
+    /// <summary>Opens another main window on the same settings and workspace.</summary>
+    public void NewWindow() => Windows?.Open();
+
+    // ---- Quick lists ------------------------------------------------------------------------
+
+    /// <summary>Opens the only quick list directly, or a chooser of all of them, or settings when there are none.</summary>
+    public void OpenQuickLists()
+    {
+        var lists = _services.Settings.Current.QuickLists;
+        if (lists.Count == 1)
+        {
+            RunQuickList(lists[0].Name);
+            return;
+        }
+
+        if (lists.Count == 0)
+        {
+            Settings.Open("keymap");
+            _services.Notifications.Post(Loc.Instance["Cmd.QuickList"], Loc.Instance["QuickList.None"], NotificationSeverity.Info, "quickList");
+            return;
+        }
+
+        Palette.OpenQuickList(Loc.Instance["Cmd.QuickList"], [.. lists.Select((l, i) =>
+            new SearchResult(SearchResultKind.Action, l.Name, Loc.Instance.Format("QuickList.Count", l.CommandIds.Count), 0, () => RunQuickList(l.Name)))]);
+    }
+
+    /// <summary>Shows the actions of a quick list as a numbered popup.</summary>
+    public void RunQuickList(string name)
+    {
+        if (_services.Settings.Current.QuickLists.FirstOrDefault(q => q.Name == name) is not { } list)
+        {
+            return;
+        }
+
+        var keymap = _services.Keymap;
+        var items = list.CommandIds
+            .Select(id => _services.Commands.Find(id))
+            .OfType<Dude.Core.Commands.CommandDefinition>()
+            .Select(c => new SearchResult(SearchResultKind.Action, c.Title, c.Category, 0, () => _services.Commands.TryExecute(c.Id))
+            {
+                Shortcut = keymap.GesturesFor(c.Id).FirstOrDefault(),
+            })
+            .ToList();
+        Palette.OpenQuickList(name, items);
+    }
+
+    // ---- Files and tabs ---------------------------------------------------------------------
+
+    /// <summary>Asks for a file path (with ~ and $VAR expansion and completion), or lets the user browse.</summary>
+    public void PromptOpenFile()
+    {
+        Prompt.BrowseRequested -= OnBrowse;
+        Prompt.BrowseRequested += OnBrowse;
+        Prompt.Open(Loc.Instance["Cmd.OpenFile"], _services.Workspaces.Current?.Directory is { } dir ? dir + Path.DirectorySeparatorChar : "~/",
+            text => OpenFiles([Dude.Core.Platform.PathInput.Expand(text, _services.Platform)]), CompletePath, canBrowse: true);
+    }
+
+    private void OnBrowse(object? sender, EventArgs e)
+    {
+        Prompt.Cancel();
+        BrowseFilesRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Folder entries that start with what was typed (after ~ and variable expansion).</summary>
+    public IEnumerable<string> CompletePath(string text)
+    {
+        var expanded = Dude.Core.Platform.PathInput.Expand(text, _services.Platform);
+        var dir = expanded.EndsWith(Path.DirectorySeparatorChar) || expanded.EndsWith(Path.AltDirectorySeparatorChar)
+            ? expanded
+            : Path.GetDirectoryName(expanded);
+        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
+        {
+            return [];
+        }
+
+        var prefix = Path.GetFileName(expanded);
+        try
+        {
+            return Directory.EnumerateFileSystemEntries(dir)
+                .Where(e => Path.GetFileName(e).StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                .Order(StringComparer.OrdinalIgnoreCase)
+                .Select(e => Directory.Exists(e) ? e + Path.DirectorySeparatorChar : e)
+                .Take(50)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// Opens dropped or chosen paths: a folder becomes the workspace, a theme file is imported, a settings
+    /// export can be imported from Settings, and any other file opens in a text tab.
+    /// </summary>
+    public void OpenFiles(IEnumerable<string> paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        foreach (var path in paths)
+        {
+            if (Directory.Exists(path))
+            {
+                OpenWorkspaceFolder(path);
+            }
+            else if (path.EndsWith(Dude.Core.Appearance.ThemeLibrary.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                Settings.ImportTheme(path);
+                Settings.Open("appearance");
+            }
+            else if (File.Exists(path))
+            {
+                Factory.OpenDocument(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path)));
+            }
+            else
+            {
+                _services.Notifications.Post(Loc.Instance["Cmd.OpenFile"], Loc.Instance.Format("File.NotFound", path), NotificationSeverity.Warning, "files");
+            }
+        }
+    }
+
+    public void PromptRenameTab()
+    {
+        if (Factory.ActiveDocument is { } doc)
+        {
+            Prompt.Open(Loc.Instance["Cmd.RenameTab"], doc.CustomTitle ?? doc.DefaultTitle, title => Factory.RenameTab(title, doc));
+        }
+    }
+
+    // ---- Session ----------------------------------------------------------------------------
+
+    public WindowSession CaptureSession() => Factory.CaptureSession();
+
+    public void RestoreSession(WindowSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var creator = Factory.DocumentCreator;
+        Factory.DocumentCreator = (kind, id) => kind == FileDocumentViewModel.KindName
+            && session.Documents.FirstOrDefault(d => d.Id == id)?.State.GetValueOrDefault("path") is { } path && File.Exists(path)
+                ? new FileDocumentViewModel(id, path)
+                : creator?.Invoke(kind, id);
+        Factory.RestoreSession(session);
+        Factory.DocumentCreator = creator;
+    }
 
     public void RequestOpenWorkspace() => OpenWorkspaceRequested?.Invoke(this, EventArgs.Empty);
 

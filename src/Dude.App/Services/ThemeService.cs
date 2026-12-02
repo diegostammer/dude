@@ -2,16 +2,30 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
+using Dude.Core.Appearance;
 using Dude.Core.Settings;
 
 namespace Dude.App.Services;
 
-/// <summary>Applies theme, accent colour and high-contrast variants to the running application.</summary>
+/// <summary>Applies theme, accent colour, custom JSON themes and fonts to the running application.</summary>
 public static class ThemeService
 {
     /// <summary>High-contrast variants inherit from light/dark and override brushes in App.axaml.</summary>
     public static readonly ThemeVariant HighContrastLight = new("HighContrastLight", ThemeVariant.Light);
     public static readonly ThemeVariant HighContrastDark = new("HighContrastDark", ThemeVariant.Dark);
+
+    /// <summary>Colour names a theme file may set, and the brush each one drives.</summary>
+    public static readonly IReadOnlyDictionary<string, string> ThemeKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["chrome"] = "DudeChromeBrush",
+        ["surface"] = "DudeSurfaceBrush",
+        ["mutedText"] = "DudeMutedTextBrush",
+        ["border"] = "DudeBorderBrush",
+        ["overlay"] = "DudeOverlayBrush",
+        ["accent"] = "DudeAccentBrush",
+    };
+
+    private static readonly List<object> AppliedThemeKeys = [];
 
     public static ThemeVariant VariantFor(ThemeMode mode) => mode switch
     {
@@ -22,29 +36,103 @@ public static class ThemeService
         _ => ThemeVariant.Default,
     };
 
-    public static void Apply(Application app, AppearanceSettings appearance)
+    /// <summary>A theme file to start from, with DUDE's own colours for the chosen base.</summary>
+    public static ColorTheme StarterTheme(string name, ThemeMode mode)
+    {
+        var dark = mode is ThemeMode.Dark or ThemeMode.HighContrastDark;
+        return new ColorTheme
+        {
+            Name = name,
+            Base = dark ? "dark" : "light",
+            Colors = dark
+                ? new() { ["chrome"] = "#1E1B19", ["surface"] = "#262220", ["mutedText"] = "#A89F95", ["border"] = "#3A3431", ["overlay"] = "#99000000", ["accent"] = "#E8743B" }
+                : new() { ["chrome"] = "#F4F1EC", ["surface"] = "#FFFFFF", ["mutedText"] = "#6B6258", ["border"] = "#E2DCD3", ["overlay"] = "#66000000", ["accent"] = "#E8743B" },
+        };
+    }
+
+    /// <summary>
+    /// Applies the appearance settings. Returns an error message when the custom theme could not be
+    /// loaded (the built-in theme is used instead), otherwise null.
+    /// </summary>
+    public static string? Apply(Application app, AppearanceSettings appearance, AccessibilitySettings? accessibility = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(appearance);
         app.RequestedThemeVariant = VariantFor(appearance.Theme);
-        if (Color.TryParse(appearance.AccentColor, out var accent))
+        foreach (var key in AppliedThemeKeys)
         {
-            app.Resources["DudeAccentColor"] = accent;
-            app.Resources["DudeAccentBrush"] = new SolidColorBrush(accent);
-            var fluent = app.Styles.OfType<FluentTheme>().FirstOrDefault();
-            if (fluent is not null)
+            app.Resources.Remove(key);
+        }
+
+        AppliedThemeKeys.Clear();
+        var accentText = appearance.AccentColor;
+        string? error = null;
+        if (appearance.CustomThemeFile is { } file)
+        {
+            try
             {
-                foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+                var theme = ThemeLibrary.Load(file);
+                app.RequestedThemeVariant = theme.Base == "dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+                foreach (var (name, value) in theme.Colors)
                 {
-                    if (!fluent.Palettes.TryGetValue(variant, out var palette))
+                    if (string.Equals(name, "accent", StringComparison.OrdinalIgnoreCase))
                     {
-                        palette = new ColorPaletteResources();
-                        fluent.Palettes[variant] = palette;
+                        accentText = value;
+                        continue;
                     }
 
-                    palette.Accent = accent;
+                    var color = Color.Parse(value);
+                    var key = ThemeKeys.TryGetValue(name, out var mapped) ? mapped : name;
+                    app.Resources[key] = key.EndsWith("Brush", StringComparison.Ordinal) ? new SolidColorBrush(color) : color;
+                    AppliedThemeKeys.Add(key);
                 }
             }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                error = ex.Message;
+            }
+        }
+
+        ApplyAccent(app, accentText);
+        app.Resources["DudeEditorFontFamily"] = new FontFamily(appearance.EditorFontFamily);
+        app.Resources["DudeEditorFontSize"] = appearance.EditorFontSize;
+        app.Resources["DudeGridFontFamily"] = new FontFamily(WithFallbacks(appearance.GridFontFamily, appearance));
+        app.Resources["DudeGridFontSize"] = appearance.GridFontSize;
+        app.Resources["DudeFocusThickness"] = accessibility?.AlwaysShowFocus == true ? new Thickness(2) : new Thickness(0);
+        return error;
+    }
+
+    /// <summary>"Inter" plus the fallback fonts used for scripts the main font lacks (CJK, Arabic, emoji).</summary>
+    public static string WithFallbacks(string family, AppearanceSettings appearance)
+    {
+        ArgumentNullException.ThrowIfNull(appearance);
+        return string.IsNullOrWhiteSpace(appearance.FallbackFontFamilies) ? family : $"{family}, {appearance.FallbackFontFamilies}";
+    }
+
+    private static void ApplyAccent(Application app, string accentText)
+    {
+        if (!Color.TryParse(accentText, out var accent))
+        {
+            return;
+        }
+
+        app.Resources["DudeAccentColor"] = accent;
+        app.Resources["DudeAccentBrush"] = new SolidColorBrush(accent);
+        var fluent = app.Styles.OfType<FluentTheme>().FirstOrDefault();
+        if (fluent is null)
+        {
+            return;
+        }
+
+        foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            if (!fluent.Palettes.TryGetValue(variant, out var palette))
+            {
+                palette = new ColorPaletteResources();
+                fluent.Palettes[variant] = palette;
+            }
+
+            palette.Accent = accent;
         }
     }
 }

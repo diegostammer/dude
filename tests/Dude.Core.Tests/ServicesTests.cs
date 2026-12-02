@@ -335,4 +335,22 @@ public class SingleInstanceTests
         using var temp = new TempDir();
         SingleInstance.Forward(temp.Combine("none.sock"), []).ShouldBeFalse();
     }
+
+    [Fact]
+    public async Task Long_data_folders_use_a_short_socket_in_the_temp_folder()
+    {
+        using var temp = new TempDir();
+        var deep = temp.Combine(new string('d', 60), new string('e', 60));
+        var socket = SingleInstance.SocketPathFor(deep);
+        socket.ShouldStartWith(Path.GetTempPath());
+        socket.ShouldNotBe(SingleInstance.SocketPathFor(temp.Path));
+        SingleInstance.SocketPathFor(temp.Path).ShouldBe(temp.Combine("instance.sock"));
+
+        using var primary = SingleInstance.Acquire(deep, []);
+        primary.IsPrimary.ShouldBeTrue();
+        var received = new TaskCompletionSource<IReadOnlyList<string>>();
+        primary.ArgumentsReceived += (_, args) => received.TrySetResult(args);
+        using var secondary = SingleInstance.Acquire(deep, ["x"]);
+        (await received.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).ShouldBe(["x"]);
+    }
 }
