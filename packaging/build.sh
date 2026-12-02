@@ -134,8 +134,18 @@ PY
     )
     if command -v hdiutil >/dev/null; then
       echo "==> dmg"
-      ln -sf /Applications "$STAGE/Applications"
-      hdiutil create -quiet -volname "$NAME" -srcfolder "$APP" -srcfolder "$STAGE/Applications" -ov -format UDZO "$OUT/$PACKAGE-$VERSION-$RID.dmg"
+      # The image holds the app and a link to /Applications to drag it onto. Both go in one folder: a
+      # -srcfolder that is itself the link would copy the whole /Applications folder into the image.
+      DMG_ROOT="$STAGE/dmg"
+      rm -rf "$DMG_ROOT" && mkdir -p "$DMG_ROOT"
+      cp -a "$APP" "$DMG_ROOT/"
+      ln -s /Applications "$DMG_ROOT/Applications"
+      # hdiutil sometimes fails with "Resource busy" on build machines; try a few times.
+      for attempt in 1 2 3; do
+        hdiutil create -quiet -volname "$NAME" -srcfolder "$DMG_ROOT" -ov -format UDZO "$OUT/$PACKAGE-$VERSION-$RID.dmg" && break
+        [ "$attempt" -lt 3 ] || exit 1
+        sleep 5
+      done
     fi
     ;;
 

@@ -24,6 +24,7 @@ jobs:
   test:
     name: Tests, coverage gate and feature gate (Linux)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v5
@@ -60,6 +61,7 @@ jobs:
           - { rid: linux-x64,   os: ubuntu-24.04 }
           - { rid: linux-arm64, os: ubuntu-24.04-arm }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
@@ -90,7 +92,14 @@ jobs:
             --outputDir artifacts/packages/velopack-${{ matrix.rid }}
       - name: macOS disk image check
         if: runner.os == 'macOS'
-        run: ls artifacts/packages/*.dmg && hdiutil imageinfo artifacts/packages/*.dmg > /dev/null
+        run: |
+          dmg=$(ls artifacts/packages/*.dmg)
+          hdiutil imageinfo "$dmg" > /dev/null
+          mnt=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" > /dev/null
+          test -x "$mnt/DUDE.app/Contents/MacOS/dude" && test -L "$mnt/Applications"
+          hdiutil detach "$mnt" > /dev/null
+          du -h "$dmg"
       - name: Launch and take a screenshot
         run: |
           case "${{ matrix.rid }}" in
@@ -114,6 +123,7 @@ jobs:
     name: Arch Linux package (makepkg in an Arch container)
     needs: package
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     container: archlinux:base-devel
     steps:
       - uses: actions/checkout@v6
@@ -141,6 +151,7 @@ jobs:
     name: Flatpak
     needs: package
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
       options: --privileged
