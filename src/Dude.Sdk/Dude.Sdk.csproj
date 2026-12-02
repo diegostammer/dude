@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Dude.Sdk</RootNamespace>
+    <Description>DUDE driver contract: drivers, sessions, streamed execution, metadata model, plans, monitoring and dialect metadata. Built-in drivers and plugins implement it.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageId>Dude.Sdk</PackageId>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dude.Sdk.Tests" />
+  </ItemGroup>
+</Project>

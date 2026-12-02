@@ -1,0 +1,202 @@
+using System.Globalization;
+using System.Text;
+
+namespace Dude.Sdk.Dialects;
+
+/// <summary>How the engine stores unquoted identifiers.</summary>
+public enum IdentifierCase
+{
+    /// <summary>Folded to lower case (PostgreSQL).</summary>
+    Lower,
+
+    /// <summary>Folded to upper case (Oracle, Db2, standard SQL).</summary>
+    Upper,
+
+    /// <summary>Kept as written, compared case-insensitively (SQL Server, MySQL on most systems).</summary>
+    Preserve,
+}
+
+/// <summary>
+/// Facts about an engine's SQL that generic code needs: quoting, case folding, literals, comments, statement
+/// splitting, and the keyword, type and function lists used for highlighting and completion.
+/// </summary>
+public class SqlDialect
+{
+    public required string Name { get; init; }
+
+    public char IdentifierOpenQuote { get; init; } = '"';
+
+    public char IdentifierCloseQuote { get; init; } = '"';
+
+    public IdentifierCase IdentifierCase { get; init; } = IdentifierCase.Upper;
+
+    public string StatementSeparator { get; init; } = ";";
+
+    /// <summary>Block comments may nest (/* /* */ */), as in PostgreSQL.</summary>
+    public bool NestedBlockComments { get; init; }
+
+    /// <summary>Dollar-quoted strings ($$ … $$, $tag$ … $tag$), as in PostgreSQL.</summary>
+    public bool DollarQuotedStrings { get; init; }
+
+    /// <summary>Backslash escapes inside ordinary string literals (MySQL); PostgreSQL uses E'…' strings for them.</summary>
+    public bool BackslashEscapes { get; init; }
+
+    /// <summary>Prefix letters that make a string accept backslash escapes (PostgreSQL "E").</summary>
+    public string EscapeStringPrefixes { get; init; } = string.Empty;
+
+    /// <summary>Line comment starters besides "--" (e.g. "#" in MySQL).</summary>
+    public IReadOnlyList<string> ExtraLineComments { get; init; } = [];
+
+    /// <summary>Batch separator on its own line (e.g. "GO" in SQL Server), or null.</summary>
+    public string? BatchSeparator { get; init; }
+
+    /// <summary>Statements whose bodies contain the separator (CREATE FUNCTION … BEGIN … END) need block-aware splitting.</summary>
+    public bool ProceduralBlocks { get; init; }
+
+    public IReadOnlySet<string> Keywords { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Keywords that cannot be used as identifiers without quotes.</summary>
+    public IReadOnlySet<string> ReservedWords { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    public IReadOnlySet<string> DataTypes { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    public IReadOnlySet<string> Functions { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Folds an unquoted identifier the way the server stores it.</summary>
+    public string Fold(string identifier)
+    {
+        ArgumentNullException.ThrowIfNull(identifier);
+        return IdentifierCase switch
+        {
+            IdentifierCase.Lower => identifier.ToLowerInvariant(),
+            IdentifierCase.Upper => identifier.ToUpperInvariant(),
+            _ => identifier,
+        };
+    }
+
+    /// <summary>True when <paramref name="identifier"/> must be quoted to keep its exact spelling.</summary>
+    public bool NeedsQuotes(string identifier)
+    {
+        ArgumentNullException.ThrowIfNull(identifier);
+        if (identifier.Length == 0 || ReservedWords.Contains(identifier))
+        {
+            return true;
+        }
+
+        if (!(char.IsAsciiLetter(identifier[0]) || identifier[0] == '_'))
+        {
+            return true;
+        }
+
+        foreach (var c in identifier)
+        {
+            if (!(char.IsAsciiLetterOrDigit(c) || c == '_' || c == '$'))
+            {
+                return true;
+            }
+        }
+
+        return IdentifierCase != IdentifierCase.Preserve && Fold(identifier) != identifier;
+    }
+
+    /// <summary>Quotes an identifier, doubling embedded quote characters.</summary>
+    public string Quote(string identifier)
+    {
+        ArgumentNullException.ThrowIfNull(identifier);
+        var close = IdentifierCloseQuote.ToString();
+        return IdentifierOpenQuote + identifier.Replace(close, close + close, StringComparison.Ordinal) + IdentifierCloseQuote;
+    }
+
+    /// <summary>Quotes an identifier only when it needs it.</summary>
+    public string QuoteIfNeeded(string identifier) => NeedsQuotes(identifier) ? Quote(identifier) : identifier;
+
+    /// <summary>Joins name parts into a qualified name, quoting each part as needed (null and empty parts are skipped).</summary>
+    public string Qualify(params string?[] parts) =>
+        string.Join('.', parts.Where(p => !string.IsNullOrEmpty(p)).Select(p => QuoteIfNeeded(p!)));
+
+    /// <summary>Removes identifier quotes and undoubles embedded quotes; folds unquoted names.</summary>
+    public string Unquote(string identifier)
+    {
+        ArgumentNullException.ThrowIfNull(identifier);
+        if (identifier.Length >= 2 && identifier[0] == IdentifierOpenQuote && identifier[^1] == IdentifierCloseQuote)
+        {
+            var close = IdentifierCloseQuote.ToString();
+            return identifier[1..^1].Replace(close + close, close, StringComparison.Ordinal);
+        }
+
+        return Fold(identifier);
+    }
+
+    /// <summary>A string literal with embedded quotes doubled (and backslashes doubled where they escape).</summary>
+    public virtual string StringLiteral(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        var body = value.Replace("'", "''", StringComparison.Ordinal);
+        if (BackslashEscapes)
+        {
+            body = body.Replace("\\", "\\\\", StringComparison.Ordinal);
+        }
+
+        return "'" + body + "'";
+    }
+
+    /// <summary>A SQL literal for a .NET value: NULL, numbers, booleans, dates, byte arrays and strings.</summary>
+    public virtual string Literal(object? value) => value switch
+    {
+        null or DBNull => "NULL",
+        bool b => b ? "TRUE" : "FALSE",
+        sbyte or byte or short or ushort or int or uint or long or ulong => Convert.ToString(value, CultureInfo.InvariantCulture)!,
+        float f => FloatLiteral(f, f.ToString("R", CultureInfo.InvariantCulture)),
+        double d => FloatLiteral(d, d.ToString("R", CultureInfo.InvariantCulture)),
+        decimal m => m.ToString(CultureInfo.InvariantCulture),
+        DateTime dt => StringLiteral(dt.ToString(dt.TimeOfDay == TimeSpan.Zero && dt.Kind == DateTimeKind.Unspecified ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture)),
+        DateTimeOffset dto => StringLiteral(dto.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture)),
+        DateOnly d => StringLiteral(d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+        TimeOnly t => StringLiteral(t.ToString("HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture)),
+        TimeSpan ts => StringLiteral(ts.ToString("c", CultureInfo.InvariantCulture)),
+        Guid g => StringLiteral(g.ToString()),
+        byte[] bytes => BinaryLiteral(bytes),
+        _ => StringLiteral(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty),
+    };
+
+    /// <summary>A binary literal; the default is the standard X'…' form.</summary>
+    public virtual string BinaryLiteral(byte[] bytes)
+    {
+        ArgumentNullException.ThrowIfNull(bytes);
+        return "X'" + Convert.ToHexString(bytes) + "'";
+    }
+
+    /// <summary>Clause that limits a query to <paramref name="rows"/> rows, appended at the end.</summary>
+    public virtual string LimitClause(long rows, long offset = 0) =>
+        offset > 0
+            ? string.Create(CultureInfo.InvariantCulture, $"OFFSET {offset} ROWS FETCH NEXT {rows} ROWS ONLY")
+            : string.Create(CultureInfo.InvariantCulture, $"FETCH FIRST {rows} ROWS ONLY");
+
+    private string FloatLiteral(double value, string text) =>
+        double.IsFinite(value) ? text : StringLiteral(double.IsNaN(value) ? "NaN" : value > 0 ? "Infinity" : "-Infinity");
+
+    /// <summary>Builds a case-insensitive word set from whitespace-separated text.</summary>
+    public static IReadOnlySet<string> Words(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return new HashSet<string>(text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>A comma-separated list of quoted-as-needed identifiers.</summary>
+    public string ColumnList(IEnumerable<string> columns)
+    {
+        ArgumentNullException.ThrowIfNull(columns);
+        var builder = new StringBuilder();
+        foreach (var column in columns)
+        {
+            if (builder.Length > 0)
+            {
+                builder.Append(", ");
+            }
+
+            builder.Append(QuoteIfNeeded(column));
+        }
+
+        return builder.ToString();
+    }
+}
