@@ -28,11 +28,28 @@ def num(v: str) -> float:
     return float(v)
 
 
+NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+LEADING_RELATIVE_MOVE = re.compile(rf"^\s*m\s*({NUMBER})\s*,?\s*({NUMBER})\s*,?\s*")
+
+
+def absolute_start(d: str) -> str:
+    """Makes a path's leading relative move absolute, so paths can be joined into one.
+
+    A path that starts with "m" is measured from (0, 0); joined after another path it would be measured
+    from that path's end instead. Coordinate pairs after it are relative line-tos, hence the "l".
+    """
+    match = LEADING_RELATIVE_MOVE.match(d)
+    if not match:
+        return d
+    rest = d[match.end():]
+    return f"M{match.group(1)} {match.group(2)}" + (f" l{rest}" if re.match(NUMBER, rest) else f" {rest}" if rest else "")
+
+
 def to_path(el: ET.Element) -> str:
     tag = el.tag.split("}")[-1]
     a = el.attrib
     if tag == "path":
-        return a["d"]
+        return absolute_start(a["d"])
     if tag == "circle":
         cx, cy, r = num(a["cx"]), num(a["cy"]), num(a["r"])
         return f"M{cx - r},{cy} a{r},{r} 0 1,0 {2 * r},0 a{r},{r} 0 1,0 {-2 * r},0 Z"

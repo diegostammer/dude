@@ -55,4 +55,22 @@ public class IconTests
             pixels[((size / 2 * size) + (size / 2)) * 4 + 3].ShouldBe((byte)255, $"centre of the {size}px icon is opaque");
         }
     }
+
+    /// <summary>
+    /// Every line icon stays inside its 24×24 box. A stroke outside it means the importer joined SVG paths
+    /// wrongly (a relative "m" that starts a path must become absolute once the paths are one string).
+    /// </summary>
+    [AvaloniaFact]
+    public void Line_icons_stay_inside_their_box()
+    {
+        IconData.Paths.Count.ShouldBeGreaterThan(50);
+        foreach (var (name, data) in IconData.Paths)
+        {
+            var bounds = Geometry.Parse(data).Bounds;
+            bounds.X.ShouldBeGreaterThanOrEqualTo(0, name);
+            bounds.Y.ShouldBeGreaterThanOrEqualTo(0, name);
+            bounds.Right.ShouldBeLessThanOrEqualTo(24, name);
+            bounds.Bottom.ShouldBeLessThanOrEqualTo(24, name);
+        }
+    }
 }
