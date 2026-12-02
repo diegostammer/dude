@@ -13,6 +13,9 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Handles the Windows installer's install/update/uninstall hooks (and exits for them); a no-op otherwise.
+        Velopack.VelopackApp.Build().Run();
+
         var parsed = CommandLineParser.Parse(args);
         var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
         if (!parsed.Success)
