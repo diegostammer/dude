@@ -17,6 +17,7 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | ScottPlot.Avalonia | 5.1.59 | MIT | charts (profiling/monitoring) |
 | Velopack | 1.2.161 | MIT | installers and auto-update |
 | SSH.NET | 2026.0.1 | MIT | SSH tunnels |
+| Microsoft.Data.Sqlite | 10.0.15 | MIT | query history and audit log |
 | Tmds.DBus.Protocol | 0.95.2 | MIT | Linux Secret Service (keychain) |
 | Npgsql | 11.0.0 | PostgreSQL | PostgreSQL driver |
 | xunit.v3 | 4.0.3 | Apache-2.0 | tests |

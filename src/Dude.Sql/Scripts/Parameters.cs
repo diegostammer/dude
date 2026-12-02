@@ -170,7 +170,7 @@ public static partial class Parameters
 }
 
 /// <summary>Script variables: defined with <c>@set name = value</c> (or the variables panel), used as <c>${name}</c>.</summary>
-public sealed class ScriptVariables
+public sealed partial class ScriptVariables
 {
     private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
 
@@ -215,7 +215,7 @@ public sealed class ScriptVariables
         this[arguments[..equals].Trim()] = value;
     }
 
-    /// <summary>Replaces ${name} with variable values outside strings and comments; unknown names stay.</summary>
+    /// <summary>Replaces ${name} with variable values in code and inside string literals (not in comments); unknown names stay.</summary>
     public string Expand(string sql, SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(sql);
@@ -228,9 +228,17 @@ public sealed class ScriptVariables
         var builder = new StringBuilder(sql.Length);
         foreach (var token in SqlLexer.Tokenize(sql, dialect))
         {
-            builder.Append(token.Kind == TokenKind.Variable && _values.TryGetValue(token.Text[2..^1], out var value) ? value : token.Text);
+            builder.Append(token.Kind switch
+            {
+                TokenKind.Variable => _values.TryGetValue(token.Text[2..^1], out var value) ? value : token.Text,
+                TokenKind.String => VariableInText().Replace(token.Text, m => _values.TryGetValue(m.Groups[1].Value, out var inner) ? inner : m.Value),
+                _ => token.Text,
+            });
         }
 
         return builder.ToString();
     }
+
+    [GeneratedRegex(@"\$\{([^}]+)\}")]
+    private static partial Regex VariableInText();
 }

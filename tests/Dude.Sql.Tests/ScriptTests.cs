@@ -401,7 +401,8 @@ public class ParameterTests
         variables["q"].ShouldBe("x");
         variables.All.Count.ShouldBe(3);
         variables.Expand("SELECT * FROM t LIMIT ${limit} -- ${limit}\n/* ${limit} */ WHERE n = '${name}' AND m = ${missing}", Dialects.Pg)
-            .ShouldBe("SELECT * FROM t LIMIT 10 -- ${limit}\n/* ${limit} */ WHERE n = '${name}' AND m = ${missing}");
+            .ShouldBe("SELECT * FROM t LIMIT 10 -- ${limit}\n/* ${limit} */ WHERE n = 'Ann Lee' AND m = ${missing}");
+        variables.Expand("SELECT '${missing} and ${limit}'", Dialects.Pg).ShouldBe("SELECT '${missing} and 10'");
         variables.Expand("no variables", Dialects.Pg).ShouldBe("no variables");
         variables["limit"] = null;
         variables["limit"].ShouldBeNull();

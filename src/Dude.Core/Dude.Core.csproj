@@ -8,9 +8,11 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <PackageReference Include="Konscious.Security.Cryptography.Argon2" />
     <PackageReference Include="SSH.NET" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Dude.Sdk/Dude.Sdk.csproj" />
+    <ProjectReference Include="../Dude.Sql/Dude.Sql.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Dude.Core.Tests" />
