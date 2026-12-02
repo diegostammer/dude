@@ -9,13 +9,13 @@ public class PlatformTests
     public void Linux_uses_xdg_defaults_under_home()
     {
         var paths = AppPaths.Resolve(new FakePlatform());
-        paths.Config.ShouldBe("/home/user/.config/dude");
-        paths.Data.ShouldBe("/home/user/.local/share/dude");
-        paths.Cache.ShouldBe("/home/user/.cache/dude");
-        paths.Logs.ShouldBe("/home/user/.local/state/dude/logs");
-        paths.Plugins.ShouldBe("/home/user/.local/share/dude/plugins");
-        paths.SettingsFile.ShouldBe("/home/user/.config/dude/settings.json");
-        paths.VaultFile.ShouldBe("/home/user/.config/dude/secrets.vault");
+        paths.Config.ShouldBePath("/home/user/.config/dude");
+        paths.Data.ShouldBePath("/home/user/.local/share/dude");
+        paths.Cache.ShouldBePath("/home/user/.cache/dude");
+        paths.Logs.ShouldBePath("/home/user/.local/state/dude/logs");
+        paths.Plugins.ShouldBePath("/home/user/.local/share/dude/plugins");
+        paths.SettingsFile.ShouldBePath("/home/user/.config/dude/settings.json");
+        paths.VaultFile.ShouldBePath("/home/user/.config/dude/secrets.vault");
         paths.Portable.ShouldBeFalse();
     }
 
@@ -28,10 +28,10 @@ public class PlatformTests
         platform.Environment["XDG_CACHE_HOME"] = "/x/cache";
         platform.Environment["XDG_STATE_HOME"] = "/x/state";
         var paths = AppPaths.Resolve(platform);
-        paths.Config.ShouldBe("/x/config/dude");
-        paths.Data.ShouldBe("/x/data/dude");
-        paths.Cache.ShouldBe("/x/cache/dude");
-        paths.Logs.ShouldBe("/x/state/dude/logs");
+        paths.Config.ShouldBePath("/x/config/dude");
+        paths.Data.ShouldBePath("/x/data/dude");
+        paths.Cache.ShouldBePath("/x/cache/dude");
+        paths.Logs.ShouldBePath("/x/state/dude/logs");
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class PlatformTests
     {
         var platform = new FakePlatform();
         platform.Environment["XDG_CONFIG_HOME"] = string.Empty;
-        AppPaths.Resolve(platform).Config.ShouldBe("/home/user/.config/dude");
+        AppPaths.Resolve(platform).Config.ShouldBePath("/home/user/.config/dude");
     }
 
     [Fact]
@@ -67,9 +67,9 @@ public class PlatformTests
     public void MacOS_uses_library_folders()
     {
         var paths = AppPaths.Resolve(new FakePlatform { Os = OsFamily.MacOS, HomeDirectory = "/Users/u" });
-        paths.Config.ShouldBe("/Users/u/Library/Application Support/DUDE");
-        paths.Cache.ShouldBe("/Users/u/Library/Caches/DUDE");
-        paths.Logs.ShouldBe("/Users/u/Library/Logs/DUDE");
+        paths.Config.ShouldBePath("/Users/u/Library/Application Support/DUDE");
+        paths.Cache.ShouldBePath("/Users/u/Library/Caches/DUDE");
+        paths.Logs.ShouldBePath("/Users/u/Library/Logs/DUDE");
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class PlatformTests
         platform.Environment[AppPaths.HomeVariable] = "/env/home";
         platform.Files.Add("/opt/dude/dude.portable");
         var paths = AppPaths.Resolve(platform, "/explicit", portableFlag: true);
-        paths.Config.ShouldBe("/explicit/config");
+        paths.Config.ShouldBePath("/explicit/config");
         paths.Portable.ShouldBeFalse();
     }
 
@@ -90,7 +90,7 @@ public class PlatformTests
     {
         var platform = new FakePlatform();
         platform.Environment[AppPaths.HomeVariable] = "/env/home";
-        AppPaths.Resolve(platform).Logs.ShouldBe("/env/home/logs");
+        AppPaths.Resolve(platform).Logs.ShouldBePath("/env/home/logs");
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class PlatformTests
     public void Portable_flag_keeps_data_next_to_executable()
     {
         var paths = AppPaths.Resolve(new FakePlatform(), portableFlag: true);
-        paths.Config.ShouldBe("/opt/dude/dude-data/config");
+        paths.Config.ShouldBePath("/opt/dude/dude-data/config");
         paths.Portable.ShouldBeTrue();
     }
 

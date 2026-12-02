@@ -68,3 +68,13 @@ public sealed class FakeRunner : IProcessRunner
         return Respond(fileName, arguments);
     }
 }
+
+public static class PathAssertions
+{
+    /// <summary>
+    /// Compares paths written Unix-style in a test with what the code built, on any host: on Windows,
+    /// Path.Combine uses backslashes and rooted paths gain a drive letter.
+    /// </summary>
+    public static void ShouldBePath(this string? actual, string expected) =>
+        System.IO.Path.GetFullPath(actual.ShouldNotBeNull()).ShouldBe(System.IO.Path.GetFullPath(expected));
+}

@@ -193,6 +193,12 @@ public class BuiltPackageTests
 {
     private static readonly string Packages = Path.Combine(PackagingDefinitionTests.Root, "artifacts", "packages");
 
+    private static readonly bool Arm = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
+
+    private static readonly string Deb = Arm ? "arm64" : "amd64";
+
+    private static readonly string Gnu = Arm ? "aarch64" : "x86_64";
+
     private static string? Find(string pattern) =>
         Directory.Exists(Packages) ? Directory.GetFiles(Packages, pattern).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault() : null;
 
@@ -206,8 +212,8 @@ public class BuiltPackageTests
     [Feature("PLAT-0028", "PLAT-0037", "UIUX-0094")]
     public void Debian_package_installs_under_opt_with_a_launcher_and_dependencies()
     {
-        SkipUnlessBuilt("dude_*_amd64.deb");
-        var deb = Require("dude_*_amd64.deb");
+        SkipUnlessBuilt($"dude_*_{Deb}.deb");
+        var deb = Require($"dude_*_{Deb}.deb");
         var temp = Directory.CreateTempSubdirectory("dude-deb");
         try
         {
@@ -229,10 +235,10 @@ public class BuiltPackageTests
     [Feature("PLAT-0028", "PLAT-0037", "PLAT-0047")]
     public void Rpm_arch_and_appimage_packages_are_real_packages()
     {
-        SkipUnlessBuilt("*.AppImage");
-        File.ReadAllBytes(Require("*.x86_64.rpm"))[..4].ShouldBe(new byte[] { 0xED, 0xAB, 0xEE, 0xDB });
-        File.ReadAllBytes(Require("*-x86_64.pkg.tar.zst"))[..4].ShouldBe(new byte[] { 0x28, 0xB5, 0x2F, 0xFD });
-        var appImage = Require("*-x86_64.AppImage");
+        SkipUnlessBuilt($"*-{Gnu}.AppImage");
+        File.ReadAllBytes(Require($"*.{Gnu}.rpm"))[..4].ShouldBe(new byte[] { 0xED, 0xAB, 0xEE, 0xDB });
+        File.ReadAllBytes(Require($"*-{Gnu}.pkg.tar.zst"))[..4].ShouldBe(new byte[] { 0x28, 0xB5, 0x2F, 0xFD });
+        var appImage = Require($"*-{Gnu}.AppImage");
         var bytes = File.ReadAllBytes(appImage);
         bytes[..4].ShouldBe(new byte[] { 0x7F, (byte)'E', (byte)'L', (byte)'F' });
         bytes[8].ShouldBe((byte)'A'); // AppImage type-2 magic "AI\x02" at offset 8

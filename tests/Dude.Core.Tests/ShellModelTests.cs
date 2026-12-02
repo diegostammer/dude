@@ -467,13 +467,13 @@ public class ChannelTests
     public void Channels_live_side_by_side()
     {
         var linux = new FakePlatform();
-        AppPaths.Resolve(linux).Config.ShouldBe("/home/user/.config/dude");
-        AppPaths.Resolve(linux, channel: "preview").Config.ShouldBe("/home/user/.config/dude-preview");
-        AppPaths.Resolve(linux, channel: "preview").SystemConfig.ShouldBe("/etc/dude-preview");
+        AppPaths.Resolve(linux).Config.ShouldBePath("/home/user/.config/dude");
+        AppPaths.Resolve(linux, channel: "preview").Config.ShouldBePath("/home/user/.config/dude-preview");
+        AppPaths.Resolve(linux, channel: "preview").SystemConfig.ShouldBePath("/etc/dude-preview");
 
         var mac = new FakePlatform { Os = OsFamily.MacOS, HomeDirectory = "/Users/u" };
-        AppPaths.Resolve(mac, channel: "PREVIEW").Config.ShouldBe("/Users/u/Library/Application Support/DUDE Preview");
-        AppPaths.Resolve(mac).SystemConfig.ShouldBe("/Library/Application Support/DUDE");
+        AppPaths.Resolve(mac, channel: "PREVIEW").Config.ShouldBePath("/Users/u/Library/Application Support/DUDE Preview");
+        AppPaths.Resolve(mac).SystemConfig.ShouldBePath("/Library/Application Support/DUDE");
 
         var windows = new FakePlatform { Os = OsFamily.Windows, HomeDirectory = "/users/u" };
         AppPaths.Resolve(windows, channel: "nightly").Config.ShouldEndWith("DUDE Nightly");
@@ -490,12 +490,12 @@ public class ChannelTests
     public void Admin_files_and_session_have_fixed_places()
     {
         var paths = AppPaths.Resolve(new FakePlatform());
-        paths.AdminDefaultsFile.ShouldBe("/etc/dude/defaults.json");
-        paths.AdminPolicyFile.ShouldBe("/etc/dude/policy.json");
-        paths.SessionFile.ShouldBe("/home/user/.config/dude/session.json");
-        paths.Themes.ShouldBe("/home/user/.config/dude/themes");
+        paths.AdminDefaultsFile.ShouldBePath("/etc/dude/defaults.json");
+        paths.AdminPolicyFile.ShouldBePath("/etc/dude/policy.json");
+        paths.SessionFile.ShouldBePath("/home/user/.config/dude/session.json");
+        paths.Themes.ShouldBePath("/home/user/.config/dude/themes");
         var portable = AppPaths.Resolve(new FakePlatform(), portableFlag: true);
-        portable.SystemConfig.ShouldBe("/etc/dude");
+        portable.SystemConfig.ShouldBePath("/etc/dude");
         var bare = new AppPaths("/c", "/d", "/k", "/l", Portable: false);
         bare.AdminDefaultsFile.ShouldBeNull();
         bare.AdminPolicyFile.ShouldBeNull();

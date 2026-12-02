@@ -301,7 +301,7 @@ public class SingleInstanceTests
     public async Task Second_launch_forwards_arguments_to_the_first()
     {
         using var temp = new TempDir();
-        File.WriteAllText(temp.Combine("instance.sock"), "stale");
+        File.WriteAllText(SingleInstance.SocketPathFor(temp.Path), "stale");
         using var primary = SingleInstance.Acquire(temp.Path, []);
         primary.IsPrimary.ShouldBeTrue();
         var received = new TaskCompletionSource<IReadOnlyList<string>>();
@@ -321,11 +321,11 @@ public class SingleInstanceTests
         primary.ArgumentsReceived += (_, args) => received.TrySetResult(args);
         using (var client = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified))
         {
-            client.Connect(new System.Net.Sockets.UnixDomainSocketEndPoint(temp.Combine("instance.sock")));
+            client.Connect(new System.Net.Sockets.UnixDomainSocketEndPoint(SingleInstance.SocketPathFor(temp.Path)));
             client.Send("not json"u8.ToArray());
         }
 
-        SingleInstance.Forward(temp.Combine("instance.sock"), ["ok"]).ShouldBeTrue();
+        SingleInstance.Forward(SingleInstance.SocketPathFor(temp.Path), ["ok"]).ShouldBeTrue();
         (await received.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).ShouldBe(["ok"]);
     }
 
@@ -344,7 +344,15 @@ public class SingleInstanceTests
         var socket = SingleInstance.SocketPathFor(deep);
         socket.ShouldStartWith(Path.GetTempPath());
         socket.ShouldNotBe(SingleInstance.SocketPathFor(temp.Path));
-        SingleInstance.SocketPathFor(temp.Path).ShouldBe(temp.Combine("instance.sock"));
+        var shortDir = Directory.CreateTempSubdirectory("d");
+        try
+        {
+            SingleInstance.SocketPathFor(shortDir.FullName).ShouldBe(Path.Combine(shortDir.FullName, "instance.sock"));
+        }
+        finally
+        {
+            shortDir.Delete();
+        }
 
         using var primary = SingleInstance.Acquire(deep, []);
         primary.IsPrimary.ShouldBeTrue();
