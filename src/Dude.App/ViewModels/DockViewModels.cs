@@ -34,6 +34,21 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
 
     public bool HasRecentWorkspaces => RecentWorkspaces.Count > 0;
 
+    /// <summary>The start actions: icon, title, shortcut and the command they run.</summary>
+    public IReadOnlyList<WelcomeAction> Actions =>
+    [
+        Action("FolderOpen", "Cmd.OpenWorkspace", CommandIds.OpenWorkspace),
+        Action("FileCode", "Cmd.OpenFile", CommandIds.OpenFile),
+        Action("Search", "Cmd.CommandPalette", CommandIds.CommandPalette),
+        Action("AppWindow", "Cmd.NewWindow", CommandIds.NewWindow),
+        Action("Palette", "Welcome.Personalize", "app.settings.appearance"),
+        Action("Keyboard", "Cmd.Keymap", "app.settings.keymap"),
+    ];
+
+    private WelcomeAction Action(string icon, string titleKey, string commandId) =>
+        new(icon, Loc.Instance[titleKey], commandId, _services.Keymap.GesturesFor(commandId).FirstOrDefault() ?? string.Empty,
+            new RelayCommand(() => _services.Commands.TryExecute(commandId)));
+
     /// <summary>Opens a recent workspace (set by the main window).</summary>
     public Action<string>? OpenRecent { get; set; }
 
@@ -63,6 +78,9 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
         OnPropertyChanged(nameof(HasRecentWorkspaces));
     }
 }
+
+/// <summary>A row of the welcome page's start list.</summary>
+public sealed record WelcomeAction(string Icon, string Title, string CommandId, string Shortcut, System.Windows.Input.ICommand Run);
 
 /// <summary>Left tool window. Lists connections from milestone M2 on.</summary>
 public sealed class ExplorerToolViewModel : Tool
@@ -185,7 +203,6 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 {
     private readonly List<IDockable> _recent = [];
     private readonly LinkedList<DudeDocument> _closed = new();
-    private readonly Dictionary<string, List<IDockable>> _hiddenSidebars = new(StringComparer.Ordinal);
 
     public WelcomeDocumentViewModel Welcome { get; } = new(services);
 
@@ -217,7 +234,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     /// <summary>Open tabs and tool windows, most recently used first (the switcher's order).</summary>
     public IReadOnlyList<IDockable> RecentlyUsed =>
-        [.. _recent.Where(IsOpen).Concat(AllDockables().Where(d => !_recent.Contains(d)))];
+        [.. _recent.Where(IsOpen).Concat(AllDockables().Where(d => !_recent.Contains(d))).Concat(AllToolWindows.Where(t => !IsOpen(t)))];
 
     /// <summary>Closed tabs that can be reopened, most recent first.</summary>
     public IReadOnlyCollection<DudeDocument> ClosedTabs => _closed;
@@ -226,8 +243,8 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     {
         Documents = NewDocumentDock("documents", Welcome);
         LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer);
-        RightDock = NewToolDock("right", Alignment.Right, 0.22, Properties);
-        BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.25, NotificationsTool, LogTool, TasksTool);
+        RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool);
+        BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool);
         var center = new ProportionalDock
         {
             Id = "center",
@@ -382,17 +399,10 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
             }
         }
 
-        foreach (var (side, tools) in _hiddenSidebars.ToList())
-        {
-            if (tools.Contains(dockable))
-            {
-                ToggleSidebar(side);
-            }
-        }
-
         if (Root.HiddenDockables?.Contains(dockable) == true)
         {
             RestoreDockable(dockable);
+            ToolsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         SetActiveDockable(dockable);
@@ -578,7 +588,15 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         }
     }
 
-    // ---- Sidebars ----------------------------------------------------------------------------
+    // ---- Sidebars and tool windows -------------------------------------------------------------
+
+    /// <summary>Where each tool window lives: "left", "right" or "bottom".</summary>
+    public static string SideOf(string toolId) => toolId switch
+    {
+        "explorer" => "left",
+        "properties" or "notifications" => "right",
+        _ => "bottom",
+    };
 
     public ToolDock SidebarFor(string side) => side switch
     {
@@ -587,28 +605,66 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         _ => BottomDock,
     };
 
-    public bool IsSidebarVisible(string side) => !_hiddenSidebars.ContainsKey(side);
-
-    /// <summary>Hides or shows every tool window of a sidebar ("left", "right" or "bottom").</summary>
-    public void ToggleSidebar(string side)
+    /// <summary>The tool windows of a side, visible or hidden, in their stripe order.</summary>
+    public IReadOnlyList<IDockable> ToolsOf(string side) => side switch
     {
-        if (_hiddenSidebars.Remove(side, out var hidden))
-        {
-            foreach (var tool in hidden)
-            {
-                RestoreDockable(tool);
-            }
+        "left" => [Explorer],
+        "right" => [Properties, NotificationsTool],
+        _ => [LogTool, TasksTool],
+    };
 
-            return;
+    /// <summary>Raised when tool windows are shown or hidden (the stripes update their buttons).</summary>
+    public event EventHandler? ToolsChanged;
+
+    public bool IsToolVisible(IDockable tool) => Root.HiddenDockables?.Contains(tool) != true && IsOpen(tool);
+
+    public bool IsSidebarVisible(string side) => ToolsOf(side).Any(IsToolVisible);
+
+    /// <summary>Hides a tool window, or shows and activates it when hidden or not in front.</summary>
+    public void ToggleTool(IDockable tool)
+    {
+        ArgumentNullException.ThrowIfNull(tool);
+        if (IsToolVisible(tool) && tool.Owner is IDock { ActiveDockable: var active } && active == tool)
+        {
+            HideTool(tool);
+        }
+        else
+        {
+            Show(tool);
         }
 
-        hidden = [.. SidebarFor(side).VisibleDockables!];
-        foreach (var tool in hidden)
+        ToolsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void HideTool(IDockable tool)
+    {
+        if (IsToolVisible(tool))
         {
             HideDockable(tool);
+            ToolsChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Hides every tool window of a side, or shows them all again.</summary>
+    public void ToggleSidebar(string side)
+    {
+        var tools = ToolsOf(side);
+        if (IsSidebarVisible(side))
+        {
+            foreach (var tool in tools.Where(IsToolVisible).ToList())
+            {
+                HideDockable(tool);
+            }
+        }
+        else
+        {
+            foreach (var tool in tools.Reverse())
+            {
+                Show(tool);
+            }
         }
 
-        _hiddenSidebars[side] = hidden;
+        ToolsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Moves the keyboard focus to the next (+1) or previous (-1) pane: sidebars and tab groups.</summary>
@@ -645,10 +701,8 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
         foreach (var side in new[] { "left", "right", "bottom" })
         {
-            var dock = SidebarFor(side);
-            session.SideProportions[side] = dock.Proportion;
-            var tools = _hiddenSidebars.TryGetValue(side, out var hidden) ? hidden : [.. dock.VisibleDockables!];
-            session.Tools.AddRange(tools.Select(t => new ToolSession { Id = t.Id!, Side = side, Visible = !_hiddenSidebars.ContainsKey(side) }));
+            session.SideProportions[side] = SidebarFor(side).Proportion;
+            session.Tools.AddRange(ToolsOf(side).Select(t => new ToolSession { Id = t.Id!, Side = side, Visible = IsToolVisible(t) }));
         }
 
         return session;
@@ -700,15 +754,39 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
             SidebarFor(side).Proportion = proportion;
         }
 
-        foreach (var side in session.Tools.Where(t => !t.Visible).Select(t => t.Side).Distinct().ToList())
+        foreach (var saved in session.Tools)
         {
-            ToggleSidebar(side);
+            if (AllToolWindows.FirstOrDefault(t => t.Id == saved.Id) is { } tool)
+            {
+                if (saved.Visible)
+                {
+                    Show(tool);
+                }
+                else
+                {
+                    HideTool(tool);
+                }
+            }
         }
 
         if (OpenDocuments.FirstOrDefault(d => d.Id == session.ActiveDocument) is { } active)
         {
             Show(active);
         }
+    }
+
+    /// <summary>Every tool window, whether shown or hidden.</summary>
+    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Properties, NotificationsTool, LogTool, TasksTool];
+
+    /// <summary>The default window: explorer and editor; the other tool windows wait in the stripes.</summary>
+    public void ApplyDefaultToolVisibility()
+    {
+        foreach (var tool in ToolsOf("right").Concat(ToolsOf("bottom")))
+        {
+            HideTool(tool);
+        }
+
+        Show(Explorer);
     }
 
     internal static string CommandFor(string toolId) => toolId switch

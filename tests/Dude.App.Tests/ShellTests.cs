@@ -22,7 +22,12 @@ public class ShellTests
         using var h = new Harness();
         h.ViewModel.Factory.Documents.VisibleDockables!.ShouldContain(h.ViewModel.Factory.Welcome);
         h.ViewModel.Factory.LeftDock.VisibleDockables!.ShouldContain(h.ViewModel.Factory.Explorer);
-        h.ViewModel.Factory.BottomDock.VisibleDockables!.Count.ShouldBe(3);
+        // Like an IDE: explorer and editor open; the other tool windows wait on the edge stripes.
+        h.ViewModel.Factory.IsSidebarVisible("right").ShouldBeFalse();
+        h.ViewModel.Factory.IsSidebarVisible("bottom").ShouldBeFalse();
+        h.ViewModel.LeftStripe.Single().IsVisible.ShouldBeTrue();
+        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks"]);
+        h.ViewModel.RightStripe.Select(s => s.Tool.Id).ShouldBe(["properties", "notifications"]);
         File.Exists(h.Screenshot("01-welcome-light")).ShouldBeTrue();
     }
 
@@ -157,7 +162,12 @@ public class ShellTests
         h.Screenshot("07-focus-mode");
         h.Services.Commands.TryExecute(CommandIds.ToggleFocusMode);
         h.ViewModel.Factory.LeftDock.VisibleDockables!.ShouldContain(h.ViewModel.Factory.Explorer);
-        h.ViewModel.Factory.BottomDock.VisibleDockables!.Count.ShouldBe(3);
+        // Like an IDE: explorer and editor open; the other tool windows wait on the edge stripes.
+        h.ViewModel.Factory.IsSidebarVisible("right").ShouldBeFalse();
+        h.ViewModel.Factory.IsSidebarVisible("bottom").ShouldBeFalse();
+        h.ViewModel.LeftStripe.Single().IsVisible.ShouldBeTrue();
+        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks"]);
+        h.ViewModel.RightStripe.Select(s => s.Tool.Id).ShouldBe(["properties", "notifications"]);
     }
 
     [AvaloniaFact]

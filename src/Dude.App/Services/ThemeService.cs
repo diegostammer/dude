@@ -19,8 +19,13 @@ public static class ThemeService
     {
         ["chrome"] = "DudeChromeBrush",
         ["surface"] = "DudeSurfaceBrush",
+        ["text"] = "DudeTextBrush",
         ["mutedText"] = "DudeMutedTextBrush",
         ["border"] = "DudeBorderBrush",
+        ["hover"] = "DudeHoverBrush",
+        ["selected"] = "DudeSelectedBrush",
+        ["field"] = "DudeFieldBrush",
+        ["search"] = "DudeSearchBrush",
         ["overlay"] = "DudeOverlayBrush",
         ["accent"] = "DudeAccentBrush",
     };
@@ -45,8 +50,8 @@ public static class ThemeService
             Name = name,
             Base = dark ? "dark" : "light",
             Colors = dark
-                ? new() { ["chrome"] = "#1E1B19", ["surface"] = "#262220", ["mutedText"] = "#A89F95", ["border"] = "#3A3431", ["overlay"] = "#99000000", ["accent"] = "#E8743B" }
-                : new() { ["chrome"] = "#F4F1EC", ["surface"] = "#FFFFFF", ["mutedText"] = "#6B6258", ["border"] = "#E2DCD3", ["overlay"] = "#66000000", ["accent"] = "#E8743B" },
+                ? new() { ["chrome"] = "#26282B", ["surface"] = "#1D1F21", ["text"] = "#DCDFE4", ["mutedText"] = "#969AA3", ["border"] = "#36393E", ["hover"] = "#33363B", ["selected"] = "#4B3427", ["field"] = "#1D1F21", ["search"] = "#303236", ["overlay"] = "#99000000", ["accent"] = "#E8743B" }
+                : new() { ["chrome"] = "#F2F3F5", ["surface"] = "#FFFFFF", ["text"] = "#1F2125", ["mutedText"] = "#6B7080", ["border"] = "#E1E3E8", ["hover"] = "#E4E6EB", ["selected"] = "#FBE2D4", ["field"] = "#FFFFFF", ["search"] = "#E7E9ED", ["overlay"] = "#55000000", ["accent"] = "#E8743B" },
         };
     }
 
@@ -106,7 +111,9 @@ public static class ThemeService
     public static string WithFallbacks(string family, AppearanceSettings appearance)
     {
         ArgumentNullException.ThrowIfNull(appearance);
-        return string.IsNullOrWhiteSpace(appearance.FallbackFontFamilies) ? family : $"{family}, {appearance.FallbackFontFamilies}";
+        // "Inter" is bundled with DUDE: refer to the embedded copy so it is used even when not installed.
+        var main = string.Equals(family.Trim(), "Inter", StringComparison.OrdinalIgnoreCase) ? "fonts:Inter#Inter" : family;
+        return string.IsNullOrWhiteSpace(appearance.FallbackFontFamilies) ? main : $"{main}, {appearance.FallbackFontFamilies}";
     }
 
     private static void ApplyAccent(Application app, string accentText)

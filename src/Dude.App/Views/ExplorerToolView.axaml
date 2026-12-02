@@ -2,10 +2,29 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
              x:Class="Dude.App.Views.ExplorerToolView"
              x:DataType="vm:ExplorerToolViewModel">
-  <StackPanel Margin="14" Spacing="8">
-    <TextBlock Classes="h2" Text="{l:Tr Explorer.Title}" />
-    <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Explorer.Empty}" />
-  </StackPanel>
+  <DockPanel>
+    <!-- Tool window toolbar: actions for the tree below (connections arrive in M2) -->
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="2" Margin="6,4">
+      <Button Classes="icon" Width="26" Height="26" Padding="4" IsEnabled="False" ToolTip.Tip="{l:Tr Explorer.NewConnection}"
+              AutomationProperties.Name="{l:Tr Explorer.NewConnection}">
+        <c:Icon Kind="Plus" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" IsEnabled="False" ToolTip.Tip="{l:Tr Explorer.Refresh}"
+              AutomationProperties.Name="{l:Tr Explorer.Refresh}">
+        <c:Icon Kind="RefreshCw" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" IsEnabled="False" ToolTip.Tip="{l:Tr Explorer.Console}"
+              AutomationProperties.Name="{l:Tr Explorer.Console}">
+        <c:Icon Kind="SquareTerminal" />
+      </Button>
+    </StackPanel>
+    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" Margin="24" MaxWidth="260">
+      <c:Icon Kind="Database" Width="36" Height="36" Classes="muted" HorizontalAlignment="Center" />
+      <TextBlock Text="{l:Tr Explorer.NoConnections}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+      <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center" Text="{l:Tr Explorer.Empty}" />
+    </StackPanel>
+  </DockPanel>
 </UserControl>

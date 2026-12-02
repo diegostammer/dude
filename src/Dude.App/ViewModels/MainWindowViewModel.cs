@@ -38,6 +38,53 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             Factory.CloseDockable(Factory.Welcome);
         }
+
+        foreach (var tool in Factory.ToolsOf("right").Concat(Factory.ToolsOf("bottom")))
+        {
+            Factory.HideTool(tool);
+        }
+
+        LeftStripe = [Stripe(Factory.Explorer, "Database", CommandIds.ToggleLeftSidebar)];
+        LeftBottomStripe = [Stripe(Factory.LogTool, "ScrollText", CommandIds.ShowLog), Stripe(Factory.TasksTool, "ListChecks", CommandIds.ShowTasks)];
+        RightStripe = [Stripe(Factory.Properties, "Info", CommandIds.ShowProperties), Stripe(Factory.NotificationsTool, "Bell", CommandIds.ShowNotifications)];
+        Factory.ToolsChanged += (_, _) => RefreshStripes();
+        Factory.ActiveChanged += (_, _) =>
+        {
+            RefreshStripes();
+            OnPropertyChanged(nameof(ActiveTitle));
+        };
+        RefreshStripes();
+    }
+
+    /// <summary>Tool window buttons on the left edge (top group).</summary>
+    public IReadOnlyList<ToolStripeItem> LeftStripe { get; }
+
+    /// <summary>Tool window buttons on the left edge (bottom group: the bottom panel's tools).</summary>
+    public IReadOnlyList<ToolStripeItem> LeftBottomStripe { get; }
+
+    /// <summary>Tool window buttons on the right edge.</summary>
+    public IReadOnlyList<ToolStripeItem> RightStripe { get; }
+
+    /// <summary>Title of the tab being worked on, for the status bar breadcrumb.</summary>
+    public string? ActiveTitle => Factory.ActiveDocument?.Title;
+
+    private ToolStripeItem Stripe(Dock.Model.Core.IDockable tool, string icon, string commandId) =>
+        new(tool, icon, () => _services.Keymap.GesturesFor(commandId).FirstOrDefault(), () =>
+        {
+            Factory.ToggleTool(tool);
+            if (tool == Factory.NotificationsTool && Factory.IsToolVisible(tool))
+            {
+                _services.Notifications.MarkAllRead();
+                UnreadCount = 0;
+            }
+        });
+
+    private void RefreshStripes()
+    {
+        foreach (var item in LeftStripe.Concat(LeftBottomStripe).Concat(RightStripe))
+        {
+            item.IsVisible = Factory.IsToolVisible(item.Tool);
+        }
     }
 
     public AppServices Services => _services;
@@ -168,6 +215,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Draw a strong focus rectangle on every focused control.</summary>
     public bool AlwaysShowFocus => _services.Settings.Current.Accessibility.AlwaysShowFocus;
 
+    public string SearchShortcut => _services.Keymap.GesturesFor(CommandIds.SearchEverywhere).FirstOrDefault() ?? string.Empty;
+
     public string SearchHint => Loc.Instance.Format("Header.Search", _services.Keymap.GesturesFor(CommandIds.SearchEverywhere).FirstOrDefault() ?? string.Empty);
 
     /// <summary>Re-reads settings-dependent properties after the settings change.</summary>
@@ -184,6 +233,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(BackgroundBrush));
         OnPropertyChanged(nameof(AlwaysShowFocus));
         OnPropertyChanged(nameof(SearchHint));
+        OnPropertyChanged(nameof(SearchShortcut));
         OnPropertyChanged(nameof(WorkspaceName));
     }
 

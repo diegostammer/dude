@@ -170,3 +170,19 @@ public sealed partial class PromptViewModel : ObservableObject
     [RelayCommand]
     public void Browse() => BrowseRequested?.Invoke(this, EventArgs.Empty);
 }
+
+/// <summary>A tool window button on a window edge: shows the tool's icon, lights up while it is open.</summary>
+public sealed partial class ToolStripeItem(IDockable tool, string icon, Func<string?> shortcut, Action toggle) : ObservableObject
+{
+    public IDockable Tool => tool;
+
+    public string Icon => icon;
+
+    public string ToolTip => shortcut() is { } gesture ? $"{tool.Title}  ({gesture})" : tool.Title ?? string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsVisible { get; set; }
+
+    [RelayCommand]
+    public void Toggle() => toggle();
+}

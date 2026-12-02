@@ -48,7 +48,8 @@ public class TabTests
         rvm.Settings.CustomTitle.ShouldBe("My prefs");
         rvm.Settings.SelectedPage.Id.ShouldBe("keymap");
         rvm.Factory.DocumentGroups.Count(g => g.VisibleDockables!.Count > 0).ShouldBe(2);
-        rvm.Factory.IsSidebarVisible("right").ShouldBeFalse();
+        rvm.Factory.IsSidebarVisible("right").ShouldBeTrue(); // it was shown before saving
+        rvm.Factory.IsSidebarVisible("bottom").ShouldBeFalse();
         restored.Close();
     }
 
@@ -330,19 +331,36 @@ public class SidebarAndKeyboardTests
     {
         using var h = new Harness();
         var f = h.ViewModel.Factory;
-        f.RightDock.VisibleDockables!.Single().ShouldBe(f.Properties);
+        f.IsSidebarVisible("left").ShouldBeTrue();
+        f.IsSidebarVisible("right").ShouldBeFalse();
+        f.IsSidebarVisible("bottom").ShouldBeFalse();
         foreach (var (id, side) in new[] { (CommandIds.ToggleLeftSidebar, "left"), (CommandIds.ToggleRightSidebar, "right"), (CommandIds.ToggleBottomPanel, "bottom") })
         {
+            var before = f.IsSidebarVisible(side);
             h.Services.Commands.TryExecute(id).ShouldBeTrue();
-            f.IsSidebarVisible(side).ShouldBeFalse();
-            f.SidebarFor(side).VisibleDockables.ShouldBeEmpty();
+            f.IsSidebarVisible(side).ShouldBe(!before);
         }
 
-        h.Screenshot("15-sidebars-hidden");
-        h.Services.Commands.TryExecute(CommandIds.ShowProperties); // showing a tool brings its sidebar back
-        f.IsSidebarVisible("right").ShouldBeTrue();
-        h.Services.Commands.TryExecute(CommandIds.ToggleLeftSidebar);
-        f.LeftDock.VisibleDockables!.ShouldContain(f.Explorer);
+        f.RightDock.VisibleDockables!.ShouldContain(f.Properties);
+        f.BottomDock.VisibleDockables!.ShouldContain(f.LogTool);
+        h.ViewModel.RightStripe.ShouldAllBe(s => s.IsVisible == f.IsToolVisible(s.Tool));
+        h.Screenshot("15-all-sidebars");
+
+        // Stripe buttons toggle single tool windows.
+        var log = h.ViewModel.LeftBottomStripe[0];
+        f.Show(f.LogTool);
+        log.Toggle();
+        log.IsVisible.ShouldBeFalse();
+        log.Toggle();
+        log.IsVisible.ShouldBeTrue();
+        var bell = h.ViewModel.RightStripe[1];
+        h.Services.Notifications.Post("x", "y", Dude.Core.Notifications.NotificationSeverity.Info, "t");
+        Harness.Pump();
+        bell.Toggle();
+        h.ViewModel.UnreadCount.ShouldBe(0);
+        bell.ToolTip.ShouldContain("Notifications");
+        f.HideTool(f.TasksTool);
+        f.HideTool(f.TasksTool);
     }
 
     [AvaloniaFact]
@@ -366,6 +384,8 @@ public class SidebarAndKeyboardTests
     {
         using var h = new Harness();
         var f = h.ViewModel.Factory;
+        h.Services.Commands.TryExecute(CommandIds.ShowProperties);
+        h.Services.Commands.TryExecute(CommandIds.ShowLog);
         var seen = new HashSet<string?>();
         for (var i = 0; i < 4; i++)
         {
@@ -374,7 +394,7 @@ public class SidebarAndKeyboardTests
             seen.Add(f.RecentlyUsed[0].Id);
         }
 
-        seen.ShouldBe(["explorer", "welcome", "properties", "notifications"], ignoreOrder: true);
+        seen.ShouldBe(["explorer", "welcome", "properties", "log"], ignoreOrder: true);
         f.CyclePane(-1).ShouldNotBeNull();
     }
 
@@ -414,24 +434,25 @@ public class SidebarAndKeyboardTests
     {
         using var h = new Harness(s => s.Settings.Current.RecentWorkspaces.Add(Path.Combine(Path.GetTempPath(), "dude-missing-ws")));
         var welcome = h.Window.GetVisualDescendants().OfType<WelcomeView>().Single();
-        var first = welcome.FindControl<Button>("OpenWorkspaceAction")!;
-        first.Focus(NavigationMethod.Tab).ShouldBeTrue();
+        var actions = welcome.FindControl<ItemsControl>("StartActions")!.GetVisualDescendants().OfType<Button>().ToList();
+        actions.Count.ShouldBe(6);
+        actions[1].Focus(NavigationMethod.Tab).ShouldBeTrue();
         h.Window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
         Harness.Pump();
         var next = h.Window.FocusManager!.GetFocusedElement().ShouldBeOfType<Button>();
-        next.Content.ShouldBe("Command palette");
+        next.DataContext.ShouldBeOfType<WelcomeAction>().CommandId.ShouldBe(CommandIds.CommandPalette);
         h.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
         Harness.Pump();
         h.ViewModel.Palette.IsOpen.ShouldBeTrue();
         h.ViewModel.Palette.Close();
 
-        var recent = welcome.GetVisualDescendants().OfType<Button>().Single(b => b.Content is string s && s.Contains("dude-missing-ws", StringComparison.Ordinal));
+        var recent = welcome.FindControl<ItemsControl>("RecentList")!.GetVisualDescendants().OfType<Button>().Single();
         recent.Focus(NavigationMethod.Tab);
         h.Services.Commands.TryExecute(CommandIds.ShowContextMenu).ShouldBeTrue();
         Harness.Pump();
         recent.ContextMenu!.IsOpen.ShouldBeTrue();
         recent.ContextMenu.Close();
-        h.ViewModel.Factory.Welcome.RemoveRecentWorkspaceCommand.Execute(recent.Content);
+        h.ViewModel.Factory.Welcome.RemoveRecentWorkspaceCommand.Execute(recent.DataContext);
         h.Services.Settings.Current.RecentWorkspaces.ShouldBeEmpty();
     }
 

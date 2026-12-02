@@ -4,63 +4,78 @@
              xmlns:l="using:Dude.App.Localization"
              xmlns:c="using:Dude.App.Controls"
              x:Class="Dude.App.Views.WelcomeView"
-             x:DataType="vm:WelcomeDocumentViewModel">
+             x:DataType="vm:WelcomeDocumentViewModel"
+             Background="{DynamicResource DudeSurfaceBrush}">
   <ScrollViewer>
-    <Grid ColumnDefinitions="*,Auto,*" Margin="24">
-      <StackPanel Grid.Column="1" Width="760" Spacing="24" Margin="0,24">
-        <Grid ColumnDefinitions="Auto,*">
-          <c:Mascot Width="96" Height="112" Margin="0,0,24,0" />
-          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-            <TextBlock Classes="h1" Text="{l:Tr Welcome.Title}" />
-            <TextBlock Classes="muted" Text="{l:Tr Welcome.Tagline}" />
-            <TextBlock Classes="muted" FontSize="12" Text="{Binding Version, StringFormat='v{0}'}" />
-          </StackPanel>
-        </Grid>
-
-        <Grid ColumnDefinitions="*,24,*">
-          <Border Classes="card">
-            <StackPanel Spacing="6">
-              <TextBlock Classes="h2" Text="{l:Tr Welcome.Start}" Margin="0,0,0,6" />
-              <Button Classes="action" Name="OpenWorkspaceAction" Command="{Binding RunCommand}" CommandParameter="file.openWorkspace" Content="{l:Tr Cmd.OpenWorkspace}" />
-              <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="view.commandPalette" Content="{l:Tr Cmd.CommandPalette}" />
-              <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="app.settings.appearance" Content="{l:Tr Welcome.Personalize}" />
-              <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="app.settings.keymap" Content="{l:Tr Cmd.Keymap}" />
-              <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="file.open" Content="{l:Tr Cmd.OpenFile}" />
-              <Button Classes="action" Command="{Binding RunCommand}" CommandParameter="window.new" Content="{l:Tr Cmd.NewWindow}" />
-            </StackPanel>
-          </Border>
-          <Border Grid.Column="2" Classes="card">
-            <StackPanel Spacing="6">
-              <TextBlock Classes="h2" Text="{l:Tr Welcome.Recent}" Margin="0,0,0,6" />
-              <TextBlock Classes="muted" Text="{l:Tr Welcome.NoRecent}" IsVisible="{Binding !HasRecentWorkspaces}" TextWrapping="Wrap" />
-              <ItemsControl Name="RecentList" ItemsSource="{Binding RecentWorkspaces}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="x:String">
-                    <Button Classes="action" Content="{Binding}" AutomationProperties.Name="{Binding}"
-                            Command="{Binding $parent[UserControl].((vm:WelcomeDocumentViewModel)DataContext).OpenRecentWorkspaceCommand}" CommandParameter="{Binding}">
-                      <Button.ContextMenu>
-                        <ContextMenu>
-                          <MenuItem Header="{l:Tr Welcome.OpenRecent}" Command="{Binding $parent[UserControl].((vm:WelcomeDocumentViewModel)DataContext).OpenRecentWorkspaceCommand}" CommandParameter="{Binding}" />
-                          <MenuItem Header="{l:Tr Welcome.RemoveRecent}" Command="{Binding $parent[UserControl].((vm:WelcomeDocumentViewModel)DataContext).RemoveRecentWorkspaceCommand}" CommandParameter="{Binding}" />
-                        </ContextMenu>
-                      </Button.ContextMenu>
-                    </Button>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </Border>
-        </Grid>
-
-        <Border Classes="card">
-          <StackPanel Spacing="8">
-            <TextBlock Classes="h2" Text="{l:Tr Welcome.Roadmap}" />
-            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Welcome.RoadmapBody}" />
-          </StackPanel>
+    <StackPanel MaxWidth="880" Margin="48,40" Spacing="28" HorizontalAlignment="Stretch">
+      <!-- Title -->
+      <StackPanel Orientation="Horizontal" Spacing="18">
+        <c:Mascot Width="56" Height="65" />
+        <StackPanel VerticalAlignment="Center" Spacing="2">
+          <TextBlock Classes="h1" Text="{l:Tr Welcome.Title}" />
+          <TextBlock Classes="muted" Text="{l:Tr Welcome.Tagline}" />
+        </StackPanel>
+        <Border Classes="chip" VerticalAlignment="Center" Margin="8,0,0,0">
+          <TextBlock Text="{Binding Version, StringFormat='v{0}'}" FontSize="11" Classes="muted" />
         </Border>
-
-        <CheckBox Name="ShowOnStartup" IsChecked="{Binding ShowOnStartup}" Content="{l:Tr Welcome.ShowOnStartup}" />
       </StackPanel>
-    </Grid>
+
+      <Grid ColumnDefinitions="300,40,*">
+        <!-- Start actions -->
+        <StackPanel Spacing="2">
+          <TextBlock Classes="section" Text="{l:Tr Welcome.Start}" Margin="8,0,0,6" />
+          <ItemsControl Name="StartActions" ItemsSource="{Binding Actions}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:WelcomeAction">
+                <Button Classes="action" Command="{Binding Run}" AutomationProperties.Name="{Binding Title}">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <c:Icon Kind="{Binding Icon}" Classes="muted" />
+                    <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="10,0" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding Shortcut}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Recent workspaces -->
+        <StackPanel Grid.Column="2" Spacing="2">
+          <TextBlock Classes="section" Text="{l:Tr Welcome.Recent}" Margin="8,0,0,6" />
+          <TextBlock Classes="muted" Margin="8,4" Text="{l:Tr Welcome.NoRecent}" IsVisible="{Binding !HasRecentWorkspaces}" TextWrapping="Wrap" />
+          <ItemsControl Name="RecentList" ItemsSource="{Binding RecentWorkspaces}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Button Classes="action" AutomationProperties.Name="{Binding}"
+                        Command="{Binding $parent[UserControl].((vm:WelcomeDocumentViewModel)DataContext).OpenRecentWorkspaceCommand}" CommandParameter="{Binding}">
+                  <Button.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="{l:Tr Welcome.OpenRecent}" Command="{Binding $parent[UserControl].((vm:WelcomeDocumentViewModel)DataContext).OpenRecentWorkspaceCommand}" CommandParameter="{Binding}" />
+                      <MenuItem Header="{l:Tr Welcome.RemoveRecent}" Command="{Binding $parent[UserControl].((vm:WelcomeDocumentViewModel)DataContext).RemoveRecentWorkspaceCommand}" CommandParameter="{Binding}" />
+                    </ContextMenu>
+                  </Button.ContextMenu>
+                  <Grid ColumnDefinitions="Auto,*">
+                    <c:Icon Kind="Folder" Classes="muted" />
+                    <TextBlock Grid.Column="1" Text="{Binding}" Margin="10,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Border Classes="card" Margin="0,20,0,0" Background="{DynamicResource DudeChromeBrush}">
+            <StackPanel Spacing="6">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:Icon Kind="Sparkles" Foreground="{DynamicResource DudeAccentBrush}" />
+                <TextBlock Classes="h2" Text="{l:Tr Welcome.Roadmap}" />
+              </StackPanel>
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Welcome.RoadmapBody}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+
+      <CheckBox Name="ShowOnStartup" IsChecked="{Binding ShowOnStartup}" Content="{l:Tr Welcome.ShowOnStartup}" />
+    </StackPanel>
   </ScrollViewer>
 </UserControl>
