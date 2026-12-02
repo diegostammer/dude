@@ -1,0 +1,172 @@
+# Builds, tests, packages and launches DUDE on every supported operating system and CPU.
+# Runs on pushes and pull requests, and is called by the release workflow.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  test:
+    name: Tests, coverage gate and feature gate (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Fonts for all scripts (screenshots)
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk fonts-noto-core libice6 libsm6
+      - name: Format check
+        run: dotnet format Dude.slnx --verify-no-changes --severity warn
+      - name: Tests with coverage (100% gate on the core libraries)
+        run: scripts/coverage.sh
+      - name: Feature traceability gate (M1)
+        run: python3 scripts/catalog/feature_report.py --milestone M1 --enforce
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-results
+          path: |
+            coverage/
+            artifacts/screenshots/
+
+  package:
+    name: ${{ matrix.rid }}
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64,     os: windows-latest }
+          - { rid: win-x86,     os: windows-latest }
+          - { rid: win-arm64,   os: windows-11-arm }
+          - { rid: osx-arm64,   os: macos-15 }
+          - { rid: osx-x64,     os: macos-15-intel }
+          - { rid: linux-x64,   os: ubuntu-24.04 }
+          - { rid: linux-arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Linux libraries for the window
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libice6 libsm6 xvfb fonts-noto-cjk
+      - name: Tests on this OS and CPU
+        run: scripts/coverage.sh --no-gate
+      - name: Version
+        id: version
+        run: |
+          version="${{ inputs.version }}"; version="${version#v}"
+          [ -n "$version" ] || version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish and package
+        run: packaging/build.sh ${{ matrix.rid }} --version ${{ steps.version.outputs.value }}
+      - name: Windows installer (Velopack)
+        if: runner.os == 'Windows'
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          vpk pack --packId DUDE --packVersion ${{ steps.version.outputs.value }} --packDir artifacts/publish/${{ matrix.rid }} \
+            --mainExe dude.exe --icon packaging/icons/dude.ico --packTitle DUDE --runtime ${{ matrix.rid }} \
+            --channel ${{ matrix.rid }} --outputDir artifacts/velopack/${{ matrix.rid }}
+          # The installer sits next to the other packages, named like them.
+          cp artifacts/velopack/${{ matrix.rid }}/DUDE-${{ matrix.rid }}-Setup.exe \
+            artifacts/packages/dude-${{ steps.version.outputs.value }}-${{ matrix.rid }}-setup.exe
+      - name: macOS disk image check
+        if: runner.os == 'macOS'
+        run: |
+          dmg=$(ls artifacts/packages/*.dmg)
+          hdiutil imageinfo "$dmg" > /dev/null
+          mnt=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" > /dev/null
+          test -x "$mnt/DUDE.app/Contents/MacOS/dude" && test -L "$mnt/Applications"
+          hdiutil detach "$mnt" > /dev/null
+          du -h "$dmg"
+      - name: Launch and take a screenshot
+        run: |
+          case "${{ matrix.rid }}" in
+            win-*)   exe=artifacts/publish/${{ matrix.rid }}/dude.exe ;;
+            *)       exe=artifacts/publish/${{ matrix.rid }}/dude ;;
+          esac
+          "$exe" --version
+          if [ "$RUNNER_OS" = Linux ]; then run="xvfb-run -a"; else run=""; fi
+          $run "$exe" --config-dir "$RUNNER_TEMP/dude-home" --screenshot "artifacts/screenshot-${{ matrix.rid }}.png"
+          test -s "artifacts/screenshot-${{ matrix.rid }}.png"
+      - name: Inspect the built packages
+        run: dotnet test --project tests/Dude.Packaging.Tests
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.rid }}
+          path: |
+            artifacts/packages/
+            artifacts/screenshot-${{ matrix.rid }}.png
+
+  arch:
+    name: Arch Linux package (makepkg in an Arch container)
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages-linux-x64
+          path: artifacts
+      - name: Build and install with makepkg and pacman
+        run: |
+          pacman -Syu --noconfirm --needed icu libx11 libice libsm fontconfig openssl
+          useradd -m builder
+          mkdir -p /tmp/aur && cp packaging/aur/PKGBUILD packaging/linux/io.github.diegostammer.Dude.desktop packaging/icons/dude-256.png /tmp/aur/
+          tarball=$(ls artifacts/packages/dude-*-linux-x64.tar.gz) && cp "$tarball" /tmp/aur/
+          version=$(basename "$tarball" | sed 's/dude-\(.*\)-linux-x64.tar.gz/\1/')
+          cd /tmp/aur
+          # Build from the local files instead of the release URLs.
+          sed -i "s/^pkgver=.*/pkgver=${version//-/_}/; s|^source=.*|source=(io.github.diegostammer.Dude.desktop dude-256.png)|; /^        \"https/d; s|^source_x86_64=.*|source_x86_64=(dude-${version}-linux-x64.tar.gz)|" PKGBUILD
+          sed -i "s|dude-\${pkgver}/|dude-${version}/|" PKGBUILD
+          chown -R builder /tmp/aur
+          su builder -c 'makepkg --noconfirm'
+          pacman -U --noconfirm ./dude-bin-*.pkg.tar.zst
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0 dude --version
+
+  flatpak:
+    name: Flatpak
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages-linux-x64
+          path: artifacts
+      - run: cp artifacts/packages/dude-*-linux-x64.tar.gz artifacts/packages/dude-linux.tar.gz
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
+        with:
+          bundle: dude.flatpak
+          manifest-path: packaging/flatpak/io.github.diegostammer.Dude.yml
+          cache: false

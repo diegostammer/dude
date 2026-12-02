@@ -1,0 +1,31 @@
+{
+  "version": "@VERSION@",
+  "description": "DUDE Understands Database Engines - a free desktop database manager and SQL IDE.",
+  "homepage": "https://github.com/diegostammer/dude",
+  "license": "GPL-3.0-or-later",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/diegostammer/dude/releases/download/v@VERSION@/dude-@VERSION@-win-x64-portable.zip",
+      "hash": "@SHA256_win-x64-portable@"
+    },
+    "32bit": {
+      "url": "https://github.com/diegostammer/dude/releases/download/v@VERSION@/dude-@VERSION@-win-x86-portable.zip",
+      "hash": "@SHA256_win-x86-portable@"
+    },
+    "arm64": {
+      "url": "https://github.com/diegostammer/dude/releases/download/v@VERSION@/dude-@VERSION@-win-arm64-portable.zip",
+      "hash": "@SHA256_win-arm64-portable@"
+    }
+  },
+  "bin": "dude.exe",
+  "shortcuts": [["dude.exe", "DUDE"]],
+  "persist": "dude-data",
+  "checkver": "github",
+  "autoupdate": {
+    "architecture": {
+      "64bit": { "url": "https://github.com/diegostammer/dude/releases/download/v$version/dude-$version-win-x64-portable.zip" },
+      "32bit": { "url": "https://github.com/diegostammer/dude/releases/download/v$version/dude-$version-win-x86-portable.zip" },
+      "arm64": { "url": "https://github.com/diegostammer/dude/releases/download/v$version/dude-$version-win-arm64-portable.zip" }
+    }
+  }
+}

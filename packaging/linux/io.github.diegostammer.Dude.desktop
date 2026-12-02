@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=DUDE
+GenericName=Database Manager
+Comment=DUDE Understands Database Engines: a database manager and SQL IDE
+Exec=@BIN@ %F
+Icon=io.github.diegostammer.Dude
+Terminal=false
+Categories=Development;Database;IDE;
+Keywords=database;sql;postgresql;mysql;sqlserver;oracle;sqlite;mongodb;redis;
+MimeType=application/sql;text/x-sql;
+StartupWMClass=dude

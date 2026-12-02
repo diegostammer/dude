@@ -1,0 +1,79 @@
+# nfpm configuration (rendered by packaging/build.sh: @VARS@ are replaced). Builds .deb, .rpm and
+# Arch Linux .pkg.tar.zst from the self-contained publish output.
+name: "@PACKAGE@"
+arch: "@NFPM_ARCH@"
+platform: linux
+version: "@VERSION@"
+section: devel
+priority: optional
+maintainer: "Diego Stammer and DUDE contributors <https://github.com/diegostammer/dude>"
+description: |
+  DUDE Understands Database Engines: a free desktop database manager and SQL IDE.
+vendor: DUDE contributors
+homepage: https://github.com/diegostammer/dude
+license: GPL-3.0-or-later
+contents:
+  - src: "@PUBLISH@/"
+    dst: "/opt/@PACKAGE@/"
+    type: tree
+  - src: "/opt/@PACKAGE@/dude"
+    dst: "/usr/bin/@PACKAGE@"
+    type: symlink
+  - src: "@STAGE@/io.github.diegostammer.Dude.desktop"
+    dst: "/usr/share/applications/@APPID@.desktop"
+  - src: "@ROOT@/packaging/linux/io.github.diegostammer.Dude.metainfo.xml"
+    dst: "/usr/share/metainfo/@APPID@.metainfo.xml"
+@ICONS@
+# The .NET runtime is bundled (self-contained). X11 libraries are what Avalonia loads at run time;
+# ICE/SM are needed for X11 session management. secret-tool stores the vault key in the keyring.
+overrides:
+  deb:
+    depends:
+      - libc6
+      - libgcc-s1
+      - libstdc++6
+      - zlib1g
+      - libssl3 | libssl3t64 | libssl1.1
+      - libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66 | libicu63
+      - libx11-6
+      - libice6
+      - libsm6
+      - libfontconfig1
+    recommends:
+      - libsecret-tools
+      - fonts-noto-cjk
+  rpm:
+    depends:
+      - glibc
+      - libgcc
+      - libstdc++
+      - zlib
+      - openssl-libs
+      - libicu
+      - libX11
+      - libICE
+      - libSM
+      - fontconfig
+    recommends:
+      - libsecret
+      - google-noto-sans-cjk-fonts
+  archlinux:
+    depends:
+      - glibc
+      - gcc-libs
+      - zlib
+      - openssl
+      - icu
+      - libx11
+      - libice
+      - libsm
+      - fontconfig
+    # Become optdepends: libsecret keeps the vault key in the keyring, noto-fonts-cjk shows CJK text.
+    recommends:
+      - libsecret
+      - noto-fonts-cjk
+rpm:
+  summary: Database manager and SQL IDE
+  group: Development/Tools
+archlinux:
+  packager: "DUDE contributors"

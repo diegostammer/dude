@@ -1,0 +1,509 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Dude.App"
+             xmlns:dockTheme="using:Dock.Avalonia.Themes.Fluent"
+             xmlns:svc="using:Dude.App.Services"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.App"
+             Name="DUDE"
+             RequestedThemeVariant="Default">
+  <Application.DataTemplates>
+    <app:ViewLocator />
+  </Application.DataTemplates>
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <Color x:Key="DudeAccentColor">#E8743B</Color>
+      <SolidColorBrush x:Key="DudeAccentBrush" Color="{DynamicResource DudeAccentColor}" />
+      <SolidColorBrush x:Key="DockTabActiveIndicatorBrush" Color="{DynamicResource DudeAccentColor}" />
+      <SolidColorBrush x:Key="DockThemeAccentBrush" Color="{DynamicResource DudeAccentColor}" />
+      <SolidColorBrush x:Key="DockSplitterHoverBrush" Color="{DynamicResource DudeAccentColor}" />
+      <SolidColorBrush x:Key="DockTargetIndicatorBrush" Color="{DynamicResource DudeAccentColor}" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{DynamicResource DudeAccentColor}" />
+      <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">6</CornerRadius>
+      <x:Double x:Key="ControlContentThemeFontSize">13</x:Double>
+      <x:Double x:Key="DockTabHeight">32</x:Double>
+      <x:Double x:Key="DockHeaderHeight">30</x:Double>
+      <!-- Vector icons (font- and emoji-independent). -->
+      <StreamGeometry x:Key="IconBell">M12,22 A2.5,2.5 0 0 0 14.5,19.5 H9.5 A2.5,2.5 0 0 0 12,22 Z M19,17 V11 A7,7 0 0 0 13.5,4.2 V3.5 A1.5,1.5 0 0 0 10.5,3.5 V4.2 A7,7 0 0 0 5,11 V17 L3,19 V19.5 H21 V19 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconSettings">M3,5 H21 V7 H3 Z M3,11 H21 V13 H3 Z M3,17 H21 V19 H3 Z M14,3 H17 V9 H14 Z M6,9 H9 V15 H6 Z M11,15 H14 V21 H11 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconPresent">M2,4 H22 V16 H2 Z M4,6 V14 H20 V6 Z M11,16 H13 V19 H17 V21 H7 V19 H11 Z</StreamGeometry>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="DudeChromeBrush" Color="#F2F3F5" />
+          <SolidColorBrush x:Key="DudeSurfaceBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeBorderBrush" Color="#E1E3E8" />
+          <SolidColorBrush x:Key="DudeTextBrush" Color="#1F2125" />
+          <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#6B7080" />
+          <SolidColorBrush x:Key="DudeHoverBrush" Color="#E4E6EB" />
+          <SolidColorBrush x:Key="DudeSelectedBrush" Color="#FBE2D4" />
+          <SolidColorBrush x:Key="DudeFieldBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeFieldBorderBrush" Color="#C9CDD6" />
+          <SolidColorBrush x:Key="DudeSearchBrush" Color="#E7E9ED" />
+          <SolidColorBrush x:Key="DudeOverlayBrush" Color="#55000000" />
+          <SolidColorBrush x:Key="DudeToolbarBrush" Color="#F2F3F5" />
+          <!-- Docking library tokens -->
+          <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush" Color="#F2F3F5" />
+          <SolidColorBrush x:Key="DockSurfacePanelBrush" Color="#F2F3F5" />
+          <SolidColorBrush x:Key="DockSurfaceSidebarBrush" Color="#F2F3F5" />
+          <SolidColorBrush x:Key="DockSurfaceEditorBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderBrush" Color="#F2F3F5" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush" Color="#F2F3F5" />
+          <SolidColorBrush x:Key="DockThemeBackgroundBrush" Color="#F2F3F5" />
+          <SolidColorBrush x:Key="DockThemeControlBackgroundBrush" Color="#F2F3F5" />
+          <SolidColorBrush x:Key="DockThemeForegroundBrush" Color="#1F2125" />
+          <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="#E1E3E8" />
+          <SolidColorBrush x:Key="DockBorderSubtleBrush" Color="#E1E3E8" />
+          <SolidColorBrush x:Key="DockBorderStrongBrush" Color="#E1E3E8" />
+          <SolidColorBrush x:Key="DockSeparatorBrush" Color="#E1E3E8" />
+          <SolidColorBrush x:Key="DockSplitterIdleBrush" Color="#E1E3E8" />
+          <SolidColorBrush x:Key="DockDocumentContentBorderBrush" Color="#E1E3E8" />
+          <SolidColorBrush x:Key="DockDocumentTabStripBackgroundBrush" Color="#F2F3F5" />
+          <SolidColorBrush x:Key="DockTabBackgroundBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="DockTabActiveBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockTabHoverBackgroundBrush" Color="#E4E6EB" />
+          <SolidColorBrush x:Key="DockTabForegroundBrush" Color="#6B7080" />
+          <SolidColorBrush x:Key="DockTabActiveForegroundBrush" Color="#1F2125" />
+          <SolidColorBrush x:Key="DockTabSelectedForegroundBrush" Color="#1F2125" />
+          <SolidColorBrush x:Key="DockDocumentTabSelectedForegroundBrush" Color="#1F2125" />
+          <SolidColorBrush x:Key="DockDocumentTabPointerOverForegroundBrush" Color="#1F2125" />
+          <SolidColorBrush x:Key="DockToolChromeIconBrush" Color="#6B7080" />
+          <SolidColorBrush x:Key="DockChromeButtonForegroundBrush" Color="#6B7080" />
+          <SolidColorBrush x:Key="DockChromeButtonHoverBackgroundBrush" Color="#E4E6EB" />
+          <SolidColorBrush x:Key="DockTabCloseHoverBackgroundBrush" Color="#E4E6EB" />
+          <SolidColorBrush x:Key="DockWindowChromeBackgroundBrush" Color="#F2F3F5" />
+          <SolidColorBrush x:Key="DockWindowChromeBorderBrush" Color="#E1E3E8" />
+          <!-- Fluent control tokens: flat fields and buttons -->
+          <SolidColorBrush x:Key="ButtonBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E4E6EB" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FBE2D4" />
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#C9CDD6" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#C9CDD6" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#C9CDD6" />
+          <SolidColorBrush x:Key="ButtonForeground" Color="#1F2125" />
+          <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#1F2125" />
+          <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#1F2125" />
+          <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#E4E6EB" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#FBE2D4" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#FBE2D4" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonForeground" Color="#1F2125" />
+          <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#1F2125" />
+          <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#1F2125" />
+          <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#C9CDD6" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#C9CDD6" />
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#C9CDD6" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#C9CDD6" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundPointerOver" Color="#E4E6EB" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelected" Color="#FBE2D4" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPointerOver" Color="#FBE2D4" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundPressed" Color="#FBE2D4" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPressed" Color="#FBE2D4" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#E1E3E8" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="DudeChromeBrush" Color="#26282B" />
+          <SolidColorBrush x:Key="DudeSurfaceBrush" Color="#1D1F21" />
+          <SolidColorBrush x:Key="DudeBorderBrush" Color="#36393E" />
+          <SolidColorBrush x:Key="DudeTextBrush" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#969AA3" />
+          <SolidColorBrush x:Key="DudeHoverBrush" Color="#33363B" />
+          <SolidColorBrush x:Key="DudeSelectedBrush" Color="#4B3427" />
+          <SolidColorBrush x:Key="DudeFieldBrush" Color="#1D1F21" />
+          <SolidColorBrush x:Key="DudeFieldBorderBrush" Color="#464A51" />
+          <SolidColorBrush x:Key="DudeSearchBrush" Color="#303236" />
+          <SolidColorBrush x:Key="DudeOverlayBrush" Color="#99000000" />
+          <SolidColorBrush x:Key="DudeToolbarBrush" Color="#26282B" />
+          <!-- Docking library tokens -->
+          <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush" Color="#26282B" />
+          <SolidColorBrush x:Key="DockSurfacePanelBrush" Color="#26282B" />
+          <SolidColorBrush x:Key="DockSurfaceSidebarBrush" Color="#26282B" />
+          <SolidColorBrush x:Key="DockSurfaceEditorBrush" Color="#1D1F21" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderBrush" Color="#26282B" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush" Color="#26282B" />
+          <SolidColorBrush x:Key="DockThemeBackgroundBrush" Color="#26282B" />
+          <SolidColorBrush x:Key="DockThemeControlBackgroundBrush" Color="#26282B" />
+          <SolidColorBrush x:Key="DockThemeForegroundBrush" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="#36393E" />
+          <SolidColorBrush x:Key="DockBorderSubtleBrush" Color="#36393E" />
+          <SolidColorBrush x:Key="DockBorderStrongBrush" Color="#36393E" />
+          <SolidColorBrush x:Key="DockSeparatorBrush" Color="#36393E" />
+          <SolidColorBrush x:Key="DockSplitterIdleBrush" Color="#36393E" />
+          <SolidColorBrush x:Key="DockDocumentContentBorderBrush" Color="#36393E" />
+          <SolidColorBrush x:Key="DockDocumentTabStripBackgroundBrush" Color="#26282B" />
+          <SolidColorBrush x:Key="DockTabBackgroundBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="DockTabActiveBackgroundBrush" Color="#1D1F21" />
+          <SolidColorBrush x:Key="DockTabHoverBackgroundBrush" Color="#33363B" />
+          <SolidColorBrush x:Key="DockTabForegroundBrush" Color="#969AA3" />
+          <SolidColorBrush x:Key="DockTabActiveForegroundBrush" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="DockTabSelectedForegroundBrush" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="DockDocumentTabSelectedForegroundBrush" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="DockDocumentTabPointerOverForegroundBrush" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="DockToolChromeIconBrush" Color="#969AA3" />
+          <SolidColorBrush x:Key="DockChromeButtonForegroundBrush" Color="#969AA3" />
+          <SolidColorBrush x:Key="DockChromeButtonHoverBackgroundBrush" Color="#33363B" />
+          <SolidColorBrush x:Key="DockTabCloseHoverBackgroundBrush" Color="#33363B" />
+          <SolidColorBrush x:Key="DockWindowChromeBackgroundBrush" Color="#26282B" />
+          <SolidColorBrush x:Key="DockWindowChromeBorderBrush" Color="#36393E" />
+          <!-- Fluent control tokens: flat fields and buttons -->
+          <SolidColorBrush x:Key="ButtonBackground" Color="#1D1F21" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#33363B" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#4B3427" />
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#464A51" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#464A51" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#464A51" />
+          <SolidColorBrush x:Key="ButtonForeground" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#33363B" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#4B3427" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#4B3427" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonForeground" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#DCDFE4" />
+          <SolidColorBrush x:Key="TextControlBackground" Color="#1D1F21" />
+          <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1D1F21" />
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1D1F21" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#464A51" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#464A51" />
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#1D1F21" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1D1F21" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#464A51" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#464A51" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundPointerOver" Color="#33363B" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelected" Color="#4B3427" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPointerOver" Color="#4B3427" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundPressed" Color="#4B3427" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPressed" Color="#4B3427" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#1D1F21" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#36393E" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="{x:Static svc:ThemeService.HighContrastLight}">
+          <SolidColorBrush x:Key="DudeChromeBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeSurfaceBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeBorderBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeTextBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeHoverBrush" Color="#E0E0E0" />
+          <SolidColorBrush x:Key="DudeSelectedBrush" Color="#FFD8B8" />
+          <SolidColorBrush x:Key="DudeFieldBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeFieldBorderBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeSearchBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeOverlayBrush" Color="#CC000000" />
+          <SolidColorBrush x:Key="DudeToolbarBrush" Color="#FFFFFF" />
+          <!-- Docking library tokens -->
+          <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockSurfacePanelBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockSurfaceSidebarBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockSurfaceEditorBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockThemeBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockThemeControlBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockThemeForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockBorderSubtleBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockBorderStrongBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockSeparatorBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockSplitterIdleBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockDocumentContentBorderBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockDocumentTabStripBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockTabBackgroundBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="DockTabActiveBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockTabHoverBackgroundBrush" Color="#E0E0E0" />
+          <SolidColorBrush x:Key="DockTabForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockTabActiveForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockTabSelectedForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockDocumentTabSelectedForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockDocumentTabPointerOverForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockToolChromeIconBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockChromeButtonForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockChromeButtonHoverBackgroundBrush" Color="#E0E0E0" />
+          <SolidColorBrush x:Key="DockTabCloseHoverBackgroundBrush" Color="#E0E0E0" />
+          <SolidColorBrush x:Key="DockWindowChromeBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockWindowChromeBorderBrush" Color="#000000" />
+          <!-- Fluent control tokens: flat fields and buttons -->
+          <SolidColorBrush x:Key="ButtonBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E0E0E0" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FFD8B8" />
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#000000" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#000000" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#000000" />
+          <SolidColorBrush x:Key="ButtonForeground" Color="#000000" />
+          <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#000000" />
+          <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#000000" />
+          <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#E0E0E0" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#FFD8B8" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#FFD8B8" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonForeground" Color="#000000" />
+          <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#000000" />
+          <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#000000" />
+          <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#000000" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#000000" />
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#000000" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#000000" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundPointerOver" Color="#E0E0E0" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelected" Color="#FFD8B8" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPointerOver" Color="#FFD8B8" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundPressed" Color="#FFD8B8" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPressed" Color="#FFD8B8" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#000000" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="{x:Static svc:ThemeService.HighContrastDark}">
+          <SolidColorBrush x:Key="DudeChromeBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeSurfaceBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeBorderBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeTextBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#FFFF00" />
+          <SolidColorBrush x:Key="DudeHoverBrush" Color="#2A2A2A" />
+          <SolidColorBrush x:Key="DudeSelectedBrush" Color="#663300" />
+          <SolidColorBrush x:Key="DudeFieldBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeFieldBorderBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DudeSearchBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeOverlayBrush" Color="#CC000000" />
+          <SolidColorBrush x:Key="DudeToolbarBrush" Color="#000000" />
+          <!-- Docking library tokens -->
+          <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockSurfacePanelBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockSurfaceSidebarBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockSurfaceEditorBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockThemeBackgroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockThemeControlBackgroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockThemeForegroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockBorderSubtleBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockBorderStrongBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockSeparatorBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockSplitterIdleBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockDocumentContentBorderBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockDocumentTabStripBackgroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockTabBackgroundBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="DockTabActiveBackgroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockTabHoverBackgroundBrush" Color="#2A2A2A" />
+          <SolidColorBrush x:Key="DockTabForegroundBrush" Color="#FFFF00" />
+          <SolidColorBrush x:Key="DockTabActiveForegroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockTabSelectedForegroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockDocumentTabSelectedForegroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockDocumentTabPointerOverForegroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="DockToolChromeIconBrush" Color="#FFFF00" />
+          <SolidColorBrush x:Key="DockChromeButtonForegroundBrush" Color="#FFFF00" />
+          <SolidColorBrush x:Key="DockChromeButtonHoverBackgroundBrush" Color="#2A2A2A" />
+          <SolidColorBrush x:Key="DockTabCloseHoverBackgroundBrush" Color="#2A2A2A" />
+          <SolidColorBrush x:Key="DockWindowChromeBackgroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DockWindowChromeBorderBrush" Color="#FFFFFF" />
+          <!-- Fluent control tokens: flat fields and buttons -->
+          <SolidColorBrush x:Key="ButtonBackground" Color="#000000" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#2A2A2A" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#663300" />
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ButtonForeground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#2A2A2A" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#663300" />
+          <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#663300" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="Transparent" />
+          <SolidColorBrush x:Key="ToggleButtonForeground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBackground" Color="#000000" />
+          <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#000000" />
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#000000" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#000000" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#000000" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundPointerOver" Color="#2A2A2A" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelected" Color="#663300" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPointerOver" Color="#663300" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundPressed" Color="#663300" />
+          <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPressed" Color="#663300" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#000000" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#FFFFFF" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <dockTheme:DockFluentTheme DensityStyle="Compact" />
+    <!-- Accessibility: the close button of tool windows (part of the docking library's template) gets a name. -->
+    <Style Selector="ContentPresenter#PART_ClosePresenter Button">
+      <Setter Property="AutomationProperties.Name" Value="{l:Tr Common.Close}" />
+      <Setter Property="ToolTip.Tip" Value="{l:Tr Common.Close}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource DudeMutedTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource DudeMutedTextBrush}" />
+    </Style>
+
+    <!-- Compact, flat controls -->
+    <!-- Our own buttons (in views and popups); the docking library's chrome buttons keep their own look. -->
+    <Style Selector="UserControl Button, Border.popup Button">
+      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.accent">
+      <Setter Property="Background" Value="{DynamicResource DudeAccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DudeAccentBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource DudeAccentBrush}" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Opacity" Value="0.9" />
+    </Style>
+    <!-- Borderless icon buttons for toolbars, headers and stripes -->
+    <Style Selector="Button.icon, ToggleButton.icon">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource DudeTextBrush}" />
+    </Style>
+    <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource DudeHoverBrush}" />
+    </Style>
+    <Style Selector="Button.icon:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.icon:disabled">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource DudeSelectedBrush}" />
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource DudeAccentBrush}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource DudeAccentBrush}" />
+    </Style>
+    <!-- Rows in lists of actions (welcome page): icon + text, hover highlight, no frame -->
+    <Style Selector="Button.action">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Button.action:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource DudeHoverBrush}" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="8,4" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="8,3" />
+    </Style>
+    <Style Selector="NumericUpDown">
+      <Setter Property="MinHeight" Value="28" />
+    </Style>
+    <Style Selector="ListBox">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="MinHeight" Value="26" />
+    </Style>
+    <Style Selector="MenuItem">
+      <Setter Property="Padding" Value="10,5" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource DudeSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DudeBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style Selector="Border.popup">
+      <Setter Property="Background" Value="{DynamicResource DudeSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DudeBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BoxShadow" Value="0 12 40 0 #40000000" />
+    </Style>
+    <Style Selector="Border.searchField">
+      <Setter Property="Background" Value="{DynamicResource DudeSearchBrush}" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <Style Selector="Border.chip">
+      <Setter Property="Background" Value="{DynamicResource DudeHoverBrush}" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="5,1" />
+    </Style>
+    <Style Selector="c|Icon">
+      <Setter Property="Foreground" Value="{DynamicResource DudeTextBrush}" />
+    </Style>
+    <Style Selector="c|Icon.muted">
+      <Setter Property="Foreground" Value="{DynamicResource DudeMutedTextBrush}" />
+    </Style>
+  </Application.Styles>
+</Application>

@@ -29,6 +29,7 @@ CATALOG = ROOT / "docs" / "features" / "catalog.yaml"
 MATRIX = ROOT / "docs" / "features" / "matrix.md"
 EXCEPTIONS = ROOT / "docs" / "features" / "exceptions.md"
 PROPOSALS = ROOT / "docs" / "features" / "exception-proposals.yaml"
+OVERRIDES = ROOT / "docs" / "features" / "milestone-overrides.yaml"
 
 CATEGORIES = {
     "connectivity": "CONN", "explorer": "EXPL", "sql-editor": "EDIT", "code-intelligence": "CODE",
@@ -285,8 +286,26 @@ def build(threshold: float) -> tuple[list[dict], list[str]]:
         }
         catalog.append(entry)
     apply_decisions(catalog)
+    apply_overrides(catalog)
     catalog.sort(key=lambda e: (list(CATEGORIES).index(e["category"]), e["id"]))
     return catalog, problems
+
+
+def apply_overrides(catalog: list[dict]) -> None:
+    """Manual milestone/status corrections (docs/features/milestone-overrides.yaml)."""
+    overrides = yaml.safe_load(OVERRIDES.read_text(encoding="utf-8")) if OVERRIDES.exists() else {}
+    known = {e["id"] for e in catalog}
+    for fid in overrides:
+        if fid not in known:
+            print(f"WARN override for unknown feature {fid}", file=sys.stderr)
+    for e in catalog:
+        o = overrides.get(e["id"])
+        if not o:
+            continue
+        if "milestone" in o:
+            e["milestone"] = o["milestone"]
+        if "status" in o:
+            e["status"] = o["status"]
 
 
 def apply_decisions(catalog: list[dict]) -> None:

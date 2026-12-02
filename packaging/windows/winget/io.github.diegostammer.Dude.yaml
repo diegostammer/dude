@@ -1,0 +1,32 @@
+# winget manifest (singleton format). scripts/release-manifests.py fills @VERSION@ and the hashes.
+PackageIdentifier: DiegoStammer.DUDE
+PackageVersion: "@VERSION@"
+PackageName: DUDE
+Publisher: DUDE contributors
+PackageUrl: https://github.com/diegostammer/dude
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/diegostammer/dude/blob/main/LICENSE
+ShortDescription: DUDE Understands Database Engines - a free desktop database manager and SQL IDE.
+Moniker: dude
+Tags: [database, sql, postgresql, mysql, sqlserver, oracle, ide]
+Installers:
+  - Architecture: x64
+    InstallerType: zip
+    NestedInstallerType: portable
+    NestedInstallerFiles: [{ RelativeFilePath: dude.exe, PortableCommandAlias: dude }]
+    InstallerUrl: https://github.com/diegostammer/dude/releases/download/v@VERSION@/dude-@VERSION@-win-x64.zip
+    InstallerSha256: "@SHA256_win-x64@"
+  - Architecture: x86
+    InstallerType: zip
+    NestedInstallerType: portable
+    NestedInstallerFiles: [{ RelativeFilePath: dude.exe, PortableCommandAlias: dude }]
+    InstallerUrl: https://github.com/diegostammer/dude/releases/download/v@VERSION@/dude-@VERSION@-win-x86.zip
+    InstallerSha256: "@SHA256_win-x86@"
+  - Architecture: arm64
+    InstallerType: zip
+    NestedInstallerType: portable
+    NestedInstallerFiles: [{ RelativeFilePath: dude.exe, PortableCommandAlias: dude }]
+    InstallerUrl: https://github.com/diegostammer/dude/releases/download/v@VERSION@/dude-@VERSION@-win-arm64.zip
+    InstallerSha256: "@SHA256_win-arm64@"
+ManifestType: singleton
+ManifestVersion: 1.6.0

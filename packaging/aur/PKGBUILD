@@ -1,0 +1,33 @@
+# Maintainer: DUDE contributors <https://github.com/diegostammer/dude>
+# AUR package built from the self-contained release tarballs (x86_64 and aarch64).
+# scripts/release-manifests.py fills pkgver and the checksums for each release.
+pkgname=dude-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="DUDE Understands Database Engines: a free desktop database manager and SQL IDE"
+arch=('x86_64' 'aarch64')
+url="https://github.com/diegostammer/dude"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'gcc-libs' 'zlib' 'openssl' 'icu' 'libx11' 'libice' 'libsm' 'fontconfig')
+optdepends=('libsecret: keep the password vault key in the desktop keyring'
+            'noto-fonts-cjk: Chinese, Japanese and Korean text')
+provides=('dude')
+conflicts=('dude')
+options=('!strip' '!debug')
+source=("https://github.com/diegostammer/dude/raw/v${pkgver}/packaging/linux/io.github.diegostammer.Dude.desktop"
+        "https://github.com/diegostammer/dude/raw/v${pkgver}/packaging/icons/dude-256.png")
+source_x86_64=("https://github.com/diegostammer/dude/releases/download/v${pkgver}/dude-${pkgver}-linux-x64.tar.gz")
+source_aarch64=("https://github.com/diegostammer/dude/releases/download/v${pkgver}/dude-${pkgver}-linux-arm64.tar.gz")
+sha256sums=('SKIP' 'SKIP')
+sha256sums_x86_64=('SKIP')
+sha256sums_aarch64=('SKIP')
+
+package() {
+  install -dm755 "${pkgdir}/opt/dude"
+  cp -a "${srcdir}/dude-${pkgver}/." "${pkgdir}/opt/dude/"
+  install -dm755 "${pkgdir}/usr/bin"
+  ln -s /opt/dude/dude "${pkgdir}/usr/bin/dude"
+  install -Dm644 io.github.diegostammer.Dude.desktop "${pkgdir}/usr/share/applications/io.github.diegostammer.Dude.desktop"
+  sed -i 's|@BIN@|/usr/bin/dude|' "${pkgdir}/usr/share/applications/io.github.diegostammer.Dude.desktop"
+  install -Dm644 dude-256.png "${pkgdir}/usr/share/icons/hicolor/256x256/apps/io.github.diegostammer.Dude.png"
+}

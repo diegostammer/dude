@@ -1,0 +1,42 @@
+# Flatpak manifest: wraps the self-contained Linux build (the .NET runtime is bundled with DUDE).
+# CI builds it from the local tarball; for Flathub the source points at the release asset and checksum.
+app-id: io.github.diegostammer.Dude
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: dude
+finish-args:
+  - --share=ipc
+  - --share=network          # database connections
+  - --socket=x11             # Avalonia renders through X11 (XWayland on Wayland desktops)
+  - --device=dri
+  - --filesystem=home        # scripts, dumps and workspaces in the user's folders
+  - --talk-name=org.freedesktop.secrets   # vault key in the desktop keyring
+  - --env=DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY=false
+modules:
+  - name: dude
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/dude /app/bin
+      - cp -a dude-*/. /app/lib/dude/
+      - ln -s /app/lib/dude/dude /app/bin/dude
+      - install -Dm644 io.github.diegostammer.Dude.desktop /app/share/applications/io.github.diegostammer.Dude.desktop
+      - sed -i 's|^Exec=.*|Exec=dude %F|' /app/share/applications/io.github.diegostammer.Dude.desktop
+      - install -Dm644 io.github.diegostammer.Dude.metainfo.xml /app/share/metainfo/io.github.diegostammer.Dude.metainfo.xml
+      - for s in 16 24 32 48 64 128 256 512; do install -Dm644 dude-$s.png /app/share/icons/hicolor/${s}x${s}/apps/io.github.diegostammer.Dude.png; done
+    sources:
+      - type: archive
+        path: ../../artifacts/packages/dude-linux.tar.gz   # CI copies the tarball of the matching architecture here
+        strip-components: 0
+      - type: file
+        path: ../linux/io.github.diegostammer.Dude.desktop
+      - type: file
+        path: ../linux/io.github.diegostammer.Dude.metainfo.xml
+      - { type: file, path: ../icons/dude-16.png }
+      - { type: file, path: ../icons/dude-24.png }
+      - { type: file, path: ../icons/dude-32.png }
+      - { type: file, path: ../icons/dude-48.png }
+      - { type: file, path: ../icons/dude-64.png }
+      - { type: file, path: ../icons/dude-128.png }
+      - { type: file, path: ../icons/dude-256.png }
+      - { type: file, path: ../icons/dude-512.png }

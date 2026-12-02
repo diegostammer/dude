@@ -14,3 +14,6 @@ publish/
 .tools/
 .env
 *.env.local
+coverage/
+.tools/
+artifacts/

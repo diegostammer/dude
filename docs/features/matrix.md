@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3212 distinct features** · by status: equivalent 26, out-of-scope 7, planned 3167, plugin-post-1.0 12
+**3212 distinct features** · by status: equivalent 30, out-of-scope 11, planned 3159, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -25,20 +25,21 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 
 | Milestone | Features |
 |---|---|
-| M1 | 158 |
-| M2 | 978 |
+| M1 | 95 |
+| M2 | 1008 |
 | M3 | 269 |
 | M4 | 503 |
 | M5 | 459 |
-| M6 | 192 |
+| M6 | 201 |
 | M7 | 225 |
-| M8 | 76 |
-| M9 | 201 |
+| M8 | 77 |
+| M9 | 206 |
 | M10 | 105 |
 | M11 | 17 |
 | M12 | 10 |
+| M13 | 14 |
 | post-1.0 | 12 |
-| none | 7 |
+| none | 11 |
 
 Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSMS = SSMS, DBV = DBeaver, TBS = Tabularis, BKS = Beekeeper Studio, DBX = DBX, DBG = DbGate, OSD = Oracle SQL Developer, TBP = TablePro, DVIS = DbVisualizer, ADS = Azure Data Studio, PLSD = PL/SQL Developer, HEI = HeidiSQL, TOAD = TOAD
 
@@ -887,8 +888,8 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EDIT-0259 | High-DPI editor rendering options | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | EDIT-0260 | Visual Query Builder for SELECT/INSERT/UPDATE/DELETE | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | EDIT-0261 | Reverse-engineer SQL into Query Builder | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
-| EDIT-0262 | Code snippet library | mysql | M5 |  | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| EDIT-0263 | Code snippets library | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
+| EDIT-0263 | Code snippet library | mysql | M5 |  | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| EDIT-0264 | Code snippets library | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 
 ## code-intelligence (201)
 
@@ -1530,8 +1531,8 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | GRID-0257 | Pivot grid | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | GRID-0258 | Copy column names and selected row count | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | GRID-0259 | Foreign key lookup in grid | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
-| GRID-0260 | Export results | oracle, sqlserver | M3 |  |  |  | ✔ |  |  |  |  |  | ✔ |  | ✔ |  | ✔ |  |  |
-| GRID-0261 | Export results | mysql | M3 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| GRID-0261 | Export results | oracle, sqlserver | M3 |  |  |  | ✔ |  |  |  |  |  | ✔ |  | ✔ |  | ✔ |  |  |
+| GRID-0262 | Export results | mysql | M3 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 ## data-editing (89)
 
@@ -3087,30 +3088,30 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | UIUX-0002 | Workspaces | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  | ✔ |
 | UIUX-0003 | Welcome page | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | UIUX-0004 | Auto-closing notifications | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
-| UIUX-0005 | Run selected text in terminal | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
-| UIUX-0006 | Multiple terminals | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
-| UIUX-0007 | Feature tour | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
+| UIUX-0005 | Run selected text in terminal | generic | M9 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
+| UIUX-0006 | Multiple terminals | generic | M9 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
+| UIUX-0007 | Feature tour | generic | M13 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | UIUX-0008 | Welcome page quick actions | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | UIUX-0009 | Keyboard shortcut customization | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | UIUX-0010 | Global quick search | generic | M1 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
 | UIUX-0011 | Tabbed workspace with tab persistence | generic | M1 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
 | UIUX-0012 | Multi-window support | generic | M1 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
-| UIUX-0013 | Zen editor mode | generic | M1 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
-| UIUX-0014 | Editor font size controls | generic | M1 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
+| UIUX-0013 | Zen editor mode | generic | M2 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
+| UIUX-0014 | Editor font size controls | generic | M2 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
 | UIUX-0015 | Keyboard shortcuts reference and customizable keybindings | oracle | M5 |  |  |  |  | ✔ |  | ✔ |  | ✔ |  |  |  |  |  |  | ✔ |
 | UIUX-0016 | Themes with light/dark/auto modes | oracle | M5 |  | ✔ |  | ✔ |  |  | ✔ |  | ✔ |  |  |  |  | ✔ |  |  |
 | UIUX-0017 | INI configuration system | generic | M1 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
 | UIUX-0018 | Search Everywhere | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0019 | Search Everywhere for database objects with type commands | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0019 | Search Everywhere for database objects with type commands | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0020 | Math evaluation in Search Everywhere | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0021 | Find Action | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0022 | Go to file and Select In | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0023 | Navigation bar | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0024 | Recent files, locations and changes | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0025 | Structure popup and tool window | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0026 | Navigate between errors and warnings | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0027 | Go to line and column | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0028 | Bookmarks with mnemonics and lists | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0022 | Go to file and Select In | generic | M6 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0023 | Navigation bar | generic | M6 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0024 | Recent files, locations and changes | generic | M6 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0025 | Structure popup and tool window | generic | M6 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0026 | Navigate between errors and warnings | generic | M6 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0027 | Go to line and column | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0028 | Bookmarks with mnemonics and lists | generic | M6 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0029 | Speed search in tool windows and settings | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0030 | Switcher popup | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0031 | Configurable keymaps | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
@@ -3125,44 +3126,44 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | UIUX-0040 | Accessibility support | oracle | M5 | ✔ |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | UIUX-0041 | Language and region | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0042 | Notifications center | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0043 | Feature trainer | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0044 | Tip of the day and quick start | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0045 | Settings backup and sync | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0043 | Feature trainer | generic | M13 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0044 | Tip of the day and quick start | generic | M13 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0045 | Settings backup and sync | generic | M6 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0046 | Settings export and import | generic | M1 | ✔ |  |  | ✔ |  |  |  |  |  | ✔ |  | ✔ |  |  |  |  |
-| UIUX-0047 | Tasks and contexts | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0047 | Tasks and contexts | generic | M6 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0048 | Advanced settings page | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0049 | Password storage choice | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0050 | HTTP proxy settings | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0051 | Server certificate management | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0052 | Project security trust prompts | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0053 | Classic UI optional | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0054 | Color-coded connections, editors and tabs by connection type | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0055 | SQL editor layout controls | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0054 | Color-coded connections, editors and tabs by connection type | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0055 | SQL editor layout controls | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0056 | Background tasks view with cancel | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0057 | Light, dark and classic themes with high-contrast support | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0058 | Localized interface | generic | M1 |  |  |  |  | ✔ | ✔ |  |  | ✔ |  |  |  |  |  |  |  |
 | UIUX-0059 | Screen reader and keyboard-only accessibility | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0060 | Command palette | generic | M1 |  |  |  |  | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0061 | Editor navigation history | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0061 | Editor navigation history | generic | M6 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0062 | Toolbar customization | oracle | M5 |  |  |  | ✔ | ✔ |  |  |  |  | ✔ |  |  |  |  |  |  |
 | UIUX-0063 | Configurable confirmation dialogs | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0064 | Pre-configured variables | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0064 | Pre-configured variables | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0065 | Custom JSON color themes | generic | M1 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
 | UIUX-0066 | Settings in a tab and persisted zoom | generic | M1 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
 | UIUX-0067 | Customizable main window | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | UIUX-0068 | Tab grouping, splitting and floating | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
-| UIUX-0069 | Tab label patterns and connection colors | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
+| UIUX-0069 | Tab label patterns and connection colors | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | UIUX-0070 | Appearance and fonts | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | UIUX-0071 | Notifications view | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
-| UIUX-0072 | Printing grids, charts and graphs | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
+| UIUX-0072 | Printing grids, charts and graphs | generic | M9 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | UIUX-0073 | Internationalization fonts and encoding | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | UIUX-0074 | Built-in file chooser | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | UIUX-0075 | Tool Properties | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | UIUX-0076 | Demo database | h2 | M8 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
-| UIUX-0077 | Tab restoration options | generic | M1 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
+| UIUX-0077 | Tab restoration options | generic | M2 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
 | UIUX-0078 | Dark mode and localization | oracle | M5 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  | ✔ | ✔ |
 | UIUX-0079 | Launch command-line client with current session | mariadb, mysql | M3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
-| UIUX-0080 | Reopen files and tab click preferences | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
+| UIUX-0080 | Reopen files and tab click preferences | generic | M2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | UIUX-0081 | Unicode support throughout | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | UIUX-0082 | Translated user interface | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | UIUX-0083 | Home screen panes | generic | M1 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -3174,16 +3175,16 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | UIUX-0089 | Configurable map service URL | mysql | M3 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0090 | Multiple instances option | generic | M1 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0091 | Log level setting | generic | M1 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0092 | Share any object by Navicat URI | generic | M1 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0093 | Open object from URI with connection mapping | generic | M1 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0092 | Share any object by Navicat URI | generic | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0093 | Open object from URI with connection mapping | generic | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0094 | Native desktop builds for Windows, macOS and Linux | generic | M1 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0095 | Connection color coding propagated to tabs | generic | M1 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0096 | Starred connections and show-starred filter | generic | M1 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0097 | Favorites with numbered hotkeys | generic | M1 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0095 | Connection color coding propagated to tabs | generic | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0096 | Starred connections and show-starred filter | generic | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0097 | Favorites with numbered hotkeys | generic | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0098 | Focus mode | generic | M1 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0099 | Tab opening policy and session restore | generic | M1 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0100 | Safe confirm dialog and SQL preview before save | generic | M1 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0101 | History log viewer | generic | M1 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0099 | Tab opening policy and session restore | generic | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0100 | Safe confirm dialog and SQL preview before save | generic | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0101 | History log viewer | generic | M2 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0102 | Detachable windows and multiple forms per object | generic | M1 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0103 | Look-and-feel and shortcut customization | oracle | M5 |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |
 | UIUX-0104 | Command-line interface | oracle | M5 |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |
@@ -3204,19 +3205,19 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | UIUX-0119 | Startup options | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0120 | Unified settings experience | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0121 | Output window SMO channel | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0122 | Built-in web browser | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0122 | Built-in web browser | generic | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0123 | Localized UI | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0124 | Toolbox for maintenance tasks | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0125 | Prompt to save unsaved query windows | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0126 | Auto recovery of files | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0127 | Multiple connections per window or one per window | generic | M1 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
+| UIUX-0126 | Auto recovery of files | generic | M2 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0127 | Multiple connections per window or one per window | generic | M2 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | UIUX-0128 | Open Quickly | generic | M1 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | UIUX-0129 | Themes and interface languages | generic | M1 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | UIUX-0130 | Rebindable shortcuts | generic | M1 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
-| UIUX-0131 | Per-connection icon, emoji, image and accent color | generic | M1 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0132 | Numbered quick connection switching | generic | M1 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0131 | Per-connection icon, emoji, image and accent color | generic | M2 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0132 | Numbered quick connection switching | generic | M2 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0133 | Advanced tab management | generic | M1 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
-| UIUX-0134 | Split view | generic | M1 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0134 | Split view | generic | M2 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0135 | Follow system theme | generic | M1 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0136 | Real-time log viewer | generic | M1 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | UIUX-0137 | Relocatable config storage and session restore | generic | M1 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
@@ -3317,42 +3318,42 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | PLAT-0005 | Usage data controls | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | PLAT-0006 | Preview features toggle | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | PLAT-0007 | Windows, Linux and macOS builds | generic | M1 |  |  |  |  |  |  | ✔ |  | ✔ |  | ✔ |  |  |  | ✔ |  |
-| PLAT-0008 | Windows MSI enterprise deployment | generic | M1 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
-| PLAT-0009 | Open-core licensing | generic | M1 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
-| PLAT-0010 | Offline operation guidance | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0011 | In-IDE updates and patches | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0008 | Windows MSI enterprise deployment | generic | M13 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
+| PLAT-0009 | Open-core licensing | generic | — |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
+| PLAT-0010 | Offline operation guidance | generic | M13 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0011 | In-IDE updates and patches | generic | M13 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0012 | Command-line launcher | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0013 | Install plugins from command line | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0013 | Install plugins from command line | generic | M8 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0014 | Configurable memory heap and boot runtime | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0015 | Invalidate caches and repair IDE | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0016 | Directories for settings, caches, plugins and logs | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0017 | Troubleshooting materials collection | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0018 | Connection issue reporting | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0018 | Connection issue reporting | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0019 | Usage statistics opt-in | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0020 | Bundled JDBC drivers | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0021 | Untrusted projects block database connections | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0022 | Interactive onboarding tour | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0023 | Toolbox and jetbrains URL handling service | generic | M1 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0024 | Cloud storage browser for S3, GCS and Azure Blob (Ultimate) | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0025 | Command-line control of a running instance | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0026 | Ad-hoc connection definition from command line | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0020 | Bundled JDBC drivers | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0021 | Untrusted projects block database connections | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0022 | Interactive onboarding tour | generic | M13 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0023 | Toolbox and jetbrains URL handling service | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0024 | Cloud storage browser for S3, GCS and Azure Blob (Ultimate) | generic | M9 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0025 | Command-line control of a running instance | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0026 | Ad-hoc connection definition from command line | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0027 | Workspace, language and JVM options at launch | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0028 | Cross-platform installers and packages | generic | M1 |  |  |  |  | ✔ |  |  |  |  |  |  | ✔ |  |  |  |  |
 | PLAT-0029 | Self-hosted web app (Docker, NPM, AWS, Azure) | generic | — |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
 | PLAT-0030 | Browser-only Lite edition | duckdb, sqlite | M10 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
 | PLAT-0031 | Shareable setup links and published read-only views (Lite) | duckdb, sqlite | M10 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
 | PLAT-0032 | JVM options and memory | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
-| PLAT-0033 | Automatic updates and beta channel | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
+| PLAT-0033 | Automatic updates and beta channel | generic | M13 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | PLAT-0034 | Free and Pro editions with license | generic | — |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | PLAT-0035 | GUI command-line arguments | generic | M1 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | PLAT-0036 | Telemetry opt-out | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | PLAT-0037 | Desktop packages | generic | M1 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
-| PLAT-0038 | Docker self-hosting and web version | generic | M1 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
-| PLAT-0039 | Built-in auto-update | generic | M1 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
-| PLAT-0040 | Command-line connection switches | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
+| PLAT-0038 | Docker self-hosting and web version | generic | — |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
+| PLAT-0039 | Built-in auto-update | generic | M13 |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |
+| PLAT-0040 | Command-line connection switches | generic | M2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | PLAT-0041 | Portable mode | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
-| PLAT-0042 | Update check | generic | M1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
-| PLAT-0043 | Community and commercial editions | generic | M1 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0042 | Update check | generic | M13 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
+| PLAT-0043 | Community and commercial editions | generic | — |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0044 | Enterprise-only features | mysql | — |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0045 | Settings and log files location | generic | M1 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0046 | Command-line launch options | generic | M1 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -3361,15 +3362,15 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | PLAT-0049 | No server-side install, Oracle Net only | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |
 | PLAT-0050 | Policy file and user preferences | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |
 | PLAT-0051 | Visual Studio Installer based setup | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0052 | Command-line and offline installation | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0052 | Command-line and offline installation | generic | M13 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0053 | Side-by-side versions | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0054 | Release channels | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0055 | In-product updates | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0054 | Release channels | generic | M13 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0055 | In-product updates | generic | M13 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0056 | 64-bit and Arm64 support | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0057 | Windows-only desktop app | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| PLAT-0058 | Local help content | generic | M1 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0058 | Local help content | generic | M13 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0059 | iPhone and iPad app | generic | — |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
-| PLAT-0060 | Self-hosted web mode | generic | M1 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
+| PLAT-0060 | Self-hosted web mode | generic | — |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | PLAT-0061 | Windows installer with command-line restrictions | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | PLAT-0062 | Toad for Oracle on Mac | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | PLAT-0063 | Subscription licensing and auto update | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |

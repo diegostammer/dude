@@ -7,7 +7,7 @@ Features that depend on a vendor's own cloud service, server product, licensing 
 - **plugin-post-1.0**: needs a separate vendor server product. Optional plugin after 1.0.
 - **out-of-scope**: contradicts an owner decision, or the product no longer exists.
 
-Totals: equivalent 26, implement 39, out-of-scope 7, plugin-post-1.0 12
+Totals: equivalent 26, implement 39, out-of-scope 7, plugin-post-1.0 12, undecided 8
 
 | ID | Feature | Tools | Proposed | Reason | Decision |
 |---|---|---|---|---|---|
@@ -85,13 +85,21 @@ Totals: equivalent 26, implement 39, out-of-scope 7, plugin-post-1.0 12
 | EXTN-0048 | Plugin CLI, templates and signed marketplace | DBX | equivalent | dotnet new plugin template, signing tool and plugin index (M8). | approved |
 | EXTN-0058 | REST Data Services integration | Oracle SQL Developer | implement | ORDS is configured through PL/SQL packages in the database (M5). | approved |
 | PLAT-0002 | Azure Arc data services | Azure Data Studio | equivalent | Arc-enabled SQL Managed Instance connects as a normal SQL Server endpoint; Arc control plane is Azure-only. | approved |
+| PLAT-0005 | Usage data controls | Azure Data Studio | undecided |  | pending |
 | PLAT-0007 | Windows, Linux and macOS builds | Beekeeper Studio, DbGate, TablePro, HeidiSQL | implement | False positive: Windows, Linux and macOS builds (M1). | approved |
+| PLAT-0009 | Open-core licensing | Beekeeper Studio | undecided |  | pending |
 | PLAT-0014 | Configurable memory heap and boot runtime | DataGrip | equivalent | No JVM: .NET runtime/GC settings at launch. | approved |
+| PLAT-0019 | Usage statistics opt-in | DataGrip | undecided |  | pending |
 | PLAT-0027 | Workspace, language and JVM options at launch | DBeaver | equivalent | Startup options: workspace path, language, runtime settings. | approved |
 | PLAT-0029 | Self-hosted web app (Docker, NPM, AWS, Azure) | DbGate | out-of-scope | Owner decision: DUDE is desktop-only. | approved |
 | PLAT-0032 | JVM options and memory | DbVisualizer | equivalent | No JVM: .NET runtime/GC settings at launch. | approved |
 | PLAT-0034 | Free and Pro editions with license | DbVisualizer | out-of-scope | DUDE is free software; every feature is included, no editions or licence keys. | approved |
+| PLAT-0036 | Telemetry opt-out | SSMS, DbVisualizer | undecided |  | pending |
+| PLAT-0038 | Docker self-hosting and web version | DBX | undecided |  | pending |
+| PLAT-0043 | Community and commercial editions | MySQL Workbench | undecided |  | pending |
 | PLAT-0044 | Enterprise-only features | MySQL Workbench | out-of-scope | DUDE is free software; no enterprise-only features. | approved |
 | PLAT-0051 | Visual Studio Installer based setup | SSMS | equivalent | Native installers per OS (Velopack, MSI/NSIS, dmg, deb/rpm/AppImage, AUR). | approved |
+| PLAT-0057 | Windows-only desktop app | SSMS | undecided |  | pending |
 | PLAT-0059 | iPhone and iPad app | TablePro | out-of-scope | Owner decision: DUDE is desktop-only (no iPhone/iPad app). | approved |
+| PLAT-0060 | Self-hosted web mode | Tabularis | undecided |  | pending |
 | PLAT-0063 | Subscription licensing and auto update | TOAD | equivalent | Auto-update via Velopack; no subscription licensing. | approved |

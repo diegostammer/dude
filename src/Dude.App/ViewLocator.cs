@@ -1,0 +1,27 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Dude.App.ViewModels;
+using Dude.App.Views;
+
+namespace Dude.App;
+
+/// <summary>Maps view models to views without reflection (trim-safe).</summary>
+public sealed class ViewLocator : IDataTemplate
+{
+    private static readonly Dictionary<Type, Func<Control>> Views = new()
+    {
+        [typeof(WelcomeDocumentViewModel)] = () => new WelcomeView(),
+        [typeof(SettingsDocumentViewModel)] = () => new SettingsView(),
+        [typeof(ExplorerToolViewModel)] = () => new ExplorerToolView(),
+        [typeof(NotificationsToolViewModel)] = () => new NotificationsToolView(),
+        [typeof(LogToolViewModel)] = () => new LogToolView(),
+        [typeof(TasksToolViewModel)] = () => new TasksToolView(),
+        [typeof(PropertiesToolViewModel)] = () => new PropertiesToolView(),
+        [typeof(FileDocumentViewModel)] = () => new FileDocumentView(),
+    };
+
+    public Control? Build(object? param) =>
+        param is not null && Views.TryGetValue(param.GetType(), out var create) ? create() : null;
+
+    public bool Match(object? data) => data is not null && Views.ContainsKey(data.GetType());
+}

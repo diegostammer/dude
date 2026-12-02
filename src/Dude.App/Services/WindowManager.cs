@@ -1,0 +1,149 @@
+using Avalonia.Controls;
+using Dude.App.ViewModels;
+using Dude.App.Views;
+using Dude.Core.Settings;
+
+namespace Dude.App.Services;
+
+/// <summary>
+/// Owns every main window: opens new ones, knows the active one (global commands run against it),
+/// and saves and restores the windows, tabs and tool windows of the session.
+/// </summary>
+public sealed class WindowManager
+{
+    private readonly App _app;
+    private readonly AppServices _services;
+    private readonly List<MainWindow> _windows = [];
+    private MainWindowViewModel? _active;
+
+    public WindowManager(App app, AppServices services)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        ArgumentNullException.ThrowIfNull(services);
+        _app = app;
+        _services = services;
+        AppCommands.Register(services, () => Active);
+    }
+
+    public IReadOnlyList<MainWindow> Windows => _windows;
+
+    /// <summary>The window the user worked in last.</summary>
+    public MainWindowViewModel Active => _active ?? throw new InvalidOperationException("No window is open.");
+
+    /// <summary>Opens a main window, optionally restoring a saved one, and shows it.</summary>
+    public MainWindow Open(WindowSession? session = null, bool show = true)
+    {
+        var viewModel = new MainWindowViewModel(_services, this);
+        viewModel.Settings.RefreshShortcuts();
+        viewModel.Settings.AppearanceChanged += (_, _) => ApplyTheme();
+        var window = new MainWindow { DataContext = viewModel };
+        if (session is not null)
+        {
+            viewModel.RestoreSession(session);
+            if (session.Width is > 0 && session.Height is > 0)
+            {
+                window.Width = session.Width.Value;
+                window.Height = session.Height.Value;
+            }
+
+            if (session.X is { } x && session.Y is { } y)
+            {
+                window.Position = new Avalonia.PixelPoint((int)x, (int)y);
+                window.WindowStartupLocation = WindowStartupLocation.Manual;
+            }
+
+            if (session.Maximized)
+            {
+                window.WindowState = WindowState.Maximized;
+            }
+        }
+
+        window.Activated += (_, _) => _active = viewModel;
+        window.Closing += (_, _) => OnClosing(window);
+        _windows.Add(window);
+        _active = viewModel;
+        if (show)
+        {
+            window.Show();
+        }
+
+        return window;
+    }
+
+    /// <summary>Restores the last session's windows when enabled; otherwise opens one fresh window.</summary>
+    public MainWindow OpenStartupWindows()
+    {
+        var saved = _services.Settings.Current.Startup.RestoreLayout ? _services.Session.Load().Windows : [];
+        if (saved.Count == 0)
+        {
+            return Open(show: false);
+        }
+
+        var first = Open(saved[0], show: false);
+        foreach (var session in saved.Skip(1))
+        {
+            Open(session);
+        }
+
+        _active = (MainWindowViewModel)first.DataContext!;
+        return first;
+    }
+
+    /// <summary>Saves every open window (position, size, tabs, tool windows) to the session file.</summary>
+    public void SaveSession(IEnumerable<MainWindow>? windows = null)
+    {
+        var state = new SessionState();
+        foreach (var window in windows ?? _windows)
+        {
+            var session = ((MainWindowViewModel)window.DataContext!).CaptureSession();
+            session.Maximized = window.WindowState == WindowState.Maximized;
+            if (window.WindowState == WindowState.Normal)
+            {
+                session.X = window.Position.X;
+                session.Y = window.Position.Y;
+                session.Width = window.Width;
+                session.Height = window.Height;
+            }
+
+            state.Windows.Add(session);
+        }
+
+        _services.Session.Save(state);
+    }
+
+    /// <summary>Saves the session of all windows and closes them.</summary>
+    public void ExitAll()
+    {
+        SaveSession();
+        _exiting = true;
+        foreach (var window in _windows.ToList())
+        {
+            window.Close();
+        }
+    }
+
+    private bool _exiting;
+
+    private void OnClosing(MainWindow window)
+    {
+        if (!_exiting && _windows.Count == 1)
+        {
+            SaveSession(); // the last window: remember it for the next start
+        }
+
+        _windows.Remove(window);
+        if (_active == window.DataContext)
+        {
+            _active = _windows.Count > 0 ? (MainWindowViewModel)_windows[^1].DataContext! : _active;
+        }
+    }
+
+    public void ApplyTheme()
+    {
+        var error = ThemeService.Apply(_app, _services.Settings.Current.Appearance, _services.Settings.Current.Accessibility);
+        if (error is not null)
+        {
+            _services.Notifications.Post(Localization.Loc.Instance["Settings.CustomTheme"], error, Dude.Core.Notifications.NotificationSeverity.Error, "settings");
+        }
+    }
+}

@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:txt="using:Dude.Core.Text"
+             x:Class="Dude.App.Views.FileDocumentView"
+             x:DataType="vm:FileDocumentViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="8,4" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock Text="{Binding Path}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Column="1" Text="{l:Tr File.Encoding}" Classes="muted" VerticalAlignment="Center" Margin="12,0,6,0" />
+        <ComboBox Grid.Column="2" Name="EncodingBox" ItemsSource="{Binding Encodings}" SelectedItem="{Binding SelectedEncoding}" MinWidth="220"
+                  AutomationProperties.Name="{l:Tr File.Encoding}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="txt:EncodingOption">
+              <TextBlock Text="{Binding DisplayName}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </Grid>
+    </Border>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Foreground="OrangeRed" Margin="8" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <TextBox Name="FileText" Text="{Binding Text}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+             FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="{DynamicResource DudeEditorFontSize}"
+             BorderThickness="0" AutomationProperties.Name="{Binding Title}" />
+  </DockPanel>
+</UserControl>
