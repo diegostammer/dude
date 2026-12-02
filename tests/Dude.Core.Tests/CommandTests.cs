@@ -98,7 +98,7 @@ public class CommandTests
     [Feature("UIUX-0031")]
     public void Every_preset_resolves_by_name_and_differs_where_expected()
     {
-        KeymapPresets.All.Count.ShouldBe(5);
+        KeymapPresets.All.Count.ShouldBe(6);
         KeymapPresets.ByName("ide-style").ShouldBe(KeymapPresets.IdeStyle);
         KeymapPresets.ByName("missing").ShouldBe(KeymapPresets.Default);
         KeymapPresets.ByName(null).ShouldBe(KeymapPresets.Default);

@@ -122,11 +122,26 @@ public static class KeymapPresets
         (CommandIds.ZoomReset, ["Ctrl+D0"]),
         (CommandIds.ShowNotifications, ["Ctrl+Shift+N"]),
         (CommandIds.ShowLog, ["Ctrl+Shift+L"]),
-        (CommandIds.ShowTasks, ["Ctrl+Shift+T"]),
+        (CommandIds.ShowTasks, ["Ctrl+Alt+T"]),
         (CommandIds.ShowWelcome, ["Ctrl+Shift+H"]),
         (CommandIds.OpenWorkspace, ["Ctrl+O"]),
         (CommandIds.QuickList, ["Ctrl+Q"]),
-        (CommandIds.Exit, ["Alt+F4"])));
+        (CommandIds.Exit, ["Alt+F4"]),
+        (CommandIds.NewWindow, ["Ctrl+Shift+W"]),
+        (CommandIds.OpenFile, ["Ctrl+Shift+O"]),
+        (CommandIds.CloseTab, ["Ctrl+W", "Ctrl+F4"]),
+        (CommandIds.ReopenClosedTab, ["Ctrl+Shift+T"]),
+        (CommandIds.NextTab, ["Ctrl+PageDown"]),
+        (CommandIds.PreviousTab, ["Ctrl+PageUp"]),
+        (CommandIds.MoveTabLeft, ["Ctrl+Shift+PageUp"]),
+        (CommandIds.MoveTabRight, ["Ctrl+Shift+PageDown"]),
+        (CommandIds.SplitRight, ["Ctrl+Backslash"]),
+        (CommandIds.ToggleLeftSidebar, ["Ctrl+B"]),
+        (CommandIds.ToggleRightSidebar, ["Ctrl+Alt+B"]),
+        (CommandIds.ToggleBottomPanel, ["Ctrl+J"]),
+        (CommandIds.ShowProperties, ["Alt+Enter"]),
+        (CommandIds.NextPane, ["F6"]),
+        (CommandIds.PreviousPane, ["Shift+F6"])));
 
     /// <summary>Shortcuts familiar to users of JetBrains-style IDEs.</summary>
     public static readonly KeymapPreset IdeStyle = Default with
@@ -166,7 +181,26 @@ public static class KeymapPresets
             StringComparer.Ordinal),
     };
 
-    public static IReadOnlyList<KeymapPreset> All { get; } = [Default, IdeStyle, StudioStyle, EmacsStyle, MacOS];
+    /// <summary>
+    /// For keyboard-only use: every pane, sidebar and tab action has a single-chord shortcut that needs no
+    /// mouse and no double-tapped modifiers, and menus open with F10.
+    /// </summary>
+    public static readonly KeymapPreset KeyboardOnly = Default with
+    {
+        Name = "Keyboard-only",
+        Description = "Everything reachable from the keyboard, no double taps",
+        Bindings = Override(Default,
+            (CommandIds.SearchEverywhere, ["Ctrl+K", "Alt+S"]),
+            (CommandIds.ShowMenu, ["F10"]),
+            (CommandIds.ToggleLeftSidebar, ["Ctrl+B", "Alt+D1"]),
+            (CommandIds.ToggleBottomPanel, ["Ctrl+J", "Alt+D2"]),
+            (CommandIds.ToggleRightSidebar, ["Ctrl+Alt+B", "Alt+D3"]),
+            (CommandIds.NextPane, ["F6", "Ctrl+Alt+Right"]),
+            (CommandIds.PreviousPane, ["Shift+F6", "Ctrl+Alt+Left"]),
+            (CommandIds.ShowContextMenu, ["Shift+F10"])),
+    };
+
+    public static IReadOnlyList<KeymapPreset> All { get; } = [Default, IdeStyle, StudioStyle, EmacsStyle, MacOS, KeyboardOnly];
 
     public static KeymapPreset ByName(string? name) =>
         All.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) ?? Default;
@@ -204,4 +238,34 @@ public static class CommandIds
     public const string OpenWorkspace = "file.openWorkspace";
     public const string QuickList = "view.quickList";
     public const string Exit = "app.exit";
+    public const string NewWindow = "window.new";
+    public const string OpenFile = "file.open";
+    public const string CloseTab = "tab.close";
+    public const string CloseOtherTabs = "tab.closeOthers";
+    public const string CloseAllTabs = "tab.closeAll";
+    public const string CloseTabsToRight = "tab.closeToRight";
+    public const string ReopenClosedTab = "tab.reopenClosed";
+    public const string PinTab = "tab.pin";
+    public const string DuplicateTab = "tab.duplicate";
+    public const string RenameTab = "tab.rename";
+    public const string NextTab = "tab.next";
+    public const string PreviousTab = "tab.previous";
+    public const string MoveTabLeft = "tab.moveLeft";
+    public const string MoveTabRight = "tab.moveRight";
+    public const string SplitRight = "tab.splitRight";
+    public const string SplitDown = "tab.splitDown";
+    public const string FloatTab = "tab.float";
+    public const string TabsTop = "tab.layoutTop";
+    public const string TabsLeft = "tab.layoutLeft";
+    public const string ToggleLeftSidebar = "view.leftSidebar";
+    public const string ToggleRightSidebar = "view.rightSidebar";
+    public const string ToggleBottomPanel = "view.bottomPanel";
+    public const string ShowProperties = "view.properties";
+    public const string NextPane = "view.nextPane";
+    public const string PreviousPane = "view.previousPane";
+    public const string ShowMenu = "view.menu";
+    public const string ShowContextMenu = "view.contextMenu";
+
+    /// <summary>Command id that opens the user's quick list called <paramref name="name"/>.</summary>
+    public static string QuickListNamed(string name) => "quickList." + name;
 }
