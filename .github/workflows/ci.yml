@@ -46,6 +46,23 @@ jobs:
             coverage/
             artifacts/screenshots/
 
+  postgres:
+    name: PostgreSQL ${{ matrix.version }}
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["9.1", "9.2", "9.3", "9.4", "9.5", "9.6", "10", "11", "12", "13", "14", "15", "16", "17", "18"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Driver tests against this server version
+        run: scripts/pg-matrix.sh ${{ matrix.version }}
+
   package:
     name: ${{ matrix.rid }}
     needs: test

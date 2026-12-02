@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
 # Local CI: everything that can run on a Linux workstation, in the same order as .github/workflows/ci.yml.
 # The gate for every milestone PR. Heavy steps run one at a time (see the WSL resource limits).
-#   scripts/ci-local.sh [--skip-packages]
+#   scripts/ci-local.sh [--skip-packages] [--full-matrix]
+# Database tests need a running Docker engine. The PostgreSQL version matrix runs the oldest, a middle and the
+# newest version by default; --full-matrix runs every version (GitHub runs them all in parallel).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SKIP_PACKAGES=0
-[[ "${1:-}" == "--skip-packages" ]] && SKIP_PACKAGES=1
+FULL_MATRIX=0
+for argument in "$@"; do
+  case "$argument" in
+    --skip-packages) SKIP_PACKAGES=1 ;;
+    --full-matrix) FULL_MATRIX=1 ;;
+    *) echo "unknown option $argument" >&2; exit 2 ;;
+  esac
+done
 step() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 results=()
 record() { results+=("$1|$2"); }
@@ -21,6 +30,10 @@ record "Build" pass
 step "Tests with coverage (100% gate on the core libraries)"
 scripts/coverage.sh
 record "Tests + coverage gate" pass
+
+step "PostgreSQL version matrix"
+if [[ $FULL_MATRIX == 1 ]]; then scripts/pg-matrix.sh; else scripts/pg-matrix.sh 9.1 13 18; fi
+record "PostgreSQL matrix ($([[ $FULL_MATRIX == 1 ]] && echo '9.1-18, all' || echo '9.1, 13, 18'))" pass
 
 step "Translations: Serbian Latin is in sync with Serbian Cyrillic"
 python3 -I scripts/i18n/sr_latn.py >/dev/null
