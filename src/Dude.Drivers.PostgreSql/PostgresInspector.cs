@@ -217,11 +217,12 @@ public sealed partial class PostgresSession : ISchemaInspector
 
     private async Task LoadConstraintsAsync(Dictionary<uint, DbObject> relations, CancellationToken cancellationToken)
     {
+        // generate_subscripts keeps key order and works back to 8.4 (WITH ORDINALITY needs 9.4).
         const string sql =
             "SELECT c.conrelid, c.conname, c.contype::text, pg_get_constraintdef(c.oid, true), " +
-            "(SELECT array_agg(a.attname ORDER BY k.i) FROM unnest(c.conkey) WITH ORDINALITY k(n, i) JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.n), " +
+            "(SELECT array_agg(a.attname ORDER BY k.i) FROM generate_subscripts(c.conkey, 1) k(i) JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[k.i]), " +
             "rn.nspname, rc.relname, " +
-            "(SELECT array_agg(a.attname ORDER BY k.i) FROM unnest(c.confkey) WITH ORDINALITY k(n, i) JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.n), " +
+            "(SELECT array_agg(a.attname ORDER BY k.i) FROM generate_subscripts(c.confkey, 1) k(i) JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = c.confkey[k.i]), " +
             "c.confdeltype::text, c.confupdtype::text, c.condeferrable, obj_description(c.oid, 'pg_constraint') " +
             "FROM pg_constraint c LEFT JOIN pg_class rc ON rc.oid = c.confrelid LEFT JOIN pg_namespace rn ON rn.oid = rc.relnamespace " +
             "WHERE c.conrelid = ANY($1) AND c.contype IN ('p', 'u', 'f', 'c', 'x') ORDER BY c.conrelid, c.contype, c.conname";
@@ -434,7 +435,8 @@ public sealed partial class PostgresSession : ISchemaInspector
             role.Properties["member_of"] = string.Join(", ", (string[])r[8]!);
         }
 
-        foreach (var r in await QueryAsync("SELECT t.spcname, pg_get_userbyid(t.spcowner), pg_tablespace_location(t.oid), shobj_description(t.oid, 'pg_tablespace') FROM pg_tablespace t ORDER BY 1", cancellationToken).ConfigureAwait(false))
+        var location = V(9, 2) ? "pg_tablespace_location(t.oid)" : "t.spclocation";
+        foreach (var r in await QueryAsync($"SELECT t.spcname, pg_get_userbyid(t.spcowner), {location}, shobj_description(t.oid, 'pg_tablespace') FROM pg_tablespace t ORDER BY 1", cancellationToken).ConfigureAwait(false))
         {
             var name = (string)r[0]!;
             var node = database.Add(new DbObject(ObjectKind.Tablespace, name) { Owner = r[1] as string, IsSystem = name.StartsWith("pg_", StringComparison.Ordinal), Comment = r[3] as string });

@@ -7,53 +7,74 @@ namespace Dude.Drivers.PostgreSql.Tests;
 /// <summary>A schema covering PostgreSQL's object kinds, created once per test class.</summary>
 public sealed class CatalogFixture(PostgresFixture pg) : IAsyncLifetime
 {
-    public const string Ddl = """
-        DROP SCHEMA IF EXISTS cat CASCADE;
-        CREATE SCHEMA cat;
-        COMMENT ON SCHEMA cat IS 'catalog test schema';
-        CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA cat;
-        DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cat_reader') THEN CREATE ROLE cat_reader NOLOGIN; END IF; END $$;
-        CREATE TYPE cat.mood AS ENUM ('sad', 'ok', 'happy');
-        CREATE DOMAIN cat.positive AS integer NOT NULL CHECK (VALUE > 0);
-        CREATE TYPE cat.money_pair AS (amount numeric, currency text);
-        CREATE SEQUENCE cat.ticket_seq START 100 INCREMENT 5;
-        CREATE TABLE cat.customers (
-            id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            email text NOT NULL UNIQUE,
-            name text COLLATE "C",
-            mood cat.mood DEFAULT 'ok',
-            tags text[],
-            serial_no serial
-        );
-        COMMENT ON TABLE cat.customers IS 'People who buy';
-        COMMENT ON COLUMN cat.customers.email IS 'Login e-mail';
-        CREATE TABLE cat."Orders" (
-            id bigserial PRIMARY KEY,
-            customer_id bigint NOT NULL REFERENCES cat.customers(id) ON DELETE CASCADE,
-            qty cat.positive,
-            price numeric(10,2) NOT NULL CHECK (price >= 0),
-            total numeric GENERATED ALWAYS AS (qty * price) STORED,
-            placed_on date NOT NULL DEFAULT current_date
-        );
-        CREATE INDEX orders_recent_idx ON cat."Orders" (placed_on DESC) WHERE qty > 1;
-        CREATE TABLE cat.events (id int, at timestamptz NOT NULL) PARTITION BY RANGE (at);
-        CREATE TABLE cat.events_2026 PARTITION OF cat.events FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
-        CREATE UNLOGGED TABLE cat.scratch (k text) WITH (fillfactor = 70);
-        CREATE VIEW cat.big_orders AS SELECT id, total FROM cat."Orders" WHERE total > 100;
-        CREATE MATERIALIZED VIEW cat.order_counts AS SELECT customer_id, count(*) AS n FROM cat."Orders" GROUP BY customer_id;
-        CREATE FUNCTION cat.order_total(p_id bigint) RETURNS numeric LANGUAGE sql STABLE AS $f$ SELECT total FROM cat."Orders" WHERE id = p_id $f$;
-        CREATE PROCEDURE cat.touch(p_id bigint) LANGUAGE plpgsql AS $p$ BEGIN UPDATE cat."Orders" SET placed_on = current_date WHERE id = p_id; END $p$;
-        CREATE AGGREGATE cat.product(numeric) (SFUNC = numeric_mul, STYPE = numeric, INITCOND = '1');
-        CREATE FUNCTION cat.audit() RETURNS trigger LANGUAGE plpgsql AS $t$ BEGIN RETURN NEW; END $t$;
-        CREATE TRIGGER orders_audit BEFORE INSERT ON cat."Orders" FOR EACH ROW EXECUTE FUNCTION cat.audit();
-        CREATE RULE scratch_no_delete AS ON DELETE TO cat.scratch DO INSTEAD NOTHING;
-        ALTER TABLE cat.customers ENABLE ROW LEVEL SECURITY;
-        CREATE POLICY own_rows ON cat.customers FOR SELECT USING (email = current_user);
-        GRANT USAGE ON SCHEMA cat TO cat_reader;
-        INSERT INTO cat.customers (email, name) VALUES ('a@x', 'Ann'), ('b@x', 'Bob');
-        INSERT INTO cat."Orders" (customer_id, qty, price) VALUES (1, 2, 60), (1, 1, 10), (2, 5, 30);
-        ANALYZE;
-        """;
+    /// <summary>The test schema, using only what the server version supports.</summary>
+    public static string Ddl(Version v)
+    {
+        var modern = v.Major >= 10;
+        var identity = modern ? "id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY" : "id bigserial PRIMARY KEY";
+        var total = v.Major >= 12 ? "total numeric GENERATED ALWAYS AS (qty * price) STORED" : "total numeric";
+        var partitions = modern
+            ? "CREATE TABLE cat.events (id int, at timestamptz NOT NULL) PARTITION BY RANGE (at);\nCREATE TABLE cat.events_2026 PARTITION OF cat.events FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');"
+            : "CREATE TABLE cat.events (id int, at timestamptz NOT NULL);";
+        var procedure = v.Major >= 11
+            ? "CREATE PROCEDURE cat.touch(p_id bigint) LANGUAGE plpgsql AS $p$ BEGIN UPDATE cat.\"Orders\" SET placed_on = current_date WHERE id = p_id; END $p$;"
+            : string.Empty;
+        var execute = v.Major >= 11 ? "EXECUTE FUNCTION" : "EXECUTE PROCEDURE";
+        var param = v >= new Version(9, 2) ? "p_id" : "$1"; // SQL functions name their parameters from 9.2
+        var totals = v.Major >= 12 ? "(customer_id, qty, price)" : "(customer_id, qty, price, total)";
+        var rows = v.Major >= 12 ? "(1, 2, 60), (1, 1, 10), (2, 5, 30)" : "(1, 2, 60, 120), (1, 1, 10, 10), (2, 5, 30, 150)";
+        var policy = v >= new Version(9, 5)
+            ? "ALTER TABLE cat.customers ENABLE ROW LEVEL SECURITY;\nCREATE POLICY own_rows ON cat.customers FOR SELECT USING (email = current_user);"
+            : string.Empty;
+        var matview = v >= new Version(9, 3)
+            ? "CREATE MATERIALIZED VIEW cat.order_counts AS SELECT customer_id, count(*) AS n FROM cat.\"Orders\" GROUP BY customer_id;"
+            : string.Empty;
+        return $"""
+            DROP SCHEMA IF EXISTS cat CASCADE;
+            CREATE SCHEMA cat;
+            COMMENT ON SCHEMA cat IS 'catalog test schema';
+            CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA cat;
+            DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cat_reader') THEN CREATE ROLE cat_reader NOLOGIN; END IF; END $$;
+            CREATE TYPE cat.mood AS ENUM ('sad', 'ok', 'happy');
+            CREATE DOMAIN cat.positive AS integer NOT NULL CHECK (VALUE > 0);
+            CREATE TYPE cat.money_pair AS (amount numeric, currency text);
+            CREATE SEQUENCE cat.ticket_seq START 100 INCREMENT 5;
+            CREATE TABLE cat.customers (
+                {identity},
+                email text NOT NULL UNIQUE,
+                name text COLLATE "C",
+                mood cat.mood DEFAULT 'ok',
+                tags text[],
+                serial_no serial
+            );
+            COMMENT ON TABLE cat.customers IS 'People who buy';
+            COMMENT ON COLUMN cat.customers.email IS 'Login e-mail';
+            CREATE TABLE cat."Orders" (
+                id bigserial PRIMARY KEY,
+                customer_id bigint NOT NULL REFERENCES cat.customers(id) ON DELETE CASCADE,
+                qty cat.positive,
+                price numeric(10,2) NOT NULL CHECK (price >= 0),
+                {total},
+                placed_on date NOT NULL DEFAULT current_date
+            );
+            CREATE INDEX orders_recent_idx ON cat."Orders" (placed_on DESC) WHERE qty > 1;
+            {partitions}
+            CREATE UNLOGGED TABLE cat.scratch (k text) WITH (fillfactor = 70);
+            CREATE VIEW cat.big_orders AS SELECT id, total FROM cat."Orders" WHERE total > 100;
+            {matview}
+            CREATE FUNCTION cat.order_total(p_id bigint) RETURNS numeric LANGUAGE sql STABLE AS $f$ SELECT total FROM cat."Orders" WHERE id = {param} $f$;
+            {procedure}
+            CREATE AGGREGATE cat.product(numeric) (SFUNC = numeric_mul, STYPE = numeric, INITCOND = '1');
+            CREATE FUNCTION cat.audit() RETURNS trigger LANGUAGE plpgsql AS $t$ BEGIN RETURN NEW; END $t$;
+            CREATE TRIGGER orders_audit BEFORE INSERT ON cat."Orders" FOR EACH ROW {execute} cat.audit();
+            CREATE RULE scratch_no_delete AS ON DELETE TO cat.scratch DO INSTEAD NOTHING;
+            {policy}
+            GRANT USAGE ON SCHEMA cat TO cat_reader;
+            INSERT INTO cat.customers (email, name) VALUES ('a@x', 'Ann'), ('b@x', 'Bob');
+            INSERT INTO cat."Orders" {totals} VALUES {rows};
+            ANALYZE;
+            """;
+    }
 
     public PostgresSession Session { get; private set; } = null!;
 
@@ -64,7 +85,7 @@ public sealed class CatalogFixture(PostgresFixture pg) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         Session = await pg.OpenAsync();
-        await PostgresFixture.OkAsync(Session, Ddl);
+        await PostgresFixture.OkAsync(Session, Ddl(Session.Server.Version));
         Database = await Session.InspectAsync(InspectionScope.All, TestContext.Current.CancellationToken);
     }
 
@@ -81,6 +102,8 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
     private DbObject Schema => _catalog.Schema;
 
     private PostgresSession Session => _catalog.Session;
+
+    private int Major => Session.Server.Version.Major;
 
     public async ValueTask InitializeAsync()
     {
@@ -99,8 +122,12 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
         customers.RowEstimate.ShouldBe(2);
         customers.Owner.ShouldBe("dude");
         var id = customers.Find(ObjectKind.Column, "id")!;
-        id.Column!.IsIdentity.ShouldBeTrue();
-        id.Properties["identity"].ShouldBe("always");
+        id.Column!.IsIdentity.ShouldBe(Major >= 10);
+        if (Major >= 10)
+        {
+            id.Properties["identity"].ShouldBe("always");
+        }
+
         id.Column.Nullable.ShouldBeFalse();
         customers.Find(ObjectKind.Column, "email")!.Comment.ShouldBe("Login e-mail");
         customers.Find(ObjectKind.Column, "name")!.Column!.Collation.ShouldBe("C");
@@ -110,7 +137,8 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
         customers.Find(ObjectKind.PrimaryKey, "customers_pkey")!.Key!.Columns.ShouldBe(["id"]);
         customers.Find(ObjectKind.UniqueKey, "customers_email_key")!.Key!.Columns.ShouldBe(["email"]);
         customers.Find(ObjectKind.Index, "customers_pkey")!.Index!.IsPrimary.ShouldBeTrue();
-        customers.Find(ObjectKind.Policy, "own_rows")!.Properties["command"].ShouldBe("SELECT");
+        customers.Find(ObjectKind.Policy, "own_rows")?.Properties["command"].ShouldBe("SELECT");
+        (customers.Find(ObjectKind.Policy, "own_rows") is not null).ShouldBe(Session.Server.AtLeast(9, 5));
 
         var orders = Schema.Find(ObjectKind.Table, "Orders")!;
         var fk = orders.ChildrenOf(ObjectKind.ForeignKey).Single();
@@ -120,7 +148,7 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
         fk.Key.OnDelete.ShouldBe("CASCADE");
         fk.Key.OnUpdate.ShouldBeNull();
         orders.ChildrenOf(ObjectKind.CheckConstraint).Single().Key!.Expression.ShouldBe("CHECK (price >= 0::numeric)");
-        orders.Find(ObjectKind.Column, "total")!.Column!.GeneratedExpression.ShouldBe("((qty)::numeric * price)");
+        orders.Find(ObjectKind.Column, "total")!.Column!.GeneratedExpression.ShouldBe(Major >= 12 ? "((qty)::numeric * price)" : null);
         orders.Find(ObjectKind.Column, "total")!.Column!.Default.ShouldBeNull();
         var partial = orders.Find(ObjectKind.Index, "orders_recent_idx")!;
         partial.Index!.Predicate.ShouldBe("((qty)::integer > 1)");
@@ -136,12 +164,31 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
     public void Knows_partitioned_unlogged_and_typed_tables()
     {
         var events = Schema.Find(ObjectKind.Table, "events")!;
+        if (Major < 10)
+        {
+            events.Subtype.ShouldBeNull("declarative partitioning starts in PostgreSQL 10");
+            events.Properties.ShouldNotContainKey("partition_key");
+        }
+        else
+        {
+            CheckPartitions(events);
+        }
+
+        TypedTables();
+    }
+
+    private void CheckPartitions(DbObject events)
+    {
         events.Subtype.ShouldBe("partitioned");
         events.Properties["partition_key"].ShouldBe("RANGE (at)");
         var partition = Schema.Find(ObjectKind.Table, "events_2026")!;
         partition.Subtype.ShouldBe("partition");
         partition.Properties["partition_of"].ShouldBe("cat.events");
         partition.Properties["partition_bound"].ShouldContain("FOR VALUES FROM");
+    }
+
+    private void TypedTables()
+    {
         var scratch = Schema.Find(ObjectKind.Table, "scratch")!;
         scratch.Subtype.ShouldBe("unlogged");
         scratch.Properties["options"].ShouldBe("fillfactor=70");
@@ -166,14 +213,16 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
     public void Loads_views_routines_and_database_objects()
     {
         Schema.Find(ObjectKind.View, "big_orders")!.Source!.ShouldContain("total > 100");
-        Schema.Find(ObjectKind.MaterializedView, "order_counts")!.Source!.ShouldContain("count(*)");
+        Schema.Find(ObjectKind.MaterializedView, "order_counts")?.Source!.ShouldContain("count(*)");
+        (Schema.Find(ObjectKind.MaterializedView, "order_counts") is not null).ShouldBe(Session.Server.AtLeast(9, 3));
         var function = Schema.Find(ObjectKind.Function, "order_total")!;
         function.Routine!.Arguments.ShouldBe("p_id bigint");
         function.Routine.ReturnType.ShouldBe("numeric");
         function.Routine.Language.ShouldBe("sql");
         function.Routine.Volatility.ShouldBe("stable");
         function.Source!.ShouldContain("CREATE OR REPLACE FUNCTION cat.order_total");
-        Schema.Find(ObjectKind.Procedure, "touch")!.Routine!.Language.ShouldBe("plpgsql");
+        Schema.Find(ObjectKind.Procedure, "touch")?.Routine!.Language.ShouldBe("plpgsql");
+        (Schema.Find(ObjectKind.Procedure, "touch") is not null).ShouldBe(Major >= 11);
         var aggregate = Schema.Find(ObjectKind.Aggregate, "product")!;
         aggregate.Source.ShouldBeNull();
         Schema.ChildrenOf(ObjectKind.Function).Where(f => f.Name == "gen_random_uuid" || f.Name == "digest")
@@ -184,7 +233,7 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
         database.Find(ObjectKind.Extension, "pgcrypto")!.Properties["schema"].ShouldBe("cat");
         database.Find(ObjectKind.Role, "cat_reader")!.Properties["login"].ShouldBe("false");
         database.Find(ObjectKind.Role, "dude")!.Subtype.ShouldBe("user");
-        database.ChildrenOf(ObjectKind.Role).ShouldContain(r => r.IsSystem && r.Name.StartsWith("pg_"));
+        database.ChildrenOf(ObjectKind.Role).Any(r => r.IsSystem && r.Name.StartsWith("pg_")).ShouldBe(Session.Server.AtLeast(9, 6), "built-in pg_* roles start in 9.6");
         database.Find(ObjectKind.Tablespace, "pg_default")!.IsSystem.ShouldBeTrue();
         database.Find(ObjectKind.Language, "plpgsql").ShouldNotBeNull();
         database.Find(ObjectKind.Schema, "pg_catalog").ShouldBeNull("system schemas are hidden unless asked for");
@@ -251,7 +300,7 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
         var table = (await Session.GetDefinitionAsync(orders, Ct))!;
         table.ShouldContain("CREATE TABLE cat.\"Orders\" (");
         table.ShouldContain("id bigint DEFAULT nextval('cat.\"Orders_id_seq\"'::regclass) NOT NULL");
-        table.ShouldContain("total numeric GENERATED ALWAYS AS (((qty)::numeric * price)) STORED");
+        table.ShouldContain(Major >= 12 ? "total numeric GENERATED ALWAYS AS (((qty)::numeric * price)) STORED" : "total numeric,");
         table.ShouldContain("CONSTRAINT \"Orders_customer_id_fkey\" FOREIGN KEY (customer_id) REFERENCES cat.customers(id) ON DELETE CASCADE");
         table.ShouldContain("CREATE INDEX orders_recent_idx");
         table.ShouldNotContain("CREATE UNIQUE INDEX \"Orders_pkey\"");
@@ -259,20 +308,37 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
         table.ShouldContain("ALTER TABLE cat.\"Orders\" OWNER TO dude;");
 
         var customers = (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Table, "customers")!, Ct))!;
-        customers.ShouldContain("id bigint GENERATED ALWAYS AS IDENTITY NOT NULL");
+        customers.ShouldContain(Major >= 10 ? "id bigint GENERATED ALWAYS AS IDENTITY NOT NULL" : "id bigint DEFAULT nextval(");
         customers.ShouldContain("name text COLLATE \"C\"");
         customers.ShouldContain("COMMENT ON TABLE cat.customers IS 'People who buy';");
         customers.ShouldContain("COMMENT ON COLUMN cat.customers.email IS 'Login e-mail';");
 
-        (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Table, "events")!, Ct))!.ShouldContain("PARTITION BY RANGE (at)");
-        (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Table, "events_2026")!, Ct))!.ShouldContain("CREATE TABLE cat.events_2026 PARTITION OF cat.events");
+        if (Major >= 10)
+        {
+            (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Table, "events")!, Ct))!.ShouldContain("PARTITION BY RANGE (at)");
+            (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Table, "events_2026")!, Ct))!.ShouldContain("CREATE TABLE cat.events_2026 PARTITION OF cat.events");
+        }
+
         var scratch = (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Table, "scratch")!, Ct))!;
         scratch.ShouldContain("CREATE UNLOGGED TABLE");
         scratch.ShouldContain("WITH (fillfactor=70)");
         (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.View, "big_orders")!, Ct))!.ShouldStartWith("CREATE OR REPLACE VIEW cat.big_orders AS");
-        (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.MaterializedView, "order_counts")!, Ct))!.ShouldStartWith("CREATE MATERIALIZED VIEW");
+        if (Schema.Find(ObjectKind.MaterializedView, "order_counts") is { } matview)
+        {
+            (await Session.GetDefinitionAsync(matview, Ct))!.ShouldStartWith("CREATE MATERIALIZED VIEW");
+        }
+
         (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Function, "order_total")!, Ct))!.ShouldContain("STABLE");
-        (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Sequence, "ticket_seq")!, Ct))!.ShouldContain("INCREMENT BY 5");
+        var sequence = await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Sequence, "ticket_seq")!, Ct);
+        if (Major >= 10)
+        {
+            sequence!.ShouldContain("INCREMENT BY 5");
+        }
+        else
+        {
+            sequence.ShouldBeNull("pg_sequences starts in PostgreSQL 10");
+        }
+
         (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Type, "mood")!, Ct))!.ShouldBe("CREATE TYPE cat.mood AS ENUM ('sad', 'ok', 'happy');\n");
         (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Domain, "positive")!, Ct))!.ShouldBe("CREATE DOMAIN cat.positive AS integer NOT NULL CHECK (VALUE > 0);\n");
         (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Type, "money_pair")!, Ct))!.ShouldStartWith("--");
@@ -307,7 +373,7 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
         var analyzed = await Session.ExplainAsync("DELETE FROM cat.\"Orders\" WHERE qty > 0;", new ExplainOptions { Analyze = true, Buffers = true, Verbose = true, Settings = true }, Ct);
         analyzed.Analyzed.ShouldBeTrue();
         analyzed.ExecutionMs.ShouldNotBeNull();
-        analyzed.PlanningMs.ShouldNotBeNull();
+        (analyzed.PlanningMs is not null).ShouldBe(Session.Server.AtLeast(9, 4), "planning time is reported from 9.4");
         analyzed.Root.Operation.ShouldBe("ModifyTable");
         analyzed.Root.ActualTotalMs.ShouldNotBeNull();
         analyzed.Root.Loops.ShouldBe(1);
@@ -330,6 +396,7 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
         plan.Root.Details["Parallel Aware"].ShouldBe("false");
         plan.Root.Children.Single().Operation.ShouldBe("?");
         plan.PlanningMs.ShouldBeNull();
+        PostgresSession.ParsePlan("""[{"Plan": {"Node Type": "Result"}, "Total Runtime": 1.5}]""", true).ExecutionMs.ShouldBe(1.5);
         plan.Root.Loops.ShouldBeNull();
     }
 

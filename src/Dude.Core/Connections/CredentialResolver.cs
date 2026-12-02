@@ -1,0 +1,142 @@
+using Dude.Core.Platform;
+using Dude.Core.Secrets;
+
+namespace Dude.Core.Connections;
+
+/// <summary>What a password prompt shows.</summary>
+public sealed record PasswordRequest(DataSource Source, string? User, string Purpose)
+{
+    /// <summary>The user may tick "save password" (the data source keeps passwords).</summary>
+    public bool CanSave => Source.PasswordStorage != PasswordStorage.Never;
+}
+
+/// <summary>What the user typed in a password prompt; null cancels.</summary>
+public sealed record PasswordAnswer(string Password, bool Save);
+
+/// <summary>A connection could not be prepared or opened; the message is shown to the user as is.</summary>
+public sealed class ConnectionException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <summary>Finds the password of a data source from its configured source, prompting when needed.</summary>
+public sealed class CredentialResolver(
+    ISecretStore saved,
+    ISecretStore session,
+    IPlatform platform,
+    ICommandRunner commands,
+    Func<PasswordRequest, CancellationToken, Task<PasswordAnswer?>>? prompt = null)
+{
+    /// <summary>Seconds a password command may run.</summary>
+    public TimeSpan CommandTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Resolves the password for <paramref name="source"/> (or for a shared credential profile's source).
+    /// Returns null for "no password". Throws <see cref="ConnectionException"/> when the user cancels or a command fails.
+    /// </summary>
+    public async Task<string?> ResolveAsync(DataSource source, PasswordSource how, string? user, ConnectionVariables variables, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(variables);
+        switch (how)
+        {
+            case PasswordSource.None:
+                return null;
+            case PasswordSource.Environment:
+                var name = source.PasswordCommand ?? throw new ConnectionException($"{source.Name}: no environment variable is set for the password.");
+                return platform.GetEnvironmentVariable(name) ?? throw new ConnectionException($"{source.Name}: the environment variable {name} is not set.");
+            case PasswordSource.Command:
+                return await FromCommandAsync(source, variables, cancellationToken).ConfigureAwait(false);
+            case PasswordSource.PgPass:
+                var file = PgPass.Load(PgPass.DefaultPath(platform));
+                var host = source.Transport == Sdk.Connections.Transport.Socket ? source.SocketPath ?? "localhost" : source.Host;
+                return file?.Find(host, source.Port ?? 5432, source.Database ?? user ?? string.Empty, user ?? string.Empty)
+                    ?? await AskAsync(source, user, "pgpass has no matching line", cancellationToken).ConfigureAwait(false);
+            case PasswordSource.Prompt:
+                return await AskAsync(source, user, "connect", cancellationToken).ConfigureAwait(false);
+            default:
+                var store = source.PasswordStorage == PasswordStorage.UntilRestart ? session : saved;
+                return (source.PasswordStorage == PasswordStorage.Never ? null : store.Get(source.SecretKey))
+                    ?? await AskAsync(source, user, "connect", cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Saves (or forgets) the password per the data source's storage policy.</summary>
+    public void Remember(DataSource source, string? password)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var store = source.PasswordStorage switch
+        {
+            PasswordStorage.Forever => saved,
+            PasswordStorage.UntilRestart => session,
+            _ => null,
+        };
+        if (store is null)
+        {
+            return;
+        }
+
+        if (password is null)
+        {
+            store.Delete(source.SecretKey);
+        }
+        else
+        {
+            store.Set(source.SecretKey, password);
+        }
+    }
+
+    /// <summary>Forgets passwords kept until restart (used when the vault is locked).</summary>
+    public void ForgetSessionPasswords()
+    {
+        foreach (var key in session.Keys.ToList())
+        {
+            session.Delete(key);
+        }
+    }
+
+    private async Task<string> FromCommandAsync(DataSource source, ConnectionVariables variables, CancellationToken cancellationToken)
+    {
+        var command = variables.Expand(source.PasswordCommand);
+        if (string.IsNullOrWhiteSpace(command))
+        {
+            throw new ConnectionException($"{source.Name}: the password command is empty.");
+        }
+
+        CommandResult result;
+        try
+        {
+            result = await commands.RunAsync(command, CommandTimeout, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException e)
+        {
+            throw new ConnectionException($"{source.Name}: the password command timed out.", e);
+        }
+
+        if (!result.Succeeded)
+        {
+            throw new ConnectionException($"{source.Name}: the password command failed (exit code {result.ExitCode}). {result.Error}".TrimEnd());
+        }
+
+        // The first line is the password; tools often print a trailing newline or notes after it.
+        return result.Output.Split('\n')[0].TrimEnd('\r');
+    }
+
+    private async Task<string> AskAsync(DataSource source, string? user, string purpose, CancellationToken cancellationToken)
+    {
+        if (prompt is null)
+        {
+            throw new ConnectionException($"{source.Name}: a password is required.");
+        }
+
+        var answer = await prompt(new PasswordRequest(source, user, purpose), cancellationToken).ConfigureAwait(false)
+            ?? throw new ConnectionException($"{source.Name}: connection cancelled.");
+        if (answer.Save)
+        {
+            Remember(source, answer.Password);
+        }
+        else if (source.PasswordStorage == PasswordStorage.UntilRestart)
+        {
+            session.Set(source.SecretKey, answer.Password);
+        }
+
+        return answer.Password;
+    }
+}

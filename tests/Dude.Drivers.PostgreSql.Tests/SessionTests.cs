@@ -15,8 +15,15 @@ public class SessionTests(PostgresFixture pg)
         await using var session = await pg.OpenAsync();
         session.IsOpen.ShouldBeTrue();
         session.Server.Product.ShouldBe("PostgreSQL");
-        session.Server.Version.Major.ShouldBeGreaterThanOrEqualTo(14);
-        session.Server.Supports("identity-columns").ShouldBeTrue();
+        var expected = PostgresFixture.ImageVersion;
+        session.Server.Version.Major.ShouldBe(expected.Major);
+        if (expected.Major < 10)
+        {
+            session.Server.Version.Minor.ShouldBe(expected.Minor);
+        }
+
+        session.Server.Supports("identity-columns").ShouldBe(expected.Major >= 10);
+        session.Server.Supports("procedures").ShouldBe(expected.Major >= 11);
         session.Server.Settings["server_encoding"].ShouldBe("UTF8");
         session.Server.Supports("extension:plpgsql").ShouldBeTrue();
         session.Server.Flavor.ShouldBeNull();
@@ -46,10 +53,18 @@ public class SessionTests(PostgresFixture pg)
         started[0].Columns.Select(c => c.Name).ShouldBe(["id", "name"]);
         started[0].Columns[0].TypeName.ShouldBe("integer");
         started[0].Columns[0].ClrType.ShouldBe(typeof(int));
-        started[0].Columns[1].Source!.Table.ShouldBe("t");
-        started[0].Columns[1].Source!.Column.ShouldBe("name");
-        started[0].Columns[0].IsKey.ShouldBeTrue("id is the primary key, so result rows can be edited");
-        started[0].Columns[1].IsKey.ShouldBeFalse();
+        if (session.Server.AtLeast(9, 3))
+        {
+            started[0].Columns[1].Source!.Table.ShouldBe("t");
+            started[0].Columns[1].Source!.Column.ShouldBe("name");
+            started[0].Columns[0].IsKey.ShouldBeTrue("id is the primary key, so result rows can be edited");
+            started[0].Columns[1].IsKey.ShouldBeFalse();
+        }
+        else
+        {
+            started[0].Columns[1].Source.ShouldBeNull("column sources need pg_column_is_updatable (9.3+)");
+        }
+
         started[1].Columns[0].Source.ShouldBeNull();
         var rows = events.OfType<RowsChunk>().Where(c => c.ResultIndex == 0).SelectMany(c => c.Rows).ToList();
         rows.Select(r => r[1]).ShouldBe(["a", (object)"b"]);
@@ -263,7 +278,7 @@ public class SessionTests(PostgresFixture pg)
     public async Task Switches_schema_and_follows_typed_search_path_changes()
     {
         await using var session = await pg.OpenAsync();
-        await PostgresFixture.OkAsync(session, "CREATE SCHEMA IF NOT EXISTS \"Sales\"");
+        await PostgresFixture.OkAsync(session, "DROP SCHEMA IF EXISTS \"Sales\"; CREATE SCHEMA \"Sales\"");
         await session.SetCurrentSchemaAsync("Sales", Ct);
         session.CurrentSchema.ShouldBe("Sales");
         await PostgresFixture.OkAsync(session, "SET search_path TO public");

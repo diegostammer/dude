@@ -1,0 +1,514 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Dude.Core.Secrets;
+
+namespace Dude.Core.Connections;
+
+/// <summary>Where a data source is saved.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<DataSourceScope>))]
+public enum DataSourceScope
+{
+    /// <summary>The user's own list, available in every workspace.</summary>
+    Global,
+
+    /// <summary>The workspace's list (.dude/data-sources.json), shareable through version control.</summary>
+    Workspace,
+}
+
+/// <summary>Everything a data-source file holds.</summary>
+public sealed record DataSourceDocument
+{
+    public int Version { get; init; } = 1;
+
+    public List<DataSource> DataSources { get; init; } = [];
+
+    /// <summary>Folders that exist even when empty ("/"-separated paths).</summary>
+    public List<string> Folders { get; init; } = [];
+
+    public List<NetworkProfile> NetworkProfiles { get; init; } = [];
+
+    public List<CredentialProfile> CredentialProfiles { get; init; } = [];
+
+    public List<ConnectionType> ConnectionTypes { get; init; } = [];
+}
+
+/// <summary>
+/// The data sources of one scope, saved as JSON (never with secrets). Keeps their order, folders, shared network
+/// and credential profiles, and custom connection types.
+/// </summary>
+public sealed class DataSourceStore
+{
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    private DataSourceDocument _document;
+
+    public DataSourceStore(string file, DataSourceScope scope = DataSourceScope.Global)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(file);
+        File = file;
+        Scope = scope;
+        _document = System.IO.File.Exists(file)
+            ? JsonSerializer.Deserialize<DataSourceDocument>(System.IO.File.ReadAllText(file), Json) ?? new DataSourceDocument()
+            : new DataSourceDocument();
+        for (var i = 0; i < _document.DataSources.Count; i++)
+        {
+            _document.DataSources[i] = Normalize(_document.DataSources[i]);
+        }
+    }
+
+    public string File { get; }
+
+    public DataSourceScope Scope { get; }
+
+    public IReadOnlyList<DataSource> All => _document.DataSources;
+
+    public IReadOnlyList<NetworkProfile> NetworkProfiles => _document.NetworkProfiles;
+
+    public IReadOnlyList<CredentialProfile> CredentialProfiles => _document.CredentialProfiles;
+
+    public IReadOnlyList<ConnectionType> ConnectionTypes => _document.ConnectionTypes;
+
+    /// <summary>Every folder: those holding data sources, their parents, and empty ones that were created.</summary>
+    public IReadOnlyList<string> Folders => [.. _document.Folders
+        .Concat(_document.DataSources.Select(d => d.Folder))
+        .Where(f => f.Length > 0)
+        .SelectMany(Ancestors)
+        .Distinct(StringComparer.Ordinal)
+        .Order(StringComparer.Ordinal)];
+
+    /// <summary>Raised after any change, with the store already saved.</summary>
+    public event EventHandler? Changed;
+
+    public DataSource? Find(Guid id) => _document.DataSources.FirstOrDefault(d => d.Id == id);
+
+    public DataSource? FindByName(string name) => _document.DataSources.FirstOrDefault(d => string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase))
+        ?? _document.DataSources.FirstOrDefault(d => string.Equals(d.Path, name, StringComparison.OrdinalIgnoreCase));
+
+    public IEnumerable<DataSource> InFolder(string folder, bool recursive = false) => _document.DataSources.Where(d =>
+        d.Folder == folder || (recursive && d.Folder.StartsWith(folder + "/", StringComparison.Ordinal)));
+
+    /// <summary>Adds or replaces (by id) a data source.</summary>
+    public DataSource Save(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ValidateName(source.Name);
+        var index = _document.DataSources.FindIndex(d => d.Id == source.Id);
+        var normalized = Normalize(source);
+        if (index < 0)
+        {
+            _document.DataSources.Add(normalized);
+        }
+        else
+        {
+            _document.DataSources[index] = normalized;
+        }
+
+        Commit();
+        return normalized;
+    }
+
+    public bool Remove(Guid id, ISecretStore? secrets = null)
+    {
+        var source = Find(id);
+        if (source is null)
+        {
+            return false;
+        }
+
+        _document.DataSources.Remove(source);
+        if (secrets is not null)
+        {
+            ForgetSecrets(source, secrets);
+        }
+
+        Commit();
+        return true;
+    }
+
+    /// <summary>Duplicates a data source, copying its saved passwords when <paramref name="secrets"/> is given.</summary>
+    public DataSource Duplicate(Guid id, ISecretStore? secrets = null, string? name = null)
+    {
+        var original = Find(id) ?? throw new KeyNotFoundException($"No data source {id}.");
+        var copy = original.Duplicate(name ?? UniqueName($"{original.Name} (copy)"));
+        if (secrets is not null)
+        {
+            CopySecret(secrets, original.SecretKey, copy.SecretKey);
+            for (var i = 0; i < original.Ssh.Hops.Count; i++)
+            {
+                CopySecret(secrets, original.SshSecretKey(i), copy.SshSecretKey(i));
+            }
+        }
+
+        var index = _document.DataSources.IndexOf(original);
+        _document.DataSources.Insert(index + 1, copy);
+        Commit();
+        return copy;
+    }
+
+    /// <summary>Applies <paramref name="change"/> to several data sources at once (bulk edit).</summary>
+    public void Update(IEnumerable<Guid> ids, Func<DataSource, DataSource> change)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        ArgumentNullException.ThrowIfNull(change);
+        var wanted = ids.ToHashSet();
+        for (var i = 0; i < _document.DataSources.Count; i++)
+        {
+            if (wanted.Contains(_document.DataSources[i].Id))
+            {
+                var updated = change(_document.DataSources[i]);
+                ValidateName(updated.Name);
+                _document.DataSources[i] = Normalize(updated with { Id = _document.DataSources[i].Id });
+            }
+        }
+
+        Commit();
+    }
+
+    /// <summary>Moves a data source just before <paramref name="before"/> (or to the end when null) and into its folder.</summary>
+    public void Move(Guid id, Guid? before, string? folder = null)
+    {
+        var source = Find(id) ?? throw new KeyNotFoundException($"No data source {id}.");
+        _document.DataSources.Remove(source);
+        if (folder is not null)
+        {
+            source = source with { Folder = NormalizeFolder(folder) };
+        }
+
+        var index = before is null ? -1 : _document.DataSources.FindIndex(d => d.Id == before);
+        _document.DataSources.Insert(index < 0 ? _document.DataSources.Count : index, source);
+        Commit();
+    }
+
+    public void CreateFolder(string folder)
+    {
+        var normalized = NormalizeFolder(folder);
+        if (normalized.Length == 0)
+        {
+            throw new ArgumentException("A folder needs a name.", nameof(folder));
+        }
+
+        if (!_document.Folders.Contains(normalized))
+        {
+            _document.Folders.Add(normalized);
+        }
+
+        Commit();
+    }
+
+    /// <summary>Renames a folder, moving its data sources and subfolders along.</summary>
+    public void RenameFolder(string folder, string newPath)
+    {
+        var from = NormalizeFolder(folder);
+        var to = NormalizeFolder(newPath);
+        if (to.Length == 0)
+        {
+            throw new ArgumentException("A folder needs a name.", nameof(newPath));
+        }
+
+        string Rename(string path) => path == from ? to : path.StartsWith(from + "/", StringComparison.Ordinal) ? to + path[from.Length..] : path;
+        for (var i = 0; i < _document.DataSources.Count; i++)
+        {
+            _document.DataSources[i] = _document.DataSources[i] with { Folder = Rename(_document.DataSources[i].Folder) };
+        }
+
+        for (var i = 0; i < _document.Folders.Count; i++)
+        {
+            _document.Folders[i] = Rename(_document.Folders[i]);
+        }
+
+        Commit();
+    }
+
+    /// <summary>Deletes a folder; its data sources move to the parent folder.</summary>
+    public void DeleteFolder(string folder)
+    {
+        var path = NormalizeFolder(folder);
+        var parent = path.Contains('/', StringComparison.Ordinal) ? path[..path.LastIndexOf('/')] : string.Empty;
+        _document.Folders.RemoveAll(f => f == path || f.StartsWith(path + "/", StringComparison.Ordinal));
+        for (var i = 0; i < _document.DataSources.Count; i++)
+        {
+            var current = _document.DataSources[i].Folder;
+            if (current == path || current.StartsWith(path + "/", StringComparison.Ordinal))
+            {
+                _document.DataSources[i] = _document.DataSources[i] with { Folder = parent };
+            }
+        }
+
+        Commit();
+    }
+
+    public NetworkProfile SaveNetworkProfile(NetworkProfile profile) => SaveProfile(_document.NetworkProfiles, profile, p => p.Id);
+
+    public CredentialProfile SaveCredentialProfile(CredentialProfile profile) => SaveProfile(_document.CredentialProfiles, profile, p => p.Id);
+
+    public ConnectionType SaveConnectionType(ConnectionType type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        _document.ConnectionTypes.RemoveAll(t => string.Equals(t.Name, type.Name, StringComparison.OrdinalIgnoreCase));
+        _document.ConnectionTypes.Add(type);
+        Commit();
+        return type;
+    }
+
+    public NetworkProfile? NetworkProfile(Guid? id) => id is null ? null : _document.NetworkProfiles.FirstOrDefault(p => p.Id == id);
+
+    public CredentialProfile? CredentialProfile(Guid? id) => id is null ? null : _document.CredentialProfiles.FirstOrDefault(p => p.Id == id);
+
+    /// <summary>Data sources whose name, folder, host, database, user, comment or tags contain <paramref name="text"/>.</summary>
+    public IEnumerable<DataSource> Search(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return _document.DataSources.Where(d =>
+            new[] { d.Name, d.Folder, d.Host, d.Database, d.User, d.Comment }.Concat(d.Tags)
+                .Any(field => field?.Contains(text, StringComparison.OrdinalIgnoreCase) == true));
+    }
+
+    /// <summary>Serializes data sources for the clipboard (no secrets).</summary>
+    public string ExportText(IEnumerable<Guid> ids)
+    {
+        var wanted = ids.ToHashSet();
+        return JsonSerializer.Serialize(new DataSourceDocument { DataSources = [.. _document.DataSources.Where(d => wanted.Contains(d.Id))] }, Json);
+    }
+
+    /// <summary>Adds data sources from clipboard text or an exported file, with new ids and unique names.</summary>
+    public IReadOnlyList<DataSource> ImportText(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        DataSourceDocument? document;
+        try
+        {
+            document = JsonSerializer.Deserialize<DataSourceDocument>(text, Json);
+        }
+        catch (JsonException e)
+        {
+            throw new FormatException("The text is not a DUDE data-source export.", e);
+        }
+
+        return ImportDocument(document ?? new DataSourceDocument(), null, null);
+    }
+
+    /// <summary>
+    /// Writes a ZIP with the selected data sources (and their profiles). With <paramref name="password"/>, saved
+    /// passwords from <paramref name="secrets"/> go in too, encrypted with it.
+    /// </summary>
+    public void ExportZip(string path, IEnumerable<Guid>? ids = null, ISecretStore? secrets = null, string? password = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        var wanted = ids?.ToHashSet();
+        var sources = _document.DataSources.Where(d => wanted is null || wanted.Contains(d.Id)).ToList();
+        var profileIds = sources.Select(s => s.NetworkProfileId).Concat(sources.Select(s => s.CredentialProfileId)).OfType<Guid>().ToHashSet();
+        var document = new DataSourceDocument
+        {
+            DataSources = sources,
+            Folders = [.. _document.Folders],
+            NetworkProfiles = [.. _document.NetworkProfiles.Where(p => profileIds.Contains(p.Id))],
+            CredentialProfiles = [.. _document.CredentialProfiles.Where(p => profileIds.Contains(p.Id))],
+            ConnectionTypes = [.. _document.ConnectionTypes],
+        };
+        using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+        using (var writer = new StreamWriter(zip.CreateEntry("data-sources.json").Open(), Encoding.UTF8))
+        {
+            writer.Write(JsonSerializer.Serialize(document, Json));
+        }
+
+        if (secrets is null || string.IsNullOrEmpty(password))
+        {
+            return;
+        }
+
+        var saved = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var source in sources)
+        {
+            foreach (var key in new[] { source.SecretKey }.Concat(source.Ssh.Hops.Select((_, i) => source.SshSecretKey(i))))
+            {
+                if (secrets.Get(key) is { } secret)
+                {
+                    saved[key] = secret;
+                }
+            }
+        }
+
+        using var stream = zip.CreateEntry("secrets.bin").Open();
+        stream.Write(PasswordCipher.Encrypt(JsonSerializer.SerializeToUtf8Bytes(saved, Json), password));
+    }
+
+    /// <summary>Imports a ZIP made by <see cref="ExportZip"/>; encrypted passwords are restored when <paramref name="password"/> is given.</summary>
+    public IReadOnlyList<DataSource> ImportZip(string path, ISecretStore? secrets = null, string? password = null)
+    {
+        using var zip = ZipFile.OpenRead(path);
+        var entry = zip.GetEntry("data-sources.json") ?? throw new FormatException("Not a DUDE data-source export: data-sources.json is missing.");
+        DataSourceDocument document;
+        using (var reader = new StreamReader(entry.Open(), Encoding.UTF8))
+        {
+            document = JsonSerializer.Deserialize<DataSourceDocument>(reader.ReadToEnd(), Json) ?? new DataSourceDocument();
+        }
+
+        Dictionary<string, string>? saved = null;
+        if (secrets is not null && !string.IsNullOrEmpty(password) && zip.GetEntry("secrets.bin") is { } secretEntry)
+        {
+            using var buffer = new MemoryStream();
+            using (var stream = secretEntry.Open())
+            {
+                stream.CopyTo(buffer);
+            }
+
+            saved = JsonSerializer.Deserialize<Dictionary<string, string>>(PasswordCipher.Decrypt(buffer.ToArray(), password), Json);
+        }
+
+        return ImportDocument(document, secrets, saved);
+    }
+
+    private List<DataSource> ImportDocument(DataSourceDocument document, ISecretStore? secrets, Dictionary<string, string>? saved)
+    {
+        var profileMap = new Dictionary<Guid, Guid>();
+        foreach (var profile in document.NetworkProfiles)
+        {
+            var copy = profile with { Id = Guid.NewGuid() };
+            profileMap[profile.Id] = copy.Id;
+            _document.NetworkProfiles.Add(copy);
+        }
+
+        foreach (var profile in document.CredentialProfiles)
+        {
+            var copy = profile with { Id = Guid.NewGuid() };
+            profileMap[profile.Id] = copy.Id;
+            _document.CredentialProfiles.Add(copy);
+        }
+
+        foreach (var type in document.ConnectionTypes.Where(t => !_document.ConnectionTypes.Any(e => string.Equals(e.Name, t.Name, StringComparison.OrdinalIgnoreCase))))
+        {
+            _document.ConnectionTypes.Add(type);
+        }
+
+        foreach (var folder in document.Folders.Where(f => !_document.Folders.Contains(f)))
+        {
+            _document.Folders.Add(folder);
+        }
+
+        var added = new List<DataSource>();
+        foreach (var source in document.DataSources)
+        {
+            var copy = Normalize(source) with
+            {
+                Id = Guid.NewGuid(),
+                Name = UniqueName(source.Name),
+                NetworkProfileId = source.NetworkProfileId is { } n && profileMap.TryGetValue(n, out var nn) ? nn : source.NetworkProfileId,
+                CredentialProfileId = source.CredentialProfileId is { } c && profileMap.TryGetValue(c, out var cc) ? cc : source.CredentialProfileId,
+            };
+            if (secrets is not null && saved is not null)
+            {
+                RestoreSecret(secrets, saved, source.SecretKey, copy.SecretKey);
+                for (var i = 0; i < source.Ssh.Hops.Count; i++)
+                {
+                    RestoreSecret(secrets, saved, source.SshSecretKey(i), copy.SshSecretKey(i));
+                }
+            }
+
+            _document.DataSources.Add(copy);
+            added.Add(copy);
+        }
+
+        Commit();
+        return added;
+    }
+
+    /// <summary>A name not used yet: <paramref name="name"/>, or "name (2)", "name (3)", …</summary>
+    public string UniqueName(string name)
+    {
+        var candidate = name;
+        for (var i = 2; _document.DataSources.Any(d => string.Equals(d.Name, candidate, StringComparison.OrdinalIgnoreCase)); i++)
+        {
+            candidate = $"{name} ({i})";
+        }
+
+        return candidate;
+    }
+
+    public static void ForgetSecrets(DataSource source, ISecretStore secrets)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(secrets);
+        secrets.Delete(source.SecretKey);
+        for (var i = 0; i < source.Ssh.Hops.Count; i++)
+        {
+            secrets.Delete(source.SshSecretKey(i));
+        }
+    }
+
+    /// <summary>"a//b/ " → "a/b"; backslashes count as separators.</summary>
+    public static string NormalizeFolder(string? folder) =>
+        string.Join('/', (folder ?? string.Empty).Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+    /// <summary>A tidy folder path and case-insensitive properties (JSON deserialization drops the comparer).</summary>
+    private static DataSource Normalize(DataSource source) => source with
+    {
+        Folder = NormalizeFolder(source.Folder),
+        Properties = new Dictionary<string, string>(source.Properties, StringComparer.OrdinalIgnoreCase),
+    };
+
+    private static IEnumerable<string> Ancestors(string folder)
+    {
+        var parts = folder.Split('/');
+        for (var i = 1; i <= parts.Length; i++)
+        {
+            yield return string.Join('/', parts.Take(i));
+        }
+    }
+
+    private static void ValidateName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("A data source needs a name.", nameof(name));
+        }
+    }
+
+    private static void CopySecret(ISecretStore secrets, string from, string to)
+    {
+        if (secrets.Get(from) is { } secret)
+        {
+            secrets.Set(to, secret);
+        }
+    }
+
+    private static void RestoreSecret(ISecretStore secrets, Dictionary<string, string> saved, string from, string to)
+    {
+        if (saved.TryGetValue(from, out var secret))
+        {
+            secrets.Set(to, secret);
+        }
+    }
+
+    private T SaveProfile<T>(List<T> list, T profile, Func<T, Guid> id)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var index = list.FindIndex(p => id(p) == id(profile));
+        if (index < 0)
+        {
+            list.Add(profile);
+        }
+        else
+        {
+            list[index] = profile;
+        }
+
+        Commit();
+        return profile;
+    }
+
+    private void Commit()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(File))!);
+        var temp = File + ".tmp";
+        System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_document, Json));
+        System.IO.File.Move(temp, File, overwrite: true);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+}

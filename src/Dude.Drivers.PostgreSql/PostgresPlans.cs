@@ -78,7 +78,8 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
         {
             Analyzed = analyzed,
             PlanningMs = top.TryGetProperty("Planning Time", out var planning) ? planning.GetDouble() : null,
-            ExecutionMs = top.TryGetProperty("Execution Time", out var execution) ? execution.GetDouble() : null,
+            // Before 9.4 the execution time was called "Total Runtime" (and there was no planning time).
+            ExecutionMs = top.TryGetProperty("Execution Time", out var execution) || top.TryGetProperty("Total Runtime", out execution) ? execution.GetDouble() : null,
         };
     }
 
@@ -122,11 +123,12 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
     public Task<IReadOnlyList<ServerSession>> ListSessionsAsync(CancellationToken cancellationToken = default) => LockedAsync<IReadOnlyList<ServerSession>>(async () =>
     {
         var wait = Server.Supports("wait-events") ? "a.wait_event_type || ': ' || a.wait_event" : "CASE WHEN a.waiting THEN 'Lock' END";
+        var (pid, state, query) = ActivityColumns();
         var blocked = Server.Supports("blocking-pids") ? "pg_blocking_pids(a.pid)" : "'{}'::int[]";
         var clients = Server.Supports("backend-type") ? "a.backend_type = 'client backend'" : "true";
         var sql =
-            $"SELECT a.pid, a.usename, a.datname, a.client_addr::text, a.application_name, a.state, a.query, a.query_start, a.xact_start, a.backend_start, " +
-            $"{wait}, {blocked}, a.pid = pg_backend_pid() FROM pg_stat_activity a WHERE {clients} ORDER BY a.backend_start";
+            $"SELECT {pid}, a.usename, a.datname, a.client_addr::text, a.application_name, {state}, {query}, a.query_start, a.xact_start, a.backend_start, " +
+            $"{wait}, {blocked}, {pid} = pg_backend_pid() FROM pg_stat_activity a WHERE {clients} ORDER BY a.backend_start";
         var result = new List<ServerSession>();
         foreach (var r in await QueryAsync(sql, cancellationToken).ConfigureAwait(false))
         {
@@ -152,11 +154,12 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
 
     public Task<IReadOnlyList<ServerLock>> ListLocksAsync(CancellationToken cancellationToken = default) => LockedAsync<IReadOnlyList<ServerLock>>(async () =>
     {
-        const string sql =
-            "SELECT l.pid, l.locktype, l.mode, l.granted, CASE WHEN c.oid IS NOT NULL THEN n.nspname || '.' || c.relname END, d.datname, a.query " +
-            "FROM pg_locks l LEFT JOIN pg_class c ON c.oid = l.relation LEFT JOIN pg_namespace n ON n.oid = c.relnamespace " +
-            "LEFT JOIN pg_database d ON d.oid = l.database LEFT JOIN pg_stat_activity a ON a.pid = l.pid " +
-            "WHERE l.pid IS NOT NULL AND l.pid <> pg_backend_pid() ORDER BY l.granted, l.pid";
+        var (pid, _, query) = ActivityColumns();
+        var sql =
+            $"SELECT l.pid, l.locktype, l.mode, l.granted, CASE WHEN c.oid IS NOT NULL THEN n.nspname || '.' || c.relname END, d.datname, {query} " +
+            $"FROM pg_locks l LEFT JOIN pg_class c ON c.oid = l.relation LEFT JOIN pg_namespace n ON n.oid = c.relnamespace " +
+            $"LEFT JOIN pg_database d ON d.oid = l.database LEFT JOIN pg_stat_activity a ON {pid} = l.pid " +
+            $"WHERE l.pid IS NOT NULL AND l.pid <> pg_backend_pid() ORDER BY l.granted, l.pid";
         var result = new List<ServerLock>();
         foreach (var r in await QueryAsync(sql, cancellationToken).ConfigureAwait(false))
         {
@@ -169,9 +172,10 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
     public Task<IReadOnlyList<ServerMetric>> ReadMetricsAsync(CancellationToken cancellationToken = default) => LockedAsync<IReadOnlyList<ServerMetric>>(async () =>
     {
         var metrics = new List<ServerMetric>();
+        var since92 = Server.AtLeast(9, 2) ? "deadlocks, temp_bytes" : "0, 0"; // both counters arrived in 9.2
         var stats = (await QueryAsync(
             "SELECT numbackends, xact_commit, xact_rollback, blks_read, blks_hit, tup_returned, tup_fetched, tup_inserted, tup_updated, tup_deleted, " +
-            "deadlocks, temp_bytes, pg_database_size(datname) FROM pg_stat_database WHERE datname = current_database()", cancellationToken).ConfigureAwait(false))[0];
+            $"{since92}, pg_database_size(datname) FROM pg_stat_database WHERE datname = current_database()", cancellationToken).ConfigureAwait(false))[0];
         double D(object? value) => Convert.ToDouble(value, CultureInfo.InvariantCulture);
         metrics.Add(new ServerMetric("Connections to this database", D(stats[0])) { Group = "Connections" });
         metrics.Add(new ServerMetric("Commits", D(stats[1])) { Group = "Transactions" });
@@ -188,10 +192,11 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
         metrics.Add(new ServerMetric("Temporary file bytes", D(stats[11]), "B") { Group = "I/O" });
         metrics.Add(new ServerMetric("Database size", D(stats[12]), "B") { Group = "Storage" });
 
+        var (_, state, _) = ActivityColumns();
         var server = (await QueryAsync(
             "SELECT (SELECT count(*) FROM pg_stat_activity), current_setting('max_connections')::int, " +
             "extract(epoch FROM now() - pg_postmaster_start_time()), " +
-            "(SELECT count(*) FROM pg_stat_activity WHERE state = 'active'), (SELECT count(*) FROM pg_stat_activity WHERE state LIKE 'idle in transaction%'), " +
+            $"(SELECT count(*) FROM pg_stat_activity a WHERE {state} = 'active'), (SELECT count(*) FROM pg_stat_activity a WHERE {state} LIKE 'idle in transaction%'), " +
             "(SELECT count(*) FROM pg_locks WHERE NOT granted), " +
             "coalesce((SELECT extract(epoch FROM max(now() - xact_start)) FROM pg_stat_activity WHERE xact_start IS NOT NULL), 0)",
             cancellationToken).ConfigureAwait(false))[0];
@@ -214,6 +219,11 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
         var pid = int.Parse(sessionId, CultureInfo.InvariantCulture);
         return (bool)(await QueryAsync($"SELECT {function}($1)", cancellationToken, pid).ConfigureAwait(false))[0][0]!;
     });
+
+    /// <summary>pg_stat_activity renamed procpid and current_query and added state in 9.2; older servers mark idle sessions in the query text.</summary>
+    private (string Pid, string State, string Query) ActivityColumns() => Server.AtLeast(9, 2)
+        ? ("a.pid", "a.state", "a.query")
+        : ("a.procpid", "CASE WHEN a.current_query = '<IDLE>' THEN 'idle' WHEN a.current_query LIKE '<IDLE> in transaction%' THEN 'idle in transaction' ELSE 'active' END", "a.current_query");
 
     private static DateTimeOffset? Time(object? value) => value switch
     {

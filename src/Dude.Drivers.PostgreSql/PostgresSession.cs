@@ -196,7 +196,9 @@ public sealed partial class PostgresSession : IDbSession
         try
         {
             // KeyInfo makes Npgsql look up each column's source table and key flags, which editable results need.
-            await using var reader = await command.ExecuteReaderAsync(System.Data.CommandBehavior.KeyInfo, cancellationToken).ConfigureAwait(false);
+            // Its lookup uses pg_column_is_updatable (9.3+); older servers get results without column sources.
+            var behavior = Server.AtLeast(9, 3) ? System.Data.CommandBehavior.KeyInfo : System.Data.CommandBehavior.Default;
+            await using var reader = await command.ExecuteReaderAsync(behavior, cancellationToken).ConfigureAwait(false);
             var resultIndex = 0;
             do
             {
@@ -330,18 +332,52 @@ public sealed partial class PostgresSession : IDbSession
     {
         try
         {
+            if (!Server.AtLeast(9, 2))
+            {
+                return await LegacyInTransactionBlockAsync().ConfigureAwait(false);
+            }
+
             await using (var mark = new NpgsqlCommand("SELECT set_config('dude.transaction_probe', 'open', true)", _connection))
             {
                 await mark.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false);
             }
 
-            await using var read = new NpgsqlCommand("SELECT current_setting('dude.transaction_probe', true)", _connection);
+            await using var read = new NpgsqlCommand("SELECT current_setting('dude.transaction_probe')", _connection);
             return await read.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false) is "open";
         }
         catch (PostgresException e) when (e.SqlState == "25P02")
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Before 9.2 custom settings need server configuration, so the probe uses a built-in one: extra_float_digits,
+    /// set transaction-locally to a sentinel and read back. Inside a block the original value is restored.
+    /// </summary>
+    private async Task<bool> LegacyInTransactionBlockAsync()
+    {
+        string original;
+        await using (var show = new NpgsqlCommand("SELECT current_setting('extra_float_digits')", _connection))
+        {
+            original = (string)(await show.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false))!;
+        }
+
+        var sentinel = original == "-13" ? "-14" : "-13";
+        await using (var mark = new NpgsqlCommand($"SELECT set_config('extra_float_digits', '{sentinel}', true)", _connection))
+        {
+            await mark.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+
+        await using var read = new NpgsqlCommand("SELECT current_setting('extra_float_digits')", _connection);
+        if (await read.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false) is not string current || current != sentinel)
+        {
+            return false;
+        }
+
+        await using var restore = new NpgsqlCommand($"SELECT set_config('extra_float_digits', '{original}', true)", _connection);
+        await restore.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false);
+        return true;
     }
 
     private async Task ProbeTransactionAsync()

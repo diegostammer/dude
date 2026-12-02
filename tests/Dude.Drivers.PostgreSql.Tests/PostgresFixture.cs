@@ -14,13 +14,47 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public static string Image => Environment.GetEnvironmentVariable("DUDE_TEST_PG_IMAGE") is { Length: > 0 } image ? image : "postgres:18-alpine";
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image)
+    /// <summary>Server version the image tag promises, e.g. 9.6 for "postgres:9.6-alpine".</summary>
+    public static Version ImageVersion
+    {
+        get
+        {
+            var tag = Image[(Image.IndexOf(':', StringComparison.Ordinal) + 1)..].Split('-')[0];
+            return Version.Parse(tag.Contains('.', StringComparison.Ordinal) ? tag : tag + ".0");
+        }
+    }
+
+    private readonly PostgreSqlContainer _container = Configure(new PostgreSqlBuilder(Image)
         .WithName($"dude-test-pg-{Guid.NewGuid():N}"[..24])
         .WithDatabase("shop")
         .WithUsername("dude")
         .WithPassword(Password)
-        .WithCommand("-c", "max_connections=50", "-c", "fsync=off")
+        .WithCommand("-c", "max_connections=50", "-c", "fsync=off"))
         .Build();
+
+    /// <summary>pg_isready (Testcontainers' readiness check) arrived in 9.3; older images are ready when a login works.</summary>
+    private static PostgreSqlBuilder Configure(PostgreSqlBuilder builder) => ImageVersion >= new Version(9, 3)
+        ? builder
+        : builder.WithWaitStrategy(DotNet.Testcontainers.Builders.Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks()));
+
+    private sealed class LoginWorks : DotNet.Testcontainers.Configurations.IWaitUntil
+    {
+        public async Task<bool> UntilAsync(DotNet.Testcontainers.Containers.IContainer container)
+        {
+            var connection = $"Host={container.Hostname};Port={container.GetMappedPublicPort(5432)};Database=shop;Username=dude;Password={Password};Timeout=3;Pooling=false";
+            try
+            {
+                await using var db = new Npgsql.NpgsqlConnection(connection);
+                await db.OpenAsync();
+                return true;
+            }
+            catch (Exception e) when (e is Npgsql.NpgsqlException or System.Net.Sockets.SocketException or TimeoutException or InvalidOperationException)
+            {
+                await Task.Delay(500);
+                return false;
+            }
+        }
+    }
 
     public ConnectionSettings Settings => new()
     {
