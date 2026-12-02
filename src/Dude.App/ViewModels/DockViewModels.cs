@@ -22,10 +22,17 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
     private readonly AppServices _services;
 
     public WelcomeDocumentViewModel(AppServices services, string id = KindName)
-        : base(KindName, id, Loc.Instance["Welcome.Tab"])
+        : base(KindName, id, Loc.Instance["Welcome.Tab"], "Welcome.Tab")
     {
         _services = services;
         ShowOnStartup = services.Settings.Current.Startup.ShowWelcomeOnStartup;
+        Loc.Instance.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Loc.Language))
+            {
+                OnPropertyChanged(nameof(Actions));
+            }
+        };
     }
 
     public string Version => _services.Version;
@@ -238,6 +245,16 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     /// <summary>Closed tabs that can be reopened, most recent first.</summary>
     public IReadOnlyCollection<DudeDocument> ClosedTabs => _closed;
+
+    /// <summary>Re-reads the tool window titles after a language change.</summary>
+    public void RelocalizeTools()
+    {
+        Explorer.Title = Loc.Instance["Explorer.Title"];
+        Properties.Title = Loc.Instance["Properties.Title"];
+        NotificationsTool.Title = Loc.Instance["Notifications.Title"];
+        LogTool.Title = Loc.Instance["Log.Title"];
+        TasksTool.Title = Loc.Instance["Tasks.Title"];
+    }
 
     public override IRootDock CreateLayout()
     {

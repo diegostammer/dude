@@ -16,6 +16,7 @@
         FontFamily="{Binding UiFont}"
         FontSize="{Binding UiFontSize}"
         DragDrop.AllowDrop="True"
+        FlowDirection="{Binding Source={x:Static l:Loc.Instance}, Path=FlowDirection}"
         AutomationProperties.Name="DUDE"
         Classes.alwaysFocus="{Binding AlwaysShowFocus}">
   <Window.Resources>

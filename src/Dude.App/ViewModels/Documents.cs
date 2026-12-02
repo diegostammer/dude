@@ -15,13 +15,24 @@ namespace Dude.App.ViewModels;
 /// </summary>
 public abstract partial class DudeDocument : Document
 {
-    protected DudeDocument(string kind, string id, string defaultTitle)
+    /// <param name="titleKey">When set, the default title is this string table key and follows language changes.</param>
+    protected DudeDocument(string kind, string id, string defaultTitle, string? titleKey = null)
     {
         Kind = kind;
         Id = id;
         DefaultTitle = defaultTitle;
         CanClose = true;
         UpdateTitle();
+        if (titleKey is not null)
+        {
+            Loc.Instance.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(Loc.Language))
+                {
+                    SetDefaultTitle(Loc.Instance[titleKey]);
+                }
+            };
+        }
     }
 
     /// <summary>Kind of document, as stored in the session file.</summary>

@@ -44,7 +44,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     private readonly MainWindowViewModel _main;
 
     public SettingsDocumentViewModel(AppServices services, MainWindowViewModel main, string id = KindName)
-        : base(KindName, id, Loc.Instance["Settings.Tab"])
+        : base(KindName, id, Loc.Instance["Settings.Tab"], "Settings.Tab")
     {
         _services = services;
         _main = main;

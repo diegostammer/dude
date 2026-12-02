@@ -29,15 +29,38 @@ public sealed class Loc : INotifyPropertyChanged
 
     public static Loc Instance { get; } = new();
 
-    /// <summary>Languages DUDE ships, with their names written in that language.</summary>
-    public static IReadOnlyList<LanguageItem> Languages { get; } =
-    [
-        new("system", "System default"),
-        new("en", "English"),
-        new("pt-BR", "Português (Brasil)"),
-    ];
+    /// <summary>
+    /// Every language DUDE ships (one embedded table each), named in that language, with "system" first.
+    /// Each table names itself through its <c>Language.Name</c> entry.
+    /// </summary>
+    public static IReadOnlyList<LanguageItem> Languages { get; } = BuildLanguages();
 
     public string Language { get; private set; } = "en";
+
+    /// <summary>True for right-to-left scripts (Arabic, Urdu...); the window mirrors its layout.</summary>
+    public bool IsRightToLeft => this["Language.Direction"] == "rtl";
+
+    /// <summary>Layout direction for the current language.</summary>
+    public Avalonia.Media.FlowDirection FlowDirection => IsRightToLeft ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight;
+
+    /// <summary>"Deutsch (German)": the native name, with the English name when it differs.</summary>
+    private static string Describe(Dictionary<string, string> table)
+    {
+        var native = table.GetValueOrDefault("Language.Name", "?");
+        var english = table.GetValueOrDefault("Language.EnglishName", native);
+        return native == english ? native : $"{native} ({english})";
+    }
+
+    private static List<LanguageItem> BuildLanguages()
+    {
+        var loc = Instance;
+        var items = loc._tables
+            .Select(t => new LanguageItem(t.Key, Describe(t.Value)))
+            .OrderBy(l => l.Value, StringComparer.Ordinal)
+            .ToList();
+        items.Insert(0, new LanguageItem("system", loc._tables["en"]["Language.System"]));
+        return items;
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -55,6 +78,8 @@ public sealed class Loc : INotifyPropertyChanged
         Language = Resolve(code);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Language)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsRightToLeft)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FlowDirection)));
     }
 
     internal string Resolve(string? code)
@@ -69,13 +94,41 @@ public sealed class Loc : INotifyPropertyChanged
             return _tables.Keys.First(k => k.Equals(code, StringComparison.OrdinalIgnoreCase));
         }
 
+        // Regional and script variants that map to a table other than the first one with the same language.
+        var lower = code.ToLowerInvariant();
+        string? mapped = lower switch
+        {
+            _ when lower.StartsWith("zh-tw", StringComparison.Ordinal) || lower.StartsWith("zh-hk", StringComparison.Ordinal)
+                || lower.StartsWith("zh-mo", StringComparison.Ordinal) || lower.StartsWith("zh-hant", StringComparison.Ordinal) => "zh-Hant",
+            _ when lower.StartsWith("zh", StringComparison.Ordinal) => "zh-Hans",
+            _ when lower.StartsWith("sr-latn", StringComparison.Ordinal) || lower == "sr-me" => "sr-Latn",
+            _ when lower.StartsWith("sr", StringComparison.Ordinal) => "sr-Cyrl",
+            _ when lower.StartsWith("pt-", StringComparison.Ordinal) && lower != "pt-br" => "pt-PT",
+            "pt" => "pt-BR",
+            _ when lower is "no" or "nn" or "nn-no" or "no-no" => "nb",
+            _ => null,
+        };
+        if (mapped is not null && _tables.ContainsKey(mapped))
+        {
+            return mapped;
+        }
+
         var neutral = code.Split('-')[0];
-        return _tables.Keys.FirstOrDefault(k => k.Split('-')[0].Equals(neutral, StringComparison.OrdinalIgnoreCase)) ?? "en";
+        return _tables.Keys.FirstOrDefault(k => k.Equals(neutral, StringComparison.OrdinalIgnoreCase))
+            ?? _tables.Keys.FirstOrDefault(k => k.Split('-')[0].Equals(neutral, StringComparison.OrdinalIgnoreCase))
+            ?? "en";
     }
 
     /// <summary>Keys present in English but missing in <paramref name="code"/> (used by the translation test).</summary>
     internal IEnumerable<string> MissingKeys(string code) =>
         _tables["en"].Keys.Except(_tables.TryGetValue(code, out var t) ? t.Keys : [], StringComparer.Ordinal);
+
+    /// <summary>Keys in <paramref name="code"/> that English does not have (stale translations).</summary>
+    internal IEnumerable<string> ExtraKeys(string code) =>
+        (_tables.TryGetValue(code, out var t) ? t.Keys : Enumerable.Empty<string>()).Except(_tables["en"].Keys, StringComparer.Ordinal);
+
+    /// <summary>The raw text of a key in one language (null when missing), for translation checks.</summary>
+    internal string? Raw(string code, string key) => _tables.TryGetValue(code, out var t) ? t.GetValueOrDefault(key) : null;
 
     internal IEnumerable<string> Codes => _tables.Keys;
 }

@@ -48,6 +48,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
         LeftBottomStripe = [Stripe(Factory.LogTool, "ScrollText", CommandIds.ShowLog), Stripe(Factory.TasksTool, "ListChecks", CommandIds.ShowTasks)];
         RightStripe = [Stripe(Factory.Properties, "Info", CommandIds.ShowProperties), Stripe(Factory.NotificationsTool, "Bell", CommandIds.ShowNotifications)];
         Factory.ToolsChanged += (_, _) => RefreshStripes();
+        Loc.Instance.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Loc.Language))
+            {
+                Factory.RelocalizeTools();
+                OnPropertyChanged(nameof(WorkspaceName));
+                OnPropertyChanged(nameof(ActiveTitle));
+            }
+        };
         Factory.ActiveChanged += (_, _) =>
         {
             RefreshStripes();

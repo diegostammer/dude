@@ -22,3 +22,26 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | xunit.v3 | 4.0.3 | Apache-2.0 | tests |
 | Shouldly | 4.3.0 | BSD-3-Clause | test assertions |
 | Verify.Avalonia | 1.4.1 | MIT | snapshot and screenshot tests |
+| Dock.Avalonia.Themes.Fluent, Dock.Model.Mvvm, Dock.Serializer.SystemTextJson | 12.2.0 | MIT | docking theme and model |
+| Avalonia.Fonts.Inter | 12.2.1 | MIT (Inter font: SIL OFL 1.1) | interface font |
+| Avalonia.Skia | 12.2.1 | MIT | rendering in headless UI tests |
+| Microsoft.Extensions.DependencyInjection / Logging | 10.0.15 | MIT | services and logging |
+| System.Security.Cryptography.ProtectedData | 10.0.15 | MIT | Windows DPAPI for the vault key |
+| Konscious.Security.Cryptography.Argon2 | 1.3.1 | MIT | master-password key derivation |
+| Microsoft.Testing.Extensions.CodeCoverage, TrxReport | 18.12.0, 2.5.0 | MIT | coverage and test reports |
+| dotnet-reportgenerator-globaltool | 5.5.11 | Apache-2.0 | coverage reports (build tool) |
+
+## Bundled assets
+
+| Asset | Version | Licence | Use |
+|---|---|---|---|
+| Lucide icons ([third_party/lucide](../third_party/lucide/LICENSE)) | 1.86.0 | ISC (Feather-derived icons: MIT) | line icons, imported by `scripts/icons/import_lucide.py` |
+| Noto Sans Devanagari, Bengali, Tamil, Telugu, Arabic, Georgian, Armenian ([third_party/noto](../third_party/noto/OFL.txt)) | notofonts.github.io @ 4272183 | SIL OFL 1.1 | fallback fonts for scripts many systems lack, imported by `scripts/fonts/import_noto.py` |
+
+## Build-time packaging tools (not shipped)
+
+| Tool | Version | Licence | Use |
+|---|---|---|---|
+| nfpm | 2.49.0 (checksum-verified) | MIT | .deb, .rpm and Arch packages |
+| appimagetool | continuous | MIT | AppImage |
+| Velopack `vpk` | 1.2.161 | MIT | Windows installer |

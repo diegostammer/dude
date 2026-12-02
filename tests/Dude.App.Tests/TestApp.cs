@@ -16,7 +16,7 @@ public static class TestAppBuilder
         AppBuilder.Configure<App>()
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
-            .WithInterFont();
+            .WithDudeFonts();
 }
 
 /// <summary>A main window over throw-away settings; disposed at the end of the test.</summary>

@@ -137,18 +137,92 @@ public class ShellTests
         h.Screenshot("06-welcome-pt-BR");
     }
 
+    /// <summary>English, Spanish, Portuguese, the 20 most spoken languages and every national language of Europe.</summary>
+    public static readonly string[] RequiredLanguages =
+    [
+        // Most spoken (Ethnologue, total speakers); dialect entries use their written standard.
+        "en", "zh-Hans", "zh-Hant", "hi", "es", "ar", "fr", "bn", "pt-BR", "pt-PT", "ru", "ur", "id", "de", "ja", "pcm",
+        "mr", "te", "tr", "ta", "vi", "ko",
+        // Europe: the 24 EU languages and the other national and co-official languages.
+        "bg", "hr", "cs", "da", "nl", "et", "fi", "el", "hu", "ga", "it", "lv", "lt", "mt", "pl", "ro", "sk", "sl", "sv",
+        "nb", "is", "uk", "be", "sr-Cyrl", "sr-Latn", "bs", "mk", "sq", "lb", "rm", "fo", "ka", "hy", "az", "ca", "eu", "gl", "cy",
+    ];
+
     [AvaloniaFact]
-    public void Every_language_has_every_string()
+    [Feature("UIUX-0058", "UIUX-0073")]
+    public void Every_required_language_ships_complete()
     {
+        Loc.Instance.Codes.ShouldBe(RequiredLanguages, ignoreOrder: true);
+        var placeholder = new System.Text.RegularExpressions.Regex(@"\{\d+\}");
         foreach (var code in Loc.Instance.Codes)
         {
             Loc.Instance.MissingKeys(code).ShouldBeEmpty($"missing in {code}");
+            Loc.Instance.ExtraKeys(code).ShouldBeEmpty($"stale keys in {code}");
+            foreach (var key in Loc.Instance.MissingKeys("en").Concat(EnglishKeys()))
+            {
+                var english = placeholder.Matches(Loc.Instance.Raw("en", key)!).Select(m => m.Value).Order();
+                placeholder.Matches(Loc.Instance.Raw(code, key)!).Select(m => m.Value).Order().ShouldBe(english, $"{code}: {key}");
+            }
+
+            Loc.Instance.Raw(code, "Language.Direction").ShouldBeOneOf("ltr", "rtl");
         }
 
-        Loc.Instance.Resolve("pt").ShouldBe("pt-BR");
-        Loc.Instance.Resolve("fr-FR").ShouldBe("en");
-        Loc.Instance.Resolve("system").ShouldBe("en");
-        Loc.Instance["No.Such.Key"].ShouldBe("No.Such.Key");
+        Loc.Languages[0].Key.ShouldBe("system");
+        Loc.Languages.Select(l => l.Value).ShouldContain("Deutsch (German)");
+        Loc.Languages.Select(l => l.Value).ShouldContain("English");
+        Loc.Languages.Count.ShouldBe(RequiredLanguages.Length + 1);
+    }
+
+    private static IEnumerable<string> EnglishKeys() =>
+        System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(
+            typeof(Loc).Assembly.GetManifestResourceStream("Dude.App.Localization.en.json")!)!.Keys;
+
+    [AvaloniaTheory]
+    [Feature("UIUX-0058")]
+    [InlineData("pt", "pt-BR")]
+    [InlineData("pt-PT", "pt-PT")]
+    [InlineData("pt-AO", "pt-PT")]
+    [InlineData("zh-CN", "zh-Hans")]
+    [InlineData("zh", "zh-Hans")]
+    [InlineData("zh-TW", "zh-Hant")]
+    [InlineData("zh-HK", "zh-Hant")]
+    [InlineData("sr", "sr-Cyrl")]
+    [InlineData("sr-Latn-RS", "sr-Latn")]
+    [InlineData("sr-ME", "sr-Latn")]
+    [InlineData("nn", "nb")]
+    [InlineData("no", "nb")]
+    [InlineData("fr-CA", "fr")]
+    [InlineData("es-MX", "es")]
+    [InlineData("de-AT", "de")]
+    [InlineData("xx-YY", "en")]
+    [InlineData("system", "en")]
+    public void Os_languages_resolve_to_the_closest_table(string requested, string expected) =>
+        Loc.Instance.Resolve(requested).ShouldBe(expected);
+
+    [AvaloniaFact]
+    public void Unknown_keys_fall_back_to_the_key() => Loc.Instance["No.Such.Key"].ShouldBe("No.Such.Key");
+
+    [AvaloniaTheory]
+    [Feature("UIUX-0058", "UIUX-0081")]
+    [InlineData("ar", true)]
+    [InlineData("ur", true)]
+    [InlineData("ja", false)]
+    [InlineData("hi", false)]
+    [InlineData("uk", false)]
+    [InlineData("el", false)]
+    [InlineData("ka", false)]
+    [InlineData("zh-Hans", false)]
+    public void Languages_render_and_right_to_left_scripts_mirror_the_window(string code, bool rtl)
+    {
+        using var h = new Harness();
+        h.ViewModel.Settings.Language = Loc.Languages.First(l => l.Key == code);
+        Harness.Pump();
+        Loc.Instance.IsRightToLeft.ShouldBe(rtl);
+        h.Window.FlowDirection.ShouldBe(rtl ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight);
+        h.ViewModel.Factory.Welcome.Title.ShouldNotBe("Welcome");
+        h.ViewModel.Factory.Welcome.Actions[0].Title.ShouldBe(Loc.Instance["Cmd.OpenWorkspace"]);
+        h.ViewModel.Factory.Explorer.Title.ShouldBe(Loc.Instance["Explorer.Title"]);
+        h.Screenshot($"30-language-{code}");
     }
 
     [AvaloniaFact]

@@ -129,6 +129,6 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<Dude.App.App>()
             .UsePlatformDetect()
-            .WithInterFont()
+            .WithDudeFonts()
             .LogToTrace();
 }
