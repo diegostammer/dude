@@ -289,6 +289,9 @@ public class SessionModelTests
         new RowsChunk(0, [new object?[] { 1 }]).Rows.Count.ShouldBe(1);
         new ResultSetStarted(0, [column]).Columns.Single().ShouldBe(column);
         new QueryParameter("p", 1, "int4").TypeName.ShouldBe("int4");
+        new TruncatedValue("abc", 10).ToString().ShouldBe("abc…");
+        new TruncatedValue(new byte[] { 1, 2 }, 10).ToString().ShouldBe("[10 bytes] 0102…");
+        new UnreadableValue("mytype", "(1,2)", "no converter").ToString().ShouldBe("(1,2)");
     }
 
     [Fact]

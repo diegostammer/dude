@@ -1,0 +1,292 @@
+using Dude.Sdk.Connections;
+using Dude.Sdk.Sessions;
+
+namespace Dude.Drivers.PostgreSql.Tests;
+
+[Collection(PostgresCollection.Name)]
+public class SessionTests(PostgresFixture pg)
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    [Feature("CONN-0019")]
+    public async Task Connects_and_profiles_the_server()
+    {
+        await using var session = await pg.OpenAsync();
+        session.IsOpen.ShouldBeTrue();
+        session.Server.Product.ShouldBe("PostgreSQL");
+        session.Server.Version.Major.ShouldBeGreaterThanOrEqualTo(14);
+        session.Server.Supports("identity-columns").ShouldBeTrue();
+        session.Server.Settings["server_encoding"].ShouldBe("UTF8");
+        session.Server.Supports("extension:plpgsql").ShouldBeTrue();
+        session.Server.Flavor.ShouldBeNull();
+        session.CurrentDatabase.ShouldBe("shop");
+        session.CurrentSchema.ShouldBe("public");
+        int.Parse(session.SessionId, System.Globalization.CultureInfo.InvariantCulture).ShouldBeGreaterThan(0);
+        (await session.PingAsync(Ct)).ShouldBeTrue();
+        session.Settings.Database.ShouldBe("shop");
+    }
+
+    [Fact]
+    public async Task Wrong_password_fails_with_the_server_message()
+    {
+        var e = await Should.ThrowAsync<Npgsql.PostgresException>(() => pg.OpenAsync(pg.Settings with { Password = "wrong" }));
+        e.SqlState.ShouldBe("28P01");
+    }
+
+    [Fact]
+    [Feature("EXEC-0118", "EXEC-0008")]
+    public async Task Streams_several_result_sets_with_their_columns_and_counts()
+    {
+        await using var session = await pg.OpenAsync();
+        var events = await PostgresFixture.OkAsync(session,
+            "CREATE TEMP TABLE t(id int primary key, name text); INSERT INTO t VALUES (1,'a'),(2,'b'); SELECT id, name FROM t ORDER BY id; SELECT 42 AS answer, now()::date AS today");
+        var started = events.OfType<ResultSetStarted>().ToList();
+        started.Count.ShouldBe(2);
+        started[0].Columns.Select(c => c.Name).ShouldBe(["id", "name"]);
+        started[0].Columns[0].TypeName.ShouldBe("integer");
+        started[0].Columns[0].ClrType.ShouldBe(typeof(int));
+        started[0].Columns[1].Source!.Table.ShouldBe("t");
+        started[0].Columns[1].Source!.Column.ShouldBe("name");
+        started[0].Columns[0].IsKey.ShouldBeTrue("id is the primary key, so result rows can be edited");
+        started[0].Columns[1].IsKey.ShouldBeFalse();
+        started[1].Columns[0].Source.ShouldBeNull();
+        var rows = events.OfType<RowsChunk>().Where(c => c.ResultIndex == 0).SelectMany(c => c.Rows).ToList();
+        rows.Select(r => r[1]).ShouldBe(["a", (object)"b"]);
+        events.OfType<RowsChunk>().Single(c => c.ResultIndex == 1).Rows[0][0].ShouldBe(42);
+        events.OfType<ResultSetCompleted>().Select(c => c.RowCount).ShouldBe([2L, 1L]);
+        events.OfType<RowsAffected>().ShouldContain(a => a.Count == 2 && a.CommandTag == "INSERT 0 2");
+        events[^1].ShouldBeOfType<RequestCompleted>().Succeeded.ShouldBeTrue();
+    }
+
+    [Fact]
+    [Feature("GRID-0019")]
+    public async Task Limits_rows_chunks_them_and_truncates_large_values()
+    {
+        await using var session = await pg.OpenAsync();
+        var events = await PostgresFixture.OkAsync(session,
+            "SELECT g, repeat('x', 100) AS big, decode(repeat('ab', 50), 'hex') AS bin FROM generate_series(1, 1000) g",
+            new ExecutionOptions { ChunkSize = 100, MaxRows = 250, MaxValueLength = 10 });
+        var chunks = events.OfType<RowsChunk>().ToList();
+        chunks.Select(c => c.Rows.Count).ShouldBe([100, 100, 50]);
+        var done = events.OfType<ResultSetCompleted>().Single();
+        done.RowCount.ShouldBe(250);
+        done.Truncated.ShouldBeTrue();
+        var first = chunks[0].Rows[0];
+        first[1].ShouldBeOfType<TruncatedValue>().Length.ShouldBe(100);
+        ((string)((TruncatedValue)first[1]!).Preview).Length.ShouldBe(10);
+        first[2].ShouldBeOfType<TruncatedValue>().Length.ShouldBe(50);
+    }
+
+    [Fact]
+    [Feature("EXEC-0121")]
+    public async Task Binds_positional_parameters()
+    {
+        await using var session = await pg.OpenAsync();
+        var rows = new List<object?[]>();
+        await foreach (var e in session.ExecuteAsync("SELECT $1::int + 1, $2::text, $3::text IS NULL", new ExecutionOptions { Parameters = [new(null, 41), new(null, "hi"), new(null, null)] }, Ct))
+        {
+            if (e is RowsChunk chunk)
+            {
+                rows.AddRange(chunk.Rows);
+            }
+        }
+
+        rows.Single().ShouldBe([42, "hi", true]);
+    }
+
+    [Fact]
+    public async Task Reports_errors_with_code_position_and_hint()
+    {
+        await using var session = await pg.OpenAsync();
+        var events = await PostgresFixture.RunAsync(session, "SELECT * FROM missing_table");
+        var error = events.OfType<RequestCompleted>().Single().Error!;
+        error.Code.ShouldBe("42P01");
+        error.Position.ShouldBe(15);
+        error.Text.ShouldContain("missing_table");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+    }
+
+    [Fact]
+    public async Task Forwards_notices_raised_during_a_request()
+    {
+        await using var session = await pg.OpenAsync();
+        var events = await PostgresFixture.OkAsync(session, "DO $$ BEGIN RAISE NOTICE 'hello %', 7; RAISE WARNING 'careful'; END $$");
+        var messages = events.OfType<MessageEvent>().Select(m => m.Message).ToList();
+        messages.ShouldContain(m => m.Severity == MessageSeverity.Notice && m.Text == "hello 7");
+        messages.ShouldContain(m => m.Severity == MessageSeverity.Warning && m.Text == "careful");
+    }
+
+    [Fact]
+    public async Task Delivers_notifications_between_requests()
+    {
+        await using var listener = await pg.OpenAsync();
+        await using var sender = await pg.OpenAsync();
+        var received = new TaskCompletionSource<ServerMessage>();
+        listener.MessageReceived += (_, m) => received.TrySetResult(m);
+        await PostgresFixture.OkAsync(listener, "LISTEN jobs");
+        await PostgresFixture.OkAsync(sender, "NOTIFY jobs, 'job 1 done'");
+        await PostgresFixture.OkAsync(listener, "SELECT 1"); // notifications arrive with the next exchange
+        var message = await received.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        message.Channel.ShouldBe("jobs");
+        message.Text.ShouldBe("job 1 done");
+    }
+
+    [Fact]
+    [Feature("EXEC-0067", "EXEC-0010")]
+    public async Task Tracks_transactions_the_user_types()
+    {
+        await using var session = await pg.OpenAsync();
+        var begin = await PostgresFixture.OkAsync(session, "BEGIN");
+        begin.OfType<TransactionChanged>().Single().Status.ShouldBe(TransactionStatus.Active);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        await PostgresFixture.OkAsync(session, "CREATE TEMP TABLE tx(id int)");
+        await PostgresFixture.RunAsync(session, "SELECT 1/0");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active, "the savepoint kept the transaction usable");
+        await PostgresFixture.OkAsync(session, "ROLLBACK");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        (await PostgresFixture.RunAsync(session, "SELECT * FROM tx")).OfType<RequestCompleted>().Single().Error!.Code.ShouldBe("42P01");
+    }
+
+    [Fact]
+    [Feature("EXEC-0066")]
+    public async Task Savepoints_keep_a_manual_transaction_alive_after_an_error()
+    {
+        await using var session = await pg.OpenAsync();
+        await session.SetTransactionModeAsync(TransactionMode.Manual, Ct);
+        await PostgresFixture.OkAsync(session, "CREATE TEMP TABLE m(id int primary key)");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        await PostgresFixture.OkAsync(session, "INSERT INTO m VALUES (1)");
+        var failed = await PostgresFixture.RunAsync(session, "INSERT INTO m VALUES (1)");
+        failed.OfType<RequestCompleted>().Single().Error!.Code.ShouldBe("23505");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        await PostgresFixture.OkAsync(session, "INSERT INTO m VALUES (2)");
+        await session.CommitAsync(Ct);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        (await PostgresFixture.RowsAsync(session, "SELECT count(*) FROM m"))[0][0].ShouldBe(2L);
+
+        // Without savepoints a failure poisons the transaction until it is rolled back.
+        await PostgresFixture.OkAsync(session, "INSERT INTO m VALUES (3)");
+        await PostgresFixture.RunAsync(session, "INSERT INTO m VALUES (3)", new ExecutionOptions { SavepointOnError = false });
+        session.TransactionStatus.ShouldBe(TransactionStatus.Failed);
+        await session.RollbackAsync(Ct);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        (await PostgresFixture.RowsAsync(session, "SELECT count(*) FROM m"))[0][0].ShouldBe(2L);
+    }
+
+    [Fact]
+    [Feature("EXEC-0011")]
+    public async Task Smart_mode_opens_a_transaction_only_for_changes()
+    {
+        await using var session = await pg.OpenAsync();
+        await PostgresFixture.OkAsync(session, "CREATE TABLE IF NOT EXISTS smart(id int)");
+        await session.SetTransactionModeAsync(TransactionMode.Smart, Ct);
+        await PostgresFixture.OkAsync(session, "SELECT * FROM smart");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        await PostgresFixture.OkAsync(session, "INSERT INTO smart VALUES (1)");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        await session.RollbackAsync(Ct);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle, "back to auto-commit after the transaction ends");
+        (await PostgresFixture.RowsAsync(session, "SELECT count(*) FROM smart"))[0][0].ShouldBe(0L);
+        await PostgresFixture.OkAsync(session, "DROP TABLE smart");
+        await session.CommitAsync(Ct);
+    }
+
+    [Fact]
+    public async Task Manual_mode_leaves_vacuum_outside_the_transaction_and_auto_commits_on_switch()
+    {
+        await using var session = await pg.OpenAsync();
+        await session.SetTransactionModeAsync(TransactionMode.Manual, Ct);
+        await PostgresFixture.OkAsync(session, "VACUUM");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        await PostgresFixture.OkAsync(session, "CREATE TABLE switch_commit(id int)");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        await session.SetTransactionModeAsync(TransactionMode.Auto, Ct);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        await using var other = await pg.OpenAsync();
+        (await PostgresFixture.RowsAsync(other, "SELECT count(*) FROM switch_commit"))[0][0].ShouldBe(0L);
+        await PostgresFixture.OkAsync(other, "DROP TABLE switch_commit");
+    }
+
+    [Fact]
+    [Feature("EXEC-0040")]
+    public async Task Applies_the_isolation_level()
+    {
+        await using var session = await pg.OpenAsync();
+        await session.SetIsolationLevelAsync(IsolationLevel.Serializable, Ct);
+        (await PostgresFixture.RowsAsync(session, "SHOW transaction_isolation"))[0][0].ShouldBe("serializable");
+        await session.SetTransactionModeAsync(TransactionMode.Manual, Ct);
+        await session.SetIsolationLevelAsync(IsolationLevel.RepeatableRead, Ct);
+        (await PostgresFixture.RowsAsync(session, "SHOW transaction_isolation"))[0][0].ShouldBe("repeatable read");
+        await session.RollbackAsync(Ct);
+        await session.SetIsolationLevelAsync(IsolationLevel.Default, Ct);
+        (await PostgresFixture.RowsAsync(session, "SHOW transaction_isolation"))[0][0].ShouldBe("read committed");
+        PostgresSession.IsolationClause(IsolationLevel.ReadUncommitted).ShouldContain("READ UNCOMMITTED");
+        PostgresSession.IsolationClause(IsolationLevel.ReadCommitted).ShouldContain("READ COMMITTED");
+        PostgresSession.IsolationClause(IsolationLevel.Snapshot).ShouldContain("SERIALIZABLE");
+    }
+
+    [Fact]
+    [Feature("CONN-0321")]
+    public async Task Cancels_a_running_statement_on_the_server()
+    {
+        await using var session = await pg.OpenAsync();
+        var run = PostgresFixture.RunAsync(session, "SELECT pg_sleep(30)");
+        await Task.Delay(500, Ct);
+        await session.CancelAsync();
+        var events = await run.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        var done = events.OfType<RequestCompleted>().Single();
+        done.Cancelled.ShouldBeTrue();
+        done.Error!.Code.ShouldBe("57014");
+        (await PostgresFixture.RowsAsync(session, "SELECT 1"))[0][0].ShouldBe(1);
+
+        var timedOut = await PostgresFixture.RunAsync(session, "SELECT pg_sleep(5)", new ExecutionOptions { TimeoutSeconds = 1 });
+        timedOut.OfType<RequestCompleted>().Single().Succeeded.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Stopping_the_enumeration_early_stops_the_query()
+    {
+        await using var session = await pg.OpenAsync();
+        await foreach (var e in session.ExecuteAsync("SELECT g FROM generate_series(1, 5000000) g", new ExecutionOptions { ChunkSize = 10 }, Ct))
+        {
+            if (e is RowsChunk)
+            {
+                break;
+            }
+        }
+
+        (await PostgresFixture.RowsAsync(session, "SELECT 'still usable'"))[0][0].ShouldBe("still usable");
+    }
+
+    [Fact]
+    public async Task Switches_schema_and_follows_typed_search_path_changes()
+    {
+        await using var session = await pg.OpenAsync();
+        await PostgresFixture.OkAsync(session, "CREATE SCHEMA IF NOT EXISTS \"Sales\"");
+        await session.SetCurrentSchemaAsync("Sales", Ct);
+        session.CurrentSchema.ShouldBe("Sales");
+        await PostgresFixture.OkAsync(session, "SET search_path TO public");
+        session.CurrentSchema.ShouldBe("public");
+        await session.SetCurrentSchemaAsync("public", Ct);
+        session.CurrentSchema.ShouldBe("public");
+    }
+
+    [Fact]
+    public async Task Disposed_sessions_report_closed()
+    {
+        var session = await pg.OpenAsync();
+        await session.DisposeAsync();
+        await session.DisposeAsync();
+        session.IsOpen.ShouldBeFalse();
+        (await session.PingAsync(Ct)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Connects_with_a_url()
+    {
+        var url = $"postgresql://dude:{PostgresFixture.Password}@{pg.Settings.Host}:{pg.Settings.Port}/shop?sslmode=disable&application_name=dude-url-test";
+        await using var session = (PostgresSession)await PostgresDriver.Instance.OpenAsync(PostgresDriver.Instance.ParseUrl(url), Ct);
+        (await PostgresFixture.RowsAsync(session, "SELECT current_setting('application_name')"))[0][0].ShouldBe("dude-url-test");
+    }
+}

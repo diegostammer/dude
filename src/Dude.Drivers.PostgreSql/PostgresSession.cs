@@ -1,0 +1,537 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Threading.Channels;
+using Dude.Sdk.Connections;
+using Dude.Sdk.Servers;
+using Dude.Sdk.Sessions;
+using Npgsql;
+
+namespace Dude.Drivers.PostgreSql;
+
+/// <summary>One PostgreSQL server session (one backend process).</summary>
+public sealed partial class PostgresSession : IDbSession
+{
+    private const string Savepoint = "dude_statement";
+
+    private readonly NpgsqlDataSource _source;
+    private readonly NpgsqlConnection _connection;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private NpgsqlCommand? _running;
+    private ChannelWriter<ExecutionEvent>? _events;
+    private IsolationLevel _isolation = IsolationLevel.Default;
+    private bool _disposed;
+
+    private PostgresSession(NpgsqlDataSource source, NpgsqlConnection connection, ConnectionSettings settings)
+    {
+        _source = source;
+        _connection = connection;
+        Settings = settings;
+        _connection.Notice += (_, e) => Publish(ToMessage(e.Notice));
+        // Notifications are asynchronous: they belong to the session, not to the request that happened to receive them.
+        _connection.Notification += (_, e) => MessageReceived?.Invoke(this, new ServerMessage(MessageSeverity.Info, e.Payload) { Channel = e.Channel, Detail = $"from backend {e.PID}" });
+    }
+
+    public ConnectionSettings Settings { get; }
+
+    public ServerProfile Server { get; private set; } = null!;
+
+    public string SessionId { get; private set; } = string.Empty;
+
+    public bool IsOpen => !_disposed && _connection.FullState.HasFlag(System.Data.ConnectionState.Open);
+
+    public string? CurrentDatabase { get; private set; }
+
+    public string? CurrentSchema { get; private set; }
+
+    public TransactionMode TransactionMode { get; private set; } = TransactionMode.Auto;
+
+    public TransactionStatus TransactionStatus { get; private set; } = TransactionStatus.Idle;
+
+    public event EventHandler<ServerMessage>? MessageReceived;
+
+    internal NpgsqlConnection Connection => _connection;
+
+    internal static async Task<PostgresSession> CreateAsync(NpgsqlDataSource source, NpgsqlConnection connection, ConnectionSettings settings, CancellationToken cancellationToken)
+    {
+        var session = new PostgresSession(source, connection, settings);
+        session.Server = await ServerProbe.ReadAsync(connection, cancellationToken).ConfigureAwait(false);
+        session.SessionId = connection.ProcessID.ToString(CultureInfo.InvariantCulture);
+        await session.RefreshLocationAsync(cancellationToken).ConfigureAwait(false);
+        return session;
+    }
+
+    public async IAsyncEnumerable<ExecutionEvent> ExecuteAsync(string sql, ExecutionOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        options ??= new ExecutionOptions();
+        var channel = Channel.CreateBounded<ExecutionEvent>(new BoundedChannelOptions(8) { SingleReader = true, SingleWriter = true });
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        Task producer;
+        try
+        {
+            _events = channel.Writer;
+            producer = Task.Run(() => RunAsync(sql, options, channel.Writer, stop.Token), CancellationToken.None);
+        }
+        catch
+        {
+            _gate.Release();
+            throw;
+        }
+
+        try
+        {
+            await foreach (var item in channel.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
+            {
+                yield return item;
+            }
+        }
+        finally
+        {
+            // The consumer stopped early (break or cancellation): stop the statement and wait for the producer.
+            if (!producer.IsCompleted)
+            {
+                await stop.CancelAsync().ConfigureAwait(false);
+                while (await channel.Reader.WaitToReadAsync(CancellationToken.None).ConfigureAwait(false))
+                {
+                    channel.Reader.TryRead(out _);
+                }
+            }
+
+            await producer.ConfigureAwait(false);
+            _events = null;
+            _gate.Release();
+        }
+    }
+
+    private async Task RunAsync(string sql, ExecutionOptions options, ChannelWriter<ExecutionEvent> output, CancellationToken cancellationToken)
+    {
+        var clock = Stopwatch.StartNew();
+        ServerMessage? error = null;
+        var cancelled = false;
+        var before = TransactionStatus;
+        var userTransactionControl = SqlText.IsTransactionControl(sql);
+        var usedSavepoint = false;
+        try
+        {
+            await OpenTransactionIfNeededAsync(sql, cancellationToken).ConfigureAwait(false);
+            if (TransactionStatus == TransactionStatus.Active && options.SavepointOnError && !userTransactionControl)
+            {
+                await RunSilentAsync($"SAVEPOINT {Savepoint}", cancellationToken).ConfigureAwait(false);
+                usedSavepoint = true;
+            }
+
+            await StreamAsync(sql, options, output, cancellationToken).ConfigureAwait(false);
+            if (usedSavepoint)
+            {
+                await ReleaseSavepointAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (Exception e) when (IsCancellation(e, cancellationToken))
+        {
+            cancelled = true;
+            error = new ServerMessage(MessageSeverity.Error, "Cancelled.") { Code = "57014" };
+            await RecoverAsync(usedSavepoint).ConfigureAwait(false);
+        }
+        catch (PostgresException e)
+        {
+            error = ToMessage(e);
+            await RecoverAsync(usedSavepoint).ConfigureAwait(false);
+        }
+        catch (NpgsqlException e)
+        {
+            error = new ServerMessage(MessageSeverity.Error, e.Message) { Code = e.SqlState };
+            await RecoverAsync(usedSavepoint).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException e)
+        {
+            error = new ServerMessage(MessageSeverity.Error, e.Message);
+            await RecoverAsync(usedSavepoint).ConfigureAwait(false);
+        }
+
+        try
+        {
+            if (IsOpen && (userTransactionControl || TransactionMode != TransactionMode.Auto || before != TransactionStatus.Idle || error is not null))
+            {
+                await ProbeTransactionAsync().ConfigureAwait(false);
+            }
+
+            if (IsOpen && SqlText.ChangesSchema(sql))
+            {
+                await RefreshLocationAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        catch (NpgsqlException)
+        {
+            // The connection broke; IsOpen reports it.
+        }
+
+        if (TransactionStatus != before)
+        {
+            await output.WriteAsync(new TransactionChanged(TransactionStatus), CancellationToken.None).ConfigureAwait(false);
+        }
+
+        await output.WriteAsync(new RequestCompleted(clock.Elapsed, error, cancelled), CancellationToken.None).ConfigureAwait(false);
+        output.Complete();
+    }
+
+    private async Task StreamAsync(string sql, ExecutionOptions options, ChannelWriter<ExecutionEvent> output, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(sql, _connection);
+        if (options.TimeoutSeconds > 0)
+        {
+            command.CommandTimeout = options.TimeoutSeconds;
+        }
+
+        foreach (var parameter in options.Parameters)
+        {
+            command.Parameters.Add(parameter.Name is null
+                ? new NpgsqlParameter { Value = parameter.Value ?? DBNull.Value }
+                : new NpgsqlParameter(parameter.Name, parameter.Value ?? DBNull.Value));
+        }
+
+        _running = command;
+        try
+        {
+            // KeyInfo makes Npgsql look up each column's source table and key flags, which editable results need.
+            await using var reader = await command.ExecuteReaderAsync(System.Data.CommandBehavior.KeyInfo, cancellationToken).ConfigureAwait(false);
+            var resultIndex = 0;
+            do
+            {
+                if (reader.FieldCount == 0)
+                {
+                    continue;
+                }
+
+                var columns = await ResultColumns.ReadAsync(reader, _connection, cancellationToken).ConfigureAwait(false);
+                await output.WriteAsync(new ResultSetStarted(resultIndex, columns), cancellationToken).ConfigureAwait(false);
+                long count = 0;
+                var truncated = false;
+                var chunk = new List<object?[]>(options.ChunkSize);
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    if (options.MaxRows > 0 && count >= options.MaxRows)
+                    {
+                        // Keep reading (and discarding) so the statement finishes normally.
+                        truncated = true;
+                        continue;
+                    }
+
+                    chunk.Add(ValueReader.ReadRow(reader, columns, options.MaxValueLength));
+                    count++;
+                    if (chunk.Count >= options.ChunkSize)
+                    {
+                        await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
+                        chunk = new List<object?[]>(options.ChunkSize);
+                    }
+                }
+
+                if (chunk.Count > 0)
+                {
+                    await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
+                }
+
+                await output.WriteAsync(new ResultSetCompleted(resultIndex, count, truncated), cancellationToken).ConfigureAwait(false);
+                resultIndex++;
+            }
+            while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
+
+            // NpgsqlDataReader.Statements is marked obsolete in favour of NpgsqlBatch, but a batch needs one statement
+            // per command, and DUDE also sends multi-statement text in one round trip (only NpgsqlCommand splits it).
+#pragma warning disable CS0618
+            var statements = reader.Statements;
+#pragma warning restore CS0618
+            foreach (var statement in statements)
+            {
+                if (statement.StatementType != StatementType.Select)
+                {
+                    await output.WriteAsync(new RowsAffected((long)statement.Rows, CommandTag(statement)), cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+        finally
+        {
+            _running = null;
+        }
+    }
+
+    private static string? CommandTag(NpgsqlBatchCommand statement) => statement.StatementType switch
+    {
+        StatementType.Insert => $"INSERT 0 {statement.Rows}",
+        StatementType.Update => $"UPDATE {statement.Rows}",
+        StatementType.Delete => $"DELETE {statement.Rows}",
+        StatementType.Merge => $"MERGE {statement.Rows}",
+        StatementType.Copy => $"COPY {statement.Rows}",
+        StatementType.Move => $"MOVE {statement.Rows}",
+        StatementType.Fetch => $"FETCH {statement.Rows}",
+        StatementType.CreateTableAs => $"SELECT {statement.Rows}",
+        StatementType.Call => "CALL",
+        _ => null,
+    };
+
+    private async Task OpenTransactionIfNeededAsync(string sql, CancellationToken cancellationToken)
+    {
+        if (TransactionStatus != TransactionStatus.Idle || SqlText.IsTransactionControl(sql) || SqlText.CannotRunInTransaction(sql))
+        {
+            return;
+        }
+
+        var open = TransactionMode switch
+        {
+            TransactionMode.Manual => true,
+            TransactionMode.Smart => SqlText.IsModifying(sql),
+            _ => false,
+        };
+        if (open)
+        {
+            await RunSilentAsync("BEGIN" + IsolationClause(_isolation), cancellationToken).ConfigureAwait(false);
+            TransactionStatus = TransactionStatus.Active;
+        }
+    }
+
+    private async Task ReleaseSavepointAsync(CancellationToken cancellationToken)
+    {
+        // The statement itself may have ended the transaction (e.g. a procedure that commits).
+        if (await InTransactionBlockAsync().ConfigureAwait(false) == true)
+        {
+            await RunSilentAsync($"RELEASE SAVEPOINT {Savepoint}", cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task RecoverAsync(bool usedSavepoint)
+    {
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        if (usedSavepoint)
+        {
+            try
+            {
+                await RunSilentAsync($"ROLLBACK TO SAVEPOINT {Savepoint}", CancellationToken.None).ConfigureAwait(false);
+                await RunSilentAsync($"RELEASE SAVEPOINT {Savepoint}", CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (PostgresException)
+            {
+                // The savepoint is gone (the transaction ended); the probe below finds the real state.
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reads whether a transaction block is open, in two round trips: a transaction-local setting written by the
+    /// first survives into the second only inside a block. A failed block rejects the first with 25P02 (null).
+    /// (Timestamps cannot tell: under the extended protocol statement_timestamp() moves with every message.)
+    /// </summary>
+    private async Task<bool?> InTransactionBlockAsync()
+    {
+        try
+        {
+            await using (var mark = new NpgsqlCommand("SELECT set_config('dude.transaction_probe', 'open', true)", _connection))
+            {
+                await mark.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+
+            await using var read = new NpgsqlCommand("SELECT current_setting('dude.transaction_probe', true)", _connection);
+            return await read.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false) is "open";
+        }
+        catch (PostgresException e) when (e.SqlState == "25P02")
+        {
+            return null;
+        }
+    }
+
+    private async Task ProbeTransactionAsync()
+    {
+        TransactionStatus = await InTransactionBlockAsync().ConfigureAwait(false) switch
+        {
+            true => TransactionStatus.Active,
+            false => TransactionStatus.Idle,
+            null => TransactionStatus.Failed,
+        };
+    }
+
+    public Task CancelAsync()
+    {
+        _running?.Cancel();
+        return Task.CompletedTask;
+    }
+
+    public async Task<bool> PingAsync(CancellationToken cancellationToken = default)
+    {
+        if (!IsOpen)
+        {
+            return false;
+        }
+
+        if (!await _gate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
+        {
+            return true; // busy running a request, so alive
+        }
+
+        try
+        {
+            await using var command = new NpgsqlCommand("SELECT 1", _connection) { CommandTimeout = 10 };
+            await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception e) when (e is NpgsqlException or InvalidOperationException or TimeoutException)
+        {
+            return false;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task SetTransactionModeAsync(TransactionMode mode, CancellationToken cancellationToken = default)
+    {
+        // Back to auto-commit commits the open transaction, as JDBC's setAutoCommit(true) does.
+        if (mode == TransactionMode.Auto && TransactionStatus == TransactionStatus.Active)
+        {
+            await CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        TransactionMode = mode;
+    }
+
+    public async Task SetIsolationLevelAsync(IsolationLevel level, CancellationToken cancellationToken = default)
+    {
+        _isolation = level;
+        var clause = IsolationClause(level);
+        await LockedAsync(() => RunSilentAsync(
+            clause.Length == 0 ? "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED" : "SET SESSION CHARACTERISTICS AS TRANSACTION" + clause,
+            cancellationToken)).ConfigureAwait(false);
+    }
+
+    public Task CommitAsync(CancellationToken cancellationToken = default) => EndTransactionAsync("COMMIT", cancellationToken);
+
+    public Task RollbackAsync(CancellationToken cancellationToken = default) => EndTransactionAsync("ROLLBACK", cancellationToken);
+
+    private async Task EndTransactionAsync(string command, CancellationToken cancellationToken)
+    {
+        await LockedAsync(async () =>
+        {
+            if (TransactionStatus == TransactionStatus.Idle)
+            {
+                return;
+            }
+
+            await RunSilentAsync(command, cancellationToken).ConfigureAwait(false);
+            TransactionStatus = TransactionStatus.Idle;
+        }).ConfigureAwait(false);
+    }
+
+    public async Task SetCurrentSchemaAsync(string schema, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(schema);
+        var path = schema == "public" ? "public" : $"{PostgresDialect.Instance.Quote(schema)}, public";
+        await LockedAsync(async () =>
+        {
+            await using var command = new NpgsqlCommand("SELECT set_config('search_path', $1, false)", _connection);
+            command.Parameters.Add(new NpgsqlParameter { Value = path });
+            await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            await RefreshLocationAsync(cancellationToken).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>Runs a query on the session's connection outside of a request (inspector, monitor, plans).</summary>
+    internal async Task<T> LockedAsync<T>(Func<Task<T>> action)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return await action().ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    internal Task LockedAsync(Func<Task> action) => LockedAsync(async () =>
+    {
+        await action().ConfigureAwait(false);
+        return true;
+    });
+
+    private async Task RunSilentAsync(string sql, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(sql, _connection);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task RefreshLocationAsync(CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT current_database(), current_schema()", _connection);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+        CurrentDatabase = reader.GetString(0);
+        CurrentSchema = reader.IsDBNull(1) ? null : reader.GetString(1);
+    }
+
+    internal static string IsolationClause(IsolationLevel level) => level switch
+    {
+        IsolationLevel.ReadUncommitted => " ISOLATION LEVEL READ UNCOMMITTED",
+        IsolationLevel.ReadCommitted => " ISOLATION LEVEL READ COMMITTED",
+        IsolationLevel.RepeatableRead => " ISOLATION LEVEL REPEATABLE READ",
+        IsolationLevel.Serializable or IsolationLevel.Snapshot => " ISOLATION LEVEL SERIALIZABLE",
+        _ => string.Empty,
+    };
+
+    private void Publish(ServerMessage message)
+    {
+        if (_events is { } events && events.TryWrite(new MessageEvent(message)))
+        {
+            return;
+        }
+
+        MessageReceived?.Invoke(this, message);
+    }
+
+    private static bool IsCancellation(Exception e, CancellationToken token) =>
+        e is OperationCanceledException || token.IsCancellationRequested || (e is PostgresException { SqlState: "57014" });
+
+    internal static ServerMessage ToMessage(PostgresNotice notice) => new(Severity(notice.InvariantSeverity), notice.MessageText)
+    {
+        Code = notice.SqlState,
+        Detail = notice.Detail,
+        Hint = notice.Hint,
+        Position = notice.Position > 0 ? notice.Position : null,
+    };
+
+    internal static ServerMessage ToMessage(PostgresException e) => new(MessageSeverity.Error, e.MessageText)
+    {
+        Code = e.SqlState,
+        Detail = e.Detail,
+        Hint = e.Hint,
+        Position = e.Position > 0 ? e.Position : e.InternalPosition > 0 ? e.InternalPosition : null,
+    };
+
+    internal static MessageSeverity Severity(string severity) => severity.ToUpperInvariant() switch
+    {
+        "DEBUG" => MessageSeverity.Debug,
+        "LOG" or "INFO" => MessageSeverity.Info,
+        "NOTICE" => MessageSeverity.Notice,
+        "WARNING" => MessageSeverity.Warning,
+        _ => MessageSeverity.Error,
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        await _connection.DisposeAsync().ConfigureAwait(false);
+        await _source.DisposeAsync().ConfigureAwait(false);
+        _gate.Dispose();
+    }
+}

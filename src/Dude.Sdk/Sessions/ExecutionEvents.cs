@@ -86,3 +86,15 @@ public sealed record RequestCompleted(TimeSpan Elapsed, ServerMessage? Error, bo
 {
     public bool Succeeded => Error is null && !Cancelled;
 }
+
+/// <summary>A value cut to <see cref="Preview"/> because it exceeded <see cref="ExecutionOptions.MaxValueLength"/>; the full value is loaded on demand.</summary>
+public sealed record TruncatedValue(object Preview, long Length)
+{
+    public override string ToString() => Preview is byte[] bytes ? $"[{Length} bytes] {Convert.ToHexString(bytes)}…" : $"{Preview}…";
+}
+
+/// <summary>A value the client library could not convert; <see cref="Text"/> holds the server's text form when available.</summary>
+public sealed record UnreadableValue(string TypeName, string Text, string Reason)
+{
+    public override string ToString() => Text;
+}
