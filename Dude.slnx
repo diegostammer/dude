@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Dude.Sdk/Dude.Sdk.csproj" />
+    <Project Path="src/Dude.Sql/Dude.Sql.csproj" />
     <Project Path="src/Dude.Core/Dude.Core.csproj" />
     <Project Path="src/Dude.Drivers.PostgreSql/Dude.Drivers.PostgreSql.csproj" />
     <Project Path="src/Dude.App/Dude.App.csproj" />
@@ -9,6 +10,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Dude.Testing/Dude.Testing.csproj" />
     <Project Path="tests/Dude.Sdk.Tests/Dude.Sdk.Tests.csproj" />
+    <Project Path="tests/Dude.Sql.Tests/Dude.Sql.Tests.csproj" />
     <Project Path="tests/Dude.Core.Tests/Dude.Core.Tests.csproj" />
     <Project Path="tests/Dude.Drivers.PostgreSql.Tests/Dude.Drivers.PostgreSql.Tests.csproj" />
     <Project Path="tests/Dude.Integration.Tests/Dude.Integration.Tests.csproj" />
