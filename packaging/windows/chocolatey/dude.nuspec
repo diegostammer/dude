@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>dude</id>
+    <version>@VERSION@</version>
+    <title>DUDE</title>
+    <authors>DUDE contributors</authors>
+    <projectUrl>https://github.com/diegostammer/dude</projectUrl>
+    <licenseUrl>https://github.com/diegostammer/dude/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/diegostammer/dude</projectSourceUrl>
+    <tags>database sql postgresql mysql sqlserver oracle ide foss</tags>
+    <summary>DUDE Understands Database Engines</summary>
+    <description>A free, open-source desktop database manager and SQL IDE.</description>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

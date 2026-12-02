@@ -10,12 +10,12 @@ using Avalonia.Input.Raw;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using Dock.Model.Core;
 using Dude.App.ViewModels;
 using Dude.App.Views;
 using Dude.Core.Commands;
 using Dude.Core.Settings;
 using TabPlacement = Dude.Core.Settings.TabPlacement;
-using Dock.Model.Core;
 
 namespace Dude.App.Tests;
 

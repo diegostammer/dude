@@ -1,8 +1,8 @@
+using Dock.Model.Core;
 using Dude.App.Localization;
 using Dude.App.ViewModels;
 using Dude.Core.Commands;
 using Dude.Core.Search;
-using Dock.Model.Core;
 
 namespace Dude.App.Services;
 

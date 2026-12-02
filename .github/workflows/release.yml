@@ -1,0 +1,40 @@
+# Publishes a release when a version tag (v1.2.3) is pushed: all packages, the source tarball and
+# filled package-manager manifests.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ github.ref_name }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          path: artifacts/downloads
+          merge-multiple: true
+      - name: Source tarball, checksums and manifests
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p artifacts/packages
+          find artifacts/downloads -maxdepth 2 -type f \( -name "dude*" -o -name "*.AppImage" \) -exec cp {} artifacts/packages/ \;
+          git archive --format=tar.gz --prefix="dude-${version}/" -o "artifacts/packages/dude-${version}-src.tar.gz" "$GITHUB_REF_NAME"
+          python3 scripts/release-manifests.py "$version"
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" artifacts/packages/* artifacts/manifests/SHA256SUMS \
+            --title "DUDE ${GITHUB_REF_NAME#v}" --generate-notes --draft

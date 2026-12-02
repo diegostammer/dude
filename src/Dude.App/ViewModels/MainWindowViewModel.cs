@@ -2,13 +2,13 @@ using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Dock.Model.Controls;
 using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.Core.Commands;
 using Dude.Core.Notifications;
 using Dude.Core.Search;
 using Dude.Core.Settings;
-using Dock.Model.Controls;
 
 namespace Dude.App.ViewModels;
 

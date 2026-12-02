@@ -27,11 +27,14 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+PY=$(command -v python3 || command -v python)   # Windows runners call it "python"
+
 # Channels other than stable get their own package name, install folder and app id (side by side).
 if [[ "$CHANNEL" == stable ]]; then
   PACKAGE=dude; APPID=io.github.diegostammer.Dude; NAME=DUDE
 else
-  PACKAGE="dude-$CHANNEL"; APPID="io.github.diegostammer.Dude.${CHANNEL^}"; NAME="DUDE ${CHANNEL^}"
+  Title=$(printf '%s' "$CHANNEL" | awk '{ print toupper(substr($0, 1, 1)) substr($0, 2) }')   # bash 3 on macOS has no ${x^}
+  PACKAGE="dude-$CHANNEL"; APPID="io.github.diegostammer.Dude.$Title"; NAME="DUDE $Title"
 fi
 
 PUBLISH="$ROOT/artifacts/publish/$RID"
@@ -50,7 +53,7 @@ if [[ $PUBLISH_STEP == 1 ]]; then
 fi
 
 render() { # render <template> <output>: replaces @VAR@ placeholders
-  python3 - "$1" "$2" <<PY
+  "$PY" - "$1" "$2" <<PY
 import sys
 text = open(sys.argv[1]).read()
 for key, value in {"PACKAGE": "$PACKAGE", "APPID": "$APPID", "NAME": "$NAME", "VERSION": "$VERSION",
@@ -102,11 +105,11 @@ case "$RID" in
   win-*)
     echo "==> zip (installable) and portable zip"
     rm -f "$OUT/$PACKAGE-$VERSION-$RID.zip" "$OUT/$PACKAGE-$VERSION-$RID-portable.zip"
-    (cd "$PUBLISH" && python3 -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', '.')" "$OUT/$PACKAGE-$VERSION-$RID")
+    (cd "$PUBLISH" && "$PY" -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', '.')" "$OUT/$PACKAGE-$VERSION-$RID")
     PORTABLE="$STAGE/portable"
     cp -a "$PUBLISH" "$PORTABLE"
     : > "$PORTABLE/dude.portable" # settings, logs and caches live in dude-data next to dude.exe
-    (cd "$PORTABLE" && python3 -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', '.')" "$OUT/$PACKAGE-$VERSION-$RID-portable")
+    (cd "$PORTABLE" && "$PY" -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', '.')" "$OUT/$PACKAGE-$VERSION-$RID-portable")
     ;;
 
   osx-*)
@@ -116,7 +119,7 @@ case "$RID" in
     cp -a "$PUBLISH/." "$APP/Contents/MacOS/"
     cp packaging/icons/dude.icns "$APP/Contents/Resources/dude.icns"
     render packaging/macos/Info.plist.in "$APP/Contents/Info.plist"
-    (cd "$STAGE" && python3 - "$OUT/$PACKAGE-$VERSION-$RID.zip" "$NAME.app" <<'PY'
+    (cd "$STAGE" && "$PY" - "$OUT/$PACKAGE-$VERSION-$RID.zip" "$NAME.app" <<'PY'
 import os, sys, zipfile
 # Keep the executable bits (shutil.make_archive drops them).
 with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:

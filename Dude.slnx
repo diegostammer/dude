@@ -8,5 +8,6 @@
     <Project Path="tests/Dude.Testing/Dude.Testing.csproj" />
     <Project Path="tests/Dude.Core.Tests/Dude.Core.Tests.csproj" />
     <Project Path="tests/Dude.App.Tests/Dude.App.Tests.csproj" />
+    <Project Path="tests/Dude.Packaging.Tests/Dude.Packaging.Tests.csproj" />
   </Folder>
 </Solution>

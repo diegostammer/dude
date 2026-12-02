@@ -33,7 +33,7 @@ public class IconTests
                 Padding = new Thickness(size * 0.04),
                 Child = new Mascot(),
             };
-            var window = new Window { Width = size, Height = size, Content = frame, Background = Brushes.Transparent};
+            var window = new Window { Width = size, Height = size, Content = frame, Background = Brushes.Transparent };
             window.Show();
             Harness.Pump();
             var file = Path.Combine(dir, $"dude-{size}.png");

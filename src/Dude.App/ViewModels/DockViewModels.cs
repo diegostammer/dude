@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Dock.Model.Controls;
+using Dock.Model.Core;
+using Dock.Model.Mvvm.Controls;
 using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.Core.Commands;
@@ -8,9 +11,6 @@ using Dude.Core.Logging;
 using Dude.Core.Notifications;
 using Dude.Core.Settings;
 using Dude.Core.Tasks;
-using Dock.Model.Controls;
-using Dock.Model.Core;
-using Dock.Model.Mvvm.Controls;
 
 namespace Dude.App.ViewModels;
 

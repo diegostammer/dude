@@ -1,4 +1,5 @@
 using Dude.Core.Commands;
+using Dude.Core.Logging;
 using Dude.Core.Notifications;
 using Dude.Core.Platform;
 using Dude.Core.Search;
@@ -6,7 +7,6 @@ using Dude.Core.Secrets;
 using Dude.Core.Settings;
 using Dude.Core.Tasks;
 using Dude.Core.Workspaces;
-using Dude.Core.Logging;
 using Microsoft.Extensions.Logging;
 
 namespace Dude.App.Services;

@@ -2,10 +2,10 @@ using System.Collections.ObjectModel;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Dock.Model.Mvvm.Controls;
 using Dude.App.Localization;
 using Dude.Core.Settings;
 using Dude.Core.Text;
-using Dock.Model.Mvvm.Controls;
 
 namespace Dude.App.ViewModels;
 
