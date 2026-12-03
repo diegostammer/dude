@@ -6,7 +6,7 @@
              x:Class="Dude.App.Views.ExplorerToolView"
              x:DataType="vm:ExplorerToolViewModel">
   <DockPanel>
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="2" Margin="6,4">
+    <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" ItemSpacing="2" LineSpacing="2" Margin="6,4">
       <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding NewDataSourceCommand}"
               ToolTip.Tip="{l:Tr Explorer.NewConnection}" AutomationProperties.Name="{l:Tr Explorer.NewConnection}">
         <c:Icon Kind="Plus" />
@@ -31,7 +31,7 @@
               ToolTip.Tip="{l:Tr Explorer.Disconnect}" AutomationProperties.Name="{l:Tr Explorer.Disconnect}">
         <c:Icon Kind="Unplug" />
       </Button>
-      <Border Width="1" Margin="4,5" Background="{DynamicResource DudeBorderBrush}" />
+      <Border Width="1" Height="16" Margin="4,0" VerticalAlignment="Center" Background="{DynamicResource DudeBorderBrush}" />
       <ToggleButton Width="26" Height="26" Padding="4" IsChecked="{Binding ShowSystemObjects}"
                     ToolTip.Tip="{l:Tr Explorer.ShowSystem}" AutomationProperties.Name="{l:Tr Explorer.ShowSystem}">
         <c:Icon Kind="FolderCog" />
@@ -40,7 +40,7 @@
                     ToolTip.Tip="{l:Tr Explorer.OnlyFavourites}" AutomationProperties.Name="{l:Tr Explorer.OnlyFavourites}">
         <c:Icon Kind="Star" />
       </ToggleButton>
-    </StackPanel>
+    </WrapPanel>
     <Border DockPanel.Dock="Top" Classes="searchField" Margin="6,0,6,4">
       <TextBox Text="{Binding Filter}" PlaceholderText="{l:Tr Explorer.Filter}" AutomationProperties.Name="{l:Tr Explorer.Filter}"
                BorderThickness="0" Background="Transparent" />

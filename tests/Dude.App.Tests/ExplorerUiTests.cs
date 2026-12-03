@@ -1,0 +1,436 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using AvaloniaEdit;
+using Dude.App.ViewModels;
+using Dude.Core.Connections;
+using Dude.App.Controls;
+using Npgsql;
+using static Dude.App.Tests.ExplorerUserExtensions;
+
+namespace Dude.App.Tests;
+
+/// <summary>
+/// The database explorer end to end on a real server, as a user drives it: every object kind, all databases of a
+/// server, system objects, DDL, refreshing one object, copying names and the properties panel.
+/// </summary>
+[Collection(PostgresUiCollection.Name)]
+public class ExplorerUiTests(PostgresUi pg)
+{
+    /// <summary>Runs SQL on the test server outside DUDE (setting up what the user then looks at).</summary>
+    internal static async Task Sql(PostgresUi pg, string sql, string database = "shop")
+    {
+        await using var connection = new NpgsqlConnection(Connection(pg, database));
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+    }
+
+    internal static string Connection(PostgresUi pg, string database = "shop") =>
+        $"Host={pg.Host};Port={pg.Port};Username=dude;Password={PostgresUi.Password};Database={database};Pooling=false";
+
+    private static string Unique(string prefix) => $"{prefix}_{Guid.NewGuid():N}"[..(prefix.Length + 9)];
+
+    [AvaloniaFact]
+    [Feature("EXPL-0091", "EXPL-0094", "EXPL-0081", "EXPL-0106", "CONN-0057", "CONN-0330", "EXPL-0038")]
+    public async Task Explorer_shows_every_database_and_object_kind_and_system_objects_on_demand()
+    {
+        var schema = Unique("kinds");
+        var database = Unique("otherdb");
+        var server = Unique("srv");
+        var publication = Unique("pub");
+        var trigger = Unique("evt");
+        await Sql(pg, $"""
+            CREATE SCHEMA {schema};
+            CREATE TABLE {schema}.widgets (id int PRIMARY KEY, name text);
+            CREATE MATERIALIZED VIEW {schema}.widget_names AS SELECT name FROM {schema}.widgets;
+            CREATE SEQUENCE {schema}.counter;
+            CREATE PROCEDURE {schema}.tidy() LANGUAGE sql AS 'SELECT 1';
+            CREATE AGGREGATE {schema}.total(int) (SFUNC = int4pl, STYPE = int);
+            CREATE DOMAIN {schema}.positive AS int CHECK (VALUE > 0);
+            CREATE EXTENSION IF NOT EXISTS postgres_fdw;
+            CREATE SERVER {server} FOREIGN DATA WRAPPER postgres_fdw OPTIONS (dbname 'shop');
+            CREATE USER MAPPING FOR dude SERVER {server};
+            CREATE PUBLICATION {publication} FOR TABLE {schema}.widgets;
+            CREATE FUNCTION {schema}.on_ddl() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
+            CREATE EVENT TRIGGER {trigger} ON ddl_command_end EXECUTE FUNCTION {schema}.on_ddl();
+            """);
+        await Sql(pg, $"CREATE DATABASE {database}");
+        await Sql(pg, "CREATE TABLE elsewhere (id int);", database);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            pg.Add(h);
+            var node = await u.ExpandSource(h, "Shop");
+
+            // Every database of the server; the connected one is open, with its schemas and database objects.
+            u.TreeRow(T("Explorer.Databases")).ShouldNotBeNull();
+            u.TreeRow(T("Explorer.CurrentDatabase")).ShouldNotBeNull();
+            u.TreeRow(database).ShouldNotBeNull();
+            h.Nodes().OfType<DatabaseNode>().Any(d => d.Label == "template1").ShouldBeFalse("template databases are system objects");
+            u.Open(schema);
+            foreach (var group in new[] { "Explorer.Tables", "Explorer.MaterializedViews", "Explorer.Sequences", "Explorer.Procedures", "Explorer.Aggregates", "Explorer.Types" })
+            {
+                h.Nodes().OfType<GroupNode>().Any(g => g.Label == T(group) && g.Parent is ObjectNode { Label: var s } && s == schema).ShouldBeTrue(group);
+            }
+
+            foreach (var (group, item) in new[] { ("Explorer.ForeignServers", server), ("Explorer.Publications", publication), ("Explorer.EventTriggers", trigger), ("Explorer.Extensions", "postgres_fdw"), ("Explorer.Languages", "plpgsql"), ("Explorer.ForeignDataWrappers", "postgres_fdw") })
+            {
+                u.Open(T(group));
+                u.TreeRow(item).ShouldNotBeNull(item);
+            }
+
+            u.Open(server);
+            u.Open(T("Explorer.UserMappings"));
+            u.TreeRow("dude").ShouldNotBeNull("a user mapping of the foreign server");
+            h.Nodes().OfType<GroupNode>().Any(g => g.Label == T("Explorer.Tablespaces")).ShouldBeFalse("built-in tablespaces are system objects");
+            h.Nodes().OfType<GroupNode>().Single(g => g.Label == T("Explorer.Roles")).Parent.ShouldBe(node, "roles belong to the server, beside the databases");
+            h.Screenshot("explorer-object-kinds");
+
+            // Another database loads on its own connection when opened.
+            u.ToggleExpanded(database);
+            var other = h.Nodes().OfType<DatabaseNode>().Single(d => d.Label == database);
+            await Until(() => !other.IsLoading && other.Model is not null, "the other database");
+            u.Open("public");
+            u.Open(T("Explorer.Tables"));
+            u.TreeRow("elsewhere").ShouldNotBeNull();
+            h.Services.Connections.Open.Count(c => c.Source.Id == node.Source.Id).ShouldBe(2);
+
+            // System objects on demand: catalog schemas, template databases and built-in tablespaces.
+            u.Click(u.Find<ToggleButton>(T("Explorer.ShowSystem")));
+            await Until(() => node is { IsLoading: false, Model: not null } && h.Nodes().Any(n => n.Label == "pg_catalog"), "system schemas");
+            h.Nodes().OfType<DatabaseNode>().Any(d => d.Label == "template1").ShouldBeTrue();
+            h.Nodes().OfType<GroupNode>().Any(g => g.Label == T("Explorer.Tablespaces")).ShouldBeTrue();
+            u.Click(u.Find<ToggleButton>(T("Explorer.ShowSystem")));
+            await Until(() => node is { IsLoading: false, Model: not null } && !h.Nodes().Any(n => n.Label == "pg_catalog") && h.Nodes().Any(n => n.Label == schema), "system schemas to go");
+
+            // A data source limited to its own database shows its schemas directly.
+            var single = h.Services.DataSources.Save(h.Services.DataSources.Find(pg.Add(h, "Single").Id)! with { SingleDatabase = true });
+            var singleNode = await u.ExpandSource(h, "Single");
+            singleNode.Children.Any(c => c is GroupNode g && g.Label == T("Explorer.Databases")).ShouldBeFalse();
+            singleNode.Children.OfType<ObjectNode>().Select(c => c.Label).ShouldContain(schema);
+            singleNode.Source.Id.ShouldBe(single.Id);
+        }
+        finally
+        {
+            await Sql(pg, $"DROP EVENT TRIGGER {trigger}; DROP PUBLICATION {publication}; DROP SERVER {server} CASCADE; DROP SCHEMA {schema} CASCADE;");
+            await Sql(pg, $"DROP DATABASE {database} WITH (FORCE)");
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0062", "EXPL-0063", "EXPL-0064", "EXPL-0128", "EXPL-0059", "EXPL-0100", "EXPL-0030", "CONN-0176")]
+    public async Task Objects_show_and_copy_their_DDL_refresh_alone_and_copy_their_names()
+    {
+        var schema = Unique("ddl");
+        await Sql(pg, $"""
+            CREATE SCHEMA {schema};
+            CREATE TABLE {schema}.gadgets (id int PRIMARY KEY, label text NOT NULL);
+            CREATE FUNCTION {schema}.twice(n int) RETURNS int LANGUAGE sql AS 'SELECT n * 2';
+            """);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            pg.Add(h);
+            await u.ExpandSource(h, "Shop");
+            u.Open(schema);
+            u.Open(T("Explorer.Tables"));
+
+            // Show DDL opens a read-only tab with the server's DDL; it copies and opens in a console.
+            u.ChooseFromMenu(u.TreeRow("gadgets"), T("Explorer.ShowDdl"));
+            await Until(() => h.ViewModel.Factory.ActiveDocument is DefinitionDocumentViewModel, "the DDL tab");
+            var ddl = (DefinitionDocumentViewModel)h.ViewModel.Factory.ActiveDocument!;
+            ddl.Text.ShouldContain($"CREATE TABLE {schema}.gadgets");
+            ddl.Title.ShouldBe("gadgets (DDL)");
+            var editor = h.Window.GetVisualDescendants().OfType<TextEditor>().Single(e => e.IsEffectivelyVisible && e.Name == "Editor");
+            editor.IsReadOnly.ShouldBeTrue();
+            editor.Text.ShouldBe(ddl.Text);
+            u.Click(editor);
+            u.Type("typing changes nothing");
+            editor.Text.ShouldBe(ddl.Text);
+            h.Screenshot("explorer-ddl-tab");
+            u.Click(u.Find<Button>(T("Ddl.Copy")));
+            (await h.ClipboardText()).ShouldBe(ddl.Text);
+            u.Click(u.Find<Button>(T("Ddl.OpenInConsole")));
+            h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Text.ShouldBe(ddl.Text);
+
+            // The DDL tab comes back with the session.
+            h.ViewModel.Windows!.SaveSession();
+            var restored = h.ViewModel.Windows.Open(h.Services.Session.Load().Windows.Single(), show: true);
+            var again = ((MainWindowViewModel)restored.DataContext!).Factory.OpenDocuments.OfType<DefinitionDocumentViewModel>().ShouldHaveSingleItem();
+            again.Text.ShouldBe(ddl.Text);
+            again.Title.ShouldBe(ddl.Title);
+            restored.Close();
+
+            // Copy DDL of a function; copy its qualified reference and its name.
+            u.Open(T("Explorer.Functions"));
+            u.ChooseFromMenu(u.TreeRow("twice"), T("Explorer.CopyDdl"));
+            await Until(() => h.ClipboardText().Result?.Contains("CREATE OR REPLACE FUNCTION", StringComparison.Ordinal) == true, "the function DDL");
+            u.ChooseFromMenu(u.TreeRow("gadgets"), T("Explorer.CopyReference"));
+            (await h.ClipboardText()).ShouldBe($"{schema}.gadgets");
+            u.ChooseFromMenu(u.TreeRow("gadgets"), T("Explorer.CopyName"));
+            (await h.ClipboardText()).ShouldBe("gadgets");
+            u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.CopyName"));
+            (await h.ClipboardText()).ShouldBe("Shop");
+
+            // A database has DDL too; an object without DDL says so.
+            u.ChooseFromMenu(u.TreeRow(T("Explorer.CurrentDatabase")), T("Explorer.CopyDdl"));
+            await Until(() => h.ClipboardText().Result?.StartsWith("CREATE DATABASE shop", StringComparison.Ordinal) == true, "the database DDL");
+            u.Open(T("Explorer.Languages"));
+            u.ChooseFromMenu(u.TreeRow("plpgsql"), T("Explorer.ShowDdl"));
+            await Until(() => h.Services.Notifications.History.Any(n => n.Message == string.Format(System.Globalization.CultureInfo.InvariantCulture, T("Explorer.NoDdl"), "plpgsql")), "the no-DDL message");
+
+            // Refresh one object: a column added outside shows after refreshing the table, or one of its columns.
+            u.Open("gadgets");
+            u.Open(T("Explorer.Columns"));
+            await Sql(pg, $"ALTER TABLE {schema}.gadgets ADD COLUMN weight numeric");
+            var shop = h.SourceNode("Shop");
+            var before = shop.Model;
+            u.ChooseFromMenu(u.TreeRow("label"), T("Explorer.RefreshObject"));
+            await Until(() => h.Nodes().Any(n => n.Label == "weight"), "the new column");
+            shop.Model.ShouldBeSameAs(before, "only the table was reloaded");
+            u.TreeRow("weight").ShouldNotBeNull("the table stays open after its refresh");
+            h.ViewModel.Factory.Explorer.Selected!.Label.ShouldBe("label");
+
+            // A table dropped outside disappears when refreshed; a schema and a role refresh alone too.
+            await Sql(pg, $"CREATE TABLE {schema}.later (id int)");
+            u.ChooseFromMenu(u.TreeRow(schema), T("Explorer.RefreshObject"));
+            await Until(() => h.Nodes().Any(n => n.Label == "later"), "the table created outside");
+            await Sql(pg, $"DROP TABLE {schema}.gadgets");
+            u.ChooseFromMenu(u.TreeRow("gadgets"), T("Explorer.RefreshObject"));
+            await Until(() => !h.Nodes().Any(n => n.Label == "gadgets"), "the dropped table to go");
+            await Sql(pg, $"COMMENT ON ROLE dude IS 'refreshed {schema}'");
+            u.Open(T("Explorer.Roles"));
+            u.ChooseFromMenu(u.TreeRow("dude"), T("Explorer.RefreshObject"));
+            await Until(() => h.Nodes().OfType<ObjectNode>().Any(n => n.Label == "dude" && n.Model.Comment == $"refreshed {schema}"), "the role comment");
+        }
+        finally
+        {
+            await Sql(pg, $"DROP SCHEMA {schema} CASCADE; COMMENT ON ROLE dude IS NULL;");
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0179", "UIUX-0087")]
+    public async Task Properties_panel_describes_the_selected_node_and_the_server()
+    {
+        var schema = Unique("props");
+        await Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.boxes (id int PRIMARY KEY, size numeric(6,2) DEFAULT 1); COMMENT ON TABLE {schema}.boxes IS 'cardboard';");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            pg.Add(h, folder: "Local");
+            var rows = h.ViewModel.Factory.Properties.Rows;
+            u.Click(u.Find<ToggleButton>(T("Properties.Title")));
+            u.Click(u.TreeRow("Local"));
+            rows.ShouldContain(new PropertyRow(T("DataSource.Folder"), "Local"));
+            u.Click(u.TreeRow("Shop"));
+            rows.ShouldContain(new PropertyRow(T("DataSource.Host"), pg.Host));
+            await u.ExpandSource(h, "Shop");
+            rows.ShouldContain(new PropertyRow(T("Properties.Server"), string.Empty, IsHeader: true));
+            rows.ShouldContain(new PropertyRow(T("Properties.Product"), "PostgreSQL"));
+            rows.Single(r => r.Name == T("Properties.Version")).Value.ShouldStartWith("18");
+            h.Screenshot("explorer-properties-server");
+
+            u.Open(schema);
+            u.Open(T("Explorer.Tables"));
+            u.Click(u.TreeRow("boxes"));
+            rows.ShouldContain(new PropertyRow(T("Properties.Owner"), "dude"));
+            rows.ShouldContain(new PropertyRow(T("DataSource.Comment"), "cardboard"));
+            rows.ShouldContain(new PropertyRow(T("Properties.Reference"), $"{schema}.boxes"));
+            u.Open("boxes");
+            u.Open(T("Explorer.Columns"));
+            u.Click(u.TreeRow("size"));
+            rows.ShouldContain(new PropertyRow(T("Properties.DataType"), "numeric(6,2)"));
+            rows.ShouldContain(new PropertyRow(T("Properties.Default"), "1"));
+            u.Open(T("Explorer.Keys"));
+            u.Click(u.TreeRow("boxes_pkey"));
+            rows.ShouldContain(new PropertyRow(T("Properties.Columns"), "id"));
+            u.Open(T("Explorer.Roles"));
+            u.Click(u.TreeRow("dude"));
+            rows.ShouldContain(new PropertyRow("superuser", "true"));
+            rows.ShouldContain(new PropertyRow("login", "true"));
+            u.Click(u.TreeRow(T("Explorer.CurrentDatabase")));
+            rows.ShouldContain(new PropertyRow("encoding", "UTF8"));
+            h.Screenshot("explorer-properties-object");
+
+            // The rows can be picked to select and copy their text.
+            u.Click(u.Find<ListBox>(T("Properties.Title")));
+        }
+        finally
+        {
+            await Sql(pg, $"DROP SCHEMA {schema} CASCADE");
+        }
+    }
+}
+
+/// <summary>Managing many data sources at once, as a user does it: bulk edit, favourites, order, passwords, export and import.</summary>
+public class ExplorerDataSourceUiTests
+{
+    private static ExplorerToolViewModel Explorer(Harness h) => h.ViewModel.Factory.Explorer;
+
+    private static void SelectTwo(User u, string first, string second)
+    {
+        u.Click(u.TreeRow(first));
+        u.Click(u.TreeRow(second), modifiers: RawInputModifiers.Control);
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0186", "EXPL-0137", "EXPL-0218", "CONN-0257")]
+    public void Several_selected_data_sources_change_type_read_only_folder_and_are_deleted_together()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var store = h.Services.DataSources;
+        var alpha = store.Save(new DataSource { Name = "alpha", Host = "a" });
+        var beta = store.Save(new DataSource { Name = "beta", Host = "b" });
+        var gamma = store.Save(new DataSource { Name = "gamma", Host = "c" });
+
+        SelectTwo(u, "alpha", "beta");
+        Explorer(h).SelectedSourceNodes.Select(n => n.Label).ShouldBe(["alpha", "beta"], ignoreOrder: true);
+        h.Screenshot("explorer-multi-select");
+        u.ChooseFromSubmenu(u.TreeRow("beta"), T("Explorer.SetType"), ConnectionTypes.Production);
+        store.Find(alpha.Id)!.ConnectionType.ShouldBe(ConnectionTypes.Production);
+        store.Find(beta.Id)!.ConnectionType.ShouldBe(ConnectionTypes.Production);
+        store.Find(gamma.Id)!.ConnectionType.ShouldBe(ConnectionTypes.Development);
+
+        SelectTwo(u, "alpha", "beta");
+        u.ChooseFromMenu(u.TreeRow("beta"), T("Explorer.MakeReadOnly"));
+        store.All.Where(s => s.ReadOnly).Select(s => s.Name).ShouldBe(["alpha", "beta"], ignoreOrder: true);
+        SelectTwo(u, "alpha", "beta");
+        u.ChooseFromMenu(u.TreeRow("alpha"), T("Explorer.MakeWritable"));
+        store.All.Any(s => s.ReadOnly).ShouldBeFalse();
+
+        SelectTwo(u, "alpha", "beta");
+        u.ChooseFromMenu(u.TreeRow("alpha"), T("Explorer.MoveTo"));
+        u.Answer("Team");
+        store.InFolder("Team").Select(s => s.Name).ShouldBe(["alpha", "beta"], ignoreOrder: true);
+
+        // Deleting several asks once; No and Escape keep them, Yes removes them all.
+        SelectTwo(u, "alpha", "beta");
+        u.ChooseFromMenu(u.TreeRow("alpha"), T("Explorer.Delete"));
+        h.ViewModel.Confirm.Message.ShouldBe(string.Format(System.Globalization.CultureInfo.InvariantCulture, T("Explorer.DeleteManyConfirm"), 2));
+        u.Press(PhysicalKey.Escape);
+        store.All.Count.ShouldBe(3);
+        SelectTwo(u, "alpha", "beta");
+        u.ChooseFromMenu(u.TreeRow("alpha"), T("Explorer.Delete"));
+        u.Click(u.Find<Button>("ConfirmYes"));
+        store.All.ShouldHaveSingleItem().Name.ShouldBe("gamma");
+    }
+
+    [AvaloniaFact]
+    [Feature("UIUX-0096", "EXPL-0054", "EXPL-0019", "CONN-0031")]
+    public void Favourites_come_first_data_sources_reorder_by_dragging_and_saved_passwords_can_be_forgotten()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var store = h.Services.DataSources;
+        var one = store.Save(new DataSource { Name = "one" });
+        store.Save(new DataSource { Name = "two" });
+        var three = store.Save(new DataSource { Name = "three" });
+
+        // Dropping a data source on another puts it just before that one.
+        var data = new DataTransfer();
+        var item = new DataTransferItem();
+        item.Set(Views.ExplorerToolView.NodeFormat, "source:" + three.Id.ToString("N"));
+        data.Add(item);
+        u.Drag(u.TreeRow("three"), data, u.TreeRow("one"));
+        store.All.Select(s => s.Name).ShouldBe(["three", "one", "two"]);
+        Explorer(h).Roots.Select(r => r.Label).ShouldBe(["three", "one", "two"]);
+
+        // A starred data source shows a star and comes first; the star filter shows only favourites.
+        u.ChooseFromMenu(u.TreeRow("two"), T("Explorer.Star"));
+        store.Find(store.FindByName("two")!.Id)!.Starred.ShouldBeTrue();
+        Explorer(h).Roots.Select(r => r.Label).ShouldBe(["two", "three", "one"]);
+        u.TreeRow("two").GetVisualParent()!.GetVisualDescendants().OfType<Icon>().Any(i => i.Kind == "Star" && i.IsEffectivelyVisible).ShouldBeTrue();
+        u.Click(u.Find<ToggleButton>(T("Explorer.OnlyFavourites")));
+        Explorer(h).Roots.Select(r => r.Label).ShouldBe(["two"]);
+        h.Screenshot("explorer-favourites");
+        u.Click(u.Find<ToggleButton>(T("Explorer.OnlyFavourites")));
+        Explorer(h).Roots.Count.ShouldBe(3);
+        u.ChooseFromMenu(u.TreeRow("two"), T("Explorer.Unstar"));
+        store.All.Any(s => s.Starred).ShouldBeFalse();
+
+        // Forgetting the saved password removes it from the secret store.
+        h.Services.Secrets.Set(one.SecretKey, "hunter2");
+        u.ChooseFromMenu(u.TreeRow("one"), T("Explorer.ForgetPassword"));
+        h.Services.Secrets.Get(one.SecretKey).ShouldBeNull();
+        h.Services.Notifications.History.ShouldContain(n => n.Message.Contains("one", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0052", "CONN-0124")]
+    public async Task Data_sources_are_exported_and_imported_through_the_clipboard_and_zip_files_with_their_passwords()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var store = h.Services.DataSources;
+        var crm = store.Save(new DataSource { Name = "crm", Host = "crm.example", Folder = "Work" });
+        h.Services.Secrets.Set(crm.SecretKey, "s3cret-db");
+
+        // The clipboard: copy, then paste as a new data source (without passwords).
+        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ExportClipboard"));
+        (await h.ClipboardText()).ShouldNotBeNull().ShouldContain("crm.example");
+        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ImportClipboard"));
+        await Until(() => store.All.Count == 2, "the pasted data source");
+        var pasted = store.FindByName("crm (2)").ShouldNotBeNull();
+        pasted.Host.ShouldBe("crm.example");
+        h.Services.Secrets.Get(pasted.SecretKey).ShouldBeNull();
+        await h.SetClipboardText("not a data source");
+        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ImportClipboard"));
+        await Until(() => h.Services.Notifications.History.Any(n => n.Severity == Core.Notifications.NotificationSeverity.Error), "the import error");
+        await h.SetClipboardText(string.Empty);
+        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ImportClipboard"));
+        await Until(() => h.Services.Notifications.History.Any(n => n.Message == T("Explorer.ClipboardEmpty")), "the empty clipboard warning");
+
+        // A ZIP file chosen in the file chooser; a password puts the saved passwords in, encrypted.
+        var file = Path.Combine(h.Root, "export.zip");
+        string? chosen = null;
+        Explorer(h).PickFile = _ => Task.FromResult(chosen);
+        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ExportFile"));
+        h.ViewModel.Prompt.IsOpen.ShouldBeFalse("nothing is asked when the file chooser is cancelled");
+        chosen = file;
+        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ExportFile"));
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the password question");
+        h.ViewModel.Prompt.IsSecret.ShouldBeTrue();
+        u.Press(PhysicalKey.Escape);
+        File.Exists(file).ShouldBeFalse("cancelling the password question cancels the export");
+        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ExportFile"));
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the password question");
+        u.Answer("zip-pass");
+        await Until(() => File.Exists(file), "the export file");
+
+        store.Remove(crm.Id, h.Services.Secrets);
+        store.Remove(pasted.Id);
+        store.Save(new DataSource { Name = "other" });
+        u.ChooseFromMenu(u.TreeRow("other"), T("Explorer.ImportFile"));
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the import password question");
+        u.Answer("wrong");
+        await Until(() => h.Services.Notifications.History.Any(n => n.Message.Contains("Wrong password", StringComparison.Ordinal)), "the wrong password error");
+        store.FindByName("crm").ShouldBeNull();
+        u.ChooseFromMenu(u.TreeRow("other"), T("Explorer.ImportFile"));
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the import password question");
+        u.Answer("zip-pass");
+        await Until(() => store.FindByName("crm") is not null, "the imported data source");
+        var imported = store.FindByName("crm")!;
+        imported.Folder.ShouldBe("Work");
+        h.Services.Secrets.Get(imported.SecretKey).ShouldBe("s3cret-db");
+
+        // Without a password the file has no saved passwords, and importing it asks nothing.
+        var plain = Path.Combine(h.Root, "plain.zip");
+        chosen = plain;
+        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ExportFile"));
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the password question");
+        u.Answer(string.Empty);
+        await Until(() => File.Exists(plain), "the export without passwords");
+        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ImportFile"));
+        await Until(() => store.FindByName("crm (2)") is not null, "the second import");
+        h.ViewModel.Prompt.IsOpen.ShouldBeFalse();
+        h.Services.Secrets.Get(store.FindByName("crm (2)")!.SecretKey).ShouldBeNull();
+    }
+}
