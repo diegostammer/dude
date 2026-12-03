@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Nurjus",
   "Tasks.State.Running": "Käib",
   "Tasks.Title": "Taustatööd",
+  "Tool.AutoHide": "Peida automaatselt",
+  "Tool.Options": "Akna valikud",
   "Types.Add": "Lisa tüüp",
   "Types.BadColor": "Värv peab olema kujul #RRGGBB.",
   "Types.BadMinutes": "Minutid peavad olema täisarv, 0 või rohkem.",

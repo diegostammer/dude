@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "विफल",
   "Tasks.State.Running": "चल रहा है",
   "Tasks.Title": "पृष्ठभूमि कार्य",
+  "Tool.AutoHide": "अपने आप छिपाएँ",
+  "Tool.Options": "विंडो के विकल्प",
   "Types.Add": "प्रकार जोड़ें",
   "Types.BadColor": "रंग #RRGGBB होना चाहिए।",
   "Types.BadMinutes": "मिनट 0 या उससे अधिक पूर्णांक होने चाहिए।",

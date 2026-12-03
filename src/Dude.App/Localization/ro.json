@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Eșuată",
   "Tasks.State.Running": "În desfășurare",
   "Tasks.Title": "Activități în fundal",
+  "Tool.AutoHide": "Ascunde automat",
+  "Tool.Options": "Opțiunile ferestrei",
   "Types.Add": "Adaugă tip",
   "Types.BadColor": "Culoarea trebuie să fie #RRGGBB.",
   "Types.BadMinutes": "Minutele trebuie să fie un număr întreg, 0 sau mai mare.",

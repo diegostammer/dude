@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "தோல்வி",
   "Tasks.State.Running": "இயங்குகிறது",
   "Tasks.Title": "பின்னணிப் பணிகள்",
+  "Tool.AutoHide": "தானாக மறை",
+  "Tool.Options": "சாளர விருப்பங்கள்",
   "Types.Add": "வகையைச் சேர்",
   "Types.BadColor": "நிறம் #RRGGBB ஆக இருக்க வேண்டும்.",
   "Types.BadMinutes": "நிமிடங்கள் 0 அல்லது அதற்கு மேற்பட்ட முழு எண்ணாக இருக்க வேண்டும்.",

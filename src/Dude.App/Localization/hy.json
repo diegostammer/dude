@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Ձախողված",
   "Tasks.State.Running": "Ընթացքում",
   "Tasks.Title": "Ֆոնային առաջադրանքներ",
+  "Tool.AutoHide": "Ինքնաշխատ թաքցնել",
+  "Tool.Options": "Պատուհանի ընտրանքներ",
   "Types.Add": "Ավելացնել տեսակ",
   "Types.BadColor": "Գույնը պետք է լինի #RRGGBB։",
   "Types.BadMinutes": "Րոպեները պետք է լինեն ամբողջ թիվ՝ 0 կամ ավելի։",

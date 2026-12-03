@@ -37,6 +37,16 @@
         </DataTemplate>
       </Setter>
     </Style>
+    <!-- Accessibility: the buttons of tab and tool window frames say which tab or tool window they act on. -->
+    <Style Selector="dock|DocumentTabStripItem /template/ ContentPresenter#PART_ClosePresenter Button">
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding Title, Converter={x:Static c:NameWith.Title}, ConverterParameter=Cmd.CloseTab}" />
+    </Style>
+    <Style Selector="dock|ToolChromeControl /template/ Button#PART_PinButton">
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding ActiveDockable.Title, Converter={x:Static c:NameWith.Title}, ConverterParameter=Tool.AutoHide}" />
+    </Style>
+    <Style Selector="dock|ToolChromeControl /template/ Button#PART_MenuButton">
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding ActiveDockable.Title, Converter={x:Static c:NameWith.Title}, ConverterParameter=Tool.Options}" />
+    </Style>
     <!-- Accessibility: a strong focus rectangle on every focused control. -->
     <Style Selector="Window.alwaysFocus Button:focus, Window.alwaysFocus ToggleButton:focus, Window.alwaysFocus TextBox:focus, Window.alwaysFocus ComboBox:focus, Window.alwaysFocus CheckBox:focus, Window.alwaysFocus ListBox:focus">
       <Setter Property="BorderBrush" Value="{DynamicResource DudeAccentBrush}" />

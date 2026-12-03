@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Nieudane",
   "Tasks.State.Running": "W toku",
   "Tasks.Title": "Zadania w tle",
+  "Tool.AutoHide": "Ukrywaj automatycznie",
+  "Tool.Options": "Opcje okna",
   "Types.Add": "Dodaj typ",
   "Types.BadColor": "Kolor musi mieć postać #RRGGBB.",
   "Types.BadMinutes": "Minuty muszą być liczbą całkowitą, 0 lub więcej.",

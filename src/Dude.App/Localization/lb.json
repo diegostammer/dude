@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Feelgeschloen",
   "Tasks.State.Running": "Leeft",
   "Tasks.Title": "Hannergrondaufgaben",
+  "Tool.AutoHide": "Automatesch verstoppen",
+  "Tool.Options": "Fënsteroptiounen",
   "Types.Add": "Typ derbäisetzen",
   "Types.BadColor": "D'Faarf muss #RRGGBB sinn.",
   "Types.BadMinutes": "D'Minutten mussen eng ganz Zuel vun 0 oder méi sinn.",

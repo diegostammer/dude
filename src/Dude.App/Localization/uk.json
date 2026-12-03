@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Помилка",
   "Tasks.State.Running": "Виконується",
   "Tasks.Title": "Фонові завдання",
+  "Tool.AutoHide": "Автоматично ховати",
+  "Tool.Options": "Параметри вікна",
   "Types.Add": "Додати тип",
   "Types.BadColor": "Колір має бути у вигляді #RRGGBB.",
   "Types.BadMinutes": "Хвилини мають бути цілим числом, 0 або більше.",

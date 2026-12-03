@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Ni uspelo",
   "Tasks.State.Running": "Poteka",
   "Tasks.Title": "Opravila v ozadju",
+  "Tool.AutoHide": "Samodejno skrij",
+  "Tool.Options": "Možnosti okna",
   "Types.Add": "Dodaj vrsto",
   "Types.BadColor": "Barva mora biti #RRGGBB.",
   "Types.BadMinutes": "Minute morajo biti celo število, 0 ali več.",

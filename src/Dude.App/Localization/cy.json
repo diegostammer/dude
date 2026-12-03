@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Wedi methu",
   "Tasks.State.Running": "Yn rhedeg",
   "Tasks.Title": "Tasgau cefndir",
+  "Tool.AutoHide": "Cuddio'n awtomatig",
+  "Tool.Options": "Dewisiadau'r ffenestr",
   "Types.Add": "Ychwanegu math",
   "Types.BadColor": "Rhaid i'r lliw fod yn #RRGGBB.",
   "Types.BadMinutes": "Rhaid i'r munudau fod yn rhif cyfan, 0 neu fwy.",

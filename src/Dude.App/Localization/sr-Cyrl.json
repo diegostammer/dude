@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Неуспешно",
   "Tasks.State.Running": "У току",
   "Tasks.Title": "Задаци у позадини",
+  "Tool.AutoHide": "Аутоматски сакриј",
+  "Tool.Options": "Опције прозора",
   "Types.Add": "Додај врсту",
   "Types.BadColor": "Боја мора бити #RRGGBB.",
   "Types.BadMinutes": "Минути морају бити цео број, 0 или више.",

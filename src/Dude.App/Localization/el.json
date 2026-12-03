@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Απέτυχε",
   "Tasks.State.Running": "Σε εξέλιξη",
   "Tasks.Title": "Εργασίες παρασκηνίου",
+  "Tool.AutoHide": "Αυτόματη απόκρυψη",
+  "Tool.Options": "Επιλογές παραθύρου",
   "Types.Add": "Προσθήκη τύπου",
   "Types.BadColor": "Το χρώμα πρέπει να είναι #RRGGBB.",
   "Types.BadMinutes": "Τα λεπτά πρέπει να είναι ακέραιος αριθμός, 0 ή περισσότερο.",

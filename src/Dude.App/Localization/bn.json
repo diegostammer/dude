@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "ব্যর্থ",
   "Tasks.State.Running": "চলছে",
   "Tasks.Title": "পটভূমির কাজ",
+  "Tool.AutoHide": "স্বয়ংক্রিয়ভাবে লুকান",
+  "Tool.Options": "উইন্ডোর বিকল্প",
   "Types.Add": "ধরন যোগ করুন",
   "Types.BadColor": "রং অবশ্যই #RRGGBB হতে হবে।",
   "Types.BadMinutes": "মিনিট অবশ্যই 0 বা তার বেশি পূর্ণসংখ্যা হতে হবে।",

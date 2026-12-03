@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Sikertelen",
   "Tasks.State.Running": "Fut",
   "Tasks.Title": "Háttérfeladatok",
+  "Tool.AutoHide": "Automatikus elrejtés",
+  "Tool.Options": "Ablak beállításai",
   "Types.Add": "Típus hozzáadása",
   "Types.BadColor": "A színnek #RRGGBB alakúnak kell lennie.",
   "Types.BadMinutes": "A perc egész szám legyen, 0 vagy több.",

@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Памылка",
   "Tasks.State.Running": "Выконваецца",
   "Tasks.Title": "Фонавыя задачы",
+  "Tool.AutoHide": "Аўтаматычна хаваць",
+  "Tool.Options": "Параметры акна",
   "Types.Add": "Дадаць тып",
   "Types.BadColor": "Колер павінен быць у выглядзе #RRGGBB.",
   "Types.BadMinutes": "Хвіліны павінны быць цэлым лікам, 0 ці больш.",

@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "ვერ შესრულდა",
   "Tasks.State.Running": "მიმდინარეობს",
   "Tasks.Title": "ფონური ამოცანები",
+  "Tool.AutoHide": "ავტომატურად დამალვა",
+  "Tool.Options": "ფანჯრის პარამეტრები",
   "Types.Add": "ტიპის დამატება",
   "Types.BadColor": "ფერი უნდა იყოს #RRGGBB.",
   "Types.BadMinutes": "წუთები უნდა იყოს მთელი რიცხვი, 0 ან მეტი.",

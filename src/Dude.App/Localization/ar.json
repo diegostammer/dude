@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "فشلت",
   "Tasks.State.Running": "قيد التشغيل",
   "Tasks.Title": "المهام في الخلفية",
+  "Tool.AutoHide": "إخفاء تلقائي",
+  "Tool.Options": "خيارات النافذة",
   "Types.Add": "إضافة نوع",
   "Types.BadColor": "يجب أن يكون اللون #RRGGBB.",
   "Types.BadMinutes": "يجب أن تكون الدقائق عددًا صحيحًا، 0 أو أكثر.",

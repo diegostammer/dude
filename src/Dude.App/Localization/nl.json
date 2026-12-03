@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Mislukt",
   "Tasks.State.Running": "Bezig",
   "Tasks.Title": "Achtergrondtaken",
+  "Tool.AutoHide": "Automatisch verbergen",
+  "Tool.Options": "Vensteropties",
   "Types.Add": "Type toevoegen",
   "Types.BadColor": "De kleur moet #RRGGBB zijn.",
   "Types.BadMinutes": "Minuten moeten een geheel getal van 0 of meer zijn.",

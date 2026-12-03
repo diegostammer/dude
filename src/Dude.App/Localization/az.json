@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Uğursuz oldu",
   "Tasks.State.Running": "İcra olunur",
   "Tasks.Title": "Arxa fon tapşırıqları",
+  "Tool.AutoHide": "Avtomatik gizlət",
+  "Tool.Options": "Pəncərə seçimləri",
   "Types.Add": "Növ əlavə et",
   "Types.BadColor": "Rəng #RRGGBB olmalıdır.",
   "Types.BadMinutes": "Dəqiqə 0 və ya daha böyük tam ədəd olmalıdır.",

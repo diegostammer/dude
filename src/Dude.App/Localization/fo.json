@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Miseydnaðist",
   "Tasks.State.Running": "Koyrir",
   "Tasks.Title": "Bakgrundsuppgávur",
+  "Tool.AutoHide": "Fjal sjálvvirkið",
+  "Tool.Options": "Gluggavalmøguleikar",
   "Types.Add": "Legg slag afturat",
   "Types.BadColor": "Liturin má vera #RRGGBB.",
   "Types.BadMinutes": "Minuttirnir mugu vera eitt heiltal, 0 ella meira.",

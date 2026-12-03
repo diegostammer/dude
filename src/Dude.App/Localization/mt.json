@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Falla",
   "Tasks.State.Running": "Għaddej",
   "Tasks.Title": "Kompiti fl-isfond",
+  "Tool.AutoHide": "Aħbi awtomatikament",
+  "Tool.Options": "Għażliet tat-tieqa",
   "Types.Add": "Żid tip",
   "Types.BadColor": "Il-kulur irid ikun #RRGGBB.",
   "Types.BadMinutes": "Il-minuti jridu jkunu numru sħiħ, 0 jew aktar.",

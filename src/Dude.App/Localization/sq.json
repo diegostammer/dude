@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Dështoi",
   "Tasks.State.Running": "Në ekzekutim",
   "Tasks.Title": "Detyrat në sfond",
+  "Tool.AutoHide": "Fshih automatikisht",
+  "Tool.Options": "Opsionet e dritares",
   "Types.Add": "Shto lloj",
   "Types.BadColor": "Ngjyra duhet të jetë #RRGGBB.",
   "Types.BadMinutes": "Minutat duhet të jenë numër i plotë, 0 ose më shumë.",

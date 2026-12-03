@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Ha fallat",
   "Tasks.State.Running": "En curs",
   "Tasks.Title": "Tasques en segon pla",
+  "Tool.AutoHide": "Amaga automàticament",
+  "Tool.Options": "Opcions de la finestra",
   "Types.Add": "Afegeix un tipus",
   "Types.BadColor": "El color ha de ser #RRGGBB.",
   "Types.BadMinutes": "Els minuts han de ser un nombre enter, 0 o més.",

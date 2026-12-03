@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Thất bại",
   "Tasks.State.Running": "Đang chạy",
   "Tasks.Title": "Tác vụ nền",
+  "Tool.AutoHide": "Tự động ẩn",
+  "Tool.Options": "Tùy chọn cửa sổ",
   "Types.Add": "Thêm loại",
   "Types.BadColor": "Màu phải có dạng #RRGGBB.",
   "Types.BadMinutes": "Số phút phải là số nguyên, từ 0 trở lên.",

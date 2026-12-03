@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Huts egin du",
   "Tasks.State.Running": "Abian",
   "Tasks.Title": "Atzeko planoko atazak",
+  "Tool.AutoHide": "Ezkutatu automatikoki",
+  "Tool.Options": "Leihoaren aukerak",
   "Types.Add": "Gehitu mota",
   "Types.BadColor": "Koloreak #RRGGBB izan behar du.",
   "Types.BadMinutes": "Minutuek zenbaki oso bat izan behar dute, 0 edo gehiago.",

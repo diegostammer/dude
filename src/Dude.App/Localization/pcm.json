@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "E fail",
   "Tasks.State.Running": "E dey run",
   "Tasks.Title": "Background work",
+  "Tool.AutoHide": "Hide am by itself",
+  "Tool.Options": "Window options",
   "Types.Add": "Add type",
   "Types.BadColor": "Di colour must be #RRGGBB.",
   "Types.BadMinutes": "Minutes must be whole number, 0 or more.",

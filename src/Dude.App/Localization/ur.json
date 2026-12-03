@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "ناکام",
   "Tasks.State.Running": "جاری",
   "Tasks.Title": "پس منظر کے کام",
+  "Tool.AutoHide": "خودکار طور پر چھپائیں",
+  "Tool.Options": "ونڈو کے اختیارات",
   "Types.Add": "قسم شامل کریں",
   "Types.BadColor": "رنگ #RRGGBB ہونا چاہیے۔",
   "Types.BadMinutes": "منٹ ایک مکمل عدد ہونے چاہییں، 0 یا زیادہ۔",

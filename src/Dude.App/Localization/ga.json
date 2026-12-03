@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Theip air",
   "Tasks.State.Running": "Ag rith",
   "Tasks.Title": "Tascanna cúlra",
+  "Tool.AutoHide": "Folaigh go huathoibríoch",
+  "Tool.Options": "Roghanna na fuinneoige",
   "Types.Add": "Cuir cineál leis",
   "Types.BadColor": "Caithfidh an dath a bheith #RRGGBB.",
   "Types.BadMinutes": "Caithfidh na nóiméid a bheith ina slánuimhir, 0 nó níos mó.",

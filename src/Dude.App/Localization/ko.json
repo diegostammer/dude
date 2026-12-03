@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "실패",
   "Tasks.State.Running": "실행 중",
   "Tasks.Title": "백그라운드 작업",
+  "Tool.AutoHide": "자동 숨기기",
+  "Tool.Options": "창 옵션",
   "Types.Add": "유형 추가",
   "Types.BadColor": "색상은 #RRGGBB 형식이어야 합니다.",
   "Types.BadMinutes": "분은 0 이상의 정수여야 합니다.",

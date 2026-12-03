@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Misslyckades",
   "Tasks.State.Running": "Pågår",
   "Tasks.Title": "Bakgrundsuppgifter",
+  "Tool.AutoHide": "Dölj automatiskt",
+  "Tool.Options": "Fönsteralternativ",
   "Types.Add": "Lägg till typ",
   "Types.BadColor": "Färgen måste vara #RRGGBB.",
   "Types.BadMinutes": "Minuter måste vara ett heltal, 0 eller mer.",

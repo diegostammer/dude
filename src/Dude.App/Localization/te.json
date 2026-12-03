@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "విఫలమైంది",
   "Tasks.State.Running": "నడుస్తోంది",
   "Tasks.Title": "బ్యాక్‌గ్రౌండ్ పనులు",
+  "Tool.AutoHide": "ఆటోమేటిక్‌గా దాచు",
+  "Tool.Options": "విండో ఎంపికలు",
   "Types.Add": "రకం జోడించు",
   "Types.BadColor": "రంగు #RRGGBB అయి ఉండాలి.",
   "Types.BadMinutes": "నిమిషాలు 0 లేదా అంతకంటే ఎక్కువ పూర్ణాంకం అయి ఉండాలి.",

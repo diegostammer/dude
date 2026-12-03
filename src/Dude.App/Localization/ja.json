@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "失敗",
   "Tasks.State.Running": "実行中",
   "Tasks.Title": "バックグラウンドタスク",
+  "Tool.AutoHide": "自動的に隠す",
+  "Tool.Options": "ウィンドウのオプション",
   "Types.Add": "タイプを追加",
   "Types.BadColor": "色は #RRGGBB の形式にしてください。",
   "Types.BadMinutes": "分は 0 以上の整数にしてください。",

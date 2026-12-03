@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "失敗",
   "Tasks.State.Running": "執行中",
   "Tasks.Title": "背景工作",
+  "Tool.AutoHide": "自動隱藏",
+  "Tool.Options": "視窗選項",
   "Types.Add": "新增類型",
   "Types.BadColor": "顏色必須為 #RRGGBB。",
   "Types.BadMinutes": "分鐘必須是 0 或以上的整數。",

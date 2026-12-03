@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Mislyktes",
   "Tasks.State.Running": "Kjører",
   "Tasks.Title": "Bakgrunnsoppgaver",
+  "Tool.AutoHide": "Skjul automatisk",
+  "Tool.Options": "Vindusalternativer",
   "Types.Add": "Legg til type",
   "Types.BadColor": "Fargen må være #RRGGBB.",
   "Types.BadMinutes": "Minutter må være et heltall, 0 eller mer.",

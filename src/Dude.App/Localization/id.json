@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Gagal",
   "Tasks.State.Running": "Berjalan",
   "Tasks.Title": "Tugas latar belakang",
+  "Tool.AutoHide": "Sembunyikan otomatis",
+  "Tool.Options": "Opsi jendela",
   "Types.Add": "Tambah jenis",
   "Types.BadColor": "Warna harus #RRGGBB.",
   "Types.BadMinutes": "Menit harus bilangan bulat, 0 atau lebih.",

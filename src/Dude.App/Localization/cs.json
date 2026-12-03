@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Selhalo",
   "Tasks.State.Running": "Probíhá",
   "Tasks.Title": "Úlohy na pozadí",
+  "Tool.AutoHide": "Automaticky skrývat",
+  "Tool.Options": "Možnosti okna",
   "Types.Add": "Přidat typ",
   "Types.BadColor": "Barva musí být #RRGGBB.",
   "Types.BadMinutes": "Minuty musí být celé číslo, 0 nebo více.",

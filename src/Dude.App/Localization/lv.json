@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Neizdevās",
   "Tasks.State.Running": "Darbojas",
   "Tasks.Title": "Fona uzdevumi",
+  "Tool.AutoHide": "Automātiski paslēpt",
+  "Tool.Options": "Loga opcijas",
   "Types.Add": "Pievienot veidu",
   "Types.BadColor": "Krāsai jābūt #RRGGBB.",
   "Types.BadMinutes": "Minūtēm jābūt veselam skaitlim, 0 vai vairāk.",

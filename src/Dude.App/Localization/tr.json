@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Başarısız",
   "Tasks.State.Running": "Çalışıyor",
   "Tasks.Title": "Arka plan görevleri",
+  "Tool.AutoHide": "Otomatik gizle",
+  "Tool.Options": "Pencere seçenekleri",
   "Types.Add": "Tür ekle",
   "Types.BadColor": "Renk #RRGGBB biçiminde olmalı.",
   "Types.BadMinutes": "Dakika 0 veya daha büyük bir tam sayı olmalı.",

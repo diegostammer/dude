@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Epäonnistui",
   "Tasks.State.Running": "Käynnissä",
   "Tasks.Title": "Taustatehtävät",
+  "Tool.AutoHide": "Piilota automaattisesti",
+  "Tool.Options": "Ikkunan asetukset",
   "Types.Add": "Lisää tyyppi",
   "Types.BadColor": "Värin on oltava #RRGGBB.",
   "Types.BadMinutes": "Minuuttien on oltava kokonaisluku, 0 tai enemmän.",

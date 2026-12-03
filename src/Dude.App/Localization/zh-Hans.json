@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "失败",
   "Tasks.State.Running": "运行中",
   "Tasks.Title": "后台任务",
+  "Tool.AutoHide": "自动隐藏",
+  "Tool.Options": "窗口选项",
   "Types.Add": "添加类型",
   "Types.BadColor": "颜色必须为 #RRGGBB。",
   "Types.BadMinutes": "分钟必须是 0 或更大的整数。",

@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Mistókst",
   "Tasks.State.Running": "Í gangi",
   "Tasks.Title": "Bakgrunnsverk",
+  "Tool.AutoHide": "Fela sjálfkrafa",
+  "Tool.Options": "Valkostir glugga",
   "Types.Add": "Bæta við gerð",
   "Types.BadColor": "Liturinn verður að vera #RRGGBB.",
   "Types.BadMinutes": "Mínútur verða að vera heil tala, 0 eða meira.",

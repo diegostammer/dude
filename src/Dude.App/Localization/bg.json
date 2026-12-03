@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Неуспешна",
   "Tasks.State.Running": "Изпълнява се",
   "Tasks.Title": "Фонови задачи",
+  "Tool.AutoHide": "Автоматично скриване",
+  "Tool.Options": "Опции на прозореца",
   "Types.Add": "Добавяне на тип",
   "Types.BadColor": "Цветът трябва да е #RRGGBB.",
   "Types.BadMinutes": "Минутите трябва да са цяло число, 0 или повече.",

@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Nepavyko",
   "Tasks.State.Running": "Vykdoma",
   "Tasks.Title": "Foninės užduotys",
+  "Tool.AutoHide": "Slėpti automatiškai",
+  "Tool.Options": "Lango parinktys",
   "Types.Add": "Pridėti tipą",
   "Types.BadColor": "Spalva turi būti #RRGGBB.",
   "Types.BadMinutes": "Minutės turi būti sveikasis skaičius, 0 ar daugiau.",

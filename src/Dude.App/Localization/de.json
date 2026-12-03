@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Fehlgeschlagen",
   "Tasks.State.Running": "Läuft",
   "Tasks.Title": "Hintergrundaufgaben",
+  "Tool.AutoHide": "Automatisch ausblenden",
+  "Tool.Options": "Fensteroptionen",
   "Types.Add": "Typ hinzufügen",
   "Types.BadColor": "Die Farbe muss #RRGGBB sein.",
   "Types.BadMinutes": "Minuten müssen eine ganze Zahl ab 0 sein.",

@@ -400,6 +400,8 @@
   "Tasks.State.Failed": "Fallou",
   "Tasks.State.Running": "En curso",
   "Tasks.Title": "Tarefas en segundo plano",
+  "Tool.AutoHide": "Agochar automaticamente",
+  "Tool.Options": "Opcións da xanela",
   "Types.Add": "Engadir tipo",
   "Types.BadColor": "A cor debe ser #RRGGBB.",
   "Types.BadMinutes": "Os minutos deben ser un número enteiro, 0 ou máis.",
