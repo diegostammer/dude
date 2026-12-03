@@ -44,6 +44,8 @@ public sealed class PostgresDriver : IDriver
 
     public SqlDialect Dialect => PostgresDialect.Instance;
 
+    public Sdk.Editing.DmlBuilder CreateDmlBuilder() => new PostgresDmlBuilder();
+
     public ConnectionSettings ParseUrl(string url) => PostgresUrl.Parse(url);
 
     public string BuildUrl(ConnectionSettings settings) => PostgresUrl.Build(settings);
@@ -52,6 +54,7 @@ public sealed class PostgresDriver : IDriver
     {
         var builder = ConnectionString(settings);
         var dataSource = new NpgsqlDataSourceBuilder(builder.ConnectionString);
+        dataSource.EnableUnmappedTypes(); // user-defined enums and ranges read as text and ranges instead of failing
         var source = dataSource.Build();
         var connection = source.CreateConnection();
         try

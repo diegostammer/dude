@@ -53,6 +53,15 @@ public class SqlDialect
     /// <summary>Statements whose bodies contain the separator (CREATE FUNCTION … BEGIN … END) need block-aware splitting.</summary>
     public bool ProceduralBlocks { get; init; }
 
+    /// <summary>
+    /// A pseudo-column that identifies a table row physically (PostgreSQL ctid, Oracle ROWID), used to edit rows of
+    /// tables without a unique key; null when the engine has none.
+    /// </summary>
+    public string? RowIdColumn { get; init; }
+
+    /// <summary>The select-list expression that reads <see cref="RowIdColumn"/> as text (e.g. ctid::text).</summary>
+    public string? RowIdSelect { get; init; }
+
     public IReadOnlySet<string> Keywords { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Keywords that cannot be used as identifiers without quotes.</summary>

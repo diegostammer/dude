@@ -22,6 +22,9 @@ public sealed partial class PostgresSession : IDbSession
     private IsolationLevel _isolation = IsolationLevel.Default;
     private bool _disposed;
 
+    /// <summary>A result used a type Npgsql did not know (created after connecting); its type list is reloaded after the request.</summary>
+    internal bool TypesStale { get; set; }
+
     private PostgresSession(NpgsqlDataSource source, NpgsqlConnection connection, ConnectionSettings settings)
     {
         _source = source;
@@ -106,7 +109,23 @@ public sealed partial class PostgresSession : IDbSession
         }
     }
 
+    /// <summary>Runs a request on a worker; the channel is always completed, with the failure when one escapes, so the reader never waits forever.</summary>
     private async Task RunAsync(string sql, ExecutionOptions options, ChannelWriter<ExecutionEvent> output, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await RunRequestAsync(sql, options, output, cancellationToken).ConfigureAwait(false);
+            output.TryComplete();
+        }
+#pragma warning disable CA1031 // any failure must reach the reader instead of leaving it waiting
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            output.TryComplete(e);
+        }
+    }
+
+    private async Task RunRequestAsync(string sql, ExecutionOptions options, ChannelWriter<ExecutionEvent> output, CancellationToken cancellationToken)
     {
         var clock = Stopwatch.StartNew();
         ServerMessage? error = null;
@@ -162,6 +181,17 @@ public sealed partial class PostgresSession : IDbSession
             {
                 await RefreshLocationAsync(CancellationToken.None).ConfigureAwait(false);
             }
+
+            if (error is null && SqlText.DefinesTypes(sql))
+            {
+                TypesStale = true; // new enums, domains and extension types must be known to read their values
+            }
+
+            if (IsOpen && TypesStale)
+            {
+                TypesStale = false;
+                await _connection.ReloadTypesAsync(CancellationToken.None).ConfigureAwait(false);
+            }
         }
         catch (NpgsqlException)
         {
@@ -174,7 +204,6 @@ public sealed partial class PostgresSession : IDbSession
         }
 
         await output.WriteAsync(new RequestCompleted(clock.Elapsed, error, cancelled), CancellationToken.None).ConfigureAwait(false);
-        output.Complete();
     }
 
     private async Task StreamAsync(string sql, ExecutionOptions options, ChannelWriter<ExecutionEvent> output, CancellationToken cancellationToken)
@@ -219,7 +248,7 @@ public sealed partial class PostgresSession : IDbSession
                     continue;
                 }
 
-                var columns = await ResultColumns.ReadAsync(reader, _connection, cancellationToken).ConfigureAwait(false);
+                var columns = await ResultColumns.ReadAsync(reader, this, cancellationToken).ConfigureAwait(false);
                 await output.WriteAsync(new ResultSetStarted(resultIndex, columns), cancellationToken).ConfigureAwait(false);
                 long count = 0;
                 var truncated = false;

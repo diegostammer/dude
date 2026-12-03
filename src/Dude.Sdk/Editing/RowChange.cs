@@ -60,6 +60,9 @@ public class DmlBuilder(SqlDialect dialect)
     /// <summary>Placeholder for the parameter at <paramref name="index"/> (1-based). Default: @p1, @p2, …</summary>
     public virtual string ParameterMarker(int index) => "@p" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>The bound parameter for a value; drivers may type it (e.g. send typed text for the server to convert).</summary>
+    protected virtual QueryParameter CreateParameter(object? value, int index) => new(null, value);
+
     public virtual GeneratedStatement Build(RowChange change)
     {
         ArgumentNullException.ThrowIfNull(change);
@@ -174,7 +177,7 @@ public class DmlBuilder(SqlDialect dialect)
 
         public void Parameter(object? value)
         {
-            _parameters.Add(new QueryParameter(null, value));
+            _parameters.Add(builder.CreateParameter(value, _parameters.Count + 1));
             _sql.Append(builder.ParameterMarker(_parameters.Count));
             _preview.Append(builder.Dialect.Literal(value));
         }

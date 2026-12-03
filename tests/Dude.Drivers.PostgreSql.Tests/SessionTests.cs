@@ -94,6 +94,30 @@ public class SessionTests(PostgresFixture pg)
     }
 
     [Fact]
+    public async Task Reads_user_defined_enum_and_generated_columns()
+    {
+        await using var session = await pg.OpenAsync();
+        await using var other = await pg.OpenAsync(); // opened before the type exists
+        var events = await PostgresFixture.OkAsync(session, """
+            DROP TABLE IF EXISTS read_enum; DROP TYPE IF EXISTS read_mood;
+            CREATE TYPE read_mood AS ENUM ('sad', 'happy');
+            CREATE TABLE read_enum (id int PRIMARY KEY, mood read_mood, price numeric, doubled numeric GENERATED ALWAYS AS (price * 2) STORED);
+            INSERT INTO read_enum VALUES (1, 'happy', 2);
+            """);
+        var rows = await PostgresFixture.RowsAsync(session, "SELECT * FROM read_enum");
+        rows.Single().ShouldBe([1, "happy", 2m, 4m]);
+        events.OfType<RequestCompleted>().Single().Error.ShouldBeNull();
+
+        // Another session does not know the new type yet: the first read still returns the row (the enum cell is
+        // unreadable, with a reason), and the session reloads its types so the next read is complete.
+        var first = await PostgresFixture.RowsAsync(other, "SELECT * FROM read_enum");
+        first.Single()[0].ShouldBe(1);
+        first.Single()[1].ShouldBeOfType<UnreadableValue>();
+        (await PostgresFixture.RowsAsync(other, "SELECT * FROM read_enum")).Single().ShouldBe([1, "happy", 2m, 4m]);
+        await PostgresFixture.OkAsync(session, "DROP TABLE read_enum; DROP TYPE read_mood");
+    }
+
+    [Fact]
     [Feature("EXEC-0121")]
     public async Task Binds_positional_parameters()
     {

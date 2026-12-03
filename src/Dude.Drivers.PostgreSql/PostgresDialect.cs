@@ -73,6 +73,8 @@ public sealed class PostgresDialect : SqlDialect
         DollarQuotedStrings = true;
         EscapeStringPrefixes = "Ee";
         ProceduralBlocks = false;
+        RowIdColumn = "ctid";
+        RowIdSelect = "ctid::text";
         ReservedWords = Words(Reserved);
         Keywords = Words(Reserved + " " + NonReserved);
         DataTypes = Words(Types);

@@ -327,6 +327,9 @@ public sealed partial class ExplorerToolViewModel : Tool
     /// <summary>Raised to open an object (a table's data, a view's source).</summary>
     public event EventHandler<ObjectNode>? OpenRequested;
 
+    /// <summary>Raised to query a table or view in a new console.</summary>
+    public event EventHandler<ObjectNode>? QueryRequested;
+
     partial void OnFilterChanged(string value) => Rebuild();
 
     /// <summary>The selected data source (the node or the one above the selected object).</summary>
@@ -449,6 +452,15 @@ public sealed partial class ExplorerToolViewModel : Tool
 
         await Disconnect().ConfigureAwait(true);
         Services.DataSources.Remove(node.Source.Id, Services.Secrets);
+    }
+
+    [RelayCommand]
+    public void QueryInConsole()
+    {
+        if (Selected is ObjectNode node)
+        {
+            QueryRequested?.Invoke(this, node);
+        }
     }
 
     [RelayCommand]

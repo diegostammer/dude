@@ -418,6 +418,9 @@ public class DmlBuilderTests
         public override string ParameterMarker(int index) => "$" + index;
 
         protected override string SingleRowSuffix(RowChange change) => " /* one row */";
+
+        protected override QueryParameter CreateParameter(object? value, int index) =>
+            new(null, value, value is string ? "unknown" : null);
     }
 
     [Fact]
@@ -450,6 +453,7 @@ public class DmlBuilderTests
         var statement = builder.Build(update);
         statement.Sql.ShouldBe("UPDATE orders SET total = $1, note = $2 WHERE id = $3 AND region IS NULL");
         statement.Preview.ShouldBe("UPDATE orders SET total = 9.5, note = NULL WHERE id = 7 AND region IS NULL");
+        builder.Build(update with { Values = [new CellAssignment("note", "x")] }).Parameters.Select(p => p.TypeName).ShouldBe(["unknown", null]);
 
         var delete = new RowChange(ChangeKind.Delete, table) { Key = [new("id", 7), new("seen", DBNull.Value)], KeyIsUnique = false };
         builder.Build(delete).Sql.ShouldBe("DELETE FROM orders WHERE id = $1 AND seen IS NULL /* one row */");
@@ -465,5 +469,32 @@ public class DmlBuilderTests
         Should.Throw<InvalidOperationException>(() => new DmlBuilder(Pg).Build(new RowChange(ChangeKind.Update, table) { Key = [new("id", 1)] }));
         Should.Throw<ArgumentNullException>(() => new DmlBuilder(null!));
         Should.Throw<ArgumentNullException>(() => new DmlBuilder(Pg).Build(null!));
+    }
+}
+
+public class DriverContractTests
+{
+    private sealed class Minimal : IDriver
+    {
+        public DriverInfo Info => throw new NotSupportedException();
+
+        public SqlDialect Dialect { get; } = new() { Name = "Minimal" };
+
+        public ConnectionSettings ParseUrl(string url) => throw new NotSupportedException();
+
+        public string BuildUrl(ConnectionSettings settings) => throw new NotSupportedException();
+
+        public Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public void Drivers_get_the_generic_dml_builder_unless_they_provide_their_own()
+    {
+        IDriver driver = new Minimal();
+        var builder = driver.CreateDmlBuilder();
+        builder.Dialect.ShouldBeSameAs(driver.Dialect);
+        builder.ParameterMarker(1).ShouldBe("@p1");
+        driver.Dialect.RowIdColumn.ShouldBeNull();
+        driver.Dialect.RowIdSelect.ShouldBeNull();
     }
 }

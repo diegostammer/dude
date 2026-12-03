@@ -294,6 +294,8 @@ public class ReaderTests
         TypeInference.Infer(["2026-01-02", "2026-01-02 10:00:00"]).ShouldBe(InferredType.Timestamp);
         TypeInference.Infer(["2026-01-02 10:00"]).ShouldBe(InferredType.Timestamp);
         TypeInference.Infer([Guid.NewGuid().ToString()]).ShouldBe(InferredType.Uuid);
+        TypeInference.Infer(["01234567-89ab-cdef-0123-456789abcdef"]).ShouldBe(InferredType.Uuid); // leading zero, still a UUID
+        TypeInference.Infer(["0123x"]).ShouldBe(InferredType.Text);
         TypeInference.Infer(["{\"a\":1}", "[1]"]).ShouldBe(InferredType.Json);
         TypeInference.Infer(["1", "x"]).ShouldBe(InferredType.Text);
         TypeInference.Infer(["1.5", "1"]).ShouldBe(InferredType.Decimal);

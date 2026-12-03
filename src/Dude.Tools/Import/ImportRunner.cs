@@ -74,9 +74,9 @@ public static class TypeInference
             return InferredType.Boolean;
         }
 
-        // Leading zeros mark codes (postal codes, IDs), not numbers.
+        // Leading zeros mark codes (postal codes, IDs), not numbers; other text starting with "0" (a UUID) goes on.
         var digits = s.TrimStart('-', '+');
-        if (digits.Length > 1 && digits[0] == '0' && char.IsAsciiDigit(digits[1]))
+        if (digits.Length > 1 && digits[0] == '0' && digits.All(char.IsAsciiDigit))
         {
             return InferredType.Text;
         }

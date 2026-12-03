@@ -92,4 +92,7 @@ public interface IDriver
 
     /// <summary>Opens a session. The caller owns and disposes it.</summary>
     Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default);
+
+    /// <summary>Builds INSERT/UPDATE/DELETE for edited grid rows, with this engine's parameter markers.</summary>
+    Editing.DmlBuilder CreateDmlBuilder() => new(Dialect);
 }

@@ -116,6 +116,14 @@ internal static class SqlText
     public static bool ChangesSchema(string sql) =>
         sql.Contains("search_path", StringComparison.OrdinalIgnoreCase) || ContainsWord(sql.ToLowerInvariant(), "schema") && LeadingWords(sql, 1) is ["set" or "reset"];
 
+    /// <summary>The text may create or change data types (CREATE/ALTER TYPE, DOMAIN, EXTENSION), which Npgsql must reload to read.</summary>
+    public static bool DefinesTypes(string sql)
+    {
+        var lower = sql.ToLowerInvariant();
+        return (ContainsWord(lower, "create") || ContainsWord(lower, "alter"))
+            && (ContainsWord(lower, "type") || ContainsWord(lower, "domain") || ContainsWord(lower, "extension"));
+    }
+
     private static bool ContainsWord(string lowerText, string word)
     {
         var index = 0;

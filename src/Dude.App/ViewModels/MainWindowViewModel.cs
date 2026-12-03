@@ -31,6 +31,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.EditRequested += (_, source) => OpenDataSourceEditor(source);
         Factory.Explorer.ConsoleRequested += (_, source) => OpenConsole(source);
         Factory.Explorer.OpenRequested += (_, node) => OpenObject(node);
+        Factory.Explorer.QueryRequested += (_, node) => QueryObject(node);
         services.PasswordPrompt ??= AskPasswordAsync;
         services.TrustHostKey = TrustHostKey;
         Factory.Explorer.ConfirmDelete = source => Confirm.AskAsync(
@@ -133,6 +134,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         FileDocumentViewModel.KindName => null, // file tabs are recreated from their saved path
         DataSourceEditorViewModel.KindName => DataSourceFor(id) is { } source ? Editor(source) : null,
         QueryConsoleViewModel.KindName => DataSourceFor(id) is { } source ? Console(source, id) : null,
+        TableEditorViewModel.KindName => DataSourceFor(id) is { } source && TableEditorViewModel.TableOf(id) is { } table ? TableEditor(source, table, id) : null,
         _ => null,
     };
 
@@ -353,11 +355,33 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return console;
     }
 
-    /// <summary>Opens an explorer object: tables and views show their rows in a console.</summary>
+    private TableEditorViewModel TableEditor(DataSource source, Sdk.Editing.TableRef table, string? id = null) =>
+        new(_services, source, table, () => DataSourceNodeOf(source)?.Model, id);
+
+    private DataSourceNode? DataSourceNodeOf(DataSource source) =>
+        Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id);
+
+    private static bool IsTableLike(ObjectNode node) =>
+        node.Model.Kind is Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable;
+
+    /// <summary>Opens the data editor of a table or view.</summary>
+    public TableEditorViewModel OpenTable(DataSource source, Sdk.Editing.TableRef table) => (TableEditorViewModel)Factory.OpenDocument(TableEditor(source, table));
+
+    /// <summary>Opens an explorer object: tables and views open in the data editor.</summary>
     public void OpenObject(ObjectNode node)
     {
         ArgumentNullException.ThrowIfNull(node);
-        if (node.Model.Kind is Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable)
+        if (IsTableLike(node))
+        {
+            OpenTable(node.Source.Source, new Sdk.Editing.TableRef(node.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, node.Model.Name));
+        }
+    }
+
+    /// <summary>"Query in console": a new console with SELECT * of the table, run at once.</summary>
+    public void QueryObject(ObjectNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (IsTableLike(node))
         {
             var dialect = _services.Drivers.Get(node.Source.Source.DriverId).Dialect;
             OpenConsole(node.Source.Source, $"SELECT * FROM {dialect.Qualify([.. node.Model.Path.Skip(1)])};", run: true);

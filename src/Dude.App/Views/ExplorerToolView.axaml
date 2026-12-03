@@ -54,6 +54,7 @@
           <ContextMenu>
             <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" />
             <MenuItem Header="{l:Tr Explorer.Open}" Command="{Binding OpenCommand}" />
+            <MenuItem Header="{l:Tr Explorer.QueryInConsole}" Command="{Binding QueryInConsoleCommand}" />
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" />
             <Separator />
             <MenuItem Header="{l:Tr Explorer.Edit}" Command="{Binding EditCommand}" />

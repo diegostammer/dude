@@ -6,10 +6,21 @@ namespace Dude.Drivers.PostgreSql;
 /// <summary>Builds result column descriptions, including the source table of each column (needed to edit results).</summary>
 internal static class ResultColumns
 {
-    public static async Task<IReadOnlyList<ColumnInfo>> ReadAsync(NpgsqlDataReader reader, NpgsqlConnection connection, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<ColumnInfo>> ReadAsync(NpgsqlDataReader reader, PostgresSession session, CancellationToken cancellationToken)
     {
-        _ = connection;
-        var schema = await reader.GetColumnSchemaAsync(cancellationToken).ConfigureAwait(false);
+        System.Collections.ObjectModel.ReadOnlyCollection<System.Data.Common.DbColumn> schema;
+        try
+        {
+            schema = await reader.GetColumnSchemaAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is KeyNotFoundException or InvalidCastException or NotSupportedException)
+        {
+            // A type created after the connection opened (another session's CREATE TYPE): describe the columns from
+            // the row header alone, and have the session reload its type list once this request ends.
+            session.TypesStale = true;
+            return [.. Enumerable.Range(0, reader.FieldCount).Select(i => new ColumnInfo { Ordinal = i, Name = reader.GetName(i), TypeName = TypeName(reader, i) })];
+        }
+
         var columns = new List<ColumnInfo>(schema.Count);
         for (var i = 0; i < schema.Count; i++)
         {
@@ -32,6 +43,18 @@ internal static class ResultColumns
         }
 
         return columns;
+    }
+
+    private static string TypeName(NpgsqlDataReader reader, int ordinal)
+    {
+        try
+        {
+            return reader.GetDataTypeName(ordinal);
+        }
+        catch (Exception e) when (e is KeyNotFoundException or InvalidCastException or NotSupportedException)
+        {
+            return "unknown";
+        }
     }
 }
 

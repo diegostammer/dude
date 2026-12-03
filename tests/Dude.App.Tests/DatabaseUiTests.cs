@@ -38,6 +38,9 @@ public sealed class PostgresUi : IAsyncLifetime
             CREATE FUNCTION sales.order_count() RETURNS bigint LANGUAGE sql AS 'SELECT count(*) FROM sales.orders';
             INSERT INTO sales.customers (name) VALUES ('Ada'), ('Grace'), ('Linus');
             INSERT INTO sales.orders (customer_id, total) VALUES (1, 50), (2, 150), (3, 250);
+            CREATE TYPE sales.state AS ENUM ('new', 'paid', 'sent');
+            CREATE TABLE sales.items (id serial PRIMARY KEY, name text NOT NULL, price numeric(8,2), state sales.state DEFAULT 'new', note text);
+            INSERT INTO sales.items (name, price, state) SELECT 'item ' || lpad(i::text, 3, '0'), i * 1.5, 'paid' FROM generate_series(1, 120) i;
             ANALYZE;
             """);
         result.ExitCode.ShouldBe(0, result.Stderr);
@@ -190,10 +193,10 @@ public class DatabaseUiTests(PostgresUi pg)
 
         var node = await Expand(h);
         var sales = Find(node, "sales");
-        sales.Children.Select(c => c.Label).ShouldBe(["Tables", "Views", "Sequences", "Functions"]);
+        sales.Children.Select(c => c.Label).ShouldBe(["Tables", "Views", "Sequences", "Functions", "Types"]);
         var tables = sales.Children[0];
-        tables.Detail.ShouldBe("3");
-        tables.Children.Select(c => c.Label).ShouldBe(["customers", "notes", "orders"]);
+        tables.Detail.ShouldBe("4");
+        tables.Children.Select(c => c.Label).ShouldBe(["customers", "items", "notes", "orders"]);
         var orders = Find(node, "orders");
         orders.Detail.ShouldBe("~3 rows");
 
@@ -238,14 +241,14 @@ public class DatabaseUiTests(PostgresUi pg)
 
     [AvaloniaFact]
     [Feature("EXPL-0061", "EXPL-0101", "EDIT-0023", "EDIT-0017", "GRID-0137")]
-    public async Task Opening_a_table_from_the_explorer_shows_its_rows_in_a_console()
+    public async Task Query_in_console_shows_a_tables_rows_in_a_console()
     {
         using var h = new Harness();
         pg.Add(h);
         var node = await Expand(h);
         var explorer = h.ViewModel.Factory.Explorer;
         explorer.Selected = Find(node, "orders");
-        explorer.OpenCommand.Execute(null);
+        explorer.QueryInConsoleCommand.Execute(null);
 
         var console = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
         console.Source.Id.ShouldBe(node.Source.Id);
@@ -463,5 +466,201 @@ public class DatabaseUiTests(PostgresUi pg)
         var again = h.ViewModel.Windows.Open(saved, show: true);
         ((MainWindowViewModel)again.DataContext!).Factory.OpenDocuments.OfType<QueryConsoleViewModel>().ShouldBeEmpty();
         again.Close();
+    }
+
+    private static async Task<TableEditorViewModel> OpenItems(Harness h, DataSourceNode node)
+    {
+        var explorer = h.ViewModel.Factory.Explorer;
+        explorer.Selected = Find(node, "items");
+        explorer.OpenCommand.Execute(null);
+        var editor = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>();
+        await Until(() => editor.Buffer is not null && !editor.IsBusy, "the table data");
+        return editor;
+    }
+
+    private static async Task<object?> Scalar(QueryConsoleViewModel console, string sql)
+    {
+        console.Text = sql;
+        await console.RunScriptAsync();
+        return console.Results.Single().Rows.Single()[0];
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0031", "GRID-0169", "GRID-0243", "DATA-0063", "GRID-0032", "GRID-0048", "GRID-0120", "GRID-0095", "GRID-0045", "GRID-0046", "GRID-0049", "GRID-0050", "GRID-0035", "GRID-0036", "GRID-0096", "GRID-0056", "GRID-0163")]
+    public async Task Data_editor_pages_sorts_and_filters_on_the_server()
+    {
+        using var h = new Harness();
+        pg.Add(h);
+        var editor = await OpenItems(h, await Expand(h));
+        editor.Table.ShouldBe(new Sdk.Editing.TableRef("sales", "items"));
+        editor.Columns.Select(c => c.Name).ShouldBe(["id", "name", "price", "state", "note"]);
+        editor.CanEdit.ShouldBeTrue();
+        editor.PageSize = 50;
+        await editor.FirstPageAsync();
+        editor.Rows.Count.ShouldBe(50);
+        editor.HasMore.ShouldBeTrue();
+        editor.PageText.ShouldBe("1–50 of 120"); // the first load (500 per page) reached the end, so the total is known
+        editor.SubmitCommand.CanExecute(null).ShouldBeTrue();
+
+        var view = Visual<TableEditorView>(h).ShouldNotBeNull();
+        var grid = view.FindControl<DataGrid>("Grid").ShouldNotBeNull();
+        grid.Columns.Select(c => c.Header).ShouldBe(["id", "name", "price", "state", "note"]);
+        h.Screenshot("30-data-editor");
+
+        await editor.NextPageAsync();
+        editor.Rows[0][1].ShouldBe("item 051");
+        await editor.CountRowsAsync();
+        editor.TotalRows.ShouldBe(120);
+        editor.PageText.ShouldBe("51–100 of 120");
+        await editor.LastPageAsync();
+        editor.Offset.ShouldBe(100);
+        editor.Rows.Count.ShouldBe(20);
+        editor.HasMore.ShouldBeFalse();
+
+        // Header clicks sort on the server: ascending, descending; Shift adds a level.
+        await editor.ToggleSortAsync("price");
+        await editor.ToggleSortAsync("price");
+        editor.Sort.ShouldBe([new Tools.Editing.SortKey("price", Descending: true)]);
+        editor.Rows[0][1].ShouldBe("item 120");
+        grid.Columns[2].Header.ShouldBe("price ↓");
+        await editor.ToggleSortAsync("state", add: true);
+        grid.Columns[3].Header.ShouldBe("state ↑2");
+        await editor.ToggleSortAsync("price"); // a plain click on a descending column ends sorting
+        editor.Sort.ShouldBeEmpty();
+
+        // All rows at once.
+        editor.PageSize = 0;
+        await editor.FirstPageAsync();
+        editor.Rows.Count.ShouldBe(120);
+        editor.HasMore.ShouldBeFalse();
+        editor.PageSize = 50;
+
+        // A typed WHERE, then a quick filter on a cell's value narrows it further.
+        editor.Where = "price < 30";
+        await editor.ApplyFilterAsync();
+        editor.Rows.Count.ShouldBe(19);
+        await editor.FilterByValueAsync(1, "item 007");
+        editor.Where.ShouldBe("(price < 30) AND (name = 'item 007')");
+        editor.Rows.ShouldHaveSingleItem()[2].ShouldBe(10.50m);
+        await editor.ClearFilterAsync();
+        editor.Rows.Count.ShouldBe(50);
+
+        // Statistics of the selected cells.
+        editor.SelectedCells = [.. editor.Rows.Take(3).Select(r => (r, 2))];
+        editor.SelectionChanged();
+        editor.SelectionSummary.ShouldNotBeNull().ShouldStartWith("3 cells · sum 9");
+
+        // A filter error is shown, not thrown.
+        editor.Where = "no_such_column = 1";
+        await editor.ApplyFilterAsync();
+        editor.StatusIsError.ShouldBeTrue();
+        editor.Status.ShouldNotBeNull().ShouldContain("no_such_column");
+    }
+
+    [AvaloniaFact]
+    [Feature("DATA-0003", "DATA-0007", "DATA-0015", "DATA-0031", "DATA-0043", "DATA-0060", "DATA-0016", "DATA-0011", "DATA-0052", "DATA-0084", "DATA-0018", "DATA-0045")]
+    public async Task Data_editor_stages_edits_previews_the_sql_and_submits_them()
+    {
+        using var h = new Harness();
+        var source = pg.Add(h);
+        var editor = await OpenItems(h, await Expand(h));
+        var first = editor.Rows[0];
+        var id = first[0];
+        first[2] = "99.99";                      // typed text into numeric
+        first[3] = "sent";                       // into an enum
+        first[2].ShouldBe("99.99");
+        first.State.ShouldBe(Tools.Editing.RowState.Modified);
+        first.Changed.ShouldBe([false, false, true, true, false]);
+        editor.HasChanges.ShouldBeTrue();
+
+        editor.SelectedRows = [editor.Rows[1]];
+        editor.SelectedCells = [(editor.Rows[1], 4)];
+        editor.SetNull();
+        editor.SetExpression("upper('x')");
+        editor.Rows[1].Pending[4].ShouldBe("upper('x')");
+        editor.Undo();
+        editor.Rows[1].Pending[4].ShouldBeNull();
+
+        editor.AddRow();
+        var added = editor.Rows[2];
+        added.State.ShouldBe(Tools.Editing.RowState.Inserted);
+        added.Pending[0].ShouldBe("DEFAULT");
+        added[1] = "brand new";
+        added.Pending[1].ShouldBeNull();
+        var deletedId = editor.Rows[3][0];
+        editor.SelectedRows = [editor.Rows[3]];
+        editor.DeleteRows();
+        editor.Rows[3].State.ShouldBe(Tools.Editing.RowState.Deleted);
+        editor.PreviewText.ShouldNotBeNull();
+        editor.PreviewText.ShouldContain("UPDATE sales.items SET price = '99.99', state = 'sent' WHERE id = " + id);
+        editor.PreviewText.ShouldContain("INSERT INTO sales.items (name) VALUES ('brand new')");
+        editor.PreviewText.ShouldContain("DELETE FROM sales.items WHERE id = ");
+        var view = Visual<TableEditorView>(h).ShouldNotBeNull();
+        h.Screenshot("31-data-editor-changes");
+
+        // Revert one row, then submit the rest in one transaction.
+        editor.SelectedRows = [editor.Rows[1]];
+        editor.RevertSelected();
+        await editor.SubmitAsync();
+        editor.StatusIsError.ShouldBeFalse(editor.Status);
+        editor.Status.ShouldBe("Saved: 3 rows changed.");
+        editor.HasChanges.ShouldBeFalse();
+
+        var console = h.ViewModel.OpenConsole(source);
+        (await Scalar(console, $"SELECT price::text || ' ' || state FROM sales.items WHERE id = {id}")).ShouldBe("99.99 sent");
+        (await Scalar(console, "SELECT state::text FROM sales.items WHERE name = 'brand new'")).ShouldBe("new"); // the column default
+        (await Scalar(console, "SELECT count(*) FROM sales.items")).ShouldBe(120L);
+        await Scalar(console, $"UPDATE sales.items SET price = 1.5, state = 'paid' WHERE id = {id} RETURNING 1");
+        await Scalar(console, "DELETE FROM sales.items WHERE name = 'brand new' RETURNING 1");
+        await Scalar(console, $"INSERT INTO sales.items (id, name, price, state) VALUES ({deletedId}, 'item ' || lpad('{deletedId}', 3, '0'), {deletedId} * 1.5, 'paid') RETURNING 1");
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0099", "GRID-0146", "DATA-0005", "DATA-0024")]
+    public async Task Data_editor_copies_pastes_and_reports_conflicts()
+    {
+        using var h = new Harness();
+        var source = pg.Add(h);
+        var editor = await OpenItems(h, await Expand(h));
+        editor.Where = "id <= 2";
+        await editor.ApplyFilterAsync();
+        editor.SelectedRows = [editor.Rows[0]];
+        (await editor.CopyAsync(Tools.Export.ExportFormat.Tsv, header: false)).ShouldBe("1\titem 001\t1.50\tpaid\t\n");
+        (await editor.CopyAsync(Tools.Export.ExportFormat.SqlInsert)).ShouldStartWith("INSERT INTO sales.items (id, name, price, state, note) VALUES (1, 'item 001', 1.50, 'paid', NULL);");
+
+        // Pasting spreadsheet cells fills from the selected cell and adds rows past the end.
+        editor.SelectedCells = [(editor.Rows[1], 4)];
+        editor.Paste("first note\nsecond note\n");
+        editor.Rows[1][4].ShouldBe("first note");
+        editor.Rows[2].State.ShouldBe(Tools.Editing.RowState.Inserted);
+        editor.RevertAll();
+
+        // Someone else deletes the row being edited: the submit stops and says so.
+        editor.Rows[0][4] = "mine";
+        var console = h.ViewModel.OpenConsole(source);
+        await Scalar(console, "DELETE FROM sales.items WHERE id = 1 RETURNING 1");
+        await editor.SubmitAsync();
+        editor.StatusIsError.ShouldBeTrue();
+        editor.Status.ShouldNotBeNull().ShouldStartWith("A row was changed or deleted by someone else");
+        editor.HasChanges.ShouldBeTrue();
+        await Scalar(console, "INSERT INTO sales.items (id, name, price, state) VALUES (1, 'item 001', 1.5, 'paid') RETURNING 1");
+    }
+
+    [AvaloniaFact]
+    public void Data_editor_tabs_reopen_with_the_session()
+    {
+        using var h = new Harness();
+        var source = pg.Add(h);
+        var editor = h.ViewModel.OpenTable(source, new Sdk.Editing.TableRef("sales", "items"));
+        editor.Where = "price > 10";
+        h.ViewModel.Windows!.SaveSession();
+        var saved = h.Services.Session.Load().Windows.Single();
+        var restored = h.ViewModel.Windows.Open(saved, show: true);
+        var reopened = ((MainWindowViewModel)restored.DataContext!).Factory.OpenDocuments.OfType<TableEditorViewModel>().ShouldHaveSingleItem();
+        reopened.Table.ShouldBe(new Sdk.Editing.TableRef("sales", "items"));
+        reopened.Where.ShouldBe("price > 10");
+        restored.Close();
+        TableEditorViewModel.TableOf("table:x").ShouldBeNull();
+        TableEditorViewModel.TableOf(TableEditorViewModel.NewId(source, new Sdk.Editing.TableRef(null, "a:b"))).ShouldBe(new Sdk.Editing.TableRef(null, "a:b"));
     }
 }

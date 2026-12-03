@@ -25,6 +25,7 @@ NAMES = [
     "circle-x", "loader", "list-ordered", "square-function", "shapes", "puzzle", "user", "folder-tree", "key-round",
     "columns-3", "link", "zap", "play", "square", "undo-2", "check", "plug", "unplug", "pencil", "trash", "save",
     "funnel", "arrow-up-down", "download", "upload", "chevrons-left", "chevrons-right", "chevron-left", "list-tree",
+    "hash", "redo-2", "rotate-ccw", "funnel-x",
 ]
 
 
