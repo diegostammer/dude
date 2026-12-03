@@ -267,6 +267,142 @@ public class ExplorerUiTests(PostgresUi pg)
             await Sql(pg, $"DROP SCHEMA {schema} CASCADE");
         }
     }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0079", "CONN-0125", "CONN-0326", "EXPL-0117", "EXPL-0181", "EXPL-0101", "EXPL-0039", "EXPL-0174", "EXPL-0038")]
+    public async Task Toolbar_menus_double_click_filter_and_keys_work_on_data_sources_and_objects()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var explorer = h.ViewModel.Factory.Explorer;
+
+        // With no data sources, the empty state offers to create one.
+        var empty = h.Window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == T("Explorer.NewConnection"));
+        u.Click(empty);
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DataSourceEditorViewModel>().IsNew.ShouldBeTrue();
+
+        // Expanding a data source connects and shows its objects with row counts.
+        var source = pg.Add(h);
+        pg.Add(h, "Spare");
+        var node = await u.ExpandSource(h, "Shop");
+        u.Open("sales");
+        u.Open(T("Explorer.Tables"));
+        u.TreeRow("orders").ShouldNotBeNull();
+        u.TreeRow("~3 rows").ShouldNotBeNull();
+
+        // Toolbar: edit, refresh, open console, disconnect act on the selected data source.
+        u.Click(u.TreeRow("Shop"));
+        u.Click(u.Find<Button>(T("Explorer.Edit")));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DataSourceEditorViewModel>().DataSourceId.ShouldBe(source.Id);
+        u.Click(u.TreeRow("Shop"));
+        var model = node.Model;
+        u.Click(u.Find<Button>(T("Explorer.Refresh")));
+        await Until(() => node is { IsLoading: false, Model: not null } && node.Model != model, "the refresh");
+        u.Click(u.TreeRow("Shop"));
+        u.Click(u.Find<Button>(T("Explorer.Console")));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Source.Id.ShouldBe(source.Id);
+        u.Click(u.TreeRow("Shop"));
+        u.Click(u.Find<Button>(T("Explorer.Disconnect")));
+        await Until(() => !node.IsConnected, "the disconnect");
+        node.IsExpanded.ShouldBeFalse();
+
+        // Double-click opens a table in the data editor; on other rows it opens and closes them.
+        node = await u.ExpandSource(h, "Shop");
+        u.Open("sales");
+        var group = h.Nodes().OfType<GroupNode>().First(g => g.Label == T("Explorer.Views"));
+        u.DoubleClick(u.TreeRow(T("Explorer.Views")));
+        group.IsExpanded.ShouldBeTrue();
+        u.DoubleClick(u.TreeRow(T("Explorer.Views")));
+        group.IsExpanded.ShouldBeFalse();
+        u.Open(T("Explorer.Tables"));
+        u.DoubleClick(u.TreeRow("customers"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>().Table.Name.ShouldBe("customers");
+        h.Nodes().Single(n => n.Label == "customers").IsExpanded.ShouldBeFalse("opening a table does not unfold it");
+
+        // Menu: Open and Query in console.
+        u.ChooseFromMenu(u.TreeRow("notes"), T("Explorer.Open"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>().Table.Name.ShouldBe("notes");
+        u.ChooseFromMenu(u.TreeRow("notes"), T("Explorer.QueryInConsole"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Text.ShouldBe("SELECT * FROM sales.notes;");
+        u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.Refresh"));
+        await Until(() => node is { IsLoading: false, Model: not null }, "the menu refresh");
+
+        // Keys: Up and Down move, Right opens, Left closes.
+        u.ToggleExpanded("Shop");
+        u.Click(u.TreeRow("Spare"));
+        explorer.Selected!.Label.ShouldBe("Spare");
+        u.Press(PhysicalKey.ArrowUp);
+        explorer.Selected!.Label.ShouldBe("Shop");
+        u.Press(PhysicalKey.ArrowRight);
+        node.IsExpanded.ShouldBeTrue();
+        u.Press(PhysicalKey.ArrowLeft);
+        node.IsExpanded.ShouldBeFalse();
+        u.Press(PhysicalKey.ArrowDown);
+        explorer.Selected!.Label.ShouldBe("Spare");
+
+        // Typing in the filter narrows the data sources.
+        u.TypeInto(T("Explorer.Filter"), "spa");
+        explorer.Roots.Select(r => r.Label).ShouldBe(["Spare"]);
+        u.TypeInto(T("Explorer.Filter"), string.Empty);
+        explorer.Roots.Count.ShouldBe(2);
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0326", "CONN-0049", "CONN-0211", "CONN-0047", "UIUX-0131")]
+    public async Task Duplicate_delete_password_prompt_and_appearance_dialog_answer_to_buttons_and_keys()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var store = h.Services.DataSources;
+        var source = pg.Add(h, "Asked", password: PasswordSource.Prompt);
+
+        // The password prompt: masked typing, "Save password", Cancel and Escape.
+        u.ToggleExpanded("Asked");
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the password prompt");
+        u.Click(u.Find<Button>(T("Common.Cancel")));
+        var node = h.SourceNode("Asked");
+        await Until(() => !node.IsLoading && node.Error is not null, "the cancelled connection");
+        u.ToggleExpanded("Asked");
+        u.ToggleExpanded("Asked");
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the password prompt again");
+        u.Press(PhysicalKey.Escape);
+        await Until(() => !node.IsLoading && node.Error is not null, "the escaped connection");
+        u.ToggleExpanded("Asked");
+        u.ToggleExpanded("Asked");
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the password prompt a third time");
+        var box = h.Window.FindControl<TextBox>("PromptText")!;
+        u.TypeInto(box, PostgresUi.Password);
+        box.RevealPassword.ShouldBeFalse();
+        u.Check(T("DataSource.SavePassword"), false);
+        u.Check(T("DataSource.SavePassword"));
+        u.Click(u.Find<Button>(T("Common.Ok")));
+        await Until(() => node is { IsConnected: true, IsLoading: false }, "the connection");
+
+        // Duplicate, then delete: No and Escape keep it, Yes deletes it.
+        u.ChooseFromMenu(u.TreeRow("Asked"), T("Explorer.Duplicate"));
+        var copy = store.All.Single(s => s.Id != source.Id);
+        u.ChooseFromMenu(u.TreeRow(copy.Name), T("Explorer.Delete"));
+        u.Click(u.Find<Button>("ConfirmNo"));
+        store.Find(copy.Id).ShouldNotBeNull();
+        u.ChooseFromMenu(u.TreeRow(copy.Name), T("Explorer.Delete"));
+        u.Press(PhysicalKey.Escape);
+        store.Find(copy.Id).ShouldNotBeNull();
+        u.ChooseFromMenu(u.TreeRow(copy.Name), T("Explorer.Delete"));
+        u.Click(u.Find<Button>("ConfirmYes"));
+        store.Find(copy.Id).ShouldBeNull();
+
+        // Colour and icon: "Default icon" goes back to the type's icon; Cancel keeps what was there.
+        store.Save(store.Find(source.Id)! with { Icon = "Rocket" });
+        u.ChooseFromMenu(u.TreeRow("Asked"), T("Explorer.Appearance"));
+        u.Click(u.Find<Button>(T("Appearance.DefaultIcon")));
+        h.ViewModel.Appearance.PreviewIcon.ShouldBe("Database");
+        u.Click(u.Find<Button>(T("Common.Cancel")));
+        store.Find(source.Id)!.Icon.ShouldBe("Rocket");
+        u.ChooseFromMenu(u.TreeRow("Asked"), T("Explorer.Appearance"));
+        u.Click(u.Find<Button>(T("Appearance.DefaultIcon")));
+        u.Click("AppearanceOk");
+        store.Find(source.Id)!.Icon.ShouldBeNull();
+    }
 }
 
 /// <summary>Managing many data sources at once, as a user does it: bulk edit, favourites, order, passwords, export and import.</summary>

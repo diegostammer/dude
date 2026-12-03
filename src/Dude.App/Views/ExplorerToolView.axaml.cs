@@ -28,6 +28,7 @@ public sealed partial class ExplorerToolView : UserControl
         tree.AddHandler(PointerReleasedEvent, (_, _) => _pressed = null, RoutingStrategies.Tunnel);
         tree.AddHandler(DragDrop.DragOverEvent, OnDragOver);
         tree.AddHandler(DragDrop.DropEvent, OnDrop);
+        tree.AddHandler(DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
         tree.SelectionChanged += (_, _) => (DataContext as ExplorerToolViewModel)?.SetSelection(tree.SelectedItems?.OfType<ExplorerNode>() ?? []);
     }
 
@@ -140,19 +141,27 @@ public sealed partial class ExplorerToolView : UserControl
         }
     }
 
-    /// <summary>Double-click opens an object, and expands or collapses anything else.</summary>
+    /// <summary>
+    /// Double-click opens a table or view (or an object with nothing under it), and expands or collapses anything
+    /// else. A tree row toggles itself on a double-click (and marks the event handled); opening undoes that.
+    /// </summary>
     private void OnDoubleTapped(object? sender, TappedEventArgs e)
     {
-        if (DataContext is not ExplorerToolViewModel explorer)
+        if (DataContext is not ExplorerToolViewModel explorer || explorer.Selected is not { } node)
         {
             return;
         }
 
-        if (explorer.Selected is ObjectNode { Children.Count: 0 } or ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable })
+        if (node is ObjectNode { Children.Count: 0 } or ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable })
         {
+            if (e.Handled)
+            {
+                node.IsExpanded = !node.IsExpanded;
+            }
+
             explorer.OpenCommand.Execute(null);
         }
-        else if (explorer.Selected is { } node)
+        else if (!e.Handled)
         {
             node.IsExpanded = !node.IsExpanded;
         }

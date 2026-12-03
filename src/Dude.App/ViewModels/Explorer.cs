@@ -75,6 +75,7 @@ public abstract partial class ExplorerNode : ObservableObject
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
+            _loaded = false; // opening the node again tries again
             Children.Clear();
             Error = e.Message;
             Children.Add(new MessageNode(e.Message, "CircleX"));
