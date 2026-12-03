@@ -191,6 +191,10 @@ public class DataSourceEditorFormUiTests
         u.Answer("~/me.crt");
         u.Click(T("DataSource.BrowseKey"));
         u.Answer("~/me.key");
+        u.TextOf(T("DataSource.ClientKey")).ShouldBe("~/me.key");
+        u.Fill(T("DataSource.RootCertificate"), "~/ca.pem");
+        u.Fill(T("DataSource.ClientCertificate"), "~/me.crt");
+        u.Fill(T("DataSource.ClientKey"), "~/me.key");
         u.Fill(T("DataSource.ClientKeyPassword"), "key-pw");
         u.Check(T("DataSource.SystemTrust"), false);
         u.Pick(T("DataSource.TlsVersion"), "TLS 1.3");
@@ -267,8 +271,10 @@ public class DataSourceEditorFormUiTests
         u.Fill(T("Ssh.Host"), "inner");
         u.Fill(T("Ssh.User"), "deploy");
         u.Pick(T("DataSource.SshAuth"), nameof(SshAuth.KeyFile));
+        u.Fill(T("DataSource.SshKey"), "~/.ssh/typo");
         u.Click(T("Ssh.BrowseKey"));
         u.Answer("~/.ssh/id_inner");
+        u.TextOf(T("DataSource.SshKey")).ShouldBe("~/.ssh/id_inner");
         u.Fill(T("DataSource.SshSecret"), "key-pass");
         u.Pick(T("DataSource.SshAuth"), nameof(SshAuth.Agent));
         u.Find<TextBlock>(h.Services.SshAgent is null ? T("Ssh.NoAgent") : editor.Network.AgentKeys).ShouldNotBeNull("agent authentication lists the agent's keys");
@@ -279,6 +285,12 @@ public class DataSourceEditorFormUiTests
         u.Fill(T("Ssh.Host"), "mistake");
         u.Click(T("Ssh.RemoveHop"));
         u.Find<ListBox>(T("Ssh.Hops")).ItemCount.ShouldBe(2);
+
+        // Picking a hop in the list shows its fields.
+        u.Click(u.Find<TextBlock>("ops@bastion.example.com:2222"));
+        u.TextOf(T("Ssh.User")).ShouldBe("ops");
+        u.Click(u.Find<TextBlock>("deploy@inner:22"));
+        u.TextOf(T("Ssh.User")).ShouldBe("deploy");
 
         u.Check(T("Ssh.UseConfig"), false);
         u.Fill(T("Ssh.KeepAlive"), "20");
@@ -508,6 +520,8 @@ public class ConnectionServicesUiTests
         u.Click(T("Profiles.DeleteNetwork"));
         u.Click("ConfirmYes");
         store.NetworkProfiles.ShouldHaveSingleItem().Name.ShouldBe("EU bastion");
+        u.Click(u.Find<TextBlock>("EU bastion"));
+        u.Find<TextBox>(T("Profiles.NetworkName")).Text.ShouldBe("EU bastion");
 
         // A credential profile.
         u.Tab("Profiles.Credentials");
@@ -522,6 +536,7 @@ public class ConnectionServicesUiTests
         u.Click(T("Profiles.SaveCredential"));
         profiles.Status.ShouldBe(T("Profiles.NameRequired"));
         u.Fill(T("Profiles.CredentialName"), "Read-only");
+        u.Click(u.Find<TextBlock>("Read-only"));
 
         // The data source uses both: its own user and SSH fields are then not editable.
         h.ViewModel.Factory.Show(editor);
