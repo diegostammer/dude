@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dock.Model.Mvvm.Controls;
 using Dude.App.Localization;
+using Dude.App.Services;
+using Dude.Core.Connections;
 using Dude.Core.Settings;
 using Dude.Core.Text;
 
@@ -86,6 +88,22 @@ public abstract partial class DudeDocument : Document
         Group = group,
         State = CaptureState(),
     };
+
+    /// <summary>Colour of the tab's marker (the connection's colour for consoles and table tabs); null for none.</summary>
+    public virtual string? TabColor => null;
+
+    /// <summary>Icon shown on the tab (the connection's icon for consoles and table tabs); null for none.</summary>
+    public virtual string? TabIcon => null;
+
+    public bool HasTabIcon => TabIcon is not null;
+
+    /// <summary>Tells the tab its colour or icon changed.</summary>
+    protected void NotifyTabLook()
+    {
+        OnPropertyChanged(nameof(TabColor));
+        OnPropertyChanged(nameof(TabIcon));
+        OnPropertyChanged(nameof(HasTabIcon));
+    }
 
     private void UpdateTitle()
     {
@@ -206,4 +224,23 @@ public sealed partial class PropertiesToolViewModel : Tool
 
     [RelayCommand]
     private void Clear() => Rows.Clear();
+}
+
+/// <summary>A tab working on one data source (console, table editor): it shows the data source's colour and icon.</summary>
+public interface IDataSourceDocument
+{
+    DataSource Source { get; }
+
+    /// <summary>Takes the saved data source again after it was edited (name, colour, icon, type).</summary>
+    void SourceChanged(DataSource source);
+}
+
+/// <summary>How a data source looks everywhere: its colour and icon, falling back to its connection type's.</summary>
+public static class DataSourceLook
+{
+    public static string Color(AppServices services, DataSource source) =>
+        ConnectionTypes.ColorOf(source, services.DataSources.ConnectionTypes);
+
+    public static string Icon(AppServices services, DataSource source) =>
+        source.Icon ?? ConnectionTypes.Find(source.ConnectionType, services.DataSources.ConnectionTypes).Icon ?? "Database";
 }

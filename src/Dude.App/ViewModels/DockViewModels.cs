@@ -447,6 +447,11 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
             return existing;
         }
 
+        if (document is IDataSourceDocument tab && services.DataSources.Find(tab.Source.Id) is { } source)
+        {
+            tab.SourceChanged(source); // a reopened tab follows edits made while it was closed
+        }
+
         Show(document);
         return document;
     }

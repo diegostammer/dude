@@ -11,6 +11,10 @@
               ToolTip.Tip="{l:Tr Explorer.NewConnection}" AutomationProperties.Name="{l:Tr Explorer.NewConnection}">
         <c:Icon Kind="Plus" />
       </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding NewFolderCommand}"
+              ToolTip.Tip="{l:Tr Explorer.NewFolder}" AutomationProperties.Name="{l:Tr Explorer.NewFolder}">
+        <c:Icon Kind="FolderPlus" />
+      </Button>
       <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding EditCommand}"
               ToolTip.Tip="{l:Tr Explorer.Edit}" AutomationProperties.Name="{l:Tr Explorer.Edit}">
         <c:Icon Kind="Pencil" />
@@ -42,7 +46,7 @@
                 AutomationProperties.Name="{l:Tr Explorer.NewConnection}" />
       </StackPanel>
       <TreeView x:Name="Tree" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Explorer.Title}"
-                IsVisible="{Binding !HasNoDataSources}" DoubleTapped="OnDoubleTapped">
+                IsVisible="{Binding !HasNoDataSources}" DoubleTapped="OnDoubleTapped" DragDrop.AllowDrop="True">
         <TreeView.Styles>
           <Style Selector="TreeViewItem" x:DataType="vm:ExplorerNode">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
@@ -52,22 +56,40 @@
         </TreeView.Styles>
         <TreeView.ContextMenu>
           <ContextMenu>
-            <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" />
-            <MenuItem Header="{l:Tr Explorer.Open}" Command="{Binding OpenCommand}" />
-            <MenuItem Header="{l:Tr Explorer.QueryInConsole}" Command="{Binding QueryInConsoleCommand}" />
-            <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" />
+            <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Explorer.QueryInConsole}" Command="{Binding QueryInConsoleCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <Separator IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.NewConnection}" Command="{Binding NewDataSourceCommand}" />
+            <MenuItem Header="{l:Tr Explorer.NewFolder}" Command="{Binding NewFolderCommand}" />
+            <MenuItem Header="{l:Tr Explorer.RenameFolder}" Command="{Binding RenameFolderCommand}" IsVisible="{Binding IsFolderSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Appearance}" Command="{Binding ChangeAppearanceCommand}" IsVisible="{Binding CanChangeAppearance}" />
+            <MenuItem Header="{l:Tr Explorer.MoveTo}" Command="{Binding MoveToFolderCommand}" IsVisible="{Binding CanMove}" />
+            <MenuItem Header="{l:Tr Explorer.DeleteFolder}" Command="{Binding DeleteFolderCommand}" IsVisible="{Binding IsFolderSelected}" />
+            <Separator IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Edit}" Command="{Binding EditCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Duplicate}" Command="{Binding DuplicateCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Disconnect}" Command="{Binding DisconnectCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Delete}" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <Separator />
-            <MenuItem Header="{l:Tr Explorer.Edit}" Command="{Binding EditCommand}" />
-            <MenuItem Header="{l:Tr Explorer.Duplicate}" Command="{Binding DuplicateCommand}" />
-            <MenuItem Header="{l:Tr Explorer.Disconnect}" Command="{Binding DisconnectCommand}" />
-            <MenuItem Header="{l:Tr Explorer.Delete}" Command="{Binding DeleteCommand}" />
+            <MenuItem Header="{l:Tr Explorer.ConnectionTypes}" Command="{Binding ManageConnectionTypesCommand}" />
           </ContextMenu>
         </TreeView.ContextMenu>
         <TreeView.DataTemplates>
+          <TreeDataTemplate DataType="vm:FolderNode" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal" Spacing="6" Background="Transparent">
+              <Panel>
+                <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Classes="muted" IsVisible="{Binding !HasColor}" />
+                <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Foreground="{Binding Color}" IsVisible="{Binding HasColor}" />
+              </Panel>
+              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+            </StackPanel>
+          </TreeDataTemplate>
           <TreeDataTemplate DataType="vm:DataSourceNode" ItemsSource="{Binding Children}">
-            <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding Detail}">
+            <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
               <Border Width="3" Height="14" CornerRadius="1" Background="{Binding Color}" />
-              <c:Icon Kind="{Binding Icon}" Width="14" Height="14" />
+              <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Foreground="{Binding Color}" />
               <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
               <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
               <Ellipse Width="6" Height="6" Fill="#3FB950" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />

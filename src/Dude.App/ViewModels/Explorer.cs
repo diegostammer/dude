@@ -95,14 +95,19 @@ public sealed class MessageNode(string text, string icon) : ExplorerNode
     public override string Icon => icon;
 }
 
-/// <summary>A folder of data sources.</summary>
-public sealed class FolderNode(string path) : ExplorerNode
+/// <summary>A folder of data sources, with its own colour (inherited by subfolders) and icon.</summary>
+public sealed class FolderNode(string path, string? color = null, string? icon = null) : ExplorerNode
 {
     public string Path => path;
 
     public override string Label => path.Contains('/', StringComparison.Ordinal) ? path[(path.LastIndexOf('/') + 1)..] : path;
 
-    public override string Icon => "Folder";
+    public override string Icon => icon ?? "Folder";
+
+    /// <summary>The folder's colour (its own or a parent's), or null for the default.</summary>
+    public string? Color => color;
+
+    public bool HasColor => color is not null;
 }
 
 /// <summary>A data source: connects on expansion and shows its databases or schemas.</summary>
@@ -121,9 +126,16 @@ public sealed partial class DataSourceNode : ExplorerNode
 
     public override string Label => Source.Name;
 
-    public override string Icon => "Database";
+    /// <summary>The data source's own icon, else its connection type's, else a database.</summary>
+    public override string Icon => Source.Icon ?? Type.Icon ?? "Database";
 
     public override string? Detail => Source.Database is null ? Source.Host : $"{Source.Database}@{Source.Host}";
+
+    /// <summary>The connection type (Development, Production, a custom one…).</summary>
+    public ConnectionType Type => ConnectionTypes.Find(Source.ConnectionType, _owner.Services.DataSources.ConnectionTypes);
+
+    /// <summary>Tooltip: where it connects and its connection type.</summary>
+    public string ToolTip => $"{Detail}\n{Loc.Instance["DataSource.Type"]}: {Type.Name}";
 
     /// <summary>Accent colour of the data source (its own or its connection type's).</summary>
     public string Color => ConnectionTypes.ColorOf(Source, _owner.Services.DataSources.ConnectionTypes);
@@ -142,6 +154,9 @@ public sealed partial class DataSourceNode : ExplorerNode
         OnPropertyChanged(nameof(Label));
         OnPropertyChanged(nameof(Detail));
         OnPropertyChanged(nameof(Color));
+        OnPropertyChanged(nameof(Icon));
+        OnPropertyChanged(nameof(Type));
+        OnPropertyChanged(nameof(ToolTip));
     }
 
     protected override async Task<IReadOnlyList<ExplorerNode>> LoadChildrenAsync()
@@ -324,6 +339,18 @@ public sealed partial class ExplorerToolViewModel : Tool
     /// <summary>Asks before deleting a data source; null deletes without asking.</summary>
     public Func<DataSource, Task<bool>>? ConfirmDelete { get; set; }
 
+    /// <summary>Asks a yes/no question (title, message); null answers yes.</summary>
+    public Func<string, string, Task<bool>>? Confirm { get; set; }
+
+    /// <summary>Asks for a line of text (title, initial text, suggestions); null or a cancel gives null.</summary>
+    public Func<string, string, Func<string, IEnumerable<string>>?, Task<string?>>? AskText { get; set; }
+
+    /// <summary>Asks for a colour and icon (title, colour, icon, default icon); null when cancelled.</summary>
+    public Func<string, string?, string?, string, Task<Appearance?>>? AskAppearance { get; set; }
+
+    /// <summary>Raised to open the connection types manager.</summary>
+    public event EventHandler? ManageTypesRequested;
+
     /// <summary>Raised to open an object (a table's data, a view's source).</summary>
     public event EventHandler<ObjectNode>? OpenRequested;
 
@@ -331,6 +358,30 @@ public sealed partial class ExplorerToolViewModel : Tool
     public event EventHandler<ObjectNode>? QueryRequested;
 
     partial void OnFilterChanged(string value) => Rebuild();
+
+    partial void OnSelectedChanged(ExplorerNode? value)
+    {
+        OnPropertyChanged(nameof(IsFolderSelected));
+        OnPropertyChanged(nameof(IsDataSourceNodeSelected));
+        OnPropertyChanged(nameof(IsSourceSelected));
+        OnPropertyChanged(nameof(IsObjectSelected));
+        OnPropertyChanged(nameof(CanChangeAppearance));
+        OnPropertyChanged(nameof(CanMove));
+    }
+
+    public bool IsFolderSelected => Selected is FolderNode;
+
+    /// <summary>The data source node itself is selected (not an object under it).</summary>
+    public bool IsDataSourceNodeSelected => Selected is DataSourceNode;
+
+    /// <summary>A data source or an object under it is selected.</summary>
+    public bool IsSourceSelected => SelectedSource is not null;
+
+    public bool IsObjectSelected => Selected is ObjectNode;
+
+    public bool CanChangeAppearance => Selected is FolderNode or DataSourceNode;
+
+    public bool CanMove => Selected is FolderNode or DataSourceNode;
 
     /// <summary>The selected data source (the node or the one above the selected object).</summary>
     public DataSourceNode? SelectedSource => Selected switch
@@ -340,12 +391,24 @@ public sealed partial class ExplorerToolViewModel : Tool
         _ => null,
     };
 
-    /// <summary>Rebuilds folders and data sources from the store, keeping loaded nodes.</summary>
+    /// <summary>The selected folder: the folder node, or the folder of the selected data source ("" for the top level).</summary>
+    public string SelectedFolder => Selected switch
+    {
+        FolderNode f => f.Path,
+        DataSourceNode d => d.Source.Folder,
+        ObjectNode o => o.Source.Source.Folder,
+        _ => string.Empty,
+    };
+
+    /// <summary>Rebuilds folders and data sources from the store, keeping loaded nodes and collapsed folders.</summary>
     public void Rebuild()
     {
-        var existing = Roots.SelectMany(Flatten).OfType<DataSourceNode>().ToDictionary(d => d.Source.Id);
+        var flat = Roots.SelectMany(Flatten).ToList();
+        var existing = flat.OfType<DataSourceNode>().ToDictionary(d => d.Source.Id);
+        var collapsed = flat.OfType<FolderNode>().Where(f => !f.IsExpanded).Select(f => f.Path).ToHashSet(StringComparer.Ordinal);
         Roots.Clear();
-        var sources = (Filter.Length == 0 ? Services.DataSources.All : Services.DataSources.Search(Filter)).ToList();
+        var store = Services.DataSources;
+        var sources = (Filter.Length == 0 ? store.All : store.Search(Filter)).ToList();
         var folders = new Dictionary<string, FolderNode>(StringComparer.Ordinal);
         FolderNode FolderFor(string path)
         {
@@ -354,11 +417,19 @@ public sealed partial class ExplorerToolViewModel : Tool
                 return folder;
             }
 
-            folder = new FolderNode(path) { IsExpanded = true };
+            folder = new FolderNode(path, store.FolderColorOf(path), store.FolderStyleOf(path).Icon) { IsExpanded = !collapsed.Contains(path) };
             folders[path] = folder;
             var parent = path.Contains('/', StringComparison.Ordinal) ? FolderFor(path[..path.LastIndexOf('/')]) : null;
             (parent?.Children ?? Roots).Add(folder);
             return folder;
+        }
+
+        if (Filter.Length == 0)
+        {
+            foreach (var folder in store.Folders)
+            {
+                FolderFor(folder); // empty folders show too
+            }
         }
 
         foreach (var source in sources)
@@ -368,7 +439,27 @@ public sealed partial class ExplorerToolViewModel : Tool
             (source.Folder.Length == 0 ? Roots : FolderFor(source.Folder).Children).Add(node);
         }
 
+        FoldersFirst(Roots);
         OnPropertyChanged(nameof(HasNoDataSources));
+    }
+
+    /// <summary>Folders above data sources, each kept in its order (folders by name, data sources as the user ordered them).</summary>
+    private static void FoldersFirst(ObservableCollection<ExplorerNode> nodes)
+    {
+        var ordered = nodes.OfType<FolderNode>().OrderBy(f => f.Label, StringComparer.CurrentCultureIgnoreCase).Cast<ExplorerNode>()
+            .Concat(nodes.Where(n => n is not FolderNode)).ToList();
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            if (!ReferenceEquals(nodes[i], ordered[i]))
+            {
+                nodes.Move(nodes.IndexOf(ordered[i]), i);
+            }
+        }
+
+        foreach (var folder in ordered.OfType<FolderNode>())
+        {
+            FoldersFirst(folder.Children);
+        }
     }
 
     private static IEnumerable<ExplorerNode> Flatten(ExplorerNode node) => node.Children.SelectMany(Flatten).Prepend(node);
@@ -469,6 +560,128 @@ public sealed partial class ExplorerToolViewModel : Tool
         if (Selected is ObjectNode node)
         {
             OpenRequested?.Invoke(this, node);
+        }
+    }
+
+    /// <summary>Creates a folder inside the selected one (a subfolder), or at the top level.</summary>
+    [RelayCommand]
+    public async Task NewFolder()
+    {
+        var parent = SelectedFolder;
+        if (await Ask(Loc.Instance["Explorer.NewFolder"], string.Empty).ConfigureAwait(true) is not { } name || DataSourceStore.NormalizeFolder(name).Length == 0)
+        {
+            return;
+        }
+
+        var path = DataSourceStore.NormalizeFolder(parent.Length == 0 ? name : parent + "/" + name);
+        Services.DataSources.CreateFolder(path);
+        SelectFolder(path);
+    }
+
+    [RelayCommand]
+    public async Task RenameFolder()
+    {
+        if (Selected is not FolderNode folder
+            || await Ask(Loc.Instance["Explorer.RenameFolder"], folder.Label).ConfigureAwait(true) is not { } name
+            || DataSourceStore.NormalizeFolder(name).Length == 0)
+        {
+            return;
+        }
+
+        var parent = folder.Path.Contains('/', StringComparison.Ordinal) ? folder.Path[..folder.Path.LastIndexOf('/')] + "/" : string.Empty;
+        var path = DataSourceStore.NormalizeFolder(parent + name.Replace('/', ' '));
+        Services.DataSources.RenameFolder(folder.Path, path);
+        SelectFolder(path);
+    }
+
+    /// <summary>Deletes the selected folder after asking; what it holds moves up to its parent.</summary>
+    [RelayCommand]
+    public async Task DeleteFolder()
+    {
+        if (Selected is not FolderNode folder)
+        {
+            return;
+        }
+
+        var message = string.Format(System.Globalization.CultureInfo.CurrentCulture, Loc.Instance["Explorer.DeleteFolderConfirm"], folder.Path);
+        if (Confirm is null || await Confirm(Loc.Instance["Explorer.DeleteFolder"], message).ConfigureAwait(true))
+        {
+            Services.DataSources.DeleteFolder(folder.Path);
+        }
+    }
+
+    /// <summary>Colour and icon of the selected folder or data source.</summary>
+    [RelayCommand]
+    public async Task ChangeAppearance()
+    {
+        if (AskAppearance is null)
+        {
+            return;
+        }
+
+        if (Selected is FolderNode folder)
+        {
+            var style = Services.DataSources.FolderStyleOf(folder.Path);
+            if (await AskAppearance(folder.Label, style.Color, style.Icon, "Folder").ConfigureAwait(true) is { } chosen)
+            {
+                Services.DataSources.SetFolderStyle(folder.Path, chosen.Color, chosen.Icon);
+            }
+        }
+        else if (SelectedSource is { } node)
+        {
+            var source = node.Source;
+            if (await AskAppearance(source.Name, source.Color, source.Icon, node.Type.Icon ?? "Database").ConfigureAwait(true) is { } chosen)
+            {
+                Services.DataSources.Save(source with { Color = chosen.Color, Icon = chosen.Icon });
+            }
+        }
+    }
+
+    /// <summary>Moves the selected data source or folder into another folder (typed or picked; empty = top level).</summary>
+    [RelayCommand]
+    public async Task MoveToFolder()
+    {
+        var store = Services.DataSources;
+        IEnumerable<string> Suggest(string text) => store.Folders.Where(f => f.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase));
+        switch (Selected)
+        {
+            case FolderNode folder when await Ask(Loc.Instance["Explorer.MoveTo"], ParentOf(folder.Path), Suggest).ConfigureAwait(true) is { } target:
+                MoveFolder(folder.Path, target);
+                break;
+            case DataSourceNode node when await Ask(Loc.Instance["Explorer.MoveTo"], node.Source.Folder, Suggest).ConfigureAwait(true) is { } target:
+                MoveDataSource(node.Source.Id, target);
+                break;
+        }
+    }
+
+    /// <summary>Moves a data source into a folder (drag and drop, Move to…); the folder is created when new.</summary>
+    public void MoveDataSource(Guid id, string folder) => Services.DataSources.Move(id, null, DataSourceStore.NormalizeFolder(folder));
+
+    /// <summary>Moves a folder into another; moving a folder into itself or its own subfolder is ignored.</summary>
+    public void MoveFolder(string folder, string parent)
+    {
+        var into = DataSourceStore.NormalizeFolder(parent);
+        if (into == folder || into.StartsWith(folder + "/", StringComparison.Ordinal) || ParentOf(folder) == into)
+        {
+            return;
+        }
+
+        Services.DataSources.MoveFolder(folder, into);
+    }
+
+    private static string ParentOf(string path) => path.Contains('/', StringComparison.Ordinal) ? path[..path.LastIndexOf('/')] : string.Empty;
+
+    [RelayCommand]
+    public void ManageConnectionTypes() => ManageTypesRequested?.Invoke(this, EventArgs.Empty);
+
+    private Task<string?> Ask(string title, string text, Func<string, IEnumerable<string>>? suggest = null) =>
+        AskText is null ? Task.FromResult<string?>(null) : AskText(title, text, suggest);
+
+    private void SelectFolder(string path)
+    {
+        if (Roots.SelectMany(Flatten).OfType<FolderNode>().FirstOrDefault(f => f.Path == path) is { } node)
+        {
+            Selected = node;
         }
     }
 

@@ -26,6 +26,12 @@ NAMES = [
     "columns-3", "link", "zap", "play", "square", "undo-2", "check", "plug", "unplug", "pencil", "trash", "save",
     "funnel", "arrow-up-down", "download", "upload", "chevrons-left", "chevrons-right", "chevron-left", "list-tree",
     "hash", "redo-2", "rotate-ccw", "funnel-x",
+    # folder and connection appearance
+    "folder-plus", "folder-input", "briefcase", "building", "cloud", "server", "flask-conical", "bug", "star",
+    "heart", "users", "box", "leaf", "flame", "code", "chart-column", "shopping-cart", "graduation-cap", "warehouse",
+    "factory", "landmark", "hard-drive", "container", "cpu", "tag", "flag", "archive", "circle", "shield-check",
+    "test-tube", "construction", "gauge", "brain", "wallet", "truck", "mail", "smartphone", "gamepad-2", "school",
+    "camera", "map-pin", "coffee", "anchor", "sprout", "ban",
 ]
 
 

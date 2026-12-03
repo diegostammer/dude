@@ -137,7 +137,7 @@ public sealed partial class QuestionField(string name) : ObservableObject
 /// A query console: an editor bound to a data source with its own session. Runs the statement at the caret, the
 /// selection or the whole script; streams results into tabs; tracks the transaction; asks questions inline.
 /// </summary>
-public sealed partial class QueryConsoleViewModel : DudeDocument, IScriptHost
+public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDocument, IScriptHost
 {
     public const string KindName = "console";
 
@@ -156,14 +156,34 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IScriptHost
         TransactionMode = ConnectionTypes.TransactionModeOf(source, services.DataSources.ConnectionTypes);
     }
 
-    public DataSource Source { get; }
+    public DataSource Source { get; private set; }
+
+    public override string? TabColor => Color;
+
+    public override string? TabIcon => DataSourceLook.Icon(_services, Source);
+
+    /// <summary>The data source was edited: follow its new name, colour and icon.</summary>
+    public void SourceChanged(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var renamed = source.Name != Source.Name;
+        Source = source;
+        if (renamed)
+        {
+            SetDefaultTitle(source.Name);
+        }
+
+        OnPropertyChanged(nameof(Source));
+        OnPropertyChanged(nameof(Color));
+        NotifyTabLook();
+    }
 
     public override string ObjectKey => Id;
 
     public Sdk.Dialects.SqlDialect Dialect => _services.Drivers.Get(Source.DriverId).Dialect;
 
     /// <summary>The colour of the data source, shown on the tab and the editor border.</summary>
-    public string Color => ConnectionTypes.ColorOf(Source, _services.DataSources.ConnectionTypes);
+    public string Color => DataSourceLook.Color(_services, Source);
 
     [ObservableProperty] public partial string Text { get; set; } = string.Empty;
     [ObservableProperty] public partial int Caret { get; set; }

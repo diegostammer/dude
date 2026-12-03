@@ -143,12 +143,19 @@ public class DataSourceStoreTests : IDisposable
         store.Move(c.Id, Guid.NewGuid());
         store.All[^1].Name.ShouldBe("c");
 
+        // Deleting a folder moves what it holds up one level, subfolders included.
+        store.CreateFolder("Live/EU/Deep");
         store.DeleteFolder("Live/EU");
         store.Find(a.Id)!.Folder.ShouldBe("Live");
         store.Find(c.Id)!.Folder.ShouldBe("Live");
+        store.Folders.ShouldContain("Live/Deep");
         store.DeleteFolder("Live");
         store.Find(a.Id)!.Folder.ShouldBe(string.Empty);
+        store.Folders.ShouldBe(["Archive", "Archive/2025", "Deep"]);
         store.DeleteFolder("Archive");
+        store.Folders.ShouldBe(["2025", "Deep"]);
+        store.DeleteFolder("2025");
+        store.DeleteFolder("Deep");
         store.Folders.ShouldBeEmpty();
 
         Should.Throw<ArgumentException>(() => store.CreateFolder(" / "));
@@ -259,6 +266,107 @@ public class DataSourceStoreTests : IDisposable
     }
 
     [Fact]
+    [Feature("CONN-0054", "CONN-0092", "EXPL-0054", "EXPL-0092")]
+    public void Folders_have_colours_and_icons_that_follow_renames_and_moves()
+    {
+        var store = NewStore();
+        var a = store.Save(new DataSource { Name = "a", Folder = "Clients/Acme" });
+        store.FolderStyleOf("Clients").ShouldBe(new FolderStyle("Clients"));
+        store.SetFolderStyle("Clients/Acme/", "#F85149", " Building ");
+        store.SetFolderStyle("Clients", null, "Briefcase");
+        store.SetFolderStyle("Empty/Sub", "#3FB950", null);
+        store.Folders.ShouldContain("Empty/Sub");
+        store.FolderStyleOf("Clients/Acme").ShouldBe(new FolderStyle("Clients/Acme") { Color = "#F85149", Icon = "Building" });
+        store.FolderStyleOf("Clients").Color.ShouldBeNull();
+        store.FolderStyleOf("Empty/Sub").Icon.ShouldBeNull();
+        store.SetFolderStyle("Clients", "#5B8DEF", "Briefcase");
+        store.Save(new DataSource { Name = "b", Folder = "Clients/Other/Deep" });
+        store.FolderColorOf("Clients/Other/Deep").ShouldBe("#5B8DEF", "subfolders inherit the colour");
+        store.FolderColorOf("Clients/Acme").ShouldBe("#F85149");
+        store.FolderColorOf("Nowhere").ShouldBeNull();
+        store.SetFolderStyle("Clients", null, "Briefcase");
+
+        store.RenameFolder("Clients", "Customers");
+        store.FolderStyleOf("Customers/Acme").Icon.ShouldBe("Building");
+        store.FolderStyleOf("Customers").Icon.ShouldBe("Briefcase");
+        store.MoveFolder("Customers/Acme", "Empty");
+        store.Find(a.Id)!.Folder.ShouldBe("Empty/Acme");
+        store.FolderStyleOf("Empty/Acme").Color.ShouldBe("#F85149");
+        store.MoveFolder("Empty/Acme", "");
+        store.Find(a.Id)!.Folder.ShouldBe("Acme");
+        store.DeleteFolder("Customers/Other");
+        Should.Throw<ArgumentException>(() => store.MoveFolder("Empty", "Empty/Sub"));
+        Should.Throw<ArgumentException>(() => store.SetFolderStyle("/", "#000000", null));
+
+        var reloaded = new DataSourceStore(store.File);
+        reloaded.FolderStyles.Count.ShouldBe(3);
+        store.SetFolderStyle("Acme", " ", null);
+        store.FolderStyleOf("Acme").ShouldBe(new FolderStyle("Acme"));
+        store.DeleteFolder("Empty");
+        store.FolderStyles.ShouldBe([new FolderStyle("Sub") { Color = "#3FB950" }, new FolderStyle("Customers") { Icon = "Briefcase" }], "a deleted folder's subfolders move up with their look");
+
+        var zip = _dir.Combine("styles.zip");
+        store.ExportZip(zip);
+        var target = new DataSourceStore(_dir.Combine("styles-target.json"));
+        target.SetFolderStyle("Customers", "#000000", null);
+        target.ImportZip(zip);
+        target.FolderStyleOf("Customers").Color.ShouldBe("#000000", "existing styles win");
+        var fresh = new DataSourceStore(_dir.Combine("styles-fresh.json"));
+        fresh.ImportZip(zip);
+        fresh.FolderStyleOf("Customers").Icon.ShouldBe("Briefcase");
+    }
+
+    [Fact]
+    [Feature("CONN-0128", "CONN-0129", "ADMN-0145")]
+    public void Connection_types_are_the_users_to_add_rename_and_remove()
+    {
+        var store = NewStore();
+        store.AllConnectionTypes.Select(t => t.Name).ShouldBe([ConnectionTypes.Development, ConnectionTypes.Test, ConnectionTypes.Production]);
+        var dev = store.Save(new DataSource { Name = "dev" });
+        var prod = store.Save(new DataSource { Name = "prod", ConnectionType = "production" });
+
+        store.SaveConnectionType(new ConnectionType { Name = " Staging ", Color = "#AA00AA", Icon = "FlaskConical" }).Name.ShouldBe("Staging");
+        store.SaveConnectionType(new ConnectionType { Name = "Production", Color = "#FF0000", Watermark = true });
+        store.AllConnectionTypes.Select(t => t.Name).ShouldBe([ConnectionTypes.Development, ConnectionTypes.Test, ConnectionTypes.Production, "Staging"]);
+        store.AllConnectionTypes[2].Color.ShouldBe("#FF0000", "an edited built-in keeps its place");
+
+        // Renaming moves data sources along; a renamed built-in no longer shows under its old name.
+        store.SaveConnectionType(new ConnectionType { Name = "Local", Color = "#00AA00" }, ConnectionTypes.Development);
+        store.Find(dev.Id)!.ConnectionType.ShouldBe("Local");
+        store.AllConnectionTypes.Select(t => t.Name).ShouldBe([ConnectionTypes.Test, ConnectionTypes.Production, "Staging", "Local"]);
+        store.SaveConnectionType(new ConnectionType { Name = "Live", Color = "#FF0000" }, "Production");
+        store.Find(prod.Id)!.ConnectionType.ShouldBe("Live");
+        store.SaveConnectionType(new ConnectionType { Name = "staging", Color = "#123456" }, "Staging");
+        store.AllConnectionTypes.Single(t => t.Name == "staging").Color.ShouldBe("#123456", "a change of case is not a rename clash");
+        Should.Throw<ArgumentException>(() => store.SaveConnectionType(new ConnectionType { Name = "Live" }, "Local"));
+        Should.Throw<ArgumentException>(() => store.SaveConnectionType(new ConnectionType { Name = " " }));
+
+        store.RemoveConnectionType("Live", "staging");
+        store.Find(prod.Id)!.ConnectionType.ShouldBe("staging");
+        store.RemoveConnectionType(ConnectionTypes.Test, "Local");
+        store.AllConnectionTypes.Select(t => t.Name).ShouldBe(["staging", "Local"]);
+        ConnectionTypes.Find(null, store.ConnectionTypes).Name.ShouldBe("staging", "the first type offered is the default");
+        new DataSourceStore(store.File).AllConnectionTypes.Count.ShouldBe(2);
+
+        // A removed built-in can come back, by renaming another type to its name or by adding it again.
+        store.SaveConnectionType(new ConnectionType { Name = "Temp" });
+        store.SaveConnectionType(new ConnectionType { Name = ConnectionTypes.Test, Color = "#D29922" }, "Temp");
+        store.AllConnectionTypes.Select(t => t.Name).ShouldBe([ConnectionTypes.Test, "staging", "Local"]);
+        store.ConnectionTypes.Count(t => t.Name == ConnectionTypes.Test).ShouldBe(1, "the removal marker is replaced");
+        store.RemoveConnectionType(ConnectionTypes.Test, "Local");
+        store.SaveConnectionType(new ConnectionType { Name = ConnectionTypes.Test, Color = "#D29922" });
+        store.AllConnectionTypes.Select(t => t.Name).ShouldBe([ConnectionTypes.Test, "staging", "Local"]);
+        store.RemoveConnectionType("Local", "staging");
+        store.RemoveConnectionType("staging", "Test");
+        store.RemoveConnectionType("Test", "Anything");
+        store.AllConnectionTypes.ShouldBeEmpty();
+        ConnectionTypes.Find(null, store.ConnectionTypes).Name.ShouldBe(ConnectionTypes.Development, "with no types left the first built-in is the fallback");
+        store.Find(dev.Id)!.ConnectionType.ShouldBe("Anything");
+        Should.Throw<ArgumentException>(() => store.RemoveConnectionType(" ", "x"));
+        Should.Throw<ArgumentException>(() => store.RemoveConnectionType("x", ""));
+    }
+
+    [Fact]
     [Feature("CONN-0324")]
     public void Searches_by_any_field()
     {
@@ -298,7 +406,8 @@ public class ConnectionTypeTests
         var staging = new DataSource { Name = "s", ConnectionType = "Staging" };
         ConnectionTypes.ColorOf(staging, custom).ShouldBe("#ABCDEF");
         ConnectionTypes.TransactionModeOf(staging, custom).ShouldBe(TransactionMode.Smart);
-        ConnectionTypes.Find("unknown").Name.ShouldBe(ConnectionTypes.Development);
+        ConnectionTypes.Find("unknown").ShouldBe(new ConnectionType { Name = "unknown", Color = ConnectionTypes.NeutralColor });
+        ConnectionTypes.Find(null).Name.ShouldBe(ConnectionTypes.Development);
 
         ConnectionTypes.ColorOf(prod with { Color = "#000001" }).ShouldBe("#000001");
         ConnectionTypes.TransactionModeOf(prod with { TransactionMode = TransactionMode.Auto }).ShouldBe(TransactionMode.Auto);

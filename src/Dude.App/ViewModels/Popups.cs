@@ -191,6 +191,19 @@ public sealed partial class PromptViewModel : ObservableObject
 
     private Action? _cancel;
 
+    /// <summary>Asks for a line of text; returns it, or null when cancelled.</summary>
+    public Task<string?> AskAsync(string title, string text, Func<string, IEnumerable<string>>? suggest = null)
+    {
+        var answer = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Open(title, text, value =>
+        {
+            _cancel = null;
+            answer.TrySetResult(value);
+        }, suggest);
+        _cancel = () => answer.TrySetResult(null);
+        return answer.Task;
+    }
+
     /// <summary>Asks for a secret (masked); returns the text and the "save" choice, or null when cancelled.</summary>
     public Task<(string Text, bool Save)?> AskSecretAsync(string title, bool canSave)
     {
@@ -264,5 +277,113 @@ public sealed partial class ConfirmViewModel : ObservableObject
         var answer = _answer;
         _answer = null;
         answer?.TrySetResult(yes);
+    }
+}
+
+/// <summary>A colour and an icon chosen for a folder, data source or connection type (null = the default).</summary>
+public sealed record Appearance(string? Color, string? Icon);
+
+/// <summary>A colour swatch of the appearance picker (null: no colour of its own).</summary>
+public sealed record ColorChoice(string? Hex)
+{
+    /// <summary>Tooltip and accessible name: the hex value, or "no colour".</summary>
+    public string Label => Hex ?? Localization.Loc.Instance["Appearance.NoColor"];
+}
+
+/// <summary>The colour and icon picker over the window: swatches or a #RRGGBB value, and a grid of icons.</summary>
+public sealed partial class AppearanceViewModel : ObservableObject
+{
+    private TaskCompletionSource<Appearance?>? _answer;
+
+    /// <summary>Swatches that read well on light and dark themes; the first one means "no colour of its own".</summary>
+    public static IReadOnlyList<ColorChoice> Palette { get; } =
+    [
+        .. new[]
+        {
+            null, "#F85149", "#FB8F44", "#D29922", "#E3B341", "#3FB950", "#2DA44E", "#39C5CF", "#58A6FF", "#5B8DEF",
+            "#A371F7", "#DB61A2", "#8B949E", "#6E4B3A",
+        }.Select(hex => new ColorChoice(hex)),
+    ];
+
+    /// <summary>Icons offered for folders, data sources and connection types.</summary>
+    public static IReadOnlyList<string> Icons { get; } =
+    [
+        "Folder", "Database", "Server", "Cloud", "HardDrive", "Container", "Cpu", "Globe", "House", "Building",
+        "Factory", "Warehouse", "Landmark", "School", "GraduationCap", "Briefcase", "Wallet", "ShoppingCart", "Truck",
+        "Users", "User", "Mail", "Smartphone", "Code", "SquareTerminal", "Wrench", "Construction", "FlaskConical",
+        "TestTube", "Bug", "Rocket", "Shield", "ShieldCheck", "Lock", "Flame", "Zap", "Gauge", "ChartColumn", "Brain",
+        "Star", "Heart", "Flag", "Tag", "Archive", "Box", "Leaf", "Sprout", "Coffee", "Anchor", "MapPin", "Camera",
+        "Gamepad2", "Ban", "Circle",
+    ];
+
+    [ObservableProperty]
+    public partial bool IsOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string Title { get; set; } = string.Empty;
+
+    /// <summary>#RRGGBB, or empty for none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsColorValid), nameof(PreviewColor))]
+    [NotifyCanExecuteChangedFor(nameof(AcceptCommand))]
+    public partial string Color { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewIcon))]
+    public partial string? Icon { get; set; }
+
+    /// <summary>The icon shown when none is chosen (a folder for folders, a database for data sources).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewIcon))]
+    public partial string DefaultIcon { get; set; } = "Folder";
+
+    public string PreviewIcon => Icon ?? DefaultIcon;
+
+    public string? PreviewColor => IsColorValid && Color.Length > 0 ? Color.Trim() : null;
+
+    /// <summary>Empty, or # followed by six hex digits.</summary>
+    public bool IsColorValid => IsHex(Color);
+
+    public static bool IsHex(string? text)
+    {
+        var value = (text ?? string.Empty).Trim();
+        return value.Length == 0 || (value.Length == 7 && value[0] == '#' && value[1..].All(char.IsAsciiHexDigit));
+    }
+
+    /// <summary>Shows the picker; a picker already open is cancelled first. Returns null when cancelled.</summary>
+    public Task<Appearance?> AskAsync(string title, string? color, string? icon, string defaultIcon = "Folder")
+    {
+        _answer?.TrySetResult(null);
+        _answer = new TaskCompletionSource<Appearance?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Title = title;
+        Color = color ?? string.Empty;
+        Icon = icon;
+        DefaultIcon = defaultIcon;
+        IsOpen = true;
+        return _answer.Task;
+    }
+
+    [RelayCommand]
+    public void PickColor(string? hex) => Color = hex ?? string.Empty;
+
+    [RelayCommand]
+    public void PickIcon(string? icon) => Icon = icon;
+
+    [RelayCommand(CanExecute = nameof(IsColorValid))]
+    public void Accept()
+    {
+        var color = Color.Trim();
+        Close(new Appearance(color.Length == 0 ? null : color.ToUpperInvariant(), Icon));
+    }
+
+    [RelayCommand]
+    public void Cancel() => Close(null);
+
+    private void Close(Appearance? result)
+    {
+        IsOpen = false;
+        var answer = _answer;
+        _answer = null;
+        answer?.TrySetResult(result);
     }
 }

@@ -1,0 +1,204 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
+using Avalonia.VisualTree;
+
+namespace Dude.App.Tests;
+
+/// <summary>
+/// Drives the real window the way a person does, for end-to-end tests: clicks on what is shown, right-click menus,
+/// typing, keys, combo boxes and drag and drop. Controls are found by what a user sees or a screen reader announces
+/// (their text or accessible name), never by calling view-model methods.
+/// </summary>
+public sealed class User(Harness h)
+{
+    private Window Window => h.Window;
+
+    /// <summary>Everything on screen: open menus and drop-downs first, then the window.</summary>
+    private IEnumerable<Visual> Everything()
+    {
+        var popups = Window.GetVisualDescendants().OfType<Popup>().Where(p => p.IsOpen).Select(p => p.Child).OfType<Visual>();
+        var menus = Window.GetVisualDescendants().OfType<Control>().Select(c => c.ContextMenu).OfType<ContextMenu>().Where(m => m.IsOpen).Distinct();
+        return popups.Concat(menus).Append(Window).SelectMany(r => r.GetSelfAndVisualDescendants());
+    }
+
+    private static string Describe(Visual visual) =>
+        visual.GetType().Name + (visual is Control { Name: { } name } ? $" '{name}'" : string.Empty)
+            + (visual is Control c && AutomationProperties.GetName(c) is { Length: > 0 } label ? $" \"{label}\"" : string.Empty);
+
+    private static bool Shown(Visual visual) =>
+        visual.IsEffectivelyVisible && visual.GetSelfAndVisualAncestors().OfType<InputElement>().All(e => e.IsEffectivelyEnabled || e is not Control);
+
+    /// <summary>A visible control whose accessible name, or text, is <paramref name="name"/>.</summary>
+    public T Find<T>(string name)
+        where T : Control
+    {
+        Harness.Pump();
+        return TryFind<T>(name) ?? throw new InvalidOperationException($"No visible {typeof(T).Name} named \"{name}\" on screen.");
+    }
+
+    public T? TryFind<T>(string name)
+        where T : Control =>
+        Everything().OfType<T>()
+            .FirstOrDefault(c => c.IsEffectivelyVisible && Matches(c, name));
+
+    private static bool Matches(Control control, string name) =>
+        AutomationProperties.GetName(control) == name || control.Name == name || control switch
+        {
+            TextBlock t => t.Text == name,
+            MenuItem m => m.Header as string == name,
+            ContentControl { Content: string text } => text == name,
+            _ => false,
+        };
+
+    /// <summary>Moves the mouse onto the control's centre and clicks (left by default).</summary>
+    public void Click(Control control, MouseButton button = MouseButton.Left, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        Harness.Pump();
+        var (surface, point) = Centre(control);
+        surface.MouseMove(point, modifiers);
+        surface.MouseDown(point, button, modifiers);
+        surface.MouseUp(point, button, modifiers);
+        Harness.Pump();
+    }
+
+    /// <summary>Clicks the visible control named <paramref name="name"/> (button, menu item, text…).</summary>
+    public void Click(string name) => Click(Find<Control>(name));
+
+    public void DoubleClick(Control control)
+    {
+        Click(control);
+        Click(control);
+    }
+
+    /// <summary>Right-clicks <paramref name="target"/> and chooses <paramref name="item"/> in its context menu.</summary>
+    public void ChooseFromMenu(Control target, string item)
+    {
+        Click(target, MouseButton.Right);
+        var menuItem = Everything().OfType<MenuItem>()
+            .FirstOrDefault(m => m.IsEffectivelyVisible && m.Header as string == item)
+            ?? throw new InvalidOperationException($"The context menu has no visible item \"{item}\".");
+        menuItem.IsEffectivelyEnabled.ShouldBeTrue($"menu item \"{item}\" is disabled");
+        Click(menuItem);
+    }
+
+    /// <summary>The tree row showing <paramref name="label"/>.</summary>
+    public Control TreeRow(string label)
+    {
+        Harness.Pump();
+        return Window.GetVisualDescendants().OfType<TreeViewItem>()
+            .Select(i => i.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Text == label && t.IsEffectivelyVisible && t.FindAncestorOfType<TreeViewItem>() == i))
+            .FirstOrDefault(t => t is not null)
+            ?? throw new InvalidOperationException($"No tree row \"{label}\" is shown.");
+    }
+
+    /// <summary>Clicks the expand/collapse arrow of the tree row showing <paramref name="label"/>.</summary>
+    public void ToggleExpanded(string label)
+    {
+        var item = TreeRow(label).FindAncestorOfType<TreeViewItem>()!;
+        var arrow = item.GetVisualDescendants().OfType<ToggleButton>().First(t => t.FindAncestorOfType<TreeViewItem>() == item);
+        Click(arrow);
+    }
+
+    /// <summary>Clicks into the text box, selects all it holds and types <paramref name="text"/> over it.</summary>
+    public void TypeInto(Control box, string text)
+    {
+        Click(box);
+        SelectAllAndType(text);
+    }
+
+    public void TypeInto(string name, string text) => TypeInto(Find<Control>(name), text);
+
+    /// <summary>Replaces the focused text box's content by typing.</summary>
+    public void SelectAllAndType(string text)
+    {
+        Window.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control);
+        Window.KeyReleaseQwerty(PhysicalKey.A, RawInputModifiers.Control);
+        Window.KeyPressQwerty(PhysicalKey.Backspace, RawInputModifiers.None);
+        Window.KeyReleaseQwerty(PhysicalKey.Backspace, RawInputModifiers.None);
+        if (text.Length > 0)
+        {
+            Window.KeyTextInput(text);
+        }
+
+        Harness.Pump();
+    }
+
+    /// <summary>Types into whatever has the keyboard focus.</summary>
+    public void Type(string text)
+    {
+        Window.KeyTextInput(text);
+        Harness.Pump();
+    }
+
+    public void Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        Window.KeyPressQwerty(key, modifiers);
+        Window.KeyReleaseQwerty(key, modifiers);
+        Harness.Pump();
+    }
+
+    /// <summary>Opens the combo box and clicks the entry showing <paramref name="text"/>.</summary>
+    public void Pick(ComboBox combo, string text)
+    {
+        Click(combo);
+        var item = Everything().OfType<ComboBoxItem>()
+            .FirstOrDefault(i => i.IsEffectivelyVisible && (i.Content?.ToString() == text || i.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text)))
+            ?? throw new InvalidOperationException($"The drop-down has no entry \"{text}\".");
+        Click(item);
+    }
+
+    public void Pick(string comboName, string text) => Pick(Find<ComboBox>(comboName), text);
+
+    /// <summary>Checks or clears a check box by clicking it when needed.</summary>
+    public void Check(string name, bool value = true)
+    {
+        var box = Find<CheckBox>(name);
+        if (box.IsChecked != value)
+        {
+            Click(box);
+        }
+    }
+
+    /// <summary>
+    /// Presses on <paramref name="from"/>, drags past the threshold, and drops <paramref name="data"/> on
+    /// <paramref name="to"/> (or at <paramref name="at"/>), as the platform reports a drag and drop.
+    /// </summary>
+    public void Drag(Control from, IDataTransfer data, Control? to = null, Point? at = null)
+    {
+        var (surface, start) = Centre(from);
+        surface.MouseMove(start);
+        surface.MouseDown(start, MouseButton.Left);
+        surface.MouseMove(start + new Point(12, 12));
+        Harness.Pump();
+        var target = to is null ? at ?? new Point(10, Window.Bounds.Height - 60) : Centre(to).Point;
+        foreach (var step in new[] { RawDragEventType.DragEnter, RawDragEventType.DragOver, RawDragEventType.Drop })
+        {
+            Window.DragDrop(target, step, data, DragDropEffects.Move, RawInputModifiers.None);
+            Harness.Pump();
+        }
+
+        surface.MouseUp(target, MouseButton.Left);
+        Harness.Pump();
+    }
+
+    private (TopLevel Surface, Point Point) Centre(Control control)
+    {
+        control.BringIntoView(); // a user scrolls to what they want to click
+        Harness.Pump();
+        var surface = TopLevel.GetTopLevel(control) ?? throw new InvalidOperationException("The control is not on screen.");
+        Shown(control).ShouldBeTrue($"{control.GetType().Name} is not visible or not enabled");
+        var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), surface)
+            ?? throw new InvalidOperationException("The control has no position on screen.");
+        if (surface.InputHitTest(point) is Visual hit && hit != control && !hit.GetVisualAncestors().Contains(control) && !control.GetVisualAncestors().Contains(hit))
+        {
+            throw new InvalidOperationException($"{Describe(control)} is covered by {Describe(hit)} at {point}.");
+        }
+
+        return (surface, point);
+    }
+}

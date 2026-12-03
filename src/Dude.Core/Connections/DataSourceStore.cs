@@ -32,6 +32,19 @@ public sealed record DataSourceDocument
     public List<CredentialProfile> CredentialProfiles { get; init; } = [];
 
     public List<ConnectionType> ConnectionTypes { get; init; } = [];
+
+    /// <summary>Colours and icons of folders.</summary>
+    public List<FolderStyle> FolderStyles { get; init; } = [];
+}
+
+/// <summary>How a folder of data sources looks: its colour and icon.</summary>
+public sealed record FolderStyle(string Path)
+{
+    /// <summary>Colour (#RRGGBB) of the folder's icon; null uses the default.</summary>
+    public string? Color { get; init; }
+
+    /// <summary>Icon name; null shows a plain folder.</summary>
+    public string? Icon { get; init; }
 }
 
 /// <summary>
@@ -73,7 +86,13 @@ public sealed class DataSourceStore
 
     public IReadOnlyList<CredentialProfile> CredentialProfiles => _document.CredentialProfiles;
 
+    /// <summary>The custom types as stored (including markers of removed built-in ones).</summary>
     public IReadOnlyList<ConnectionType> ConnectionTypes => _document.ConnectionTypes;
+
+    /// <summary>The types to offer: built-in ones the user kept (or edited), then the user's own.</summary>
+    public IReadOnlyList<ConnectionType> AllConnectionTypes => Connections.ConnectionTypes.All(_document.ConnectionTypes);
+
+    public IReadOnlyList<FolderStyle> FolderStyles => _document.FolderStyles;
 
     /// <summary>Every folder: those holding data sources, their parents, and empty ones that were created.</summary>
     public IReadOnlyList<string> Folders => [.. _document.Folders
@@ -212,6 +231,11 @@ public sealed class DataSourceStore
             throw new ArgumentException("A folder needs a name.", nameof(newPath));
         }
 
+        if (to.StartsWith(from + "/", StringComparison.Ordinal))
+        {
+            throw new ArgumentException("A folder cannot move into itself.", nameof(newPath));
+        }
+
         string Rename(string path) => path == from ? to : path.StartsWith(from + "/", StringComparison.Ordinal) ? to + path[from.Length..] : path;
         for (var i = 0; i < _document.DataSources.Count; i++)
         {
@@ -223,22 +247,95 @@ public sealed class DataSourceStore
             _document.Folders[i] = Rename(_document.Folders[i]);
         }
 
+        for (var i = 0; i < _document.FolderStyles.Count; i++)
+        {
+            _document.FolderStyles[i] = _document.FolderStyles[i] with { Path = Rename(_document.FolderStyles[i].Path) };
+        }
+
         Commit();
     }
 
-    /// <summary>Deletes a folder; its data sources move to the parent folder.</summary>
+    /// <summary>Moves a folder (with everything in it) into <paramref name="parent"/> ("" for the top level).</summary>
+    public void MoveFolder(string folder, string parent)
+    {
+        var from = NormalizeFolder(folder);
+        var leaf = from[(from.LastIndexOf('/') + 1)..];
+        var into = NormalizeFolder(parent);
+        RenameFolder(from, into.Length == 0 ? leaf : into + "/" + leaf);
+    }
+
+    /// <summary>The colour and icon of a folder (a plain style when none was set).</summary>
+    public FolderStyle FolderStyleOf(string folder)
+    {
+        var path = NormalizeFolder(folder);
+        return _document.FolderStyles.Find(f => f.Path == path) ?? new FolderStyle(path);
+    }
+
+    /// <summary>The colour a folder shows: its own, else its nearest parent's (subfolders inherit), else null.</summary>
+    public string? FolderColorOf(string folder)
+    {
+        for (var path = NormalizeFolder(folder); path.Length > 0; path = path.Contains('/', StringComparison.Ordinal) ? path[..path.LastIndexOf('/')] : string.Empty)
+        {
+            if (FolderStyleOf(path).Color is { } color)
+            {
+                return color;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Sets a folder's colour and icon (creating the folder when needed); nulls restore the plain look.</summary>
+    public void SetFolderStyle(string folder, string? color, string? icon)
+    {
+        var path = NormalizeFolder(folder);
+        if (path.Length == 0)
+        {
+            throw new ArgumentException("A folder needs a name.", nameof(folder));
+        }
+
+        _document.FolderStyles.RemoveAll(f => f.Path == path);
+        if (!string.IsNullOrWhiteSpace(color) || !string.IsNullOrWhiteSpace(icon))
+        {
+            _document.FolderStyles.Add(new FolderStyle(path) { Color = Blank(color), Icon = Blank(icon) });
+        }
+
+        if (!Folders.Contains(path))
+        {
+            _document.Folders.Add(path);
+        }
+
+        Commit();
+    }
+
+    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    /// <summary>Deletes a folder; what it holds (data sources and subfolders, with their looks) moves up one level.</summary>
     public void DeleteFolder(string folder)
     {
         var path = NormalizeFolder(folder);
         var parent = path.Contains('/', StringComparison.Ordinal) ? path[..path.LastIndexOf('/')] : string.Empty;
-        _document.Folders.RemoveAll(f => f == path || f.StartsWith(path + "/", StringComparison.Ordinal));
+        string Up(string current) => current == path
+            ? parent
+            : current.StartsWith(path + "/", StringComparison.Ordinal)
+                ? (parent.Length == 0 ? current[(path.Length + 1)..] : parent + current[path.Length..])
+                : current;
+        _document.Folders.RemoveAll(f => f == path);
+        _document.FolderStyles.RemoveAll(f => f.Path == path);
+        for (var i = 0; i < _document.Folders.Count; i++)
+        {
+            _document.Folders[i] = Up(_document.Folders[i]);
+        }
+
+        _document.Folders.RemoveAll(f => f.Length == 0);
+        for (var i = 0; i < _document.FolderStyles.Count; i++)
+        {
+            _document.FolderStyles[i] = _document.FolderStyles[i] with { Path = Up(_document.FolderStyles[i].Path) };
+        }
+
         for (var i = 0; i < _document.DataSources.Count; i++)
         {
-            var current = _document.DataSources[i].Folder;
-            if (current == path || current.StartsWith(path + "/", StringComparison.Ordinal))
-            {
-                _document.DataSources[i] = _document.DataSources[i] with { Folder = parent };
-            }
+            _document.DataSources[i] = _document.DataSources[i] with { Folder = Up(_document.DataSources[i].Folder) };
         }
 
         Commit();
@@ -248,13 +345,84 @@ public sealed class DataSourceStore
 
     public CredentialProfile SaveCredentialProfile(CredentialProfile profile) => SaveProfile(_document.CredentialProfiles, profile, p => p.Id);
 
-    public ConnectionType SaveConnectionType(ConnectionType type)
+    /// <summary>
+    /// Adds or replaces a connection type. With <paramref name="previousName"/> it is a rename: data sources of the
+    /// old type move to the new name (and a renamed built-in type stays hidden under its old name).
+    /// </summary>
+    public ConnectionType SaveConnectionType(ConnectionType type, string? previousName = null)
     {
         ArgumentNullException.ThrowIfNull(type);
-        _document.ConnectionTypes.RemoveAll(t => string.Equals(t.Name, type.Name, StringComparison.OrdinalIgnoreCase));
-        _document.ConnectionTypes.Add(type);
+        if (string.IsNullOrWhiteSpace(type.Name))
+        {
+            throw new ArgumentException("A connection type needs a name.", nameof(type));
+        }
+
+        type = type with { Name = type.Name.Trim(), Removed = false };
+        var renamed = previousName is not null && !string.Equals(previousName, type.Name, StringComparison.OrdinalIgnoreCase);
+        if (renamed && AllConnectionTypes.Any(t => string.Equals(t.Name, type.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ArgumentException($"A connection type named {type.Name} already exists.", nameof(type));
+        }
+
+        // Keep the type's place in the list (a rename or an edit does not move it to the end).
+        var types = _document.ConnectionTypes;
+        var place = types.FindIndex(t => string.Equals(t.Name, previousName ?? type.Name, StringComparison.OrdinalIgnoreCase) && !t.Removed);
+        if (place < 0)
+        {
+            types.RemoveAll(t => string.Equals(t.Name, type.Name, StringComparison.OrdinalIgnoreCase));
+            types.Add(type);
+        }
+        else
+        {
+            types[place] = type;
+            for (var i = types.Count - 1; i >= 0; i--)
+            {
+                if (i != place && string.Equals(types[i].Name, type.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    types.RemoveAt(i);
+                }
+            }
+        }
+
+        if (renamed)
+        {
+            ForgetType(previousName!);
+            Retype(previousName!, type.Name);
+        }
+
         Commit();
         return type;
+    }
+
+    /// <summary>Removes a connection type; its data sources take <paramref name="replacement"/> instead.</summary>
+    public void RemoveConnectionType(string name, string replacement)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(replacement);
+        ForgetType(name);
+        Retype(name, replacement.Trim());
+        Commit();
+    }
+
+    /// <summary>Drops a custom type, or hides a built-in one.</summary>
+    private void ForgetType(string name)
+    {
+        _document.ConnectionTypes.RemoveAll(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (Connections.ConnectionTypes.IsBuiltIn(name))
+        {
+            _document.ConnectionTypes.Add(Connections.ConnectionTypes.Find(name) with { Removed = true });
+        }
+    }
+
+    private void Retype(string from, string to)
+    {
+        for (var i = 0; i < _document.DataSources.Count; i++)
+        {
+            if (string.Equals(_document.DataSources[i].ConnectionType, from, StringComparison.OrdinalIgnoreCase))
+            {
+                _document.DataSources[i] = _document.DataSources[i] with { ConnectionType = to };
+            }
+        }
     }
 
     public NetworkProfile? NetworkProfile(Guid? id) => id is null ? null : _document.NetworkProfiles.FirstOrDefault(p => p.Id == id);
@@ -311,6 +479,7 @@ public sealed class DataSourceStore
             NetworkProfiles = [.. _document.NetworkProfiles.Where(p => profileIds.Contains(p.Id))],
             CredentialProfiles = [.. _document.CredentialProfiles.Where(p => profileIds.Contains(p.Id))],
             ConnectionTypes = [.. _document.ConnectionTypes],
+            FolderStyles = [.. _document.FolderStyles],
         };
         using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
         using (var writer = new StreamWriter(zip.CreateEntry("data-sources.json").Open(), Encoding.UTF8))
@@ -390,6 +559,11 @@ public sealed class DataSourceStore
         foreach (var folder in document.Folders.Where(f => !_document.Folders.Contains(f)))
         {
             _document.Folders.Add(folder);
+        }
+
+        foreach (var style in document.FolderStyles.Where(f => !_document.FolderStyles.Exists(e => e.Path == f.Path)))
+        {
+            _document.FolderStyles.Add(style);
         }
 
         var added = new List<DataSource>();

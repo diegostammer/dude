@@ -66,7 +66,7 @@ public sealed class GridRow(EditBuffer buffer, EditRow row) : INotifyPropertyCha
 /// The data editor of a table or view: a page of rows read with a server-side filter, sort and paging; edits are
 /// staged (coloured, undoable) and submitted as one transaction, or joined to an open manual transaction.
 /// </summary>
-public sealed partial class TableEditorViewModel : DudeDocument
+public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocument
 {
     public const string KindName = "table";
 
@@ -93,7 +93,22 @@ public sealed partial class TableEditorViewModel : DudeDocument
         PageSize = DefaultPageSize;
     }
 
-    public DataSource Source { get; }
+    public DataSource Source { get; private set; }
+
+    public override string? TabColor => Color;
+
+    public override string? TabIcon => DataSourceLook.Icon(_services, Source);
+
+    /// <summary>The data source was edited: follow its new colour and icon.</summary>
+    public void SourceChanged(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Source = source;
+
+        OnPropertyChanged(nameof(Source));
+        OnPropertyChanged(nameof(Color));
+        NotifyTabLook();
+    }
 
     public TableRef Table { get; }
 
@@ -115,7 +130,7 @@ public sealed partial class TableEditorViewModel : DudeDocument
 
     public SqlDialect Dialect => _services.Drivers.Get(Source.DriverId).Dialect;
 
-    public string Color => ConnectionTypes.ColorOf(Source, _services.DataSources.ConnectionTypes);
+    public string Color => DataSourceLook.Color(_services, Source);
 
     /// <summary>The loaded page; null until the first load.</summary>
     [ObservableProperty]

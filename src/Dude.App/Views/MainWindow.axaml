@@ -28,6 +28,15 @@
     </DataTemplate>
   </Window.Resources>
   <Window.Styles>
+    <!-- Tabs of consoles and table editors carry their connection's icon in its colour. -->
+    <Style Selector="dock|DocumentControl">
+      <Setter Property="IconTemplate">
+        <DataTemplate x:DataType="vm:DudeDocument">
+          <c:Icon Kind="{Binding TabIcon}" Foreground="{Binding TabColor}" IsVisible="{Binding HasTabIcon}" Width="14" Height="14"
+                  Margin="0,0,6,0" VerticalAlignment="Center" />
+        </DataTemplate>
+      </Setter>
+    </Style>
     <!-- Accessibility: a strong focus rectangle on every focused control. -->
     <Style Selector="Window.alwaysFocus Button:focus, Window.alwaysFocus ToggleButton:focus, Window.alwaysFocus TextBox:focus, Window.alwaysFocus ComboBox:focus, Window.alwaysFocus CheckBox:focus, Window.alwaysFocus ListBox:focus">
       <Setter Property="BorderBrush" Value="{DynamicResource DudeAccentBrush}" />
@@ -278,6 +287,70 @@
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
             <Button Name="ConfirmNo" Content="{l:Tr Common.No}" Command="{Binding Confirm.NoCommand}" IsCancel="True" />
             <Button Name="ConfirmYes" Content="{l:Tr Common.Yes}" Command="{Binding Confirm.YesCommand}" Classes="accent" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Panel>
+
+    <!-- Colour and icon picker: folders, data sources, connection types -->
+    <Panel Name="AppearanceOverlay" IsVisible="{Binding Appearance.IsOpen}" Background="{DynamicResource DudeOverlayBrush}">
+      <Border Classes="popup" Width="560" Padding="16" VerticalAlignment="Top" Margin="0,60,0,0">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Border Width="36" Height="36" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}">
+              <Panel>
+                <c:Icon Kind="{Binding Appearance.PreviewIcon}" Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding Appearance.PreviewColor, Converter={x:Static ObjectConverters.IsNull}}" />
+                <c:Icon Kind="{Binding Appearance.PreviewIcon}" Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Foreground="{Binding Appearance.PreviewColor}" IsVisible="{Binding Appearance.PreviewColor, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </Panel>
+            </Border>
+            <TextBlock Classes="h2" Text="{Binding Appearance.Title}" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="{l:Tr Appearance.Color}" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{x:Static vm:AppearanceViewModel.Palette}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ColorChoice">
+                <Button Width="28" Height="28" Margin="0,0,6,6" Padding="0" CornerRadius="14" ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Label}"
+                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Appearance.PickColorCommand}" CommandParameter="{Binding Hex}"
+                        Background="{Binding Hex, FallbackValue=Transparent, TargetNullValue=Transparent}" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}">
+                  <c:Icon Kind="Ban" Width="14" Height="14" Classes="muted" IsVisible="{Binding Hex, Converter={x:Static ObjectConverters.IsNull}}" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBox Name="AppearanceColor" Text="{Binding Appearance.Color}" PlaceholderText="#RRGGBB" Width="140" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Appearance.Color}" Classes.error="{Binding !Appearance.IsColorValid}" />
+          <TextBlock Text="{l:Tr Appearance.Icon}" FontWeight="SemiBold" />
+          <ScrollViewer MaxHeight="200">
+            <ItemsControl ItemsSource="{x:Static vm:AppearanceViewModel.Icons}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Button Width="32" Height="32" Margin="0,0,4,4" Padding="0" ToolTip.Tip="{Binding}" AutomationProperties.Name="{Binding}"
+                          Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Appearance.PickIconCommand}" CommandParameter="{Binding}">
+                    <c:Icon Kind="{Binding}" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Appearance.DefaultIcon}" Command="{Binding Appearance.PickIconCommand}" CommandParameter="{x:Null}" />
+            <Panel HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="{l:Tr Common.Cancel}" Command="{Binding Appearance.CancelCommand}" IsCancel="True" />
+            <Button Name="AppearanceOk" Content="{l:Tr Common.Ok}" Command="{Binding Appearance.AcceptCommand}" Classes="accent" />
           </StackPanel>
         </StackPanel>
       </Border>

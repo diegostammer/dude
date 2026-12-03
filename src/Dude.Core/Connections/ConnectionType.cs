@@ -3,8 +3,9 @@ using Dude.Sdk.Sessions;
 namespace Dude.Core.Connections;
 
 /// <summary>
-/// A class of connection (Development, Test, Production or custom) with the defaults that suit it: colour,
-/// transaction mode, statement guard and an optional watermark for production.
+/// A class of connection with the defaults that suit it: colour, icon, transaction mode, statement guard and an
+/// optional watermark. Development, Test and Production come built in; users add their own (Staging, QA, Sandbox…),
+/// and can edit, rename or remove the built-in ones.
 /// </summary>
 public sealed record ConnectionType
 {
@@ -12,6 +13,12 @@ public sealed record ConnectionType
 
     /// <summary>Colour (#RRGGBB) used when a data source has none of its own.</summary>
     public string Color { get; init; } = "#5B8DEF";
+
+    /// <summary>Icon name shown next to data sources of this type; null shows none.</summary>
+    public string? Icon { get; init; }
+
+    /// <summary>Marks a built-in type the user removed (only stored to hide it).</summary>
+    public bool Removed { get; init; }
 
     public TransactionMode TransactionMode { get; init; } = TransactionMode.Auto;
 
@@ -42,11 +49,37 @@ public static class ConnectionTypes
         },
     ];
 
-    /// <summary>Finds a type by name among <paramref name="custom"/> types first, then the built-in ones; falls back to Development.</summary>
+    /// <summary>Colour of a type nobody defined (a data source naming a type that was removed elsewhere).</summary>
+    public const string NeutralColor = "#8B949E";
+
+    /// <summary>
+    /// The types to offer, in order: the built-in ones (replaced by a custom type of the same name, hidden when
+    /// removed), then the custom ones.
+    /// </summary>
+    public static IReadOnlyList<ConnectionType> All(IEnumerable<ConnectionType>? custom = null)
+    {
+        var own = (custom ?? []).ToList();
+        ConnectionType? Own(string name) => own.Find(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+        return [.. BuiltIn.Select(b => Own(b.Name) ?? b)
+            .Concat(own.Where(t => !IsBuiltIn(t.Name)))
+            .Where(t => !t.Removed)];
+    }
+
+    public static bool IsBuiltIn(string? name) => BuiltIn.Any(b => string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Finds a type by name among <paramref name="custom"/> types first, then the built-in ones. Without a name it is the
+    /// first type offered; a name nobody defines gives a neutral type of that name (default behaviour, grey).
+    /// </summary>
     public static ConnectionType Find(string? name, IEnumerable<ConnectionType>? custom = null)
     {
-        var all = (custom ?? []).Concat(BuiltIn);
-        return all.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)) ?? BuiltIn[0];
+        var all = All(custom);
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return all.Count > 0 ? all[0] : BuiltIn[0];
+        }
+
+        return all.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)) ?? new ConnectionType { Name = name.Trim(), Color = NeutralColor };
     }
 
     /// <summary>The colour a data source shows: its own, else its type's.</summary>

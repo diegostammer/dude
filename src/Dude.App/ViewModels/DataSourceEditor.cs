@@ -21,10 +21,57 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         : base(KindName, KindName + ":" + (source?.Id ?? Guid.NewGuid()).ToString("N"), source?.Name ?? Loc.Instance["DataSource.New"])
     {
         _services = services;
-        _original = source ?? new DataSource { Name = services.DataSources.UniqueName("postgres@localhost") };
+        _original = source ?? new DataSource
+        {
+            Name = services.DataSources.UniqueName("postgres@localhost"),
+            ConnectionType = ConnectionTypes.Find(null, services.DataSources.ConnectionTypes).Name,
+        };
         IsNew = source is null;
         Load(_original);
+        services.DataSources.Changed += (_, _) => OnPropertyChanged(nameof(ConnectionTypeNames));
     }
+
+    /// <summary>Asks for a colour and icon (title, colour, icon, default icon); null when cancelled.</summary>
+    public Func<string, string?, string?, string, Task<Appearance?>>? AskAppearance { get; set; }
+
+    /// <summary>Raised to open the connection types manager.</summary>
+    public event EventHandler? ManageTypesRequested;
+
+    /// <summary>Existing folders, offered when typing the folder (a new path creates the folder).</summary>
+    public IReadOnlyList<string> Folders => _services.DataSources.Folders;
+
+    /// <summary>The colour the data source shows: its own, else its type's.</summary>
+    public string PreviewColor => string.IsNullOrWhiteSpace(Color) || !AppearanceViewModel.IsHex(Color)
+        ? ConnectionTypes.Find(ConnectionType, _services.DataSources.ConnectionTypes).Color
+        : Color.Trim();
+
+    /// <summary>The icon the data source shows: its own, else its type's, else a database.</summary>
+    public string PreviewIcon => Icon ?? ConnectionTypes.Find(ConnectionType, _services.DataSources.ConnectionTypes).Icon ?? "Database";
+
+    partial void OnColorChanged(string? value) => OnPropertyChanged(nameof(PreviewColor));
+
+    partial void OnIconChanged(string? value) => OnPropertyChanged(nameof(PreviewIcon));
+
+    partial void OnConnectionTypeChanged(string value)
+    {
+        OnPropertyChanged(nameof(PreviewColor));
+        OnPropertyChanged(nameof(PreviewIcon));
+    }
+
+    /// <summary>Opens the colour and icon picker for this data source.</summary>
+    [RelayCommand]
+    public async Task ChooseAppearance()
+    {
+        var type = ConnectionTypes.Find(ConnectionType, _services.DataSources.ConnectionTypes);
+        if (AskAppearance is not null && await AskAppearance(Name, Color, Icon, type.Icon ?? "Database").ConfigureAwait(true) is { } chosen)
+        {
+            Color = chosen.Color;
+            Icon = chosen.Icon;
+        }
+    }
+
+    [RelayCommand]
+    public void ManageTypes() => ManageTypesRequested?.Invoke(this, EventArgs.Empty);
 
     public override string ObjectKey => $"{KindName}:{_original.Id:N}";
 
@@ -32,7 +79,9 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
 
     public Guid DataSourceId => _original.Id;
 
-    public IReadOnlyList<string> ConnectionTypeNames => [.. ConnectionTypes.BuiltIn.Concat(_services.DataSources.ConnectionTypes).Select(t => t.Name).Distinct()];
+    /// <summary>The types to choose from (the user's list), plus the current one if it was removed meanwhile.</summary>
+    public IReadOnlyList<string> ConnectionTypeNames => [.. _services.DataSources.AllConnectionTypes.Select(t => t.Name)
+        .Append(ConnectionType).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     public IReadOnlyList<TlsMode> TlsModes { get; } = Enum.GetValues<TlsMode>();
 
@@ -44,6 +93,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     [ObservableProperty] public partial string Folder { get; set; } = string.Empty;
     [ObservableProperty] public partial string ConnectionType { get; set; } = ConnectionTypes.Development;
     [ObservableProperty] public partial string? Color { get; set; }
+    [ObservableProperty] public partial string? Icon { get; set; }
     [ObservableProperty] public partial string Host { get; set; } = "localhost";
     [ObservableProperty] public partial string Port { get; set; } = string.Empty;
     [ObservableProperty] public partial string? Database { get; set; }
@@ -114,6 +164,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         Folder = source.Folder;
         ConnectionType = source.ConnectionType;
         Color = source.Color;
+        Icon = source.Icon;
         Host = source.Transport == Transport.Socket ? source.SocketPath ?? source.Host : source.Host;
         Port = source.Port?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         Database = source.Database;
@@ -147,6 +198,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             Folder = Folder,
             ConnectionType = ConnectionType,
             Color = string.IsNullOrWhiteSpace(Color) ? null : Color.Trim(),
+            Icon = Icon,
             Transport = socket ? Transport.Socket : Transport.Tcp,
             Host = socket ? "localhost" : Host.Trim(),
             SocketPath = socket ? Host.Trim() : null,

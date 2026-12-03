@@ -37,6 +37,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.ConfirmDelete = source => Confirm.AskAsync(
             Loc.Instance["Explorer.Delete"],
             string.Format(System.Globalization.CultureInfo.CurrentCulture, Loc.Instance["DataSource.DeleteConfirm"], source.Name));
+        Factory.Explorer.Confirm = Confirm.AskAsync;
+        Factory.Explorer.AskText = Prompt.AskAsync;
+        Factory.Explorer.AskAppearance = Appearance.AskAsync;
+        Factory.Explorer.ManageTypesRequested += (_, _) => OpenConnectionTypes();
+        services.DataSources.Changed += (_, _) => RefreshDataSourceTabs();
         Palette = new CommandPaletteViewModel(services.Search);
         Switcher = new SwitcherViewModel(() => Factory.RecentlyUsed, Factory.Show);
         Settings = new SettingsDocumentViewModel(services, this);
@@ -117,6 +122,30 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public ConfirmViewModel Confirm { get; } = new();
 
+    public AppearanceViewModel Appearance { get; } = new();
+
+    /// <summary>Open consoles and table tabs take the saved data source again (new colour, icon, name or type).</summary>
+    private void RefreshDataSourceTabs()
+    {
+        foreach (var document in Factory.OpenDocuments.OfType<IDataSourceDocument>())
+        {
+            if (_services.DataSources.Find(document.Source.Id) is { } source)
+            {
+                document.SourceChanged(source);
+            }
+        }
+    }
+
+    /// <summary>Opens (or brings forward) the connection types manager.</summary>
+    public ConnectionTypesViewModel OpenConnectionTypes() =>
+        (ConnectionTypesViewModel)Factory.OpenDocument(ConnectionTypesTab());
+
+    private ConnectionTypesViewModel ConnectionTypesTab()
+    {
+        var tab = new ConnectionTypesViewModel(_services) { Confirm = Confirm.AskAsync, AskAppearance = Appearance.AskAsync };
+        return tab;
+    }
+
     /// <summary>The window shows its menu bar and focuses it (F10).</summary>
     public event EventHandler? MenuRequested;
 
@@ -135,6 +164,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         DataSourceEditorViewModel.KindName => DataSourceFor(id) is { } source ? Editor(source) : null,
         QueryConsoleViewModel.KindName => DataSourceFor(id) is { } source ? Console(source, id) : null,
         TableEditorViewModel.KindName => DataSourceFor(id) is { } source && TableEditorViewModel.TableOf(id) is { } table ? TableEditor(source, table, id) : null,
+        ConnectionTypesViewModel.KindName => ConnectionTypesTab(),
         _ => null,
     };
 
@@ -324,7 +354,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private DataSourceEditorViewModel Editor(DataSource? source)
     {
-        var editor = new DataSourceEditorViewModel(_services, source);
+        var editor = new DataSourceEditorViewModel(_services, source) { AskAppearance = Appearance.AskAsync };
+        editor.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         editor.Saved += (_, saved) => Factory.Explorer.Rebuild();
         return editor;
     }

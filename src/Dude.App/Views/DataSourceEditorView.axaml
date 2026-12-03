@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
              x:Class="Dude.App.Views.DataSourceEditorView"
              x:DataType="vm:DataSourceEditorViewModel">
   <UserControl.Styles>
@@ -23,11 +24,21 @@
         <TextBlock Classes="label" Text="{l:Tr DataSource.Name}" />
         <TextBox Grid.Column="1" Text="{Binding Name}" AutomationProperties.Name="{l:Tr DataSource.Name}" />
         <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr DataSource.Folder}" />
-        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Folder}" AutomationProperties.Name="{l:Tr DataSource.Folder}" />
+        <AutoCompleteBox Grid.Row="1" Grid.Column="1" Text="{Binding Folder}" ItemsSource="{Binding Folders}" FilterMode="Contains" MinimumPrefixLength="0"
+                         PlaceholderText="{l:Tr DataSource.FolderHint}" AutomationProperties.Name="{l:Tr DataSource.Folder}" />
         <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr DataSource.Type}" />
-        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ConnectionTypeNames}" SelectedItem="{Binding ConnectionType}" AutomationProperties.Name="{l:Tr DataSource.Type}" />
+        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto">
+          <ComboBox ItemsSource="{Binding ConnectionTypeNames}" SelectedItem="{Binding ConnectionType}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr DataSource.Type}" />
+          <Button Grid.Column="1" Margin="8,0,0,0" Content="{l:Tr DataSource.ManageTypes}" Command="{Binding ManageTypesCommand}" AutomationProperties.Name="{l:Tr DataSource.ManageTypes}" />
+        </Grid>
         <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr DataSource.Color}" />
-        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Color}" PlaceholderText="#3FB950" AutomationProperties.Name="{l:Tr DataSource.Color}" />
+        <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="Auto,*,Auto">
+          <Border Width="30" Height="30" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" Margin="0,0,8,0">
+            <c:Icon Kind="{Binding PreviewIcon}" Foreground="{Binding PreviewColor}" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBox Grid.Column="1" Text="{Binding Color}" PlaceholderText="{Binding PreviewColor}" AutomationProperties.Name="{l:Tr DataSource.Color}" />
+          <Button Grid.Column="2" Margin="8,0,0,0" Content="{l:Tr Explorer.Appearance}" Command="{Binding ChooseAppearanceCommand}" AutomationProperties.Name="{l:Tr Explorer.Appearance}" />
+        </Grid>
       </Grid>
 
       <TextBlock Classes="section" Text="{l:Tr DataSource.Server}" />
