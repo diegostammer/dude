@@ -73,6 +73,7 @@ public sealed class WindowManager
     /// <summary>Restores the last session's windows when enabled; otherwise opens one fresh window.</summary>
     public MainWindow OpenStartupWindows()
     {
+        ReopenLastWorkspace();
         var saved = _services.Settings.Current.Startup.RestoreLayout ? _services.Session.Load().Windows : [];
         if (saved.Count == 0)
         {
@@ -87,6 +88,26 @@ public sealed class WindowManager
 
         _active = (MainWindowViewModel)first.DataContext!;
         return first;
+    }
+
+    /// <summary>Opens the workspace used last, when the user wants that (Settings → Startup) and it still exists.</summary>
+    private void ReopenLastWorkspace()
+    {
+        var settings = _services.Settings.Current;
+        if (!settings.Startup.ReopenLastWorkspace || settings.RecentWorkspaces.FirstOrDefault() is not { } last
+            || !File.Exists(Path.Combine(last, Dude.Core.Workspaces.Workspace.FileName)))
+        {
+            return;
+        }
+
+        try
+        {
+            _services.Workspaces.Open(last);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            _services.Notifications.Post(Localization.Loc.Instance["Workspace.OpenFailed"], ex.Message, Dude.Core.Notifications.NotificationSeverity.Error, "workspace");
+        }
     }
 
     /// <summary>Saves every open window (position, size, tabs, tool windows) to the session file.</summary>

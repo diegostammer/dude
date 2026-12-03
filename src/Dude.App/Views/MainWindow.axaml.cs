@@ -44,19 +44,7 @@ public sealed partial class MainWindow : Window
                 await clipboard.SetTextAsync(text);
             }
         };
-        vm.OpenWorkspaceRequested += async (_, _) =>
-        {
-            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Loc.Instance["Cmd.OpenWorkspace"] });
-            if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
-            {
-                vm.OpenWorkspaceFolder(path);
-            }
-        };
-        vm.BrowseFilesRequested += async (_, _) =>
-        {
-            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = Loc.Instance["Cmd.OpenFile"], AllowMultiple = true });
-            vm.OpenFiles(files.Select(f => f.TryGetLocalPath()).OfType<string>());
-        };
+        vm.FileDialogs ??= new StorageFileDialogs(() => StorageProvider);
         vm.MenuRequested += (_, _) =>
         {
             var menu = this.FindControl<Menu>("ClassicMenu")!;

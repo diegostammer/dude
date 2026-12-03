@@ -52,6 +52,8 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         RefreshShortcuts();
         RefreshThemes();
         RefreshQuickLists();
+        RefreshWorkspaces();
+        services.Settings.Changed += (_, _) => RefreshWorkspaces();
     }
 
     public override Dictionary<string, string> CaptureState() => new() { ["page"] = SelectedPage.Id };
@@ -66,6 +68,9 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
 
     /// <summary>True when the administrator's policy fixes the setting at <paramref name="path"/>.</summary>
     public bool IsLocked(string path) => _services.Settings.IsLocked(path);
+
+    /// <summary>True when the administrator fixes some settings (the page says so; their controls are disabled).</summary>
+    public bool HasLockedSettings => _services.Settings.LockedPaths.Count > 0;
 
     private AppSettings S => _services.Settings.Current;
 
@@ -120,7 +125,9 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("passwords", "Settings.PasswordStorage"),
         Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"),
         Entry("startup", "Settings.ShowWelcome"), Entry("startup", "Settings.RestoreLayout"), Entry("startup", "Settings.MultipleInstances"),
-        Entry("startup", "Settings.ReopenWorkspace"),
+        Entry("startup", "Settings.ReopenWorkspace"), Entry("startup", "Settings.TrustedWorkspaces"), Entry("startup", "Settings.ClearRecentWorkspaces"),
+        Entry("network", "Settings.ProxyUser"), Entry("advanced", "Settings.RuntimeExtra"),
+        Entry("diagnostics", "Cmd.CopySystemInfo"), Entry("diagnostics", "Cmd.OpenLogFile"),
         Entry("presentation", "Settings.PresenterScale"), Entry("presentation", "Settings.ActionOverlay"),
         Entry("advanced", "Settings.Preview"), Entry("advanced", "Settings.LogLevel"), Entry("advanced", "Settings.AdvancedOptions"),
         Entry("advanced", "Settings.Confirmations"),
@@ -212,7 +219,14 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     public string? CustomThemeFile
     {
         get => S.Appearance.CustomThemeFile;
-        set { S.Appearance.CustomThemeFile = string.IsNullOrWhiteSpace(value) ? null : value; Save(appearance: true); OnPropertyChanged(); OnPropertyChanged(nameof(SelectedCustomTheme)); }
+        set
+        {
+            S.Appearance.CustomThemeFile = string.IsNullOrWhiteSpace(value) ? null : value;
+            Save(appearance: true);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SelectedCustomTheme));
+            LoadThemeEditor();
+        }
     }
 
     public bool ClassicLayout
@@ -281,6 +295,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         }
 
         OnPropertyChanged(nameof(SelectedCustomTheme));
+        LoadThemeEditor();
     }
 
     /// <summary>Creates a theme from the current base variant so it can be edited as JSON.</summary>
@@ -324,6 +339,106 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
             RefreshThemes();
         }
     }
+
+    // ---- Theme colour editor ----------------------------------------------------------------------
+
+    private ColorTheme? _editedTheme;
+
+    /// <summary>True while a custom theme is selected: its base, author and colours can be edited here.</summary>
+    public bool IsEditingTheme => _editedTheme is not null;
+
+    public IReadOnlyList<string> ThemeBases { get; } = ["light", "dark"];
+
+    /// <summary>The colours of the selected theme: each with a swatch and a #RRGGBB box; valid edits apply at once.</summary>
+    public ObservableCollection<ThemeColorRowViewModel> ThemeColors { get; } = [];
+
+    /// <summary>Why the edited theme cannot be applied (an invalid colour), or null.</summary>
+    [ObservableProperty]
+    public partial string? ThemeErrors { get; set; }
+
+    public string ThemeBase
+    {
+        get => _editedTheme?.Base ?? "light";
+        set
+        {
+            if (_editedTheme is not null && value is not null)
+            {
+                _editedTheme.Base = value;
+                SaveEditedTheme();
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string ThemeAuthor
+    {
+        get => _editedTheme?.Author ?? string.Empty;
+        set
+        {
+            if (_editedTheme is not null)
+            {
+                _editedTheme.Author = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+                SaveEditedTheme();
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private void LoadThemeEditor()
+    {
+        _editedTheme = S.Appearance.CustomThemeFile is { } file && File.Exists(file) && ThemeLibrary.TryLoad(file, out var theme) ? theme : null;
+        ThemeColors.Clear();
+        ThemeErrors = null;
+        if (_editedTheme is { } edited)
+        {
+            foreach (var key in ThemeService.ThemeKeys.Keys.Union(edited.Colors.Keys, StringComparer.OrdinalIgnoreCase))
+            {
+                ThemeColors.Add(new ThemeColorRowViewModel(key, edited.Colors.GetValueOrDefault(key, string.Empty), OnThemeColorChanged));
+            }
+        }
+
+        OnPropertyChanged(nameof(IsEditingTheme));
+        OnPropertyChanged(nameof(ThemeBase));
+        OnPropertyChanged(nameof(ThemeAuthor));
+    }
+
+    private void OnThemeColorChanged(ThemeColorRowViewModel row)
+    {
+        var colors = _editedTheme!.Colors;
+        var existing = colors.Keys.FirstOrDefault(k => string.Equals(k, row.Key, StringComparison.OrdinalIgnoreCase)) ?? row.Key;
+        if (row.Hex.Trim().Length == 0)
+        {
+            colors.Remove(existing);
+        }
+        else
+        {
+            colors[existing] = row.Hex.Trim();
+        }
+
+        SaveEditedTheme();
+    }
+
+    /// <summary>Writes the edited theme back to its file and re-applies it (live preview); invalid themes are only reported.</summary>
+    private void SaveEditedTheme()
+    {
+        var errors = _editedTheme!.Validate();
+        ThemeErrors = errors.Count == 0 ? null : string.Join(Environment.NewLine, errors);
+        if (errors.Count > 0)
+        {
+            return;
+        }
+
+        var file = S.Appearance.CustomThemeFile!;
+        File.WriteAllText(file, System.Text.Json.JsonSerializer.Serialize(_editedTheme, ThemeJson));
+        Save(appearance: true);
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions ThemeJson = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
 
     /// <summary>Copies a shared theme file into the library and selects it.</summary>
     public void ImportTheme(string file)
@@ -569,6 +684,12 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         set { S.Proxy.Port = Math.Clamp(value, 1, 65535); Save(); OnPropertyChanged(); }
     }
 
+    public string ProxyUser
+    {
+        get => S.Proxy.User ?? string.Empty;
+        set { S.Proxy.User = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); Save(); OnPropertyChanged(); }
+    }
+
     public string ProxyBypass
     {
         get => string.Join(", ", S.Proxy.Bypass);
@@ -605,6 +726,38 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         get => S.Startup.ReopenLastWorkspace;
         set { S.Startup.ReopenLastWorkspace = value; Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>How many workspaces the welcome page lists as recent.</summary>
+    public string RecentWorkspacesText => Loc.Instance.Format("Settings.RecentWorkspacesCount", S.RecentWorkspaces.Count);
+
+    [RelayCommand]
+    public void ClearRecentWorkspaces()
+    {
+        S.RecentWorkspaces.Clear();
+        Save();
+    }
+
+    /// <summary>Workspaces the user trusted, each with a button that revokes the trust.</summary>
+    public ObservableCollection<TrustedWorkspaceRowViewModel> TrustedWorkspaces { get; } = [];
+
+    public bool HasTrustedWorkspaces => TrustedWorkspaces.Count > 0;
+
+    private void RefreshWorkspaces()
+    {
+        var trusted = S.Security.TrustedWorkspaces;
+        if (!trusted.SequenceEqual(TrustedWorkspaces.Select(t => t.Path)))
+        {
+            TrustedWorkspaces.Clear();
+            foreach (var path in trusted)
+            {
+                TrustedWorkspaces.Add(new TrustedWorkspaceRowViewModel(path, Loc.Instance.Format("Settings.RevokeTrust", path), () => _services.Workspaces.Distrust(path)));
+            }
+        }
+
+        OnPropertyChanged(nameof(HasTrustedWorkspaces));
+        OnPropertyChanged(nameof(RecentWorkspacesText));
+        OnPropertyChanged(nameof(SuppressedConfirmationCount));
     }
 
     // ---- Presentation -----------------------------------------------------------------------
@@ -677,6 +830,23 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         set { S.Runtime.TieredPgo = value; Save(); OnPropertyChanged(); OnPropertyChanged(nameof(RuntimeSummary)); }
     }
 
+    /// <summary>Extra DOTNET_* variables, one "NAME=value" per line (lines without a name and "=" are dropped).</summary>
+    public string RuntimeExtra
+    {
+        get => string.Join(Environment.NewLine, S.Runtime.Extra.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key}={kv.Value}"));
+        set
+        {
+            S.Runtime.Extra = value.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(line => line.Split('=', 2, StringSplitOptions.TrimEntries))
+                .Where(parts => parts.Length == 2 && parts[0].Length > 0)
+                .GroupBy(parts => parts[0], StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.Last()[1], StringComparer.Ordinal);
+            Save();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(RuntimeSummary));
+        }
+    }
+
     /// <summary>The DOTNET_* variables DUDE will start with (applied at the next start).</summary>
     public string RuntimeSummary
     {
@@ -732,14 +902,46 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         _services.Notifications.Post(Loc.Instance["Settings.ClearCaches"], Loc.Instance.Format("Diagnostics.CachesCleared", freed / 1024), NotificationSeverity.Success, "diagnostics");
     }
 
+    /// <summary>Asks where to save the settings (native picker) and exports them there.</summary>
     [RelayCommand]
+    public async Task ExportSettingsAsync()
+    {
+        if (_main.FileDialogs is { } dialogs && await dialogs.SaveFileAsync(Loc.Instance["Cmd.ExportSettings"], "dude-settings.json").ConfigureAwait(true) is { } file)
+        {
+            ExportSettings(file);
+        }
+    }
+
+    /// <summary>Asks for a settings export (native picker) and imports it.</summary>
+    [RelayCommand]
+    public async Task ImportSettingsAsync()
+    {
+        if (_main.FileDialogs is { } dialogs && (await dialogs.OpenFilesAsync(Loc.Instance["Cmd.ImportSettings"], multiple: false).ConfigureAwait(true)) is [var file, ..])
+        {
+            try
+            {
+                ImportSettings(file);
+                _services.Notifications.Post(Loc.Instance["Settings.ExportImport"], Loc.Instance.Format("Diagnostics.Imported", file), NotificationSeverity.Success, "settings");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                _services.Notifications.Post(Loc.Instance["Settings.ExportImport"], ex.Message, NotificationSeverity.Error, "settings");
+            }
+        }
+    }
+
+    [RelayCommand]
+    public void CopySystemInfo() => _main.CopySystemInfo();
+
+    [RelayCommand]
+    public void OpenLogFile() => _main.OpenLogFile();
+
     public void ExportSettings(string file)
     {
         _services.Settings.Export(file);
         _services.Notifications.Post(Loc.Instance["Settings.ExportImport"], Loc.Instance.Format("Diagnostics.Exported", file), NotificationSeverity.Success, "settings");
     }
 
-    [RelayCommand]
     public void ImportSettings(string file)
     {
         _services.Settings.Import(file);
@@ -748,6 +950,16 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         RefreshShortcuts();
         RefreshQuickLists();
         OnPropertyChanged(string.Empty);
+    }
+
+    /// <summary>Asks first (a question the user can turn off), then resets every setting.</summary>
+    [RelayCommand]
+    public async Task ConfirmResetSettingsAsync()
+    {
+        if (await _main.Confirm.AskAsync(Loc.Instance["Settings.Reset"], Loc.Instance["Settings.ResetConfirm"], "settings.reset").ConfigureAwait(true))
+        {
+            ResetSettings();
+        }
     }
 
     [RelayCommand]
@@ -760,6 +972,37 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         RefreshQuickLists();
         OnPropertyChanged(string.Empty);
     }
+}
+
+/// <summary>A trusted workspace in Settings → Startup, with its "Revoke" button.</summary>
+public sealed class TrustedWorkspaceRowViewModel(string path, string revokeName, Action revoke)
+{
+    public string Path => path;
+
+    /// <summary>The revoke button's accessible name, unique per workspace.</summary>
+    public string RevokeName => revokeName;
+
+    public System.Windows.Input.ICommand Revoke { get; } = new RelayCommand(revoke);
+}
+
+/// <summary>One colour of the theme editor: a resource key, its #RRGGBB value and a swatch.</summary>
+public sealed partial class ThemeColorRowViewModel(string key, string hex, Action<ThemeColorRowViewModel> changed) : ObservableObject
+{
+    public string Key => key;
+
+    /// <summary>The box's accessible name ("Colour: surface").</summary>
+    public string AccessibleName => Loc.Instance.Format("Settings.ThemeColorFor", key);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Swatch), nameof(IsValid))]
+    public partial string Hex { get; set; } = hex;
+
+    public bool IsValid => Hex.Trim().Length == 0 || ColorTheme.IsColor(Hex.Trim());
+
+    /// <summary>The colour for the swatch, or transparent when unset or invalid.</summary>
+    public string Swatch => IsValid && Hex.Trim().Length > 0 ? Hex.Trim() : "Transparent";
+
+    partial void OnHexChanged(string value) => changed(this);
 }
 
 /// <summary>A choice in the custom theme picker; <see cref="File"/> is null for "no custom theme".</summary>
