@@ -3,6 +3,7 @@ using System.Text;
 using Dude.Sdk.Dialects;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Sessions;
 
 namespace Dude.Tools.Editing;
 
@@ -205,4 +206,30 @@ public sealed record CellStatistics(int Count, int Nulls, int Distinct, decimal?
         double d when double.IsFinite(d) && Math.Abs(d) < 7.9e28 => (decimal)d,
         _ => null,
     };
+}
+
+/// <summary>A query result that can be edited like a table: where its rows come from and how they are found again.</summary>
+public sealed record EditableResult(TableRef Table, IReadOnlyList<ColumnInfo> Columns, RowIdentity Identity)
+{
+    /// <summary>
+    /// A result is editable when its columns come from one table (others, such as expressions, stay read-only) and it
+    /// includes that table's key. Columns are renamed to their table column names (an alias is not a column), and a
+    /// column selected twice is edited only through its first occurrence.
+    /// </summary>
+    public static EditableResult? Of(IReadOnlyList<ColumnInfo> columns)
+    {
+        ArgumentNullException.ThrowIfNull(columns);
+        var sources = columns.Where(c => c.Source is not null).Select(c => (c.Source!.Schema, c.Source.Table)).Distinct().ToList();
+        if (sources.Count != 1)
+        {
+            return null;
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var renamed = columns.Select(c => c.Source is { } source && seen.Add(source.Column)
+            ? c with { Name = source.Column }
+            : c with { IsGenerated = true }).ToList();
+        var key = renamed.Where(c => c.IsKey && !c.IsGenerated).Select(c => c.Name).ToList();
+        return key.Count == 0 ? null : new EditableResult(new TableRef(sources[0].Schema, sources[0].Table), renamed, new RowIdentity(key, true));
+    }
 }

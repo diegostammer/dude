@@ -34,6 +34,13 @@ public sealed partial class QueryConsoleView : UserControl
         AvaloniaXamlLoader.Load(this);
         _editor = this.FindControl<TextEditor>("Editor")!;
         _tabs = this.FindControl<TabControl>("ResultTabs")!;
+        _tabs.SelectionChanged += (_, _) =>
+        {
+            if (_console is not null && _tabs.SelectedItem is TabItem { Tag: ResultTabViewModel result })
+            {
+                _console.SelectedResult = result;
+            }
+        };
         _editor.TextChanged += (_, _) =>
         {
             if (!_syncing && _console is not null)
@@ -152,11 +159,74 @@ public sealed partial class QueryConsoleView : UserControl
         _tabs.Items.Clear();
         foreach (var result in _console?.Results ?? [])
         {
-            _tabs.Items.Add(new TabItem { Header = result.Title, Content = BuildGrid(result) });
+            var tab = new TabItem { Header = result.Title, Tag = result, Content = ResultContent(result) };
+            result.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ResultTabViewModel.Buffer))
+                {
+                    tab.Content = ResultContent(result);
+                }
+            };
+            _tabs.Items.Add(tab);
         }
 
         _tabs.Items.Add(output);
         _tabs.SelectedIndex = 0;
+    }
+
+    private Control ResultContent(ResultTabViewModel result) => result.Buffer is null ? BuildGrid(result) : BuildEditableGrid(result);
+
+    /// <summary>An editable result: the grid of the data editor, with Submit and Revert above it while edits are pending.</summary>
+    private Control BuildEditableGrid(ResultTabViewModel result)
+    {
+        var buffer = result.Buffer!;
+        var grid = new DataGrid
+        {
+            ItemsSource = result.GridRows,
+            CanUserReorderColumns = true,
+            CanUserResizeColumns = true,
+            CanUserSortColumns = false,
+            SelectionMode = DataGridSelectionMode.Extended,
+            GridLinesVisibility = DataGridGridLinesVisibility.All,
+            HeadersVisibility = DataGridHeadersVisibility.All,
+            RowHeight = 24,
+            FontFamily = (FontFamily?)Application.Current?.FindResource("DudeEditorFontFamily") ?? FontFamily.Default,
+        };
+        AutomationProperties.SetName(grid, result.Title);
+        foreach (var column in buffer.Columns)
+        {
+            grid.Columns.Add(EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name));
+        }
+
+        grid.LoadingRow += (_, e) => EditableGrid.StyleRow(e.Row);
+        grid.KeyDown += (_, e) =>
+        {
+            var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+            if (e.Source is TextBox)
+            {
+                return;
+            }
+
+            if (e.Key == Key.Delete)
+            {
+                buffer.Delete(grid.SelectedItems.OfType<GridRow>().Select(r => r.Row).ToList());
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Z && ctrl)
+            {
+                buffer.Undo();
+                e.Handled = true;
+            }
+        };
+
+        var submit = new Button { Content = Localization.Loc.Instance["Table.Submit"], Classes = { "accent" }, Command = _console!.SubmitResultCommand, CommandParameter = result };
+        var revert = new Button { Content = Localization.Loc.Instance["Table.RevertAll"], Command = _console.RevertResultCommand, CommandParameter = result };
+        AutomationProperties.SetName(submit, Localization.Loc.Instance["Table.Submit"]);
+        AutomationProperties.SetName(revert, Localization.Loc.Instance["Table.RevertAll"]);
+        var bar = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 6, Margin = new Thickness(6, 4), Children = { submit, revert } };
+        bar.Bind(IsVisibleProperty, new Binding(nameof(ResultTabViewModel.HasChanges)) { Source = result });
+        DockPanel.SetDock(bar, Avalonia.Controls.Dock.Top);
+        return new DockPanel { Children = { bar, grid } };
     }
 
     private static DataGrid BuildGrid(ResultTabViewModel result)

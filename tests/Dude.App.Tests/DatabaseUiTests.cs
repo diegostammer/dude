@@ -266,7 +266,7 @@ public class DatabaseUiTests(PostgresUi pg)
         editor.TextArea.TextView.LineTransformers.ShouldNotBeEmpty();
         var tabs = view.FindControl<TabControl>("ResultTabs").ShouldNotBeNull();
         tabs.Items.Count.ShouldBe(2);
-        var grid = ((TabItem)tabs.Items[0]!).Content.ShouldBeOfType<DataGrid>();
+        var grid = ((TabItem)tabs.Items[0]!).Content.ShouldBeOfType<DockPanel>().Children.OfType<DataGrid>().Single(); // editable: one table, key included
         grid.Columns.Select(c => c.Header).ShouldBe(["id", "customer_id", "total"]);
         h.Screenshot("23-console-table-rows");
 
@@ -662,5 +662,41 @@ public class DatabaseUiTests(PostgresUi pg)
         restored.Close();
         TableEditorViewModel.TableOf("table:x").ShouldBeNull();
         TableEditorViewModel.TableOf(TableEditorViewModel.NewId(source, new Sdk.Editing.TableRef(null, "a:b"))).ShouldBe(new Sdk.Editing.TableRef(null, "a:b"));
+    }
+
+    [AvaloniaFact]
+    [Feature("DATA-0042", "DATA-0047", "GRID-0133")]
+    public async Task Query_results_from_one_table_with_its_key_can_be_edited_in_place()
+    {
+        using var h = new Harness();
+        var source = pg.Add(h);
+        var console = h.ViewModel.OpenConsole(source);
+        console.Text = "SELECT id, name AS label, price * 2 AS doubled FROM sales.items WHERE id <= 3 ORDER BY id;";
+        await console.RunScriptAsync();
+        var result = console.Results.Single();
+        var buffer = result.Buffer.ShouldNotBeNull();
+        buffer.Table.ShouldBe(new Sdk.Editing.TableRef("sales", "items"));
+        buffer.Columns.Select(c => c.Name).ShouldBe(["id", "name", "doubled"]); // the alias edits the real column
+        buffer.IsReadOnly(2).ShouldBeTrue();                                    // an expression cannot be edited
+
+        var view = Visual<QueryConsoleView>(h).ShouldNotBeNull();
+        var tabs = view.FindControl<TabControl>("ResultTabs").ShouldNotBeNull();
+        ((TabItem)tabs.Items[0]!).Content.ShouldBeOfType<DockPanel>().Children.OfType<DataGrid>().ShouldHaveSingleItem().Columns.Select(c => c.Header).ShouldBe(["id", "label", "doubled"]); // headers keep the alias
+
+        result.GridRows[1][1] = "renamed";
+        result.HasChanges.ShouldBeTrue();
+        h.Screenshot("32-console-editable-result");
+        await console.SubmitResultAsync();
+        result.HasChanges.ShouldBeFalse();
+        console.Output.ShouldContain("Saved: 1 rows changed.");
+
+        console.Text = "SELECT name FROM sales.items WHERE id = 2;";
+        await console.RunScriptAsync();
+        console.Results.Single().Rows.Single()[0].ShouldBe("renamed");
+        console.Results.Single().Buffer.ShouldBeNull(); // without the key it stays read-only
+
+        console.Text = "UPDATE sales.items SET name = 'item 002' WHERE id = 2; SELECT i.id, o.id FROM sales.items i JOIN sales.orders o ON o.id = i.id;";
+        await console.RunScriptAsync();
+        console.Results.Single().Buffer.ShouldBeNull(); // rows from two tables stay read-only
     }
 }

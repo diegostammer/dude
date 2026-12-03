@@ -43,6 +43,50 @@ public sealed partial class ResultTabViewModel : ObservableObject
     public string Summary => string.Format(CultureInfo.CurrentCulture, Loc.Instance[Truncated ? "Console.RowsTruncated" : "Console.Rows"], Rows.Count, ElapsedMilliseconds);
 
     internal void Refresh() => OnPropertyChanged(nameof(Summary));
+
+    /// <summary>Where the rows come from, when the result can be edited (one table, its key included).</summary>
+    public Dude.Tools.Editing.EditableResult? Editable { get; private set; }
+
+    /// <summary>Pending edits of an editable result; null while read-only.</summary>
+    [ObservableProperty]
+    public partial Dude.Tools.Editing.EditBuffer? Buffer { get; private set; }
+
+    /// <summary>The rows as editable grid rows (only for an editable result).</summary>
+    public ObservableCollection<GridRow> GridRows { get; } = [];
+
+    public bool HasChanges => Buffer?.HasChanges == true;
+
+    /// <summary>Turns a finished result into an editable one when it qualifies.</summary>
+    public bool MakeEditable()
+    {
+        if (Dude.Tools.Editing.EditableResult.Of(Columns) is not { } editable)
+        {
+            return false;
+        }
+
+        Editable = editable;
+        var buffer = new Dude.Tools.Editing.EditBuffer(editable.Table, editable.Columns, editable.Identity);
+        buffer.Load(Rows);
+        buffer.Changed += (_, _) => Sync();
+        Buffer = buffer;
+        Sync();
+        return true;
+    }
+
+    private void Sync()
+    {
+        var buffer = Buffer!;
+        var wrappers = GridRows.ToDictionary(r => r.Row);
+        GridRows.Clear();
+        foreach (var row in buffer.Rows)
+        {
+            var wrapper = wrappers.TryGetValue(row, out var kept) ? kept : new GridRow(buffer, row);
+            GridRows.Add(wrapper);
+            wrapper.Refresh();
+        }
+
+        OnPropertyChanged(nameof(HasChanges));
+    }
 }
 
 /// <summary>A question the running script waits on, shown above the results.</summary>
@@ -238,6 +282,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IScriptHost
                         break;
                     case StatementOutput { Event: ResultSetCompleted done } when current is not null:
                         current.Truncated = done.Truncated;
+                        if (!Source.ReadOnly)
+                        {
+                            current.MakeEditable();
+                        }
+
                         break;
                     case StatementOutput { Event: RowsAffected affected }:
                         Output.Add(affected.CommandTag ?? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Affected"], affected.Count));
@@ -319,6 +368,38 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IScriptHost
     /// <summary>Reformats the console text with the default code style.</summary>
     [RelayCommand]
     public void Format() => Text = SqlFormatter.Format(Text, Dialect);
+
+    /// <summary>Saves the pending edits of a result (the selected one by default) on this console's session.</summary>
+    [RelayCommand]
+    public async Task SubmitResultAsync(ResultTabViewModel? result = null)
+    {
+        if ((result ?? SelectedResult) is not { Buffer: { HasChanges: true } buffer } || IsRunning)
+        {
+            return;
+        }
+
+        var connection = await ConnectionAsync().ConfigureAwait(true);
+        var outcome = await Dude.Tools.Editing.ChangeSubmitter.SubmitAsync(
+            connection.Session, _services.Drivers.Get(Source.DriverId).CreateDmlBuilder(), [.. buffer.Changes().Select(c => c.Change)]).ConfigureAwait(true);
+        TransactionStatus = connection.Session.TransactionStatus;
+        if (outcome.Succeeded)
+        {
+            buffer.AcceptChanges();
+            Output.Add(string.Format(CultureInfo.CurrentCulture, Loc.Instance[InTransaction ? "Table.SubmittedPending" : "Table.Submitted"], outcome.RowsAffected));
+        }
+        else
+        {
+            Output.Add(outcome.Failure switch
+            {
+                Dude.Tools.Editing.SubmitFailure.RowNotFound => string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.RowGone"], outcome.Error),
+                Dude.Tools.Editing.SubmitFailure.TooManyRows => string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.TooManyRows"], outcome.Error),
+                _ => outcome.Error ?? string.Empty,
+            });
+        }
+    }
+
+    [RelayCommand]
+    public void RevertResult(ResultTabViewModel? result = null) => (result ?? SelectedResult)?.Buffer?.RevertAll();
 
     /// <summary>Completion at the caret, from the explorer's metadata of this data source.</summary>
     public CompletionResult Complete() => new CompletionEngine(Dialect).Complete(Text, Caret, _metadata(), CurrentSchema);

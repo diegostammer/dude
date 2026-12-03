@@ -543,3 +543,33 @@ public class ChangeSubmitterTests
         Should.Throw<ArgumentNullException>(() => Submit(session, null!));
     }
 }
+
+public class EditableResultTests
+{
+    private static ColumnInfo Col(int ordinal, string name, ColumnSource? source, bool key = false) =>
+        new() { Ordinal = ordinal, Name = name, TypeName = "text", Source = source, IsKey = key };
+
+    [Fact]
+    [Feature("DATA-0042", "DATA-0047", "GRID-0133")]
+    public void Results_from_one_table_with_its_key_are_editable()
+    {
+        ColumnInfo[] columns =
+        [
+            Col(0, "id", new("sales", "orders", "id"), key: true),
+            Col(1, "who", new("sales", "orders", "customer")),
+            Col(2, "twice", null),
+            Col(3, "id2", new("sales", "orders", "id"), key: true),
+        ];
+        var result = EditableResult.Of(columns).ShouldNotBeNull();
+        result.Table.ShouldBe(new TableRef("sales", "orders"));
+        result.Identity.Columns.ShouldBe(["id"]);
+        result.Columns.Select(c => c.Name).ShouldBe(["id", "customer", "twice", "id2"]);
+        result.Columns.Select(c => c.IsGenerated).ShouldBe([false, false, true, true]);
+
+        // Two tables (a join), no table at all, or no key: read-only.
+        EditableResult.Of([.. columns, Col(4, "x", new("sales", "items", "x"))]).ShouldBeNull();
+        EditableResult.Of([Col(0, "n", null)]).ShouldBeNull();
+        EditableResult.Of([Col(0, "note", new(null, "notes", "note"))]).ShouldBeNull();
+        Should.Throw<ArgumentNullException>(() => EditableResult.Of(null!));
+    }
+}

@@ -376,6 +376,24 @@
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{DynamicResource DudeMutedTextBrush}" />
     </Style>
+    <!-- Pending changes: new rows green, changed rows blue, deleted rows red and faded -->
+    <Style Selector="DataGridRow.inserted">
+      <Setter Property="Background" Value="#303FB950" />
+    </Style>
+    <Style Selector="DataGridRow.modified">
+      <Setter Property="Background" Value="#204F8FE8" />
+    </Style>
+    <Style Selector="DataGridRow.deleted">
+      <Setter Property="Background" Value="#30F85149" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="TextBlock.null">
+      <Setter Property="Foreground" Value="{DynamicResource DudeMutedTextBrush}" />
+      <Setter Property="FontStyle" Value="Italic" />
+    </Style>
+    <Style Selector="Border.changed">
+      <Setter Property="Background" Value="#404F8FE8" />
+    </Style>
     <!-- Error text (failed connection test, server errors): its own colour in every theme -->
     <Style Selector=":is(TextBlock).error">
       <Setter Property="Foreground" Value="{DynamicResource DudeErrorTextBrush}" />
