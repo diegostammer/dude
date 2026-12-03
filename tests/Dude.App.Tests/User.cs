@@ -12,11 +12,51 @@ namespace Dude.App.Tests;
 /// <summary>
 /// Drives the real window the way a person does, for end-to-end tests: clicks on what is shown, right-click menus,
 /// typing, keys, combo boxes and drag and drop. Controls are found by what a user sees or a screen reader announces
-/// (their text or accessible name), never by calling view-model methods.
+/// (their text or accessible name), never by calling view-model methods. Everything operated is recorded for the
+/// end-to-end coverage check (<see cref="UiCoverage"/>).
 /// </summary>
-public sealed class User(Harness h)
+public sealed class User
 {
+    private readonly Harness h;
+    private int _operating;
+
+    public User(Harness harness)
+    {
+        h = harness;
+
+        // Commands count as covered only when user input ran them (a shortcut, a menu, the palette).
+        h.Services.Commands.Executed += (_, command) =>
+        {
+            if (_operating > 0)
+            {
+                UiCoverage.Record("command:" + command.Id);
+            }
+        };
+    }
+
     private Window Window => h.Window;
+
+    /// <summary>Runs one user action, recording the settings it changed.</summary>
+    private void Operate(Action action)
+    {
+        var before = _operating == 0 ? UiCoverage.Snapshot(h.Services.Settings.Current) : null;
+        _operating++;
+        try
+        {
+            action();
+        }
+        finally
+        {
+            _operating--;
+            if (before is not null)
+            {
+                Harness.Pump();
+                UiCoverage.RecordSettingChanges(before, UiCoverage.Snapshot(h.Services.Settings.Current));
+            }
+        }
+    }
+
+    private Control? Focused => TopLevel.GetTopLevel(Window)?.FocusManager?.GetFocusedElement() as Control;
 
     /// <summary>Everything on screen: open menus and drop-downs first, then the window.</summary>
     private IEnumerable<Visual> Everything()
@@ -56,15 +96,16 @@ public sealed class User(Harness h)
         };
 
     /// <summary>Moves the mouse onto the control's centre and clicks (left by default).</summary>
-    public void Click(Control control, MouseButton button = MouseButton.Left, RawInputModifiers modifiers = RawInputModifiers.None)
+    public void Click(Control control, MouseButton button = MouseButton.Left, RawInputModifiers modifiers = RawInputModifiers.None) => Operate(() =>
     {
         Harness.Pump();
         var (surface, point) = Centre(control);
+        UiCoverage.RecordControl(control);
         surface.MouseMove(point, modifiers);
         surface.MouseDown(point, button, modifiers);
         surface.MouseUp(point, button, modifiers);
         Harness.Pump();
-    }
+    });
 
     /// <summary>Clicks the visible control named <paramref name="name"/> (button, menu item, text…).</summary>
     public void Click(string name) => Click(Find<Control>(name));
@@ -114,8 +155,9 @@ public sealed class User(Harness h)
     public void TypeInto(string name, string text) => TypeInto(Find<Control>(name), text);
 
     /// <summary>Replaces the focused text box's content by typing.</summary>
-    public void SelectAllAndType(string text)
+    public void SelectAllAndType(string text) => Operate(() =>
     {
+        UiCoverage.RecordControl(Focused);
         Window.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control);
         Window.KeyReleaseQwerty(PhysicalKey.A, RawInputModifiers.Control);
         Window.KeyPressQwerty(PhysicalKey.Backspace, RawInputModifiers.None);
@@ -126,21 +168,25 @@ public sealed class User(Harness h)
         }
 
         Harness.Pump();
-    }
+    });
 
     /// <summary>Types into whatever has the keyboard focus.</summary>
-    public void Type(string text)
+    public void Type(string text) => Operate(() =>
     {
+        UiCoverage.RecordControl(Focused);
         Window.KeyTextInput(text);
         Harness.Pump();
-    }
+    });
 
-    public void Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
+    /// <summary>Presses a key (with modifiers) on whatever has the keyboard focus, as a user's shortcut or keystroke.</summary>
+    public void Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None) => Operate(() =>
     {
+        UiCoverage.RecordControl(Focused);
+        UiCoverage.Record($"key:{(modifiers == RawInputModifiers.None ? string.Empty : modifiers + "+")}{key}");
         Window.KeyPressQwerty(key, modifiers);
         Window.KeyReleaseQwerty(key, modifiers);
         Harness.Pump();
-    }
+    });
 
     /// <summary>Opens the combo box and clicks the entry showing <paramref name="text"/>.</summary>
     public void Pick(ComboBox combo, string text)
@@ -168,8 +214,9 @@ public sealed class User(Harness h)
     /// Presses on <paramref name="from"/>, drags past the threshold, and drops <paramref name="data"/> on
     /// <paramref name="to"/> (or at <paramref name="at"/>), as the platform reports a drag and drop.
     /// </summary>
-    public void Drag(Control from, IDataTransfer data, Control? to = null, Point? at = null)
+    public void Drag(Control from, IDataTransfer data, Control? to = null, Point? at = null) => Operate(() =>
     {
+        UiCoverage.Record("drag:" + UiCoverage.ViewOf(from));
         var (surface, start) = Centre(from);
         surface.MouseMove(start);
         surface.MouseDown(start, MouseButton.Left);
@@ -184,7 +231,7 @@ public sealed class User(Harness h)
 
         surface.MouseUp(target, MouseButton.Left);
         Harness.Pump();
-    }
+    });
 
     private (TopLevel Surface, Point Point) Centre(Control control)
     {

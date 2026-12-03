@@ -28,8 +28,13 @@ dotnet build Dude.slnx -v q -nologo
 record "Build" pass
 
 step "Tests with coverage (100% gate on the core libraries)"
+rm -rf artifacts/e2e   # the end-to-end coverage record is rebuilt by this run
 scripts/coverage.sh
 record "Tests + coverage gate" pass
+
+step "End-to-end coverage (every control, command and setting operated by a user-level test)"
+python3 scripts/e2e_coverage.py ${E2E_ENFORCE:+--enforce}
+record "E2E coverage report" pass
 
 step "PostgreSQL version matrix"
 if [[ $FULL_MATRIX == 1 ]]; then scripts/pg-matrix.sh; else scripts/pg-matrix.sh 9.1 13 18; fi

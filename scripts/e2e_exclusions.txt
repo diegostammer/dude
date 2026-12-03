@@ -1,0 +1,1 @@
+setting:schemaVersion  # file format version written by DUDE, not a user setting
