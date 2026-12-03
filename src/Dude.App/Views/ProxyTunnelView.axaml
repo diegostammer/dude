@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.ProxyTunnelView"
+             x:DataType="vm:NetworkSettingsEditor">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,8,0,2" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="8">
+    <TextBlock Classes="section" Text="{l:Tr Proxy.Title}" />
+    <TextBlock Text="{l:Tr Proxy.Hint}" Classes="muted" TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="160,*,Auto,90" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+      <TextBlock Classes="label" Text="{l:Tr Proxy.Kind}" />
+      <ComboBox Grid.Column="1" ItemsSource="{Binding ProxyKinds}" SelectedItem="{Binding ProxyKind}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Proxy.Kind}" />
+      <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Proxy.Host}" />
+      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ProxyHost}" IsEnabled="{Binding HasProxy}" AutomationProperties.Name="{l:Tr Proxy.Host}" />
+      <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Margin="12,0" Text="{l:Tr DataSource.Port}" />
+      <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding ProxyPort}" IsEnabled="{Binding HasProxy}" AutomationProperties.Name="{l:Tr Proxy.Port}" />
+      <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr DataSource.User}" />
+      <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding ProxyUser}" IsEnabled="{Binding HasProxy}" AutomationProperties.Name="{l:Tr Proxy.User}" />
+      <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr DataSource.Password}" IsVisible="{Binding EditsSecrets}" />
+      <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" PasswordChar="•" Text="{Binding ProxyPassword}" IsEnabled="{Binding HasProxy}" IsVisible="{Binding EditsSecrets}"
+               AutomationProperties.Name="{l:Tr Proxy.Password}" />
+    </Grid>
+
+    <TextBlock Classes="section" Text="{l:Tr Tunnel.Title}" Margin="0,16,0,2" />
+    <TextBlock Text="{l:Tr Tunnel.Hint}" Classes="muted" TextWrapping="Wrap" />
+    <CheckBox IsChecked="{Binding TunnelEnabled}" Content="{l:Tr Tunnel.Use}" AutomationProperties.Name="{l:Tr Tunnel.Use}" />
+    <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+      <TextBlock Classes="label" Text="{l:Tr Tunnel.Template}" />
+      <ComboBox Grid.Column="1" ItemsSource="{Binding TunnelTemplates}" SelectedItem="{Binding TunnelTemplate}" HorizontalAlignment="Stretch"
+                PlaceholderText="{l:Tr Tunnel.TemplateHint}" AutomationProperties.Name="{l:Tr Tunnel.Template}" />
+      <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Tunnel.Command}" VerticalAlignment="Top" />
+      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TunnelCommandText}" AcceptsReturn="False" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}"
+               PlaceholderText="kubectl port-forward service/db ${localPort}:5432" AutomationProperties.Name="{l:Tr Tunnel.Command}" />
+      <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Tunnel.Ready}" />
+      <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding TunnelReadyText}" PlaceholderText="{l:Tr Tunnel.ReadyHint}" AutomationProperties.Name="{l:Tr Tunnel.Ready}" />
+      <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Tunnel.Timeout}" />
+      <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding TunnelTimeout}" Width="100" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Tunnel.Timeout}" />
+    </Grid>
+  </StackPanel>
+</UserControl>

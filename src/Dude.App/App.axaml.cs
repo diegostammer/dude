@@ -17,6 +17,12 @@ public sealed class App : Application
     /// <summary>When set, the main window is saved to this PNG after it renders and the app exits.</summary>
     public static string? ScreenshotFile { get; set; }
 
+    /// <summary>The command line: the workspace and files it names open once the window is up.</summary>
+    public static Dude.Core.Cli.CommandLineOptions? StartupOptions { get; set; }
+
+    /// <summary>The window manager of the running application (null until it starts).</summary>
+    public static WindowManager? Windows { get; private set; }
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
@@ -24,8 +30,15 @@ public sealed class App : Application
         if (Services is not null && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
-            var window = CreateWindowManager(Services).OpenStartupWindows();
+            var manager = CreateWindowManager(Services);
+            var window = manager.OpenStartupWindows();
+            Windows = manager;
             desktop.MainWindow = window;
+            if (StartupOptions is { } options)
+            {
+                LaunchArguments.Open(manager.Active, options);
+            }
+
             if (ScreenshotFile is { } file)
             {
                 window.Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(() =>

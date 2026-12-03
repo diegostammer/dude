@@ -27,10 +27,14 @@ public sealed class Harness : IDisposable
 
     private static readonly string ScreenshotDir = Path.Combine(RepoRoot, "artifacts", "screenshots");
 
-    public Harness(Action<AppServices>? configure = null)
+    /// <param name="configure">Changes the services before the window opens.</param>
+    /// <param name="root">The folder of settings and data; given, it is kept on dispose (a later harness "restarts" on it).</param>
+    public Harness(Action<AppServices>? configure = null, string? root = null)
     {
-        Root = Path.Combine(Path.GetTempPath(), "dude-ui-tests", Guid.NewGuid().ToString("N"));
+        _keepRoot = root is not null;
+        Root = root ?? Path.Combine(Path.GetTempPath(), "dude-ui-tests", Guid.NewGuid().ToString("N"));
         Services = new AppServices(AppPaths.Resolve(new HostPlatform(), Root), new HostPlatform(), "0.1.0-test");
+        Services.Vault.Protectors = TestKeychain.Protectors(Services.Paths); // never the real OS keychain
         configure?.Invoke(Services);
         Localization.Loc.Instance.SetLanguage("en");
         Window = ((App)Application.Current!).CreateMainWindow(Services);
@@ -39,6 +43,8 @@ public sealed class Harness : IDisposable
         Window.Show();
         Pump();
     }
+
+    private readonly bool _keepRoot;
 
     public string Root { get; }
 
@@ -70,7 +76,7 @@ public sealed class Harness : IDisposable
         Window.Close();
         Services.Dispose();
         Localization.Loc.Instance.SetLanguage("en");
-        if (Directory.Exists(Root))
+        if (!_keepRoot && Directory.Exists(Root))
         {
             Directory.Delete(Root, recursive: true);
         }
