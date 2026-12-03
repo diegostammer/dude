@@ -340,6 +340,12 @@ public class ExplorerUiTests(PostgresUi pg)
         u.Press(PhysicalKey.ArrowDown);
         explorer.Selected!.Label.ShouldBe("Spare");
 
+        // The menu disconnects too, and starts a new connection.
+        u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.Disconnect"));
+        await Until(() => !node.IsConnected, "the disconnect from the menu");
+        u.ChooseFromMenu(u.TreeRow("Spare"), T("Explorer.NewConnection"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DataSourceEditorViewModel>().IsNew.ShouldBeTrue();
+
         // Typing in the filter narrows the data sources.
         u.TypeInto(T("Explorer.Filter"), "spa");
         explorer.Roots.Select(r => r.Label).ShouldBe(["Spare"]);

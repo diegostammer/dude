@@ -262,7 +262,7 @@
   "Monitor.NotSupported": "This database does not report its sessions and counters.",
   "Monitor.Pid": "Session",
   "Monitor.Query": "Query",
-  "Monitor.Refresh": "Refresh",
+  "Monitor.Refresh": "Refresh now",
   "Monitor.Relation": "Relation",
   "Monitor.Seconds": "{0} s",
   "Monitor.SessionsTab": "Sessions",
