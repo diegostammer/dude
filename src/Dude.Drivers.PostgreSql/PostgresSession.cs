@@ -187,9 +187,21 @@ public sealed partial class PostgresSession : IDbSession
 
         foreach (var parameter in options.Parameters)
         {
-            command.Parameters.Add(parameter.Name is null
+            var bound = parameter.Name is null
                 ? new NpgsqlParameter { Value = parameter.Value ?? DBNull.Value }
-                : new NpgsqlParameter(parameter.Name, parameter.Value ?? DBNull.Value));
+                : new NpgsqlParameter(parameter.Name, parameter.Value ?? DBNull.Value);
+
+            // "unknown" sends text the server converts like a literal (imports of CSV text into typed columns).
+            if (parameter.TypeName == "unknown")
+            {
+                bound.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Unknown;
+            }
+            else if (parameter.TypeName is not null)
+            {
+                bound.DataTypeName = parameter.TypeName;
+            }
+
+            command.Parameters.Add(bound);
         }
 
         _running = command;
