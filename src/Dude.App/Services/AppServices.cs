@@ -159,8 +159,12 @@ public sealed class AppServices : IDisposable
         DefaultProxy = host => GlobalProxy.For(Settings.Current.Proxy, host) is { } proxy ? new ProxyChoice(proxy, _secrets.Get(GlobalProxy.SecretKey)) : null,
     };
 
-    /// <summary>~/.ssh/config, read once (host aliases, users, keys, jump hosts).</summary>
-    public SshConfig SshConfig => _sshConfig ??= SshConfig.Load(Platform.HomeDirectory);
+    /// <summary>~/.ssh/config, read once (host aliases, users, keys, jump hosts); the editor suggests its hosts.</summary>
+    public SshConfig SshConfig
+    {
+        get => _sshConfig ??= SshConfig.Load(Platform.HomeDirectory);
+        set => _sshConfig = value;
+    }
 
     private SshConfig? _sshConfig;
 

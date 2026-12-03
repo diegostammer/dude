@@ -21,6 +21,9 @@ public sealed class ConnectionMonitor : IDisposable
     private ConnectionManager? _watched;
     private bool _ticking;
 
+    // The warning about an idle transaction is given once per idle stretch (the housekeeping repeats it every round).
+    private readonly Dictionary<Connection, DateTimeOffset> _warned = [];
+
     public ConnectionMonitor(AppServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -86,6 +89,20 @@ public sealed class ConnectionMonitor : IDisposable
 
     private void Report(ConnectionEvent e)
     {
+        if (e.Kind == ConnectionEvent.IdleTransactionWarning)
+        {
+            if (_warned.TryGetValue(e.Connection, out var since) && since == e.Connection.LastUsed)
+            {
+                return;
+            }
+
+            _warned[e.Connection] = e.Connection.LastUsed;
+        }
+        else
+        {
+            _warned.Remove(e.Connection);
+        }
+
         var (key, severity) = e.Kind switch
         {
             ConnectionEvent.Lost => ("Monitor.Lost", NotificationSeverity.Warning),
