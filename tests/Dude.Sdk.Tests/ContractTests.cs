@@ -42,7 +42,7 @@ public class ConnectionSettingsTests
             Database = "shop",
             User = "app",
             Password = "s3cret",
-            Tls = new TlsSettings { Mode = TlsMode.VerifyFull, ClientKeyPassword = "keypass", RootCertificate = "~/ca.pem", ClientCertificate = "c", ClientKey = "k", MinimumProtocol = "1.2", UseSystemTrustStore = false },
+            Tls = new TlsSettings { Mode = TlsMode.VerifyFull, ClientKeyPassword = "keypass", RootCertificate = "~/ca.pem", ClientCertificate = "c", ClientKey = "k", MinimumProtocol = "1.2", UseSystemTrustStore = false, TrustedCertificates = ["/etc/ca/corp.pem"] },
         };
         settings.ToString().ShouldBe("postgresql://app@db:5433/shop");
         settings.ToString().ShouldNotContain("s3cret");
@@ -54,6 +54,8 @@ public class ConnectionSettingsTests
         settings.Tls.MinimumProtocol.ShouldBe("1.2");
         settings.Tls.UseSystemTrustStore.ShouldBeFalse();
         settings.Tls.RootCertificate.ShouldBe("~/ca.pem");
+        settings.Tls.TrustedCertificates.ShouldBe(["/etc/ca/corp.pem"]);
+        new TlsSettings().TrustedCertificates.ShouldBeEmpty();
         settings.ApplicationName.ShouldBe("DUDE");
         settings.ConnectTimeoutSeconds.ShouldBe(15);
         settings.CommandTimeoutSeconds.ShouldBe(0);

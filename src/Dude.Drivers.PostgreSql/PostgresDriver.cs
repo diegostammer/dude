@@ -55,6 +55,7 @@ public sealed class PostgresDriver : IDriver
         var builder = ConnectionString(settings);
         var dataSource = new NpgsqlDataSourceBuilder(builder.ConnectionString);
         dataSource.EnableUnmappedTypes(); // user-defined enums and ranges read as text and ranges instead of failing
+        PostgresTls.Apply(dataSource, settings.Tls);
         var source = dataSource.Build();
         var connection = source.CreateConnection();
         try
