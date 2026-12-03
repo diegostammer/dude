@@ -31,6 +31,15 @@
               ToolTip.Tip="{l:Tr Explorer.Disconnect}" AutomationProperties.Name="{l:Tr Explorer.Disconnect}">
         <c:Icon Kind="Unplug" />
       </Button>
+      <Border Width="1" Margin="4,5" Background="{DynamicResource DudeBorderBrush}" />
+      <ToggleButton Width="26" Height="26" Padding="4" IsChecked="{Binding ShowSystemObjects}"
+                    ToolTip.Tip="{l:Tr Explorer.ShowSystem}" AutomationProperties.Name="{l:Tr Explorer.ShowSystem}">
+        <c:Icon Kind="FolderCog" />
+      </ToggleButton>
+      <ToggleButton Width="26" Height="26" Padding="4" IsChecked="{Binding ShowOnlyFavourites}"
+                    ToolTip.Tip="{l:Tr Explorer.OnlyFavourites}" AutomationProperties.Name="{l:Tr Explorer.OnlyFavourites}">
+        <c:Icon Kind="Star" />
+      </ToggleButton>
     </StackPanel>
     <Border DockPanel.Dock="Top" Classes="searchField" Margin="6,0,6,4">
       <TextBox Text="{Binding Filter}" PlaceholderText="{l:Tr Explorer.Filter}" AutomationProperties.Name="{l:Tr Explorer.Filter}"
@@ -46,20 +55,34 @@
                 AutomationProperties.Name="{l:Tr Explorer.NewConnection}" />
       </StackPanel>
       <TreeView x:Name="Tree" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Explorer.Title}"
-                IsVisible="{Binding !HasNoDataSources}" DoubleTapped="OnDoubleTapped" DragDrop.AllowDrop="True">
+                IsVisible="{Binding !HasNoDataSources}" DoubleTapped="OnDoubleTapped" DragDrop.AllowDrop="True"
+                SelectionMode="Multiple">
         <TreeView.Styles>
           <Style Selector="TreeViewItem" x:DataType="vm:ExplorerNode">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
             <Setter Property="MinHeight" Value="24" />
             <Setter Property="Padding" Value="0" />
           </Style>
+          <Style Selector="MenuItem#TypeMenu > MenuItem" x:DataType="vm:MenuChoice">
+            <Setter Property="Header" Value="{Binding Title}" />
+            <Setter Property="Command" Value="{Binding Command}" />
+            <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+          </Style>
         </TreeView.Styles>
         <TreeView.ContextMenu>
           <ContextMenu>
-            <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.QueryInConsole}" Command="{Binding QueryInConsoleCommand}" IsVisible="{Binding IsObjectSelected}" />
-            <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ShowDdl}" Command="{Binding ShowDefinitionCommand}" IsVisible="{Binding HasDefinition}" />
+            <MenuItem Header="{l:Tr Explorer.CopyDdl}" Command="{Binding CopyDefinitionCommand}" IsVisible="{Binding HasDefinition}" />
+            <MenuItem Header="{l:Tr Explorer.CopyReference}" Command="{Binding CopyReferenceCommand}" IsVisible="{Binding HasDefinition}" />
+            <MenuItem Header="{l:Tr Explorer.CopyName}" Command="{Binding CopyNameCommand}" IsVisible="{Binding CanCopyName}" />
+            <MenuItem Header="{l:Tr Explorer.RefreshObject}" Command="{Binding RefreshObjectCommand}" IsVisible="{Binding HasDefinition}" />
+            <Separator IsVisible="{Binding HasDefinition}" />
+            <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Sessions}" Command="{Binding OpenSessionsCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Dashboard}" Command="{Binding OpenDashboardCommand}" IsVisible="{Binding IsSourceSelected}" />
             <Separator IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.NewConnection}" Command="{Binding NewDataSourceCommand}" />
             <MenuItem Header="{l:Tr Explorer.NewFolder}" Command="{Binding NewFolderCommand}" />
@@ -68,11 +91,21 @@
             <MenuItem Header="{l:Tr Explorer.MoveTo}" Command="{Binding MoveToFolderCommand}" IsVisible="{Binding CanMove}" />
             <MenuItem Header="{l:Tr Explorer.DeleteFolder}" Command="{Binding DeleteFolderCommand}" IsVisible="{Binding IsFolderSelected}" />
             <Separator IsVisible="{Binding IsDataSourceNodeSelected}" />
-            <MenuItem Header="{l:Tr Explorer.Edit}" Command="{Binding EditCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
-            <MenuItem Header="{l:Tr Explorer.Duplicate}" Command="{Binding DuplicateCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Edit}" Command="{Binding EditCommand}" IsVisible="{Binding IsSingleDataSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Duplicate}" Command="{Binding DuplicateCommand}" IsVisible="{Binding IsSingleDataSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Star}" Command="{Binding ToggleStarCommand}" IsVisible="{Binding CanStar}" />
+            <MenuItem Header="{l:Tr Explorer.Unstar}" Command="{Binding ToggleStarCommand}" IsVisible="{Binding IsStarredSelected}" />
+            <MenuItem x:Name="TypeMenu" Header="{l:Tr Explorer.SetType}" ItemsSource="{Binding ConnectionTypeChoices}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.MakeReadOnly}" Command="{Binding SetReadOnlyCommand}" CommandParameter="true" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.MakeWritable}" Command="{Binding SetReadOnlyCommand}" CommandParameter="false" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ForgetPassword}" Command="{Binding ForgetPasswordCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ExportClipboard}" Command="{Binding ExportToClipboardCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.Disconnect}" Command="{Binding DisconnectCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.Delete}" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <Separator />
+            <MenuItem Header="{l:Tr Explorer.ExportFile}" Command="{Binding ExportToFileCommand}" />
+            <MenuItem Header="{l:Tr Explorer.ImportClipboard}" Command="{Binding ImportFromClipboardCommand}" />
+            <MenuItem Header="{l:Tr Explorer.ImportFile}" Command="{Binding ImportFromFileCommand}" />
             <MenuItem Header="{l:Tr Explorer.ConnectionTypes}" Command="{Binding ManageConnectionTypesCommand}" />
           </ContextMenu>
         </TreeView.ContextMenu>
@@ -91,6 +124,8 @@
               <Border Width="3" Height="14" CornerRadius="1" Background="{Binding Color}" />
               <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Foreground="{Binding Color}" />
               <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <c:Icon Kind="Star" Width="12" Height="12" Foreground="#D29922" IsVisible="{Binding IsStarred}"
+                      ToolTip.Tip="{l:Tr Properties.Starred}" />
               <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
               <Ellipse Width="6" Height="6" Fill="#3FB950" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
             </StackPanel>

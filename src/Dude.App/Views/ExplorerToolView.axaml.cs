@@ -2,7 +2,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Input.Platform;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform.Storage;
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
 
@@ -25,6 +28,40 @@ public sealed partial class ExplorerToolView : UserControl
         tree.AddHandler(PointerReleasedEvent, (_, _) => _pressed = null, RoutingStrategies.Tunnel);
         tree.AddHandler(DragDrop.DragOverEvent, OnDragOver);
         tree.AddHandler(DragDrop.DropEvent, OnDrop);
+        tree.SelectionChanged += (_, _) => (DataContext as ExplorerToolViewModel)?.SetSelection(tree.SelectedItems?.OfType<ExplorerNode>() ?? []);
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is ExplorerToolViewModel explorer)
+        {
+            explorer.ReadClipboard ??= ReadClipboardAsync;
+            explorer.PickFile ??= PickFileAsync;
+        }
+    }
+
+    private async Task<string?> ReadClipboardAsync() =>
+        TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
+
+    /// <summary>The platform's file chooser: a ZIP to write or to read.</summary>
+    [ExcludeFromCodeCoverage(Justification = "Native file dialogs cannot open in the headless test window; tests answer through PickFile.")]
+    private async Task<string?> PickFileAsync(FileRequest request)
+    {
+        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
+        {
+            return null;
+        }
+
+        var zip = new FilePickerFileType("ZIP") { Patterns = ["*.zip"] };
+        if (request.Save)
+        {
+            var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions { Title = request.Title, SuggestedFileName = request.SuggestedName, FileTypeChoices = [zip] }).ConfigureAwait(true);
+            return file?.TryGetLocalPath();
+        }
+
+        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions { Title = request.Title, FileTypeFilter = [zip] }).ConfigureAwait(true);
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
     private static ExplorerNode? NodeAt(object? source) =>
@@ -66,7 +103,7 @@ public sealed partial class ExplorerToolView : UserControl
     private static void OnDragOver(object? sender, DragEventArgs e) =>
         e.DragEffects = e.DataTransfer.Contains(NodeFormat) ? DragDropEffects.Move : DragDropEffects.None;
 
-    /// <summary>Dropping on a folder moves into it, on a data source into its folder, on empty space to the top level.</summary>
+    /// <summary>Dropping on a folder moves into it, on a data source just before it (in its folder), on empty space to the top level.</summary>
     private void OnDrop(object? sender, DragEventArgs e)
     {
         if (DataContext is ExplorerToolViewModel explorer && e.DataTransfer.TryGetValue(NodeFormat) is { } key)
@@ -88,7 +125,14 @@ public sealed partial class ExplorerToolView : UserControl
         };
         if (key.StartsWith("source:", StringComparison.Ordinal) && Guid.TryParse(key["source:".Length..], out var id))
         {
-            explorer.MoveDataSource(id, folder);
+            if (target is DataSourceNode before)
+            {
+                explorer.MoveDataSourceBefore(id, before.Source);
+            }
+            else
+            {
+                explorer.MoveDataSource(id, folder);
+            }
         }
         else if (key.StartsWith("folder:", StringComparison.Ordinal))
         {
@@ -104,7 +148,7 @@ public sealed partial class ExplorerToolView : UserControl
             return;
         }
 
-        if (explorer.Selected is ObjectNode { Children.Count: 0 } or ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView })
+        if (explorer.Selected is ObjectNode { Children.Count: 0 } or ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable })
         {
             explorer.OpenCommand.Execute(null);
         }
