@@ -90,15 +90,6 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
 public sealed record WelcomeAction(string Icon, string Title, string CommandId, string Shortcut, System.Windows.Input.ICommand Run);
 
 /// <summary>Left tool window. Lists connections from milestone M2 on.</summary>
-public sealed class ExplorerToolViewModel : Tool
-{
-    public ExplorerToolViewModel()
-    {
-        Id = "explorer";
-        Title = Loc.Instance["Explorer.Title"];
-        CanClose = false;
-    }
-}
 
 /// <summary>Notification history (bottom tool window).</summary>
 public sealed partial class NotificationsToolViewModel : Tool
@@ -213,7 +204,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public WelcomeDocumentViewModel Welcome { get; } = new(services);
 
-    public ExplorerToolViewModel Explorer { get; } = new();
+    public ExplorerToolViewModel Explorer { get; } = new(services);
 
     public PropertiesToolViewModel Properties { get; } = new();
 
@@ -392,6 +383,12 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     public override void OnDockableClosed(IDockable? dockable)
     {
         base.OnDockableClosed(dockable);
+        if (dockable is QueryConsoleViewModel console)
+        {
+            // A closed console gives its server connection back; reopening it connects again on the next run.
+            _ = console.CloseConnectionAsync().AsTask();
+        }
+
         if (dockable is DudeDocument document)
         {
             _closed.Remove(document);

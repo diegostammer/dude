@@ -6,6 +6,7 @@ using Dock.Model.Controls;
 using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.Core.Commands;
+using Dude.Core.Connections;
 using Dude.Core.Notifications;
 using Dude.Core.Search;
 using Dude.Core.Settings;
@@ -27,6 +28,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.InitLayout(Layout);
         Factory.DocumentCreator = CreateDocument;
         Factory.Welcome.OpenRecent = path => OpenWorkspaceFolder(path);
+        Factory.Explorer.EditRequested += (_, source) => OpenDataSourceEditor(source);
+        Factory.Explorer.ConsoleRequested += (_, source) => OpenConsole(source);
+        Factory.Explorer.OpenRequested += (_, node) => OpenObject(node);
+        services.PasswordPrompt ??= AskPasswordAsync;
+        services.TrustHostKey = TrustHostKey;
+        Factory.Explorer.ConfirmDelete = source => Confirm.AskAsync(
+            Loc.Instance["Explorer.Delete"],
+            string.Format(System.Globalization.CultureInfo.CurrentCulture, Loc.Instance["DataSource.DeleteConfirm"], source.Name));
         Palette = new CommandPaletteViewModel(services.Search);
         Switcher = new SwitcherViewModel(() => Factory.RecentlyUsed, Factory.Show);
         Settings = new SettingsDocumentViewModel(services, this);
@@ -105,6 +114,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public PromptViewModel Prompt { get; } = new();
 
+    public ConfirmViewModel Confirm { get; } = new();
+
     /// <summary>The window shows its menu bar and focuses it (F10).</summary>
     public event EventHandler? MenuRequested;
 
@@ -120,6 +131,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         WelcomeDocumentViewModel.KindName => new WelcomeDocumentViewModel(_services, id) { OpenRecent = path => OpenWorkspaceFolder(path) },
         SettingsDocumentViewModel.KindName => id == Settings.Id ? Settings : new SettingsDocumentViewModel(_services, this, id),
         FileDocumentViewModel.KindName => null, // file tabs are recreated from their saved path
+        DataSourceEditorViewModel.KindName => DataSourceFor(id) is { } source ? Editor(source) : null,
+        QueryConsoleViewModel.KindName => DataSourceFor(id) is { } source ? Console(source, id) : null,
         _ => null,
     };
 
@@ -302,6 +315,73 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [RelayCommand]
     public void OpenSettings() => Factory.Show(Settings);
+
+    /// <summary>The data source named in a document id ("console:{data source}:{tab}", "datasource:{data source}").</summary>
+    private DataSource? DataSourceFor(string id) =>
+        id.Split(':') is [_, var guid, ..] && Guid.TryParseExact(guid, "N", out var dataSourceId) ? _services.DataSources.Find(dataSourceId) : null;
+
+    private DataSourceEditorViewModel Editor(DataSource? source)
+    {
+        var editor = new DataSourceEditorViewModel(_services, source);
+        editor.Saved += (_, saved) => Factory.Explorer.Rebuild();
+        return editor;
+    }
+
+    private QueryConsoleViewModel Console(DataSource source, string? id = null) =>
+        new(_services, source, () => Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id)?.Model,
+            id ?? $"{QueryConsoleViewModel.KindName}:{source.Id:N}:{Guid.NewGuid():N}");
+
+    private static IEnumerable<ExplorerNode> Flatten(ExplorerNode node) => node.Children.SelectMany(Flatten).Prepend(node);
+
+    /// <summary>Opens the editor of a data source (a new one when null).</summary>
+    public DataSourceEditorViewModel OpenDataSourceEditor(DataSource? source) => (DataSourceEditorViewModel)Factory.OpenDocument(Editor(source));
+
+    /// <summary>Opens a new query console on a data source, optionally with text that runs at once.</summary>
+    public QueryConsoleViewModel OpenConsole(DataSource source, string? text = null, bool run = false)
+    {
+        var console = Console(source);
+        Factory.OpenDocument(console);
+        if (text is not null)
+        {
+            console.Text = text;
+            if (run)
+            {
+                _ = console.RunScriptAsync();
+            }
+        }
+
+        return console;
+    }
+
+    /// <summary>Opens an explorer object: tables and views show their rows in a console.</summary>
+    public void OpenObject(ObjectNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (node.Model.Kind is Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable)
+        {
+            var dialect = _services.Drivers.Get(node.Source.Source.DriverId).Dialect;
+            OpenConsole(node.Source.Source, $"SELECT * FROM {dialect.Qualify([.. node.Model.Path.Skip(1)])};", run: true);
+        }
+    }
+
+    /// <summary>Asks whether to trust an SSH host key seen for the first time. SSH.NET asks from a worker thread, which waits for the answer.</summary>
+    private bool TrustHostKey(string host, string fingerprint)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            return false; // cannot wait for the user on the UI thread; the connection fails with a clear message
+        }
+
+        var message = string.Format(System.Globalization.CultureInfo.CurrentCulture, Loc.Instance["DataSource.TrustHost"], host, fingerprint);
+        return Dispatcher.UIThread.InvokeAsync(() => Confirm.AskAsync(Loc.Instance["DataSource.Ssh"], message)).GetAwaiter().GetResult();
+    }
+
+    private async Task<PasswordAnswer?> AskPasswordAsync(PasswordRequest request, CancellationToken cancellationToken)
+    {
+        var title = string.Format(System.Globalization.CultureInfo.CurrentCulture, Loc.Instance["DataSource.PasswordFor"], request.User ?? string.Empty, request.Source.Name);
+        var answer = await Dispatcher.UIThread.InvokeAsync(() => Prompt.AskSecretAsync(title, request.CanSave)).ConfigureAwait(true);
+        return answer is { } given ? new PasswordAnswer(given.Text, given.Save) : null;
+    }
 
     [RelayCommand]
     public void ShowWelcome() => Factory.Show(Factory.Welcome);

@@ -253,14 +253,31 @@
         <StackPanel Spacing="8">
           <TextBlock Classes="h2" Text="{Binding Prompt.Title}" />
           <Grid ColumnDefinitions="*,Auto">
-            <TextBox Name="PromptText" Text="{Binding Prompt.Text}" KeyDown="OnPromptKeyDown" AutomationProperties.Name="{Binding Prompt.Title}" />
+            <TextBox Name="PromptText" Text="{Binding Prompt.Text}" KeyDown="OnPromptKeyDown" AutomationProperties.Name="{Binding Prompt.Title}"
+                     RevealPassword="{Binding !Prompt.IsSecret}" PasswordChar="•" />
             <Button Grid.Column="1" Margin="8,0,0,0" Content="{l:Tr Prompt.Browse}" Command="{Binding Prompt.BrowseCommand}" IsVisible="{Binding Prompt.CanBrowse}" />
           </Grid>
+          <CheckBox IsChecked="{Binding Prompt.Save}" IsVisible="{Binding Prompt.CanSave}" Content="{l:Tr DataSource.SavePassword}"
+                    AutomationProperties.Name="{l:Tr DataSource.SavePassword}" />
           <ListBox Name="PromptSuggestions" ItemsSource="{Binding Prompt.Suggestions}" SelectedItem="{Binding Prompt.SelectedSuggestion}"
                    MaxHeight="240" IsVisible="{Binding Prompt.Suggestions.Count}" AutomationProperties.Name="{l:Tr Prompt.Suggestions}" />
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
             <Button Content="{l:Tr Common.Cancel}" Command="{Binding Prompt.CancelCommand}" />
             <Button Content="{l:Tr Common.Ok}" Command="{Binding Prompt.AcceptCommand}" Classes="accent" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Panel>
+
+    <!-- Yes/no question: delete a data source, trust an SSH host key -->
+    <Panel Name="ConfirmOverlay" IsVisible="{Binding Confirm.IsOpen}" Background="{DynamicResource DudeOverlayBrush}">
+      <Border Classes="popup" Width="520" Padding="16" VerticalAlignment="Top" Margin="0,80,0,0">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="{Binding Confirm.Title}" />
+          <SelectableTextBlock Text="{Binding Confirm.Message}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Name="ConfirmNo" Content="{l:Tr Common.No}" Command="{Binding Confirm.NoCommand}" IsCancel="True" />
+            <Button Name="ConfirmYes" Content="{l:Tr Common.Yes}" Command="{Binding Confirm.YesCommand}" Classes="accent" />
           </StackPanel>
         </StackPanel>
       </Border>

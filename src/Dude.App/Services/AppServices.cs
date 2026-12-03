@@ -1,4 +1,6 @@
 using Dude.Core.Commands;
+using Dude.Core.Connections;
+using Dude.Core.History;
 using Dude.Core.Logging;
 using Dude.Core.Notifications;
 using Dude.Core.Platform;
@@ -7,6 +9,7 @@ using Dude.Core.Secrets;
 using Dude.Core.Settings;
 using Dude.Core.Tasks;
 using Dude.Core.Workspaces;
+using Dude.Drivers.PostgreSql;
 using Microsoft.Extensions.Logging;
 
 namespace Dude.App.Services;
@@ -30,6 +33,10 @@ public sealed class AppServices : IDisposable
         Workspaces = new WorkspaceManager(Settings);
         Search = new SearchEverywhere([]);
         Search.Add(new CommandSearchProvider(Commands, () => Keymap, () => Settings.Current.PreviewFeatures));
+        DataSources = new DataSourceStore(Path.Combine(paths.Config, "data-sources.json"));
+        History = new QueryHistory(Path.Combine(paths.Data, "history.db"));
+        Commands_ = new ShellCommandRunner(platform);
+        Connections = CreateConnections();
         Settings.Changed += (_, s) => Logs.MinimumLevel = s.LogLevel;
     }
 
@@ -77,10 +84,56 @@ public sealed class AppServices : IDisposable
     public WorkspaceManager Workspaces { get; }
 
     /// <summary>Secrets for this session; replaced by the vault once the password-storage choice is known.</summary>
-    public ISecretStore Secrets { get; set; } = new SessionSecretStore();
+    public ISecretStore Secrets
+    {
+        get => _secrets;
+        set
+        {
+            _secrets = value;
+            Connections = CreateConnections();
+        }
+    }
+
+    private ISecretStore _secrets = new SessionSecretStore();
+
+    /// <summary>Passwords kept only until DUDE exits.</summary>
+    public ISecretStore SessionSecrets { get; } = new SessionSecretStore();
+
+    /// <summary>Database drivers; PostgreSQL is built in.</summary>
+    public DriverRegistry Drivers { get; } = new DriverRegistry().Register(PostgresDriver.Instance);
+
+    /// <summary>The user's saved data sources.</summary>
+    public DataSourceStore DataSources { get; }
+
+    /// <summary>Every statement run, and the audit log.</summary>
+    public QueryHistory History { get; }
+
+    /// <summary>Open connections; rebuilt when the secret store changes.</summary>
+    public ConnectionManager Connections { get; private set; }
+
+    /// <summary>Asks the user for a password (set by the main window).</summary>
+    public Func<PasswordRequest, CancellationToken, Task<PasswordAnswer?>>? PasswordPrompt { get; set; }
+
+    /// <summary>Asks whether to trust an SSH host key seen for the first time (host, fingerprint).</summary>
+    public Func<string, string, bool> TrustHostKey { get; set; } = (_, _) => false;
+
+    private ShellCommandRunner Commands_ { get; }
+
+    private ConnectionManager CreateConnections() => new(
+        Drivers,
+        new CredentialResolver(_secrets, SessionSecrets, Platform, Commands_, (request, token) => PasswordPrompt is { } prompt ? prompt(request, token) : Task.FromResult<PasswordAnswer?>(null)),
+        Commands_, Platform, _secrets, DataSources.ConnectionTypes)
+    {
+        TrustNewHostKey = (host, fingerprint) => TrustHostKey(host, fingerprint),
+        SshConfig = SshConfig.Load(Platform.HomeDirectory),
+        Agent = SshAgent.FromEnvironment(Platform.GetEnvironmentVariable, Platform.Os == OsFamily.Windows),
+        WorkspaceDirectory = Workspaces.Current?.Directory,
+    };
 
     public void Dispose()
     {
+        Connections.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        History.Dispose();
         LoggerFactory.Dispose();
         Logs.Dispose();
     }

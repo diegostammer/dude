@@ -21,6 +21,10 @@ NAMES = [
     "lock", "wrench", "stethoscope", "app-window", "columns-2", "rows-2", "copy", "refresh-cw", "layers",
     "table", "languages", "zoom-in", "zoom-out", "book-open", "sparkles", "eye", "panels-top-left", "square-terminal",
     "house", "monitor", "circle-question-mark", "external-link",
+    # database UI (M2)
+    "circle-x", "loader", "list-ordered", "square-function", "shapes", "puzzle", "user", "folder-tree", "key-round",
+    "columns-3", "link", "zap", "play", "square", "undo-2", "check", "plug", "unplug", "pencil", "trash", "save",
+    "funnel", "arrow-up-down", "download", "upload", "chevrons-left", "chevrons-right", "chevron-left", "list-tree",
 ]
 
 

@@ -93,6 +93,13 @@ public sealed partial class MainWindow : Window
                 });
             }
         };
+        vm.Confirm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ConfirmViewModel.IsOpen) && vm.Confirm.IsOpen)
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<Button>("ConfirmNo")?.Focus());
+            }
+        };
     }
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
@@ -100,6 +107,17 @@ public sealed partial class MainWindow : Window
         if (ViewModel is not { } vm || vm.Palette.IsOpen || vm.Prompt.IsOpen)
         {
             return; // popups handle their own keys
+        }
+
+        if (vm.Confirm.IsOpen)
+        {
+            if (e.Key == Key.Escape)
+            {
+                vm.Confirm.No();
+                e.Handled = true;
+            }
+
+            return; // Enter presses the focused button ("No" first, so nothing is deleted by accident)
         }
 
         if (vm.Switcher.IsOpen)

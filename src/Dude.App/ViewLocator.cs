@@ -18,6 +18,8 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(TasksToolViewModel)] = () => new TasksToolView(),
         [typeof(PropertiesToolViewModel)] = () => new PropertiesToolView(),
         [typeof(FileDocumentViewModel)] = () => new FileDocumentView(),
+        [typeof(DataSourceEditorViewModel)] = () => new DataSourceEditorView(),
+        [typeof(QueryConsoleViewModel)] = () => new QueryConsoleView(),
     };
 
     public Control? Build(object? param) =>

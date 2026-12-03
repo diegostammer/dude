@@ -25,7 +25,7 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | Shouldly | 4.3.0 | BSD-3-Clause | test assertions |
 | Testcontainers.PostgreSql | 4.17.0 | MIT | database and SSH containers for integration tests (tests only) |
 | Verify.Avalonia | 1.4.1 | MIT | snapshot and screenshot tests |
-| Dock.Avalonia.Themes.Fluent, Dock.Model.Mvvm, Dock.Serializer.SystemTextJson | 12.2.0 | MIT | docking theme and model |
+| Dock.Avalonia.Themes.Fluent, Dock.Model.Mvvm | 12.2.0 | MIT | docking theme and model |
 | Avalonia.Fonts.Inter | 12.2.1 | MIT (Inter font: SIL OFL 1.1) | interface font |
 | Avalonia.Skia | 12.2.1 | MIT | rendering in headless UI tests |
 | Microsoft.Extensions.DependencyInjection / Logging | 10.0.15 | MIT | services and logging |

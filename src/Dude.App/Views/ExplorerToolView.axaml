@@ -6,25 +6,81 @@
              x:Class="Dude.App.Views.ExplorerToolView"
              x:DataType="vm:ExplorerToolViewModel">
   <DockPanel>
-    <!-- Tool window toolbar: actions for the tree below (connections arrive in M2) -->
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="2" Margin="6,4">
-      <Button Classes="icon" Width="26" Height="26" Padding="4" IsEnabled="False" ToolTip.Tip="{l:Tr Explorer.NewConnection}"
-              AutomationProperties.Name="{l:Tr Explorer.NewConnection}">
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding NewDataSourceCommand}"
+              ToolTip.Tip="{l:Tr Explorer.NewConnection}" AutomationProperties.Name="{l:Tr Explorer.NewConnection}">
         <c:Icon Kind="Plus" />
       </Button>
-      <Button Classes="icon" Width="26" Height="26" Padding="4" IsEnabled="False" ToolTip.Tip="{l:Tr Explorer.Refresh}"
-              AutomationProperties.Name="{l:Tr Explorer.Refresh}">
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding EditCommand}"
+              ToolTip.Tip="{l:Tr Explorer.Edit}" AutomationProperties.Name="{l:Tr Explorer.Edit}">
+        <c:Icon Kind="Pencil" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+              ToolTip.Tip="{l:Tr Explorer.Refresh}" AutomationProperties.Name="{l:Tr Explorer.Refresh}">
         <c:Icon Kind="RefreshCw" />
       </Button>
-      <Button Classes="icon" Width="26" Height="26" Padding="4" IsEnabled="False" ToolTip.Tip="{l:Tr Explorer.Console}"
-              AutomationProperties.Name="{l:Tr Explorer.Console}">
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding OpenConsoleCommand}"
+              ToolTip.Tip="{l:Tr Explorer.Console}" AutomationProperties.Name="{l:Tr Explorer.Console}">
         <c:Icon Kind="SquareTerminal" />
       </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding DisconnectCommand}"
+              ToolTip.Tip="{l:Tr Explorer.Disconnect}" AutomationProperties.Name="{l:Tr Explorer.Disconnect}">
+        <c:Icon Kind="Unplug" />
+      </Button>
     </StackPanel>
-    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" Margin="24" MaxWidth="260">
-      <c:Icon Kind="Database" Width="36" Height="36" Classes="muted" HorizontalAlignment="Center" />
-      <TextBlock Text="{l:Tr Explorer.NoConnections}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-      <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center" Text="{l:Tr Explorer.Empty}" />
-    </StackPanel>
+    <Border DockPanel.Dock="Top" Classes="searchField" Margin="6,0,6,4">
+      <TextBox Text="{Binding Filter}" PlaceholderText="{l:Tr Explorer.Filter}" AutomationProperties.Name="{l:Tr Explorer.Filter}"
+               BorderThickness="0" Background="Transparent" />
+    </Border>
+    <Panel>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" Margin="24" MaxWidth="260"
+                  IsVisible="{Binding HasNoDataSources}">
+        <c:Icon Kind="Database" Width="36" Height="36" Classes="muted" HorizontalAlignment="Center" />
+        <TextBlock Text="{l:Tr Explorer.NoConnections}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center" Text="{l:Tr Explorer.Empty}" />
+        <Button Classes="accent" HorizontalAlignment="Center" Command="{Binding NewDataSourceCommand}" Content="{l:Tr Explorer.NewConnection}"
+                AutomationProperties.Name="{l:Tr Explorer.NewConnection}" />
+      </StackPanel>
+      <TreeView x:Name="Tree" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Explorer.Title}"
+                IsVisible="{Binding !HasNoDataSources}" DoubleTapped="OnDoubleTapped">
+        <TreeView.Styles>
+          <Style Selector="TreeViewItem" x:DataType="vm:ExplorerNode">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="Padding" Value="0" />
+          </Style>
+        </TreeView.Styles>
+        <TreeView.ContextMenu>
+          <ContextMenu>
+            <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" />
+            <MenuItem Header="{l:Tr Explorer.Open}" Command="{Binding OpenCommand}" />
+            <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" />
+            <Separator />
+            <MenuItem Header="{l:Tr Explorer.Edit}" Command="{Binding EditCommand}" />
+            <MenuItem Header="{l:Tr Explorer.Duplicate}" Command="{Binding DuplicateCommand}" />
+            <MenuItem Header="{l:Tr Explorer.Disconnect}" Command="{Binding DisconnectCommand}" />
+            <MenuItem Header="{l:Tr Explorer.Delete}" Command="{Binding DeleteCommand}" />
+          </ContextMenu>
+        </TreeView.ContextMenu>
+        <TreeView.DataTemplates>
+          <TreeDataTemplate DataType="vm:DataSourceNode" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding Detail}">
+              <Border Width="3" Height="14" CornerRadius="1" Background="{Binding Color}" />
+              <c:Icon Kind="{Binding Icon}" Width="14" Height="14" />
+              <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
+              <Ellipse Width="6" Height="6" Fill="#3FB950" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+            </StackPanel>
+          </TreeDataTemplate>
+          <TreeDataTemplate DataType="vm:ExplorerNode" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Classes="muted" />
+              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
+            </StackPanel>
+          </TreeDataTemplate>
+        </TreeView.DataTemplates>
+      </TreeView>
+    </Panel>
   </DockPanel>
 </UserControl>

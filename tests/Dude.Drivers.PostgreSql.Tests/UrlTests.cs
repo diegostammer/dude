@@ -199,6 +199,7 @@ public class UrlTests
 
         PostgresDriver.ConnectionString(settings with { Properties = new Dictionary<string, string> { ["gssencmode"] = "disable", ["sslnegotiation"] = "postgres", ["pgbouncer"] = "false" } }).GssEncryptionMode.ShouldBe(Npgsql.GssEncryptionMode.Disable);
         PostgresDriver.ConnectionString(settings with { Properties = new Dictionary<string, string> { ["gssencmode"] = "prefer" } }).GssEncryptionMode.ShouldBe(Npgsql.GssEncryptionMode.Prefer);
+        PostgresDriver.ConnectionString(settings with { Properties = new Dictionary<string, string> { ["application_name"] = "etl" } }).ApplicationName.ShouldBe("etl");
         var socket = PostgresDriver.ConnectionString(settings with { Transport = Transport.Socket, SocketPath = "/run/pg", Port = 5433, Properties = new Dictionary<string, string>() });
         socket.Host.ShouldBe("/run/pg");
         socket.Port.ShouldBe(5433);

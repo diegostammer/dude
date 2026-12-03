@@ -105,6 +105,17 @@ public sealed partial class PromptViewModel : ObservableObject
     [ObservableProperty]
     public partial string? SelectedSuggestion { get; set; }
 
+    /// <summary>Masks the text (passwords).</summary>
+    [ObservableProperty]
+    public partial bool IsSecret { get; set; }
+
+    /// <summary>Shows a "save password" check box (<see cref="Save"/>).</summary>
+    [ObservableProperty]
+    public partial bool CanSave { get; set; }
+
+    [ObservableProperty]
+    public partial bool Save { get; set; }
+
     /// <summary>Shows a "Browse…" button that opens the native picker.</summary>
     [ObservableProperty]
     public partial bool CanBrowse { get; set; }
@@ -115,6 +126,12 @@ public sealed partial class PromptViewModel : ObservableObject
 
     public void Open(string title, string text, Action<string> accept, Func<string, IEnumerable<string>>? suggest = null, bool canBrowse = false)
     {
+        // A new prompt replaces a pending secret question, which then counts as cancelled.
+        var pending = _cancel;
+        _cancel = null;
+        pending?.Invoke();
+        IsSecret = false;
+        CanSave = false;
         Title = title;
         _accept = accept;
         _suggest = suggest;
@@ -165,7 +182,30 @@ public sealed partial class PromptViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public void Cancel() => IsOpen = false;
+    public void Cancel()
+    {
+        IsOpen = false;
+        _cancel?.Invoke();
+        _cancel = null;
+    }
+
+    private Action? _cancel;
+
+    /// <summary>Asks for a secret (masked); returns the text and the "save" choice, or null when cancelled.</summary>
+    public Task<(string Text, bool Save)?> AskSecretAsync(string title, bool canSave)
+    {
+        var answer = new TaskCompletionSource<(string, bool)?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Open(title, string.Empty, text =>
+        {
+            _cancel = null;
+            answer.TrySetResult((text, Save));
+        });
+        IsSecret = true;
+        CanSave = canSave;
+        Save = canSave;
+        _cancel = () => answer.TrySetResult(null);
+        return answer.Task;
+    }
 
     [RelayCommand]
     public void Browse() => BrowseRequested?.Invoke(this, EventArgs.Empty);
@@ -185,4 +225,44 @@ public sealed partial class ToolStripeItem(IDockable tool, string icon, Func<str
 
     [RelayCommand]
     public void Toggle() => toggle();
+}
+
+/// <summary>A yes/no question over the window (delete a data source, trust an SSH host key).</summary>
+public sealed partial class ConfirmViewModel : ObservableObject
+{
+    private TaskCompletionSource<bool>? _answer;
+
+    [ObservableProperty]
+    public partial bool IsOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string Title { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Message { get; set; } = string.Empty;
+
+    /// <summary>Shows the question; a question already open is answered "no" first.</summary>
+    public Task<bool> AskAsync(string title, string message)
+    {
+        _answer?.TrySetResult(false);
+        _answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Title = title;
+        Message = message;
+        IsOpen = true;
+        return _answer.Task;
+    }
+
+    [RelayCommand]
+    public void Yes() => Answer(true);
+
+    [RelayCommand]
+    public void No() => Answer(false);
+
+    private void Answer(bool yes)
+    {
+        IsOpen = false;
+        var answer = _answer;
+        _answer = null;
+        answer?.TrySetResult(yes);
+    }
 }

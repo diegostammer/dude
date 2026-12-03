@@ -123,6 +123,9 @@ public sealed class PostgresDriver : IDriver
                 case "search_path":
                     builder.SearchPath = value;
                     break;
+                case "application_name":
+                    builder.ApplicationName = value;
+                    break;
                 case "options":
                     builder.Options = value;
                     break;

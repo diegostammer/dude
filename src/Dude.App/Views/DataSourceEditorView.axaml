@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.DataSourceEditorView"
+             x:DataType="vm:DataSourceEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,16,0,6" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="24,16" MaxWidth="720" HorizontalAlignment="Left" Spacing="6">
+      <TextBlock Text="{l:Tr DataSource.Title}" FontSize="18" FontWeight="SemiBold" />
+      <TextBox Text="{Binding Url}" PlaceholderText="{l:Tr DataSource.UrlHint}" AutomationProperties.Name="{l:Tr DataSource.Url}" />
+
+      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Classes="label" Text="{l:Tr DataSource.Name}" />
+        <TextBox Grid.Column="1" Text="{Binding Name}" AutomationProperties.Name="{l:Tr DataSource.Name}" />
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr DataSource.Folder}" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Folder}" AutomationProperties.Name="{l:Tr DataSource.Folder}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr DataSource.Type}" />
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ConnectionTypeNames}" SelectedItem="{Binding ConnectionType}" AutomationProperties.Name="{l:Tr DataSource.Type}" />
+        <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr DataSource.Color}" />
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Color}" PlaceholderText="#3FB950" AutomationProperties.Name="{l:Tr DataSource.Color}" />
+      </Grid>
+
+      <TextBlock Classes="section" Text="{l:Tr DataSource.Server}" />
+      <Grid ColumnDefinitions="160,*,Auto,90" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Classes="label" Text="{l:Tr DataSource.Host}" />
+        <TextBox Grid.Column="1" Text="{Binding Host}" AutomationProperties.Name="{l:Tr DataSource.Host}" />
+        <TextBlock Grid.Column="2" Classes="label" Margin="12,0" Text="{l:Tr DataSource.Port}" />
+        <TextBox Grid.Column="3" Text="{Binding Port}" PlaceholderText="5432" AutomationProperties.Name="{l:Tr DataSource.Port}" />
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr DataSource.Database}" />
+        <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Database}" AutomationProperties.Name="{l:Tr DataSource.Database}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr DataSource.User}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding User}" AutomationProperties.Name="{l:Tr DataSource.User}" />
+        <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr DataSource.Password}" />
+        <TextBox Grid.Row="3" Grid.Column="1" PasswordChar="•" Text="{Binding Password}" AutomationProperties.Name="{l:Tr DataSource.Password}" />
+        <ComboBox Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Margin="12,0,0,0" ItemsSource="{Binding StorageOptions}" SelectedItem="{Binding Storage}"
+                  AutomationProperties.Name="{l:Tr DataSource.SavePassword}" ToolTip.Tip="{l:Tr DataSource.SavePassword}" />
+        <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr DataSource.Ssl}" />
+        <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding TlsModes}" SelectedItem="{Binding Tls}" AutomationProperties.Name="{l:Tr DataSource.Ssl}" />
+      </Grid>
+
+      <TextBlock Classes="section" Text="{l:Tr DataSource.Ssh}" />
+      <CheckBox IsChecked="{Binding SshEnabled}" Content="{l:Tr DataSource.SshUse}" AutomationProperties.Name="{l:Tr DataSource.SshUse}" />
+      <Grid ColumnDefinitions="160,*,Auto,90" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" IsEnabled="{Binding SshEnabled}">
+        <TextBlock Classes="label" Text="{l:Tr DataSource.Host}" />
+        <TextBox Grid.Column="1" Text="{Binding SshHost}" AutomationProperties.Name="{l:Tr DataSource.Host}" />
+        <TextBlock Grid.Column="2" Classes="label" Margin="12,0" Text="{l:Tr DataSource.Port}" />
+        <TextBox Grid.Column="3" Text="{Binding SshPort}" AutomationProperties.Name="{l:Tr DataSource.Port}" />
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr DataSource.User}" />
+        <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding SshUser}" AutomationProperties.Name="{l:Tr DataSource.User}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr DataSource.SshAuth}" />
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding SshAuthOptions}" SelectedItem="{Binding SshAuth}" AutomationProperties.Name="{l:Tr DataSource.SshAuth}" />
+        <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr DataSource.SshKey}" />
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SshKeyFile}" PlaceholderText="~/.ssh/id_ed25519" AutomationProperties.Name="{l:Tr DataSource.SshKey}" />
+        <TextBox Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Margin="12,0,0,0" PasswordChar="•" Text="{Binding SshSecret}"
+                 PlaceholderText="{l:Tr DataSource.SshSecret}" AutomationProperties.Name="{l:Tr DataSource.SshSecret}" />
+      </Grid>
+
+      <TextBlock Classes="section" Text="{l:Tr DataSource.Options}" />
+      <CheckBox IsChecked="{Binding ReadOnly}" Content="{l:Tr DataSource.ReadOnly}" AutomationProperties.Name="{l:Tr DataSource.ReadOnly}" />
+      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Classes="label" Text="{l:Tr DataSource.DefaultSchema}" />
+        <TextBox Grid.Column="1" Text="{Binding DefaultSchema}" AutomationProperties.Name="{l:Tr DataSource.DefaultSchema}" />
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr DataSource.Startup}" VerticalAlignment="Top" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding StartupScript}" AcceptsReturn="True" MinHeight="54" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                 AutomationProperties.Name="{l:Tr DataSource.Startup}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr DataSource.Properties}" VerticalAlignment="Top" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Properties}" AcceptsReturn="True" MinHeight="54" PlaceholderText="search_path=app,public"
+                 FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr DataSource.Properties}" />
+        <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr DataSource.Comment}" />
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Comment}" AutomationProperties.Name="{l:Tr DataSource.Comment}" />
+      </Grid>
+
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,16,0,0">
+        <Button Classes="accent" Command="{Binding SaveCommand}" Content="{l:Tr DataSource.Save}" AutomationProperties.Name="{l:Tr DataSource.Save}" />
+        <Button Command="{Binding TestCommand}" Content="{l:Tr DataSource.Test}" AutomationProperties.Name="{l:Tr DataSource.Test}" />
+        <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460"
+                   Classes.error="{Binding StatusIsError}" />
+      </StackPanel>
+      <TextBox Text="{Binding Diagnostics}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"
+               IsVisible="{Binding Diagnostics, Converter={x:Static ObjectConverters.IsNotNull}}" FontFamily="{DynamicResource DudeEditorFontFamily}"
+               AutomationProperties.Name="{l:Tr DataSource.Diagnostics}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
