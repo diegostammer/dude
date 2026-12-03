@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Pamats",
   "Settings.ThemeColorFor": "Krāsa: {0}",
   "Settings.ThemeDelete": "Dzēst",
+  "Settings.ThemeDeleteConfirm": "Dzēst motīvu “{0}”?",
   "Settings.ThemeDuplicate": "Dublēt kā",
   "Settings.ThemeFolder": "Motīvu faili (JSON, kopīgojami) atrodas {0}",
   "Settings.ThemeName": "Motīva nosaukums",

@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Βάση",
   "Settings.ThemeColorFor": "Χρώμα: {0}",
   "Settings.ThemeDelete": "Διαγραφή",
+  "Settings.ThemeDeleteConfirm": "Διαγραφή του θέματος «{0}»;",
   "Settings.ThemeDuplicate": "Διπλασιασμός ως",
   "Settings.ThemeFolder": "Τα αρχεία θεμάτων (JSON, κοινοποιήσιμα) βρίσκονται στο {0}",
   "Settings.ThemeName": "Όνομα θέματος",

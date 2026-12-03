@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "ఆధారం",
   "Settings.ThemeColorFor": "రంగు: {0}",
   "Settings.ThemeDelete": "తొలగించు",
+  "Settings.ThemeDeleteConfirm": "“{0}” థీమ్‌ను తొలగించాలా?",
   "Settings.ThemeDuplicate": "ఈ పేరుతో నకలు చేయి",
   "Settings.ThemeFolder": "థీమ్ ఫైళ్లు (JSON, పంచుకోదగినవి) {0}లో ఉన్నాయి",
   "Settings.ThemeName": "థీమ్ పేరు",

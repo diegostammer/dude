@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "საფუძველი",
   "Settings.ThemeColorFor": "ფერი: {0}",
   "Settings.ThemeDelete": "წაშლა",
+  "Settings.ThemeDeleteConfirm": "წაიშალოს თემა „{0}“?",
   "Settings.ThemeDuplicate": "დუბლირება როგორც",
   "Settings.ThemeFolder": "თემების ფაილები (JSON, გასაზიარებელი) მდებარეობს: {0}",
   "Settings.ThemeName": "თემის სახელი",

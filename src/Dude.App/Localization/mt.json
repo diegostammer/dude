@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Bażi",
   "Settings.ThemeColorFor": "Kulur: {0}",
   "Settings.ThemeDelete": "Ħassar",
+  "Settings.ThemeDeleteConfirm": "Tħassar it-tema “{0}”?",
   "Settings.ThemeDuplicate": "Iddoppja bħala",
   "Settings.ThemeFolder": "Il-fajls tat-temi (JSON, li jistgħu jinqasmu) jinsabu f'{0}",
   "Settings.ThemeName": "Isem it-tema",

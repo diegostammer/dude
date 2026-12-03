@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Oinarria",
   "Settings.ThemeColorFor": "Kolorea: {0}",
   "Settings.ThemeDelete": "Ezabatu",
+  "Settings.ThemeDeleteConfirm": "“{0}” gaia ezabatu?",
   "Settings.ThemeDuplicate": "Bikoiztu honela",
   "Settings.ThemeFolder": "Gai-fitxategiak (JSON, partekagarriak) hemen daude: {0}",
   "Settings.ThemeName": "Gaiaren izena",

@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Nền",
   "Settings.ThemeColorFor": "Màu: {0}",
   "Settings.ThemeDelete": "Xóa",
+  "Settings.ThemeDeleteConfirm": "Xóa chủ đề “{0}”?",
   "Settings.ThemeDuplicate": "Nhân bản thành",
   "Settings.ThemeFolder": "Các tệp chủ đề (JSON, có thể chia sẻ) nằm ở {0}",
   "Settings.ThemeName": "Tên chủ đề",

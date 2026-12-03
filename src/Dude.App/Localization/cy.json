@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Sylfaen",
   "Settings.ThemeColorFor": "Lliw: {0}",
   "Settings.ThemeDelete": "Dileu",
+  "Settings.ThemeDeleteConfirm": "Dileu'r thema “{0}”?",
   "Settings.ThemeDuplicate": "Dyblygu fel",
   "Settings.ThemeFolder": "Mae ffeiliau thema (JSON, i'w rhannu) yn {0}",
   "Settings.ThemeName": "Enw'r thema",

@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "ভিত্তি",
   "Settings.ThemeColorFor": "রং: {0}",
   "Settings.ThemeDelete": "মুছুন",
+  "Settings.ThemeDeleteConfirm": "“{0}” থিম মুছবেন?",
   "Settings.ThemeDuplicate": "এই নামে প্রতিলিপি",
   "Settings.ThemeFolder": "থিম ফাইল (JSON, শেয়ারযোগ্য) আছে {0}-এ",
   "Settings.ThemeName": "থিমের নাম",

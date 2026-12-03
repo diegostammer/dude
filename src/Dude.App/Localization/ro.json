@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Bază",
   "Settings.ThemeColorFor": "Culoare: {0}",
   "Settings.ThemeDelete": "Șterge",
+  "Settings.ThemeDeleteConfirm": "Ștergi tema „{0}”?",
   "Settings.ThemeDuplicate": "Duplică ca",
   "Settings.ThemeFolder": "Fișierele de temă (JSON, partajabile) se află în {0}",
   "Settings.ThemeName": "Numele temei",

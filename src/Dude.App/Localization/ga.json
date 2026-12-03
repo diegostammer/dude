@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Bonn",
   "Settings.ThemeColorFor": "Dath: {0}",
   "Settings.ThemeDelete": "Scrios",
+  "Settings.ThemeDeleteConfirm": "Scrios an téama “{0}”?",
   "Settings.ThemeDuplicate": "Dúblaigh mar",
   "Settings.ThemeFolder": "Tá comhaid téama (JSON, inroinnte) i {0}",
   "Settings.ThemeName": "Ainm an téama",

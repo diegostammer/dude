@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "அடிப்படை",
   "Settings.ThemeColorFor": "நிறம்: {0}",
   "Settings.ThemeDelete": "நீக்கு",
+  "Settings.ThemeDeleteConfirm": "“{0}” தீமை நீக்கவா?",
   "Settings.ThemeDuplicate": "இந்தப் பெயரில் நகலெடு",
   "Settings.ThemeFolder": "தீம் கோப்புகள் (JSON, பகிரக்கூடியவை) {0} இல் உள்ளன",
   "Settings.ThemeName": "தீம் பெயர்",

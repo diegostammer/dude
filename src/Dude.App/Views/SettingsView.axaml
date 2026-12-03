@@ -81,7 +81,7 @@
             <Button Content="{l:Tr Settings.ThemeNew}" Command="{Binding CreateThemeCommand}" AutomationProperties.Name="{l:Tr Settings.ThemeNew}" c:SettingLock.Path="appearance.customThemeFile" />
             <Button Content="{l:Tr Settings.ThemeDuplicate}" Command="{Binding DuplicateThemeCommand}" AutomationProperties.Name="{l:Tr Settings.ThemeDuplicate}" c:SettingLock.Path="appearance.customThemeFile" />
             <Button Content="{l:Tr Settings.ThemeRename}" Command="{Binding RenameThemeCommand}" AutomationProperties.Name="{l:Tr Settings.ThemeRename}" c:SettingLock.Path="appearance.customThemeFile" />
-            <Button Content="{l:Tr Settings.ThemeDelete}" Command="{Binding DeleteThemeCommand}" AutomationProperties.Name="{l:Tr Settings.ThemeDelete}" c:SettingLock.Path="appearance.customThemeFile" />
+            <Button Content="{l:Tr Settings.ThemeDelete}" Command="{Binding ConfirmDeleteThemeCommand}" AutomationProperties.Name="{l:Tr Settings.ThemeDelete}" c:SettingLock.Path="appearance.customThemeFile" />
           </StackPanel>
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding ThemeFolderText}" />
           <!-- Colour editor of the selected custom theme: changes apply at once -->

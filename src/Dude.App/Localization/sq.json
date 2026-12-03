@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Baza",
   "Settings.ThemeColorFor": "Ngjyra: {0}",
   "Settings.ThemeDelete": "Fshi",
+  "Settings.ThemeDeleteConfirm": "Të fshihet tema “{0}”?",
   "Settings.ThemeDuplicate": "Dyfisho si",
   "Settings.ThemeFolder": "Skedarët e temave (JSON, të ndashëm) ndodhen në {0}",
   "Settings.ThemeName": "Emri i temës",

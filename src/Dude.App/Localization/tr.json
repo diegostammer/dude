@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Temel",
   "Settings.ThemeColorFor": "Renk: {0}",
   "Settings.ThemeDelete": "Sil",
+  "Settings.ThemeDeleteConfirm": "“{0}” teması silinsin mi?",
   "Settings.ThemeDuplicate": "Farklı adla çoğalt",
   "Settings.ThemeFolder": "Tema dosyaları (JSON, paylaşılabilir) şurada: {0}",
   "Settings.ThemeName": "Tema adı",

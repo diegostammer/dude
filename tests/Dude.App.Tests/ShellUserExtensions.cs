@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Dude.App.Services;
 
 namespace Dude.App.Tests;
@@ -51,8 +53,49 @@ public static class ShellUserExtensions
     /// <summary>Types a number into a number box and confirms it with Enter.</summary>
     public static void SetNumber(this User u, string name, double value)
     {
-        u.TypeInto(u.Find<NumericUpDown>(name), value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        // Click into the number's text, not onto its spin buttons.
+        var box = u.Find<NumericUpDown>(name).GetVisualDescendants().OfType<TextBox>().First();
+        u.TypeInto(box, value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         u.Press(PhysicalKey.Enter);
+    }
+
+    /// <summary>
+    /// Opens a long drop-down, scrolls it with the mouse wheel until the entry showing <paramref name="text"/> appears,
+    /// and clicks it.
+    /// </summary>
+    public static void PickScrolling(this User u, string comboName, string text)
+    {
+        var combo = u.Find<ComboBox>(comboName);
+        u.Click(combo);
+        for (var i = 0; i < 60; i++)
+        {
+            var item = combo.GetRealizedContainers().OfType<ComboBoxItem>()
+                .FirstOrDefault(c => c.IsEffectivelyVisible && c.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text)
+                    && c.Bounds.Height > 0 && c.TranslatePoint(new Avalonia.Point(0, c.Bounds.Height / 2), c.GetVisualAncestors().OfType<ScrollViewer>().First()) is { Y: >= 0 } p
+                    && p.Y <= c.GetVisualAncestors().OfType<ScrollViewer>().First().Bounds.Height);
+            if (item is not null)
+            {
+                u.Click(item);
+                return;
+            }
+
+            var list = combo.GetRealizedContainers().OfType<ComboBoxItem>().First().GetVisualAncestors().OfType<ScrollViewer>().First();
+            var surface = TopLevel.GetTopLevel(list)!;
+            var centre = list.TranslatePoint(new Avalonia.Point(list.Bounds.Width / 2, list.Bounds.Height / 2), surface)!.Value;
+            Avalonia.Headless.HeadlessWindowExtensions.MouseWheel(surface, centre, new Avalonia.Vector(0, -1));
+            Harness.Pump();
+        }
+
+        throw new InvalidOperationException($"The drop-down {comboName} has no entry \"{text}\".");
+    }
+
+    /// <summary>Closes every pop-up notification with its ✕ button.</summary>
+    public static void DismissToasts(this User u)
+    {
+        while (u.TryFind<Button>(Localization.Loc.Instance["Common.Dismiss"]) is { } dismiss)
+        {
+            u.Click(dismiss);
+        }
     }
 
     /// <summary>Types into a text box and moves on with Tab, as a user leaves a field.</summary>

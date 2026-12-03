@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Pohja",
   "Settings.ThemeColorFor": "Väri: {0}",
   "Settings.ThemeDelete": "Poista",
+  "Settings.ThemeDeleteConfirm": "Poistetaanko teema ”{0}”?",
   "Settings.ThemeDuplicate": "Monista nimellä",
   "Settings.ThemeFolder": "Teematiedostot (JSON, jaettavissa) ovat kansiossa {0}",
   "Settings.ThemeName": "Teeman nimi",

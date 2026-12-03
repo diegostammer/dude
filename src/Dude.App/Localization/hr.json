@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Osnova",
   "Settings.ThemeColorFor": "Boja: {0}",
   "Settings.ThemeDelete": "Izbriši",
+  "Settings.ThemeDeleteConfirm": "Izbrisati temu „{0}”?",
   "Settings.ThemeDuplicate": "Udvostruči kao",
   "Settings.ThemeFolder": "Datoteke tema (JSON, za dijeljenje) nalaze se u {0}",
   "Settings.ThemeName": "Naziv teme",

@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Basis",
   "Settings.ThemeColorFor": "Faarf: {0}",
   "Settings.ThemeDelete": "Läschen",
+  "Settings.ThemeDeleteConfirm": "D'Thema „{0}“ läschen?",
   "Settings.ThemeDuplicate": "Duplizéieren als",
   "Settings.ThemeFolder": "Schema-Fichieren (JSON, deelbar) leien an {0}",
   "Settings.ThemeName": "Numm vum Schema",

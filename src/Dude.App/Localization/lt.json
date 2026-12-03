@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Pagrindas",
   "Settings.ThemeColorFor": "Spalva: {0}",
   "Settings.ThemeDelete": "Ištrinti",
+  "Settings.ThemeDeleteConfirm": "Ištrinti temą „{0}“?",
   "Settings.ThemeDuplicate": "Dubliuoti kaip",
   "Settings.ThemeFolder": "Apipavidalinimų failai (JSON, bendrinami) yra {0}",
   "Settings.ThemeName": "Apipavidalinimo pavadinimas",

@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Base",
   "Settings.ThemeColorFor": "Colore: {0}",
   "Settings.ThemeDelete": "Elimina",
+  "Settings.ThemeDeleteConfirm": "Eliminare il tema “{0}”?",
   "Settings.ThemeDuplicate": "Duplica come",
   "Settings.ThemeFolder": "I file dei temi (JSON, condivisibili) si trovano in {0}",
   "Settings.ThemeName": "Nome del tema",

@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Əsas",
   "Settings.ThemeColorFor": "Rəng: {0}",
   "Settings.ThemeDelete": "Sil",
+  "Settings.ThemeDeleteConfirm": "“{0}” mövzusu silinsin?",
   "Settings.ThemeDuplicate": "Bu adla dublikat et",
   "Settings.ThemeFolder": "Mövzu faylları (JSON, paylaşıla bilən) buradadır: {0}",
   "Settings.ThemeName": "Mövzunun adı",

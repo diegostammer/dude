@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Alap",
   "Settings.ThemeColorFor": "Szín: {0}",
   "Settings.ThemeDelete": "Törlés",
+  "Settings.ThemeDeleteConfirm": "Törli a(z) „{0}” témát?",
   "Settings.ThemeDuplicate": "Kettőzés másként",
   "Settings.ThemeFolder": "A témafájlok (JSON, megoszthatók) helye: {0}",
   "Settings.ThemeName": "Téma neve",

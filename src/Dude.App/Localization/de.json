@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Basis",
   "Settings.ThemeColorFor": "Farbe: {0}",
   "Settings.ThemeDelete": "Löschen",
+  "Settings.ThemeDeleteConfirm": "Design „{0}“ löschen?",
   "Settings.ThemeDuplicate": "Duplizieren als",
   "Settings.ThemeFolder": "Farbschema-Dateien (JSON, teilbar) liegen in {0}",
   "Settings.ThemeName": "Name des Farbschemas",

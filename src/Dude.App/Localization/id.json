@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Dasar",
   "Settings.ThemeColorFor": "Warna: {0}",
   "Settings.ThemeDelete": "Hapus",
+  "Settings.ThemeDeleteConfirm": "Hapus tema “{0}”?",
   "Settings.ThemeDuplicate": "Duplikasi sebagai",
   "Settings.ThemeFolder": "Berkas tema (JSON, dapat dibagikan) ada di {0}",
   "Settings.ThemeName": "Nama tema",

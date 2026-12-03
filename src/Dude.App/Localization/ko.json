@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "기본",
   "Settings.ThemeColorFor": "색: {0}",
   "Settings.ThemeDelete": "삭제",
+  "Settings.ThemeDeleteConfirm": "“{0}” 테마를 삭제할까요?",
   "Settings.ThemeDuplicate": "다른 이름으로 복제",
   "Settings.ThemeFolder": "테마 파일(JSON, 공유 가능)은 {0}에 있습니다",
   "Settings.ThemeName": "테마 이름",

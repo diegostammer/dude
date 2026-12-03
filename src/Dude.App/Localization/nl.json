@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Basis",
   "Settings.ThemeColorFor": "Kleur: {0}",
   "Settings.ThemeDelete": "Verwijderen",
+  "Settings.ThemeDeleteConfirm": "Thema ‘{0}’ verwijderen?",
   "Settings.ThemeDuplicate": "Dupliceren als",
   "Settings.ThemeFolder": "Themabestanden (JSON, deelbaar) staan in {0}",
   "Settings.ThemeName": "Themanaam",

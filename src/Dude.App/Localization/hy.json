@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Հիմք",
   "Settings.ThemeColorFor": "Գույն՝ {0}",
   "Settings.ThemeDelete": "Ջնջել",
+  "Settings.ThemeDeleteConfirm": "Ջնջե՞լ «{0}» թեման։",
   "Settings.ThemeDuplicate": "Կրկնօրինակել որպես",
   "Settings.ThemeFolder": "Թեմաների ֆայլերը (JSON, կարելի է կիսվել) գտնվում են՝ {0}",
   "Settings.ThemeName": "Թեմայի անունը",

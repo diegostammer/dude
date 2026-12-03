@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Podstawa",
   "Settings.ThemeColorFor": "Kolor: {0}",
   "Settings.ThemeDelete": "Usuń",
+  "Settings.ThemeDeleteConfirm": "Usunąć motyw „{0}”?",
   "Settings.ThemeDuplicate": "Duplikuj jako",
   "Settings.ThemeFolder": "Pliki motywów (JSON, do udostępniania) znajdują się w {0}",
   "Settings.ThemeName": "Nazwa motywu",

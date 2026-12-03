@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "الأساس",
   "Settings.ThemeColorFor": "اللون: {0}",
   "Settings.ThemeDelete": "حذف",
+  "Settings.ThemeDeleteConfirm": "حذف السمة “{0}”؟",
   "Settings.ThemeDuplicate": "تكرار باسم",
   "Settings.ThemeFolder": "ملفات السمات (JSON، قابلة للمشاركة) موجودة في {0}",
   "Settings.ThemeName": "اسم السمة",

@@ -14,9 +14,26 @@ using Microsoft.Extensions.Logging;
 
 namespace Dude.App.ViewModels;
 
-/// <summary>A page in the settings tree.</summary>
-public sealed record SettingsPage(string Id, string TitleKey)
+/// <summary>A page in the settings tree; its title follows the interface language.</summary>
+public sealed class SettingsPage : ObservableObject
 {
+    public SettingsPage(string id, string titleKey)
+    {
+        Id = id;
+        TitleKey = titleKey;
+        Loc.Instance.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Loc.Language))
+            {
+                OnPropertyChanged(nameof(Title));
+            }
+        };
+    }
+
+    public string Id { get; }
+
+    public string TitleKey { get; }
+
     public string Title => Loc.Instance[TitleKey];
 }
 
@@ -94,8 +111,24 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         new("diagnostics", "Settings.Page.Diagnostics"),
     ];
 
-    [ObservableProperty]
-    public partial SettingsPage SelectedPage { get; set; }
+    /// <summary>
+    /// The page shown. A filter that hides it clears the list's selection, which keeps the page shown rather than
+    /// showing none.
+    /// </summary>
+    public SettingsPage SelectedPage
+    {
+        get => _selectedPage!;
+        set
+        {
+            if (value is not null && value != _selectedPage)
+            {
+                _selectedPage = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private SettingsPage? _selectedPage;
 
     [ObservableProperty]
     public partial string Filter { get; set; } = string.Empty;
@@ -326,6 +359,17 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         {
             CustomThemeFile = ThemeLibrary.Rename(file, NewThemeName.Trim());
             RefreshThemes();
+        }
+    }
+
+    /// <summary>Asks first (a question the user can turn off with "Don't ask again"), then deletes the selected theme.</summary>
+    [RelayCommand]
+    public async Task ConfirmDeleteThemeAsync()
+    {
+        if (SelectedCustomTheme.File is not null
+            && await _main.Confirm.AskAsync(Loc.Instance["Settings.ThemeDelete"], Loc.Instance.Format("Settings.ThemeDeleteConfirm", SelectedCustomTheme.Name), "settings.deleteTheme").ConfigureAwait(true))
+        {
+            DeleteTheme();
         }
     }
 
@@ -952,11 +996,11 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         OnPropertyChanged(string.Empty);
     }
 
-    /// <summary>Asks first (a question the user can turn off), then resets every setting.</summary>
+    /// <summary>Asks first, then resets every setting.</summary>
     [RelayCommand]
     public async Task ConfirmResetSettingsAsync()
     {
-        if (await _main.Confirm.AskAsync(Loc.Instance["Settings.Reset"], Loc.Instance["Settings.ResetConfirm"], "settings.reset").ConfigureAwait(true))
+        if (await _main.Confirm.AskAsync(Loc.Instance["Settings.Reset"], Loc.Instance["Settings.ResetConfirm"]).ConfigureAwait(true))
         {
             ResetSettings();
         }

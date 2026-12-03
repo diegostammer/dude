@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "ベース",
   "Settings.ThemeColorFor": "色: {0}",
   "Settings.ThemeDelete": "削除",
+  "Settings.ThemeDeleteConfirm": "テーマ「{0}」を削除しますか?",
   "Settings.ThemeDuplicate": "別名で複製",
   "Settings.ThemeFolder": "テーマファイル（JSON、共有可能）は {0} にあります",
   "Settings.ThemeName": "テーマ名",

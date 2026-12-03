@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Bas",
   "Settings.ThemeColorFor": "Färg: {0}",
   "Settings.ThemeDelete": "Ta bort",
+  "Settings.ThemeDeleteConfirm": "Ta bort temat ”{0}”?",
   "Settings.ThemeDuplicate": "Duplicera som",
   "Settings.ThemeFolder": "Temafiler (JSON, delbara) finns i {0}",
   "Settings.ThemeName": "Temanamn",

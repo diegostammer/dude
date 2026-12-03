@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Basis",
   "Settings.ThemeColorFor": "Farve: {0}",
   "Settings.ThemeDelete": "Slet",
+  "Settings.ThemeDeleteConfirm": "Slet temaet “{0}”?",
   "Settings.ThemeDuplicate": "Dupliker som",
   "Settings.ThemeFolder": "Temafiler (JSON, kan deles) ligger i {0}",
   "Settings.ThemeName": "Temanavn",

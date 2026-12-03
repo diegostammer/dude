@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "आधार",
   "Settings.ThemeColorFor": "रंग: {0}",
   "Settings.ThemeDelete": "हटवा",
+  "Settings.ThemeDeleteConfirm": "“{0}” थीम हटवायची?",
   "Settings.ThemeDuplicate": "या नावाने प्रत करा",
   "Settings.ThemeFolder": "थीम फाइल्स (JSON, शेअर करण्याजोग्या) {0} मध्ये आहेत",
   "Settings.ThemeName": "थीमचे नाव",

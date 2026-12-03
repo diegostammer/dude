@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Alus",
   "Settings.ThemeColorFor": "Värv: {0}",
   "Settings.ThemeDelete": "Kustuta",
+  "Settings.ThemeDeleteConfirm": "Kas kustutada teema „{0}“?",
   "Settings.ThemeDuplicate": "Dubleeri nimega",
   "Settings.ThemeFolder": "Teemafailid (JSON, jagatavad) asuvad kaustas {0}",
   "Settings.ThemeName": "Teema nimi",

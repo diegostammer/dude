@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Základ",
   "Settings.ThemeColorFor": "Farba: {0}",
   "Settings.ThemeDelete": "Odstrániť",
+  "Settings.ThemeDeleteConfirm": "Odstrániť motív „{0}“?",
   "Settings.ThemeDuplicate": "Duplikovať ako",
   "Settings.ThemeFolder": "Súbory motívov (JSON, na zdieľanie) sú v {0}",
   "Settings.ThemeName": "Názov motívu",

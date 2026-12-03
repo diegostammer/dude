@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Grundarlag",
   "Settings.ThemeColorFor": "Litur: {0}",
   "Settings.ThemeDelete": "Strika",
+  "Settings.ThemeDeleteConfirm": "Strika temað “{0}”?",
   "Settings.ThemeDuplicate": "Tvífalda sum",
   "Settings.ThemeFolder": "Evnisfílur (JSON, kunnu deilast) liggja í {0}",
   "Settings.ThemeName": "Navn á evni",

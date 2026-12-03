@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "基础",
   "Settings.ThemeColorFor": "颜色：{0}",
   "Settings.ThemeDelete": "删除",
+  "Settings.ThemeDeleteConfirm": "删除主题“{0}”？",
   "Settings.ThemeDuplicate": "复制为",
   "Settings.ThemeFolder": "主题文件（JSON，可分享）位于 {0}",
   "Settings.ThemeName": "主题名称",

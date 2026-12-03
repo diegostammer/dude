@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Grunnur",
   "Settings.ThemeColorFor": "Litur: {0}",
   "Settings.ThemeDelete": "Eyða",
+  "Settings.ThemeDeleteConfirm": "Eyða þemanu „{0}“?",
   "Settings.ThemeDuplicate": "Tvöfalda sem",
   "Settings.ThemeFolder": "Þemaskrár (JSON, hægt að deila) eru í {0}",
   "Settings.ThemeName": "Heiti þema",

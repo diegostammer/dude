@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Basa",
   "Settings.ThemeColorFor": "Colur: {0}",
   "Settings.ThemeDelete": "Stizzar",
+  "Settings.ThemeDeleteConfirm": "Stizzar il tema «{0}»?",
   "Settings.ThemeDuplicate": "Duplitgar sco",
   "Settings.ThemeFolder": "Las datotecas da temas (JSON, partiblas) èn en {0}",
   "Settings.ThemeName": "Num dal tema",

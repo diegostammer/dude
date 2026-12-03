@@ -336,6 +336,7 @@
   "Settings.ThemeBase": "Аснова",
   "Settings.ThemeColorFor": "Колер: {0}",
   "Settings.ThemeDelete": "Выдаліць",
+  "Settings.ThemeDeleteConfirm": "Выдаліць тэму «{0}»?",
   "Settings.ThemeDuplicate": "Дубліраваць як",
   "Settings.ThemeFolder": "Файлы тэм (JSON, імі можна дзяліцца) ляжаць у {0}",
   "Settings.ThemeName": "Назва тэмы",
