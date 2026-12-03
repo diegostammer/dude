@@ -98,11 +98,13 @@ public class SessionTests(PostgresFixture pg)
     {
         await using var session = await pg.OpenAsync();
         await using var other = await pg.OpenAsync(); // opened before the type exists
-        var events = await PostgresFixture.OkAsync(session, """
+        // Generated columns arrived in PostgreSQL 12; older servers get a plain column with the same value.
+        var doubled = PostgresFixture.ImageVersion >= new Version(12, 0) ? "numeric GENERATED ALWAYS AS (price * 2) STORED" : "numeric DEFAULT 4";
+        var events = await PostgresFixture.OkAsync(session, $"""
             DROP TABLE IF EXISTS read_enum; DROP TYPE IF EXISTS read_mood;
             CREATE TYPE read_mood AS ENUM ('sad', 'happy');
-            CREATE TABLE read_enum (id int PRIMARY KEY, mood read_mood, price numeric, doubled numeric GENERATED ALWAYS AS (price * 2) STORED);
-            INSERT INTO read_enum VALUES (1, 'happy', 2);
+            CREATE TABLE read_enum (id int PRIMARY KEY, mood read_mood, price numeric, doubled {doubled});
+            INSERT INTO read_enum (id, mood, price) VALUES (1, 'happy', 2);
             """);
         var rows = await PostgresFixture.RowsAsync(session, "SELECT * FROM read_enum");
         rows.Single().ShouldBe([1, "happy", 2m, 4m]);

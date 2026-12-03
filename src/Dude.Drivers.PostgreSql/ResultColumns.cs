@@ -21,6 +21,11 @@ internal static class ResultColumns
             return [.. Enumerable.Range(0, reader.FieldCount).Select(i => new ColumnInfo { Ordinal = i, Name = reader.GetName(i), TypeName = TypeName(reader, i) })];
         }
 
+        if (schema.Any(c => c is Npgsql.Schema.NpgsqlDbColumn { PostgresType: Npgsql.PostgresTypes.UnknownBackendType }))
+        {
+            session.TypesStale = true; // a type Npgsql has not loaded yet: its values read as unknown until the reload
+        }
+
         var columns = new List<ColumnInfo>(schema.Count);
         for (var i = 0; i < schema.Count; i++)
         {
