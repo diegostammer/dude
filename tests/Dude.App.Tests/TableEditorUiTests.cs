@@ -1328,4 +1328,30 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.Pick(T("Table.FormatProfile"), "Comma");
         editor.Rows[0].Display[2].ShouldBe("2,0");
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0239")]
+    public async Task Svg_pictures_in_text_and_binary_cells_preview_in_the_value_panel()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_svg", """
+            CREATE TABLE ed_svg.pics (id int PRIMARY KEY, drawing text, raw bytea);
+            INSERT INTO ed_svg.pics VALUES (1, '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="red"/></svg>',
+              convert_to('<svg viewBox="0 0 10 10"><rect width="8" height="6" fill="teal"/></svg>', 'UTF8'));
+            """);
+        var pics = await u.OpenTable(h, "ed_svg", "pics");
+        u.ClickCell(h.Grid(), 0, "drawing");
+        u.Toggle(T("Table.ValuePanel"));
+        pics.Value.View.ShouldBe(ValueView.Image);
+        Avalonia.Controls.Image Picture() => h.Window.GetVisualDescendants().OfType<Avalonia.Controls.Image>().Single(i => i.IsEffectivelyVisible && i.FindAncestorOfType<Views.ValuePanelView>() is not null);
+        Picture().Source.ShouldBeOfType<DrawingImage>();
+        h.Screenshot("96-svg-preview");
+        u.Pick(T("Value.ViewAs"), T("Enum.ValueView.Text"));
+        pics.Value.Text.ShouldStartWith("<svg");
+        u.ClickCell(h.Grid(), 0, "raw");
+        pics.Value.View.ShouldBe(ValueView.Image);
+        pics.Value.Views.ShouldBe([ValueView.Image, ValueView.Hex, ValueView.Encoded]);
+        Picture().Source.ShouldBeOfType<DrawingImage>();
+    }
 }

@@ -34,6 +34,12 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | Microsoft.Testing.Extensions.CodeCoverage, TrxReport | 18.12.0, 2.5.0 | MIT | coverage and test reports |
 | dotnet-reportgenerator-globaltool | 5.5.11 | Apache-2.0 | coverage reports (build tool) |
 
+## Considered and not used
+
+| Package | Why not |
+|---|---|
+| Svg.Skia (MIT) | depends on Svg.Custom, which is MS-PL (outside the policy above). SVG cell previews use a small in-house renderer instead (`src/Dude.App/Controls/SvgImage.cs`: shapes, groups, transforms, plain colours). |
+
 ## Bundled assets
 
 | Asset | Version | Licence | Use |

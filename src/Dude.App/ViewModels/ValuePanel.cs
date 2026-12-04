@@ -275,14 +275,15 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
         if (changed)
         {
             var kind = CellValues.Detect(value, info.TypeName);
-            var views = ViewsFor(kind, info);
+            IReadOnlyList<ValueView> views = !Controls.SvgImage.IsSvg(value) ? ViewsFor(kind, info)
+                : value is string ? [ValueView.Image, ValueView.Text, ValueView.Xml, ValueView.Highlighted] : [ValueView.Image, ValueView.Hex, ValueView.Encoded];
             Views.Clear();
             foreach (var view in views)
             {
                 Views.Add(view);
             }
 
-            var preferred = moved || !Views.Contains(View) ? Default(kind, info) : View;
+            var preferred = moved || !Views.Contains(View) ? views[0] == ValueView.Image ? ValueView.Image : Default(kind, info) : View;
             OnPropertyChanged(nameof(SelectedView)); // the list was refilled
             if (preferred == View)
             {
@@ -357,7 +358,7 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
                 Text = value is byte[] raw ? CellValues.Decode(raw, Encoding) : string.Empty;
                 break;
             case ValueView.Image:
-                ImageBytes = value as byte[];
+                ImageBytes = value as byte[] ?? (value is string svg ? System.Text.Encoding.UTF8.GetBytes(svg) : null);
                 break;
             case ValueView.Tree:
                 var data = value is null ? string.Empty : CellValues.FullText(value);

@@ -12,12 +12,17 @@ public static class DataConverters
     /// <summary>An enum value as the user reads it: the "Enum.{Type}.{Value}" string, or a fixed technical name.</summary>
     public static readonly IValueConverter EnumText = new FuncValueConverter<object?, string>(Text);
 
-    /// <summary>Image bytes → bitmap; null when they are not a picture Avalonia can decode.</summary>
-    public static readonly IValueConverter BytesToBitmap = new FuncValueConverter<byte[]?, Bitmap?>(bytes =>
+    /// <summary>Image bytes → picture (SVG drawn as shapes, others decoded); null when they are not a picture.</summary>
+    public static readonly IValueConverter BytesToBitmap = new FuncValueConverter<byte[]?, Avalonia.Media.IImage?>(bytes =>
     {
         if (bytes is not { Length: > 0 })
         {
             return null;
+        }
+
+        if (SvgImage.IsSvg(bytes))
+        {
+            return SvgImage.Load(System.Text.Encoding.UTF8.GetString(bytes));
         }
 
         try
