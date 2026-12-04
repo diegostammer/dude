@@ -87,7 +87,7 @@ public static class ScriptCommand
             var safeMode = ConnectionTypes.SafeModeOf(source, services.DataSources.ConnectionTypes);
             var options = new RunOptions
             {
-                OnError = ErrorPolicy.Stop,
+                OnError = ErrorPolicy.Ask, // the host answers Stop
                 SafeMode = request.AllowWrites || request.AllowDdl ? safeMode : SafeModeLevel.ReadOnly,
                 BaseDirectory = request.File == "-" ? null : Path.GetDirectoryName(Path.GetFullPath(request.File)),
                 Origin = "command line",
@@ -171,6 +171,7 @@ public static class ScriptCommand
             return Task.FromResult<IReadOnlyDictionary<string, object?>?>(null);
         }
 
+        /// <summary>A failed statement stops the script (its error is printed as the statement finishes).</summary>
         public Task<ErrorDecision> DecideOnErrorAsync(ScriptStatement statement, ServerMessage error, CancellationToken cancellationToken) => Task.FromResult(ErrorDecision.Stop);
 
         public Task<bool> PauseAsync(string message, CancellationToken cancellationToken) => Task.FromResult(true);
