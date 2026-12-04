@@ -37,11 +37,25 @@ public sealed partial class MainWindowViewModel
     }
 
     /// <summary>Opens the export dialog for rows (a table, a query result, a selection). The query console calls this for its results.</summary>
-    public ExportViewModel OpenExport(ExportRequest request) => (ExportViewModel)Factory.OpenDocument(new ExportViewModel(_services, request));
+    public ExportViewModel OpenExport(ExportRequest request) =>
+        (ExportViewModel)Factory.OpenDocument(new ExportViewModel(_services, request) { PickFile = PickFileAsync });
 
     /// <summary>Opens the import wizard for a data source, aimed at a table (or a new table in a schema).</summary>
     public ImportViewModel OpenImport(DataSource source, string? schema, string? table) =>
-        (ImportViewModel)Factory.OpenDocument(new ImportViewModel(_services, source, schema, table));
+        (ImportViewModel)Factory.OpenDocument(new ImportViewModel(_services, source, schema, table) { PickFile = PickFileAsync });
+
+    /// <summary>Asks the platform's file chooser for a file to write or to read.</summary>
+    private async Task<string?> PickFileAsync(FileChoice choice)
+    {
+        if (FileDialogs is not { } dialogs)
+        {
+            return null;
+        }
+
+        return choice.Save
+            ? await dialogs.SaveFileAsync(choice.Title, choice.SuggestedName).ConfigureAwait(true)
+            : (await dialogs.OpenFilesAsync(choice.Title, multiple: false).ConfigureAwait(true)).FirstOrDefault();
+    }
 
     /// <summary>Opens the comparison of two tables' rows.</summary>
     public CompareDataViewModel OpenCompare(DataSource source, TableRef left, TableRef right) =>

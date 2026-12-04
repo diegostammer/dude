@@ -29,7 +29,6 @@ public sealed partial class ImportView : UserControl
         _import = DataContext as ImportViewModel;
         if (_import is not null)
         {
-            _import.PickFile ??= choice => FilePicker.PickAsync(this, choice);
             _import.PreviewChanged += OnPreviewChanged;
             OnPreviewChanged(this, EventArgs.Empty);
         }
