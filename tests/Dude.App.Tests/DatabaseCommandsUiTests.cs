@@ -113,6 +113,17 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
             var editor = f.ActiveDocument.ShouldBeOfType<TableEditorViewModel>();
             editor.Table.Name.ShouldBe(table);
             await Until(() => editor.Rows.Count == 2 && !editor.IsBusy, "the table's rows");
+
+            // Its link opens it again (on the data source of the same server).
+            u.Click(u.TabHeader(h, editor));
+            u.RunFromPalette(T("Cmd.CopyLink"));
+            var link = await h.ClipboardText();
+            link.ShouldBe($"dude://open?kind=table&source=Cmds&host={pg.Host}&port={pg.Port}&database=shop&schema=public&name={table}");
+            u.Press(PhysicalKey.H, Ctrl | Shift);
+            u.RunFromPalette(T("Cmd.OpenLink"));
+            u.SelectAllAndType(link!);
+            u.Press(PhysicalKey.Enter);
+            f.ActiveDocument.ShouldBe(editor);
             u.Click(u.Find<Button>(T("Table.AddRow")));
             editor.HasChanges.ShouldBeTrue();
             u.RunFromPalette(T("Cmd.SubmitChanges"));

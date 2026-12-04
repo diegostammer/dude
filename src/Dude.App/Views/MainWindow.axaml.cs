@@ -23,28 +23,60 @@ public sealed partial class MainWindow : Window
         AddHandler(KeyUpEvent, OnWindowKeyUp, RoutingStrategies.Tunnel);
         AddHandler(DragDrop.DropEvent, OnDrop);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
-        AddHandler(PointerReleasedEvent, OnTabPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
-        AddHandler(DoubleTappedEvent, OnTabDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(PointerPressedEvent, OnTabPointerPressed, RoutingStrategies.Tunnel);
+        AddHandler(PointerReleasedEvent, OnTabPointerReleased, RoutingStrategies.Tunnel);
+        AddHandler(DoubleTappedEvent, OnTabDoubleTapped, RoutingStrategies.Tunnel);
     }
 
     /// <summary>The document whose tab header holds <paramref name="source"/>, or null.</summary>
     private static DudeDocument? TabOf(object? source) =>
         (source as Visual)?.GetSelfAndVisualAncestors().OfType<Dock.Avalonia.Controls.DocumentTabStripItem>().FirstOrDefault()?.DataContext as DudeDocument;
 
-    private void OnTabPointerReleased(object? sender, PointerReleasedEventArgs e)
+    /// <summary>
+    /// Middle and double clicks on a tab are DUDE's to handle: the middle click closes the tab on release when the
+    /// settings say so; the second press of a double click does what Settings → Tabs says.
+    /// </summary>
+    private void OnTabPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.InitialPressMouseButton == MouseButton.Middle && TabOf(e.Source) is { } document)
+        if (TabOf(e.Source) is not { } document)
         {
-            ViewModel!.TabMiddleClicked(document);
+            return;
+        }
+
+        var point = e.GetCurrentPoint(this).Properties;
+        if (point.IsMiddleButtonPressed)
+        {
+            e.Handled = true;
+        }
+        else if (point.IsLeftButtonPressed && e.ClickCount == 2)
+        {
+            _doubleClicked = document; // acted on at the release, when the tab strip has let go of the tab
+        }
+    }
+
+    private DudeDocument? _doubleClicked;
+
+    /// <summary>The tab strip's own reaction to a double tap (floating the tab) gives way to the setting.</summary>
+    private static void OnTabDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (TabOf(e.Source) is not null)
+        {
             e.Handled = true;
         }
     }
 
-    private void OnTabDoubleTapped(object? sender, TappedEventArgs e)
+    private void OnTabPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (TabOf(e.Source) is { } document)
+        if (_doubleClicked is { } clicked)
         {
-            ViewModel!.TabDoubleClicked(document);
+            _doubleClicked = null;
+            var viewModel = ViewModel!;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => viewModel.TabDoubleClicked(clicked));
+        }
+        else if (e.InitialPressMouseButton == MouseButton.Middle && TabOf(e.Source) is { } document)
+        {
+            ViewModel!.TabMiddleClicked(document);
+            e.Handled = true;
         }
     }
 

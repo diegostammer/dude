@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
              x:Class="Dude.App.Views.QueryLogView"
              x:DataType="vm:QueryLogDocumentViewModel"
              Background="{DynamicResource DudeSurfaceBrush}">
@@ -10,7 +11,8 @@
       <WrapPanel Orientation="Horizontal">
         <CheckBox Margin="0,0,14,0" IsChecked="{Binding ErrorsOnly}" Content="{l:Tr QueryLog.ErrorsOnly}" AutomationProperties.Name="{l:Tr QueryLog.ErrorsOnly}" />
         <CheckBox Margin="0,0,14,0" IsChecked="{Binding Paused}" Content="{l:Tr QueryLog.Pause}" AutomationProperties.Name="{l:Tr QueryLog.Pause}" />
-        <Button Margin="0,0,20,0" Content="{l:Tr QueryLog.Refresh}" Command="{Binding RefreshCommand}" AutomationProperties.Name="{l:Tr QueryLog.Refresh}" />
+        <Button Margin="0,0,20,0" Content="{l:Tr QueryLog.Refresh}" Command="{Binding RefreshCommand}"
+                AutomationProperties.Name="{Binding DefaultTitle, Converter={x:Static c:NameWith.Title}, ConverterParameter=QueryLog.Refresh}" />
         <CheckBox Margin="0,0,10,0" IsChecked="{Binding ShowDate}" Content="{l:Tr QueryLog.Date}" AutomationProperties.Name="{l:Tr QueryLog.Date}" />
         <CheckBox Margin="0,0,10,0" IsChecked="{Binding ShowTime}" Content="{l:Tr QueryLog.Time}" AutomationProperties.Name="{l:Tr QueryLog.Time}" />
         <CheckBox Margin="0,0,10,0" IsChecked="{Binding ShowServer}" Content="{l:Tr QueryLog.Server}" AutomationProperties.Name="{l:Tr QueryLog.Server}" />

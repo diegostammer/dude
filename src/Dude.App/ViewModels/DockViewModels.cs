@@ -540,9 +540,13 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
         doc.IsPinned = !doc.IsPinned;
         var tabs = owner.VisibleDockables!;
-        var target = doc.IsPinned ? 0 : tabs.OfType<DudeDocument>().Count(d => d.IsPinned);
-        tabs.Remove(doc);
-        tabs.Insert(Math.Min(target, tabs.Count), doc);
+        var target = Math.Min(doc.IsPinned ? 0 : tabs.OfType<DudeDocument>().Count(d => d.IsPinned && d != doc), tabs.Count - 1);
+        if (tabs.IndexOf(doc) != target)
+        {
+            // Moved through the factory, so the tab strip follows (editing the list directly lost tabs from the strip).
+            MoveDockable(owner, doc, tabs[target]);
+        }
+
         SetActiveDockable(doc);
     }
 
@@ -629,7 +633,9 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     {
         if ((document ?? ActiveDocument) is { } doc)
         {
+            doc.CanFloat = true;
             FloatDockable(doc);
+            doc.CanFloat = false;
         }
     }
 

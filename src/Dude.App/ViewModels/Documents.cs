@@ -24,6 +24,7 @@ public abstract partial class DudeDocument : Document
         Id = id;
         DefaultTitle = defaultTitle;
         CanClose = true;
+        CanFloat = false; // tabs leave for a window only when asked (Detach), not on a double click (Settings → Tabs decides)
         UpdateTitle();
 
         // A tab with unsaved changes shows a star.
