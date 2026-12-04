@@ -21,8 +21,23 @@ public sealed partial class SwitcherViewModel(Func<IReadOnlyList<IDockable>> sou
     [ObservableProperty]
     public partial bool IsOpen { get; set; }
 
-    [ObservableProperty]
-    public partial SwitcherItem? Selected { get; set; }
+    /// <summary>
+    /// The highlighted entry. The tabs list and the tool windows list both show it, and the list that does not hold
+    /// it reports "nothing selected"; that is ignored, so the highlight stays.
+    /// </summary>
+    public SwitcherItem? Selected
+    {
+        get => _selected;
+        set
+        {
+            if (value is not null)
+            {
+                SetProperty(ref _selected, value);
+            }
+        }
+    }
+
+    private SwitcherItem? _selected;
 
     private List<SwitcherItem> _order = [];
 
@@ -47,7 +62,15 @@ public sealed partial class SwitcherViewModel(Func<IReadOnlyList<IDockable>> sou
         _order = [.. Documents, .. Tools];
         var recent = source();
         var start = _order.Count > 1 && recent.Count > 1 ? _order.FindIndex(i => i.Dockable == recent[1]) : 0;
-        Selected = _order.Count == 0 ? null : _order[Math.Max(0, start)];
+        if (_order.Count == 0)
+        {
+            SetProperty(ref _selected, null, nameof(Selected));
+        }
+        else
+        {
+            Selected = _order[Math.Max(0, start)];
+        }
+
         if (delta < 0 && _order.Count > 0)
         {
             Selected = _order[^1];
@@ -240,10 +263,15 @@ public sealed partial class ToolStripeItem(IDockable tool, string icon, Func<str
     public void Toggle() => toggle();
 }
 
-/// <summary>A yes/no question over the window (delete a data source, trust an SSH host key).</summary>
-public sealed partial class ConfirmViewModel : ObservableObject
+/// <summary>
+/// A yes/no question over the window (delete a data source, trust an SSH host key, reset settings). Questions with an
+/// id offer "Don't ask again": once answered "yes" with it ticked, they are answered "yes" without asking until the
+/// user resets confirmations in Settings → Advanced.
+/// </summary>
+public sealed partial class ConfirmViewModel(Dude.Core.Settings.SettingsStore? settings = null) : ObservableObject
 {
     private TaskCompletionSource<bool>? _answer;
+    private string? _suppressId;
 
     [ObservableProperty]
     public partial bool IsOpen { get; set; }
@@ -254,11 +282,30 @@ public sealed partial class ConfirmViewModel : ObservableObject
     [ObservableProperty]
     public partial string Message { get; set; } = string.Empty;
 
+    /// <summary>Shows the "Don't ask again" check box.</summary>
+    [ObservableProperty]
+    public partial bool CanSuppress { get; set; }
+
+    /// <summary>"Don't ask again" is ticked.</summary>
+    [ObservableProperty]
+    public partial bool Suppress { get; set; }
+
     /// <summary>Shows the question; a question already open is answered "no" first.</summary>
-    public Task<bool> AskAsync(string title, string message)
+    public Task<bool> AskAsync(string title, string message) => AskAsync(title, message, null);
+
+    /// <summary>Shows a question the user may turn off (<paramref name="suppressId"/>), or answers "yes" when they did.</summary>
+    public Task<bool> AskAsync(string title, string message, string? suppressId)
     {
+        if (suppressId is not null && settings?.Current.SuppressedConfirmations.Contains(suppressId) == true)
+        {
+            return Task.FromResult(true);
+        }
+
         _answer?.TrySetResult(false);
         _answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _suppressId = suppressId;
+        CanSuppress = suppressId is not null && settings is not null;
+        Suppress = false;
         Title = title;
         Message = message;
         IsOpen = true;
@@ -274,6 +321,12 @@ public sealed partial class ConfirmViewModel : ObservableObject
     private void Answer(bool yes)
     {
         IsOpen = false;
+        if (yes && Suppress && CanSuppress)
+        {
+            settings!.Current.SuppressedConfirmations.Add(_suppressId!);
+            settings.Save();
+        }
+
         var answer = _answer;
         _answer = null;
         answer?.TrySetResult(yes);

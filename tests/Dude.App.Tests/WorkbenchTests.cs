@@ -643,11 +643,11 @@ public class FileTests
             prompt.Accept();
             h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().Text.ShouldBe("select 2;");
 
-            var browsed = false;
-            h.ViewModel.BrowseFilesRequested += (_, _) => browsed = true;
+            var dialogs = new FakeFileDialogs();
+            h.ViewModel.FileDialogs = dialogs;
             h.ViewModel.PromptOpenFile();
             prompt.Browse();
-            browsed.ShouldBeTrue();
+            dialogs.Asked.ShouldBe(["Open file…"]);
             prompt.IsOpen.ShouldBeFalse();
 
             h.ViewModel.CompletePath("/definitely/not/here/x").ShouldBeEmpty();

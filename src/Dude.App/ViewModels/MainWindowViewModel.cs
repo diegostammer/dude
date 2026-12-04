@@ -23,6 +23,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(services);
         _services = services;
         Windows = windows;
+        Confirm = new ConfirmViewModel(services.Settings);
         Factory = new DockFactory(services);
         Layout = Factory.CreateLayout();
         Factory.InitLayout(Layout);
@@ -43,7 +44,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         WireExplorer();
         services.DataSources.Changed += (_, _) => RefreshDataSourceTabs();
-        Palette = new CommandPaletteViewModel(services.Search);
+        Palette = new CommandPaletteViewModel(services.Search, () => AdvancedNumber("search.maxResults", 50));
         Switcher = new SwitcherViewModel(() => Factory.RecentlyUsed, Factory.Show);
         Settings = new SettingsDocumentViewModel(services, this);
         Settings.QuickListsChanged += (_, _) => AppCommands.RegisterQuickLists(services, () => Windows?.Active ?? this);
@@ -77,6 +78,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             RefreshStripes();
             OnPropertyChanged(nameof(ActiveTitle));
+            WatchActiveFile();
         };
         RefreshStripes();
     }
@@ -89,6 +91,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Tool window buttons on the right edge.</summary>
     public IReadOnlyList<ToolStripeItem> RightStripe { get; }
+
+    /// <summary>The status bar's encoding: the active file tab's, or the default encoding for new files.</summary>
+    public string ActiveEncoding => ((Factory.ActiveDocument as FileDocumentViewModel)?.EncodingName ?? _services.Settings.Current.Text.DefaultEncoding).ToUpperInvariant();
+
+    private FileDocumentViewModel? _watchedFile;
+
+    private void WatchActiveFile()
+    {
+        _watchedFile?.PropertyChanged -= OnWatchedFileChanged;
+        _watchedFile = Factory.ActiveDocument as FileDocumentViewModel;
+        _watchedFile?.PropertyChanged += OnWatchedFileChanged;
+        OnPropertyChanged(nameof(ActiveEncoding));
+    }
+
+    private void OnWatchedFileChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => OnPropertyChanged(nameof(ActiveEncoding));
 
     /// <summary>Title of the tab being worked on, for the status bar breadcrumb.</summary>
     public string? ActiveTitle => Factory.ActiveDocument?.Title;
@@ -121,7 +138,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public PromptViewModel Prompt { get; } = new();
 
-    public ConfirmViewModel Confirm { get; } = new();
+    public ConfirmViewModel Confirm { get; }
+
+    /// <summary>The operating system's file pickers (set by the window; tests answer them themselves).</summary>
+    public IFileDialogs? FileDialogs { get; set; }
+
+    /// <summary>A whole number from Settings → Advanced ("key = value"), or <paramref name="fallback"/> when unset or not a positive number.</summary>
+    public int AdvancedNumber(string key, int fallback) =>
+        _services.Settings.Current.Advanced.TryGetValue(key, out var text)
+        && int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var value) && value > 0
+            ? value
+            : fallback;
 
     public AppearanceViewModel Appearance { get; } = new();
 
@@ -152,9 +179,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The window opens the context menu of the focused control (Shift+F10).</summary>
     public event EventHandler? ContextMenuRequested;
-
-    /// <summary>The window shows the native file picker and calls <see cref="OpenFiles"/>.</summary>
-    public event EventHandler? BrowseFilesRequested;
 
     /// <summary>Creates a tab of a kind with an id (session restore, duplicate, reopen).</summary>
     public DudeDocument? CreateDocument(string kind, string id) => kind switch
@@ -192,9 +216,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>The window closes.</summary>
     public event EventHandler? ExitRequested;
 
-    /// <summary>The window shows a folder picker and calls <see cref="OpenWorkspaceFolder"/>.</summary>
-    public event EventHandler? OpenWorkspaceRequested;
-
     public string Version => _services.Version;
 
     public string WorkspaceName => _services.Workspaces.Current?.Name ?? Loc.Instance["Header.NoWorkspace"];
@@ -215,6 +236,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public partial string StatusText { get; set; } = string.Empty;
 
     public bool IsClassicLayout => _services.Settings.Current.Appearance.ClassicLayout;
+
+    private bool _menuBarRequested;
+
+    /// <summary>The menu bar shows in the classic layout, and in any layout once asked for (F10, the ⋯ button).</summary>
+    public bool ShowMenuBar => IsClassicLayout || _menuBarRequested;
 
     /// <summary>Effective zoom: the user's zoom, enlarged while presenting.</summary>
     public double EffectiveZoom => _services.Settings.Current.Appearance.Zoom * (IsPresenterMode ? _services.Settings.Current.Presentation.PresenterScale : 1);
@@ -282,6 +308,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public void RefreshFromSettings()
     {
         OnPropertyChanged(nameof(IsClassicLayout));
+        OnPropertyChanged(nameof(ShowMenuBar));
         OnPropertyChanged(nameof(EffectiveZoom));
         OnPropertyChanged(nameof(ZoomText));
         OnPropertyChanged(nameof(UiFontFamily));
@@ -294,6 +321,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(SearchHint));
         OnPropertyChanged(nameof(SearchShortcut));
         OnPropertyChanged(nameof(WorkspaceName));
+        OnPropertyChanged(nameof(ActiveEncoding));
     }
 
     public void SetZoom(double zoom)
@@ -367,7 +395,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private QueryConsoleViewModel Console(DataSource source, string? id = null) =>
         new(_services, source, () => Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id)?.Model,
-            id ?? $"{QueryConsoleViewModel.KindName}:{source.Id:N}:{Guid.NewGuid():N}");
+            id ?? $"{QueryConsoleViewModel.KindName}:{source.Id:N}:{Guid.NewGuid():N}")
+        {
+            MaxRows = AdvancedNumber("grid.maxRows", 500),
+        };
 
     private static IEnumerable<ExplorerNode> Flatten(ExplorerNode node) => node.Children.SelectMany(Flatten).Prepend(node);
 
@@ -487,7 +518,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Closes only this window (the last one also ends the application).</summary>
     public void RequestClose() => ExitRequested?.Invoke(this, EventArgs.Empty);
 
-    public void RequestMenu() => MenuRequested?.Invoke(this, EventArgs.Empty);
+    public void RequestMenu()
+    {
+        _menuBarRequested = true;
+        OnPropertyChanged(nameof(ShowMenuBar));
+        MenuRequested?.Invoke(this, EventArgs.Empty);
+    }
 
     public void RequestContextMenu() => ContextMenuRequested?.Invoke(this, EventArgs.Empty);
 
@@ -553,7 +589,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void OnBrowse(object? sender, EventArgs e)
     {
         Prompt.Cancel();
-        BrowseFilesRequested?.Invoke(this, EventArgs.Empty);
+        _ = BrowseFilesAsync();
+    }
+
+    /// <summary>Lets the user pick files with the native picker and opens them.</summary>
+    public async Task BrowseFilesAsync()
+    {
+        if (FileDialogs is { } dialogs)
+        {
+            OpenFiles(await dialogs.OpenFilesAsync(Loc.Instance["Cmd.OpenFile"], multiple: true).ConfigureAwait(true));
+        }
     }
 
     /// <summary>Folder entries that start with what was typed (after ~ and variable expansion).</summary>
@@ -604,7 +649,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
             else if (File.Exists(path))
             {
-                Factory.OpenDocument(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path)));
+                Factory.OpenDocument(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text));
             }
             else
             {
@@ -631,13 +676,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var creator = Factory.DocumentCreator;
         Factory.DocumentCreator = (kind, id) => kind == FileDocumentViewModel.KindName
             && session.Documents.FirstOrDefault(d => d.Id == id)?.State.GetValueOrDefault("path") is { } path && File.Exists(path)
-                ? new FileDocumentViewModel(id, path)
+                ? new FileDocumentViewModel(id, path, _services.Settings.Current.Text)
                 : creator?.Invoke(kind, id);
         Factory.RestoreSession(session);
         Factory.DocumentCreator = creator;
     }
 
-    public void RequestOpenWorkspace() => OpenWorkspaceRequested?.Invoke(this, EventArgs.Empty);
+    /// <summary>Lets the user pick a folder with the native picker and opens it as the workspace.</summary>
+    public async Task RequestOpenWorkspaceAsync()
+    {
+        if (FileDialogs is { } dialogs && await dialogs.OpenFolderAsync(Loc.Instance["Cmd.OpenWorkspace"]).ConfigureAwait(true) is { } folder)
+        {
+            OpenWorkspaceFolder(folder);
+        }
+    }
 
     /// <summary>Opens (or creates, when <paramref name="create"/> is set) a workspace in <paramref name="folder"/>.</summary>
     public void OpenWorkspaceFolder(string folder, bool create = false)
@@ -649,7 +701,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 : _services.Workspaces.Open(folder);
             if (_services.Workspaces.TrustOf(workspace.Directory) == Dude.Core.Workspaces.TrustDecision.Untrusted)
             {
-                _services.Notifications.Post(Loc.Instance["Workspace.UntrustedTitle"], Loc.Instance.Format("Workspace.UntrustedBody", workspace.Name), NotificationSeverity.Warning, "workspace");
+                _services.Notifications.Post(Loc.Instance["Workspace.UntrustedTitle"], Loc.Instance.Format("Workspace.UntrustedBody", workspace.Name), NotificationSeverity.Warning, "workspace",
+                    [new(Loc.Instance["Workspace.Trust"], () => _services.Workspaces.Trust(workspace.Directory))]);
             }
 
             OnPropertyChanged(nameof(WorkspaceName));
@@ -658,6 +711,123 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             _services.Notifications.Post(Loc.Instance["Workspace.OpenFailed"], ex.Message, NotificationSeverity.Error, "workspace");
         }
+    }
+
+    // ---- New and saved files -----------------------------------------------------------------
+
+    /// <summary>Opens a new, empty file tab (written in the default encoding when saved).</summary>
+    public FileDocumentViewModel NewFile() =>
+        (FileDocumentViewModel)Factory.OpenDocument(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", null, _services.Settings.Current.Text));
+
+    /// <summary>Saves the active file tab; a new file asks where to save it.</summary>
+    public async Task SaveFileAsync()
+    {
+        if (Factory.ActiveDocument is not FileDocumentViewModel file)
+        {
+            return;
+        }
+
+        if (file.Path is null)
+        {
+            await SaveFileAsAsync().ConfigureAwait(true);
+        }
+        else if (file.Save())
+        {
+            StatusText = Loc.Instance.Format("File.Saved", file.Path);
+        }
+    }
+
+    /// <summary>Saves the active file tab under a name the user picks.</summary>
+    public async Task SaveFileAsAsync()
+    {
+        if (Factory.ActiveDocument is FileDocumentViewModel file && FileDialogs is { } dialogs
+            && await dialogs.SaveFileAsync(Loc.Instance["Cmd.SaveFileAs"], file.Path is null ? file.DefaultTitle + ".sql" : Path.GetFileName(file.Path)).ConfigureAwait(true) is { } path
+            && file.SaveAs(path))
+        {
+            StatusText = Loc.Instance.Format("File.Saved", file.Path!);
+        }
+    }
+
+    // ---- Diagnostics ---------------------------------------------------------------------------
+
+    /// <summary>Copies the system information (version, OS, .NET, folders) for a bug report.</summary>
+    public void CopySystemInfo()
+    {
+        CopyToClipboard(Dude.Core.Diagnostics.DiagnosticsTools.SystemInfo(_services.Paths, _services.Version));
+        _services.Notifications.Post(Loc.Instance["Cmd.CopySystemInfo"], Loc.Instance["Diagnostics.Copied"], NotificationSeverity.Success, "diagnostics");
+    }
+
+    /// <summary>Opens today's log file in a tab.</summary>
+    public void OpenLogFile() => OpenFiles([_services.Logs.CurrentFile]);
+
+    // ---- Search Everywhere: what this window shows ------------------------------------------
+
+    /// <summary>Shows the explorer with the data source selected.</summary>
+    public void RevealDataSource(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Factory.Show(Factory.Explorer);
+        Factory.Explorer.Selected = DataSourceNodeOf(source);
+    }
+
+    /// <summary>Files open in this window and files closed from it, for Search Everywhere.</summary>
+    public IEnumerable<SearchItem> FileItems()
+    {
+        var open = Factory.OpenDocuments.OfType<FileDocumentViewModel>().Where(f => f.Path is not null).ToList();
+        var closed = Factory.ClosedTabs.OfType<FileDocumentViewModel>().Where(f => f.Path is not null && open.All(o => o.Path != f.Path));
+        foreach (var file in open.Concat(closed).DistinctBy(f => f.Path))
+        {
+            yield return new SearchItem(Path.GetFileName(file.Path!), file.Path!, () =>
+            {
+                if (Factory.OpenDocuments.Contains(file))
+                {
+                    Factory.Show(file);
+                }
+                else
+                {
+                    OpenFiles([file.Path!]);
+                }
+            });
+        }
+    }
+
+    private static readonly HashSet<Sdk.Metadata.ObjectKind> NotSearched =
+    [
+        Sdk.Metadata.ObjectKind.DataSource, Sdk.Metadata.ObjectKind.Database, Sdk.Metadata.ObjectKind.Column, Sdk.Metadata.ObjectKind.Index,
+        Sdk.Metadata.ObjectKind.PrimaryKey, Sdk.Metadata.ObjectKind.ForeignKey, Sdk.Metadata.ObjectKind.UniqueKey,
+        Sdk.Metadata.ObjectKind.CheckConstraint, Sdk.Metadata.ObjectKind.ExclusionConstraint,
+    ];
+
+    /// <summary>Database objects already loaded in the explorer, for Search Everywhere.</summary>
+    public IEnumerable<SearchItem> DatabaseObjectItems()
+    {
+        foreach (var node in Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().Where(n => n.Model is not null).ToList())
+        {
+            foreach (var model in Descendants(node.Model!).Where(o => !NotSearched.Contains(o.Kind)))
+            {
+                var schema = model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name;
+                var detail = string.Join(" · ", new[] { model.Kind.ToString(), schema, node.Source.Name }.OfType<string>());
+                yield return new SearchItem(model.Name, detail, () => OpenFound(node, model))
+                {
+                    Keywords = schema is null ? [] : [$"{schema}.{model.Name}"],
+                };
+            }
+        }
+    }
+
+    private static IEnumerable<Sdk.Metadata.DbObject> Descendants(Sdk.Metadata.DbObject model) => model.Children.SelectMany(c => Descendants(c).Prepend(c));
+
+    /// <summary>A found table or view opens in the data editor; anything else is selected in the explorer.</summary>
+    private void OpenFound(DataSourceNode source, Sdk.Metadata.DbObject model)
+    {
+        if (model.Kind is Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable)
+        {
+            OpenTable(source.Source, new Sdk.Editing.TableRef(model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, model.Name));
+            return;
+        }
+
+        Factory.Show(Factory.Explorer);
+        Factory.Explorer.Selected = Flatten(source).OfType<ObjectNode>().FirstOrDefault(n => n.Model == model) ?? (ExplorerNode)source;
     }
 
     internal void DismissToast(ToastViewModel toast) => Toasts.Remove(toast);
