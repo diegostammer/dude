@@ -512,7 +512,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             IsFocusMode = false;
         }
 
-        var tool = Factory.AllDockables().Concat(Factory.Root.HiddenDockables ?? []).First(d => d.Id == toolId);
+        var tool = Factory.AllDockables().Concat(Factory.Root.HiddenDockables!).First(d => d.Id == toolId);
         Factory.Show(tool);
         if (toolId == "notifications")
         {

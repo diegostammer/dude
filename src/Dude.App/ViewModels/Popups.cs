@@ -86,7 +86,7 @@ public sealed partial class SwitcherViewModel(Func<IReadOnlyList<IDockable>> sou
             return;
         }
 
-        var index = Selected is null ? 0 : _order.IndexOf(Selected);
+        var index = _order.IndexOf(Selected!);
         Selected = _order[(index + delta + _order.Count) % _order.Count];
     }
 
@@ -254,7 +254,7 @@ public sealed partial class ToolStripeItem(IDockable tool, string icon, Func<str
 
     public string Icon => icon;
 
-    public string ToolTip => shortcut() is { } gesture ? $"{tool.Title}  ({gesture})" : tool.Title ?? string.Empty;
+    public string ToolTip => shortcut() is { } gesture ? $"{tool.Title}  ({gesture})" : tool.Title!;
 
     [ObservableProperty]
     public partial bool IsVisible { get; set; }

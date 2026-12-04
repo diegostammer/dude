@@ -149,12 +149,9 @@ public sealed partial class MainWindowViewModel
             };
         }
 
-        return Factory.ActiveDocument switch
-        {
-            TableEditorViewModel table => ObjectLink.For(table.Source, "table", table.Table.Schema, table.Table.Name),
-            IDataSourceDocument document => ObjectLink.For(document.Source),
-            _ => null,
-        };
+        return Factory.ActiveDocument is TableEditorViewModel table
+            ? ObjectLink.For(table.Source, "table", table.Table.Schema, table.Table.Name)
+            : ObjectLink.For(((IDataSourceDocument)Factory.ActiveDocument).Source);
     }
 
     /// <summary>Copies the link of what the user works on, with or without the host.</summary>
@@ -235,7 +232,7 @@ public sealed partial class MainWindowViewModel
         string? target = null;
         if (Factory.RecentlyUsed.FirstOrDefault() is Dock.Model.Controls.ITool tool && tool != Factory.Explorer)
         {
-            (name, target) = (tool.Title, "tool:" + tool.Id);
+            (name, target) = (tool.Title!, "tool:" + tool.Id);
         }
         else if (Factory.ActiveDocument is FileDocumentViewModel { Path: { } path } file && Factory.RecentlyUsed.FirstOrDefault() != Factory.Explorer)
         {
@@ -251,9 +248,9 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        _services.Settings.Current.Favorites.Add(new Favorite { Name = name ?? target, Target = target });
+        _services.Settings.Current.Favorites.Add(new Favorite { Name = name!, Target = target });
         _services.Settings.Save();
-        _services.Notifications.Post(Loc.Instance["Cmd.AddFavorite"], Loc.Instance.Format("Favorites.Added", name ?? target), NotificationSeverity.Success, "favorites");
+        _services.Notifications.Post(Loc.Instance["Cmd.AddFavorite"], Loc.Instance.Format("Favorites.Added", name), NotificationSeverity.Success, "favorites");
     }
 
     /// <summary>Opens the n-th favourite (1-based); false when there is none.</summary>

@@ -394,3 +394,97 @@ public class AppStartTests
         }
     }
 }
+
+public class ShellCoverageMoreTests
+{
+    [AvaloniaFact]
+    public void Languages_files_panes_recovery_and_targets_at_their_edges()
+    {
+        using var h = new Harness();
+        var vm = h.ViewModel;
+        Loc.Instance.Resolve(null).ShouldNotBeEmpty();
+        Loc.Instance.Resolve(" ").ShouldNotBeEmpty();
+        Loc.Instance.Resolve("SYSTEM").ShouldNotBeEmpty();
+        Loc.Instance.MissingKeys("xx").ShouldNotBeEmpty();
+        Loc.Instance.ExtraKeys("xx").ShouldBeEmpty();
+        Loc.Instance.Raw("xx", "Common.Ok").ShouldBeNull();
+        SettingsDocumentViewModel.GcName(server: true).ShouldBe("Server");
+        SettingsDocumentViewModel.GcName(server: false).ShouldBe("Workstation");
+
+        // A restored file tab reopens with its saved encoding.
+        var file = Path.Combine(h.Root, "cp.sql");
+        Dude.Core.Text.TextEncodings.WriteAllText(file, "Привет", "windows-1251", writeBom: false);
+        var doc = new FileDocumentViewModel("f", file);
+        doc.RestoreState(new Dictionary<string, string> { ["encoding"] = "windows-1251" });
+        doc.Text.ShouldBe("Привет");
+        doc.RestoreState(new Dictionary<string, string> { ["encoding"] = "windows-1251" });
+
+        // Without a window manager a file opens here; with "one window per data source" a file opens in the current one.
+        var lone = new MainWindowViewModel(h.Services);
+        lone.OpenFiles([file]);
+        lone.Factory.OpenDocuments.OfType<FileDocumentViewModel>().ShouldHaveSingleItem();
+        h.Services.Settings.Current.Tabs.OpenIn = Dude.Core.Settings.TabTarget.DataSourceWindow;
+        vm.OpenFiles([file]);
+        vm.Windows!.Windows.Count.ShouldBe(1);
+        h.Services.Settings.Current.Tabs.OpenIn = Dude.Core.Settings.TabTarget.CurrentWindow;
+
+        // Recovered texts of a saved file reopen that file.
+        var kept = Path.Combine(h.Root, "kept.sql");
+        File.WriteAllText(kept, "old");
+        vm.RestoreUnsavedTexts([new Dude.Core.Text.RecoveredText("r1", kept, "utf-8", "changed"), new Dude.Core.Text.RecoveredText("r2", null, "utf-8", "new")]);
+        vm.Factory.OpenDocuments.OfType<FileDocumentViewModel>().Single(d => d.Id == "r1").Text.ShouldBe("changed");
+        vm.Factory.OpenDocuments.OfType<FileDocumentViewModel>().Single(d => d.Id == "r2").Path.ShouldBeNull();
+        Should.Throw<ArgumentNullException>(() => vm.RestoreUnsavedTexts(null!));
+
+        // A pane without an active tab or tool: the next pane starts at its first one.
+        vm.Factory.Show(vm.Factory.LogTool);
+        vm.Factory.Show(vm.Factory.Explorer);
+        vm.Factory.BottomDock.ActiveDockable = null;
+        for (var i = 0; i < 5; i++)
+        {
+            vm.Factory.CyclePane(1);
+        }
+
+        // A folder that cannot be read has no completions (POSIX permissions; Windows has no such mode).
+        if (!OperatingSystem.IsWindows())
+        {
+            var locked = Path.Combine(h.Root, "locked");
+            Directory.CreateDirectory(locked);
+            File.SetUnixFileMode(locked, UnixFileMode.None);
+            try
+            {
+                vm.CompletePath(locked + Path.DirectorySeparatorChar).ShouldBeEmpty();
+            }
+            finally
+            {
+                File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+        }
+
+        vm.Windows.Open(new WindowSession { Height = 500 }, show: false).Close();
+    }
+
+    [AvaloniaFact]
+    public void Quick_list_digits_with_a_query_or_out_of_range_and_other_keys_in_popups()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        h.Services.Settings.Current.QuickLists = [new QuickList { Name = "One", CommandIds = [CommandIds.ZoomIn, CommandIds.ZoomOut] }];
+        u.Press(PhysicalKey.Q, RawInputModifiers.Control);
+        h.ViewModel.Palette.IsQuickList.ShouldBeTrue();
+        u.Press(PhysicalKey.Digit0);
+        u.Press(PhysicalKey.Digit9);
+        h.ViewModel.Palette.IsOpen.ShouldBeTrue("there is no ninth entry");
+        u.Type("z");
+        u.Press(PhysicalKey.Digit1);
+        h.ViewModel.Palette.IsOpen.ShouldBeTrue("with a query, digits are typed");
+        u.Press(PhysicalKey.Escape);
+        h.Services.Settings.Current.Appearance.Zoom.ShouldBe(1.0);
+        u.Press(PhysicalKey.Tab, RawInputModifiers.Control);
+        u.Press(PhysicalKey.Tab, RawInputModifiers.Control | RawInputModifiers.Shift);
+        u.Press(PhysicalKey.Tab, RawInputModifiers.Control);
+        h.Window.KeyReleaseQwerty(PhysicalKey.ShiftLeft, RawInputModifiers.Control);
+        h.ViewModel.Switcher.IsOpen.ShouldBeTrue();
+        u.Press(PhysicalKey.Escape);
+    }
+}

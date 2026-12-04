@@ -10,8 +10,6 @@ namespace Dude.App.ViewModels;
 /// <summary>One statement of the query log.</summary>
 public sealed class QueryLogRow(HistoryEntry entry)
 {
-    public HistoryEntry Entry => entry;
-
     public string Date => entry.At.ToLocalTime().ToString("d", System.Globalization.CultureInfo.CurrentCulture);
 
     public string Time => entry.At.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.CurrentCulture);

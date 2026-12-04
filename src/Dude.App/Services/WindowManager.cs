@@ -122,7 +122,8 @@ public sealed class WindowManager
     private void OfferRecovery()
     {
         var recovery = Active.Recovery;
-        if (recovery.Load() is not { Count: > 0 } texts)
+        var texts = recovery.Load();
+        if (texts.Count == 0)
         {
             return;
         }

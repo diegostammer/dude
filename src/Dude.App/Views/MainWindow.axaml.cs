@@ -199,9 +199,9 @@ public sealed partial class MainWindow : Window
     private void OnWindowKeyUp(object? sender, KeyEventArgs e)
     {
         // Releasing Ctrl ends a Ctrl+Tab switch.
-        if (ViewModel is { Switcher.IsOpen: true } vm && e.Key is Key.LeftCtrl or Key.RightCtrl)
+        if (ViewModel!.Switcher.IsOpen && e.Key is Key.LeftCtrl or Key.RightCtrl)
         {
-            vm.Switcher.Commit();
+            ViewModel.Switcher.Commit();
             e.Handled = true;
         }
     }

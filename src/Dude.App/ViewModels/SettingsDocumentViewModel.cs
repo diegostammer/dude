@@ -1007,8 +1007,11 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     }
 
     public string RuntimeCurrent => Loc.Instance.Format("Settings.RuntimeCurrent",
-        System.Runtime.GCSettings.IsServerGC ? "Server" : "Workstation",
+        GcName(System.Runtime.GCSettings.IsServerGC),
         GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024));
+
+    /// <summary>The garbage collector's name as the runtime summary shows it.</summary>
+    public static string GcName(bool server) => server ? "Server" : "Workstation";
 
     public int SuppressedConfirmationCount => S.SuppressedConfirmations.Count;
 

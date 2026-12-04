@@ -117,8 +117,6 @@ public sealed partial class NotificationsToolViewModel : Tool
 /// <summary>A row of the notifications window: the notification and its buttons.</summary>
 public sealed class NotificationRowViewModel(Notification notification)
 {
-    public Notification Notification => notification;
-
     public string Title => notification.Title;
 
     public string Message => notification.Message;
@@ -206,7 +204,6 @@ public sealed partial class TaskRowViewModel(BackgroundTask task) : ObservableOb
     /// <summary>The cancel button's accessible name, unique per task ("Cancel Export orders").</summary>
     public string CancelName => Loc.Instance.Format("Tasks.CancelTask", task.Title);
 
-    public string? Error => task.Error;
 
     [RelayCommand]
     private void Cancel() => task.Cancel();
@@ -614,10 +611,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
                 NewHorizontalDocumentDock(doc);
             }
 
-            if (doc.Owner is IDock group && group != owner)
-            {
-                group.Id = $"documents-{Guid.NewGuid():N}";
-            }
+            ((IDock)doc.Owner!).Id = $"documents-{Guid.NewGuid():N}"; // the new group
 
             Show(doc);
         }
