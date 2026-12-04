@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
+using Avalonia.Media;
 using Dude.App.ViewModels;
 using Dude.Sdk.Sessions;
 using Dude.Tools.Editing;
@@ -31,18 +32,12 @@ internal static class EditableGrid
             CellTemplate = new FuncDataTemplate<GridRow>((_, _) =>
             {
                 var text = new TextBlock { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(6, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
-                text.Bind(TextBlock.TextProperty, new MultiBinding
-                {
-                    Converter = CellText.Instance,
-                    Bindings = { new Binding($"[{ordinal}]"), new Binding($"{nameof(GridRow.Pending)}[{ordinal}]") },
-                });
-                text.BindClass("null", new MultiBinding
-                {
-                    Converter = IsNull.Instance,
-                    Bindings = { new Binding($"[{ordinal}]"), new Binding($"{nameof(GridRow.Pending)}[{ordinal}]") },
-                }, null!);
+                text.Bind(TextBlock.TextProperty, new Binding($"{nameof(GridRow.Display)}[{ordinal}]"));
+                text.BindClass("null", new Binding($"{nameof(GridRow.Muted)}[{ordinal}]"), null!);
                 var border = new Border { Child = text };
                 border.BindClass("changed", new Binding($"{nameof(GridRow.Changed)}[{ordinal}]"), null!);
+                border.Bind(Border.BackgroundProperty, new Binding($"{nameof(GridRow.Backgrounds)}[{ordinal}]") { Converter = BrushOf });
+                border.Bind(ToolTip.TipProperty, new Binding($"{nameof(GridRow.Tips)}[{ordinal}]"));
                 return border;
             }),
             CellEditingTemplate = new FuncDataTemplate<GridRow>((_, _) =>
@@ -82,22 +77,8 @@ internal static class EditableGrid
         row.DataContextChanged += (_, _) => item.PropertyChanged -= handler;
     }
 
-    /// <summary>Cell text: the value, or the pending DEFAULT / SQL expression; NULL shows as "NULL".</summary>
-    private sealed class CellText : IMultiValueConverter
-    {
-        public static readonly CellText Instance = new();
-
-        public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
-            values.Count > 1 && values[1] is string pending ? pending : Text(values.Count > 0 ? values[0] : null, culture);
-
-        internal static string Text(object? value, CultureInfo culture) => value switch
-        {
-            null or UnsetValueType => "NULL",
-            byte[] bytes => "0x" + System.Convert.ToHexString(bytes.AsSpan(0, Math.Min(bytes.Length, 64))),
-            IFormattable f => f.ToString(null, culture),
-            _ => value.ToString() ?? string.Empty,
-        };
-    }
+    /// <summary>A heatmap colour (#AARRGGBB) as a brush; no colour leaves the cell transparent.</summary>
+    private static readonly FuncValueConverter<string?, IBrush?> BrushOf = new(hex => hex is null ? null : Brush.Parse(hex));
 
     /// <summary>Text shown in the cell editor: empty for NULL; what is typed is staged as text for the server to convert.</summary>
     private sealed class EditText : IValueConverter
@@ -105,17 +86,8 @@ internal static class EditableGrid
         public static readonly EditText Instance = new();
 
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-            value is null ? string.Empty : CellText.Text(value, CultureInfo.InvariantCulture);
+            value is null ? string.Empty : GridRow.Text(value, CultureInfo.InvariantCulture);
 
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => value;
-    }
-
-    /// <summary>NULL, DEFAULT and SQL expressions are shown muted and italic.</summary>
-    private sealed class IsNull : IMultiValueConverter
-    {
-        public static readonly IsNull Instance = new();
-
-        public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
-            (values.Count > 1 && values[1] is string) || values.Count == 0 || values[0] is null or UnsetValueType;
     }
 }
