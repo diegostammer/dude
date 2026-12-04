@@ -2,7 +2,10 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using Dude.App.ViewModels;
+using Dude.App.Views;
 using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
@@ -267,5 +270,121 @@ public class GenerateSqlEdgeTests
         h.ViewModel.ExportObject(new ObjectNode(node, null, db.Find(Dude.Sdk.Metadata.ObjectKind.Schema, "s")!.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.View, "lone"))));
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>().Title.ShouldContain("lone");
         explorer.Selected = null;
+    }
+}
+
+/// <summary>The last explorer and Files branches: selections that are not objects, a filter naming a database, files dropped on a table.</summary>
+public class ExplorerCoverageTests
+{
+    private static Avalonia.Input.DragEventArgs Drop(Avalonia.Interactivity.Interactive target, Avalonia.Platform.Storage.IStorageItem? file)
+    {
+        var data = new Avalonia.Input.DataTransfer();
+        if (file is not null)
+        {
+            var item = new Avalonia.Input.DataTransferItem();
+            item.Set(Avalonia.Input.DataFormat.File, file);
+            data.Add(item);
+        }
+
+        return new Avalonia.Input.DragEventArgs(Avalonia.Input.DragDrop.DropEvent, data, target, default, Avalonia.Input.KeyModifiers.None) { Source = target };
+    }
+
+    private sealed class FakeGit(string root, string status) : Dude.Core.Secrets.IProcessRunner
+    {
+        public (int ExitCode, string Output)? Run(string fileName, IReadOnlyList<string> arguments, string? stdin = null) =>
+            arguments.Contains("rev-parse") ? (0, root + "\n") : (0, status);
+    }
+
+    private static Avalonia.Input.TappedEventArgs DoubleTap(Avalonia.Visual root)
+    {
+        var pointer = new Avalonia.Input.Pointer(Avalonia.Input.Pointer.GetNextFreeId(), Avalonia.Input.PointerType.Mouse, true);
+        var args = new Avalonia.Input.PointerEventArgs(Avalonia.Input.InputElement.PointerPressedEvent, root, pointer, root, default, 0,
+            new Avalonia.Input.PointerPointProperties(Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PointerUpdateKind.LeftButtonPressed), Avalonia.Input.KeyModifiers.None);
+        return new Avalonia.Input.TappedEventArgs(Avalonia.Input.InputElement.DoubleTappedEvent, args);
+    }
+
+    [AvaloniaFact]
+    public void Selections_filters_and_drops()
+    {
+        using var h = new Harness();
+        var explorer = new ExplorerToolViewModel(h.Services);
+        var node = new DataSourceNode(explorer, new Dude.Core.Connections.DataSource { Name = "S", SingleDatabase = true });
+        explorer.Selected = null;
+        explorer.SelectedObjects.ShouldBeEmpty();
+        explorer.Selected = node;
+        explorer.SelectedObjects.ShouldBeEmpty();
+        var table = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Database, "db")
+            .Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "s"))
+            .Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Table, "t"));
+        var tableNode = new ObjectNode(node, null, table);
+        explorer.Selected = tableNode;
+        explorer.SelectedObjects.ShouldBe([tableNode]);
+        explorer.SetSelection([tableNode, node]);
+        explorer.SelectedObjects.ShouldBe([tableNode]);
+        explorer.Selected = node;
+        explorer.SelectedObjects.ShouldBe([tableNode], "the data source is selected with the table");
+        explorer.Selected = tableNode;
+        explorer.GenerateSql(); // nobody listens
+
+        // The Files quick filter: a data source whose database the filter names shows; one without a database does not.
+        h.Services.DataSources.Save(new Dude.Core.Connections.DataSource { Name = "Alpha" });
+        h.Services.DataSources.Save(new Dude.Core.Connections.DataSource { Name = "Beta", Database = "salesdb" });
+        h.Services.DataSources.Save(new Dude.Core.Connections.DataSource { Name = "Gamma", Database = "other" });
+        h.Services.DataSources.Save(new Dude.Core.Connections.DataSource { Name = "Sales team" });
+        var files = new FilesToolViewModel(h.Services) { Filter = "sales" };
+        files.Roots.Single(r => r.Kind == FileRootKind.QueryFiles).Children.OfType<FileNode>().Select(n => n.Label).ShouldBe(["Beta", "Sales team"], ignoreOrder: true);
+
+        // Git marks of a workspace's files: a changed one and one git says nothing of.
+        var workspace = Directory.CreateDirectory(Path.Combine(Harness.RepoRoot, "artifacts", "git-marks", Guid.NewGuid().ToString("N"))).FullName;
+        File.WriteAllText(Path.Combine(workspace, "a.sql"), "1");
+        File.WriteAllText(Path.Combine(workspace, "b.sql"), "2");
+        h.Services.Settings.Current.Files.Mounts.Add(new Dude.Core.Settings.MountedFolder(workspace));
+        var marks = new FilesToolViewModel(h.Services) { Git = new FakeGit(workspace, "A  a.sql\n") };
+        marks.Rebuild();
+        var mount = marks.Roots.Single(r => r.Kind == FileRootKind.Attached);
+        mount.IsExpanded = true;
+        mount.Children.OfType<FileNode>().Select(n => (n.Label, n.GitMark)).ShouldBe([("a.sql", "A"), ("b.sql", (string?)null)]);
+
+        // Files dropped on a table row: none, one that is not local, one outside the main window, one in no window.
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        void OnDrop(ExplorerToolView view, Avalonia.Input.DragEventArgs e) => typeof(ExplorerToolView).GetMethod("OnDrop", flags)!.Invoke(view, [null, e]);
+        var csv = Path.Combine(Directory.CreateDirectory(Path.Combine(Harness.RepoRoot, "artifacts", "drops")).FullName, "rows.csv");
+        File.WriteAllText(csv, "a\n1\n");
+        var file = h.Window.StorageProvider.TryGetFileFromPathAsync(csv).GetAwaiter().GetResult().ShouldNotBeNull();
+        var detached = new ExplorerToolView();
+        var detachedRow = new TreeViewItem { DataContext = tableNode };
+        OnDrop(detached, Drop(detachedRow, file));
+        var view = new ExplorerToolView();
+        var row = new TreeViewItem { DataContext = tableNode };
+        var window = new Window { Content = new StackPanel { Children = { view, row } } };
+        window.Show();
+        Harness.Pump();
+        OnDrop(view, Drop(row, null));
+        var dropped = Drop(row, file);
+        OnDrop(view, dropped);
+        dropped.Handled.ShouldBeTrue("a local file on a table is taken, even outside the main window");
+        window.Close();
+        var main = h.Window.GetVisualDescendants().OfType<ExplorerToolView>().First();
+        OnDrop(main, Drop(new TreeViewItem { DataContext = tableNode }, file));
+
+        // Double-clicks: a schema opens and closes; with "expand" a table opens and closes too.
+        var tree = new ExplorerToolView { DataContext = explorer };
+        var host = new Window { Content = tree };
+        host.Show();
+        Harness.Pump();
+        var schemaNode = new ObjectNode(node, null, table.Parent!);
+        explorer.Selected = schemaNode;
+        var treeView = tree.GetVisualDescendants().OfType<TreeView>().First();
+        treeView.RaiseEvent(DoubleTap(treeView));
+        schemaNode.IsExpanded.ShouldBeTrue();
+        var leaf = new ObjectNode(node, null, table.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Column, "c") { Column = new Dude.Sdk.Metadata.ColumnDetails("int", true, 1) }));
+        explorer.Selected = leaf;
+        treeView.RaiseEvent(DoubleTap(treeView)); // a row without children opens (nobody listens here)
+        leaf.IsExpanded.ShouldBeFalse();
+        h.Services.Settings.Current.Explorer.DoubleClick = Dude.Core.Settings.ExplorerDoubleClick.Expand;
+        explorer.Selected = tableNode;
+        treeView.RaiseEvent(DoubleTap(treeView));
+        tableNode.IsExpanded.ShouldBeTrue();
+        host.Close();
     }
 }
