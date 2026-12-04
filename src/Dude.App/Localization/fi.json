@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Asetukset tuotiin tiedostosta {0}",
   "Explorer.AddColumn": "Lisää sarake (nimi ja tyyppi)…",
   "Explorer.AdminMenu": "Hallinta",
+  "Explorer.Advanced": "Lisäasetukset",
   "Explorer.Aggregates": "Koostefunktiot",
   "Explorer.Appearance": "Väri ja kuvake…",
   "Explorer.AutoLevels": "Valitse introspektiotasot skeeman koon mukaan",

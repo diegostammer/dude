@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Cilësimet u importuan nga {0}",
   "Explorer.AddColumn": "Shto kolonë (emër dhe lloj)…",
   "Explorer.AdminMenu": "Administrimi",
+  "Explorer.Advanced": "Të avancuara",
   "Explorer.Aggregates": "Agregatet",
   "Explorer.Appearance": "Ngjyra dhe ikona…",
   "Explorer.AutoLevels": "Zgjidh nivelet e introspeksionit sipas madhësisë së skemës",

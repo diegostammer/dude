@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "已從 {0} 匯入設定",
   "Explorer.AddColumn": "新增欄位（名稱與類型）…",
   "Explorer.AdminMenu": "管理",
+  "Explorer.Advanced": "進階",
   "Explorer.Aggregates": "彙總函式",
   "Explorer.Appearance": "顏色與圖示…",
   "Explorer.AutoLevels": "依結構描述大小選擇內省層級",

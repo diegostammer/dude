@@ -88,14 +88,4 @@ public sealed partial class ExplorerToolViewModel
             CliRequested?.Invoke(this, ((DataSourceNode)Selected!).Source);
         }
     }
-
-    /// <summary>Asks which psql program to run (a name on the PATH or a full path).</summary>
-    [RelayCommand]
-    public async Task ChoosePsql()
-    {
-        if (await Ask(Loc.Instance["Cli.Program"], Options.PsqlPath).ConfigureAwait(true) is { Length: > 0 } path)
-        {
-            SetOption(o => o.PsqlPath = path.Trim());
-        }
-    }
 }

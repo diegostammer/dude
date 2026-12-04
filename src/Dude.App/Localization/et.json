@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Sätted imporditi failist {0}",
   "Explorer.AddColumn": "Lisa veerg (nimi ja tüüp)…",
   "Explorer.AdminMenu": "Haldus",
+  "Explorer.Advanced": "Täpsemad",
   "Explorer.Aggregates": "Agregaadid",
   "Explorer.Appearance": "Värv ja ikoon…",
   "Explorer.AutoLevels": "Vali introspektsiooni tasemed skeemi suuruse järgi",

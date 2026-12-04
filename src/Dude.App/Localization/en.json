@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Settings imported from {0}",
   "Explorer.AddColumn": "Add column (name and type)…",
   "Explorer.AdminMenu": "Administration",
+  "Explorer.Advanced": "Advanced",
   "Explorer.Aggregates": "Aggregates",
   "Explorer.Appearance": "Colour and icon…",
   "Explorer.AutoLevels": "Pick introspection levels by schema size",

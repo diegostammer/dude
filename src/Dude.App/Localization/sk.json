@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Nastavenia importované z {0}",
   "Explorer.AddColumn": "Pridať stĺpec (názov a typ)…",
   "Explorer.AdminMenu": "Správa",
+  "Explorer.Advanced": "Rozšírené",
   "Explorer.Aggregates": "Agregácie",
   "Explorer.Appearance": "Farba a ikona…",
   "Explorer.AutoLevels": "Voliť úrovne introspekcie podľa veľkosti schémy",

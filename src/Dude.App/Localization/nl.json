@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Instellingen geïmporteerd uit {0}",
   "Explorer.AddColumn": "Kolom toevoegen (naam en type)…",
   "Explorer.AdminMenu": "Beheer",
+  "Explorer.Advanced": "Geavanceerd",
   "Explorer.Aggregates": "Aggregaten",
   "Explorer.Appearance": "Kleur en pictogram…",
   "Explorer.AutoLevels": "Introspectieniveaus kiezen op schemagrootte",

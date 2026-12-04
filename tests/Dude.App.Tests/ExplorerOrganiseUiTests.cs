@@ -61,14 +61,14 @@ public class ExplorerOrganiseUiTests(PostgresUi pg)
             var explorer = h.ViewModel.Factory.Explorer;
 
             // Picked by size: a small schema loads in full (view queries included).
-            ViewOption(u, T("Explorer.AutoLevels"));
+            ViewOption(u, T("Explorer.Advanced"), T("Explorer.AutoLevels"));
             Options(h).AutoLevel.ShouldBeTrue();
             await Until(() => source is { IsLoading: false, Model: not null } && h.Nodes().Any(n => n.Label == schema), "the reload");
             source.Model!.Find(ObjectKind.Schema, schema)!.Level.ShouldBe(IntrospectionLevel.Full);
             source.Model.Find(ObjectKind.Schema, schema)!.Find(ObjectKind.View, "shown")!.Source.ShouldNotBeNull();
 
             // The level pill next to each schema; a dot when set on the schema itself.
-            ViewOption(u, T("Explorer.ShowLevels"));
+            ViewOption(u, T("Explorer.Advanced"), T("Explorer.ShowLevels"));
             Options(h).ShowLevels.ShouldBeTrue();
             Node(h, schema, ObjectKind.Schema).LevelPill.ShouldBe("F");
             u.TreeRow("F").ShouldNotBeNull();
@@ -85,9 +85,9 @@ public class ExplorerOrganiseUiTests(PostgresUi pg)
             u.ChooseFromSubmenu(u.TreeRow(schema), T("Explorer.Level"), T("Explorer.LevelInherit"));
             await Until(() => h.Nodes().OfType<ObjectNode>().Any(n => n.Label == schema && n.LevelPill == "F"), "the inherited level");
             Options(h).SchemaLevels.ShouldBeEmpty();
-            ViewOption(u, T("Explorer.ShowLevels"));
+            ViewOption(u, T("Explorer.Advanced"), T("Explorer.ShowLevels"));
             Node(h, schema, ObjectKind.Schema).HasLevelPill.ShouldBeFalse();
-            ViewOption(u, T("Explorer.AutoLevels"));
+            ViewOption(u, T("Explorer.Advanced"), T("Explorer.AutoLevels"));
             await Until(() => source is { IsLoading: false, Model: not null } && h.Nodes().Any(n => n.Label == schema), "the reload");
 
             // Refresh reloads only what changed: the unchanged table keeps its metadata object.
@@ -110,14 +110,14 @@ public class ExplorerOrganiseUiTests(PostgresUi pg)
             h.Nodes().Any(n => n.Label == "dropped").ShouldBeFalse();
 
             // The expert option reloads everything.
-            ViewOption(u, T("Explorer.FullReloads"));
+            ViewOption(u, T("Explorer.Advanced"), T("Explorer.FullReloads"));
             Options(h).FullReloads.ShouldBeTrue();
             model = source.Model;
             u.Click(u.TreeRow("Shop"));
             u.Click(u.Find<Button>(T("Explorer.Refresh")));
             await Until(() => source is { IsLoading: false, Model: not null } && source.Model != model, "the full reload");
             source.Model!.Find(ObjectKind.Schema, schema)!.Find(ObjectKind.Table, "kept").ShouldNotBeSameAs(kept);
-            ViewOption(u, T("Explorer.FullReloads"));
+            ViewOption(u, T("Explorer.Advanced"), T("Explorer.FullReloads"));
             explorer.FullReloads.ShouldBeFalse();
         }
         finally
@@ -188,7 +188,7 @@ public class ExplorerOrganiseUiTests(PostgresUi pg)
             await OpenSchema(u, h, pg, schema);
 
             // The filter manager: a set, a filter on tables keeping keep_% but not %_two.
-            ViewOption(u, T("Filters.Manage"));
+            u.Click(u.Find<Button>(T("Filters.Manage")));
             var manager = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FilterSetsViewModel>();
             u.Click(u.Find<Button>(T("Filters.NewSet")));
             u.Answer("work");
@@ -291,10 +291,10 @@ public class ExplorerOrganiseUiTests(PostgresUi pg)
             u.Answer("money");
             Options(h).VirtualFolders.Select(f => f.Name).ShouldBe(["money/billing"]);
 
-            ViewOption(u, T("Explorer.FlattenVirtual"));
+            ViewOption(u, T("Explorer.Advanced"), T("Explorer.FlattenVirtual"));
             h.Nodes().OfType<VirtualFolderNode>().ShouldBeEmpty();
             h.Nodes().Select(n => n.Label).ShouldContain("vf_orders");
-            ViewOption(u, T("Explorer.FlattenVirtual"));
+            ViewOption(u, T("Explorer.Advanced"), T("Explorer.FlattenVirtual"));
 
             u.ChooseFromMenu(u.TreeRow("money"), T("Explorer.HideVirtualFolder"));
             h.Nodes().Select(n => n.Label).ShouldNotContain("money");
@@ -455,6 +455,7 @@ public class ExplorerOrganiseUiTests(PostgresUi pg)
             u.Click(u.Find<Button>(T("Virtual.AddRule")));
             rules.Matches.ShouldContain(m => m.Column == "customer_id" && m.Target == $"{schema}.customers.id" && m.Found);
             rules.Matches.ShouldContain(m => m.Column == "order_id" && m.Found);
+            u.Click(u.Find<TextBlock>("order_id"));
             u.TypeInto(T("Virtual.Pattern"), "([");
             u.Click(u.Find<Button>(T("Virtual.AddRule")));
             rules.Rules.Count.ShouldBe(2);

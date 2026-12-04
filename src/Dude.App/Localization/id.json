@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Pengaturan diimpor dari {0}",
   "Explorer.AddColumn": "Tambah kolom (nama dan tipe)…",
   "Explorer.AdminMenu": "Administrasi",
+  "Explorer.Advanced": "Lanjutan",
   "Explorer.Aggregates": "Agregat",
   "Explorer.Appearance": "Warna dan ikon…",
   "Explorer.AutoLevels": "Pilih tingkat introspeksi berdasarkan ukuran skema",

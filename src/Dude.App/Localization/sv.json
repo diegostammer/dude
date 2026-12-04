@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Inställningar importerade från {0}",
   "Explorer.AddColumn": "Lägg till kolumn (namn och typ)…",
   "Explorer.AdminMenu": "Administration",
+  "Explorer.Advanced": "Avancerat",
   "Explorer.Aggregates": "Aggregat",
   "Explorer.Appearance": "Färg och ikon…",
   "Explorer.AutoLevels": "Välj introspektionsnivåer efter schemats storlek",

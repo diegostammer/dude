@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "已从 {0} 导入设置",
   "Explorer.AddColumn": "添加列（名称和类型）…",
   "Explorer.AdminMenu": "管理",
+  "Explorer.Advanced": "高级",
   "Explorer.Aggregates": "聚合函数",
   "Explorer.Appearance": "颜色和图标…",
   "Explorer.AutoLevels": "按模式大小选择内省级别",

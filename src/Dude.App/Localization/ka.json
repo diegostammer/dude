@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "პარამეტრები იმპორტირებულია {0}-დან",
   "Explorer.AddColumn": "სვეტის დამატება (სახელი და ტიპი)…",
   "Explorer.AdminMenu": "ადმინისტრირება",
+  "Explorer.Advanced": "დამატებითი",
   "Explorer.Aggregates": "აგრეგატები",
   "Explorer.Appearance": "ფერი და ხატულა…",
   "Explorer.AutoLevels": "ინტროსპექციის დონეების არჩევა სქემის ზომის მიხედვით",

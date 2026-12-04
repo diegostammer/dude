@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Zaimportowano ustawienia z {0}",
   "Explorer.AddColumn": "Dodaj kolumnę (nazwa i typ)…",
   "Explorer.AdminMenu": "Administracja",
+  "Explorer.Advanced": "Zaawansowane",
   "Explorer.Aggregates": "Agregaty",
   "Explorer.Appearance": "Kolor i ikona…",
   "Explorer.AutoLevels": "Wybieraj poziomy introspekcji według rozmiaru schematu",

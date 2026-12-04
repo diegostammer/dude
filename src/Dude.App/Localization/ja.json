@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "{0} から設定をインポートしました",
   "Explorer.AddColumn": "列を追加（名前と型）…",
   "Explorer.AdminMenu": "管理",
+  "Explorer.Advanced": "詳細",
   "Explorer.Aggregates": "集約関数",
   "Explorer.Appearance": "色とアイコン…",
   "Explorer.AutoLevels": "スキーマのサイズでイントロスペクションレベルを選ぶ",

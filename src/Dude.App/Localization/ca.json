@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Configuració importada de {0}",
   "Explorer.AddColumn": "Afegeix una columna (nom i tipus)…",
   "Explorer.AdminMenu": "Administració",
+  "Explorer.Advanced": "Avançat",
   "Explorer.Aggregates": "Agregats",
   "Explorer.Appearance": "Color i icona…",
   "Explorer.AutoLevels": "Tria els nivells d'introspecció segons la mida de l'esquema",

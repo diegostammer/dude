@@ -184,6 +184,19 @@ public sealed partial class CliConsoleViewModel : SourceDocument, IDisposable
         }
     }
 
+    /// <summary>Asks which psql program to run (a name on the PATH or a full path); the next start uses it.</summary>
+    public Func<string, string, Task<string?>>? AskText { get; set; }
+
+    [RelayCommand]
+    public async Task ChooseProgram()
+    {
+        if (AskText is not null && await AskText(Loc.Instance["Cli.Program"], Services.Settings.Current.Explorer.PsqlPath).ConfigureAwait(true) is { Length: > 0 } path)
+        {
+            Services.Settings.Current.Explorer.PsqlPath = path.Trim();
+            Services.Settings.Save();
+        }
+    }
+
     [RelayCommand]
     public void Clear()
     {

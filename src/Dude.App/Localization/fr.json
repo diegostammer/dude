@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Paramètres importés depuis {0}",
   "Explorer.AddColumn": "Ajouter une colonne (nom et type)…",
   "Explorer.AdminMenu": "Administration",
+  "Explorer.Advanced": "Avancé",
   "Explorer.Aggregates": "Agrégats",
   "Explorer.Appearance": "Couleur et icône…",
   "Explorer.AutoLevels": "Choisir les niveaux d'introspection selon la taille du schéma",

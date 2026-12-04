@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Beállítások importálva innen: {0}",
   "Explorer.AddColumn": "Oszlop hozzáadása (név és típus)…",
   "Explorer.AdminMenu": "Felügyelet",
+  "Explorer.Advanced": "Speciális",
   "Explorer.Aggregates": "Aggregátumok",
   "Explorer.Appearance": "Szín és ikon…",
   "Explorer.AutoLevels": "Introspekciós szintek választása a séma mérete alapján",

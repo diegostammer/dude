@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "تم استيراد الإعدادات من {0}",
   "Explorer.AddColumn": "إضافة عمود (الاسم والنوع)…",
   "Explorer.AdminMenu": "الإدارة",
+  "Explorer.Advanced": "متقدم",
   "Explorer.Aggregates": "الدوال التجميعية",
   "Explorer.Appearance": "اللون والأيقونة…",
   "Explorer.AutoLevels": "اختيار مستويات الاستبطان حسب حجم المخطط",

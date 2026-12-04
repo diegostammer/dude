@@ -75,6 +75,10 @@
               ToolTip.Tip="{l:Tr Explorer.LocateTab}" AutomationProperties.Name="{l:Tr Explorer.LocateTab}">
         <c:Icon Kind="Locate" />
       </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ManageFiltersCommand}"
+              ToolTip.Tip="{l:Tr Filters.Manage}" AutomationProperties.Name="{l:Tr Filters.Manage}">
+        <c:Icon Kind="Funnel" />
+      </Button>
       <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CollapseAllCommand}"
               ToolTip.Tip="{l:Tr Explorer.CollapseAll}" AutomationProperties.Name="{l:Tr Explorer.CollapseAll}">
         <c:Icon Kind="ListCollapse" />
@@ -101,9 +105,7 @@
           <MenuItem Header="{l:Tr Explorer.KeysUnderSchema}" ToggleType="CheckBox" IsChecked="{Binding ConstraintsUnderSchema, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.NonEmptyTables}" ToggleType="CheckBox" IsChecked="{Binding NonEmptyTablesOnly, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.DefaultSchemaOnly}" ToggleType="CheckBox" IsChecked="{Binding DefaultSchemaOnly, Mode=TwoWay}" />
-          <MenuItem Header="{l:Tr Explorer.FlattenVirtual}" ToggleType="CheckBox" IsChecked="{Binding FlattenVirtualFolders, Mode=TwoWay}" />
           <MenuItem x:Name="FilterSetMenu" Header="{l:Tr Filters.Sets}" ItemsSource="{Binding FilterSetChoices}" />
-          <MenuItem Header="{l:Tr Filters.Manage}" Command="{Binding ManageFiltersCommand}" />
           <Separator />
           <MenuItem Header="{l:Tr Explorer.Mode}">
             <MenuItem Header="{l:Tr Explorer.ModeAdvanced}" ToggleType="Radio" IsChecked="{Binding IsModeAdvanced, Mode=OneWay}" Command="{Binding SetViewModeCommand}" CommandParameter="Advanced" />
@@ -122,11 +124,13 @@
           </MenuItem>
           <Separator />
           <MenuItem Header="{l:Tr Explorer.LoadSources}" ToggleType="CheckBox" IsChecked="{Binding LoadSources, Mode=TwoWay}" />
-          <MenuItem Header="{l:Tr Explorer.AutoLevels}" ToggleType="CheckBox" IsChecked="{Binding AutoLevels, Mode=TwoWay}" />
-          <MenuItem Header="{l:Tr Explorer.ShowLevels}" ToggleType="CheckBox" IsChecked="{Binding ShowLevels, Mode=TwoWay}" />
-          <MenuItem Header="{l:Tr Explorer.FullReloads}" ToggleType="CheckBox" IsChecked="{Binding FullReloads, Mode=TwoWay}" />
-          <MenuItem x:Name="BundledMenu" Header="{l:Tr Explorer.Bundled}" ItemsSource="{Binding BundledChoices}" />
-          <MenuItem Header="{l:Tr Cli.Program}" Command="{Binding ChoosePsqlCommand}" />
+          <MenuItem Header="{l:Tr Explorer.Advanced}">
+            <MenuItem Header="{l:Tr Explorer.AutoLevels}" ToggleType="CheckBox" IsChecked="{Binding AutoLevels, Mode=TwoWay}" />
+            <MenuItem Header="{l:Tr Explorer.ShowLevels}" ToggleType="CheckBox" IsChecked="{Binding ShowLevels, Mode=TwoWay}" />
+            <MenuItem Header="{l:Tr Explorer.FullReloads}" ToggleType="CheckBox" IsChecked="{Binding FullReloads, Mode=TwoWay}" />
+            <MenuItem x:Name="BundledMenu" Header="{l:Tr Explorer.Bundled}" ItemsSource="{Binding BundledChoices}" />
+            <MenuItem Header="{l:Tr Explorer.FlattenVirtual}" ToggleType="CheckBox" IsChecked="{Binding FlattenVirtualFolders, Mode=TwoWay}" />
+          </MenuItem>
           <MenuItem Header="{l:Tr Explorer.SyncAfterDdl}" ToggleType="CheckBox" IsChecked="{Binding SyncAfterDdl, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.FollowTab}" ToggleType="CheckBox" IsChecked="{Binding FollowActiveTab, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.AutoReload}">

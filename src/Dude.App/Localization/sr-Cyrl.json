@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Подешавања су увезена из {0}",
   "Explorer.AddColumn": "Додај колону (име и тип)…",
   "Explorer.AdminMenu": "Администрација",
+  "Explorer.Advanced": "Напредно",
   "Explorer.Aggregates": "Агрегати",
   "Explorer.Appearance": "Боја и икона…",
   "Explorer.AutoLevels": "Бирај нивое интроспекције према величини шеме",

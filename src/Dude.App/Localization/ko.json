@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "{0}에서 설정을 가져왔습니다",
   "Explorer.AddColumn": "열 추가(이름과 형식)…",
   "Explorer.AdminMenu": "관리",
+  "Explorer.Advanced": "고급",
   "Explorer.Aggregates": "집계 함수",
   "Explorer.Appearance": "색상 및 아이콘…",
   "Explorer.AutoLevels": "스키마 크기에 따라 인트로스펙션 수준 선택",

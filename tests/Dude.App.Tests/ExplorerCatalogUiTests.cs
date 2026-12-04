@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Dude.App.ViewModels;
 using Dude.Sdk.Metadata;
 using static Dude.App.Tests.ExplorerUserExtensions;
@@ -39,7 +40,7 @@ public class ExplorerCatalogUiTests(PostgresUi pg)
         source.Model!.Find(ObjectKind.Schema, "pg_catalog").ShouldBeNull("system schemas are not read while hidden");
 
         // Hidden, the bundled catalog is still known (completion uses it).
-        ViewOption(u, T("Explorer.Bundled"), "pg_catalog");
+        ViewOption(u, T("Explorer.Advanced"), T("Explorer.Bundled"), "pg_catalog");
         h.Services.Settings.Current.Explorer.BundledCatalogs.ShouldBe(["pg_catalog"]);
         await Reloaded(h, source);
         var catalog = source.Model!.Find(ObjectKind.Schema, "pg_catalog").ShouldNotBeNull();
@@ -59,11 +60,11 @@ public class ExplorerCatalogUiTests(PostgresUi pg)
         h.Nodes().OfType<ObjectNode>().Single(n => n.Label == "pg_catalog").ToolTip.ShouldContain(Dude.App.Localization.Loc.Instance.Format("Explorer.BundledFrom", BundledCatalogs.Version));
         h.Screenshot("explorer-bundled-catalog");
 
-        ViewOption(u, T("Explorer.Bundled"), "information_schema");
+        ViewOption(u, T("Explorer.Advanced"), T("Explorer.Bundled"), "information_schema");
         await Until(() => source is { IsLoading: false } && source.Model?.Find(ObjectKind.Schema, "information_schema")?.Properties.ContainsKey(BundledCatalogs.Marker) == true, "both bundled");
-        ViewOption(u, T("Explorer.Bundled"), "information_schema");
+        ViewOption(u, T("Explorer.Advanced"), T("Explorer.Bundled"), "information_schema");
         await Until(() => source is { IsLoading: false } && source.Model?.Find(ObjectKind.Schema, "information_schema")?.Properties.ContainsKey(BundledCatalogs.Marker) == false, "one bundled");
-        ViewOption(u, T("Explorer.Bundled"), "pg_catalog");
+        ViewOption(u, T("Explorer.Advanced"), T("Explorer.Bundled"), "pg_catalog");
         await Until(() => source is { IsLoading: false } && source.Model?.Find(ObjectKind.Schema, "pg_catalog")?.Find(ObjectKind.Table, "pg_class")?.Id is not null, "the catalog read from the server");
         h.Services.Settings.Current.Explorer.BundledCatalogs.ShouldBeEmpty();
         u.Click(u.Find<ToggleButton>(T("Explorer.ShowSystem")));
@@ -94,12 +95,17 @@ public class ExplorerCatalogUiTests(PostgresUi pg)
         using var h = new Harness();
         var u = new User(h);
         pg.Add(h);
-        ViewOption(u, T("Cli.Program"));
-        u.Answer(script);
-        h.Services.Settings.Current.Explorer.PsqlPath.ShouldBe(script);
+        h.Services.Settings.Current.Explorer.PsqlPath = Path.Combine(dir, "missing");
 
+        // A program that is not there says so; the tab asks for the right one.
         u.ChooseFromMenu(u.TreeRow("Shop"), T("Cli.Open"));
         var cli = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<CliConsoleViewModel>();
+        cli.IsRunning.ShouldBeFalse();
+        cli.Output.ShouldContain(Path.Combine(dir, "missing"));
+        u.Click(u.Find<Button>(T("Cli.Program")));
+        u.Answer(script);
+        h.Services.Settings.Current.Explorer.PsqlPath.ShouldBe(script);
+        u.Click(u.Find<Button>(T("Cli.Start")));
         await Until(() => cli.IsRunning, "psql to start");
         u.TypeInto(u.Find<TextBox>(T("Cli.Input")), "select 40 + 2 as answer;");
         u.Press(PhysicalKey.Enter);
@@ -108,6 +114,9 @@ public class ExplorerCatalogUiTests(PostgresUi pg)
             .ShouldBe(["-X", "-h", pg.Host, "-p", pg.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), "-U", "dude", "-d", "shop"]);
         (await File.ReadAllTextAsync(Path.Combine(dir, "password.txt"), TestContext.Current.CancellationToken)).ShouldBe(PostgresUi.Password);
         h.Screenshot("explorer-psql");
+        u.Click(u.Find<TextBox>(T("Cli.Output")));
+        u.Press(PhysicalKey.A, RawInputModifiers.Control);
+        u.Find<TextBox>(T("Cli.Output")).SelectedText.ShouldContain("42", customMessage: "the output can be selected and copied");
 
         u.Click(u.Find<Button>(T("Cli.Stop")));
         await Until(() => !cli.IsRunning, "psql to end");
@@ -115,11 +124,6 @@ public class ExplorerCatalogUiTests(PostgresUi pg)
         u.Click(u.Find<Button>(T("Cli.Clear")));
         cli.Output.ShouldBeEmpty();
 
-        // A program that is not there says so.
-        h.Services.Settings.Current.Explorer.PsqlPath = Path.Combine(dir, "missing");
-        u.Click(u.Find<Button>(T("Cli.Start")));
-        cli.IsRunning.ShouldBeFalse();
-        cli.Output.ShouldContain(Path.Combine(dir, "missing"));
         Directory.Delete(dir, recursive: true);
     }
 

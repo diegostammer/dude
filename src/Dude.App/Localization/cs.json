@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Nastavení importováno z {0}",
   "Explorer.AddColumn": "Přidat sloupec (název a typ)…",
   "Explorer.AdminMenu": "Správa",
+  "Explorer.Advanced": "Pokročilé",
   "Explorer.Aggregates": "Agregace",
   "Explorer.Appearance": "Barva a ikona…",
   "Explorer.AutoLevels": "Volit úrovně introspekce podle velikosti schématu",

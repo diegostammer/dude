@@ -264,6 +264,7 @@
   "Diagnostics.Imported": "Налаштування імпортовано з {0}",
   "Explorer.AddColumn": "Додати стовпець (ім'я та тип)…",
   "Explorer.AdminMenu": "Адміністрування",
+  "Explorer.Advanced": "Додатково",
   "Explorer.Aggregates": "Агрегати",
   "Explorer.Appearance": "Колір і значок…",
   "Explorer.AutoLevels": "Вибирати рівні інтроспекції за розміром схеми",
