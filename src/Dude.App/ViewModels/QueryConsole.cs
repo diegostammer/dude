@@ -357,6 +357,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public void RefreshLook()
     {
         OnPropertyChanged(nameof(VimStatus));
+        CheckSpelling();
         OnPropertyChanged(nameof(ShowColorBorder));
         OnPropertyChanged(nameof(EditorTint));
         OnPropertyChanged(nameof(ToolbarTint));
@@ -1232,9 +1233,66 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 .Where(x => x.Info.IsDangerous)
                 .Select(x => new DangerMark(x.Statement.Start, x.Statement.Text.Length, Loc.Instance.Format("Console.Danger." + x.Info.Dangers[0], x.Info.Target ?? string.Empty)))]
             : [];
+        CheckSpelling();
         _timings.Clear();
         OnPropertyChanged(nameof(Timings));
         FollowCaret();
+    }
+
+    /// <summary>Misspelled words in the script's comments and strings (when spell checking is on).</summary>
+    [ObservableProperty] public partial IReadOnlyList<Misspelling> Misspellings { get; private set; } = [];
+
+    private readonly HashSet<string> _ignoredWords = [];
+
+    private void CheckSpelling()
+    {
+        var editor = _services.Settings.Current.Editor;
+        if (!editor.SpellCheck)
+        {
+            Misspellings = [];
+            return;
+        }
+
+        var known = new HashSet<string>(editor.SpellingWords.Concat(_ignoredWords), StringComparer.Ordinal);
+        Misspellings = SpellChecker.English.Check(Text, Dialect, known);
+    }
+
+    /// <summary>The misspelled word at an offset (the caret's when null).</summary>
+    public Misspelling? MisspellingAt(int? offset = null)
+    {
+        var at = offset ?? Caret;
+        return Misspellings.FirstOrDefault(m => at >= m.Start && at <= m.Start + m.Length);
+    }
+
+    public static IReadOnlyList<string> SpellingSuggestions(Misspelling word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        return SpellChecker.English.Suggest(word.Word);
+    }
+
+    /// <summary>Replaces a misspelled word.</summary>
+    public void FixSpelling(Misspelling word, string replacement)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        Edit(word.Start, word.Length, replacement, word.Start + replacement.Length, 0);
+    }
+
+    /// <summary>Adds a word to the user's dictionary (Settings).</summary>
+    public void AddToDictionary(Misspelling word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        var words = _services.Settings.Current.Editor.SpellingWords;
+        words.Add(word.Word.ToLowerInvariant());
+        _services.Settings.Save();
+        CheckSpelling();
+    }
+
+    /// <summary>Stops underlining a word in this console.</summary>
+    public void IgnoreSpelling(Misspelling word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        _ignoredWords.Add(word.Word.ToLowerInvariant());
+        CheckSpelling();
     }
 
     private void FollowCaret()

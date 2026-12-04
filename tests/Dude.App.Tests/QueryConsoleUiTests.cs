@@ -1562,5 +1562,43 @@ public class QueryConsoleUiTests(PostgresUi pg)
         services.Rows.Select(r => r.Label).ShouldContain("Beta");
     }
 
+
+    [AvaloniaFact]
+    [Feature("EDIT-0072", "EDIT-0095")]
+    public void Misspelled_words_in_comments_and_strings_are_underlined_with_fixes()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "-- Retrun the custmers\nSELECT custmer_id, 'Helo' FROM custmers;");
+        console.Misspellings.Select(m => m.Word).ShouldBe(["Retrun", "custmers", "Helo"]);
+        h.Screenshot("93-console-spelling");
+
+        // Replace with a suggestion, add a word to the dictionary, ignore one.
+        u.CaretTo(5);
+        u.ChooseFromMenu(h.EditorOf(console), "Return");
+        console.Text.ShouldStartWith("-- Return the custmers");
+        u.CaretTo(console.Text.IndexOf("custmers", StringComparison.Ordinal) + 2);
+        u.ChooseFromMenu(h.EditorOf(console), Loc("Console.AddToDictionary", "custmers"));
+        h.Services.Settings.Current.Editor.SpellingWords.ShouldContain("custmers");
+        u.CaretTo(console.Text.IndexOf("Helo", StringComparison.Ordinal) + 1);
+        u.ChooseFromMenu(h.EditorOf(console), Loc("Console.IgnoreWord", "Helo"));
+        console.Misspellings.ShouldBeEmpty();
+        u.Write(h, console, "-- qxqxqxqx");
+        u.CaretTo(4);
+        u.Click(h.EditorOf(console), Avalonia.Input.MouseButton.Right);
+        u.Find<MenuItem>(T("Console.NoSuggestions")).IsEnabled.ShouldBeFalse();
+        u.Press(PhysicalKey.Escape);
+
+        // The settings: the user's dictionary and turning spell checking off.
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        u.TypeInto(u.Find<TextBox>(T("Settings.SpellingWords")), "custmers\nQxqxqxqx");
+        h.Services.Settings.Current.Editor.SpellingWords.ShouldBe(["custmers", "qxqxqxqx"]);
+        u.Check(T("Settings.SpellCheck"), false);
+        h.Services.Settings.Current.Editor.SpellCheck.ShouldBeFalse();
+        console.RefreshLook();
+        console.Misspellings.ShouldBeEmpty();
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

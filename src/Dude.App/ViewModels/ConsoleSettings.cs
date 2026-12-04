@@ -521,6 +521,27 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool EditorSpellCheck
+    {
+        get => S.Editor.SpellCheck;
+        set
+        {
+            S.Editor.SpellCheck = value;
+            Save();
+        }
+    }
+
+    /// <summary>The user's dictionary, one word per line.</summary>
+    public string EditorSpellingWords
+    {
+        get => string.Join('\n', S.Editor.SpellingWords);
+        set
+        {
+            S.Editor.SpellingWords = [.. (value ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(w => w.ToLowerInvariant()).Distinct()];
+            Save();
+        }
+    }
+
     public bool EditorVimMode
     {
         get => S.Editor.VimMode;

@@ -90,6 +90,7 @@ public sealed partial class QueryConsoleView : UserControl
                 _console?.GoToLog(row);
             }
         };
+        this.FindControl<ContextMenu>("EditorMenu")!.Opening += OnEditorMenuOpening;
         foreach (var item in this.FindControl<ContextMenu>("EditorMenu")!.Items.OfType<MenuItem>().SelectMany(m => m.Items.OfType<MenuItem>().Prepend(m)).Where(m => m.Tag is string))
         {
             item.Click += (_, _) =>
@@ -103,6 +104,56 @@ public sealed partial class QueryConsoleView : UserControl
                 }
             };
         }
+    }
+
+    /// <summary>Where the editor was right-clicked (null off the text).</summary>
+    private int? _menuOffset;
+
+    /// <summary>Puts spelling fixes for the word under the pointer (or the caret) at the top of the editor's menu.</summary>
+    private void OnEditorMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        var menu = (ContextMenu)sender!;
+        foreach (var old in menu.Items.OfType<Control>().Where(c => c.Classes.Contains("spelling")).ToList())
+        {
+            menu.Items.Remove(old);
+        }
+
+        if (_console is not { } console || (console.MisspellingAt(_menuOffset) ?? console.MisspellingAt()) is not { } word)
+        {
+            return;
+        }
+
+        var items = new List<Control>();
+        foreach (var suggestion in QueryConsoleViewModel.SpellingSuggestions(word))
+        {
+            items.Add(SpellingItem(suggestion, () => console.FixSpelling(word, suggestion)));
+        }
+
+        if (items.Count == 0)
+        {
+            items.Add(new MenuItem { Header = Loc.Instance["Console.NoSuggestions"], IsEnabled = false, Classes = { "spelling" } });
+        }
+
+        items.Add(SpellingItem(Loc.Instance.Format("Console.AddToDictionary", word.Word), () => console.AddToDictionary(word)));
+        items.Add(SpellingItem(Loc.Instance.Format("Console.IgnoreWord", word.Word), () => console.IgnoreSpelling(word)));
+        items.Add(new Separator { Classes = { "spelling" } });
+        for (var i = 0; i < items.Count; i++)
+        {
+            menu.Items.Insert(i, items[i]);
+        }
+
+        _menuOffset = null;
+    }
+
+    private MenuItem SpellingItem(string header, Action act)
+    {
+        var item = new MenuItem { Header = header, Classes = { "spelling" } };
+        item.Click += (_, _) =>
+        {
+            act();
+            _editor.TextArea.Focus();
+        };
+        return item;
     }
 
     internal QueryConsoleViewModel? Console => _console;
@@ -182,7 +233,7 @@ public sealed partial class QueryConsoleView : UserControl
                 _syncing = false;
                 UpdateFoldings();
                 break;
-            case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement):
+            case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Misspellings) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement):
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
                 break;
@@ -292,6 +343,12 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Alt+click adds a caret; a plain click leaves only the editor's own.</summary>
     private void OnEditorPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        if (e.GetCurrentPoint(_editor.TextArea).Properties.IsRightButtonPressed)
+        {
+            var view = _editor.TextArea.TextView;
+            _menuOffset = view.GetPosition(e.GetPosition(view) + view.ScrollOffset) is { } at ? _editor.Document.GetOffset(at.Location) : null;
+        }
+
         if (_console is null || !e.GetCurrentPoint(_editor.TextArea).Properties.IsLeftButtonPressed)
         {
             return;
@@ -869,6 +926,7 @@ public sealed partial class QueryConsoleView : UserControl
         private static readonly IPen Bracket = new Pen(new SolidColorBrush(Color.Parse("#B07F7F7F")), 1);
         private static readonly IPen Danger = new Pen(new SolidColorBrush(Color.Parse("#E5534B")), 1.5);
         private static readonly IBrush Timing = new SolidColorBrush(Color.Parse("#8A8A8A"));
+        private static readonly IPen Spelling = new Pen(new SolidColorBrush(Color.Parse("#2F81F7")), 1.2, new DashStyle([2, 2], 0));
         private static readonly IPen CaretPen = new Pen(new SolidColorBrush(Color.Parse("#0969DA")), 1.5);
 
         public KnownLayer Layer => KnownLayer.Background;
@@ -930,6 +988,14 @@ public sealed partial class QueryConsoleView : UserControl
                 foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, new TextSegment { StartOffset = mark.Start, Length = mark.Length }))
                 {
                     drawingContext.DrawLine(Danger, rect.BottomLeft, rect.BottomRight);
+                }
+            }
+
+            foreach (var word in console.Misspellings.Where(m => m.Start + m.Length <= text.Length))
+            {
+                foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, new TextSegment { StartOffset = word.Start, Length = word.Length }))
+                {
+                    drawingContext.DrawLine(Spelling, rect.BottomLeft, rect.BottomRight);
                 }
             }
 
