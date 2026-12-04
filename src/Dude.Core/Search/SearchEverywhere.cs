@@ -19,6 +19,9 @@ public sealed record SearchResult(SearchResultKind Kind, string Title, string De
 {
     /// <summary>Shortcut shown on the right, if any.</summary>
     public string? Shortcut { get; init; }
+
+    /// <summary>Text describing the found element in more detail, shown beside the results; null for none.</summary>
+    public Func<string?>? Preview { get; init; }
 }
 
 /// <summary>Contributes results to Search Everywhere: actions, settings, data sources, workspaces, files and database objects.</summary>
@@ -66,10 +69,12 @@ public sealed class CommandSearchProvider(CommandRegistry registry, Func<Keymap>
             }
 
             var id = command.Id;
+            var shortcut = map.GesturesFor(id).FirstOrDefault();
             yield return new SearchResult(SearchResultKind.Action, command.Title, command.Category, best.Value,
                 () => registry.TryExecute(id))
             {
-                Shortcut = map.GesturesFor(id).FirstOrDefault(),
+                Shortcut = shortcut,
+                Preview = () => string.Join(Environment.NewLine, new[] { $"{command.Category}: {command.Title}", shortcut, id }.OfType<string>()),
             };
         }
     }
@@ -85,7 +90,7 @@ public sealed class SettingsSearchProvider(Func<IEnumerable<SettingsEntry>> entr
         from entry in entries()
         let score = FuzzyMatcher.Score(query, entry.Title) ?? FuzzyMatcher.Score(query, $"{entry.Page} {entry.Title}")
         where score is not null
-        select new SearchResult(SearchResultKind.Setting, entry.Title, entry.Page, score.Value, entry.Open);
+        select new SearchResult(SearchResultKind.Setting, entry.Title, entry.Page, score.Value, entry.Open) { Preview = () => $"{entry.Page} → {entry.Title}" };
 }
 
 /// <summary>Evaluates arithmetic typed into the search box ("2*(3+4)" → 14).</summary>
@@ -108,6 +113,9 @@ public sealed class CalculatorSearchProvider(Action<string> copyToClipboard) : I
 public sealed record SearchItem(string Title, string Detail, Action Open)
 {
     public IReadOnlyList<string> Keywords { get; init; } = [];
+
+    /// <summary>A longer description for the preview beside the results (file contents, columns…); null for none.</summary>
+    public Func<string?>? Preview { get; init; }
 }
 
 /// <summary>Finds items of one kind (workspaces, files, database objects) by title, detail or keywords.</summary>
@@ -117,7 +125,7 @@ public sealed class ItemSearchProvider(SearchResultKind kind, Func<IEnumerable<S
         from item in items()
         let score = new[] { item.Title, item.Detail }.Concat(item.Keywords).Select(text => FuzzyMatcher.Score(query, text)).Max()
         where score is not null
-        select new SearchResult(kind, item.Title, item.Detail, score.Value, item.Open);
+        select new SearchResult(kind, item.Title, item.Detail, score.Value, item.Open) { Preview = item.Preview };
 }
 
 /// <summary>
@@ -139,7 +147,14 @@ public sealed class DataSourceSearchProvider(Connections.DataSourceStore store, 
             }
 
             var detail = source.Database is null ? source.Host : $"{source.Database}@{source.Host}";
-            yield return new SearchResult(SearchResultKind.DataSource, source.Name, detail, score.Value, () => open(source));
+            yield return new SearchResult(SearchResultKind.DataSource, source.Name, detail, score.Value, () => open(source))
+            {
+                Preview = () => string.Join(Environment.NewLine, new[]
+                {
+                    source.Name, $"{source.DriverId}://{source.Host}{(source.Port is { } port ? ":" + port.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)}/{source.Database}",
+                    source.User, source.Folder.Length > 0 ? source.Folder : null, source.Comment,
+                }.Where(line => !string.IsNullOrEmpty(line))),
+            };
         }
     }
 }

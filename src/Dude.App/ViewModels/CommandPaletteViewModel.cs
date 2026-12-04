@@ -34,7 +34,11 @@ public sealed partial class CommandPaletteViewModel(SearchEverywhere search, Fun
     public partial PaletteMode Mode { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview))]
     public partial int SelectedIndex { get; set; } = -1;
+
+    /// <summary>A preview of the selected result (file contents, columns, a data source's address…), or null.</summary>
+    public string? Preview => SelectedIndex >= 0 && SelectedIndex < Results.Count ? Results[SelectedIndex].Preview?.Invoke() : null;
 
     /// <summary>Name of the open quick list (shown as the popup title).</summary>
     [ObservableProperty]
@@ -151,6 +155,7 @@ public sealed partial class CommandPaletteViewModel(SearchEverywhere search, Fun
         }
 
         SelectedIndex = Results.Count > 0 ? 0 : -1;
+        OnPropertyChanged(nameof(Preview));
     }
 }
 

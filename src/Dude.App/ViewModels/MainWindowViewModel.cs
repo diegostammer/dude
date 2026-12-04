@@ -804,13 +804,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.Selected = DataSourceNodeOf(source);
     }
 
-    /// <summary>Files open in this window and files closed from it, for Search Everywhere.</summary>
+    /// <summary>
+    /// Files for Search Everywhere: those open in this window, those closed from it, and the scripts of the workspace
+    /// that are not open yet (by name), each with its first lines as preview.
+    /// </summary>
     public IEnumerable<SearchItem> FileItems()
     {
         var open = Factory.OpenDocuments.OfType<FileDocumentViewModel>().Where(f => f.Path is not null).ToList();
         var closed = Factory.ClosedTabs.OfType<FileDocumentViewModel>().Where(f => f.Path is not null && open.All(o => o.Path != f.Path));
+        var listed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in open.Concat(closed).DistinctBy(f => f.Path))
         {
+            listed.Add(file.Path!);
             yield return new SearchItem(Path.GetFileName(file.Path!), file.Path!, () =>
             {
                 if (Factory.OpenDocuments.Contains(file))
@@ -821,7 +826,35 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 {
                     OpenFiles([file.Path!]);
                 }
-            });
+            })
+            { Preview = () => FirstLines(file.Path!) };
+        }
+
+        foreach (var script in WorkspaceScripts().Where(listed.Add))
+        {
+            yield return new SearchItem(Path.GetFileName(script), Path.GetRelativePath(_services.Workspaces.Current!.Directory, script), () => OpenFiles([script]))
+            {
+                Preview = () => FirstLines(script),
+            };
+        }
+    }
+
+    /// <summary>The SQL scripts of the current workspace (at most 500).</summary>
+    private IEnumerable<string> WorkspaceScripts() =>
+        _services.Workspaces.Current is { } workspace
+            ? Directory.EnumerateFiles(workspace.Directory, "*.sql", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }).Order(StringComparer.Ordinal).Take(500)
+            : [];
+
+    /// <summary>The first lines of a text file, for a preview; null when it cannot be read.</summary>
+    private static string? FirstLines(string path)
+    {
+        try
+        {
+            return string.Join(Environment.NewLine, File.ReadLines(path).Take(30));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
@@ -844,10 +877,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 yield return new SearchItem(model.Name, detail, () => OpenFound(node, model))
                 {
                     Keywords = schema is null ? [] : [$"{schema}.{model.Name}"],
+                    Preview = () => ObjectPreview(model, detail),
                 };
             }
         }
     }
+
+    /// <summary>What a database object preview shows: kind and place, comment, size, and its columns with their types.</summary>
+    private static string ObjectPreview(Sdk.Metadata.DbObject model, string detail) =>
+        string.Join(Environment.NewLine, new[]
+        {
+            $"{model.Name} ({detail})", model.Comment, model.RowEstimate is { } rows ? Loc.Instance.Format("Explorer.Rows", rows) : null,
+        }.OfType<string>().Concat(model.Children.Where(c => c.Kind == Sdk.Metadata.ObjectKind.Column).Select(c => $"  {c.Name}  {c.Column?.DataType}")));
 
     private static IEnumerable<Sdk.Metadata.DbObject> Descendants(Sdk.Metadata.DbObject model) => model.Children.SelectMany(c => Descendants(c).Prepend(c));
 

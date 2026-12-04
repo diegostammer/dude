@@ -412,7 +412,7 @@ public class SettingsUiTests
     }
 
     [AvaloniaFact]
-    [Feature("UIUX-0046", "PLAT-0017", "PLAT-0015", "UIUX-0075", "UIUX-0029")]
+    [Feature("UIUX-0046", "PLAT-0017", "PLAT-0015", "UIUX-0075", "UIUX-0029", "EXPL-0135", "ADMN-0010")]
     public async Task Diagnostics_page_bundles_clears_copies_opens_the_log_and_exports_imports_and_resets()
     {
         using var h = new Harness();
@@ -481,6 +481,10 @@ public class SettingsUiTests
         u.Click(u.Find<Button>(T("Common.Yes")));
         S(h).Appearance.UiFontSize.ShouldBe(13);
 
+        // Nothing is collected or sent: the privacy page says so.
+        u.OpenSettingsPage(T("Settings.Page.Privacy"));
+        u.Find<TextBlock>("PrivacyStatement").Text.ShouldBe(T("Settings.PrivacyStatement"));
+
         // Speed search over the pages.
         u.Fill(T("Settings.Filter"), "proxy");
         u.Find<ListBox>(T("Settings.Tab")).Items.Cast<SettingsPage>().Select(p => p.Id).ShouldBe(["network"]);
@@ -489,7 +493,7 @@ public class SettingsUiTests
     }
 
     [AvaloniaFact]
-    [Feature("UIUX-0120", "UIUX-0017")]
+    [Feature("UIUX-0120", "UIUX-0017", "ADMN-0011")]
     public void Settings_fixed_by_the_administrator_are_disabled_and_marked()
     {
         using var h = new Harness(paths: p => p with { SystemConfig = Path.Combine(p.Config, "..", "system") }, configure: s =>

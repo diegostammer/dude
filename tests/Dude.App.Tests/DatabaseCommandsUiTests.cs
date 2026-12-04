@@ -29,7 +29,7 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
     }
 
     [AvaloniaFact]
-    [Feature("UIUX-0001", "UIUX-0019", "EDIT-0032", "EXEC-0097", "EXEC-0113", "DATA-0016", "DATA-0062", "EXPL-0181", "EXPL-0109", "UIUX-0048")]
+    [Feature("UIUX-0001", "UIUX-0019", "EXPL-0088", "EDIT-0032", "EXEC-0097", "EXEC-0113", "DATA-0016", "DATA-0062", "EXPL-0181", "EXPL-0109", "UIUX-0048")]
     public async Task Database_actions_run_from_their_shortcuts_and_the_palette()
     {
         var table = Unique("cmd");
@@ -108,6 +108,7 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
             u.Press(PhysicalKey.K, Ctrl);
             u.Type(table);
             h.ViewModel.Palette.Results[0].Detail.ShouldBe("Table · public · Cmds");
+            h.ViewModel.Palette.Preview.ShouldNotBeNull().ShouldContain("note");
             h.Screenshot("57-search-database-object");
             u.Press(PhysicalKey.Enter);
             var editor = f.ActiveDocument.ShouldBeOfType<TableEditorViewModel>();

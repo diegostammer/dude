@@ -454,4 +454,43 @@ public class ProductivityUiTests
         f.OpenDocuments.ShouldNotContain(file);
         f.OpenDocuments.ShouldContain(f.Welcome);
     }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0088", "EXPL-0134", "UIUX-0018")]
+    public void Search_everywhere_previews_what_it_found_and_finds_the_workspace_scripts_by_name()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var workspace = Path.Combine(h.Root, "reports");
+        Directory.CreateDirectory(Path.Combine(workspace, "monthly"));
+        File.WriteAllText(Path.Combine(workspace, "monthly", "revenue.sql"), "select sum(total)\nfrom sales.orders;");
+        File.WriteAllText(Path.Combine(workspace, "notes.txt"), "not a script");
+        dialogs.Folders.Enqueue(workspace);
+        u.Press(PhysicalKey.O, Ctrl);
+        u.DismissToasts();
+
+        u.Press(PhysicalKey.K, Ctrl);
+        u.Type("revenue");
+        var hit = h.ViewModel.Palette.Results[0];
+        hit.Kind.ShouldBe(Dude.Core.Search.SearchResultKind.File);
+        hit.Detail.ShouldBe(Path.Combine("monthly", "revenue.sql"));
+        u.Find<Border>("PalettePreview").IsVisible.ShouldBeTrue();
+        h.ViewModel.Palette.Preview.ShouldBe("select sum(total)" + Environment.NewLine + "from sales.orders;");
+        h.Screenshot("68-search-preview");
+        u.Press(PhysicalKey.Enter);
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().Path.ShouldBe(Path.Combine(workspace, "monthly", "revenue.sql"));
+
+        u.Press(PhysicalKey.K, Ctrl);
+        u.Type("zoom");
+        h.ViewModel.Palette.Preview.ShouldNotBeNull();
+        var first = h.ViewModel.Palette.Preview;
+        u.Press(PhysicalKey.ArrowDown);
+        h.ViewModel.Palette.Preview.ShouldNotBe(first);
+        u.Type("qqqqqq");
+        h.ViewModel.Palette.Preview.ShouldBeNull();
+        u.TryFind<Border>("PalettePreview").ShouldBeNull();
+        u.Press(PhysicalKey.Escape);
+    }
 }

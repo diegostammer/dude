@@ -236,7 +236,7 @@
     <!-- Command palette / Search Everywhere -->
     <Panel Name="PaletteOverlay" IsVisible="{Binding Palette.IsOpen}" Background="{DynamicResource DudeOverlayBrush}"
            PointerPressed="OnOverlayPressed">
-      <Border Classes="popup" Width="680" VerticalAlignment="Top" Margin="0,60,0,0" Padding="0">
+      <Border Classes="popup" Width="900" VerticalAlignment="Top" Margin="0,60,0,0" Padding="0">
         <DockPanel>
           <TextBlock DockPanel.Dock="Top" Classes="h2" Margin="12,10,12,0" Text="{Binding Palette.QuickListName}" IsVisible="{Binding Palette.IsQuickList}" />
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="10,8,10,0" IsVisible="{Binding !Palette.IsQuickList}">
@@ -249,6 +249,12 @@
           </StackPanel>
           <TextBox DockPanel.Dock="Top" Name="PaletteQuery" Margin="10,8,10,8" Text="{Binding Palette.Query}"
                    PlaceholderText="{l:Tr Palette.Watermark}" KeyDown="OnPaletteKeyDown" AutomationProperties.Name="{l:Tr Palette.Watermark}" />
+          <Border DockPanel.Dock="Right" Name="PalettePreview" Width="300" Margin="0,0,8,8" Padding="8" Classes="card"
+                  IsVisible="{Binding Palette.Preview, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ScrollViewer MaxHeight="404">
+              <SelectableTextBlock Text="{Binding Palette.Preview}" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="12" />
+            </ScrollViewer>
+          </Border>
           <ListBox Name="PaletteResults" MaxHeight="420" Margin="6,0,6,6" ItemsSource="{Binding Palette.Results}" AutomationProperties.Name="{l:Tr Palette.Results}"
                    SelectedIndex="{Binding Palette.SelectedIndex}" DoubleTapped="OnPaletteDoubleTapped">
             <ListBox.ItemTemplate>
