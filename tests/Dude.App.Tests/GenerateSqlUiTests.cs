@@ -82,6 +82,11 @@ public class GenerateSqlUiTests(PostgresUi pg)
         u.Click(u.Find<Button>(T("Generate.ToClipboard")));
         (await h.ClipboardText()).ShouldBe(generator.Sql);
         generator.Status.ShouldBe(T("Generate.Copied"));
+
+        // The statement can be changed before it goes anywhere.
+        u.TypeInto(u.Find<TextBox>(T("Generate.Sql")), "SELECT name FROM sales.customers;");
+        u.Click(u.Find<Button>(T("Generate.ToClipboard")));
+        (await h.ClipboardText()).ShouldBe("SELECT name FROM sales.customers;");
     }
 
     [AvaloniaFact]
