@@ -32,10 +32,13 @@ public sealed class CredentialResolver(
     /// Resolves the password for <paramref name="source"/> (or for a shared credential profile's source).
     /// Returns null for "no password". Throws <see cref="ConnectionException"/> when the user cancels or a command fails.
     /// </summary>
-    public async Task<string?> ResolveAsync(DataSource source, PasswordSource how, string? user, ConnectionVariables variables, CancellationToken cancellationToken = default)
+    /// <param name="beforeAsking">Runs before the user is asked for a password (a check that the server can be reached, so nobody types a password for a server that is not there).</param>
+    public async Task<string?> ResolveAsync(DataSource source, PasswordSource how, string? user, ConnectionVariables variables, CancellationToken cancellationToken = default,
+        Func<CancellationToken, Task>? beforeAsking = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(variables);
+        _beforeAsking.Value = beforeAsking;
         switch (how)
         {
             case PasswordSource.None:
@@ -127,11 +130,18 @@ public sealed class CredentialResolver(
     private async Task<string?> AskCodeAsync(DataSource source, string? user, string purpose, CancellationToken cancellationToken) =>
         prompt is null ? null : (await prompt(new PasswordRequest(source with { PasswordStorage = PasswordStorage.Never }, user, purpose), cancellationToken).ConfigureAwait(false))?.Password;
 
+    private readonly AsyncLocal<Func<CancellationToken, Task>?> _beforeAsking = new();
+
     private async Task<string> AskAsync(DataSource source, string? user, string purpose, CancellationToken cancellationToken)
     {
         if (prompt is null)
         {
             throw new ConnectionException($"{source.Name}: a password is required.");
+        }
+
+        if (_beforeAsking.Value is { } check)
+        {
+            await check(cancellationToken).ConfigureAwait(false);
         }
 
         var answer = await prompt(new PasswordRequest(source, user, purpose), cancellationToken).ConfigureAwait(false)

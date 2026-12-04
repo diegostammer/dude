@@ -269,4 +269,20 @@ public class ConnectivityMoreUiTests
         Directory.Exists(before).ShouldBeFalse();
         h.Services.FilesFolderOf(h.Services.DataSources.Find(source.Id)!).ShouldBe(moved);
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0326")]
+    public async Task A_server_that_is_not_there_fails_at_once_without_asking_for_a_password()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        h.Services.DataSources.Save(new DataSource { Name = "Gone", Host = "127.0.0.1", Port = Tunnels.FreePort(), Database = "none", User = "nobody", PasswordSource = PasswordSource.Prompt });
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        u.ChooseFromMenu(u.TreeRow("Gone"), T("Explorer.Connect"));
+        var node = h.ViewModel.Factory.Explorer.Roots.OfType<DataSourceNode>().Single();
+        await Until(() => node.Error is not null, "the connection to fail", 10);
+        clock.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
+        h.ViewModel.Prompt.IsOpen.ShouldBeFalse("nobody is asked for a password of a server that is not there");
+        node.Error.ShouldNotBeNull().ShouldContain("Cannot reach 127.0.0.1");
+    }
 }

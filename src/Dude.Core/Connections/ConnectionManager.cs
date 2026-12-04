@@ -280,7 +280,11 @@ public sealed class ConnectionManager(
                 (host, port) = (tunnel.Host, tunnel.Port);
             }
 
-            var password = await credentials.ResolveAsync(effective, effective.PasswordSource, effective.User, variables, cancellationToken).ConfigureAwait(false);
+            var (probeHost, probePort) = (host, port);
+            Func<CancellationToken, Task>? reachable = effective.Transport == Transport.Socket && tunnels.Count == 0
+                ? null
+                : token => ReachableAsync(probeHost, probePort, effective.ConnectTimeoutSeconds, token);
+            var password = await credentials.ResolveAsync(effective, effective.PasswordSource, effective.User, variables, cancellationToken, reachable).ConfigureAwait(false);
             var settings = Settings(effective, variables, host, port, password, tunnels.Count > 0);
             session = await driver.OpenAsync(settings, cancellationToken).ConfigureAwait(false);
             await session.SetTransactionModeAsync(ConnectionTypes.TransactionModeOf(effective, customTypes), cancellationToken).ConfigureAwait(false);
@@ -546,6 +550,30 @@ public sealed class ConnectionManager(
         public string Description => inner.Description;
 
         public ValueTask DisposeAsync() => owner.ReleaseAsync(this);
+    }
+
+    /// <summary>
+    /// Fails at once when nothing listens on <paramref name="host"/>:<paramref name="port"/> (refused), or when it does not
+    /// answer within the connect timeout (15 seconds when none is set).
+    /// </summary>
+    internal static async Task ReachableAsync(string host, int port, int timeoutSeconds, CancellationToken cancellationToken)
+    {
+        var seconds = timeoutSeconds > 0 ? timeoutSeconds : 15;
+        using var client = new System.Net.Sockets.TcpClient();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
+        try
+        {
+            await client.ConnectAsync(host, port, timeout.Token).ConfigureAwait(false);
+        }
+        catch (System.Net.Sockets.SocketException e)
+        {
+            throw new ConnectionException($"Cannot reach {host}:{port}: {e.Message}", e);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new ConnectionException($"{host}:{port} did not answer within {seconds} seconds.");
+        }
     }
 
     /// <summary>Key of the proxy password of a data source in the secret store.</summary>
