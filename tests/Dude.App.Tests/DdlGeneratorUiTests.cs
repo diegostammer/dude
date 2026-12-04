@@ -60,6 +60,10 @@ public class DdlGeneratorUiTests(PostgresUi pg)
             generator.Sql.ShouldContain("OWNER TO");
             generator.Sql.ShouldContain("CREATE INDEX parent_name");
             h.Screenshot("ddl-generator");
+            u.Click(u.Find<ListBox>(T("DdlGen.Objects")));
+            u.Click(u.Find<TextBox>(T("Generate.Sql")));
+            u.Press(PhysicalKey.A, RawInputModifiers.Control);
+            u.Find<TextBox>(T("Generate.Sql")).SelectedText.ShouldBe(generator.Sql);
 
             u.Check(T("DdlGen.Drop"));
             await Until(() => generator.Sql.StartsWith($"DROP TABLE IF EXISTS {schema}.b_parent;", StringComparison.Ordinal), "the drop statements");
@@ -193,5 +197,113 @@ public class DdlGeneratorUiTests(PostgresUi pg)
         {
             await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
         }
+    }
+}
+
+/// <summary>The DDL script's options, order and layouts, and the generator without a window.</summary>
+public class DdlScriptTests
+{
+    private static readonly Dude.Sdk.Dialects.SqlDialect D = Dude.Drivers.PostgreSql.PostgresDialect.Instance;
+
+    private static Dude.Sdk.Metadata.DbObject Table(Dude.Sdk.Metadata.DbObject schema, string name, params (string? Schema, string? Table)[] references)
+    {
+        var table = schema.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Table, name));
+        foreach (var (s, t) in references)
+        {
+            table.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.ForeignKey, name + "_" + t) { Key = new Dude.Sdk.Metadata.KeyDetails(["x"]) { ReferencedSchema = s, ReferencedTable = t } });
+        }
+
+        return table;
+    }
+
+    [Fact]
+    public void Options_order_and_layouts()
+    {
+        var schema = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Database, "db").Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "s"));
+        var none = new DdlOptions(false, true, true, true, false);
+        DdlScript.Apply(schema, "CREATE SCHEMA s;\r\n", none with { Drop = true, IfNotExists = true }, D).ShouldBe("DROP SCHEMA IF EXISTS s CASCADE;\nCREATE SCHEMA IF NOT EXISTS s;\n");
+        var publication = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Publication, "p");
+        DdlScript.Apply(publication, "CREATE PUBLICATION p;", none with { Drop = true }, D).ShouldBe("CREATE PUBLICATION p;\n", "no DROP for a kind without one");
+        Should.Throw<ArgumentNullException>(() => DdlScript.Apply(null!, string.Empty, none, D));
+        Should.Throw<ArgumentNullException>(() => DdlScript.Apply(schema, null!, none, D));
+        Should.Throw<ArgumentNullException>(() => DdlScript.Apply(schema, string.Empty, null!, D));
+        Should.Throw<ArgumentNullException>(() => DdlScript.Ordered(null!));
+
+        // Tables after what they refer to; a cycle and references to other schemas or missing names do not stop the order.
+        var a = Table(schema, "a", ("s", "b"));
+        var b = Table(schema, "b", (null, "b"));
+        var c = Table(schema, "c", ("other", "x"), (null, null));
+        var x = Table(schema, "x", ("s", "y"));
+        var y = Table(schema, "y", ("s", "x"));
+        var loose = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Index, "loose");
+        var items = new[] { a, b, c, x, y, loose, schema }.Select(m => new GeneratedDdl(m, m.Name + ";\n")).ToList();
+        DdlScript.Ordered(items).Select(i => i.Model.Name).ShouldBe(["s", "b", "a", "c", "x", "y", "loose"]);
+        new GeneratedDdl(loose, string.Empty).FileName.ShouldBe("loose.sql");
+        DdlScript.Ordered([new GeneratedDdl(loose, string.Empty)]).ShouldHaveSingleItem();
+        DdlScript.Files(items, DdlLayout.Folders, "all.sql").Last().Path.ShouldBe(Path.Combine("_", "Index", "loose.sql"));
+        DdlScript.Safe("a/b").ShouldBe("a_b");
+    }
+
+    [AvaloniaFact]
+    public async Task The_generator_without_a_window_and_with_a_folder_it_cannot_write()
+    {
+        using var h = new Harness();
+        var explorer = new ExplorerToolViewModel(h.Services);
+        var node = new DataSourceNode(explorer, new Dude.Core.Connections.DataSource { Name = "S", SingleDatabase = true });
+        var table = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Database, "db")
+            .Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "s"))
+            .Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Table, "t"));
+        table.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Column, "plain"));
+        var generator = new DdlGeneratorViewModel(h.Services, node.Source, "t", [new ObjectNode(node, null, table)], _ => Task.FromResult<string?>(null));
+        await Until(() => generator.Sql == "\n", "the empty DDL");
+        generator.ToNewConsole();
+        generator.ToCurrentConsole();
+        generator.ToClipboard();
+        await generator.ToFile();
+        await generator.ToFolder();
+        generator.PickFolder = _ => Task.FromResult<string?>(null);
+        await generator.ToFolder();
+        var blocked = Path.Combine(Directory.CreateDirectory(Path.Combine(Harness.RepoRoot, "artifacts", "ddlgen")).FullName, Guid.NewGuid().ToString("N"));
+        File.WriteAllText(blocked, "a file, not a folder");
+        generator.PickFolder = _ => Task.FromResult<string?>(blocked);
+        await generator.ToFolder();
+        generator.Status.ShouldNotBe(Dude.App.Localization.Loc.Instance.Format("DdlGen.Written", 1, blocked), "the error says why");
+        generator.IsIdle.ShouldBeTrue();
+        generator.IncludeDdl = false;
+        generator.IncludeData = true;
+        var folder = Directory.CreateDirectory(Path.Combine(Harness.RepoRoot, "artifacts", "ddlgen", Guid.NewGuid().ToString("N"))).FullName;
+        generator.PickFolder = _ => Task.FromResult<string?>(folder);
+        await generator.ToFolder();
+        generator.PickFile = _ => Task.FromResult<string?>(null);
+        await generator.ToFile();
+        generator.IsIdle.ShouldBeTrue("a table without column details is read through the export engine (and fails without a server)");
+        // The explorer: nothing selected opens nothing; one object names the tab; a schema's virtual objects are left out; no window listens.
+        explorer.Selected = null;
+        explorer.GenerateDdl();
+        explorer.Selected = new ObjectNode(node, null, table);
+        explorer.GenerateDdl();
+        table.Parent!.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Collation, "c"));
+        var view = table.Parent!.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.View, "virtual"));
+        view.Properties[VirtualObjects.Marker] = "true";
+        DdlGeneratorViewModel? opened = null;
+        explorer.DdlGeneratorRequested += (_, d) => opened = d;
+        explorer.Selected = new ObjectNode(node, null, table.Parent!);
+        explorer.ExportSchema();
+        opened.ShouldNotBeNull().Items.Select(i => i.Node.Model.Name).ShouldBe(["t"]);
+        explorer.Selected = new ObjectNode(node, null, table);
+        explorer.GenerateDdl();
+        opened.Title.ShouldBe(Dude.App.Localization.Loc.Instance.Format("DdlGen.TitleFor", "t"));
+        explorer.ExportSchema(); // a table is no schema
+
+        // The main window without file dialogs: no folder is asked.
+        h.ViewModel.FileDialogs = null;
+        h.ViewModel.Factory.Explorer.Selected = new ObjectNode(node, null, table);
+        h.ViewModel.Factory.Explorer.GenerateDdl();
+        var main = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DdlGeneratorViewModel>();
+        await main.ToFolder();
+        await main.ToFile();
+        main.Status.ShouldBeNull();
+        Should.Throw<ArgumentNullException>(() => new DdlGeneratorViewModel(null!, node.Source, "t", [], _ => Task.FromResult<string?>(null)));
+        Should.Throw<ArgumentNullException>(() => new DdlGeneratorViewModel(h.Services, node.Source, "t", null!, _ => Task.FromResult<string?>(null)));
     }
 }

@@ -291,7 +291,7 @@ public sealed partial class DdlGeneratorViewModel : DudeDocument
     [RelayCommand]
     public async Task ToFile()
     {
-        if (PickFile is not null && await PickFile(new FileRequest(Loc.Instance["Generate.ToFile"], true, DdlScript.Safe(Title ?? "ddl") + ".sql")).ConfigureAwait(true) is { } path)
+        if (PickFile is not null && await PickFile(new FileRequest(Loc.Instance["Generate.ToFile"], true, DdlScript.Safe(string.Concat(Title)) + ".sql")).ConfigureAwait(true) is { } path)
         {
             await File.WriteAllTextAsync(path, Sql).ConfigureAwait(true);
             Status = Loc.Instance.Format("Generate.Saved", path);
@@ -313,7 +313,7 @@ public sealed partial class DdlGeneratorViewModel : DudeDocument
             var written = 0;
             if (IncludeDdl)
             {
-                foreach (var (path, content) in DdlScript.Files(await DdlAsync().ConfigureAwait(true), Layout, DdlScript.Safe(Title ?? "ddl") + ".sql"))
+                foreach (var (path, content) in DdlScript.Files(await DdlAsync().ConfigureAwait(true), Layout, DdlScript.Safe(string.Concat(Title)) + ".sql"))
                 {
                     var full = Path.Combine(folder, path);
                     Directory.CreateDirectory(Path.GetDirectoryName(full)!);
