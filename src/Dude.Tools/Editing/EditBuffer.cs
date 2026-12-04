@@ -333,6 +333,7 @@ public sealed class EditBuffer
         {
             Apply(operation, undo: true);
             _redo.Push(operation);
+            Changed?.Invoke(this, EventArgs.Empty); // after the push, so listeners see CanRedo
         }
     }
 
@@ -342,6 +343,7 @@ public sealed class EditBuffer
         {
             Apply(operation, undo: false);
             _undo.Push(operation);
+            Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -362,8 +364,6 @@ public sealed class EditBuffer
                 _rows.Insert(Math.Min(step.Index, _rows.Count), step.Row);
             }
         }
-
-        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     // ---- Changes as SQL ------------------------------------------------------------------------

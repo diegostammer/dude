@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
 using Dude.Tools.Editing;
@@ -52,18 +53,18 @@ public class TableEditorUiTests(PostgresUi pg)
         u.Pick(T("Table.PageSize"), "100");
         await editor.Loaded();
         editor.Rows.Count.ShouldBe(100);
-        u.Click(T("Table.NextPage"));
+        u.Button(T("Table.NextPage"));
         await editor.Loaded();
         editor.Rows.Count.ShouldBe(20);
         editor.Offset.ShouldBe(100);
-        u.Click(T("Table.PreviousPage"));
+        u.Button(T("Table.PreviousPage"));
         await editor.Loaded();
         editor.Offset.ShouldBe(0);
-        u.Click(T("Table.LastPage"));
+        u.Button(T("Table.LastPage"));
         await Until(() => editor.Offset == 100 && !editor.IsBusy, "the last page");
-        u.Click(T("Table.FirstPage"));
+        u.Button(T("Table.FirstPage"));
         await Until(() => editor.Offset == 0 && !editor.IsBusy, "the first page");
-        u.Click(T("Table.Count"));
+        u.Button(T("Table.Count"));
         await Until(() => editor.TotalRows == 120, "the count");
 
         // F5 reloads (a row added meanwhile shows up).
@@ -71,7 +72,7 @@ public class TableEditorUiTests(PostgresUi pg)
         u.Click(h.Grid().Cell(0, "id"));
         u.Press(PhysicalKey.F5);
         await Until(() => editor.Rows[0][4] as string == "fresh", "the reload");
-        u.Click(T("Table.Reload"));
+        u.Button(T("Table.Reload"));
         await editor.Loaded();
 
         // Header clicks sort on the server; Shift+click adds a level.
@@ -98,11 +99,11 @@ public class TableEditorUiTests(PostgresUi pg)
         editor.Rows[0][0].ShouldBe(115);
 
         // Back and Forward return to earlier filters, by button and by Alt+Left / Alt+Right.
-        u.Click(T("Table.Back"));
+        u.Button(T("Table.Back"));
         await editor.Loaded();
         editor.OrderBy.ShouldBe(string.Empty);
         editor.Where.ShouldBe("qty = 3");
-        u.Click(T("Table.Forward"));
+        u.Button(T("Table.Forward"));
         await editor.Loaded();
         editor.OrderBy.ShouldBe("id DESC");
         u.Click(h.Grid().Cell(0, "id"));
@@ -113,13 +114,13 @@ public class TableEditorUiTests(PostgresUi pg)
         await editor.Loaded();
         editor.OrderBy.ShouldBe("id DESC");
 
-        u.Click(T("Table.ClearFilter"));
+        u.Button(T("Table.ClearFilter"));
         await editor.Loaded();
         editor.Where.ShouldBeEmpty();
         editor.Rows.Count.ShouldBe(100);
 
         // Go to row: the toolbar button and Ctrl+G; a row on another page loads that page.
-        u.Click(T("Table.GoToRow"));
+        u.Button(T("Table.GoToRow"));
         await u.AnswerPrompt(h, "110");
         await Until(() => editor.Offset == 100 && editor.CurrentRow?.Row.Values[0] is 110, "row 110");
         u.Press(PhysicalKey.G, RawInputModifiers.Control);
@@ -135,5 +136,126 @@ public class TableEditorUiTests(PostgresUi pg)
         // All rows at once.
         u.Pick(T("Table.PageSize"), T("Table.AllRows"));
         await Until(() => editor.Rows.Count == 120, "all rows");
+    }
+
+    private static DataGridRow ShownRow(DataGrid grid, int row)
+    {
+        var item = grid.ItemsSource!.Cast<object>().ElementAt(row);
+        grid.ScrollIntoView(item, null);
+        Harness.Pump();
+        return grid.GetVisualDescendants().OfType<DataGridRow>().First(r => r.DataContext == item && r.IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    [Feature("DATA-0003", "DATA-0011", "DATA-0012", "DATA-0016", "DATA-0052", "DATA-0060", "DATA-0084", "DATA-0045", "GRID-0099", "GRID-0146", "GRID-0196", "IOEX-0013")]
+    public async Task Cells_are_edited_by_typing_menus_and_shortcuts_then_submitted()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_edit");
+        var editor = await u.OpenTable(h, "ed_edit", "parts");
+        var grid = h.Grid();
+
+        // Typing into a cell stages an edit: the cell is tinted, the tooltip shows the original, the count goes up.
+        u.EditCell(grid, 0, "note", "hello");
+        await Until(() => editor.Rows[0][4] as string == "hello", "the edit");
+        editor.Rows[0].Tips[4].ShouldBe(string.Format(T("Table.Original"), "NULL"));
+        editor.ChangeCountText.ShouldBe(string.Format(T("Table.PendingCount"), 1));
+        ShownRow(grid, 0).Classes.ShouldContain("modified");
+        h.Screenshot("61-table-editor-edited");
+
+        // Undo and Redo: toolbar buttons and keys (with the grid focused).
+        u.Button(T("Table.Undo"));
+        editor.Rows[0][4].ShouldBeNull();
+        u.Button(T("Table.Redo"));
+        editor.Rows[0][4].ShouldBe("hello");
+        u.ClickCell(grid, 0, "id");
+        u.Press(PhysicalKey.Z, RawInputModifiers.Control);
+        editor.Rows[0][4].ShouldBeNull();
+        u.Press(PhysicalKey.Y, RawInputModifiers.Control);
+        editor.Rows[0][4].ShouldBe("hello");
+        u.Press(PhysicalKey.Z, RawInputModifiers.Control);
+        u.Press(PhysicalKey.Z, RawInputModifiers.Control | RawInputModifiers.Shift);
+        editor.Rows[0][4].ShouldBe("hello");
+
+        // NULL, DEFAULT and a SQL expression from the menu and Ctrl+Alt+N; Revert from the menu.
+        u.ClickCell(grid, 1, "price");
+        u.Press(PhysicalKey.N, RawInputModifiers.Control | RawInputModifiers.Alt);
+        editor.Rows[1][2].ShouldBeNull();
+        u.ChooseFromCellMenu(grid, 2, "qty", T("Table.SetNull"));
+        editor.Rows[2][3].ShouldBeNull();
+        u.ChooseFromCellMenu(grid, 2, "qty", T("Table.SetDefault"));
+        editor.Rows[2].Pending[3].ShouldBe("DEFAULT");
+        u.ChooseFromCellMenu(grid, 3, "note", T("Table.SetExpression"));
+        await u.AnswerPrompt(h, "upper('x')");
+        editor.Rows[3].Pending[4].ShouldBe("upper('x')");
+        u.ChooseFromCellMenu(grid, 3, "note", T("Table.Revert"));
+        editor.Rows[3].State.ShouldBe(RowState.Unchanged);
+
+        // Rows: Alt+Insert, the toolbar, the menu, Ctrl+D and Delete.
+        var count = editor.Rows.Count;
+        u.Press(PhysicalKey.Insert, RawInputModifiers.Alt);
+        editor.Rows.Count.ShouldBe(count + 1);
+        u.Button(T("Table.AddRow"));
+        u.ChooseFromCellMenu(grid, 5, "name", T("Table.AddRow"));
+        editor.Rows.Count.ShouldBe(count + 3);
+        u.ClickCell(grid, 10, "name");
+        u.Button(T("Table.Duplicate"));
+        u.ClickCell(grid, 10, "name");
+        u.Press(PhysicalKey.D, RawInputModifiers.Control);
+        u.ChooseFromCellMenu(grid, 10, "name", T("Table.Duplicate"));
+        editor.Rows.Count.ShouldBe(count + 6);
+        editor.Rows.Count(r => r.State == RowState.Inserted).ShouldBe(6);
+        u.ClickCell(grid, 20, "name");
+        u.Press(PhysicalKey.Delete);
+        editor.Rows[20].State.ShouldBe(RowState.Deleted);
+        ShownRow(grid, 20).Classes.ShouldContain("deleted");
+        u.ClickCell(grid, 21, "name");
+        u.Button(T("Table.Delete"));
+        u.ChooseFromCellMenu(grid, 22, "name", T("Table.Delete"));
+        editor.Rows.Count(r => r.State == RowState.Deleted).ShouldBe(3);
+        ShownRow(grid, editor.Rows.ToList().FindIndex(r => r.State == RowState.Inserted)).Classes.ShouldContain("inserted");
+
+        // Revert all, then a real change: the preview shows the SQL, Submit saves it.
+        u.Button(T("Table.RevertAll"));
+        editor.HasChanges.ShouldBeFalse();
+        u.EditCell(grid, 0, "note", "saved");
+        u.ClickCell(grid, 5, "name");
+        u.Press(PhysicalKey.Delete);
+        var preview = u.Find<Expander>(T("Table.Preview"));
+        u.Click(preview.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First());
+        preview.IsExpanded.ShouldBeTrue();
+        editor.PreviewText.ShouldNotBeNull().ShouldContain("DELETE FROM ed_edit.parts WHERE id = 6");
+        u.Button(T("Table.Submit"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the submit");
+        editor.Status.ShouldBe(string.Format(T("Table.Submitted"), 2));
+        (await Scalar(h, source, "SELECT note || (SELECT count(*) FROM ed_edit.parts) FROM ed_edit.parts WHERE id = 1")).ShouldBe("saved119");
+
+        // Ctrl+Enter submits too; the statements are in the query history.
+        u.EditCell(grid, 1, "note", "by key");
+        u.ClickCell(grid, 1, "id");
+        u.Press(PhysicalKey.Enter, RawInputModifiers.Control);
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the Ctrl+Enter submit");
+        (await Scalar(h, source, "SELECT note FROM ed_edit.parts WHERE id = 2")).ShouldBe("by key");
+        h.Services.History.Search(new Core.History.HistoryQuery { Text = "ed_edit.parts" }).Select(e => e.Origin).ShouldContain("data editor");
+
+        // Copy: Ctrl+C (tab-separated), the menu's TSV, INSERT and JSON; paste with Ctrl+V and the menu.
+        u.ClickCell(grid, 0, "name");
+        u.Press(PhysicalKey.C, RawInputModifiers.Control);
+        await Until(() => h.ClipboardText().Result?.StartsWith("1\tpart 001", StringComparison.Ordinal) == true, "the copied row");
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.CopyInsert"));
+        await Until(() => h.ClipboardText().Result?.StartsWith("INSERT INTO ed_edit.parts", StringComparison.Ordinal) == true, "the INSERT");
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.CopyJson"));
+        await Until(() => h.ClipboardText().Result?.Contains("\"name\": \"part 001\"", StringComparison.Ordinal) == true, "the JSON");
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.Copy"));
+        await Until(() => h.ClipboardText().Result?.StartsWith("1\t", StringComparison.Ordinal) == true, "the TSV");
+        await h.SetClipboardText("first\nsecond");
+        u.ClickCell(grid, 2, "note");
+        u.Press(PhysicalKey.V, RawInputModifiers.Control);
+        await Until(() => editor.Rows[2][4] as string == "first" && editor.Rows[3][4] as string == "second", "the paste");
+        await h.SetClipboardText("third");
+        u.ChooseFromCellMenu(grid, 4, "note", T("Table.Paste"));
+        await Until(() => editor.Rows[4][4] as string == "third", "the menu paste");
+        u.Button(T("Table.RevertAll"));
     }
 }

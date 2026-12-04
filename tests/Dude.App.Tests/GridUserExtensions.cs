@@ -82,8 +82,18 @@ internal static class GridUserExtensions
         });
     }
 
-    public static void ClickCell(this User u, DataGrid grid, int row, string column, RawInputModifiers modifiers = RawInputModifiers.None) =>
-        u.Click(grid.Cell(row, column), modifiers: modifiers);
+    /// <summary>Clicks a cell to make it the current one (a click on the current cell would start editing it).</summary>
+    public static void ClickCell(this User u, DataGrid grid, int row, string column, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        var cell = grid.Cell(row, column);
+        if (modifiers != RawInputModifiers.None || !IsCurrent(grid, row, column))
+        {
+            u.Click(cell, modifiers: modifiers);
+        }
+    }
+
+    private static bool IsCurrent(DataGrid grid, int row, string column) =>
+        grid.SelectedItems.Count == 1 && grid.SelectedItem == grid.ItemsSource!.Cast<object>().ElementAt(row) && (string?)grid.CurrentColumn?.Tag == column;
 
     /// <summary>Clicks a cell, starts editing with F2, types over its text and commits with Enter.</summary>
     public static void EditCell(this User u, DataGrid grid, int row, string column, string text)
@@ -97,13 +107,15 @@ internal static class GridUserExtensions
     /// <summary>Clicks a cell, then right-clicks it and chooses a menu item.</summary>
     public static void ChooseFromCellMenu(this User u, DataGrid grid, int row, string column, string item)
     {
-        var cell = grid.Cell(row, column);
-        u.Click(cell);
-        u.ChooseFromMenu(cell, item);
+        u.ClickCell(grid, row, column);
+        u.ChooseFromMenu(grid.Cell(row, column), item);
     }
 
     public static void ClickHeader(this User u, DataGrid grid, string column, bool shift = false) =>
         u.Click(grid.Header(column), modifiers: shift ? RawInputModifiers.Shift : RawInputModifiers.None);
+
+    /// <summary>Clicks the visible button with this accessible name.</summary>
+    public static void Button(this User u, string name) => u.Click(u.Find<Button>(name));
 
     /// <summary>A visible toggle button (side panels, transpose) by its accessible name.</summary>
     public static void Toggle(this User u, string name) => u.Click(u.Find<ToggleButton>(name));
