@@ -189,6 +189,25 @@ public class SessionSharingTests
     }
 
     [Fact]
+    [Feature("PLAT-0021")]
+    public async Task Connections_report_their_use_and_untrusted_workspaces_run_no_commands()
+    {
+        var (manager, _, _, _) = Manager();
+        await using (manager)
+        {
+            var source = Source();
+            await using var connection = await manager.OpenAsync(source, cancellationToken: Ct);
+            manager.IsConnected(source.Id).ShouldBeTrue();
+            var moment = DateTimeOffset.UnixEpoch;
+            connection.Touch(moment);
+            connection.LastUsed.ShouldBe(moment);
+            new ConnectionEvent(connection, ConnectionEvent.Lost, "gone").Kind.ShouldBe("lost");
+            (await Should.ThrowAsync<ConnectionException>(() => manager.OpenAsync(source with { PasswordSource = PasswordSource.Command }, trusted: false, cancellationToken: Ct)))
+                .Message.ShouldContain("not trusted");
+        }
+    }
+
+    [Fact]
     [Feature("CONN-0216")]
     public void External_ssh_programs_get_their_command_lines()
     {
