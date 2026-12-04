@@ -194,8 +194,14 @@ public sealed partial class ExplorerToolViewModel
     {
         var root = new DbObject(model.Kind, model.Name)
         {
-            Subtype = model.Subtype, Id = model.Id, Owner = model.Owner, IsSystem = model.IsSystem, Comment = model.Comment, Source = model.Source,
-            Level = model.Level, RefreshedAt = DateTimeOffset.Now,
+            Subtype = model.Subtype,
+            Id = model.Id,
+            Owner = model.Owner,
+            IsSystem = model.IsSystem,
+            Comment = model.Comment,
+            Source = model.Source,
+            Level = model.Level,
+            RefreshedAt = DateTimeOffset.Now,
         };
         foreach (var (key, value) in model.Properties)
         {
