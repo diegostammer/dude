@@ -313,4 +313,139 @@ public class QueryConsoleUnitTests
         c.LookUpObject();
         c.Output.Count.ShouldBe(2);
     }
+
+    [AvaloniaFact]
+    public async Task Round_two_actions_work_without_listeners_and_handle_edge_cases()
+    {
+        using var h = new Harness();
+        var c = Console(h);
+
+        // Result tabs: masking without listeners, no buffer, exporting and printing nothing.
+        var column = new Dude.Sdk.Sessions.ColumnInfo { Ordinal = 0, Name = "secret", TypeName = "text" };
+        var tab = new ResultTabViewModel("r", [column], "select 1");
+        object?[] row = ["x"];
+        tab.Rows.Add(row);
+        tab.Masked.Add(0);
+        tab.RevealCell(row, 0);
+        tab.RevealCell(row, 0);
+        tab.RevealCell(row, 1);
+        tab.RevealColumn(0);
+        tab.RevealColumn(0);
+        tab.HasChanges.ShouldBeFalse();
+        c.ExportResult(tab, [row]);
+        var plan = new ResultTabViewModel("p", new PlanViewModel(new QueryPlan(new PlanNode("Seq Scan"), "raw", "text")), string.Empty);
+        c.Results.Add(plan);
+        c.SelectedResult = plan;
+        c.ExportResultTab(null);
+        await c.PrintResultAsync(null);
+        c.CopyPlan(null);
+        c.RevertResult();
+        c.Results.Clear();
+        c.CopyPlan(null);
+        c.RevertResult();
+        new ConsoleQuestion("q", []).Accept(null);
+
+        // Editing helpers with nobody listening.
+        c.Text = "select a from t; select b from t;";
+        c.Caret = 12;
+        c.LookUpObject();
+        c.Output[^1].ShouldBe(Dude.App.Localization.Loc.Instance.Format("Console.NotInExplorer", "from"));
+        c.CopyOneLine();
+        await c.PreviewChangesAsync();
+        c.NextStatement();
+        c.PreviousStatement();
+        c.SelectStatement();
+        c.Caret = 20;
+        c.PreviousStatement();
+        c.SelectedOutline = c.Outline[0];
+        c.CopyAsCode(CodeLanguage.CSharp);
+        c.Caret = 7;
+        c.GoToOccurrence(forward: true);
+        c.MoveByWordPart(forward: true);
+        c.ToggleBookmarkAtCaret();
+        c.Caret = 0;
+        c.GoToNextBookmark();
+        c.CopyLog();
+        c.GoToLog(new ConsoleLogRow(DateTimeOffset.Now, RunStatus.Succeeded, 1, 1, "x", 3));
+        c.ShownQuery = "select 1";
+        c.CopyShownQuery();
+        c.SelectionStart = 0;
+        c.SelectionLength = 6;
+        c.VisualizePlan();
+        c.RemoveComments();
+        c.SelectionLength = 0;
+
+        c.Text = "select";
+        c.Caret = 3;
+        c.LookUpObject();
+        c.Text = "DELETE FROM";
+        c.Caret = 0;
+        await c.PreviewChangesAsync();
+        c.Text = string.Empty;
+        c.VisualizePlan();
+        await c.PreviewChangesAsync();
+        c.ExportResultTab(null);
+        h.Services.History.Add(new Dude.Core.History.HistoryEntry { Sql = "select 7", DataSourceId = c.Source.Id, DataSourceName = c.Source.Name });
+        c.HistoryPrevious();
+
+        // Carets: the editor's own is not added twice; no word, no further occurrence, nothing to delete.
+        c.Text = "a  b";
+        c.Caret = 2;
+        c.AddCaret(2);
+        c.ExtraCarets.ShouldBeEmpty();
+        c.SelectNextOccurrence();
+        c.Caret = 0;
+        c.SelectNextOccurrence();
+        c.DeleteAtCarets(backward: true).ShouldBeFalse();
+        c.SelectionStart = 3;
+        c.SelectionLength = 1;
+        c.SelectNextOccurrence();
+        c.ExtraCarets.ShouldBeEmpty();
+        c.SelectionLength = 0;
+
+        // Vim off, then on: insert mode leaves keys to the editor, visual mode selects.
+        c.VimKey("x").ShouldBeFalse();
+        h.Services.Settings.Current.Editor.VimMode = true;
+        c.Text = "abc";
+        c.Caret = 0;
+        c.VimKey("i").ShouldBeTrue();
+        c.VimKey("x").ShouldBeFalse();
+        c.VimKey("Escape").ShouldBeTrue();
+        c.VimKey("v").ShouldBeTrue();
+        c.VimKey("l").ShouldBeTrue();
+        c.VimKey("Escape");
+        c.VimKey("x").ShouldBeTrue();
+        c.Text.ShouldBe("bc");
+        h.Services.Settings.Current.Editor.VimMode = false;
+
+        // Local history: blank text is not kept; restoring state takes the saved versions.
+        c.Text = "   ";
+        c.Snapshot();
+        c.Versions.ShouldBeEmpty();
+        c.Text = "select 42";
+        c.Snapshot();
+        c.Versions.Clear();
+        c.RestoreState(new Dictionary<string, string>());
+        c.Versions.Count.ShouldBe(1);
+
+        // Run configurations and services without a window.
+        var runs = new RunConfigurationsViewModel(h.Services);
+        await runs.RunSelectedAsync();
+        runs.Add();
+        runs.Selected!.Source.ShouldNotBeNull();
+        runs.Selected.Members = null!;
+        runs.Selected.Members.ShouldBeEmpty();
+        await runs.RunSelectedAsync();
+        runs.Remove();
+        runs.Remove();
+        using var empty = new Harness();
+        var none = new RunConfigurationsViewModel(empty.Services);
+        none.Add();
+        none.Selected!.Source.ShouldBeNull();
+        var services = new ServicesToolViewModel(h.Services);
+        services.Refresh();
+        services.Rows.ShouldBeEmpty();
+        var settings = new ConsoleSettingsViewModel(h.Services) { EditorSpellingWords = null! };
+        settings.EditorSpellingWords.ShouldBeEmpty();
+    }
 }

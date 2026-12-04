@@ -45,6 +45,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.AskAppearance = Appearance.AskAsync;
         Factory.Explorer.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         WireExplorer();
+        WireTools();
         services.DataSources.Changed += (_, _) => RefreshDataSourceTabs();
         Palette = new CommandPaletteViewModel(services.Search, () => AdvancedNumber("search.maxResults", 50));
         Switcher = new SwitcherViewModel(() => Factory.RecentlyUsed, Factory.Show);
@@ -76,7 +77,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         LeftStripe = [Stripe(Factory.Explorer, "Database", CommandIds.ToggleLeftSidebar)];
         LeftBottomStripe = [Stripe(Factory.LogTool, "ScrollText", CommandIds.ShowLog), Stripe(Factory.TasksTool, "ListChecks", CommandIds.ShowTasks),
-            Stripe(Factory.HistoryTool, "FileClock", ConsoleCommandIds.ShowHistory)];
+            Stripe(Factory.HistoryTool, "FileClock", ConsoleCommandIds.ShowHistory),
+            Stripe(Factory.ServicesTool, "Server", ConsoleCommandIds.ShowServices)];
+        Factory.ServicesTool.Clients = () => Factory.OpenDocuments.OfType<IDataSourceDocument>();
         Factory.HistoryTool.OpenConsole = (source, sql, run) => OpenConsole(source, sql, run);
         Factory.HistoryTool.Confirm = Confirm.AskAsync;
         Factory.HistoryTool.ShowAudit = () => OpenAuditLog();
@@ -227,6 +230,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
         ServerDashboardViewModel.KindName => DataSourceFor(id) is { } source ? new ServerDashboardViewModel(_services, source, id) : null,
         ExportViewModel.KindName or ImportViewModel.KindName or CompareDataViewModel.KindName => null, // a finished task, nothing to reopen
+        CsvTableViewModel.KindName => CsvTableViewModel.PathOf(id) is { } csv && File.Exists(csv) ? new CsvTableViewModel(csv, id) : null,
         FindObjectsViewModel.KindName => FindObjects(id),
         FindInDataViewModel.KindName => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
         SchemaScopeViewModel.KindName => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
@@ -234,7 +238,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         HealthViewModel.KindName => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
         PrivilegesViewModel.KindName => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
         ColumnUsagesViewModel.KindName => null, // a usage list is a snapshot; it is not reopened
-        _ => null,
+        _ => CreateToolDocument(kind, id),
     };
 
     public DockFactory Factory { get; }
@@ -442,6 +446,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             MaxRows = AdvancedNumber("grid.maxRows", (int)Math.Min(int.MaxValue, _services.Settings.Current.Execution.MaxRows)),
             SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null),
             RevealObject = RevealObject,
+            AskText = (title, text) => Prompt.AskAsync(title, text),
+            Export = request => OpenExport(request),
         };
 
     /// <summary>Opens (or brings forward) the audit log.</summary>
@@ -744,6 +750,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 Settings.ImportTheme(path);
                 Settings.Open("appearance");
+            }
+            else if (File.Exists(path) && CsvTableViewModel.Handles(path))
+            {
+                TargetFor(null).Factory.OpenDocument(new CsvTableViewModel(Path.GetFullPath(path)));
             }
             else if (File.Exists(path))
             {

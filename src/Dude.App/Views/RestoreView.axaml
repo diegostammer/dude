@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:v="using:Dude.App.Views"
+             x:Class="Dude.App.Views.RestoreView"
+             x:DataType="vm:RestoreDocumentViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="24,16" MaxWidth="760" HorizontalAlignment="Left" Spacing="6">
+      <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
+      <v:BackupTaskBar />
+
+      <Grid ColumnDefinitions="180,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" Margin="0,8,0,0">
+        <TextBlock Classes="label" Text="{l:Tr Restore.File}" />
+        <TextBox Grid.Column="1" Text="{Binding FilePath}" AutomationProperties.Name="{l:Tr Restore.File}" />
+        <Button Grid.Column="2" Margin="8,0,0,0" Content="{l:Tr Backup.Browse}" Command="{Binding BrowseCommand}" AutomationProperties.Name="{l:Tr Backup.Browse}" />
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Backup.Format}" />
+        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Formats}" SelectedItem="{Binding Format}" HorizontalAlignment="Stretch"
+                  ToolTip.Tip="{Binding Flags[Format]}" AutomationProperties.Name="{l:Tr Backup.Format}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Backup.Method}" />
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Methods}" SelectedItem="{Binding Method}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Backup.Method}" />
+        <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr DataSource.Database}" />
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding TargetDatabase}" AutomationProperties.Name="{l:Tr DataSource.Database}" />
+      </Grid>
+
+      <TextBlock Classes="section" Text="{l:Tr Backup.Section.Options}" />
+      <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" IsVisible="{Binding IsNative}">
+        <TextBlock Classes="label" Text="{l:Tr Backup.Content}" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Contents}" SelectedItem="{Binding Content}" HorizontalAlignment="Stretch"
+                  ToolTip.Tip="--schema-only / --data-only" AutomationProperties.Name="{l:Tr Backup.Content}" />
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Restore.Schemas}" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Schemas}" PlaceholderText="sales, crm" ToolTip.Tip="{Binding Flags[Schemas]}" AutomationProperties.Name="{l:Tr Restore.Schemas}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Restore.Tables}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Tables}" PlaceholderText="orders, customers" ToolTip.Tip="{Binding Flags[Tables]}" AutomationProperties.Name="{l:Tr Restore.Tables}" />
+        <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Backup.Jobs}" />
+        <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding Jobs}" Minimum="1" Maximum="64" Increment="1" FormatString="0" Width="120" HorizontalAlignment="Left"
+                       ToolTip.Tip="{Binding Flags[Jobs]}" AutomationProperties.Name="{l:Tr Backup.Jobs}" />
+      </Grid>
+      <WrapPanel Orientation="Horizontal" ItemSpacing="18" LineSpacing="6">
+        <CheckBox IsChecked="{Binding Clean}" Content="{l:Tr Backup.Clean}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[Clean]}" AutomationProperties.Name="{l:Tr Backup.Clean}" />
+        <CheckBox IsChecked="{Binding IfExists}" Content="{l:Tr Backup.IfExists}" IsVisible="{Binding IsNative}" IsEnabled="{Binding Clean}" ToolTip.Tip="{Binding Flags[IfExists]}"
+                  AutomationProperties.Name="{l:Tr Backup.IfExists}" />
+        <CheckBox IsChecked="{Binding CreateDatabase}" Content="{l:Tr Backup.CreateDatabase}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[CreateDatabase]}"
+                  AutomationProperties.Name="{l:Tr Backup.CreateDatabase}" />
+        <CheckBox IsChecked="{Binding NoOwner}" Content="{l:Tr Backup.NoOwner}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[NoOwner]}" AutomationProperties.Name="{l:Tr Backup.NoOwner}" />
+        <CheckBox IsChecked="{Binding NoPrivileges}" Content="{l:Tr Backup.NoPrivileges}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[NoPrivileges]}"
+                  AutomationProperties.Name="{l:Tr Backup.NoPrivileges}" />
+        <CheckBox IsChecked="{Binding SingleTransaction}" Content="{l:Tr Restore.SingleTransaction}" ToolTip.Tip="{Binding Flags[SingleTransaction]}"
+                  AutomationProperties.Name="{l:Tr Restore.SingleTransaction}" />
+        <CheckBox IsChecked="{Binding ExitOnError}" Content="{l:Tr Restore.ExitOnError}" ToolTip.Tip="{Binding Flags[ExitOnError]}" AutomationProperties.Name="{l:Tr Restore.ExitOnError}" />
+      </WrapPanel>
+
+      <v:BackupToolsPanel />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

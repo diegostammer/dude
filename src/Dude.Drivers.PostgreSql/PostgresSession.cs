@@ -142,7 +142,24 @@ public sealed partial class PostgresSession : IDbSession
                 usedSavepoint = true;
             }
 
-            await StreamAsync(sql, options, output, cancellationToken).ConfigureAwait(false);
+            // A timeout cancels the statement like the user would (the server is asked to stop and the connection
+            // stays usable); Npgsql's own command timeout would break the connection instead.
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var seconds = options.TimeoutSeconds > 0 ? options.TimeoutSeconds : Settings.CommandTimeoutSeconds;
+            if (seconds > 0)
+            {
+                timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
+            }
+
+            try
+            {
+                await StreamAsync(sql, options, output, timeout.Token).ConfigureAwait(false);
+            }
+            catch (Exception e) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested && IsCancellation(e, timeout.Token))
+            {
+                throw new TimeoutException($"The statement ran longer than {seconds} s and was cancelled.", e);
+            }
+
             if (usedSavepoint)
             {
                 await ReleaseSavepointAsync(cancellationToken).ConfigureAwait(false);
@@ -152,6 +169,11 @@ public sealed partial class PostgresSession : IDbSession
         {
             cancelled = true;
             error = new ServerMessage(MessageSeverity.Error, "Cancelled.") { Code = "57014" };
+            await RecoverAsync(usedSavepoint).ConfigureAwait(false);
+        }
+        catch (TimeoutException e)
+        {
+            error = new ServerMessage(MessageSeverity.Error, e.Message) { Code = "57014" };
             await RecoverAsync(usedSavepoint).ConfigureAwait(false);
         }
         catch (PostgresException e)
@@ -208,11 +230,8 @@ public sealed partial class PostgresSession : IDbSession
 
     private async Task StreamAsync(string sql, ExecutionOptions options, ChannelWriter<ExecutionEvent> output, CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand(sql, _connection);
-        if (options.TimeoutSeconds > 0)
-        {
-            command.CommandTimeout = options.TimeoutSeconds;
-        }
+        // No Npgsql timeout: a timed-out read breaks the connection. Timeouts cancel through the token instead.
+        await using var command = new NpgsqlCommand(sql, _connection) { CommandTimeout = 0 };
 
         foreach (var parameter in options.Parameters)
         {

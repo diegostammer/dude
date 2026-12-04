@@ -30,6 +30,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(ServerDashboardViewModel)] = () => new ServerDashboardView(),
         [typeof(QueryLogDocumentViewModel)] = () => new QueryLogView(),
         [typeof(ExportViewModel)] = () => new ExportView(),
+        [typeof(CsvTableViewModel)] = () => new CsvTableView(),
         [typeof(ImportViewModel)] = () => new ImportView(),
         [typeof(CompareDataViewModel)] = () => new CompareDataView(),
         [typeof(FindObjectsViewModel)] = () => new FindObjectsView(),
@@ -42,6 +43,13 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(ColumnUsagesViewModel)] = () => new ColumnUsagesView(),
         [typeof(HistoryToolViewModel)] = () => new HistoryToolView(),
         [typeof(AuditLogViewModel)] = () => new AuditLogView(),
+        [typeof(ServicesToolViewModel)] = () => new ServicesToolView(),
+        [typeof(BackupDocumentViewModel)] = () => new BackupView(),
+        [typeof(RestoreDocumentViewModel)] = () => new RestoreView(),
+        [typeof(DesignDocumentViewModel)] = () => new DesignView(),
+        [typeof(ConnectionDiagnosticsViewModel)] = () => new ConnectionDiagnosticsView(),
+        [typeof(DockerDatabaseViewModel)] = () => new DockerDatabaseView(),
+        [typeof(TransferDocumentViewModel)] = () => new TransferView(),
     };
 
     public Control? Build(object? param) =>

@@ -187,8 +187,14 @@ public class AdminSecurityDatabaseUiTests(PostgresUi pg) : IAsyncDisposable
             var store = new DataSourceStore(Path.Combine(AppPaths.Resolve(new HostPlatform(), root).Config, "data-sources.json"));
             store.Save(new DataSource
             {
-                Name = "Shop", Host = pg.Host, Port = pg.Port, Database = "shop", User = "dude",
-                PasswordSource = PasswordSource.Environment, PasswordCommand = variable, Tls = new Dude.Sdk.Connections.TlsSettings { Mode = Dude.Sdk.Connections.TlsMode.Disable },
+                Name = "Shop",
+                Host = pg.Host,
+                Port = pg.Port,
+                Database = "shop",
+                User = "dude",
+                PasswordSource = PasswordSource.Environment,
+                PasswordCommand = variable,
+                Tls = new Dude.Sdk.Connections.TlsSettings { Mode = Dude.Sdk.Connections.TlsMode.Disable },
             });
             var env = new Dictionary<string, string> { [variable] = PostgresUi.Password };
             var table = "ed_run_" + Guid.NewGuid().ToString("N")[..6];

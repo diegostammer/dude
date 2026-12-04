@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:t="using:Dude.Core.Tasks"
+             x:Class="Dude.App.Views.BackupTaskBar"
+             x:DataType="vm:BackupToolDocument">
+  <Grid ColumnDefinitions="180,*,Auto,Auto" ColumnSpacing="8">
+    <TextBlock Classes="label" Text="{l:Tr Backup.SavedTasks}" VerticalAlignment="Center" />
+    <ComboBox Grid.Column="1" ItemsSource="{Binding SavedTasks}" SelectedItem="{Binding SelectedTask}" HorizontalAlignment="Stretch"
+              PlaceholderText="{l:Tr Backup.NoSavedTask}" AutomationProperties.Name="{l:Tr Backup.SavedTasks}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="t:SavedTask">
+          <TextBlock Text="{Binding Name}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <Button Grid.Column="2" Content="{l:Tr Backup.SaveTask}" Command="{Binding SaveTaskCommand}" AutomationProperties.Name="{l:Tr Backup.SaveTask}" />
+    <Button Grid.Column="3" Content="{l:Tr Backup.DeleteTask}" Command="{Binding DeleteTaskCommand}" IsEnabled="{Binding HasSelectedTask}"
+            AutomationProperties.Name="{l:Tr Backup.DeleteTask}" />
+  </Grid>
+</UserControl>

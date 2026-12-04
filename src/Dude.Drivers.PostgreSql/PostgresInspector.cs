@@ -208,6 +208,11 @@ public sealed partial class PostgresSession : ISchemaInspector
             }
 
             byNumber[position] = (string)r[1]!;
+            if ((string)r[7]! == "v")
+            {
+                relation.Children[^1].Properties["generated"] = "virtual";
+            }
+
             if ((string)r[6]! is { Length: > 0 } identityKind)
             {
                 relation.Children[^1].Properties["identity"] = identityKind == "a" ? "always" : "by default";

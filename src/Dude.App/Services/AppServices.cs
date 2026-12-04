@@ -47,6 +47,7 @@ public sealed class AppServices : IDisposable
             Core.Notifications.NotificationSeverity.Warning,
             "policy");
         History = new QueryHistory(Path.Combine(paths.Data, "history.db"));
+        SavedTasks = new SavedTaskStore(Path.Combine(paths.Config, "tasks.json"));
         Commands_ = new ShellCommandRunner(platform);
         TrustedCommands = new TrustedCommands(Path.Combine(paths.Config, "trusted-commands.txt"));
         CommandRunner = new TrustingCommandRunner(Commands_, TrustedCommands, null, () => Settings.Current.Security.ConfirmShellCommands);
@@ -121,6 +122,12 @@ public sealed class AppServices : IDisposable
     /// <summary>DUDE's own performance: startup time, freezes, memory and CPU.</summary>
     public PerformanceMonitor Performance { get; } = new();
 
+    /// <summary>Set once the data sources an earlier command line left behind were removed (the first window does it).</summary>
+    public bool CommandLineSourcesForgotten { get; set; }
+
+    /// <summary>Saved backup and restore tasks, and the options each tool used last.</summary>
+    public SavedTaskStore SavedTasks { get; }
+
     public WorkspaceManager Workspaces { get; }
 
     /// <summary>Saved secrets: <see cref="Vault"/> (tests may put another store here).</summary>
@@ -175,6 +182,11 @@ public sealed class AppServices : IDisposable
     public RecentScripts RecentScripts => _recentScripts ??= new RecentScripts(Path.Combine(Paths.Data, "recent-scripts.json"));
 
     private RecentScripts? _recentScripts;
+
+    /// <summary>Earlier versions of each console's text.</summary>
+    public LocalHistory LocalHistory => _localHistory ??= new LocalHistory(Path.Combine(Paths.Data, "local-history"), () => Settings.Current.Editor.LocalHistoryVersions);
+
+    private LocalHistory? _localHistory;
 
     /// <summary>Open connections; rebuilt when the secret store changes.</summary>
     public ConnectionManager Connections { get; private set; }

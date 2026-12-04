@@ -498,5 +498,53 @@ public class DriverContractTests
         builder.ParameterMarker(1).ShouldBe("@p1");
         driver.Dialect.RowIdColumn.ShouldBeNull();
         driver.Dialect.RowIdSelect.ShouldBeNull();
+        driver.BackupTools.ShouldBeNull("drivers without native dump tools have none");
+        driver.Designer.ShouldBeNull("drivers without an object designer have none");
+    }
+}
+
+public class BackupContractTests
+{
+    [Fact]
+    [Feature("BKUP-0010")]
+    public void Dump_objects_name_a_schema_or_one_of_its_tables_and_commands_keep_secrets_apart()
+    {
+        new Backup.DumpObject("sales").ToString().ShouldBe("sales");
+        new Backup.DumpObject("sales", "orders").ToString().ShouldBe("sales.orders");
+        var options = new Backup.DumpOptions { File = "a.sql" };
+        (options.Format, options.Content, options.Consistency, options.Jobs).ShouldBe((Backup.DumpFormat.Plain, Backup.DumpContent.SchemaAndData, Backup.DumpConsistency.SingleTransaction, 1));
+        new Backup.RestoreOptions { File = "a" }.ExitOnError.ShouldBeTrue();
+        new Backup.GlobalsOptions { File = "g" }.RolesOnly.ShouldBeFalse();
+        var command = new Backup.NativeCommand("pg_dump", ["--file=/tmp/a b"]);
+        (command.Environment.Count, command.Secrets.Count, command.PathArguments.Count).ShouldBe((0, 0, 0));
+        Backup.NativeCommand.SplitPath("--file=/tmp/a b").ShouldBe(("--file=", "/tmp/a b"));
+        Backup.NativeCommand.SplitPath("/tmp/a=b").ShouldBe((string.Empty, "/tmp/a=b"));
+        Backup.NativeCommand.SplitPath("--verbose").ShouldBe((string.Empty, "--verbose"));
+        Should.Throw<ArgumentNullException>(() => Backup.NativeCommand.SplitPath(null!));
+    }
+}
+
+public class DesignContractTests
+{
+    [Fact]
+    [Feature("DSGN-0020")]
+    public void Fields_show_when_another_field_has_one_of_the_wanted_values()
+    {
+        var plain = new Design.DesignField("name", Design.DesignFieldType.Text);
+        plain.IsVisible(new Dictionary<string, string>()).ShouldBeTrue();
+        var bound = new Design.DesignField("from", Design.DesignFieldType.Text) { VisibleWhen = "default=false|maybe" };
+        bound.IsVisible(new Dictionary<string, string> { ["default"] = "false" }).ShouldBeTrue();
+        bound.IsVisible(new Dictionary<string, string> { ["default"] = "maybe" }).ShouldBeTrue();
+        bound.IsVisible(new Dictionary<string, string> { ["default"] = "true" }).ShouldBeFalse();
+        bound.IsVisible(new Dictionary<string, string>()).ShouldBeFalse();
+        Should.Throw<ArgumentNullException>(() => bound.IsVisible(null!));
+        (plain.Choices.Count, plain.Required, plain.Value).ShouldBe((0, false, string.Empty));
+
+        var form = new Design.DesignForm("schema", [plain with { Value = "sales" }]);
+        form.IsEdit.ShouldBeFalse();
+        form.Values().ShouldBe(new Dictionary<string, string> { ["name"] = "sales" });
+        (form with { Target = new DbObject(ObjectKind.Schema, "sales") }).IsEdit.ShouldBeTrue();
+        form.Context.ShouldBeNull();
+        new Design.DesignAction("drop", "DROP SCHEMA x;").Destructive.ShouldBeFalse();
     }
 }

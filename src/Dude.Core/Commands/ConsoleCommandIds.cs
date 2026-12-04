@@ -16,6 +16,7 @@ public static class ConsoleCommandIds
     public const string HistoryPrevious = "db.historyPrevious";
     public const string HistoryNext = "db.historyNext";
     public const string ShowHistory = "view.history";
+    public const string ShowServices = "view.services";
     public const string ShowAuditLog = "db.auditLog";
     public const string Complete = "editor.complete";
     public const string Find = "editor.find";
@@ -38,6 +39,12 @@ public static class ConsoleCommandIds
     public const string WordPartLeft = "editor.wordPartLeft";
     public const string WordPartRight = "editor.wordPartRight";
     public const string LookUpObject = "editor.lookUpObject";
+    public const string InsertTemplate = "editor.insertTemplate";
+    public const string PrintScript = "db.printScript";
+    public const string AddCaretAbove = "editor.addCaretAbove";
+    public const string AddCaretBelow = "editor.addCaretBelow";
+    public const string SelectNextOccurrence = "editor.selectNextOccurrence";
+    public const string SaveTemplate = "editor.saveTemplate";
     public const string VisualizePlan = "db.visualizePlan";
     public const string OpenRecentScript = "db.openRecentScript";
 }
