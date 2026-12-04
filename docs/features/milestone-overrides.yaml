@@ -161,13 +161,9 @@ GRID-0154: {milestone: M9, reason: "Test data generation belongs to the data gen
 GRID-0166: {milestone: M8, reason: "Codec plugins need the plugin SDK."}
 GRID-0195: {milestone: M7, reason: "Visual multi-condition filter builder shares the visual query builder; text WHERE, menus and value picker are built."}
 IOEX-0011: {milestone: M8, reason: "Scripted extractors and loaders need the script/plugin host."}
-IOEX-0017: {milestone: M7, reason: "DDL generator and schema export with data: dump/designers."}
-IOEX-0018: {milestone: M7, reason: "DDL generator and schema export with data: dump/designers."}
 IOEX-0022: {milestone: M8, reason: "Scripted extractors and loaders need the script/plugin host."}
 IOEX-0039: {milestone: M9, reason: "Cloud targets, saved jobs, schedules and e-mail."}
 IOEX-0045: {milestone: M9, reason: "Cloud targets, saved jobs, schedules and e-mail."}
-IOEX-0053: {milestone: M7, reason: "DDL generator and schema export with data: dump/designers."}
-IOEX-0056: {milestone: M7, reason: "Table copy between connections is data transfer."}
 IOEX-0077: {milestone: M9, reason: "Cloud targets, saved jobs, schedules and e-mail."}
 MONI-0120: {status: exception-candidate, reason: "Proposed exception: a vendor Query Insights cloud service."}
 NOSQ-0002: {milestone: M9, reason: "SQL kernel notebooks are part of notebooks, M9."}

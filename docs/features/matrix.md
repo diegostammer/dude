@@ -26,12 +26,12 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | Milestone | Features |
 |---|---|
 | M1 | 95 |
-| M2 | 920 |
+| M2 | 924 |
 | M3 | 269 |
 | M4 | 505 |
 | M5 | 459 |
 | M6 | 202 |
-| M7 | 246 |
+| M7 | 242 |
 | M8 | 100 |
 | M9 | 240 |
 | M10 | 105 |
@@ -1648,8 +1648,8 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | IOEX-0014 | Export data to file from grid or tree | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | IOEX-0015 | Batch export of multiple objects to files | generic | M2 | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | IOEX-0016 | Export MongoDB collections as Extended JSON | mongodb | M10 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| IOEX-0017 | SQL Generator for DDL | generic | M7 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| IOEX-0018 | SQL Generator file layouts | generic | M7 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| IOEX-0017 | SQL Generator for DDL | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| IOEX-0018 | SQL Generator file layouts | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | IOEX-0019 | Skip DEFINER clause in generated DDL | mariadb, mysql | M3 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | IOEX-0020 | Import CSV/TSV/DSV files into tables | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | IOEX-0021 | Import tabular files via data loaders | generic | M2 | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -1684,10 +1684,10 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | IOEX-0050 | Export to file, editor or clipboard | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | IOEX-0051 | Export BLOB/CLOB values to files | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | IOEX-0052 | Variables in export fields | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
-| IOEX-0053 | Export schema | generic | M7 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
+| IOEX-0053 | Export schema | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | IOEX-0054 | Import BLOB/CLOB data | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | IOEX-0055 | Saved import settings | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
-| IOEX-0056 | Copy table between connections | db2, h2, mysql, oracle, postgresql, sqlserver | M7 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
+| IOEX-0056 | Copy table between connections | db2, h2, mysql, oracle, postgresql, sqlserver | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | IOEX-0057 | @copy table command | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | IOEX-0058 | @export command | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |
 | IOEX-0059 | @import command | generic | M2 |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |

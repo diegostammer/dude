@@ -26738,7 +26738,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/export-data.html
   variants: []
-  milestone: M7
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -26755,7 +26755,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/export-data.html
   variants: []
-  milestone: M7
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -27379,7 +27379,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-schemas/exporting-a-schema/
   variants: []
-  milestone: M7
+  milestone: M2
   acceptance: null
   tests: []
   status: planned
@@ -27432,7 +27432,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-tables/copying-a-table/
   variants: []
-  milestone: M7
+  milestone: M2
   acceptance: null
   tests: []
   status: planned

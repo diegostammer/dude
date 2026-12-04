@@ -2539,7 +2539,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
     }
 
     [AvaloniaFact]
-    [Feature("IOEX-0031", "IOEX-0057", "IOEX-0058", "IOEX-0059")]
+    [Feature("IOEX-0031", "IOEX-0057", "IOEX-0058", "IOEX-0059", "IOEX-0056")]
     public async Task Scripts_export_import_and_copy_tables_with_client_commands()
     {
         var schema = "ex" + Guid.NewGuid().ToString("N")[..8];
