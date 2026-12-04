@@ -90,6 +90,7 @@
             <MenuItem Header="{l:Tr Explorer.Dashboard}" Command="{Binding OpenDashboardCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.BackUp}" Command="{Binding BackUpCommand}" IsVisible="{Binding CanBackUp}" />
             <MenuItem Header="{l:Tr Explorer.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" />
+            <MenuItem Header="{l:Tr Explorer.Diagnose}" Command="{Binding DiagnoseCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem x:Name="NewObjectMenu" Header="{l:Tr Explorer.NewObject}" ItemsSource="{Binding NewObjectChoices}" IsVisible="{Binding CanCreateObject}" />
             <MenuItem Header="{l:Tr Explorer.EditObject}" Command="{Binding EditObjectCommand}" IsVisible="{Binding CanEditObject}" />
             <MenuItem x:Name="ObjectActionsMenu" Header="{l:Tr Explorer.ObjectActions}" ItemsSource="{Binding ObjectActionChoices}" IsVisible="{Binding HasObjectActions}" />

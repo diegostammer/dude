@@ -40,6 +40,7 @@ public sealed partial class MainWindowViewModel
         {
             ExplorerToolViewModel.BackupTool => Backup(source, request.Database is null ? () => DataSourceNodeOf(request.Source)?.Model : null, Preselect(request.Model)),
             ExplorerToolViewModel.RestoreTool => Restore(source),
+            ExplorerToolViewModel.DiagnoseTool => Diagnostics(request.Source),
             _ => null,
         };
         return document is null ? null : Factory.OpenDocument(document);
@@ -73,11 +74,19 @@ public sealed partial class MainWindowViewModel
 
     private RestoreDocumentViewModel Restore(DataSource source, string? id = null) => Wire(new RestoreDocumentViewModel(_services, source, id));
 
+    private ConnectionDiagnosticsViewModel Diagnostics(DataSource source, string? id = null)
+    {
+        var document = new ConnectionDiagnosticsViewModel(_services, source, id);
+        document.CopyRequested += (_, text) => CopyToClipboard(text);
+        return document;
+    }
+
     /// <summary>Recreates a tool tab from the session.</summary>
     private DudeDocument? CreateToolDocument(string kind, string id) => (kind, DataSourceFor(id)) switch
     {
         (BackupDocumentViewModel.KindName, { } source) => Backup(source, id: id),
         (RestoreDocumentViewModel.KindName, { } source) => Restore(source, id),
+        (ConnectionDiagnosticsViewModel.KindName, { } source) => Diagnostics(source, id),
         (DesignDocumentViewModel.KindName, { } source) when _services.Drivers.Get(source.DriverId).Designer is { } designer
             && DesignDocumentViewModel.FormFromId(designer, id) is { } form => Design(source, designer, form, id),
         _ => null,

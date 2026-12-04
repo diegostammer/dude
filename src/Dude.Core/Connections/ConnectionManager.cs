@@ -79,7 +79,11 @@ public sealed record ConnectionEvent(Connection Connection, string Kind, string 
 }
 
 /// <summary>Result of "Test connection", with text the user can copy into a support request.</summary>
-public sealed record ConnectionTestResult(bool Succeeded, string Summary, string Diagnostics);
+public sealed record ConnectionTestResult(bool Succeeded, string Summary, string Diagnostics)
+{
+    /// <summary>What to check when the test failed (<see cref="ConnectionAdvice"/> ids).</summary>
+    public IReadOnlyList<string> Advice { get; init; } = [];
+}
 
 /// <summary>How an external client reaches a data source: resolved settings, with the tunnels they need kept open until disposed.</summary>
 public sealed class ClientEndpoint(IDriver driver, ConnectionSettings settings, IReadOnlyList<ITunnel> tunnels) : IAsyncDisposable
@@ -306,7 +310,7 @@ public sealed class ConnectionManager(
                 log.AppendLine(CultureInfo.InvariantCulture, $"  caused by {inner.GetType().Name}: {inner.Message}");
             }
 
-            return new ConnectionTestResult(false, e.Message, log.ToString());
+            return new ConnectionTestResult(false, e.Message, log.ToString()) { Advice = ConnectionAdvice.For(e) };
         }
     }
 

@@ -19,6 +19,7 @@ public sealed partial class ExplorerToolViewModel
 {
     public const string BackupTool = "backup";
     public const string RestoreTool = "restore";
+    public const string DiagnoseTool = "diagnose";
 
     /// <summary>Raised to open a tool on the selection.</summary>
     public event EventHandler<ToolRequest>? ToolRequested;
@@ -203,4 +204,8 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>Opens the restore tab for the selected data source or database.</summary>
     [RelayCommand]
     public void Restore() => RequestTool(RestoreTool);
+
+    /// <summary>Tests the selected data source's connection and says what to check when it fails.</summary>
+    [RelayCommand]
+    public void Diagnose() => RequestTool(DiagnoseTool);
 }

@@ -28,6 +28,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(BackupDocumentViewModel)] = () => new BackupView(),
         [typeof(RestoreDocumentViewModel)] = () => new RestoreView(),
         [typeof(DesignDocumentViewModel)] = () => new DesignView(),
+        [typeof(ConnectionDiagnosticsViewModel)] = () => new ConnectionDiagnosticsView(),
     };
 
     public Control? Build(object? param) =>
