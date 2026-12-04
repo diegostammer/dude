@@ -155,7 +155,7 @@
         <Button Classes="accent" HorizontalAlignment="Center" Command="{Binding NewDataSourceCommand}" Content="{l:Tr Explorer.NewConnection}"
                 AutomationProperties.Name="{l:Tr Explorer.NewConnection}" />
       </StackPanel>
-      <TreeView x:Name="Tree" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Explorer.Title}"
+      <TreeView x:Name="Tree" Padding="0,0,0,20" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Explorer.Title}"
                 IsVisible="{Binding !HasNoDataSources}" DragDrop.AllowDrop="True"
                 SelectionMode="Multiple">
         <TreeView.Styles>

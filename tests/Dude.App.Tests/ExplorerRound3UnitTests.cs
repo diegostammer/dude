@@ -679,4 +679,43 @@ public class ExplorerEdgeUnitTests
         h.Nodes().OfType<DataSourceNode>().Single(n => n.Source.Id == saved.Id).Adopt(model);
         h.ViewModel.Factory.Explorer.LocateTable(saved.Id, null, "t").ShouldBeFalse("its node is not built yet");
     }
+
+    [AvaloniaFact]
+    public void Leftover_selections_and_handlers_without_a_main_window()
+    {
+        using var h = new Harness();
+        var (explorer, node, db) = Explorer(h);
+        var table = db.Find(ObjectKind.Schema, "s")!.Find(ObjectKind.Table, "t")!;
+        explorer.Selected = new ObjectNode(node, null, table);
+        explorer.EditPrivileges(); // nobody listens
+        explorer.Selected = new ObjectNode(node, null, table.Find(ObjectKind.Column, "c")!);
+        explorer.FindInData(); // a column is not searched on its own
+        explorer.RefreshObjectCommand.Execute(null); // a column outside a table refreshes itself
+        explorer.Selected = null;
+        explorer.Pin();
+        var files = new FilesToolViewModel(h.Services);
+        files.IsImageSelected.ShouldBeFalse();
+
+        // Export, import and drop handlers on a view outside the main window, or without its explorer.
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        void Call(ExplorerToolView view, string name, object args) => typeof(ExplorerToolView).GetMethod(name, flags)!.Invoke(view, [null, args]);
+        var loose = new ExplorerToolView { DataContext = explorer };
+        Call(loose, "OnExportData", new Avalonia.Interactivity.RoutedEventArgs());
+        Call(loose, "OnImportData", new Avalonia.Interactivity.RoutedEventArgs());
+        var window = new Window { Content = loose };
+        window.Show();
+        Harness.Pump();
+        Call(loose, "OnExportData", new Avalonia.Interactivity.RoutedEventArgs());
+        var drop = new Avalonia.Input.DragEventArgs(Avalonia.Input.DragDrop.DropEvent, new Avalonia.Input.DataTransfer(), loose, default, Avalonia.Input.KeyModifiers.None);
+        Call(loose, "OnDrop", drop);
+        loose.DataContext = null;
+        Call(loose, "OnDrop", drop);
+        window.Close();
+        var main = h.Window.GetVisualDescendants().OfType<ExplorerToolView>().First();
+        var context = main.DataContext;
+        main.DataContext = null;
+        Call(main, "OnExportData", new Avalonia.Interactivity.RoutedEventArgs());
+        Call(main, "OnImportData", new Avalonia.Interactivity.RoutedEventArgs());
+        main.DataContext = context;
+    }
 }
