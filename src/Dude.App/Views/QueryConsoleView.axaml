@@ -292,6 +292,7 @@
                 <MenuItem Header="{l:Tr Console.PrintScript}" Tag="db.printScript" />
                 <MenuItem Header="{l:Tr Console.RunToFile}" Tag="db.runToFile" />
                 <MenuItem Header="{l:Tr Console.RunParallel}" Tag="db.runParallel" />
+                <MenuItem Header="{l:Tr Console.RunWithClient}" Tag="db.runWithClient" />
                 <MenuItem Header="{l:Tr Console.RunFile}" Tag="db.runFile" />
                 <MenuItem Header="{l:Tr Console.SaveAsScript}" Tag="db.saveAsScript" />
                 <MenuItem Header="{l:Tr Console.MenuQuickActions}">

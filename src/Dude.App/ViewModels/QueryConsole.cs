@@ -630,6 +630,90 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         await ExecuteAsync($"{CommandPrefix}run '{file}'", 0, keepResults: true).ConfigureAwait(true);
     }
 
+    // ---- Native client -------------------------------------------------------------------------
+
+    private System.Diagnostics.Process? _psql;
+
+    /// <summary>
+    /// Runs the selection (or the script) through the engine's own client (psql, from Settings › Explorer) and shows
+    /// what it prints in Output; the run stops at the first error.
+    /// </summary>
+    [RelayCommand]
+    public async Task RunWithClientAsync()
+    {
+        var script = SelectionLength > 0 ? Text.Substring(SelectionStart, SelectionLength) : Text;
+        if (IsRunning || script.Trim().Length == 0)
+        {
+            return;
+        }
+
+        if (!_services.Allows(Restriction.ScriptExecution))
+        {
+            Output.Add(PolicyGuard.Blocked(Restriction.ScriptExecution));
+            return;
+        }
+
+        var file = Path.Combine(_services.Paths.Data, "tmp", $"psql-{Guid.NewGuid():N}.sql");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        await File.WriteAllTextAsync(file, script).ConfigureAwait(true);
+        var program = _services.Settings.Current.Explorer.PsqlPath;
+        var info = new System.Diagnostics.ProcessStartInfo(program)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        foreach (var argument in (string[])["-X", "--no-password", "--echo-errors", "--set", "ON_ERROR_STOP=1", $"--file={file}"])
+        {
+            info.ArgumentList.Add(argument);
+        }
+
+        // Connection details go in the environment, as psql reads them there.
+        info.Environment["PGHOST"] = Source.Transport == Dude.Sdk.Connections.Transport.Socket && Source.SocketPath is { Length: > 0 } socket ? socket : Source.Host;
+        info.Environment["PGPORT"] = (Source.Port ?? 5432).ToString(CultureInfo.InvariantCulture);
+        info.Environment["PGUSER"] = Source.User ?? string.Empty;
+        info.Environment["PGDATABASE"] = Source.Database ?? string.Empty;
+        info.Environment["PGAPPNAME"] = "DUDE psql";
+        if ((_services.Secrets.Get(Source.SecretKey) ?? _services.SessionSecrets.Get(Source.SecretKey)) is { } password)
+        {
+            info.Environment["PGPASSWORD"] = password;
+        }
+
+        IsRunning = true;
+        Output.Add(Loc.Instance.Format("Console.ClientStarted", program));
+        OutputRequested?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            using var process = System.Diagnostics.Process.Start(info)!;
+            _psql = process;
+            void Line(object? sender, System.Diagnostics.DataReceivedEventArgs e)
+            {
+                if (e.Data is { } line)
+                {
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => Output.Add(line));
+                }
+            }
+
+            process.OutputDataReceived += Line;
+            process.ErrorDataReceived += Line;
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            await process.WaitForExitAsync().ConfigureAwait(true);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Output.Add(Loc.Instance.Format("Console.ClientExited", process.ExitCode));
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Output.Add(Loc.Instance.Format("Console.ClientFailed", program, e.Message));
+        }
+        finally
+        {
+            _psql = null;
+            IsRunning = false;
+            File.Delete(file);
+        }
+    }
+
     // ---- Compare with another tab ---------------------------------------------------------------
 
     /// <summary>The other open tabs with text (title and text), supplied by the window.</summary>
@@ -1192,9 +1276,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     /// <summary>Notices and notifications that arrive outside a request (LISTEN/NOTIFY), from any thread.</summary>
     private void OnServerMessage(object? sender, ServerMessage message) =>
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => Output.Add(message.Channel is { } channel
-            ? Loc.Instance.Format("Console.Notification", channel, message.Text)
-            : $"{message.Severity}: {message.Text}"));
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            Output.Add(message.Channel is { } channel ? Loc.Instance.Format("Console.Notification", channel, message.Text) : $"{message.Severity}: {message.Text}");
+            ServerOutput.Add(new ServerOutputRow(DateTimeOffset.Now, message.Channel is null ? message.Severity.ToString() : "NOTIFY", message.Text));
+        });
+
+    /// <summary>Messages the console's sessions received (RAISE NOTICE, warnings, NOTIFY), for the Database output window.</summary>
+    public ObservableCollection<ServerOutputRow> ServerOutput { get; } = [];
 
     // ---- Running ------------------------------------------------------------------------------
 
@@ -1348,6 +1437,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         break;
                     case StatementOutput { Event: MessageEvent message }:
                         Output.Add($"{message.Message.Severity}: {message.Message.Text}");
+                        ServerOutput.Add(new ServerOutputRow(DateTimeOffset.Now, message.Message.Severity.ToString(), message.Message.Text));
                         break;
                     case StatementFinished finished:
                         if (current is not null)
@@ -1475,6 +1565,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [RelayCommand]
     public Task CancelAsync() => GuardedAsync(async () =>
     {
+        _psql?.Kill(entireProcessTree: true);
         Question?.Decline();
         if (_connection is { } connection)
         {

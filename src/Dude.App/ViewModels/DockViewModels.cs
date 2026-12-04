@@ -235,6 +235,8 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public TodoToolViewModel TodoTool { get; } = new(services);
 
+    public DatabaseOutputToolViewModel DatabaseOutputTool { get; } = new();
+
     public DocumentDock Documents { get; private set; } = null!;
 
     public ToolDock LeftDock { get; private set; } = null!;
@@ -273,6 +275,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         HistoryTool.Title = Loc.Instance["History.Title"];
         ServicesTool.Title = Loc.Instance["Services.Title"];
         TodoTool.Title = Loc.Instance["Todo.Title"];
+        DatabaseOutputTool.Title = Loc.Instance["DbOutput.Title"];
     }
 
     public override IRootDock CreateLayout()
@@ -280,7 +283,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         Documents = NewDocumentDock("documents", Welcome);
         LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer, Files);
         RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool);
-        BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool);
+        BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, DatabaseOutputTool);
         var center = new ProportionalDock
         {
             Id = "center",
@@ -400,6 +403,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
         _recent.Remove(dockable);
         _recent.Insert(0, dockable);
+        DatabaseOutputTool.Follow(dockable);
         if (dockable is DudeDocument)
         {
             Properties.Show(dockable);
@@ -668,7 +672,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     {
         "left" => [Explorer, Files],
         "right" => [Properties, NotificationsTool],
-        _ => [LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool],
+        _ => [LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, DatabaseOutputTool],
     };
 
     /// <summary>Raised when tool windows are shown or hidden (the stripes update their buttons).</summary>
@@ -834,7 +838,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     }
 
     /// <summary>Every tool window, whether shown or hidden.</summary>
-    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, Properties, NotificationsTool, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool];
+    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, Properties, NotificationsTool, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, DatabaseOutputTool];
 
     /// <summary>The default window: explorer and editor; the other tool windows wait in the stripes.</summary>
     public void ApplyDefaultToolVisibility()
@@ -854,6 +858,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         "history" => ConsoleCommandIds.ShowHistory,
         "services" => ConsoleCommandIds.ShowServices,
         "todo" => ConsoleCommandIds.ShowTodo,
+        "dboutput" => ConsoleCommandIds.ShowDatabaseOutput,
         _ => CommandIds.ShowTasks,
     };
 }

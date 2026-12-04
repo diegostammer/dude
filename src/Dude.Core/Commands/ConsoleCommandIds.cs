@@ -18,6 +18,7 @@ public static class ConsoleCommandIds
     public const string ShowHistory = "view.history";
     public const string ShowServices = "view.services";
     public const string ShowTodo = "view.todo";
+    public const string ShowDatabaseOutput = "view.databaseOutput";
     public const string ShowAuditLog = "db.auditLog";
     public const string Complete = "editor.complete";
     public const string Find = "editor.find";
@@ -47,6 +48,7 @@ public static class ConsoleCommandIds
     public const string MaximizeResults = "db.maximizeResults";
     public const string FocusResults = "db.focusResults";
     public const string RunParallel = "db.runParallel";
+    public const string RunWithClient = "db.runWithClient";
     public const string RunFile = "db.runFile";
     public const string SaveAsScript = "db.saveAsScript";
     public const string Morph = "editor.morph";

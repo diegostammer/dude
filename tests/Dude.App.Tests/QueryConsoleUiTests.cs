@@ -2169,5 +2169,57 @@ public class QueryConsoleUiTests(PostgresUi pg)
         console.SelectedDataSource.ShouldBe(other);
     }
 
+
+    [AvaloniaFact]
+    [Feature("EXEC-0046", "EXEC-0091")]
+    public async Task Database_output_follows_the_console_and_scripts_run_through_psql()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        var console = h.ViewModel.OpenConsole(source);
+        u.Write(h, console, "DO $$ BEGIN RAISE NOTICE 'hello %', 42; END $$;\nSELECT 1 AS one;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the script");
+
+        // The window shows the active console's server messages, log and results.
+        u.RunFromPalette(T("DbOutput.Title"));
+        var output = h.ViewModel.Factory.DatabaseOutputTool;
+        output.Console.ShouldBe(console);
+        output.Messages.ShouldContain(m => m.Text == "hello 42" && m.Severity == "Notice");
+        output.Log.Count.ShouldBe(2);
+        var view = h.Window.GetVisualDescendants().OfType<DatabaseOutputToolView>().Single();
+        view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "Following").Text.ShouldBe(Loc("DbOutput.Following", console.Title!));
+        h.Screenshot("103-database-output");
+        Control Of(string name) => view.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name);
+        u.Click(view.GetVisualDescendants().OfType<TabItem>().First(t => Equals(t.Header, T("DbOutput.Log"))));
+        Of(T("DbOutput.Log")).ShouldBeOfType<ListBox>().ItemCount.ShouldBe(2);
+        u.Click(view.GetVisualDescendants().OfType<TabItem>().First(t => Equals(t.Header, T("DbOutput.Results"))));
+        var results = (ListBox)Of(T("DbOutput.Results"));
+        u.DoubleClick(results.ContainerFromIndex(0)!);
+        h.ViewModel.Factory.OpenDocuments.OfType<ResultDocumentViewModel>().Single().Result.ShouldBe(console.Results[0]);
+        u.Click(view.GetVisualDescendants().OfType<TabItem>().First(t => Equals(t.Header, T("DbOutput.Messages"))));
+        u.Click(Of(T("DbOutput.Clear")));
+        output.Messages.ShouldBeEmpty();
+        var second = h.ViewModel.OpenConsole(source);
+        output.Console.ShouldBe(second);
+        h.ViewModel.Factory.Show(console);
+
+        // psql (from Settings › Explorer) runs the script and prints into Output; it stops at the first error.
+        h.Services.Settings.Current.Explorer.PsqlPath = Path.Combine(BackupUserExtensions.ToolsFolder(pg), "psql");
+        u.Write(h, console, "SELECT 7 AS seven;\n\\echo finished");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunWithClient"));
+        await Until(() => !console.IsRunning && console.Output.Contains(Loc("Console.ClientExited", 0)), "the psql run", 90);
+        console.Output.ShouldContain("finished");
+        console.Output.ShouldContain(o => o.Trim() == "7");
+        u.Write(h, console, "SELECT missing_column;\n\\echo never");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunWithClient"));
+        await Until(() => !console.IsRunning && console.Output.Contains(Loc("Console.ClientExited", 3)), "the failed psql run", 90);
+        console.Output.ShouldNotContain("never");
+        h.Services.Settings.Current.Explorer.PsqlPath = Path.Combine(h.Root, "no-psql-here");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunWithClient"));
+        await Until(() => !console.IsRunning && console.Output[^1].StartsWith(Loc("Console.ClientFailed", h.Services.Settings.Current.Explorer.PsqlPath, string.Empty), StringComparison.Ordinal), "the missing program");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }
