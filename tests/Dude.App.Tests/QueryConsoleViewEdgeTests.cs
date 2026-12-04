@@ -42,20 +42,25 @@ public class QueryConsoleViewEdgeTests
         editor.Text.ShouldBe("(", "no console: no closing bracket");
         window.Close();
 
-        // A view in the window that let go of its console: clicks, the menu and the gutter do nothing.
-        var u = new User(h);
-        var console = h.ViewModel.OpenConsole(Unreachable(h));
-        var shown = h.ViewOf(console);
-        var shownEditor = h.EditorOf(console);
+        // A view that let go of its console: clicks, the menu and the gutter do nothing.
+        var console = new QueryConsoleViewModel(h.Services, Unreachable(h));
+        var shown = new QueryConsoleView { DataContext = console };
+        window = h.Window;
+        var main = window.Content;
+        window.Content = shown;
+        Harness.Pump();
+        var shownEditor = shown.GetVisualDescendants().OfType<TextEditor>().First();
         shown.DataContext = null;
         Harness.Pump();
-        var inside = shownEditor.TranslatePoint(new Point(60, 8), h.Window)!.Value;
-        Press(h.Window, inside, MouseButton.Left);
-        Press(h.Window, inside, MouseButton.Right);
-        u.Press(PhysicalKey.Escape);
+        var inside = shownEditor.TranslatePoint(new Point(60, 40), window)!.Value;
+        var hit = window.InputHitTest(inside) as Visual;
+        hit!.FindAncestorOfType<TextEditor>(includeSelf: true).ShouldBe(shownEditor);
+        Press(window, inside, MouseButton.Left);
+        Press(window, inside, MouseButton.Right);
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         var margin = shown.GetVisualDescendants().OfType<AbstractMargin>().First(m => m.GetType().Name == "StatementMargin");
         margin.InvalidateVisual();
-        Press(h.Window, margin.TranslatePoint(new Point(5, 5), h.Window)!.Value, MouseButton.Left);
+        Press(window, margin.TranslatePoint(new Point(5, 5), window)!.Value, MouseButton.Left);
         shown.DataContext = console;
         Harness.Pump();
 
@@ -66,6 +71,8 @@ public class QueryConsoleViewEdgeTests
         {
             margin.Render(context);
         }
+
+        window.Content = main;
     }
 
     [AvaloniaFact]
@@ -105,6 +112,7 @@ public class QueryConsoleViewEdgeTests
         u.Press(PhysicalKey.X, RawInputModifiers.Control);
         u.Press(PhysicalKey.G, RawInputModifiers.Shift);
         u.Press(PhysicalKey.J);
+        u.Press(PhysicalKey.Semicolon);
         settings.VimMode = false;
 
         // Spelling fixes for the word at the caret when the pointer is on a correct word.

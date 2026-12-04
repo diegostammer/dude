@@ -748,6 +748,12 @@ public class QueryConsoleUnitTests
         target.OpenConsole = null;
         target.Run();
         opened.Count.ShouldBe(1);
+
+        // A data source that disappears from the list leaves the file detached; a choice with no list behind it opens nothing.
+        target.Attach(() => [], (_, text, run, folder) => opened.Add((text, run, folder)), () => ("SELECT 3", null));
+        target.Selected.ShouldBe(target.Choices[0]);
+        new SqlFileTarget().Run();
+        new SqlFileTarget { Selected = new FilterChoice<Guid?>("x", Guid.NewGuid()) }.Run();
     }
 
     [AvaloniaFact]
