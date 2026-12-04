@@ -251,7 +251,7 @@ public sealed partial class QueryConsoleView : UserControl
         }
         else
         {
-            ShowCompletion();
+            ShowCompletion(templatesOnly: action == EditorAction.Templates);
         }
     }
 
@@ -283,9 +283,17 @@ public sealed partial class QueryConsoleView : UserControl
         e.Handled = true;
     }
 
-    /// <summary>Keys of the editor that are not commands: paste without program-code quoting.</summary>
+    /// <summary>Keys of the editor that are not commands: Tab after a template's name, paste without program-code quoting.</summary>
     private async void OnEditorKeyDown(object? sender, KeyEventArgs e)
     {
+        if (_console is not null && e.Key == Key.Tab && e.KeyModifiers == KeyModifiers.None && _editor.SelectionLength == 0
+            && SqlTemplates.AtCaret(_editor.Text, _editor.CaretOffset, _console.Templates) is { } found)
+        {
+            ExpandTemplate(found.Template, found.Start, _editor.CaretOffset - found.Start, string.Empty);
+            e.Handled = true;
+            return;
+        }
+
         if (_console is null || e.Key != Key.V || e.KeyModifiers != KeyModifiers.Control || !EditorOptions.StripCodeOnPaste
             || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
         {
@@ -393,8 +401,34 @@ public sealed partial class QueryConsoleView : UserControl
         _folding.UpdateFoldings(folds, -1);
     }
 
-    /// <summary>Opens the completion list at the caret.</summary>
-    public void ShowCompletion()
+    /// <summary>
+    /// Inserts a live template: its fields become placeholders the user steps through with Tab (repeated fields
+    /// change together), and the caret ends at $END$.
+    /// </summary>
+    private void ExpandTemplate(SqlTemplate template, int start, int length, string selection)
+    {
+        var snippet = new AvaloniaEdit.Snippets.Snippet();
+        var fields = new Dictionary<string, AvaloniaEdit.Snippets.SnippetReplaceableTextElement>(StringComparer.Ordinal);
+        foreach (var part in SqlTemplates.Parse(template.Body, _console!.TemplateContext))
+        {
+            snippet.Elements.Add(part.Kind switch
+            {
+                TemplatePartKind.Field when fields.TryGetValue(part.Text, out var first) => new AvaloniaEdit.Snippets.SnippetBoundElement { TargetElement = first },
+                TemplatePartKind.Field => fields[part.Text] = new AvaloniaEdit.Snippets.SnippetReplaceableTextElement { Text = part.Text },
+                TemplatePartKind.End => new AvaloniaEdit.Snippets.SnippetCaretElement(),
+                TemplatePartKind.Selection => new AvaloniaEdit.Snippets.SnippetTextElement { Text = selection },
+                _ => new AvaloniaEdit.Snippets.SnippetTextElement { Text = part.Text },
+            });
+        }
+
+        _editor.Document.Replace(start, length, string.Empty);
+        _editor.Select(start, 0);
+        _editor.CaretOffset = start;
+        snippet.Insert(_editor.TextArea);
+    }
+
+    /// <summary>Opens the completion list at the caret (or only the live templates).</summary>
+    public void ShowCompletion(bool templatesOnly = false)
     {
         if (_console is null)
         {
@@ -402,20 +436,28 @@ public sealed partial class QueryConsoleView : UserControl
         }
 
         SyncCaret();
-        var result = _console.Complete();
-        if (result.Items.Count == 0)
+        var result = templatesOnly ? new CompletionResult([], _editor.CaretOffset, 0) : _console.Complete();
+        var prefixStart = SqlEditing.WordAt(_editor.Text, _editor.CaretOffset) is { } word && word.Start + word.Length == _editor.CaretOffset ? word.Start : _editor.CaretOffset;
+        var selection = _editor.SelectedText;
+        var templates = _console.Templates.Select(t => new TemplateData(this, t, selection)).ToList();
+        if (result.Items.Count == 0 && templates.Count == 0)
         {
             return;
         }
 
         _completion = new CompletionWindow(_editor.TextArea)
         {
-            StartOffset = result.ReplaceStart,
-            EndOffset = result.ReplaceStart + result.ReplaceLength,
+            StartOffset = templatesOnly ? prefixStart : result.ReplaceStart,
+            EndOffset = templatesOnly ? _editor.CaretOffset : result.ReplaceStart + result.ReplaceLength,
         };
         foreach (var item in result.Items.Take(200))
         {
             _completion.CompletionList.CompletionData.Add(new CompletionData(item));
+        }
+
+        foreach (var template in templates)
+        {
+            _completion.CompletionList.CompletionData.Add(template);
         }
 
         _completion.Show();
@@ -690,6 +732,23 @@ public sealed partial class QueryConsoleView : UserControl
         };
 
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+    }
+
+    /// <summary>A live template in the completion list: choosing it expands it in place of what was typed.</summary>
+    private sealed class TemplateData(QueryConsoleView view, SqlTemplate template, string selection) : ICompletionData
+    {
+        public IImage? Image => null;
+
+        public string Text => template.Name;
+
+        public object Content => template.Name;
+
+        public object? Description => template.Description + Environment.NewLine + template.Body;
+
+        public double Priority => -1000;
+
+        public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs) =>
+            view.ExpandTemplate(template, completionSegment.Offset, completionSegment.Length, selection);
     }
 
     private sealed class CompletionData(CompletionItem item) : ICompletionData

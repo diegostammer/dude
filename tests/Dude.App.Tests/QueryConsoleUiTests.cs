@@ -1227,5 +1227,73 @@ public class QueryConsoleUiTests(PostgresUi pg)
         console.Text.ShouldBe("SELECT * FROM sales.customers;");
     }
 
+    [AvaloniaFact]
+    [Feature("EDIT-0090", "EDIT-0132", "EDIT-0159")]
+    public async Task Live_templates_expand_with_tab_from_a_list_are_saved_from_a_selection_and_managed_in_settings()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+
+        // A template's name and Tab: its fields are filled in one after the other.
+        u.Write(h, console, "sel");
+        u.Press(PhysicalKey.Tab);
+        console.Text.ShouldBe("SELECT * FROM table;");
+        u.Type("sales.orders");
+        u.Press(PhysicalKey.Enter);
+        console.Text.ShouldBe("SELECT * FROM sales.orders;");
+
+        // From the list (shortcut and menu), filtered by typing.
+        u.Write(h, console, string.Empty);
+        u.Press(PhysicalKey.J, Ctrl | Alt);
+        u.Type("cnt");
+        u.Press(PhysicalKey.Enter);
+        console.Text.ShouldBe("SELECT count(*) FROM table;");
+        u.Write(h, console, string.Empty);
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.InsertTemplate"));
+        u.Type("hdr");
+        u.Press(PhysicalKey.Enter);
+        console.Text.ShouldContain("-- title");
+        console.Text.ShouldContain(Environment.UserName);
+
+        // The selection becomes a template of its own.
+        u.Write(h, console, "SELECT 42 AS answer");
+        u.SelectAll();
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.SaveTemplate"));
+        u.Answer("answer");
+        await Until(() => h.Services.Settings.Current.Templates.Any(t => t.Name == "answer"), "the saved template");
+        u.Write(h, console, "answer");
+        u.Press(PhysicalKey.Tab);
+        console.Text.ShouldBe("SELECT 42 AS answer");
+
+        // The templates page: edit, add, remove, export and import.
+        u.OpenSettingsPage(T("Settings.Page.Templates"));
+        var mine = u.Find<ListBox>(T("Settings.MyTemplates"));
+        u.Click(mine.GetVisualDescendants().OfType<ListBoxItem>().First());
+        u.TypeInto(u.Find<TextBox>(T("Settings.TemplateName")), "ans");
+        u.TypeInto(u.Find<TextBox>(T("Settings.TemplateDescription")), "The answer");
+        u.TypeInto(u.Find<TextBox>(T("Settings.TemplateBody")), "SELECT $n$ * 2$END$;");
+        h.Services.Settings.Current.Templates.Single().ShouldBe(new Dude.Sql.Editing.SqlTemplate("ans", "The answer", "SELECT $n$ * 2$END$;") { Dialect = "PostgreSQL" });
+        u.Click(u.Find<Button>(T("Settings.AddTemplate")));
+        h.Services.Settings.Current.Templates.Count.ShouldBe(2);
+        u.Click(u.Find<Button>(T("Settings.RemoveTemplate")));
+        h.Services.Settings.Current.Templates.Count.ShouldBe(1);
+        var file = Path.Combine(h.Root, "templates.json");
+        dialogs.SaveAs.Enqueue(file);
+        u.Click(u.Find<Button>(T("Settings.ExportTemplates")));
+        await Until(() => File.Exists(file), "the exported templates");
+        File.WriteAllText(file, File.ReadAllText(file).Replace("\"ans\"", "\"twice\"", StringComparison.Ordinal));
+        dialogs.Files.Enqueue([file]);
+        u.Click(u.Find<Button>(T("Settings.ImportTemplates")));
+        await Until(() => h.Services.Settings.Current.Templates.Count == 2, "the imported template");
+        dialogs.Files.Enqueue([file]);
+        u.Click(u.Find<Button>(T("Settings.ImportTemplates")));
+        await Until(() => h.ViewModel.Settings.Console.Templates.Count == 2, "the re-imported template replacing its namesake");
+        u.Click(u.Find<ListBox>(T("Settings.BuiltInTemplates")).GetVisualDescendants().OfType<ListBoxItem>().First());
+        h.Screenshot("88-settings-templates");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

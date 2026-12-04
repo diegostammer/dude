@@ -38,6 +38,8 @@ public static class ConsoleCommandIds
     public const string WordPartLeft = "editor.wordPartLeft";
     public const string WordPartRight = "editor.wordPartRight";
     public const string LookUpObject = "editor.lookUpObject";
+    public const string InsertTemplate = "editor.insertTemplate";
+    public const string SaveTemplate = "editor.saveTemplate";
     public const string VisualizePlan = "db.visualizePlan";
     public const string OpenRecentScript = "db.openRecentScript";
 }

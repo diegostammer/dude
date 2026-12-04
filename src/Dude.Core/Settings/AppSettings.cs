@@ -243,6 +243,9 @@ public sealed class AppSettings
 
     public ColorAreaSettings ColorAreas { get; set; } = new();
 
+    /// <summary>The user's live templates (they replace built-in ones of the same name).</summary>
+    public List<Dude.Sql.Editing.SqlTemplate> Templates { get; set; } = [];
+
     public ExplorerSettings Explorer { get; set; } = new();
 
     /// <summary>Name of the active keymap preset.</summary>

@@ -65,7 +65,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         _services = services;
         _main = main;
-        Console = new ConsoleSettingsViewModel(services);
+        Console = new ConsoleSettingsViewModel(services) { Dialogs = () => main.FileDialogs };
         SelectedPage = Pages[0];
         RefreshShortcuts();
         RefreshThemes();
@@ -113,6 +113,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         new("editor", "Settings.Page.Editor"),
         new("execution", "Settings.Page.Execution"),
         new("codestyle", "Settings.Page.CodeStyle"),
+        new("templates", "Settings.Page.Templates"),
     ];
 
     /// <summary>The SQL editor, execution and code style pages.</summary>

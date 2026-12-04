@@ -229,6 +229,8 @@
                 <MenuItem Header="{l:Tr Console.Find}" InputGesture="Ctrl+F" Tag="editor.find" />
                 <MenuItem Header="{l:Tr Console.LookUp}" InputGesture="F12" Tag="editor.lookUpObject" />
                 <MenuItem Header="{l:Tr Console.VisualizePlan}" Tag="db.visualizePlan" />
+                <MenuItem Header="{l:Tr Console.InsertTemplate}" InputGesture="Ctrl+Alt+J" Tag="editor.insertTemplate" />
+                <MenuItem Header="{l:Tr Console.SaveTemplate}" Tag="editor.saveTemplate" />
               </ContextMenu>
             </ae:TextEditor.ContextMenu>
           </ae:TextEditor>

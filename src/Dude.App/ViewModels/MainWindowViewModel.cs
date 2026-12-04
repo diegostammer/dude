@@ -427,6 +427,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             MaxRows = AdvancedNumber("grid.maxRows", (int)Math.Min(int.MaxValue, _services.Settings.Current.Execution.MaxRows)),
             SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null),
             RevealObject = RevealObject,
+            AskText = (title, text) => Prompt.AskAsync(title, text),
         };
 
     /// <summary>Opens (or brings forward) the audit log.</summary>

@@ -186,6 +186,9 @@ public enum EditorAction
 {
     Complete,
     Find,
+
+    /// <summary>The list of live templates.</summary>
+    Templates,
 }
 
 /// <summary>A change of the editor text: replace <c>Length</c> characters at <c>Start</c>, then select a range.</summary>
@@ -1262,6 +1265,38 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             CaretRequested?.Invoke(this, (statement.Start, statement.Text.Length));
         }
+    }
+
+    // ---- Live templates -----------------------------------------------------------------------
+
+    /// <summary>The templates of this console's dialect: the user's, then the built-in ones.</summary>
+    public IReadOnlyList<SqlTemplate> Templates => SqlTemplates.All(_services.Settings.Current.Templates, Dialect.Name);
+
+    /// <summary>Values of the automatic template variables now.</summary>
+    public TemplateContext TemplateContext => new(DateTimeOffset.Now, Environment.UserName, CurrentSchema);
+
+    /// <summary>Asks for a line of text (title, initial text); set by the window.</summary>
+    public Func<string, string, Task<string?>>? AskText { get; set; }
+
+    /// <summary>Saves the selection as a new template, asking for its name.</summary>
+    public async Task SaveSelectionAsTemplateAsync()
+    {
+        if (SelectionLength == 0 || AskText is not { } ask)
+        {
+            return;
+        }
+
+        var body = Text.Substring(SelectionStart, SelectionLength);
+        if (await ask(Loc.Instance["Console.TemplateName"], string.Empty).ConfigureAwait(true) is not { Length: > 0 } name)
+        {
+            return;
+        }
+
+        var settings = _services.Settings.Current;
+        settings.Templates.RemoveAll(t => string.Equals(t.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+        settings.Templates.Add(new SqlTemplate(name.Trim(), ConsoleLogRow.FirstLine(body), body) { Dialect = Dialect.Name });
+        _services.Settings.Save();
+        Output.Add(Loc.Instance.Format("Console.TemplateSaved", name.Trim()));
     }
 
     // ---- Editor operations (commands of the SQL editor) ---------------------------------------
