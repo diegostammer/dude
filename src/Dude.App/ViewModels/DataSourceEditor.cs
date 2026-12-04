@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -5,17 +6,64 @@ using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.Core.Connections;
 using Dude.Sdk.Connections;
+using Dude.Sdk.Drivers;
+using Dude.Sdk.Sessions;
 
 namespace Dude.App.ViewModels;
 
-/// <summary>A tab that creates or edits a data source, with "Test connection".</summary>
+/// <summary>One typed driver property in the editor's property grid (empty = the driver's default).</summary>
+public sealed partial class DriverPropertyItem : ObservableObject
+{
+    public DriverPropertyItem(DriverProperty property, string? value)
+    {
+        Property = property;
+        Value = value ?? string.Empty;
+        Choices = [Loc.Instance["DataSource.DefaultChoice"], .. property.Choices];
+        Choice = value is not null && property.Choices.Contains(value, StringComparer.OrdinalIgnoreCase)
+            ? property.Choices.First(c => c.Equals(value, StringComparison.OrdinalIgnoreCase))
+            : Choices[0];
+        IsChecked = bool.TryParse(value ?? property.DefaultValue, out var on) && on;
+    }
+
+    public DriverProperty Property { get; }
+
+    public string Name => Property.Name;
+
+    public string Description => Property.Description;
+
+    /// <summary>The default as a hint in the empty field.</summary>
+    public string Hint => Property.DefaultValue ?? string.Empty;
+
+    public bool IsText => Property.Type is not (DriverPropertyType.Boolean or DriverPropertyType.Choice);
+
+    public bool IsBoolean => Property.Type == DriverPropertyType.Boolean;
+
+    public bool IsChoice => Property.Type == DriverPropertyType.Choice;
+
+    public IReadOnlyList<string> Choices { get; }
+
+    [ObservableProperty] public partial string Value { get; set; }
+
+    [ObservableProperty] public partial string Choice { get; set; }
+
+    [ObservableProperty] public partial bool IsChecked { get; set; }
+
+    /// <summary>The value to save, or null for the driver's default.</summary>
+    public string? Effective => Property.Type switch
+    {
+        DriverPropertyType.Boolean => IsChecked == (bool.TryParse(Property.DefaultValue, out var on) && on) ? null : IsChecked ? "true" : "false",
+        DriverPropertyType.Choice => Choice == Choices[0] ? null : Choice,
+        _ => string.IsNullOrWhiteSpace(Value) ? null : Value.Trim(),
+    };
+}
+
+/// <summary>A tab that creates or edits a data source: every setting of it, "Test connection" and "Copy connection URL".</summary>
 public sealed partial class DataSourceEditorViewModel : DudeDocument
 {
     public const string KindName = "datasource";
 
     private readonly AppServices _services;
     private DataSource _original;
-    private int _connectTimeout;
 
     public DataSourceEditorViewModel(AppServices services, DataSource? source)
         : base(KindName, KindName + ":" + (source?.Id ?? Guid.NewGuid()).ToString("N"), source?.Name ?? Loc.Instance["DataSource.New"])
@@ -27,18 +75,177 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             ConnectionType = ConnectionTypes.Find(null, services.DataSources.ConnectionTypes).Name,
         };
         IsNew = source is null;
+        Network = new NetworkSettingsEditor(services, editsSecrets: true);
+        PasswordSources = [.. Enum.GetValues<PasswordSource>().Select(p => new Option<PasswordSource>(p, Loc.Instance["PasswordSource." + p]))];
+        StorageOptions = [.. Enum.GetValues<PasswordStorage>().Select(p => new Option<PasswordStorage>(p, Loc.Instance["PasswordStorage." + p]))];
         Load(_original);
-        services.DataSources.Changed += (_, _) => OnPropertyChanged(nameof(ConnectionTypeNames));
+        services.DataSources.Changed += (_, _) => OnStoreChanged();
+        services.HostKeyRemembered += (_, seen) => OnHostKeyRemembered(seen);
     }
 
     /// <summary>Asks for a colour and icon (title, colour, icon, default icon); null when cancelled.</summary>
     public Func<string, string?, string?, string, Task<Appearance?>>? AskAppearance { get; set; }
 
+    /// <summary>Asks for a file path (title, current value); null when cancelled.</summary>
+    public Func<string, string?, Task<string?>>? AskPath
+    {
+        get => Network.AskPath;
+        set => Network.AskPath = value;
+    }
+
     /// <summary>Raised to open the connection types manager.</summary>
     public event EventHandler? ManageTypesRequested;
 
+    /// <summary>Raised to open the shared connection profiles manager.</summary>
+    public event EventHandler? ManageProfilesRequested;
+
+    /// <summary>Raised with text to put on the clipboard.</summary>
+    public event EventHandler<string>? CopyRequested;
+
+    /// <summary>Raised after saving (the main window refreshes the explorer and the tab title).</summary>
+    public event EventHandler<DataSource>? Saved;
+
+    /// <summary>The SSH, proxy and tunnel command of this data source.</summary>
+    public NetworkSettingsEditor Network { get; }
+
     /// <summary>Existing folders, offered when typing the folder (a new path creates the folder).</summary>
     public IReadOnlyList<string> Folders => _services.DataSources.Folders;
+
+    public override string ObjectKey => $"{KindName}:{_original.Id:N}";
+
+    public bool IsNew { get; private set; }
+
+    public Guid DataSourceId => _original.Id;
+
+    private IDriver Driver => _services.Drivers.Get(_original.DriverId);
+
+    // ---- Choices ----------------------------------------------------------------------------
+
+    /// <summary>The types to choose from (the user's list), plus the current one if it was removed meanwhile.</summary>
+    public IReadOnlyList<string> ConnectionTypeNames => [.. _services.DataSources.AllConnectionTypes.Select(t => t.Name)
+        .Append(ConnectionType).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    public IReadOnlyList<TlsMode> TlsModes { get; } = Enum.GetValues<TlsMode>();
+
+    public IReadOnlyList<Option<PasswordSource>> PasswordSources { get; }
+
+    public IReadOnlyList<Option<PasswordStorage>> StorageOptions { get; }
+
+    public IReadOnlyList<Option<string?>> TlsVersions { get; } =
+        [new(null, Loc.Instance["DataSource.DefaultChoice"]), new("1.2", "TLS 1.2"), new("1.3", "TLS 1.3")];
+
+    public IReadOnlyList<Option<TransactionMode?>> TransactionModes { get; } =
+        [new(null, Loc.Instance["DataSource.TypeDefault"]), .. Enum.GetValues<TransactionMode>().Select(m => new Option<TransactionMode?>(m, m.ToString()))];
+
+    public IReadOnlyList<Option<SafeModeLevel?>> SafeModes { get; } =
+        [new(null, Loc.Instance["DataSource.TypeDefault"]), .. Enum.GetValues<SafeModeLevel>().Select(m => new Option<SafeModeLevel?>(m, m.ToString()))];
+
+    public IReadOnlyList<IsolationLevel> IsolationLevels { get; } = Enum.GetValues<IsolationLevel>();
+
+    /// <summary>Shared network profiles (none = this data source's own SSH, proxy and tunnel).</summary>
+    public IReadOnlyList<Option<Guid?>> NetworkProfiles =>
+        [new(null, Loc.Instance["DataSource.OwnSettings"]), .. _services.DataSources.NetworkProfiles.Select(p => new Option<Guid?>(p.Id, p.Name))];
+
+    /// <summary>Shared credential profiles (none = this data source's own user and password).</summary>
+    public IReadOnlyList<Option<Guid?>> CredentialProfiles =>
+        [new(null, Loc.Instance["DataSource.OwnSettings"]), .. _services.DataSources.CredentialProfiles.Select(p => new Option<Guid?>(p.Id, p.Name))];
+
+    // ---- Fields -----------------------------------------------------------------------------
+
+    [ObservableProperty] public partial string Name { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Folder { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ConnectionType { get; set; } = ConnectionTypes.Development;
+    [ObservableProperty] public partial string? Color { get; set; }
+    [ObservableProperty] public partial string? Icon { get; set; }
+    [ObservableProperty] public partial bool Starred { get; set; }
+    [ObservableProperty] public partial string Tags { get; set; } = string.Empty;
+    [ObservableProperty] public partial string? Comment { get; set; }
+    [ObservableProperty] public partial string? Notes { get; set; }
+
+    [ObservableProperty] public partial string Host { get; set; } = "localhost";
+    [ObservableProperty] public partial string Port { get; set; } = string.Empty;
+    [ObservableProperty] public partial string? Database { get; set; }
+    [ObservableProperty] public partial string? User { get; set; }
+    [ObservableProperty] public partial string? Password { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Storage))]
+    public partial Option<PasswordStorage> StorageChoice { get; set; } = null!;
+
+    /// <summary>How long a typed password is kept.</summary>
+    public PasswordStorage Storage => StorageChoice.Value;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UsesSavedPassword), nameof(UsesCommand), nameof(UsesEnvironment), nameof(UsesPgPass))]
+    public partial Option<PasswordSource> PasswordSourceChoice { get; set; } = null!;
+
+    /// <summary>Command for the Command source, or variable name for the Environment source.</summary>
+    [ObservableProperty] public partial string? PasswordCommand { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OwnsCredentials))]
+    public partial Option<Guid?> CredentialProfile { get; set; } = null!;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OwnsNetwork), nameof(NetworkProfileNote))]
+    public partial Option<Guid?> NetworkProfile { get; set; } = null!;
+
+    [ObservableProperty] public partial TlsMode Tls { get; set; }
+    [ObservableProperty] public partial string? RootCertificate { get; set; }
+    [ObservableProperty] public partial string? ClientCertificate { get; set; }
+    [ObservableProperty] public partial string? ClientKey { get; set; }
+    [ObservableProperty] public partial string? ClientKeyPassword { get; set; }
+    [ObservableProperty] public partial bool UseSystemTrustStore { get; set; } = true;
+    [ObservableProperty] public partial Option<string?> TlsVersion { get; set; } = null!;
+
+    [ObservableProperty] public partial bool ReadOnly { get; set; }
+    [ObservableProperty] public partial Option<SafeModeLevel?> SafeMode { get; set; } = null!;
+    [ObservableProperty] public partial Option<TransactionMode?> TransactionMode { get; set; } = null!;
+    [ObservableProperty] public partial IsolationLevel IsolationLevel { get; set; }
+    [ObservableProperty] public partial string? DefaultSchema { get; set; }
+    [ObservableProperty] public partial string? StartupScript { get; set; }
+    [ObservableProperty] public partial string KeepAlive { get; set; } = "300";
+    [ObservableProperty] public partial string IdleDisconnect { get; set; } = "0";
+    [ObservableProperty] public partial string IdleTransaction { get; set; } = "0";
+    [ObservableProperty] public partial string ConnectTimeout { get; set; } = "15";
+    [ObservableProperty] public partial string QueryTimeout { get; set; } = "0";
+    [ObservableProperty] public partial bool ConfirmScriptConnections { get; set; }
+    [ObservableProperty] public partial bool SingleDatabase { get; set; }
+    [ObservableProperty] public partial string VisibleSchemas { get; set; } = string.Empty;
+
+    /// <summary>The driver's own properties, with typed editors.</summary>
+    public ObservableCollection<DriverPropertyItem> DriverProperties { get; } = [];
+
+    /// <summary>Properties the driver does not describe, as "name=value" lines.</summary>
+    [ObservableProperty] public partial string Properties { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial string? BeforeConnect { get; set; }
+    [ObservableProperty] public partial string? AfterConnect { get; set; }
+    [ObservableProperty] public partial string? BeforeDisconnect { get; set; }
+    [ObservableProperty] public partial string? AfterDisconnect { get; set; }
+
+    /// <summary>Text pasted into the URL field; parsed into the fields above.</summary>
+    [ObservableProperty] public partial string Url { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial string? Status { get; set; }
+    [ObservableProperty] public partial bool StatusIsError { get; set; }
+    [ObservableProperty] public partial string? Diagnostics { get; set; }
+
+    public bool UsesSavedPassword => PasswordSourceChoice.Value == PasswordSource.Saved;
+
+    public bool UsesCommand => PasswordSourceChoice.Value == PasswordSource.Command;
+
+    public bool UsesEnvironment => PasswordSourceChoice.Value == PasswordSource.Environment;
+
+    public bool UsesPgPass => PasswordSourceChoice.Value == PasswordSource.PgPass;
+
+    public bool OwnsCredentials => CredentialProfile.Value is null;
+
+    public bool OwnsNetwork => NetworkProfile.Value is null;
+
+    /// <summary>Says which shared profile replaces the SSH, proxy and tunnel settings.</summary>
+    public string? NetworkProfileNote => OwnsNetwork ? null : Loc.Instance.Format("DataSource.UsesNetworkProfile", NetworkProfile.Label);
+
+    // ---- Appearance -------------------------------------------------------------------------
 
     /// <summary>The colour the data source shows: its own, else its type's.</summary>
     public string PreviewColor => string.IsNullOrWhiteSpace(Color) || !AppearanceViewModel.IsHex(Color)
@@ -73,56 +280,27 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     [RelayCommand]
     public void ManageTypes() => ManageTypesRequested?.Invoke(this, EventArgs.Empty);
 
-    public override string ObjectKey => $"{KindName}:{_original.Id:N}";
+    [RelayCommand]
+    public void ManageProfiles() => ManageProfilesRequested?.Invoke(this, EventArgs.Empty);
 
-    public bool IsNew { get; private set; }
+    [RelayCommand]
+    public Task BrowseRootCertificate() => Browse("DataSource.RootCertificate", RootCertificate, path => RootCertificate = path);
 
-    public Guid DataSourceId => _original.Id;
+    [RelayCommand]
+    public Task BrowseClientCertificate() => Browse("DataSource.ClientCertificate", ClientCertificate, path => ClientCertificate = path);
 
-    /// <summary>The types to choose from (the user's list), plus the current one if it was removed meanwhile.</summary>
-    public IReadOnlyList<string> ConnectionTypeNames => [.. _services.DataSources.AllConnectionTypes.Select(t => t.Name)
-        .Append(ConnectionType).Distinct(StringComparer.OrdinalIgnoreCase)];
+    [RelayCommand]
+    public Task BrowseClientKey() => Browse("DataSource.ClientKey", ClientKey, path => ClientKey = path);
 
-    public IReadOnlyList<TlsMode> TlsModes { get; } = Enum.GetValues<TlsMode>();
+    private async Task Browse(string titleKey, string? current, Action<string> set)
+    {
+        if (AskPath is not null && await AskPath(Loc.Instance[titleKey], current).ConfigureAwait(true) is { } path)
+        {
+            set(path);
+        }
+    }
 
-    public IReadOnlyList<PasswordStorage> StorageOptions { get; } = Enum.GetValues<PasswordStorage>();
-
-    public IReadOnlyList<SshAuth> SshAuthOptions { get; } = Enum.GetValues<SshAuth>();
-
-    [ObservableProperty] public partial string Name { get; set; } = string.Empty;
-    [ObservableProperty] public partial string Folder { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ConnectionType { get; set; } = ConnectionTypes.Development;
-    [ObservableProperty] public partial string? Color { get; set; }
-    [ObservableProperty] public partial string? Icon { get; set; }
-    [ObservableProperty] public partial string Host { get; set; } = "localhost";
-    [ObservableProperty] public partial string Port { get; set; } = string.Empty;
-    [ObservableProperty] public partial string? Database { get; set; }
-    [ObservableProperty] public partial string? User { get; set; }
-    [ObservableProperty] public partial string? Password { get; set; }
-    [ObservableProperty] public partial PasswordStorage Storage { get; set; }
-    [ObservableProperty] public partial TlsMode Tls { get; set; }
-    [ObservableProperty] public partial bool ReadOnly { get; set; }
-    [ObservableProperty] public partial string? DefaultSchema { get; set; }
-    [ObservableProperty] public partial string? StartupScript { get; set; }
-    [ObservableProperty] public partial string? Comment { get; set; }
-    [ObservableProperty] public partial string Properties { get; set; } = string.Empty;
-    [ObservableProperty] public partial bool SshEnabled { get; set; }
-    [ObservableProperty] public partial string SshHost { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SshPort { get; set; } = "22";
-    [ObservableProperty] public partial string? SshUser { get; set; }
-    [ObservableProperty] public partial SshAuth SshAuth { get; set; } = SshAuth.KeyFile;
-    [ObservableProperty] public partial string? SshKeyFile { get; set; }
-    [ObservableProperty] public partial string? SshSecret { get; set; }
-
-    /// <summary>Text pasted into the URL field; parsed into the fields above.</summary>
-    [ObservableProperty] public partial string Url { get; set; } = string.Empty;
-
-    [ObservableProperty] public partial string? Status { get; set; }
-    [ObservableProperty] public partial bool StatusIsError { get; set; }
-    [ObservableProperty] public partial string? Diagnostics { get; set; }
-
-    /// <summary>Raised after saving (the main window refreshes the explorer and the tab title).</summary>
-    public event EventHandler<DataSource>? Saved;
+    // ---- Loading ----------------------------------------------------------------------------
 
     partial void OnUrlChanged(string value)
     {
@@ -133,28 +311,31 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
 
         try
         {
-            var parsed = _services.Drivers.ForUrl(value.Trim())?.ParseUrl(value.Trim()) ?? _services.Drivers.Get("postgresql").ParseUrl(value.Trim());
+            var text = value.Trim();
+            var parsed = (_services.Drivers.ForUrl(text) ?? Driver).ParseUrl(text);
             Host = parsed.Transport == Transport.Socket ? parsed.SocketPath ?? Host : parsed.Host;
             Port = parsed.Port?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
             Database = parsed.Database;
             User = parsed.User;
             Password = parsed.Password ?? Password;
             Tls = parsed.Tls.Mode;
-            _connectTimeout = parsed.ConnectTimeoutSeconds;
+            RootCertificate = parsed.Tls.RootCertificate;
+            ClientCertificate = parsed.Tls.ClientCertificate;
+            ClientKey = parsed.Tls.ClientKey;
+            ConnectTimeout = parsed.ConnectTimeoutSeconds.ToString(CultureInfo.InvariantCulture);
             var properties = parsed.Properties.ToDictionary(StringComparer.OrdinalIgnoreCase);
             if (parsed.ApplicationName is { } application && application != new ConnectionSettings { DriverId = parsed.DriverId }.ApplicationName)
             {
                 properties["application_name"] = application; // the URL named its own application; DUDE's default is not a property
             }
 
-            Properties = string.Join('\n', properties.Select(p => $"{p.Key}={p.Value}"));
+            LoadProperties(properties);
             Status = Loc.Instance["DataSource.UrlRead"];
             StatusIsError = false;
         }
         catch (FormatException e)
         {
-            Status = e.Message;
-            StatusIsError = true;
+            Fail(e.Message);
         }
     }
 
@@ -165,98 +346,222 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         ConnectionType = source.ConnectionType;
         Color = source.Color;
         Icon = source.Icon;
+        Starred = source.Starred;
+        Tags = string.Join(", ", source.Tags);
+        Comment = source.Comment;
+        Notes = source.Notes;
         Host = source.Transport == Transport.Socket ? source.SocketPath ?? source.Host : source.Host;
         Port = source.Port?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         Database = source.Database;
         User = source.User;
         Password = _services.Secrets.Get(source.SecretKey) ?? _services.SessionSecrets.Get(source.SecretKey);
-        Storage = source.PasswordStorage;
+        StorageChoice = StorageOptions.First(o => o.Value == source.PasswordStorage);
+        PasswordSourceChoice = PasswordSources.First(p => p.Value == source.PasswordSource);
+        PasswordCommand = source.PasswordCommand;
+        CredentialProfile = CredentialProfiles.FirstOrDefault(p => p.Value == source.CredentialProfileId) ?? CredentialProfiles[0];
+        NetworkProfile = NetworkProfiles.FirstOrDefault(p => p.Value == source.NetworkProfileId) ?? NetworkProfiles[0];
         Tls = source.Tls.Mode;
+        RootCertificate = source.Tls.RootCertificate;
+        ClientCertificate = source.Tls.ClientCertificate;
+        ClientKey = source.Tls.ClientKey;
+        ClientKeyPassword = _services.Secrets.Get(ConnectionManager.TlsKeySecretKey(source));
+        UseSystemTrustStore = source.Tls.UseSystemTrustStore;
+        TlsVersion = TlsVersions.FirstOrDefault(v => v.Value == source.Tls.MinimumProtocol) ?? TlsVersions[0];
         ReadOnly = source.ReadOnly;
+        SafeMode = SafeModes.First(m => m.Value == source.SafeMode);
+        TransactionMode = TransactionModes.First(m => m.Value == source.TransactionMode);
+        IsolationLevel = source.IsolationLevel;
         DefaultSchema = source.DefaultSchema;
         StartupScript = source.StartupScript;
-        Comment = source.Comment;
-        Properties = string.Join('\n', source.Properties.Select(p => $"{p.Key}={p.Value}"));
-        _connectTimeout = source.ConnectTimeoutSeconds;
-        var hop = source.Ssh.Hops.FirstOrDefault() ?? new SshHop();
-        SshEnabled = source.Ssh.Enabled;
-        SshHost = hop.Host;
-        SshPort = hop.Port.ToString(CultureInfo.InvariantCulture);
-        SshUser = hop.User;
-        SshAuth = hop.Auth;
-        SshKeyFile = hop.KeyFile;
-        SshSecret = _services.Secrets.Get(source.SshSecretKey(0));
+        KeepAlive = source.KeepAliveSeconds.ToString(CultureInfo.InvariantCulture);
+        IdleDisconnect = source.IdleDisconnectMinutes.ToString(CultureInfo.InvariantCulture);
+        IdleTransaction = source.IdleTransactionMinutes.ToString(CultureInfo.InvariantCulture);
+        ConnectTimeout = source.ConnectTimeoutSeconds.ToString(CultureInfo.InvariantCulture);
+        QueryTimeout = source.QueryTimeoutSeconds.ToString(CultureInfo.InvariantCulture);
+        ConfirmScriptConnections = source.ConfirmScriptConnections;
+        SingleDatabase = source.SingleDatabase;
+        VisibleSchemas = string.Join(", ", source.VisibleSchemas);
+        LoadProperties(source.Properties);
+        BeforeConnect = source.Hooks.BeforeConnect;
+        AfterConnect = source.Hooks.AfterConnect;
+        BeforeDisconnect = source.Hooks.BeforeDisconnect;
+        AfterDisconnect = source.Hooks.AfterDisconnect;
+        Network.Load(source.Ssh, source.Proxy, source.Tunnel, i => _services.Secrets.Get(source.SshSecretKey(i)), _services.Secrets.Get(ConnectionManager.ProxySecretKey(source)));
     }
 
-    /// <summary>The data source as the form describes it (without secrets).</summary>
-    public DataSource Build()
+    /// <summary>Splits properties into the driver's typed ones (the grid) and the rest (free text).</summary>
+    private void LoadProperties(IReadOnlyDictionary<string, string> properties)
     {
+        DriverProperties.Clear();
+        foreach (var property in Driver.Info.Properties)
+        {
+            DriverProperties.Add(new DriverPropertyItem(property, properties.TryGetValue(property.Name, out var value) ? value : null));
+        }
+
+        Properties = string.Join('\n', properties.Where(p => !Driver.Info.Properties.Any(d => d.Name.Equals(p.Key, StringComparison.OrdinalIgnoreCase))).Select(p => $"{p.Key}={p.Value}"));
+    }
+
+    private void OnStoreChanged()
+    {
+        OnPropertyChanged(nameof(ConnectionTypeNames));
+        var network = NetworkProfile.Value;
+        var credentials = CredentialProfile.Value;
+        OnPropertyChanged(nameof(NetworkProfiles));
+        OnPropertyChanged(nameof(CredentialProfiles));
+        NetworkProfile = NetworkProfiles.FirstOrDefault(p => p.Value == network) ?? NetworkProfiles[0];
+        CredentialProfile = CredentialProfiles.FirstOrDefault(p => p.Value == credentials) ?? CredentialProfiles[0];
+    }
+
+    /// <summary>A host key trusted during "Test connection" shows at once on its hop.</summary>
+    private void OnHostKeyRemembered(HostKeyRemembered seen)
+    {
+        if (seen.DataSourceId == _original.Id && OwnsNetwork && Network.Hops.Where(h => h.Host.Trim().Length > 0).ElementAtOrDefault(seen.Hop) is { } hop)
+        {
+            hop.Fingerprint = seen.Fingerprint;
+        }
+    }
+
+    // ---- Building ---------------------------------------------------------------------------
+
+    /// <summary>The data source as the form describes it (without secrets); null after reporting an invalid field.</summary>
+    public DataSource? Build()
+    {
+        if (NetworkSettingsEditor.Number(KeepAlive, "DataSource.KeepAlive", Fail) is not { } keepAlive
+            || NetworkSettingsEditor.Number(IdleDisconnect, "DataSource.IdleDisconnect", Fail) is not { } idleDisconnect
+            || NetworkSettingsEditor.Number(IdleTransaction, "DataSource.IdleTransaction", Fail) is not { } idleTransaction
+            || NetworkSettingsEditor.Number(ConnectTimeout, "DataSource.ConnectTimeout", Fail) is not { } connectTimeout
+            || NetworkSettingsEditor.Number(QueryTimeout, "DataSource.QueryTimeout", Fail) is not { } queryTimeout
+            || (Port.Trim().Length > 0 && NetworkSettingsEditor.Number(Port, "DataSource.Port", Fail, 1) is null)
+            || Network.Build(Fail) is not { } network)
+        {
+            return null;
+        }
+
+        var properties = Properties.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => line.Split('=', 2))
+            .Where(pair => pair.Length == 2 && pair[0].Trim().Length > 0)
+            .ToDictionary(pair => pair[0].Trim(), pair => pair[1].Trim(), StringComparer.OrdinalIgnoreCase);
+        foreach (var item in DriverProperties)
+        {
+            if (item.Effective is { } value)
+            {
+                properties[item.Name] = value;
+            }
+        }
+
         var socket = Host.StartsWith('/');
         return _original with
         {
             Name = Name.Trim(),
             Folder = Folder,
             ConnectionType = ConnectionType,
-            Color = string.IsNullOrWhiteSpace(Color) ? null : Color.Trim(),
+            Color = NetworkSettingsEditor.Blank(Color),
             Icon = Icon,
+            Starred = Starred,
+            Tags = List(Tags),
+            Comment = NetworkSettingsEditor.Blank(Comment),
+            Notes = NetworkSettingsEditor.Blank(Notes),
             Transport = socket ? Transport.Socket : Transport.Tcp,
             Host = socket ? "localhost" : Host.Trim(),
             SocketPath = socket ? Host.Trim() : null,
-            Port = int.TryParse(Port, NumberStyles.Integer, CultureInfo.InvariantCulture, out var port) ? port : null,
-            Database = Blank(Database),
-            User = Blank(User),
+            Port = Port.Trim().Length == 0 ? null : int.Parse(Port.Trim(), CultureInfo.InvariantCulture),
+            Database = NetworkSettingsEditor.Blank(Database),
+            User = NetworkSettingsEditor.Blank(User),
             PasswordStorage = Storage,
-            PasswordSource = PasswordSource.Saved,
-            Tls = _original.Tls with { Mode = Tls },
-            ReadOnly = ReadOnly,
-            ConnectTimeoutSeconds = _connectTimeout,
-            DefaultSchema = Blank(DefaultSchema),
-            StartupScript = Blank(StartupScript),
-            Comment = Blank(Comment),
-            Properties = Properties.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(line => line.Split('=', 2))
-                .Where(pair => pair.Length == 2 && pair[0].Trim().Length > 0)
-                .ToDictionary(pair => pair[0].Trim(), pair => pair[1].Trim(), StringComparer.OrdinalIgnoreCase),
-            Ssh = new SshSettings
+            PasswordSource = PasswordSourceChoice.Value,
+            PasswordCommand = NetworkSettingsEditor.Blank(PasswordCommand),
+            CredentialProfileId = CredentialProfile.Value,
+            NetworkProfileId = NetworkProfile.Value,
+            Tls = _original.Tls with
             {
-                Enabled = SshEnabled,
-                Hops = SshHost.Trim().Length == 0 ? [] : [new SshHop
-                {
-                    Host = SshHost.Trim(),
-                    Port = int.TryParse(SshPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out var sshPort) ? sshPort : 22,
-                    User = Blank(SshUser),
-                    Auth = SshAuth,
-                    KeyFile = Blank(SshKeyFile),
-                }],
+                Mode = Tls,
+                RootCertificate = NetworkSettingsEditor.Blank(RootCertificate),
+                ClientCertificate = NetworkSettingsEditor.Blank(ClientCertificate),
+                ClientKey = NetworkSettingsEditor.Blank(ClientKey),
+                UseSystemTrustStore = UseSystemTrustStore,
+                MinimumProtocol = TlsVersion.Value,
+            },
+            Ssh = network.Ssh,
+            Proxy = network.Proxy,
+            Tunnel = network.Tunnel,
+            ReadOnly = ReadOnly,
+            SafeMode = SafeMode.Value,
+            TransactionMode = TransactionMode.Value,
+            IsolationLevel = IsolationLevel,
+            DefaultSchema = NetworkSettingsEditor.Blank(DefaultSchema),
+            StartupScript = NetworkSettingsEditor.Blank(StartupScript),
+            KeepAliveSeconds = keepAlive,
+            IdleDisconnectMinutes = idleDisconnect,
+            IdleTransactionMinutes = idleTransaction,
+            ConnectTimeoutSeconds = connectTimeout,
+            QueryTimeoutSeconds = queryTimeout,
+            ConfirmScriptConnections = ConfirmScriptConnections,
+            SingleDatabase = SingleDatabase,
+            VisibleSchemas = List(VisibleSchemas),
+            Properties = properties,
+            Hooks = new ConnectionHooks
+            {
+                BeforeConnect = NetworkSettingsEditor.Blank(BeforeConnect),
+                AfterConnect = NetworkSettingsEditor.Blank(AfterConnect),
+                BeforeDisconnect = NetworkSettingsEditor.Blank(BeforeDisconnect),
+                AfterDisconnect = NetworkSettingsEditor.Blank(AfterDisconnect),
             },
         };
     }
 
-    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    private static List<string> List(string text) =>
+        [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase)];
 
-    /// <summary>Stores the typed password (and SSH secret) where the storage policy says, for the given data source.</summary>
+    /// <summary>Stores the typed secrets where the storage policy says, for the given data source.</summary>
     private void StoreSecrets(DataSource source)
     {
-        var store = Storage == PasswordStorage.UntilRestart ? _services.SessionSecrets : _services.Secrets;
-        if (Storage == PasswordStorage.Never || Password is null)
+        _services.Secrets.Delete(source.SecretKey);
+        _services.SessionSecrets.Delete(source.SecretKey);
+        if (Storage != PasswordStorage.Never && PasswordSourceChoice.Value == PasswordSource.Saved && !string.IsNullOrEmpty(Password))
         {
-            _services.Secrets.Delete(source.SecretKey);
-        }
-        else
-        {
-            store.Set(source.SecretKey, Password);
+            (Storage == PasswordStorage.UntilRestart ? _services.SessionSecrets : _services.Secrets).Set(source.SecretKey, Password);
         }
 
-        if (SshSecret is { Length: > 0 })
+        NetworkSettingsEditor.Store(_services.Secrets, ConnectionManager.TlsKeySecretKey(source), ClientKeyPassword);
+        Network.StoreSecrets(source);
+    }
+
+    /// <summary>The connection URL of the form, never with the password.</summary>
+    public string? ConnectionUrl() => Build() is { } source
+        ? Driver.BuildUrl(new ConnectionSettings
         {
-            _services.Secrets.Set(source.SshSecretKey(0), SshSecret);
+            DriverId = source.DriverId,
+            Transport = source.Transport,
+            Host = source.Host,
+            Port = source.Port,
+            SocketPath = source.SocketPath,
+            Database = source.Database,
+            User = source.User,
+            Tls = source.Tls,
+            ConnectTimeoutSeconds = source.ConnectTimeoutSeconds,
+            Properties = source.Properties,
+        })
+        : null;
+
+    [RelayCommand]
+    public void CopyUrl()
+    {
+        if (ConnectionUrl() is { } url)
+        {
+            CopyRequested?.Invoke(this, url);
+            Status = Loc.Instance["DataSource.UrlCopied"];
+            StatusIsError = false;
         }
     }
 
     [RelayCommand]
     public async Task TestAsync()
     {
-        var candidate = Build();
+        if (Build() is not { } candidate)
+        {
+            return;
+        }
+
         StoreSecrets(candidate);
         IsBusy = true;
         Status = Loc.Instance["DataSource.Testing"];
@@ -279,12 +584,15 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     {
         if (Name.Trim().Length == 0)
         {
-            Status = Loc.Instance["DataSource.NameRequired"];
-            StatusIsError = true;
+            Fail(Loc.Instance["DataSource.NameRequired"]);
             return;
         }
 
-        var source = Build();
+        if (Build() is not { } source)
+        {
+            return;
+        }
+
         StoreSecrets(source);
         _original = _services.DataSources.Save(source);
         IsNew = false;
@@ -292,6 +600,12 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         Status = Loc.Instance["DataSource.Saved"];
         StatusIsError = false;
         Saved?.Invoke(this, _original);
+    }
+
+    private void Fail(string message)
+    {
+        Status = message;
+        StatusIsError = true;
     }
 
     public override Dictionary<string, string> CaptureState() => new() { ["dataSource"] = _original.Id.ToString("N") };

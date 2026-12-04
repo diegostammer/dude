@@ -345,6 +345,49 @@ public sealed class DataSourceStore
 
     public CredentialProfile SaveCredentialProfile(CredentialProfile profile) => SaveProfile(_document.CredentialProfiles, profile, p => p.Id);
 
+    /// <summary>Deletes a network profile; data sources that used it keep a copy of its SSH, proxy and tunnel settings.</summary>
+    public bool RemoveNetworkProfile(Guid id)
+    {
+        if (NetworkProfile(id) is not { } profile)
+        {
+            return false;
+        }
+
+        _document.NetworkProfiles.Remove(profile);
+        for (var i = 0; i < _document.DataSources.Count; i++)
+        {
+            if (_document.DataSources[i].NetworkProfileId == id)
+            {
+                _document.DataSources[i] = _document.DataSources[i] with { NetworkProfileId = null, Ssh = profile.Ssh, Proxy = profile.Proxy, Tunnel = profile.Tunnel };
+            }
+        }
+
+        Commit();
+        return true;
+    }
+
+    /// <summary>Deletes a credential profile; data sources that used it keep its user and password source.</summary>
+    public bool RemoveCredentialProfile(Guid id)
+    {
+        if (CredentialProfile(id) is not { } profile)
+        {
+            return false;
+        }
+
+        _document.CredentialProfiles.Remove(profile);
+        for (var i = 0; i < _document.DataSources.Count; i++)
+        {
+            var source = _document.DataSources[i];
+            if (source.CredentialProfileId == id)
+            {
+                _document.DataSources[i] = source with { CredentialProfileId = null, User = profile.User ?? source.User, PasswordSource = profile.PasswordSource };
+            }
+        }
+
+        Commit();
+        return true;
+    }
+
     /// <summary>
     /// Adds or replaces a connection type. With <paramref name="previousName"/> it is a rename: data sources of the
     /// old type move to the new name (and a renamed built-in type stays hidden under its old name).

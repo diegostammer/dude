@@ -82,13 +82,19 @@ internal static class Program
         // One instance per user unless allowed otherwise; later launches hand their arguments over.
         using var instance = options.NewInstance || services.Settings.Current.Startup.AllowMultipleInstances
             ? null
-            : SingleInstance.Acquire(paths.Data, args);
+            : SingleInstance.Acquire(paths.Data, LaunchArguments.Absolute(args, Environment.CurrentDirectory));
         if (instance is { IsPrimary: false })
         {
-            return 0;
+            return 0; // the running instance opens what this launch named and comes to the front
+        }
+
+        if (instance is not null)
+        {
+            LaunchArguments.Listen(instance, () => Dude.App.App.Windows);
         }
 
         Dude.App.App.Services = services;
+        Dude.App.App.StartupOptions = options;
         Dude.App.App.ScreenshotFile = options.Screenshot;
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }

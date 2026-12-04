@@ -14,6 +14,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Dude.App.Services;
 
+/// <summary>An SSH host key the user trusted on first use, now saved for <paramref name="DataSourceId"/>'s hop.</summary>
+public sealed record HostKeyRemembered(Guid DataSourceId, int Hop, string Fingerprint);
+
 /// <summary>Everything the user interface needs, created once at start-up (tests create their own).</summary>
 public sealed class AppServices : IDisposable
 {
@@ -36,9 +39,32 @@ public sealed class AppServices : IDisposable
         DataSources = new DataSourceStore(Path.Combine(paths.Config, "data-sources.json"));
         History = new QueryHistory(Path.Combine(paths.Data, "history.db"));
         Commands_ = new ShellCommandRunner(platform);
+        Vault = new PasswordVault(paths, platform, () => Settings.Current.Security.PasswordStorage);
+        _secrets = Vault;
         Connections = CreateConnections();
-        Settings.Changed += (_, s) => Logs.MinimumLevel = s.LogLevel;
+        Monitor = new ConnectionMonitor(this);
+        _storage = Settings.Current.Security.PasswordStorage;
+        Settings.Changed += (_, s) =>
+        {
+            Logs.MinimumLevel = s.LogLevel;
+            if (s.Security.PasswordStorage != _storage)
+            {
+                _storage = s.Security.PasswordStorage;
+                Vault.StorageChanged();
+            }
+        };
     }
+
+    private Core.Settings.PasswordStorage _storage;
+
+    /// <summary>Saved passwords: the encrypted vault, opened at start-up (see <see cref="PasswordVault"/>).</summary>
+    public PasswordVault Vault { get; }
+
+    /// <summary>Runs the connection housekeeping on a timer and reports what it did.</summary>
+    public ConnectionMonitor Monitor { get; }
+
+    /// <summary>Raised (on any thread) when an SSH host key was trusted on first use and saved on its data source or network profile.</summary>
+    public event EventHandler<HostKeyRemembered>? HostKeyRemembered;
 
     public AppPaths Paths { get; }
 
@@ -83,7 +109,7 @@ public sealed class AppServices : IDisposable
 
     public WorkspaceManager Workspaces { get; }
 
-    /// <summary>Secrets for this session; replaced by the vault once the password-storage choice is known.</summary>
+    /// <summary>Saved secrets: <see cref="Vault"/> (tests may put another store here).</summary>
     public ISecretStore Secrets
     {
         get => _secrets;
@@ -94,7 +120,7 @@ public sealed class AppServices : IDisposable
         }
     }
 
-    private ISecretStore _secrets = new SessionSecretStore();
+    private ISecretStore _secrets;
 
     /// <summary>Passwords kept only until DUDE exits.</summary>
     public ISecretStore SessionSecrets { get; } = new SessionSecretStore();
@@ -124,14 +150,94 @@ public sealed class AppServices : IDisposable
         new CredentialResolver(_secrets, SessionSecrets, Platform, Commands_, (request, token) => PasswordPrompt is { } prompt ? prompt(request, token) : Task.FromResult<PasswordAnswer?>(null)),
         Commands_, Platform, _secrets, DataSources.ConnectionTypes)
     {
-        TrustNewHostKey = (host, fingerprint) => TrustHostKey(host, fingerprint),
-        SshConfig = SshConfig.Load(Platform.HomeDirectory),
-        Agent = SshAgent.FromEnvironment(Platform.GetEnvironmentVariable, Platform.Os == OsFamily.Windows),
+        TrustNewHostKey = TrustNewHostKey,
+        HostKeySeen = OnHostKeySeen,
+        SshConfig = SshConfig,
+        Agent = SshAgent,
         WorkspaceDirectory = Workspaces.Current?.Directory,
+        TrustedCertificates = () => [.. Settings.Current.Security.TrustedCertificateFiles],
+        DefaultProxy = host => GlobalProxy.For(Settings.Current.Proxy, host) is { } proxy ? new ProxyChoice(proxy, _secrets.Get(GlobalProxy.SecretKey)) : null,
     };
+
+    /// <summary>~/.ssh/config, read once (host aliases, users, keys, jump hosts); the editor suggests its hosts.</summary>
+    public SshConfig SshConfig
+    {
+        get => _sshConfig ??= SshConfig.Load(Platform.HomeDirectory);
+        set => _sshConfig = value;
+    }
+
+    private SshConfig? _sshConfig;
+
+    /// <summary>The running SSH agent, if any; the editor lists its keys.</summary>
+    public SshAgent? SshAgent
+    {
+        get => _agent ??= SshAgent.FromEnvironment(Platform.GetEnvironmentVariable, Platform.Os == OsFamily.Windows);
+        set => _agent = value;
+    }
+
+    private SshAgent? _agent;
+
+    // Host keys seen for hops that have no saved fingerprint, by fingerprint, until the user trusts (or refuses) them.
+    private readonly Dictionary<string, (DataSource Source, int Hop)> _unknownHostKeys = new(StringComparer.Ordinal);
+
+    private void OnHostKeySeen(DataSource source, int hop, string fingerprint)
+    {
+        var effective = ConnectionManager.Effective(source, DataSources);
+        if (hop < effective.Ssh.Hops.Count && effective.Ssh.Hops[hop].HostKeyFingerprint is null)
+        {
+            lock (_unknownHostKeys)
+            {
+                _unknownHostKeys[fingerprint] = (source, hop);
+            }
+        }
+    }
+
+    private bool TrustNewHostKey(string host, string fingerprint)
+    {
+        var trusted = TrustHostKey(host, fingerprint);
+        (DataSource Source, int Hop) seen;
+        lock (_unknownHostKeys)
+        {
+            if (!_unknownHostKeys.Remove(fingerprint, out seen))
+            {
+                return trusted;
+            }
+        }
+
+        if (trusted)
+        {
+            // SSH asks from a worker thread; the data source store belongs to the UI thread.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => RememberHostKey(seen.Source, seen.Hop, fingerprint));
+        }
+
+        return trusted;
+    }
+
+    /// <summary>
+    /// Saves a host key the user trusted on the hop it belongs to: the data source's own SSH settings, or its shared
+    /// network profile. A data source not saved yet (a connection test from a new editor) is only reported.
+    /// </summary>
+    public void RememberHostKey(DataSource source, int hop, string fingerprint)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        static SshSettings With(SshSettings ssh, int hop, string fingerprint) =>
+            ssh with { Hops = [.. ssh.Hops.Select((h, i) => i == hop ? h with { HostKeyFingerprint = fingerprint } : h)] };
+
+        if (DataSources.NetworkProfile(source.NetworkProfileId) is { } profile)
+        {
+            DataSources.SaveNetworkProfile(profile with { Ssh = With(profile.Ssh, hop, fingerprint) });
+        }
+        else if (DataSources.Find(source.Id) is { } saved)
+        {
+            DataSources.Save(saved with { Ssh = With(saved.Ssh, hop, fingerprint) });
+        }
+
+        HostKeyRemembered?.Invoke(this, new HostKeyRemembered(source.Id, hop, fingerprint));
+    }
 
     public void Dispose()
     {
+        Monitor.Dispose();
         Connections.DisposeAsync().AsTask().GetAwaiter().GetResult();
         History.Dispose();
         LoggerFactory.Dispose();
