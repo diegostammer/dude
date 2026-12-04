@@ -294,6 +294,71 @@ public static class CellValues
     public static IReadOnlyList<object?>? Items(object? value) =>
         value is IEnumerable items and not string and not byte[]? [.. items.Cast<object?>()] : null;
 
+    /// <summary>
+    /// Reads one-dimensional array text such as {a,"b c",NULL} (as typed or staged); null when the text is not one.
+    /// Quoted items keep their spaces and commas; backslash escapes the next character.
+    /// </summary>
+    public static IReadOnlyList<string?>? ParseArray(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var body = text.Trim();
+        if (body.Length < 2 || body[0] != '{' || body[^1] != '}')
+        {
+            return null;
+        }
+
+        var items = new List<string?>();
+        if (body.Length == 2)
+        {
+            return items;
+        }
+
+        var item = new StringBuilder();
+        var quoted = false;
+        var wasQuoted = false;
+        for (var i = 1; i < body.Length - 1; i++)
+        {
+            var c = body[i];
+            if (c == '\\' && i + 1 < body.Length - 1)
+            {
+                item.Append(body[++i]);
+            }
+            else if (c == '"')
+            {
+                if (!quoted && string.IsNullOrWhiteSpace(item.ToString()))
+                {
+                    item.Clear(); // spaces before an opening quote are not part of the item
+                }
+
+                quoted = !quoted;
+                wasQuoted = true;
+            }
+            else if (!quoted && wasQuoted && char.IsWhiteSpace(c))
+            {
+                // spaces after a closing quote are not part of the item either
+            }
+            else if (c == ',' && !quoted)
+            {
+                items.Add(Item(item, wasQuoted));
+                item.Clear();
+                wasQuoted = false;
+            }
+            else
+            {
+                item.Append(c);
+            }
+        }
+
+        items.Add(Item(item, wasQuoted));
+        return items;
+    }
+
+    private static string? Item(StringBuilder item, bool quoted)
+    {
+        var text = quoted ? item.ToString() : item.ToString().Trim();
+        return !quoted && text.Equals("NULL", StringComparison.OrdinalIgnoreCase) ? null : text;
+    }
+
     /// <summary>Builds array text (PostgreSQL literal form) from item texts; a null item is NULL.</summary>
     public static string ArrayText(IEnumerable<string?> items)
     {

@@ -10,7 +10,7 @@
     <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding Header}" TextWrapping="Wrap" Margin="0,0,0,6" />
     <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,6" IsVisible="{Binding HasCell}">
       <TextBlock Text="{l:Tr Value.ViewAs}" VerticalAlignment="Center" Margin="0,0,8,0" />
-      <ComboBox Grid.Column="1" ItemsSource="{Binding Views}" SelectedItem="{Binding View}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Value.ViewAs}">
+      <ComboBox Grid.Column="1" ItemsSource="{Binding Views}" SelectedItem="{Binding SelectedView}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Value.ViewAs}">
         <ComboBox.ItemTemplate>
           <DataTemplate>
             <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />

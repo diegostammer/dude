@@ -82,8 +82,21 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
     public ObservableCollection<ValueView> Views { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsTextView), nameof(IsHexView), nameof(IsImageView), nameof(IsUnixView), nameof(IsArrayView), nameof(IsEncodedView), nameof(CanFormat), nameof(CanApply))]
+    [NotifyPropertyChangedFor(nameof(SelectedView), nameof(IsTextView), nameof(IsHexView), nameof(IsImageView), nameof(IsUnixView), nameof(IsArrayView), nameof(IsEncodedView), nameof(CanFormat), nameof(CanApply))]
     public partial ValueView View { get; set; }
+
+    /// <summary>The view chosen in the "View as" list (the list briefly has no selection while it is refilled).</summary>
+    public ValueView? SelectedView
+    {
+        get => View;
+        set
+        {
+            if (value is { } view)
+            {
+                View = view;
+            }
+        }
+    }
 
     public bool IsTextView => View is ValueView.Text or ValueView.Json or ValueView.Xml or ValueView.Encoded;
 
@@ -174,6 +187,7 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
             }
 
             var preferred = moved || !Views.Contains(View) ? Default(kind, info) : View;
+            OnPropertyChanged(nameof(SelectedView)); // the list was refilled
             if (preferred == View)
             {
                 Fill();
@@ -249,9 +263,11 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
                 break;
             case ValueView.Array:
                 Items.Clear();
-                foreach (var item in CellValues.Items(value) ?? [])
+                var items = CellValues.Items(value)?.Select(i => i is null ? null : CellValues.FullText(i)).ToList()
+                    ?? (value is string text ? CellValues.ParseArray(text) : null) ?? [];
+                foreach (var item in items)
                 {
-                    Items.Add(new ArrayItem(item is null ? null : CellValues.FullText(item)));
+                    Items.Add(new ArrayItem(item));
                 }
 
                 break;

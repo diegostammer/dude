@@ -66,7 +66,7 @@ public sealed class GridRow(EditBuffer buffer, EditRow row, GridLook? look = nul
     })];
 
     /// <summary>Per column: the text shown in the cell (pending DEFAULT or expression, the column's format, or the value).</summary>
-    public string[] Display => _display ??= [.. Pending.Select((pending, i) => pending ?? look?.Format?.Invoke(i, row.Values[i]) ?? Text(row.Values[i], CultureInfo.CurrentCulture))];
+    public string[] Display => _display ??= [.. Pending.Select((pending, i) => pending ?? look?.Format?.Invoke(i, row.Values[i]) ?? OneLine(Text(row.Values[i], CultureInfo.CurrentCulture)))];
 
     /// <summary>Per column: NULL, DEFAULT and SQL expressions are shown muted.</summary>
     public bool[] Muted => [.. Pending.Select((pending, i) => pending is not null || row.Values[i] is null)];
@@ -80,6 +80,9 @@ public sealed class GridRow(EditBuffer buffer, EditRow row, GridLook? look = nul
     public string?[] Backgrounds => _backgrounds ??= [.. Enumerable.Range(0, row.Values.Length).Select(i => look?.Background?.Invoke(i, row.Values[i]))];
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>Text on one line: line breaks show as ↵ (the value panel shows the full text).</summary>
+    public static string OneLine(string text) => text.Contains('\n', StringComparison.Ordinal) ? text.ReplaceLineEndings(" ↵ ") : text;
 
     /// <summary>Cell text: NULL shows as "NULL", binary as hex (the first 64 bytes).</summary>
     public static string Text(object? value, CultureInfo culture) => value switch
@@ -443,17 +446,41 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         OnPropertyChanged(nameof(PageText));
     }
 
-    /// <summary>Rebuilds the shown rows from the buffer, keeping wrappers of rows still there (the grid keeps its selection).</summary>
+    /// <summary>
+    /// Brings the shown rows in line with the buffer, moving, adding and removing only what changed, so the grid keeps
+    /// its selection and current cell (wrappers of rows still there are kept).
+    /// </summary>
     private void RebuildRows()
     {
         var buffer = Buffer!;
         var wrappers = Rows.ToDictionary(r => r.Row);
-        Rows.Clear();
-        foreach (var row in buffer.Rows.Where(Shown))
+        var target = buffer.Rows.Where(Shown).Select(r => wrappers.TryGetValue(r, out var kept) ? kept : new GridRow(buffer, r, Look)).ToList();
+        for (var i = 0; i < target.Count; i++)
         {
-            var wrapper = wrappers.TryGetValue(row, out var kept) ? kept : new GridRow(buffer, row, Look);
-            Rows.Add(wrapper);
-            wrapper.Refresh();
+            if (i < Rows.Count && Rows[i] == target[i])
+            {
+                continue;
+            }
+
+            var at = Rows.IndexOf(target[i]);
+            if (at > i)
+            {
+                Rows.Move(at, i);
+            }
+            else
+            {
+                Rows.Insert(i, target[i]);
+            }
+        }
+
+        while (Rows.Count > target.Count)
+        {
+            Rows.RemoveAt(Rows.Count - 1);
+        }
+
+        foreach (var row in Rows)
+        {
+            row.Refresh();
         }
     }
 

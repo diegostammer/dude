@@ -30,6 +30,7 @@ internal static class EditableGrid
             IsReadOnly = readOnly,
             SortMemberPath = column.Name,
             CanUserSort = true,
+            MaxWidth = 400, // long text and binary stay readable in the value panel
             CellTemplate = new FuncDataTemplate<GridRow>((_, _) =>
             {
                 var text = new TextBlock { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(6, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };

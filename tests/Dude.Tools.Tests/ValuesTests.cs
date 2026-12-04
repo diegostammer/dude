@@ -174,6 +174,15 @@ public class CellValuesTests
         CellValues.ArrayText(["a", null, "b,c"]).ShouldBe("{a,NULL,\"b,c\"}");
         CellValues.ArrayText(["{", "}", "\\"]).ShouldBe("{\"{\",\"}\",\"\\\\\"}");
         Should.Throw<ArgumentNullException>(() => CellValues.ArrayText(null!));
+
+        CellValues.ParseArray("{a, \"b, c\" ,NULL,\"NULL\",x\\\"y}").ShouldBe(["a", "b, c", null, "NULL", "x\"y"]);
+        CellValues.ParseArray(" {} ").ShouldBeEmpty();
+        CellValues.ParseArray("{\\}").ShouldBe(["\\"]);
+        CellValues.ParseArray("not an array").ShouldBeNull();
+        CellValues.ParseArray("{").ShouldBeNull();
+        CellValues.ParseArray("{a").ShouldBeNull();
+        CellValues.ParseArray(CellValues.ArrayText(["x y", null, "z"])).ShouldBe(["x y", null, "z"]);
+        Should.Throw<ArgumentNullException>(() => CellValues.ParseArray(null!));
     }
 
     private sealed class Plain(string? text)
