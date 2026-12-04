@@ -529,6 +529,43 @@ public sealed partial class TableEditorViewModel
     [ObservableProperty]
     public partial string? MapText { get; private set; }
 
+    /// <summary>Raised with a map tab of the chosen rows.</summary>
+    public event EventHandler<GeoMapViewModel>? MapRequested;
+
+    /// <summary>
+    /// Opens the selected rows (all shown rows when none is selected) on a map in a new tab: the current column's
+    /// spatial values, else the first spatial column's, else points from latitude and longitude columns.
+    /// </summary>
+    public void ShowOnMap()
+    {
+        IReadOnlyList<GridRow> rows = SelectedRows.Count > 0 ? SelectedRows : [.. Rows];
+        var columns = VisibleColumns;
+        var spatial = CurrentColumn is { } current && rows.Any(r => Dude.Tools.Values.Geometry.Parse(r.Row.Values[current]) is { Count: > 0 })
+            ? current
+            : columns.FirstOrDefault(Dude.Tools.Values.GeoColumns.IsSpatial)?.Ordinal;
+        Func<GridRow, IReadOnlyList<Dude.Tools.Values.Shape>> shapesOf;
+        string from;
+        if (spatial is { } ordinal)
+        {
+            shapesOf = r => Dude.Tools.Values.Geometry.Parse(r.Row.Values[ordinal]) ?? [];
+            from = Columns.First(c => c.Ordinal == ordinal).Name;
+        }
+        else if (Dude.Tools.Values.GeoColumns.LatitudeLongitude(columns) is var (latitude, longitude))
+        {
+            shapesOf = r => Dude.Tools.Values.GeoColumns.Point(r.Row.Values[latitude], r.Row.Values[longitude]) is { } point ? [point] : [];
+            from = $"{Columns.First(c => c.Ordinal == latitude).Name}, {Columns.First(c => c.Ordinal == longitude).Name}";
+        }
+        else
+        {
+            Status = Loc.Instance["Table.MapNothing"];
+            StatusIsError = true;
+            return;
+        }
+
+        var features = rows.Select(r => new GeoFeature(shapesOf(r), [.. columns.Select(c => $"{c.Name}: {r.Display[c.Ordinal]}")])).Where(f => f.Shapes.Count > 0).ToList();
+        MapRequested?.Invoke(this, new GeoMapViewModel(Loc.Instance.Format("Map.Title", Title), Loc.Instance.Format("Map.Description", features.Count, rows.Count, from), features));
+    }
+
     private void RefreshMap()
     {
         if (Panel != EditorPanel.Map || CurrentColumn is not { } ordinal)

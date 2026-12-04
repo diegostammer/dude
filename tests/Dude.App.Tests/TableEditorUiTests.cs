@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using Dude.App.Controls;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
 using Dude.Core.Settings;
@@ -1491,5 +1492,62 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         editor.SavedView = null;
         u.Pick(T("Table.SavedViews"), "price second");
         await Until(() => !editor.IsBusy && editor.VisibleColumns.Select(c => c.Name).SequenceEqual(["id", "price", "name", "qty", "note"]), "the saved order");
+    }
+
+    [AvaloniaFact]
+    [Feature("REPT-0011")]
+    public async Task Selected_rows_open_on_a_map_tab_from_coordinates_or_shapes_with_popups_of_their_values()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_geomap", """
+            CREATE TABLE ed_geomap.cities (id int PRIMARY KEY, name text, lat double precision, lng double precision, area text);
+            INSERT INTO ed_geomap.cities VALUES (1, 'Paris', 48.85, 2.35, 'POLYGON ((2 48, 3 48, 3 49, 2 49, 2 48))'),
+              (2, 'Rome', 41.9, 12.5, 'LINESTRING (12 41, 13 42)'), (3, 'Nowhere', NULL, NULL, NULL);
+            """);
+        await u.OpenTable(h, "ed_geomap", "cities");
+
+        GeoMapViewModel ShowOnMap(int from, int to, string column)
+        {
+            var grid = h.Grid();
+            u.ClickCell(grid, from, column);
+            u.ClickCell(grid, to, column, RawInputModifiers.Shift);
+            u.ChooseFromSubmenu(grid.Cell(to, column), T("Table.OpenSave"), T("Table.ShowOnMap"));
+            return h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<GeoMapViewModel>();
+        }
+
+        ShapeMap Map() => h.Window.GetVisualDescendants().OfType<ShapeMap>().Single(m => m.IsEffectivelyVisible && m.FindAncestorOfType<Views.GeoMapView>() is not null);
+        Avalonia.Point Where(GeoMapViewModel map, (double X, double Y) coordinate) => ShapeMap.Projection(map.Shapes, Map().Bounds.Size)(coordinate);
+
+        // Points from latitude and longitude: clicking one shows its row; pointing at another shows that one once nothing is clicked.
+        var points = ShowOnMap(0, 2, "name");
+        points.Features.Count.ShouldBe(2); // the row without coordinates is left out
+        points.Description.ShouldBe(string.Format(T("Map.Description"), 2, 3, "lat, lng"));
+        u.PointAt(h, Map(), Where(points, (2.35, 48.85)), click: true);
+        points.Popup.ShouldNotBeNull().Lines.ShouldContain("name: Paris");
+        u.Find<TextBlock>("name: Paris").IsEffectivelyVisible.ShouldBeTrue();
+        points.Shapes.Count(s => s.IsCurrent).ShouldBe(1);
+        h.Screenshot("101-map-tab-popup");
+        u.PointAt(h, Map(), Where(points, (12.5, 41.9)));
+        points.Popup!.Lines.ShouldContain("name: Paris"); // the clicked row stays
+        u.PointAt(h, Map(), new Avalonia.Point(2, 2), click: true);
+        points.HasPopup.ShouldBeFalse();
+        u.PointAt(h, Map(), Where(points, (12.5, 41.9)));
+        points.Popup!.Lines.ShouldContain("name: Rome");
+
+        // Shapes from the current column: a polygon and a line.
+        await u.OpenTable(h, "ed_geomap", "cities");
+        var shapes = ShowOnMap(0, 1, "area");
+        shapes.Description.ShouldBe(string.Format(T("Map.Description"), 2, 2, "area"));
+        u.PointAt(h, Map(), Where(shapes, (2.5, 48.5)), click: true);
+        shapes.Popup!.Lines.ShouldContain("name: Paris");
+        u.PointAt(h, Map(), new Avalonia.Point(2, 2), click: true);
+        u.PointAt(h, Map(), Where(shapes, (12.5, 41.5)));
+        shapes.Popup!.Lines.ShouldContain("name: Rome");
+
+        // A table without anything to map says so.
+        var parts = await u.OpenTable(h, "ed_geomap", "parts");
+        u.ChooseFromCellMenu(h.Grid(), 0, "name", T("Table.OpenSave"), T("Table.ShowOnMap"));
+        parts.Status.ShouldBe(T("Table.MapNothing"));
     }
 }

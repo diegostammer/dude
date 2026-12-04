@@ -34,6 +34,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(QueryLogDocumentViewModel)] = () => new QueryLogView(),
         [typeof(ExportViewModel)] = () => new ExportView(),
         [typeof(CsvTableViewModel)] = () => new CsvTableView(),
+        [typeof(GeoMapViewModel)] = () => new GeoMapView(),
         [typeof(ImportViewModel)] = () => new ImportView(),
         [typeof(CompareDataViewModel)] = () => new CompareDataView(),
         [typeof(FindObjectsViewModel)] = () => new FindObjectsView(),

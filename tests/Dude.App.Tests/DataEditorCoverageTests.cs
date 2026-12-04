@@ -184,4 +184,39 @@ public sealed class DataEditorCoverageTests(PostgresUi pg) : IAsyncDisposable
             await h.RunSql(source, "DROP TABLE IF EXISTS public.ed_cov_plain;");
         }
     }
+
+    [AvaloniaFact]
+    public async Task Maps_from_a_spatial_column_type_and_without_a_listener()
+    {
+        using var h = new Harness();
+        var source = pg.Add(h);
+        await h.RunSql(source, """
+            DROP SCHEMA IF EXISTS ed_cov_geo CASCADE;
+            CREATE SCHEMA ed_cov_geo;
+            CREATE DOMAIN ed_cov_geo.geometry AS text;
+            CREATE TABLE ed_cov_geo.t (id int PRIMARY KEY, g ed_cov_geo.geometry);
+            INSERT INTO ed_cov_geo.t VALUES (1, 'POINT (1 2)'), (2, NULL);
+            """);
+        var editor = new TableEditorViewModel(h.Services, source, new TableRef("ed_cov_geo", "t"));
+        await editor.ReloadAsync();
+        editor.ShowOnMap(); // nobody opens the tab
+        GeoMapViewModel? opened = null;
+        editor.MapRequested += (_, map) => opened = map;
+        editor.SelectedRows = [editor.Rows[1]];
+        editor.SelectedCells = [(editor.Rows[1], 0)]; // the id column holds no shapes: the spatial column is used
+        editor.ShowOnMap();
+        opened.ShouldNotBeNull().Description.ShouldBe(string.Format(T("Map.Description"), 0, 1, "g"));
+        editor.SelectedRows = [];
+        editor.SelectedCells = [];
+        editor.ShowOnMap();
+        opened.Features.ShouldHaveSingleItem();
+        opened.Popup.ShouldBeNull();
+        opened.SelectedIndex = 0;
+        opened.Popup.ShouldBe(opened.Features[0]);
+        opened.ObjectKey.ShouldBe(opened.Id);
+        h.ViewModel.Creators[GeoMapViewModel.KindName](opened.Id).ShouldBeNull();
+        Should.Throw<ArgumentNullException>(() => new GeoMapViewModel("t", "d", null!));
+        ShapeMap.HitTest([], new Avalonia.Size(10, 10), default).ShouldBeNull();
+        new ShapeMap { SelectedIndex = 2 }.SelectedIndex.ShouldBe(2);
+    }
 }
