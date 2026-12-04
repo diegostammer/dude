@@ -262,6 +262,42 @@ public class ConsoleExecutionTests : IDisposable
         LocalHistory.Compare("a\nb\nc", "a\nc\nd").ShouldBe("  a\n- b\n  c\n+ d");
         LocalHistory.Compare("x", "y").ShouldBe("+ y\n- x");
     }
+
+    [Fact]
+    [Feature("EXEC-0033", "EXEC-0034", "EXEC-0036")]
+    public void Run_configurations_plan_before_launch_tasks_and_compound_members()
+    {
+        RunConfiguration C(string name, string[]? before = null, string[]? members = null) =>
+            new() { Name = name, Sql = $"SELECT '{name}'", Before = [.. before ?? []], Members = [.. members ?? []] };
+        var all = new List<RunConfiguration>
+        {
+            C("seed"),
+            C("load", before: ["seed"]),
+            C("check", before: ["load", "missing"]),
+            C("all", members: ["load", "check", "seed"]),
+            C("loop", before: ["loop2"]),
+            C("loop2", before: ["loop"]),
+        };
+        RunConfiguration.Plan("check", all).Select(c => c.Name).ShouldBe(["seed", "load", "check"]);
+        RunConfiguration.Plan("ALL", all).Select(c => c.Name).ShouldBe(["seed", "load", "check"]);
+        RunConfiguration.Plan("loop", all).Select(c => c.Name).ShouldBe(["loop2", "loop"]);
+        RunConfiguration.Plan("nothing", all).ShouldBeEmpty();
+        all[3].IsCompound.ShouldBeTrue();
+        all[0].Script().ShouldBe("SELECT 'seed'");
+        new RunConfiguration().Script().ShouldBe(string.Empty);
+        var file = Path.Combine(Path.GetTempPath(), $"dude-run-{Guid.NewGuid():N}.sql");
+        File.WriteAllText(file, "SELECT 2");
+        try
+        {
+            new RunConfiguration { ScriptFile = file, Sql = "SELECT 1" }.Script().ShouldBe("SELECT 2");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+
+        Should.Throw<ArgumentNullException>(() => RunConfiguration.Plan("x", null!));
+    }
 }
 
 internal sealed class ManualClock : TimeProvider

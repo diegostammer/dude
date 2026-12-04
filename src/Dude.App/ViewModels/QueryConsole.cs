@@ -656,6 +656,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             Output.Add(message.Text);
         }
 
+        if (StartSchema is { } schema)
+        {
+            StartSchema = null;
+            await session.SetCurrentSchemaAsync(schema).ConfigureAwait(true);
+        }
+
         await LoadSchemasAsync(session).ConfigureAwait(true);
         SyncSession(_connection);
         return _connection;
@@ -1953,6 +1959,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         _services.Unlocks.Changed -= OnUnlocksChanged;
         await DropConnectionAsync().ConfigureAwait(true);
     }
+
+    /// <summary>The schema a new session starts in (a run configuration's); used once.</summary>
+    public string? StartSchema { get; set; }
 
     /// <summary>The console's own session is open.</summary>
     public bool IsConnected => _connection is { Session.IsOpen: true };

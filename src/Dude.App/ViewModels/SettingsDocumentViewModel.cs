@@ -66,6 +66,11 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         _services = services;
         _main = main;
         Console = new ConsoleSettingsViewModel(services) { Dialogs = () => main.FileDialogs };
+        RunConfigurations = new RunConfigurationsViewModel(services)
+        {
+            Run = name => RunConfigurationRunner.RunAsync(main, services, name),
+            Changed = () => RunConfigurationRunner.RegisterCommands(services, () => main.Windows?.Active ?? main),
+        };
         SelectedPage = Pages[0];
         RefreshShortcuts();
         RefreshThemes();
@@ -114,10 +119,13 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         new("execution", "Settings.Page.Execution"),
         new("codestyle", "Settings.Page.CodeStyle"),
         new("templates", "Settings.Page.Templates"),
+        new("runconfigs", "Settings.Page.RunConfigurations"),
     ];
 
     /// <summary>The SQL editor, execution and code style pages.</summary>
     public ConsoleSettingsViewModel Console { get; }
+
+    public RunConfigurationsViewModel RunConfigurations { get; }
 
     /// <summary>
     /// The page shown. A filter that hides it clears the list's selection, which keeps the page shown rather than

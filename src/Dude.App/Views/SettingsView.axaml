@@ -413,6 +413,9 @@
         <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=templates}">
           <v:TemplatesSettingsView DataContext="{Binding Console}" />
         </StackPanel>
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=runconfigs}">
+          <v:RunConfigurationsSettingsView DataContext="{Binding RunConfigurations}" />
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
   </Grid>

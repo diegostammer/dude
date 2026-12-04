@@ -1600,5 +1600,94 @@ public class QueryConsoleUiTests(PostgresUi pg)
         console.Misspellings.ShouldBeEmpty();
     }
 
+
+    [AvaloniaFact]
+    [Feature("EXEC-0033", "EXEC-0034", "EXEC-0035", "EXEC-0036", "EXEC-0037")]
+    public async Task Run_configurations_run_scripts_with_before_launch_tasks_and_save_their_output()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var alpha = pg.Add(h, "Alpha");
+        var beta = pg.Add(h, "Beta");
+        var table = "run_" + Guid.NewGuid().ToString("N")[..8];
+        var before = Path.Combine(h.Root, "before.txt");
+        var output = Path.Combine(h.Root, "out.txt");
+        u.OpenSettingsPage(T("Settings.Page.RunConfigurations"));
+        void Add(string name, Action fill)
+        {
+            u.Click(u.Find<Button>(T("Run.Add")));
+            u.TypeInto(u.Find<TextBox>(T("Run.Name")), name);
+            fill();
+        }
+
+        Add("seed", () =>
+        {
+            u.TypeInto(u.Find<TextBox>(T("Run.Sql")), $"CREATE TABLE IF NOT EXISTS {table} (x int); INSERT INTO {table} VALUES (1), (2);");
+            u.TypeInto(u.Find<TextBox>(T("Run.Schema")), "public");
+        });
+        Add("check", () =>
+        {
+            u.TypeInto(u.Find<TextBox>(T("Run.Sql")), $"SELECT count(*) AS n FROM {table}");
+            u.TypeInto(u.Find<TextBox>(T("Run.Before")), "seed");
+            u.TypeInto(u.Find<TextBox>(T("Run.BeforeCommand")), $"echo ready > '{before}'");
+            u.Check(T("Run.DisconnectFirst"));
+            u.TypeInto(u.Find<TextBox>(T("Run.OutputFile")), output);
+        });
+        Add("both", () => u.TypeInto(u.Find<TextBox>(T("Run.Members")), "seed, check"));
+        var saved = h.Services.Settings.Current.RunConfigurations;
+        saved.Select(c => c.Name).ShouldBe(["seed", "check", "both"]);
+        saved[1].Before.ShouldBe(["seed"]);
+        saved[1].DisconnectFirst.ShouldBeTrue();
+        saved[1].DataSourceId.ShouldBe(alpha.Id);
+        h.Screenshot("94-run-configurations");
+
+        // Run Anything: the palette runs a configuration by name; "check" runs "seed" first.
+        u.RunFromPalette(Loc("Run.Command", "check"));
+        await Until(() => File.Exists(output), "the saved output");
+        File.ReadAllText(before).Trim().ShouldBe("ready");
+        var consoles = h.ViewModel.Factory.OpenDocuments.OfType<QueryConsoleViewModel>().ToList();
+        consoles.Count.ShouldBe(2);
+        consoles[0].Output.ShouldContain(Loc("Run.Started", "seed"));
+        File.ReadAllText(output).ShouldContain(Loc("Run.Started", "check"));
+        consoles[1].Results[0].Rows[0][0].ShouldBe(2L);
+        consoles[0].CurrentSchema.ShouldBe("public");
+
+        // The compound configuration from the settings page runs both.
+        u.OpenSettingsPage(T("Settings.Page.RunConfigurations"));
+        u.Click(((ListBox)u.Find<ListBox>(T("Settings.Page.RunConfigurations"))).ContainerFromIndex(2)!);
+        u.Click(u.Find<Button>(T("Run.Run")));
+        await Until(() => h.ViewModel.Factory.OpenDocuments.OfType<QueryConsoleViewModel>().Count() == 4 && h.ViewModel.Factory.OpenDocuments.OfType<QueryConsoleViewModel>().All(c => !c.IsRunning), "the compound run");
+        h.ViewModel.Factory.OpenDocuments.OfType<QueryConsoleViewModel>().Last().Results[0].Rows[0][0].ShouldBe(4L);
+
+        // Failures: a failing command, a missing script file, a missing data source, an output file that cannot be written.
+        var notifications = h.Services.Notifications.History.Count;
+        u.OpenSettingsPage(T("Settings.Page.RunConfigurations"));
+        u.Click(((ListBox)u.Find<ListBox>(T("Settings.Page.RunConfigurations"))).ContainerFromIndex(1)!);
+        u.TypeInto(u.Find<TextBox>(T("Run.Before")), string.Empty);
+        u.TypeInto(u.Find<TextBox>(T("Run.BeforeCommand")), "exit 3");
+        u.Click(u.Find<Button>(T("Run.Run")));
+        await Until(() => h.Services.Notifications.History.Count == notifications + 1, "the failed command");
+        h.Services.Notifications.History[0].Message.ShouldBe(Loc("Run.CommandFailed", "exit 3", 3));
+        u.TypeInto(u.Find<TextBox>(T("Run.BeforeCommand")), string.Empty);
+        u.TypeInto(u.Find<TextBox>(T("Run.ScriptFile")), Path.Combine(h.Root, "missing.sql"));
+        u.Click(u.Find<Button>(T("Run.Run")));
+        await Until(() => h.Services.Notifications.History.Count == notifications + 2, "the missing file");
+        u.TypeInto(u.Find<TextBox>(T("Run.ScriptFile")), string.Empty);
+        u.TypeInto(u.Find<TextBox>(T("Run.OutputFile")), Path.Combine(h.Root, "no", "out.txt"));
+        u.Pick(u.Find<ComboBox>(T("Run.DataSource")), "Beta");
+        u.Click(u.Find<Button>(T("Run.Run")));
+        await Until(() => h.ViewModel.Factory.OpenDocuments.OfType<QueryConsoleViewModel>().Any(c => c.Source.Id == beta.Id && c.Output.Any(o => o.Contains("out.txt", StringComparison.Ordinal))), "the unwritable output");
+        h.Services.DataSources.Remove(beta.Id);
+        u.OpenSettingsPage(T("Settings.Page.RunConfigurations"));
+        u.Click(u.Find<Button>(T("Run.Run")));
+        await Until(() => h.Services.Notifications.History.Count == notifications + 3, "the missing data source");
+        h.Services.Notifications.History[0].Message.ShouldBe(T("Run.NoDataSource"));
+
+        u.Click(u.Find<Button>(T("Run.Remove")));
+        h.Services.Settings.Current.RunConfigurations.Select(c => c.Name).ShouldBe(["seed", "both"]);
+        h.Services.Commands.Find("run.config.check").ShouldBeNull();
+        await ExplorerUiTests.Sql(pg, $"DROP TABLE {table}");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

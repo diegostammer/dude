@@ -316,6 +316,9 @@ public sealed class AppSettings
     /// <summary>The user's live templates (they replace built-in ones of the same name).</summary>
     public List<Dude.Sql.Editing.SqlTemplate> Templates { get; set; } = [];
 
+    /// <summary>Saved run configurations (Settings, Run configurations).</summary>
+    public List<Dude.Core.Execution.RunConfiguration> RunConfigurations { get; set; } = [];
+
     public ExplorerSettings Explorer { get; set; } = new();
 
     /// <summary>Name of the active keymap preset.</summary>
