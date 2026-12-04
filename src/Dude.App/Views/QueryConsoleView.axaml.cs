@@ -318,7 +318,7 @@ public sealed partial class QueryConsoleView : UserControl
             if (settings.KeywordCaseOnEnter)
             {
                 var text = document.GetText(previous);
-                var recased = SqlEditing.Recase(text, _console.Dialect, _console.Services.Settings.Current.CodeStyle.KeywordCase);
+                var recased = SqlEditing.Recase(text, _console.Dialect, (_console.Source.CodeStyle ?? _console.Services.Settings.Current.CodeStyle.ToFormatOptions()).KeywordCase);
                 if (recased != text)
                 {
                     document.Replace(previous.Offset, previous.Length, recased);

@@ -282,7 +282,10 @@ public class SessionTests(PostgresFixture pg)
         (await PostgresFixture.RowsAsync(session, "SELECT 1"))[0][0].ShouldBe(1);
 
         var timedOut = await PostgresFixture.RunAsync(session, "SELECT pg_sleep(5)", new ExecutionOptions { TimeoutSeconds = 1 });
-        timedOut.OfType<RequestCompleted>().Single().Succeeded.ShouldBeFalse();
+        var late = timedOut.OfType<RequestCompleted>().Single();
+        (late.Succeeded, late.Cancelled, late.Error!.Code).ShouldBe((false, false, "57014"));
+        late.Error.Text.ShouldContain("1 s");
+        (await PostgresFixture.RowsAsync(session, "SELECT 'still usable'"))[0][0].ShouldBe("still usable");
     }
 
     [Fact]
