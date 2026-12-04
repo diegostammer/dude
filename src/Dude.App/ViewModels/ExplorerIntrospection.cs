@@ -158,7 +158,7 @@ public sealed partial class ExplorerToolViewModel
         "SELECT n.nspname, c.relname, c.relkind::text, c.xmin::text FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace " +
         "WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')";
 
-    private static ObjectKind KindOf(string relkind) => relkind switch
+    internal static ObjectKind KindOf(string relkind) => relkind switch
     {
         "v" => ObjectKind.View,
         "m" => ObjectKind.MaterializedView,
@@ -231,7 +231,7 @@ public sealed partial class ExplorerToolViewModel
     }
 
     /// <summary>A new root holding the refreshed objects, so that whoever kept the old metadata sees it changed.</summary>
-    private static DbObject Snapshot(DbObject model)
+    internal static DbObject Snapshot(DbObject model)
     {
         var root = new DbObject(model.Kind, model.Name)
         {

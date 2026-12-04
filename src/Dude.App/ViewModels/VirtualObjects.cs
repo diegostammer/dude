@@ -30,8 +30,6 @@ public sealed class VirtualObjectSet
 
     public List<ForeignKeyRule> Rules { get; } = [];
 
-    public bool IsEmpty => Keys.Count + Columns.Count + Views.Count + Rules.Count == 0;
-
     private static IReadOnlyList<string> List(XElement e, string attribute) =>
         ((string?)e.Attribute(attribute) ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 

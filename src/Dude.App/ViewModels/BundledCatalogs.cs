@@ -45,12 +45,7 @@ public static class BundledCatalogs
 
             foreach (var routine in schema.GetProperty("routines").EnumerateArray())
             {
-                var kind = routine[3].GetString() switch
-                {
-                    "p" => ObjectKind.Procedure,
-                    "a" => ObjectKind.Aggregate,
-                    _ => ObjectKind.Function,
-                };
+                var kind = routine[3].GetString() == "a" ? ObjectKind.Aggregate : ObjectKind.Function; // the catalogs have no procedures
                 result.Add(new DbObject(kind, routine[0].GetString()!) { IsSystem = true, Routine = new RoutineDetails(routine[1].GetString()!, routine[2].GetString()) });
             }
 

@@ -123,7 +123,7 @@ public abstract partial class AdminDocument : SourceDocument
         }
     }
 
-    protected static string Text(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+    protected static string Text(object? value) => string.Create(CultureInfo.InvariantCulture, $"{value}");
 }
 
 /// <summary>A role ticked or not as a member of another (role membership).</summary>
@@ -663,10 +663,11 @@ public sealed partial class ObjectListViewModel : DudeDocument
             columns.Add((Loc.Instance["DataSource.Comment"], o => o.Comment));
         }
 
+        var title = E($"{Title}");
         var html = new System.Text.StringBuilder();
-        html.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>").Append(E(Title ?? string.Empty)).Append("</title>")
+        html.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>").Append(title).Append("</title>")
             .Append("<style>body{font-family:sans-serif}table{border-collapse:collapse}th,td{border:1px solid #999;padding:2px 6px;text-align:left}</style></head><body>")
-            .Append("<h1>").Append(E(Title ?? string.Empty)).Append("</h1><table><tr>");
+            .Append("<h1>").Append(title).Append("</h1><table><tr>");
         foreach (var (header, _) in columns)
         {
             html.Append("<th>").Append(E(header)).Append("</th>");
