@@ -21,7 +21,7 @@
 
       <!-- 1. The file -->
       <TextBlock Classes="h3" FontWeight="SemiBold" Text="{l:Tr Import.Step1}" Margin="0,0,0,6" />
-      <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" MaxWidth="760" HorizontalAlignment="Left">
+      <Grid Classes="form" ColumnSpacing="12" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" MaxWidth="760" HorizontalAlignment="Left">
         <TextBlock Classes="label" Text="{l:Tr Import.File}" />
         <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto">
           <TextBox Text="{Binding FilePath}" MinWidth="360" AutomationProperties.Name="{l:Tr Import.File}" />
@@ -43,7 +43,7 @@
 
       <!-- 2. The table and the columns -->
       <TextBlock Classes="h3" FontWeight="SemiBold" Text="{l:Tr Import.Step2}" Margin="0,0,0,6" />
-      <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" MaxWidth="760" HorizontalAlignment="Left">
+      <Grid Classes="form" ColumnSpacing="12" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" MaxWidth="760" HorizontalAlignment="Left">
         <TextBlock Classes="label" Text="{l:Tr Import.Table}" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
           <TextBox Text="{Binding TableName}" Width="260" PlaceholderText="schema.table" AutomationProperties.Name="{l:Tr Import.Table}" />

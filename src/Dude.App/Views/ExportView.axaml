@@ -19,7 +19,7 @@
       <TextBlock Classes="h2" Text="{Binding Title}" />
       <TextBlock Classes="muted" Text="{Binding Description}" Margin="0,0,0,12" />
 
-      <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+      <Grid Classes="form" ColumnSpacing="12" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
         <TextBlock Classes="label" Text="{l:Tr Export.Format}" />
         <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportViewModel.Formats}" SelectedItem="{Binding Format}" MinWidth="220" AutomationProperties.Name="{l:Tr Export.Format}">
           <ComboBox.ItemTemplate>
