@@ -47,8 +47,8 @@ public sealed partial class PropertiesToolViewModel : Tool
             return;
         }
 
-        Rows.Add(new PropertyRow(L["Properties.Name"], dockable.Title ?? string.Empty));
-        Rows.Add(new PropertyRow(L["Properties.Id"], dockable.Id ?? string.Empty));
+        Rows.Add(new PropertyRow(L["Properties.Name"], string.Concat(dockable.Title)));
+        Rows.Add(new PropertyRow(L["Properties.Id"], string.Concat(dockable.Id)));
         if (dockable is DudeDocument doc)
         {
             Rows.Add(new PropertyRow(L["Properties.Kind"], doc.Kind));

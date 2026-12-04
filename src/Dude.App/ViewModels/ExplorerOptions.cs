@@ -374,9 +374,9 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public void Pin()
     {
-        if (SelectedBookmark is { } bookmark && Selected is ObjectNode node && !IsPinnedSelected)
+        if (Selected is ObjectNode node && !IsPinnedSelected)
         {
-            Options.Bookmarks.Add(bookmark);
+            Options.Bookmarks.Add(SelectedBookmark!);
             Services.Settings.Save();
             node.Source.Regroup();
             MarkOpenObjects();
@@ -386,8 +386,9 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public void Unpin()
     {
-        if (SelectedBookmark is { } bookmark && Selected is ObjectNode node)
+        if (Selected is ObjectNode node)
         {
+            var bookmark = SelectedBookmark!;
             Options.Bookmarks.RemoveAll(b => Same(b, bookmark));
             Services.Settings.Save();
             Selected = null;

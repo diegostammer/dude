@@ -546,4 +546,137 @@ public class ExplorerEdgeUnitTests
         h.ViewModel.OpenAdmin("usages", column).ShouldBeOfType<ColumnUsagesViewModel>();
         h.ViewModel.OpenAdmin("grants", new DatabaseNode(node, new DbObject(ObjectKind.Database, "other"))).ShouldBeOfType<PrivilegesViewModel>();
     }
+
+    private static Avalonia.Input.TappedEventArgs DoubleTap(Avalonia.Visual root)
+    {
+        var pointer = new Avalonia.Input.Pointer(Avalonia.Input.Pointer.GetNextFreeId(), Avalonia.Input.PointerType.Mouse, true);
+        var args = new Avalonia.Input.PointerEventArgs(Avalonia.Input.InputElement.PointerPressedEvent, root, pointer, root, default, 0,
+            new Avalonia.Input.PointerPointProperties(Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PointerUpdateKind.LeftButtonPressed), Avalonia.Input.KeyModifiers.None);
+        return new Avalonia.Input.TappedEventArgs(Avalonia.Input.InputElement.DoubleTappedEvent, args);
+    }
+
+    [AvaloniaFact]
+    public void Views_ignore_input_without_their_document()
+    {
+        using var h = new Harness();
+        var explorerView = new ExplorerToolView();
+        var filesView = new FilesToolView();
+        var findObjects = new FindObjectsView();
+        var findData = new FindInDataView();
+        foreach (var view in new Control[] { explorerView, filesView, findObjects, findData })
+        {
+            var window = new Window { Content = view };
+            window.Show();
+            Harness.Pump();
+            foreach (var target in view.GetVisualDescendants().OfType<Control>().Where(c => c is TreeView or DataGrid).Prepend(view))
+            {
+                target.RaiseEvent(DoubleTap(target));
+                target.RaiseEvent(new Avalonia.Input.TextInputEventArgs { RoutedEvent = Avalonia.Input.InputElement.TextInputEvent, Text = "a" });
+            }
+
+            foreach (var box in view.GetVisualDescendants().OfType<TextBox>())
+            {
+                box.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Enter });
+                box.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.A });
+            }
+
+            window.Close();
+        }
+
+        // In the window: two letters typed quickly jump together; a double-click on no row does nothing.
+        h.Services.DataSources.Save(new DataSource { Name = "Alpha" });
+        h.Services.DataSources.Save(new DataSource { Name = "Beta" });
+        Harness.Pump();
+        var tree = h.Window.GetVisualDescendants().OfType<TreeView>().First(t => t.Name == "Tree");
+        h.ViewModel.Factory.Explorer.Selected = null;
+        tree.RaiseEvent(DoubleTap(tree));
+        tree.RaiseEvent(new Avalonia.Input.TextInputEventArgs { RoutedEvent = Avalonia.Input.InputElement.TextInputEvent, Text = "b" });
+        tree.RaiseEvent(new Avalonia.Input.TextInputEventArgs { RoutedEvent = Avalonia.Input.InputElement.TextInputEvent, Text = "e" });
+        h.ViewModel.Factory.Explorer.Selected!.Label.ShouldBe("Beta");
+        var files = h.ViewModel.Factory.Files;
+        h.ViewModel.Factory.Show(files);
+        Harness.Pump();
+        var fileTree = h.Window.GetVisualDescendants().OfType<TreeView>().First(t => t.Name == "FileTree");
+        files.Selected = files.Roots[0];
+        fileTree.RaiseEvent(DoubleTap(fileTree));
+    }
+
+    [AvaloniaFact]
+    public void Selections_that_do_not_fit_and_listeners_that_get_their_arguments()
+    {
+        using var h = new Harness();
+        var (explorer, node, db) = Explorer(h);
+        var schema = db.Find(ObjectKind.Schema, "s")!;
+        var table = schema.Find(ObjectKind.Table, "t")!;
+        var asked = new List<object>();
+        explorer.FindInDataRequested += (_, r) => asked.Add(r);
+        explorer.AdminRequested += (_, r) => asked.Add(r);
+        explorer.RunInConsoleRequested += (_, r) => asked.Add(r);
+        explorer.Selected = null;
+        explorer.FindInData();
+        explorer.UseAsDefaultSchema();
+        explorer.RemoveVirtualObject();
+        explorer.QueryWithVirtualColumns();
+        explorer.OpenFile();
+        explorer.RevealDatabaseFile();
+        explorer.Selected = new DatabaseNode(node, new DbObject(ObjectKind.Database, "other"));
+        explorer.FindInData();
+        explorer.Selected = new ObjectNode(node, null, new DbObject(ObjectKind.Table, "loose"));
+        explorer.FindInData();
+        explorer.EditPrivileges();
+        explorer.Selected = new ObjectNode(node, "other", schema);
+        explorer.CanAddVirtualView.ShouldBeFalse();
+        var key = table.Add(new DbObject(ObjectKind.ForeignKey, "k") { Key = new KeyDetails(["c"]) { ReferencedTable = "t" } });
+        explorer.Selected = new ObjectNode(node, null, key);
+        explorer.GoToReferenced();
+        asked.Count.ShouldBe(2, "the loose table searched and its privileges");
+
+        // Pins: once only; other databases' pins show when their database is loaded and the object is there.
+        explorer.Selected = new ObjectNode(node, null, table);
+        explorer.Pin();
+        explorer.Pin();
+        var id = node.Source.Id;
+        var options = h.Services.Settings.Current.Explorer;
+        options.Bookmarks.Count.ShouldBe(1);
+        options.Bookmarks.Add(new ObjectBookmark(Guid.NewGuid(), null, ["db", "s", "t"], "Table"));
+        options.Bookmarks.Add(new ObjectBookmark(id, "other", ["db", "s", "t"], "Table"));
+        options.Bookmarks.Add(new ObjectBookmark(id, null, ["db", "s", "t"], "View"));
+        options.Bookmarks.Add(new ObjectBookmark(id, "loaded", ["x", "nope"], "Table"));
+        node.LoadedDatabases["loaded"] = new DbObject(ObjectKind.Database, "x");
+        explorer.PinnedNodes(node).Count.ShouldBe(1);
+        explorer.Selected = new ObjectNode(node, null, table);
+        explorer.Unpin();
+        options.Bookmarks.Count.ShouldBe(4, "only the same object is unpinned");
+        explorer.Selected = null;
+        explorer.Unpin();
+
+        // Files: an image is selected; nothing selected does nothing.
+        var files = new FilesToolViewModel(h.Services);
+        files.Selected = new FileNode(files, "/x/a.png", false, "/x");
+        files.IsImageSelected.ShouldBeTrue();
+        files.ToggleExcluded();
+        files.Selected = null;
+        files.Reveal();
+        files.Detach();
+        files.ToggleExcluded();
+
+        // The filter manager with every kind; restoring a dashboard with no interval; an unknown TLS mode.
+        h.Services.Settings.Current.Explorer.FilterSets.Add(new FilterSet("all", []));
+        FilterSetsViewModel manager;
+        manager = new FilterSetsViewModel(explorer) { Include = "a%" };
+        manager.AddFilter();
+        manager.Filters.Single().Filter.ShouldBe(new ObjectFilter(null, "a%", null));
+        new ServerDashboardViewModel(h.Services, node.Source).RestoreState(new Dictionary<string, string>());
+        new CliConsoleViewModel(h.Services, new DataSource { Name = "x", Tls = new TlsSettings { Mode = (TlsMode)99 } }).StartInfo().Environment["PGSSLMODE"].ShouldBe("prefer");
+        var grants = new PrivilegesViewModel(h.Services, node.Source, "Table", []);
+        grants.AddGrantee();
+        grants.Grantees.ShouldBeEmpty();
+        explorer.LocateTable(id, null, "t").ShouldBeFalse();
+        var saved = h.Services.DataSources.Save(new DataSource { Name = "R", SingleDatabase = true });
+        Harness.Pump();
+        var model = new DbObject(ObjectKind.Database, "rdb");
+        model.Add(new DbObject(ObjectKind.Table, "t"));
+        h.Nodes().OfType<DataSourceNode>().Single(n => n.Source.Id == saved.Id).Adopt(model);
+        h.ViewModel.Factory.Explorer.LocateTable(saved.Id, null, "t").ShouldBeFalse("its node is not built yet");
+    }
 }

@@ -395,14 +395,22 @@ public sealed partial class PrivilegesViewModel : AdminDocument
     public partial string? NewGrantee { get; set; }
 
     /// <summary>The privileges this kind of object has.</summary>
-    public IReadOnlyList<string> Available => ObjectKind switch
+    public IReadOnlyList<string> Available => Privileges.GetValueOrDefault(ObjectKind, DatabasePrivileges);
+
+    private static readonly string[] DatabasePrivileges = ["CONNECT", "CREATE", "TEMPORARY"];
+
+    private static readonly string[] RelationPrivileges = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"];
+
+    private static readonly Dictionary<string, string[]> Privileges = new(StringComparer.Ordinal)
     {
-        nameof(Sdk.Metadata.ObjectKind.Table) or nameof(Sdk.Metadata.ObjectKind.View) or nameof(Sdk.Metadata.ObjectKind.MaterializedView) or nameof(Sdk.Metadata.ObjectKind.ForeignTable)
-            => ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"],
-        nameof(Sdk.Metadata.ObjectKind.Sequence) => ["USAGE", "SELECT", "UPDATE"],
-        nameof(Sdk.Metadata.ObjectKind.Schema) => ["USAGE", "CREATE"],
-        nameof(Sdk.Metadata.ObjectKind.Function) or nameof(Sdk.Metadata.ObjectKind.Procedure) => ["EXECUTE"],
-        _ => ["CONNECT", "CREATE", "TEMPORARY"],
+        [nameof(Sdk.Metadata.ObjectKind.Table)] = RelationPrivileges,
+        [nameof(Sdk.Metadata.ObjectKind.View)] = RelationPrivileges,
+        [nameof(Sdk.Metadata.ObjectKind.MaterializedView)] = RelationPrivileges,
+        [nameof(Sdk.Metadata.ObjectKind.ForeignTable)] = RelationPrivileges,
+        [nameof(Sdk.Metadata.ObjectKind.Sequence)] = ["USAGE", "SELECT", "UPDATE"],
+        [nameof(Sdk.Metadata.ObjectKind.Schema)] = ["USAGE", "CREATE"],
+        [nameof(Sdk.Metadata.ObjectKind.Function)] = ["EXECUTE"],
+        [nameof(Sdk.Metadata.ObjectKind.Procedure)] = ["EXECUTE"],
     };
 
     /// <summary>The object as GRANT names it, and the catalog expression of its access list.</summary>
@@ -663,7 +671,7 @@ public sealed partial class ObjectListViewModel : DudeDocument
             columns.Add((Loc.Instance["DataSource.Comment"], o => o.Comment));
         }
 
-        var title = E($"{Title}");
+        var title = E(string.Concat(Title));
         var html = new System.Text.StringBuilder();
         html.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>").Append(title).Append("</title>")
             .Append("<style>body{font-family:sans-serif}table{border-collapse:collapse}th,td{border:1px solid #999;padding:2px 6px;text-align:left}</style></head><body>")
