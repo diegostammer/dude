@@ -122,4 +122,47 @@ public class SshHostKeyUiTests(SshUi ssh)
         editor.StatusIsError.ShouldBeTrue();
         h.Services.DataSources.All.Single().Ssh.Hops.Single().HostKeyFingerprint.ShouldBeNull();
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0137", "CONN-0203")]
+    public async Task A_pinned_local_port_lets_other_tools_use_the_tunnel()
+    {
+        using var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        probe.Start();
+        var localPort = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+
+        using var h = new Harness();
+        var u = new User(h);
+        h.Services.TrustHostKey = (_, _) => true;
+        u.NewDataSource(h);
+        u.FillField(T("DataSource.Name"), "pinned");
+        u.FillField(T("DataSource.Host"), "db");
+        u.FillField(T("DataSource.Database"), "shop");
+        u.FillField(T("DataSource.User"), "dude");
+        u.FillField(T("DataSource.Password"), PostgresUi.Password);
+        u.Tab("DataSource.TabSsh");
+        u.Click(T("Ssh.AddHop"));
+        u.FillField(T("Ssh.Host"), ssh.BastionHost);
+        u.Press(Avalonia.Input.PhysicalKey.Escape);
+        u.FillField(T("DataSource.SshPort"), ssh.BastionPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        u.FillField(T("Ssh.User"), "tunnel");
+        u.Pick(T("DataSource.SshAuth"), nameof(SshAuth.Password));
+        u.FillField(T("DataSource.SshSecret"), SshUi.SshPassword);
+        u.FillField(T("Ssh.LocalPort"), localPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        u.Click(T("DataSource.Save"));
+
+        u.Click(u.TreeRow("pinned"));
+        u.Click(u.Find<Avalonia.Controls.Button>(T("Explorer.Console")));
+        (await u.RunInConsole(h, "SELECT 1;")).Results.Single().Rows.Single()[0].ShouldBe(1);
+        h.Services.Connections.Open.Single(c => c.Source.Name == "pinned").Tunnels.Single().Port.ShouldBe(localPort);
+
+        // While DUDE holds the tunnel, another client reaches the database on the pinned port.
+        await using (var other = new Npgsql.NpgsqlConnection($"Host=127.0.0.1;Port={localPort};Database=shop;Username=dude;Password={PostgresUi.Password};Pooling=false;SSL Mode=Disable"))
+        {
+            await other.OpenAsync(TestContext.Current.CancellationToken);
+        }
+
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }
