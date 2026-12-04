@@ -55,7 +55,7 @@ public static class SqlGenerator
     private static IReadOnlyList<string> KeyColumns(DbObject model) =>
         model.ChildrenOf(ObjectKind.PrimaryKey).FirstOrDefault()?.Key?.Columns is { Count: > 0 } key ? key : Columns(model);
 
-    private static string Placeholder(string column) => ":" + new string([.. column.Where(char.IsLetterOrDigit).DefaultIfEmpty('v')]);
+    private static string Placeholder(string column) => ":" + new string([.. column.Where(c => char.IsLetterOrDigit(c) || c == '_').DefaultIfEmpty('v')]);
 
     /// <summary>The statement of a kind (other than DDL, which the server writes).</summary>
     public static string Statement(GeneratedStatement kind, DbObject model, SqlDialect dialect)
