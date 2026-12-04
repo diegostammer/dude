@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.GeoMapView"
+             x:DataType="vm:GeoMapViewModel">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding Description}" Margin="8,6" TextWrapping="Wrap" />
+    <Panel>
+      <c:ShapeMap Name="Map" Shapes="{Binding Shapes}" SelectedIndex="{Binding SelectedIndex}" HoveredIndex="{Binding HoveredIndex}" PointerAt="{Binding PopupAt}"
+                  AutomationProperties.Name="{l:Tr Map.Map}" />
+      <Canvas IsHitTestVisible="False">
+        <Border IsVisible="{Binding HasPopup}" Canvas.Left="{Binding PopupAt.X}" Canvas.Top="{Binding PopupAt.Y}" Margin="12,12,0,0" Padding="8,6" MaxWidth="360"
+                Background="{DynamicResource DudeFieldBrush}" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="1" CornerRadius="4"
+                AutomationProperties.Name="{l:Tr Map.Popup}">
+          <ItemsControl ItemsSource="{Binding Popup.Lines, FallbackValue={x:Null}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </Canvas>
+    </Panel>
+  </DockPanel>
+</UserControl>

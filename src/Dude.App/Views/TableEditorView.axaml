@@ -498,6 +498,7 @@
               <MenuItem Name="CopyJson" Header="{l:Tr Table.CopyJson}" />
               <MenuItem Header="{l:Tr Table.OpenSave}">
                 <MenuItem Name="OpenValue" Header="{l:Tr Table.OpenValue}" />
+                <MenuItem Name="ShowOnMap" Header="{l:Tr Table.ShowOnMap}" />
                 <MenuItem Name="LoadFull" Header="{l:Tr Table.LoadFull}" />
                 <MenuItem Name="SaveValue" Header="{l:Tr Table.SaveValue}" />
                 <MenuItem Name="SaveText" Header="{l:Tr Table.SaveText}" />

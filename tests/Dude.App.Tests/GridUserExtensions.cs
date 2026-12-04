@@ -141,6 +141,20 @@ internal static class GridUserExtensions
         u.ChooseFromMenu(grid.Cell(row, column), item);
     }
 
+    /// <summary>Moves the pointer to a point of a control (in the control's coordinates), and clicks there when asked.</summary>
+    public static void PointAt(this User u, Harness h, Control control, Point at, bool click = false)
+    {
+        var point = control.TranslatePoint(at, h.Window)!.Value;
+        h.Window.MouseMove(point);
+        if (click)
+        {
+            h.Window.MouseDown(point, MouseButton.Left);
+            h.Window.MouseUp(point, MouseButton.Left);
+        }
+
+        Harness.Pump();
+    }
+
     /// <summary>Presses on a column header, drags it in small steps onto another header and lets go (column reordering).</summary>
     public static void DragHeader(this User u, Harness h, DataGrid grid, string column, string onto)
     {

@@ -259,6 +259,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [ExportViewModel.KindName] = id => null, // a finished task, nothing to reopen
         [ImportViewModel.KindName] = id => null, // a finished task, nothing to reopen
         [CompareDataViewModel.KindName] = id => null, // a finished task, nothing to reopen
+        [GeoMapViewModel.KindName] = id => null, // a map is a snapshot of the rows chosen; it is not reopened
         [CsvTableViewModel.KindName] = id => CsvTableViewModel.PathOf(id) is { } csv && File.Exists(csv) ? new CsvTableViewModel(csv, id) : null,
         [FindObjectsViewModel.KindName] = id => FindObjects(id),
         [FindInDataViewModel.KindName] = id => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,

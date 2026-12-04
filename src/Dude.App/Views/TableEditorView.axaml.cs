@@ -73,6 +73,7 @@ public sealed partial class TableEditorView : UserControl
         Hook("LowerCase", e => Run(() => e.TransformCells(t => t.ToLower(CultureInfo.CurrentCulture))));
         Hook("TrimText", e => Run(() => e.TransformCells(t => t.Trim())));
         Hook("OpenValue", e => e.OpenValueAsync());
+        Hook("ShowOnMap", e => Run(e.ShowOnMap));
         Hook("LoadFull", e => e.LoadFullValueAsync());
         Hook("SaveValue", e => e.SaveValueAsync());
         Hook("SaveText", e => e.SaveSelectionTextAsync());

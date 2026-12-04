@@ -23,6 +23,7 @@ public sealed partial class MainWindowViewModel
         editor.ExportRequested += (_, request) => OpenExport(request);
         editor.OpenTableRequested += (_, target) => OpenTableFiltered(editor.Source, target.Table, target.Where);
         editor.CompareRequested += (_, other) => OpenCompare(editor.Source, editor.Table, other);
+        editor.MapRequested += (_, map) => Factory.OpenDocument(map);
         return editor;
     }
 
