@@ -1,0 +1,60 @@
+@keys Export.Zip,Export.FileVariables
+en	Compress into a ZIP file	The name may use ${table}, ${source}, ${date}, ${time} and ${timestamp}
+ar	ضغط في ملف ZIP	يمكن أن يستخدم الاسم ${table} و${source} و${date} و${time} و${timestamp}
+az	ZIP faylına sıx	Ad ${table}, ${source}, ${date}, ${time} və ${timestamp} istifadə edə bilər
+be	Сціснуць у ZIP-файл	У назве можна выкарыстоўваць ${table}, ${source}, ${date}, ${time} і ${timestamp}
+bg	Компресиране в ZIP файл	Името може да съдържа ${table}, ${source}, ${date}, ${time} и ${timestamp}
+bn	ZIP ফাইলে সংকুচিত করুন	নামে ${table}, ${source}, ${date}, ${time} ও ${timestamp} ব্যবহার করা যায়
+bs	Sažmi u ZIP datoteku	Naziv može sadržavati ${table}, ${source}, ${date}, ${time} i ${timestamp}
+ca	Comprimeix en un fitxer ZIP	El nom pot fer servir ${table}, ${source}, ${date}, ${time} i ${timestamp}
+cs	Komprimovat do souboru ZIP	Název může obsahovat ${table}, ${source}, ${date}, ${time} a ${timestamp}
+cy	Cywasgu i ffeil ZIP	Gall yr enw ddefnyddio ${table}, ${source}, ${date}, ${time} a ${timestamp}
+da	Komprimér til en ZIP-fil	Navnet kan bruge ${table}, ${source}, ${date}, ${time} og ${timestamp}
+de	In eine ZIP-Datei packen	Der Name darf ${table}, ${source}, ${date}, ${time} und ${timestamp} enthalten
+el	Συμπίεση σε αρχείο ZIP	Το όνομα μπορεί να περιέχει ${table}, ${source}, ${date}, ${time} και ${timestamp}
+es	Comprimir en un archivo ZIP	El nombre puede usar ${table}, ${source}, ${date}, ${time} y ${timestamp}
+et	Paki ZIP-faili	Nimes võib kasutada ${table}, ${source}, ${date}, ${time} ja ${timestamp}
+eu	Konprimatu ZIP fitxategi batean	Izenak ${table}, ${source}, ${date}, ${time} eta ${timestamp} erabil ditzake
+fi	Pakkaa ZIP-tiedostoon	Nimessä voi käyttää muuttujia ${table}, ${source}, ${date}, ${time} ja ${timestamp}
+fo	Pakka í ZIP-fílu	Navnið kann nýta ${table}, ${source}, ${date}, ${time} og ${timestamp}
+fr	Compresser dans un fichier ZIP	Le nom peut utiliser ${table}, ${source}, ${date}, ${time} et ${timestamp}
+ga	Comhbhrúigh i gcomhad ZIP	Is féidir ${table}, ${source}, ${date}, ${time} agus ${timestamp} a úsáid san ainm
+gl	Comprimir nun ficheiro ZIP	O nome pode usar ${table}, ${source}, ${date}, ${time} e ${timestamp}
+hi	ZIP फ़ाइल में संपीड़ित करें	नाम में ${table}, ${source}, ${date}, ${time} और ${timestamp} हो सकते हैं
+hr	Sažmi u ZIP datoteku	Naziv može sadržavati ${table}, ${source}, ${date}, ${time} i ${timestamp}
+hu	Tömörítés ZIP-fájlba	A név tartalmazhatja: ${table}, ${source}, ${date}, ${time} és ${timestamp}
+hy	Սեղմել ZIP ֆայլի մեջ	Անվան մեջ կարելի է օգտագործել ${table}, ${source}, ${date}, ${time} և ${timestamp}
+id	Kompres ke berkas ZIP	Nama dapat memakai ${table}, ${source}, ${date}, ${time}, dan ${timestamp}
+is	Þjappa í ZIP-skrá	Nafnið má nota ${table}, ${source}, ${date}, ${time} og ${timestamp}
+it	Comprimi in un file ZIP	Il nome può usare ${table}, ${source}, ${date}, ${time} e ${timestamp}
+ja	ZIP ファイルに圧縮	名前には ${table}、${source}、${date}、${time}、${timestamp} を使用可能
+ka	ZIP ფაილად შეკუმშვა	სახელში შეიძლება ${table}, ${source}, ${date}, ${time} და ${timestamp}
+ko	ZIP 파일로 압축	이름에 ${table}, ${source}, ${date}, ${time}, ${timestamp}를 쓸 수 있음
+lb	An eng ZIP-Datei paken	Den Numm däerf ${table}, ${source}, ${date}, ${time} an ${timestamp} benotzen
+lt	Suglaudinti į ZIP failą	Pavadinime galima naudoti ${table}, ${source}, ${date}, ${time} ir ${timestamp}
+lv	Saspiest ZIP failā	Nosaukumā var izmantot ${table}, ${source}, ${date}, ${time} un ${timestamp}
+mk	Компресирај во ZIP-датотека	Името може да содржи ${table}, ${source}, ${date}, ${time} и ${timestamp}
+mr	ZIP फाइलमध्ये संकुचित करा	नावात ${table}, ${source}, ${date}, ${time} आणि ${timestamp} वापरता येतात
+mt	Ikkompressa f’fajl ZIP	L-isem jista’ juża ${table}, ${source}, ${date}, ${time} u ${timestamp}
+nb	Komprimer til en ZIP-fil	Navnet kan bruke ${table}, ${source}, ${date}, ${time} og ${timestamp}
+nl	Comprimeren in een ZIP-bestand	De naam mag ${table}, ${source}, ${date}, ${time} en ${timestamp} gebruiken
+pcm	Squeeze am inside ZIP file	Di name fit use ${table}, ${source}, ${date}, ${time} and ${timestamp}
+pl	Skompresuj do pliku ZIP	Nazwa może zawierać ${table}, ${source}, ${date}, ${time} i ${timestamp}
+pt-BR	Compactar num arquivo ZIP	O nome pode usar ${table}, ${source}, ${date}, ${time} e ${timestamp}
+pt-PT	Comprimir num ficheiro ZIP	O nome pode usar ${table}, ${source}, ${date}, ${time} e ${timestamp}
+rm	Cumprimer en ina datoteca ZIP	Il num po utilisar ${table}, ${source}, ${date}, ${time} e ${timestamp}
+ro	Comprimă într-un fișier ZIP	Numele poate folosi ${table}, ${source}, ${date}, ${time} și ${timestamp}
+ru	Сжать в ZIP-файл	В имени можно использовать ${table}, ${source}, ${date}, ${time} и ${timestamp}
+sk	Komprimovať do súboru ZIP	Názov môže obsahovať ${table}, ${source}, ${date}, ${time} a ${timestamp}
+sl	Stisni v datoteko ZIP	Ime lahko vsebuje ${table}, ${source}, ${date}, ${time} in ${timestamp}
+sq	Ngjeshe në skedar ZIP	Emri mund të përdorë ${table}, ${source}, ${date}, ${time} dhe ${timestamp}
+sr-Cyrl	Сажми у ZIP датотеку	Назив може да садржи ${table}, ${source}, ${date}, ${time} и ${timestamp}
+sv	Komprimera till en ZIP-fil	Namnet kan använda ${table}, ${source}, ${date}, ${time} och ${timestamp}
+ta	ZIP கோப்பாகச் சுருக்கு	பெயரில் ${table}, ${source}, ${date}, ${time}, ${timestamp} பயன்படுத்தலாம்
+te	ZIP ఫైల్‌గా కుదించు	పేరులో ${table}, ${source}, ${date}, ${time}, ${timestamp} వాడవచ్చు
+tr	ZIP dosyasına sıkıştır	Ad ${table}, ${source}, ${date}, ${time} ve ${timestamp} içerebilir
+uk	Стиснути в ZIP-файл	В імені можна використовувати ${table}, ${source}, ${date}, ${time} і ${timestamp}
+ur	ZIP فائل میں دبائیں	نام میں ${table}، ${source}، ${date}، ${time} اور ${timestamp} استعمال ہو سکتے ہیں
+vi	Nén thành tệp ZIP	Tên có thể dùng ${table}, ${source}, ${date}, ${time} và ${timestamp}
+zh-Hans	压缩为 ZIP 文件	名称可使用 ${table}、${source}、${date}、${time} 和 ${timestamp}
+zh-Hant	壓縮為 ZIP 檔	名稱可使用 ${table}、${source}、${date}、${time} 和 ${timestamp}

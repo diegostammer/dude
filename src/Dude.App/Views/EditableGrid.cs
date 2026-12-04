@@ -21,7 +21,10 @@ internal static class EditableGrid
 {
     /// <param name="header">Shown name when it differs from the column's (a query alias).</param>
     /// <param name="choices">Values offered in a drop-down (booleans, enum labels); null for free typing.</param>
-    public static DataGridTemplateColumn Column(ColumnInfo column, bool readOnly, string? header = null, IReadOnlyList<string>? choices = null)
+    /// <param name="look">Text colour and alignment by the column's type (grid appearance settings), or null.</param>
+    /// <param name="suggestions">Values offered while typing (the column's other loaded values), or null.</param>
+    public static DataGridTemplateColumn Column(ColumnInfo column, bool readOnly, string? header = null, IReadOnlyList<string>? choices = null, CellLook? look = null,
+        Func<IEnumerable<string>>? suggestions = null)
     {
         var ordinal = column.Ordinal;
         return new DataGridTemplateColumn
@@ -37,13 +40,19 @@ internal static class EditableGrid
                 var text = new TextBlock { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(6, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
                 text.Bind(TextBlock.TextProperty, new Binding($"{nameof(GridRow.Display)}[{ordinal}]"));
                 text.BindClass("null", new Binding($"{nameof(GridRow.Muted)}[{ordinal}]"), null!);
+                if (look is not null)
+                {
+                    text.Foreground = look.Foreground;
+                    text.TextAlignment = look.Alignment;
+                }
+
                 var border = new Border { Child = text };
                 border.BindClass("changed", new Binding($"{nameof(GridRow.Changed)}[{ordinal}]"), null!);
                 border.Bind(Border.BackgroundProperty, new Binding($"{nameof(GridRow.Backgrounds)}[{ordinal}]") { Converter = BrushOf });
                 border.Bind(ToolTip.TipProperty, new Binding($"{nameof(GridRow.Tips)}[{ordinal}]"));
                 return border;
             }),
-            CellEditingTemplate = new FuncDataTemplate<GridRow>((_, _) => Editor(column, choices)),
+            CellEditingTemplate = new FuncDataTemplate<GridRow>((_, _) => Editor(column, choices, suggestions)),
         };
     }
 
@@ -60,12 +69,15 @@ internal static class EditableGrid
             row.Classes.Set("inserted", item.State == RowState.Inserted);
             row.Classes.Set("modified", item.State == RowState.Modified);
             row.Classes.Set("deleted", item.State == RowState.Deleted);
+            row.Classes.Set("band", item.Band);
+            row.Classes.Set("odd", item.Odd);
+            row.Classes.Set("highlighted", item.Highlighted);
         }
 
         Apply();
         PropertyChangedEventHandler handler = (_, e) =>
         {
-            if (e.PropertyName == nameof(GridRow.State))
+            if (e.PropertyName is nameof(GridRow.State) or nameof(GridRow.Band) or nameof(GridRow.Odd) or nameof(GridRow.Highlighted))
             {
                 Apply();
             }
@@ -82,7 +94,7 @@ internal static class EditableGrid
     /// The editor of a cell, by the column's type: a drop-down of the allowed values (with NULL), a date picker, a
     /// number box, or a text box. Every editor stages text that the server converts to the column's type.
     /// </summary>
-    internal static Control Editor(ColumnInfo column, IReadOnlyList<string>? choices)
+    internal static Control Editor(ColumnInfo column, IReadOnlyList<string>? choices, Func<IEnumerable<string>>? suggestions = null)
     {
         var value = $"[{column.Ordinal}]";
         Control editor;
@@ -104,6 +116,29 @@ internal static class EditableGrid
             number.Bind(NumericUpDown.ValueProperty, new Binding(value) { Mode = BindingMode.TwoWay, Converter = NumberValue.Instance });
             editor = number;
         }
+        else if (suggestions is not null)
+        {
+            var complete = new AutoCompleteBox
+            {
+                MinHeight = 22,
+                MinimumPrefixLength = 1,
+                FilterMode = AutoCompleteFilterMode.StartsWith,
+                ItemsSource = suggestions().ToList(),
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            };
+            complete.Bind(AutoCompleteBox.TextProperty, new Binding(value) { Mode = BindingMode.TwoWay, Converter = EditText.Instance, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus });
+            complete.TemplateApplied += (_, e) =>
+            {
+                // The grid focuses the editor it shows; typing goes to the box's text field.
+                var text = e.NameScope.Find<TextBox>("PART_TextBox")!;
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    text.Focus();
+                    text.SelectAll();
+                });
+            };
+            editor = complete;
+        }
         else
         {
             var box = new TextBox { Padding = new Thickness(4, 0), MinHeight = 22, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
@@ -113,6 +148,22 @@ internal static class EditableGrid
 
         AutomationProperties.SetName(editor, column.Name);
         return editor;
+    }
+
+    /// <summary>How a column's cells look by its type: a colour (numbers, dates, booleans) and right alignment of numbers.</summary>
+    internal sealed record CellLook(IBrush? Foreground, TextAlignment Alignment);
+
+    /// <summary>The look of a column under the appearance settings, or null when none applies.</summary>
+    internal static CellLook? LookOf(ColumnInfo column, Core.Settings.DataEditorSettings settings)
+    {
+        var number = NumberTypes.Contains(column.ClrType);
+        IBrush? colour = !settings.ColorByType ? null
+            : number ? Brushes.SteelBlue
+            : column.ClrType == typeof(DateTime) || column.ClrType == typeof(DateOnly) || column.ClrType == typeof(DateTimeOffset) || column.ClrType == typeof(TimeSpan) ? Brushes.MediumPurple
+            : column.ClrType == typeof(bool) ? Brushes.DarkOrange
+            : null;
+        var alignment = number && settings.RightAlignNumbers ? TextAlignment.Right : TextAlignment.Left;
+        return colour is null && alignment == TextAlignment.Left ? null : new CellLook(colour, alignment);
     }
 
     private const string Null = "NULL";

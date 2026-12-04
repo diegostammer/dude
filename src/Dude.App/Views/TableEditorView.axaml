@@ -9,6 +9,12 @@
              x:Class="Dude.App.Views.TableEditorView"
              x:DataType="vm:TableEditorViewModel">
   <UserControl.Styles>
+    <Style Selector="TextBox.valid">
+      <Setter Property="BorderBrush" Value="#3FB950" />
+    </Style>
+    <Style Selector="TextBox.invalid">
+      <Setter Property="BorderBrush" Value="#F85149" />
+    </Style>
     <Style Selector="Button.icon, ToggleButton.icon">
       <Setter Property="Width" Value="26" />
       <Setter Property="Height" Value="26" />
@@ -33,6 +39,7 @@
           <c:Icon Kind="ArrowRight" />
         </Button>
         <Border Width="1" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
+        <StackPanel Name="Pager" Orientation="Horizontal">
         <Button Classes="icon" Command="{Binding FirstPageCommand}" ToolTip.Tip="{l:Tr Table.FirstPage}" AutomationProperties.Name="{l:Tr Table.FirstPage}">
           <c:Icon Kind="ChevronsLeft" />
         </Button>
@@ -46,6 +53,7 @@
         <Button Classes="icon" Command="{Binding LastPageCommand}" ToolTip.Tip="{l:Tr Table.LastPage}" AutomationProperties.Name="{l:Tr Table.LastPage}">
           <c:Icon Kind="ChevronsRight" />
         </Button>
+        </StackPanel>
         <Button Classes="icon" Command="{Binding CountRowsCommand}" ToolTip.Tip="{l:Tr Table.Count}" AutomationProperties.Name="{l:Tr Table.Count}">
           <c:Icon Kind="Hash" />
         </Button>
@@ -112,6 +120,15 @@
         <ToggleButton Classes="icon" IsChecked="{Binding IsGroupsOpen}" ToolTip.Tip="{l:Tr Table.Groups}" AutomationProperties.Name="{l:Tr Table.Groups}">
           <c:Icon Kind="Layers" />
         </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsTextView}" ToolTip.Tip="{l:Tr Table.TextView}" AutomationProperties.Name="{l:Tr Table.TextView}">
+          <c:Icon Kind="FileText" />
+        </ToggleButton>
+        <Button Classes="icon" Command="{Binding JumpToColumnCommand}" ToolTip.Tip="{l:Tr Table.JumpColumn}" AutomationProperties.Name="{l:Tr Table.JumpColumn}">
+          <c:Icon Kind="Columns2" />
+        </Button>
+        <ToggleButton Classes="icon" IsChecked="{Binding SubmitAtOnce}" ToolTip.Tip="{l:Tr Table.SubmitAtOnce}" AutomationProperties.Name="{l:Tr Table.SubmitAtOnce}">
+          <c:Icon Kind="Zap" />
+        </ToggleButton>
         <ToggleButton Classes="icon" IsChecked="{Binding IsDetailOpen}" ToolTip.Tip="{l:Tr Table.Detail}" AutomationProperties.Name="{l:Tr Table.Detail}">
           <c:Icon Kind="Rows2" />
         </ToggleButton>
@@ -151,7 +168,8 @@
     <!-- Server-side filter and order -->
     <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,2*,Auto,*,Auto" Margin="6,4,6,2">
       <TextBlock Text="WHERE" Classes="muted" VerticalAlignment="Center" Margin="0,0,6,0" FontFamily="{DynamicResource DudeEditorFontFamily}" />
-      <TextBox Grid.Column="1" Name="WhereBox" Text="{Binding Where}" PlaceholderText="{l:Tr Table.WhereHint}" FontFamily="{DynamicResource DudeEditorFontFamily}"
+      <TextBox Grid.Column="1" Name="WhereBox" Text="{Binding Where}" Classes.valid="{Binding WhereIsValid, Converter={x:Static c:DataConverters.IsTrue}}"
+               Classes.invalid="{Binding WhereIsValid, Converter={x:Static c:DataConverters.IsFalse}}" PlaceholderText="{l:Tr Table.WhereHint}" FontFamily="{DynamicResource DudeEditorFontFamily}"
                AutomationProperties.Name="{l:Tr Table.Where}" />
       <TextBlock Grid.Column="2" Text="ORDER BY" Classes="muted" VerticalAlignment="Center" Margin="12,0,6,0" FontFamily="{DynamicResource DudeEditorFontFamily}" />
       <TextBox Grid.Column="3" Name="OrderBox" Text="{Binding OrderBy}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Table.OrderBy}" />
@@ -187,6 +205,11 @@
           <c:Icon Kind="X" />
         </Button>
       </StackPanel>
+    </Border>
+
+    <!-- The pager, when the settings put it under the grid -->
+    <Border DockPanel.Dock="Bottom" Name="BottomPagerBar" IsVisible="False" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="6,2">
+      <ContentControl Name="BottomPager" />
     </Border>
 
     <!-- Status line -->
@@ -244,11 +267,11 @@
               <Button Content="{l:Tr Table.ResetWidths}" Command="{Binding ResetColumnWidthsCommand}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Table.ResetWidths}" />
             </WrapPanel>
             <ScrollViewer>
-              <ItemsControl ItemsSource="{Binding ColumnSettings}">
+              <ItemsControl ItemsSource="{Binding ColumnSettings}" Margin="0,0,14,0">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ColumnSetting">
                     <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="0,4">
-                      <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
+                      <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto">
                         <CheckBox IsChecked="{Binding IsVisible}" AutomationProperties.Name="{Binding ShowLabel}" ToolTip.Tip="{Binding ShowLabel}">
                           <TextBlock>
                             <Run Text="{Binding Name}" />
@@ -274,7 +297,16 @@
                               </DataTemplate>
                             </ComboBox.ItemTemplate>
                           </ComboBox>
+                          <ComboBox ItemsSource="{x:Static vm:ColumnSetting.Languages}" SelectedItem="{Binding Language}" IsVisible="{Binding HasLanguages}" MinWidth="90" Height="26"
+                                    AutomationProperties.Name="{Binding LanguageLabel}">
+                            <ComboBox.ItemTemplate>
+                              <DataTemplate>
+                                <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+                              </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                          </ComboBox>
                         </StackPanel>
+                        <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Classes="muted" Text="{Binding Details}" TextWrapping="Wrap" Margin="24,2,0,0" />
                       </Grid>
                     </Border>
                   </DataTemplate>
@@ -325,8 +357,9 @@
           <DockPanel IsVisible="{Binding IsMapOpen}">
             <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="{l:Tr Table.Map}" Margin="0,0,0,6" />
             <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding MapText}" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <Button DockPanel.Dock="Bottom" Name="SaveMapButton" Content="{l:Tr Table.SaveMap}" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr Table.SaveMap}" />
             <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4">
-              <c:ShapeMap Shapes="{Binding MapShapes}" MinHeight="240" />
+              <c:ShapeMap Name="Map" Shapes="{Binding MapShapes}" MinHeight="240" />
             </Border>
           </DockPanel>
 
@@ -371,30 +404,68 @@
     <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}">
       <Panel>
         <DataGrid Name="Grid" ItemsSource="{Binding Rows}" SelectionMode="Extended" CanUserReorderColumns="True" CanUserResizeColumns="True"
-                  CanUserSortColumns="True" GridLinesVisibility="All" HeadersVisibility="All" RowHeight="24" IsVisible="{Binding !IsTransposed}"
+                  CanUserSortColumns="True" GridLinesVisibility="All" HeadersVisibility="All" RowHeight="24" IsVisible="{Binding ShowsGrid}"
                   FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{Binding Title}">
           <DataGrid.ContextMenu>
             <ContextMenu>
               <MenuItem Header="{l:Tr Table.SetNull}" Command="{Binding SetNullCommand}" InputGesture="Ctrl+Alt+N" />
               <MenuItem Header="{l:Tr Table.SetDefault}" Command="{Binding SetDefaultCommand}" />
               <MenuItem Name="SetExpression" Header="{l:Tr Table.SetExpression}" />
+              <MenuItem Header="{l:Tr Table.ChangeCells}">
+                <MenuItem Name="SetSelected" Header="{l:Tr Table.SetValue}" />
+                <MenuItem Name="NewUuid" Header="{l:Tr Table.NewUuid}" />
+                <MenuItem Name="UpperCase" Header="{l:Tr Table.Upper}" />
+                <MenuItem Name="LowerCase" Header="{l:Tr Table.Lower}" />
+                <MenuItem Name="TrimText" Header="{l:Tr Table.Trim}" />
+              </MenuItem>
               <Separator />
               <MenuItem Name="FilterValue" Header="{l:Tr Table.FilterValue}" />
               <MenuItem Name="ExcludeValue" Header="{l:Tr Table.ExcludeValue}" />
               <MenuItem Name="FilterSelected" Header="{l:Tr Table.FilterSelected}" />
               <MenuItem Name="FilterContains" Header="{l:Tr Table.FilterContains}" />
               <MenuItem Name="FilterLocal" Header="{l:Tr Table.FilterLocal}" />
+              <MenuItem Header="{l:Tr Table.MoreFilters}">
+                <MenuItem Name="FilterPick" Header="{l:Tr Table.FilterPick}" />
+                <MenuItem Name="FilterPasted" Header="{l:Tr Table.FilterPasted}" />
+                <MenuItem Name="FilterNull" Header="{l:Tr Table.FilterNull}" />
+                <MenuItem Name="FilterNotNull" Header="{l:Tr Table.FilterNotNull}" />
+                <MenuItem Name="FilterGreater" Header="{l:Tr Table.FilterGreater}" />
+                <MenuItem Name="FilterLess" Header="{l:Tr Table.FilterLess}" />
+              </MenuItem>
               <Separator />
               <MenuItem Name="GroupBy" Header="{l:Tr Table.GroupByColumn}" />
               <MenuItem Name="HeatmapColumn" Header="{l:Tr Table.HeatmapToggle}" />
               <MenuItem Name="PinColumn" Header="{l:Tr Table.PinToggle}" />
               <MenuItem Name="HideColumn" Header="{l:Tr Table.HideColumn}" />
+              <MenuItem Header="{l:Tr Table.ColumnTools}">
+                <MenuItem Name="ColumnStats" Header="{l:Tr Table.ColumnStats}" />
+                <MenuItem Name="StripeColumn" Header="{l:Tr Table.StripeColumn}" />
+                <MenuItem Name="HighlightRows" Header="{l:Tr Table.Highlight}" />
+                <MenuItem Name="ClearHighlights" Header="{l:Tr Table.ClearHighlights}" />
+                <Separator />
+                <MenuItem Name="SelectColumn" Header="{l:Tr Table.SelectColumn}" />
+                <MenuItem Name="ExtendSelection" Header="{l:Tr Table.ExtendSelection}" />
+                <MenuItem Name="ShrinkSelection" Header="{l:Tr Table.ShrinkSelection}" />
+              </MenuItem>
               <MenuItem Name="OpenReferenced" Header="{l:Tr Table.OpenReferenced}" />
               <MenuItem Name="RevealColumn" Header="{l:Tr Console.RevealColumn}" />
               <Separator />
               <MenuItem Name="CopyTsv" Header="{l:Tr Table.Copy}" InputGesture="Ctrl+C" />
               <MenuItem Name="CopyInsert" Header="{l:Tr Table.CopyInsert}" />
               <MenuItem Name="CopyJson" Header="{l:Tr Table.CopyJson}" />
+              <MenuItem Header="{l:Tr Table.OpenSave}">
+                <MenuItem Name="OpenValue" Header="{l:Tr Table.OpenValue}" />
+                <MenuItem Name="LoadFull" Header="{l:Tr Table.LoadFull}" />
+                <MenuItem Name="SaveValue" Header="{l:Tr Table.SaveValue}" />
+                <MenuItem Name="SaveText" Header="{l:Tr Table.SaveText}" />
+                <MenuItem Name="SavePng" Header="{l:Tr Table.SavePng}" />
+                <MenuItem Name="OpenSpreadsheet" Header="{l:Tr Table.OpenSpreadsheet}" />
+                <MenuItem Name="OpenBrowser" Header="{l:Tr Table.OpenBrowser}" />
+              </MenuItem>
+              <MenuItem Header="{l:Tr Table.CopyMore}">
+                <MenuItem Name="CopyNames" Header="{l:Tr Table.CopyNames}" />
+                <MenuItem Name="CopyWithNames" Header="{l:Tr Table.CopyWithNames}" />
+              </MenuItem>
               <MenuItem Name="PasteRows" Header="{l:Tr Table.Paste}" InputGesture="Ctrl+V" />
               <Separator />
               <MenuItem Header="{l:Tr Table.AddRow}" Command="{Binding AddRowCommand}" InputGesture="Alt+Insert" />
@@ -408,7 +479,19 @@
         </DataGrid>
         <TextBlock Text="{Binding Watermark}" IsVisible="{Binding Watermark, Converter={x:Static ObjectConverters.IsNotNull}}" IsHitTestVisible="False"
                    FontSize="44" FontWeight="Bold" Opacity="0.09" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,12" />
-        <DataGrid Name="TransposedGrid" ItemsSource="{Binding TransposedRows}" IsReadOnly="True" IsVisible="{Binding IsTransposed}" GridLinesVisibility="All"
+        <DockPanel IsVisible="{Binding IsTextView}" Background="{DynamicResource DudeFieldBrush}">
+          <ComboBox DockPanel.Dock="Top" Margin="8,6" ItemsSource="{Binding TextFormats}" SelectedItem="{Binding TextFormat}" AutomationProperties.Name="{l:Tr Table.TextFormat}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <ScrollViewer HorizontalScrollBarVisibility="Auto">
+            <SelectableTextBlock Text="{Binding TextView}" FontFamily="{DynamicResource DudeEditorFontFamily}" Margin="8" />
+          </ScrollViewer>
+        </DockPanel>
+        <DataGrid Name="TransposedGrid" ItemsSource="{Binding TransposedRows}" IsReadOnly="True" IsVisible="{Binding ShowsRecord}" GridLinesVisibility="All"
                   HeadersVisibility="Column" RowHeight="24" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Table.Transposed}" />
       </Panel>
     </Border>

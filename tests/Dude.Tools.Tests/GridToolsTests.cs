@@ -263,3 +263,16 @@ public class GridToolsTests
         runs[0].Duration.ShouldBeGreaterThanOrEqualTo(TimeSpan.Zero);
     }
 }
+
+public sealed class ExportVariableTests
+{
+    [Fact]
+    public void Variables_in_file_names_are_replaced_and_unknown_ones_kept()
+    {
+        var values = new Dictionary<string, string> { ["table"] = "parts", ["date"] = "2026-12-04" };
+        ExportSettings.ExpandVariables("/x/${table}-${DATE}-${nope}.csv", values).ShouldBe("/x/parts-2026-12-04-${nope}.csv");
+        ExportSettings.ExpandVariables("plain", values).ShouldBe("plain");
+        Should.Throw<ArgumentNullException>(() => ExportSettings.ExpandVariables(null!, values));
+        Should.Throw<ArgumentNullException>(() => ExportSettings.ExpandVariables("x", null!));
+    }
+}

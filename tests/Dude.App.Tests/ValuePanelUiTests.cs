@@ -49,7 +49,7 @@ public class ValuePanelUiTests(PostgresUi pg) : IAsyncDisposable
     private static TextBox Box(User u, string key) => u.Find<TextBox>(T(key));
 
     [AvaloniaFact]
-    [Feature("GRID-0062", "GRID-0149", "GRID-0065", "GRID-0171", "GRID-0131", "GRID-0061", "GRID-0173", "GRID-0172", "GRID-0063", "GRID-0241", "GRID-0165", "DATA-0006", "DATA-0030", "DATA-0034", "DATA-0065", "DATA-0066", "DATA-0026", "DATA-0048", "DATA-0053", "DATA-0082", "DATA-0046")]
+    [Feature("DATA-0067", "GRID-0055", "GRID-0062", "GRID-0149", "GRID-0065", "GRID-0171", "GRID-0131", "GRID-0061", "GRID-0173", "GRID-0172", "GRID-0063", "GRID-0241", "GRID-0165", "DATA-0006", "DATA-0030", "DATA-0034", "DATA-0065", "DATA-0066", "DATA-0026", "DATA-0048", "DATA-0053", "DATA-0082", "DATA-0046")]
     public async Task The_value_panel_shows_and_edits_text_JSON_XML_binary_images_times_and_arrays()
     {
         using var h = new Harness();

@@ -22,6 +22,8 @@ public sealed partial class TableEditorView : UserControl
     private TableEditorViewModel? _editor;
     private IReadOnlyList<int> _sizes = [];
     private bool _shiftDown;
+    private int _clicks;
+    private bool _wholeGrid;
 
     public TableEditorView()
     {
@@ -36,6 +38,8 @@ public sealed partial class TableEditorView : UserControl
         _grid.CurrentCellChanged += (_, _) => SyncSelection();
         DragDrop.SetAllowDrop(_grid, true);
         _grid.AddHandler(DragDrop.DropEvent, OnFileDrop);
+        _grid.AddHandler(PointerReleasedEvent, OnDoubleTapped, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _grid.AddHandler(PointerPressedEvent, (_, e) => _clicks = e.ClickCount, RoutingStrategies.Tunnel, handledEventsToo: true);
         _grid.ColumnReordered += (_, e) => _editor?.MoveColumn((string)e.Column.Tag!, e.Column.DisplayIndex);
         this.FindControl<TextBox>("WhereBox")!.KeyDown += OnFilterKeyDown;
         this.FindControl<TextBox>("OrderBox")!.KeyDown += OnFilterKeyDown;
@@ -54,10 +58,79 @@ public sealed partial class TableEditorView : UserControl
         Hook("HideColumn", e => Run(e.HideCurrentColumn));
         Hook("OpenReferenced", e => Run(e.OpenReferencedRow));
         Hook("RevealColumn", e => Run(e.RevealCurrentColumn));
+        Hook("CopyNames", e => e.CopyNamesAsync(rows: false));
+        Hook("CopyWithNames", e => e.CopyNamesAsync(rows: true));
+        Hook("ColumnStats", e => Run(e.ShowColumnStatistics));
+        Hook("StripeColumn", e => e.ToggleStripeCurrentColumnAsync());
+        Hook("HighlightRows", e => e.AddHighlightAsync());
+        Hook("ClearHighlights", e => Run(e.ClearHighlights));
+        Hook("SetSelected", e => e.SetSelectedCellsAsync());
+        Hook("NewUuid", e => Run(e.SetNewUuids));
+        Hook("UpperCase", e => Run(() => e.TransformCells(t => t.ToUpper(CultureInfo.CurrentCulture))));
+        Hook("LowerCase", e => Run(() => e.TransformCells(t => t.ToLower(CultureInfo.CurrentCulture))));
+        Hook("TrimText", e => Run(() => e.TransformCells(t => t.Trim())));
+        Hook("OpenValue", e => e.OpenValueAsync());
+        Hook("LoadFull", e => e.LoadFullValueAsync());
+        Hook("SaveValue", e => e.SaveValueAsync());
+        Hook("SaveText", e => e.SaveSelectionTextAsync());
+        Hook("SavePng", _ => SaveImageAsync(_grid));
+        Hook("OpenSpreadsheet", e => e.OpenRowsInAsync(ExportFormat.Csv));
+        Hook("OpenBrowser", e => e.OpenRowsInAsync(ExportFormat.Html));
+        Hook("FilterPick", e => e.PickFilterValueAsync());
+        Hook("FilterPasted", e => e.FilterPastedValuesAsync());
+        Hook("FilterNull", e => e.FilterCompareAsync("IS NULL"));
+        Hook("FilterNotNull", e => e.FilterCompareAsync("IS NOT NULL"));
+        Hook("FilterGreater", e => e.FilterCompareAsync(">"));
+        Hook("FilterLess", e => e.FilterCompareAsync("<"));
+        Hook("SelectColumn", _ => Run(_grid.SelectAll));
+        Hook("ExtendSelection", _ => Run(Extend));
+        Hook("ShrinkSelection", _ => Run(Shrink));
+        this.FindControl<Button>("SaveMapButton")!.Click += async (_, _) => await SaveImageAsync(this.FindControl<Control>("Map")!).ConfigureAwait(true);
         Hook("CopyTsv", e => e.CopyToClipboardAsync(ExportFormat.Tsv));
         Hook("CopyInsert", e => e.CopyToClipboardAsync(ExportFormat.SqlInsert));
         Hook("CopyJson", e => e.CopyToClipboardAsync(ExportFormat.Json));
         Hook("PasteRows", e => e.PasteFromClipboardAsync());
+    }
+
+    /// <summary>Extends the selection: the cell's row → its whole column (every row) → the whole grid (every column).</summary>
+    private void Extend()
+    {
+        if (_grid.SelectedItems.Count < _editor!.Rows.Count)
+        {
+            _grid.SelectAll();
+        }
+        else
+        {
+            _wholeGrid = true;
+            SyncSelection();
+        }
+    }
+
+    /// <summary>Shrinks the selection one step: the whole grid → the column → the current cell.</summary>
+    private void Shrink()
+    {
+        if (_wholeGrid)
+        {
+            _wholeGrid = false;
+            SyncSelection();
+            return;
+        }
+
+        var current = _editor!.CurrentRow;
+        _grid.SelectedItems.Clear();
+        _grid.SelectedItem = current;
+    }
+
+    /// <summary>Saves a picture of a control (the grid, the map) to a PNG file the user picks.</summary>
+    private async Task SaveImageAsync(Control control)
+    {
+        if (_editor?.PickFile is { } pick
+            && await pick(new FileChoice(Localization.Loc.Instance["Table.SavePng"], true, _editor.Table.Name + ".png", ["*.png"])).ConfigureAwait(true) is { } path)
+        {
+            using var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(Math.Max(1, (int)control.Bounds.Width), Math.Max(1, (int)control.Bounds.Height)));
+            bitmap.Render(control);
+            bitmap.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+        }
     }
 
     private static Task Run(Action action)
@@ -70,7 +143,8 @@ public sealed partial class TableEditorView : UserControl
 
     private void Hook(string name, Func<TableEditorViewModel, Task> action)
     {
-        var item = _grid.ContextMenu!.Items.OfType<MenuItem>().First(i => i.Name == name);
+        static IEnumerable<MenuItem> All(IEnumerable<object?> items) => items.OfType<MenuItem>().SelectMany(i => All(i.Items).Prepend(i));
+        var item = All(_grid.ContextMenu!.Items).First(i => i.Name == name);
         item.Click += async (_, _) =>
         {
             if (_editor is not null)
@@ -114,7 +188,10 @@ public sealed partial class TableEditorView : UserControl
                 await clipboard.SetTextAsync(text).ConfigureAwait(true);
             }
         };
+        _editor.Launch = async target => TopLevel.GetTopLevel(this)?.Launcher is { } launcher
+            && (TableEditorViewModel.IsLink(target) ? await launcher.LaunchUriAsync(new Uri(target)).ConfigureAwait(true) : await launcher.LaunchFileInfoAsync(new FileInfo(target)).ConfigureAwait(true));
         _editor.ReadClipboard = async () => TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
+        PlacePager(_editor.Appearance.Pager);
         _sizes = _editor.PageSizeChoices;
         _pageSizes.ItemsSource = _sizes.Select(PageSizeText).ToList();
         _pageSizes.SelectedIndex = _sizes.ToList().IndexOf(_editor.PageSize);
@@ -126,6 +203,48 @@ public sealed partial class TableEditorView : UserControl
     }
 
     private void OnColumnsChanged(object? sender, EventArgs e) => BuildColumns();
+
+    /// <summary>Moves the page buttons under the grid (left, centre or right) when the settings say so.</summary>
+    private void PlacePager(Core.Settings.PagerPlace place)
+    {
+        var pager = this.FindControl<StackPanel>("Pager")!;
+        if (place == Core.Settings.PagerPlace.Toolbar || pager.Parent is not Panel toolbar)
+        {
+            return;
+        }
+
+        toolbar.Children.Remove(pager);
+        var bottom = this.FindControl<ContentControl>("BottomPager")!;
+        bottom.Content = pager;
+        bottom.HorizontalAlignment = place switch
+        {
+            Core.Settings.PagerPlace.BottomLeft => Avalonia.Layout.HorizontalAlignment.Left,
+            Core.Settings.PagerPlace.BottomCenter => Avalonia.Layout.HorizontalAlignment.Center,
+            _ => Avalonia.Layout.HorizontalAlignment.Right,
+        };
+        this.FindControl<Border>("BottomPagerBar")!.IsVisible = true;
+    }
+
+    /// <summary>Double-click opens the value panel or copies the value when the settings say so (else it edits).</summary>
+    private async void OnDoubleTapped(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_clicks != 2)
+        {
+            return;
+        }
+
+        switch (_editor?.Appearance.DoubleClick)
+        {
+            case Core.Settings.GridDoubleClick.ValuePanel:
+                _grid.CancelEdit();
+                _editor.Panel = EditorPanel.Value;
+                break;
+            case Core.Settings.GridDoubleClick.Copy:
+                _grid.CancelEdit();
+                await _editor.CopyCellAsync().ConfigureAwait(true);
+                break;
+        }
+    }
 
     /// <summary>Opening the find bar puts the cursor in it.</summary>
     private void OnEditorChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -151,10 +270,23 @@ public sealed partial class TableEditorView : UserControl
     private void BuildColumns()
     {
         _grid.Columns.Clear();
-        foreach (var column in _editor!.VisibleColumns)
+        var settings = _editor!.Appearance;
+        foreach (var column in _editor.VisibleColumns)
         {
-            _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer!.IsReadOnly(column.Ordinal), choices: _editor.ChoicesFor(column))); // columns exist once rows were read
+            _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer!.IsReadOnly(column.Ordinal), choices: _editor.ChoicesFor(column), look: EditableGrid.LookOf(column, settings),
+                suggestions: settings.SuggestValues && column.ClrType == typeof(string) ? () => _editor.SuggestionsFor(column.Ordinal) : null)); // columns exist once rows were read
         }
+
+        if (settings.FontFamily.Length > 0)
+        {
+            _grid.FontFamily = new Avalonia.Media.FontFamily(settings.FontFamily);
+        }
+
+        if (settings.FontSize > 0)
+        {
+            _grid.FontSize = settings.FontSize;
+        }
+
 
         _grid.FrozenColumnCount = _editor.PinnedCount;
         UpdateHeaders();
@@ -167,9 +299,10 @@ public sealed partial class TableEditorView : UserControl
         {
             var name = (string)column.Tag!;
             var index = _editor!.Sort.ToList().FindIndex(k => k.Column == name);
-            column.Header = index < 0
+            var header = index < 0
                 ? name
                 : $"{name} {(_editor.Sort[index].Descending ? "↓" : "↑")}{(_editor.Sort.Count > 1 ? (index + 1).ToString(CultureInfo.InvariantCulture) : string.Empty)}";
+            column.Header = _editor.Appearance.ShowColumnTypes ? $"{header}\n{_editor.TypeLineOf(name)}" : header;
         }
     }
 
@@ -212,8 +345,10 @@ public sealed partial class TableEditorView : UserControl
 
         var rows = _grid.SelectedItems.OfType<GridRow>().ToList();
         _editor.SelectedRows = rows;
+        _wholeGrid &= rows.Count == _editor.Rows.Count;
         var ordinal = _grid.CurrentColumn?.Tag is string name ? _editor.Columns.First(c => c.Name == name).Ordinal : -1;
-        _editor.SelectedCells = ordinal < 0 ? [] : [.. rows.Select(r => (r, ordinal))];
+        IReadOnlyList<int> ordinals = _wholeGrid ? [.. _editor.VisibleColumns.Select(c => c.Ordinal)] : [ordinal];
+        _editor.SelectedCells = ordinal < 0 ? [] : [.. rows.SelectMany(r => ordinals.Select(o => (r, o)))];
         _editor.SelectionChanged();
     }
 

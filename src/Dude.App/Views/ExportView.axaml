@@ -31,7 +31,7 @@
 
         <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Export.File}" />
         <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto">
-          <TextBox Text="{Binding FilePath}" AutomationProperties.Name="{l:Tr Export.File}" />
+          <TextBox Text="{Binding FilePath}" AutomationProperties.Name="{l:Tr Export.File}" ToolTip.Tip="{l:Tr Export.FileVariables}" />
           <Button Grid.Column="1" Margin="6,0,0,0" Content="{l:Tr Prompt.Browse}" Command="{Binding BrowseCommand}" AutomationProperties.Name="{l:Tr Prompt.Browse}" />
         </Grid>
 
@@ -86,6 +86,7 @@
           <CheckBox IsChecked="{Binding Header}" Content="{l:Tr Export.Header}" IsVisible="{Binding HasHeader}" AutomationProperties.Name="{l:Tr Export.Header}" />
           <CheckBox IsChecked="{Binding Pretty}" Content="{l:Tr Export.Pretty}" IsVisible="{Binding HasPretty}" AutomationProperties.Name="{l:Tr Export.Pretty}" />
           <CheckBox IsChecked="{Binding SelectionOnly}" Content="{Binding SelectionText}" IsVisible="{Binding HasSelection}" AutomationProperties.Name="{l:Tr Export.Selection}" />
+          <CheckBox IsChecked="{Binding Zip}" Content="{l:Tr Export.Zip}" AutomationProperties.Name="{l:Tr Export.Zip}" />
         </StackPanel>
 
         <CheckBox Grid.Row="11" Grid.ColumnSpan="2" IsChecked="{Binding SaveSettings}" Content="{l:Tr Export.SaveSettings}" AutomationProperties.Name="{l:Tr Export.SaveSettings}" />

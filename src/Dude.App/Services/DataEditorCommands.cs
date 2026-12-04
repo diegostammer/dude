@@ -40,5 +40,6 @@ public static class DataEditorCommands
         Add(CommandIds.EditorForward, "Table.Forward", Table, t => _ = t.ForwardAsync(), "history", "next");
         Add(CommandIds.ExportData, "Table.Export", Table, t => t.Export(), "save", "file", "csv", "excel");
         Add(CommandIds.ValuePanel, "Table.ValuePanel", Grid, t => t.IsValuePanelOpen = !t.IsValuePanelOpen, "cell", "viewer", "editor");
+        Add(CommandIds.TextView, "Table.TextView", Table, t => t.IsTextView = !t.IsTextView, "plain", "fixed width", "presentation");
     }
 }

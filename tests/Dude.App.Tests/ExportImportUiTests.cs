@@ -434,4 +434,28 @@ public class ExportImportUiTests(PostgresUi pg) : IAsyncDisposable
         u.Button(T("Csv.Reload"));
         csv.StatusIsError.ShouldBeTrue();
     }
+
+    [AvaloniaFact]
+    [Feature("IOEX-0046", "IOEX-0052")]
+    public async Task Exports_fill_in_file_name_variables_and_can_be_zipped()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var folder = Folder("export-zip");
+        await Setup(h, pg, "ed_zip");
+        await u.OpenTable(h, "ed_zip", "parts");
+        u.Button(T("Table.Export"));
+        var export = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>();
+        u.TypeInto(Box(u, "Export.File"), Path.Combine(folder, "${table}-${date}-${unknown}.csv"));
+        u.Check(T("Export.Zip"));
+        u.Button(T("Export.Start"));
+        await Exported(export);
+        var zip = Directory.GetFiles(folder).ShouldHaveSingleItem();
+        Path.GetFileName(zip).ShouldBe($"ed_zip.parts-{DateTime.Now:yyyy-MM-dd}-${{unknown}}.csv.zip");
+        using var archive = System.IO.Compression.ZipFile.OpenRead(zip);
+        var entry = archive.Entries.ShouldHaveSingleItem();
+        entry.FullName.ShouldBe(Path.GetFileNameWithoutExtension(zip));
+        using var reader = new StreamReader(entry.Open());
+        (await reader.ReadToEndAsync(TestContext.Current.CancellationToken)).ShouldStartWith("id,name,price,note\n1,part 1,");
+    }
 }

@@ -47,6 +47,24 @@ public class GeometryTests
         Geometry.Parse("linestring (0 0, 1 1e1)")![0].Parts[0].ShouldBe([(0d, 0d), (1d, 10d)]);
         Geometry.Parse("POLYGON ((0 0, 1 0, 1 1, 0 0), (0.2 0.2, 0.3 0.2, 0.2 0.3, 0.2 0.2))")![0].Parts.Count.ShouldBe(2);
         Geometry.Parse("MULTIPOINT ((1 2), 3 4)")!.Count.ShouldBe(2);
+
+        // Curves are drawn as short segments through their points.
+        var arc = Geometry.Parse("CIRCULARSTRING (0 0, 1 1, 2 0)")!.ShouldHaveSingleItem();
+        arc.Kind.ShouldBe(ShapeKind.Line);
+        arc.Parts[0].Count.ShouldBe(33);
+        arc.Parts[0][16].X.ShouldBe(1, 1e-9);
+        arc.Parts[0][16].Y.ShouldBe(1, 1e-9);
+        arc.Parts[0][^1].X.ShouldBe(2, 1e-9);
+        var ccw = Geometry.Parse("CIRCULARSTRING (2 0, 1 1, 0 0)")![0].Parts[0];
+        ccw[16].Y.ShouldBe(1, 1e-9);
+        var below = Geometry.Parse("CIRCULARSTRING (0 0, 1 -1, 2 0)")![0].Parts[0];
+        below[16].Y.ShouldBe(-1, 1e-9);
+        Geometry.Parse("CIRCULARSTRING (0 0, 1 0, 2 0)")![0].Parts[0].ShouldBe([(0d, 0d), (1d, 0d), (2d, 0d)]);
+        Geometry.Parse("COMPOUNDCURVE (CIRCULARSTRING (0 0, 1 1, 2 0), (2 0, 3 0))")![0].Parts[0].Count.ShouldBe(34);
+        var surface = Geometry.Parse("CURVEPOLYGON (CIRCULARSTRING (0 0, 4 0, 4 4, 0 4, 0 0), (1 1, 2 1, 2 2, 1 1), COMPOUNDCURVE ((1 3, 2 3), (2 3, 1 3)))")!.ShouldHaveSingleItem();
+        (surface.Kind, surface.Parts.Count, surface.Parts[0].Count, surface.Parts[2].Count).ShouldBe((ShapeKind.Polygon, 3, 65, 3));
+        Geometry.Parse("COMPOUNDCURVE (FOO (1 1))").ShouldBeNull();
+        Geometry.Parse("COMPOUNDCURVE (").ShouldBeNull();
         Geometry.Parse("MULTILINESTRING ((0 0, 1 1), (2 2, 3 3))")!.Select(s => s.Kind).ShouldBe([ShapeKind.Line, ShapeKind.Line]);
         Geometry.Parse("MULTIPOLYGON (((0 0, 1 0, 0 1, 0 0)), ((5 5, 6 5, 5 6, 5 5)))")!.Count.ShouldBe(2);
         Geometry.Parse("GEOMETRYCOLLECTION (POINT (1 1), LINESTRING M (0 0 1, 1 1 2))")!.Count.ShouldBe(2);

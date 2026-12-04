@@ -133,6 +133,20 @@ public sealed partial class ExportViewModel : DudeDocument
     [ObservableProperty]
     public partial bool SaveSettings { get; set; }
 
+    /// <summary>Writes the file into a ZIP archive (the file name plus ".zip").</summary>
+    [ObservableProperty]
+    public partial bool Zip { get; set; }
+
+    /// <summary>The file name with its ${table}, ${source}, ${date}, ${time} and ${timestamp} variables filled in.</summary>
+    public string ExpandedPath(DateTime now) => ExportSettings.ExpandVariables(FilePath, new Dictionary<string, string>
+    {
+        ["table"] = SafeName(_request.Name),
+        ["source"] = SafeName(_request.Source.Name),
+        ["date"] = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        ["time"] = now.ToString("HHmmss", CultureInfo.InvariantCulture),
+        ["timestamp"] = now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture),
+    });
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     public partial bool IsRunning { get; private set; }
@@ -241,14 +255,15 @@ public sealed partial class ExportViewModel : DudeDocument
             return;
         }
 
-        if (FilePath.Trim().Length == 0 || Path.GetDirectoryName(Path.GetFullPath(FilePath)) is not { } folder || !Directory.Exists(folder))
+        var target = ExpandedPath(DateTime.Now) + (Zip ? ".zip" : string.Empty);
+        if (FilePath.Trim().Length == 0 || Path.GetDirectoryName(Path.GetFullPath(target)) is not { } folder || !Directory.Exists(folder))
         {
             Fail(Loc.Instance["Export.BadFile"]);
             return;
         }
 
         // Exports go only where the administrator allows, and never through a link or onto a device.
-        if (_services.Settings.Policy.CheckExport(FilePath) is { } refusal)
+        if (_services.Settings.Policy.CheckExport(target) is { } refusal)
         {
             Fail(Loc.Instance.Format("Export.Refused." + refusal, string.Join(", ", _services.Settings.Policy.ExportDirectories)));
             return;
@@ -259,7 +274,8 @@ public sealed partial class ExportViewModel : DudeDocument
             File.WriteAllText(SettingsFile, ExportSettings.ToJson(options));
         }
 
-        var path = Path.GetFullPath(FilePath);
+        var path = Path.GetFullPath(target);
+        var zip = Zip;
         var selection = SelectionOnly && HasSelection ? _request.Selection : null;
         var total = selection?.Count ?? _request.Count;
         IsRunning = true;
@@ -272,7 +288,18 @@ public sealed partial class ExportViewModel : DudeDocument
         {
             await using var file = File.Create(path);
             var rows = Counted(selection is null ? _request.Rows(cancellationToken) : selection.ToAsyncEnumerable(), total, progress, cancellationToken);
-            var count = await RowExporter.WriteAsync(file, _request.Columns, rows, options, dialect, cancellationToken).ConfigureAwait(false);
+            long count;
+            if (zip)
+            {
+                await using var archive = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create);
+                await using var entry = await archive.CreateEntry(Path.GetFileNameWithoutExtension(path)).OpenAsync(cancellationToken).ConfigureAwait(false);
+                count = await RowExporter.WriteAsync(entry, _request.Columns, rows, options, dialect, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                count = await RowExporter.WriteAsync(file, _request.Columns, rows, options, dialect, cancellationToken).ConfigureAwait(false);
+            }
+
             Dispatcher.UIThread.Post(() => Finish(Loc.Instance.Format("Export.Done", count, path), false));
         });
         _ = WatchAsync(_task, path);

@@ -170,6 +170,7 @@ public static class KeymapPresets
         (CommandIds.EditorBack, ["Alt+Shift+Left"]),
         (CommandIds.EditorForward, ["Alt+Shift+Right"]),
         (CommandIds.ValuePanel, ["Shift+Enter"]),
+        (CommandIds.TextView, ["Ctrl+Alt+X"]),
         (ConsoleCommandIds.RunInNewTab, ["Ctrl+Alt+Enter"]),
         (ConsoleCommandIds.RunAndAdvance, ["Ctrl+Shift+Down"]),
         (ConsoleCommandIds.Explain, ["Ctrl+E"]),
@@ -393,6 +394,7 @@ public static class CommandIds
     public const string EditorForward = "table.forward";
     public const string ExportData = "table.export";
     public const string ValuePanel = "table.valuePanel";
+    public const string TextView = "table.textView";
 
     /// <summary>Command id that opens the user's quick list called <paramref name="name"/>.</summary>
     public static string QuickListNamed(string name) => "quickList." + name;

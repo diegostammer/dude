@@ -1,0 +1,60 @@
+@keys Settings.GridPager,Enum.PagerPlace.Toolbar,Enum.PagerPlace.BottomLeft,Enum.PagerPlace.BottomCenter,Enum.PagerPlace.BottomRight
+en	Page buttons	In the toolbar	Under the grid, left	Under the grid, centre	Under the grid, right
+ar	أزرار الصفحات	في شريط الأدوات	أسفل الشبكة، يسارًا	أسفل الشبكة، في الوسط	أسفل الشبكة، يمينًا
+az	Səhifə düymələri	Alətlər panelində	Cədvəlin altında, solda	Cədvəlin altında, ortada	Cədvəlin altında, sağda
+be	Кнопкі старонак	На панэлі інструментаў	Пад табліцай, злева	Пад табліцай, па цэнтры	Пад табліцай, справа
+bg	Бутони за страници	В лентата с инструменти	Под мрежата, вляво	Под мрежата, в средата	Под мрежата, вдясно
+bn	পৃষ্ঠা বোতাম	টুলবারে	গ্রিডের নিচে, বামে	গ্রিডের নিচে, মাঝে	গ্রিডের নিচে, ডানে
+bs	Dugmad stranica	Na alatnoj traci	Ispod mreže, lijevo	Ispod mreže, u sredini	Ispod mreže, desno
+ca	Botons de pàgina	A la barra d’eines	Sota la graella, a l’esquerra	Sota la graella, al centre	Sota la graella, a la dreta
+cs	Tlačítka stránek	Na panelu nástrojů	Pod mřížkou, vlevo	Pod mřížkou, uprostřed	Pod mřížkou, vpravo
+cy	Botymau tudalen	Yn y bar offer	O dan y grid, chwith	O dan y grid, canol	O dan y grid, de
+da	Sideknapper	I værktøjslinjen	Under gitteret, venstre	Under gitteret, midt	Under gitteret, højre
+de	Seitenschaltflächen	In der Werkzeugleiste	Unter dem Raster, links	Unter dem Raster, mittig	Unter dem Raster, rechts
+el	Κουμπιά σελίδων	Στη γραμμή εργαλείων	Κάτω από το πλέγμα, αριστερά	Κάτω από το πλέγμα, στο κέντρο	Κάτω από το πλέγμα, δεξιά
+es	Botones de página	En la barra de herramientas	Bajo la cuadrícula, a la izquierda	Bajo la cuadrícula, al centro	Bajo la cuadrícula, a la derecha
+et	Lehekülje nupud	Tööriistaribal	Ruudustiku all, vasakul	Ruudustiku all, keskel	Ruudustiku all, paremal
+eu	Orri-botoiak	Tresna-barran	Saretaren azpian, ezkerrean	Saretaren azpian, erdian	Saretaren azpian, eskuinean
+fi	Sivupainikkeet	Työkalurivillä	Ruudukon alla, vasemmalla	Ruudukon alla, keskellä	Ruudukon alla, oikealla
+fo	Síðuknøttar	Í amboðsstongini	Undir netinum, vinstrumegin	Undir netinum, í miðjuni	Undir netinum, høgrumegin
+fr	Boutons de page	Dans la barre d’outils	Sous la grille, à gauche	Sous la grille, au centre	Sous la grille, à droite
+ga	Cnaipí leathanaigh	Sa bharra uirlisí	Faoin ngreille, ar chlé	Faoin ngreille, sa lár	Faoin ngreille, ar dheis
+gl	Botóns de páxina	Na barra de ferramentas	Baixo a grella, á esquerda	Baixo a grella, no centro	Baixo a grella, á dereita
+hi	पेज बटन	टूलबार में	ग्रिड के नीचे, बाएँ	ग्रिड के नीचे, बीच में	ग्रिड के नीचे, दाएँ
+hr	Gumbi stranica	Na alatnoj traci	Ispod mreže, lijevo	Ispod mreže, u sredini	Ispod mreže, desno
+hu	Lapozógombok	Az eszköztáron	A rács alatt, balra	A rács alatt, középen	A rács alatt, jobbra
+hy	Էջի կոճակներ	Գործիքագոտում	Ցանցի տակ, ձախից	Ցանցի տակ, կենտրոնում	Ցանցի տակ, աջից
+id	Tombol halaman	Di bilah alat	Di bawah grid, kiri	Di bawah grid, tengah	Di bawah grid, kanan
+is	Síðuhnappar	Á tækjastikunni	Undir töflunni, vinstra megin	Undir töflunni, fyrir miðju	Undir töflunni, hægra megin
+it	Pulsanti di pagina	Nella barra degli strumenti	Sotto la griglia, a sinistra	Sotto la griglia, al centro	Sotto la griglia, a destra
+ja	ページボタン	ツールバー内	グリッドの下・左	グリッドの下・中央	グリッドの下・右
+ka	გვერდის ღილაკები	ხელსაწყოთა ზოლში	ბადის ქვემოთ, მარცხნივ	ბადის ქვემოთ, ცენტრში	ბადის ქვემოთ, მარჯვნივ
+ko	페이지 버튼	도구 모음에	그리드 아래, 왼쪽	그리드 아래, 가운데	그리드 아래, 오른쪽
+lb	Säitenknäpp	An der Toolbar	Ënner dem Raster, lénks	Ënner dem Raster, an der Mëtt	Ënner dem Raster, riets
+lt	Puslapių mygtukai	Įrankių juostoje	Po tinkleliu, kairėje	Po tinkleliu, centre	Po tinkleliu, dešinėje
+lv	Lapu pogas	Rīkjoslā	Zem režģa, pa kreisi	Zem režģa, centrā	Zem režģa, pa labi
+mk	Копчиња за страници	Во лентата со алатки	Под мрежата, лево	Под мрежата, во средина	Под мрежата, десно
+mr	पान बटणे	टूलबारमध्ये	ग्रिडखाली, डावीकडे	ग्रिडखाली, मध्यभागी	ग्रिडखाली, उजवीकडे
+mt	Buttuni tal-paġni	Fil-barra tal-għodod	Taħt il-grilja, xellug	Taħt il-grilja, fin-nofs	Taħt il-grilja, lemin
+nb	Sideknapper	I verktøylinjen	Under rutenettet, venstre	Under rutenettet, midten	Under rutenettet, høyre
+nl	Paginaknoppen	In de werkbalk	Onder het raster, links	Onder het raster, midden	Onder het raster, rechts
+pcm	Page buttons	For di toolbar	Under di grid, left side	Under di grid, for middle	Under di grid, right side
+pl	Przyciski stron	Na pasku narzędzi	Pod siatką, po lewej	Pod siatką, na środku	Pod siatką, po prawej
+pt-BR	Botões de página	Na barra de ferramentas	Abaixo da grade, à esquerda	Abaixo da grade, ao centro	Abaixo da grade, à direita
+pt-PT	Botões de página	Na barra de ferramentas	Abaixo da grelha, à esquerda	Abaixo da grelha, ao centro	Abaixo da grelha, à direita
+rm	Buttuns da paginas	En la trav d’utensils	Sut la grilla, a sanestra	Sut la grilla, en il center	Sut la grilla, a dretga
+ro	Butoane de pagină	În bara de instrumente	Sub grilă, la stânga	Sub grilă, la centru	Sub grilă, la dreapta
+ru	Кнопки страниц	На панели инструментов	Под таблицей, слева	Под таблицей, по центру	Под таблицей, справа
+sk	Tlačidlá strán	Na paneli nástrojov	Pod mriežkou, vľavo	Pod mriežkou, v strede	Pod mriežkou, vpravo
+sl	Gumbi strani	V orodni vrstici	Pod mrežo, levo	Pod mrežo, na sredini	Pod mrežo, desno
+sq	Butonat e faqeve	Në shiritin e mjeteve	Nën rrjetë, majtas	Nën rrjetë, në qendër	Nën rrjetë, djathtas
+sr-Cyrl	Дугмад страница	На траци са алаткама	Испод мреже, лево	Испод мреже, у средини	Испод мреже, десно
+sv	Sidknappar	I verktygsfältet	Under rutnätet, vänster	Under rutnätet, mitten	Under rutnätet, höger
+ta	பக்கப் பொத்தான்கள்	கருவிப்பட்டியில்	கட்டத்தின் கீழ், இடது	கட்டத்தின் கீழ், நடு	கட்டத்தின் கீழ், வலது
+te	పేజీ బటన్లు	టూల్‌బార్‌లో	గ్రిడ్ కింద, ఎడమ	గ్రిడ్ కింద, మధ్యలో	గ్రిడ్ కింద, కుడి
+tr	Sayfa düğmeleri	Araç çubuğunda	Izgaranın altında, solda	Izgaranın altında, ortada	Izgaranın altında, sağda
+uk	Кнопки сторінок	На панелі інструментів	Під таблицею, ліворуч	Під таблицею, по центру	Під таблицею, праворуч
+ur	صفحے کے بٹن	ٹول بار میں	گرڈ کے نیچے، بائیں	گرڈ کے نیچے، درمیان	گرڈ کے نیچے، دائیں
+vi	Nút trang	Trên thanh công cụ	Dưới lưới, bên trái	Dưới lưới, ở giữa	Dưới lưới, bên phải
+zh-Hans	翻页按钮	在工具栏中	网格下方，左侧	网格下方，居中	网格下方，右侧
+zh-Hant	翻頁按鈕	在工具列中	格線下方，左側	格線下方，置中	格線下方，右側

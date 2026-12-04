@@ -37,4 +37,159 @@ public sealed class DataEditorSettingsViewModel(AppServices services) : Communit
             services.Settings.Save();
         }
     }
+
+    public string FontFamily
+    {
+        get => S.FontFamily;
+        set
+        {
+            S.FontFamily = value.Trim();
+            services.Settings.Save();
+        }
+    }
+
+    public decimal FontSize
+    {
+        get => (decimal)S.FontSize;
+        set
+        {
+            S.FontSize = (double)Math.Max(0, value);
+            services.Settings.Save();
+        }
+    }
+
+    public bool StripedRows
+    {
+        get => S.StripedRows;
+        set
+        {
+            S.StripedRows = value;
+            services.Settings.Save();
+        }
+    }
+
+    public bool ColorByType
+    {
+        get => S.ColorByType;
+        set
+        {
+            S.ColorByType = value;
+            services.Settings.Save();
+        }
+    }
+
+    public bool RightAlignNumbers
+    {
+        get => S.RightAlignNumbers;
+        set
+        {
+            S.RightAlignNumbers = value;
+            services.Settings.Save();
+        }
+    }
+
+    public bool ShowColumnTypes
+    {
+        get => S.ShowColumnTypes;
+        set
+        {
+            S.ShowColumnTypes = value;
+            services.Settings.Save();
+        }
+    }
+
+    public bool ShowHints
+    {
+        get => S.ShowHints;
+        set
+        {
+            S.ShowHints = value;
+            services.Settings.Save();
+        }
+    }
+
+    public bool SuggestValues
+    {
+        get => S.SuggestValues;
+        set
+        {
+            S.SuggestValues = value;
+            services.Settings.Save();
+        }
+    }
+
+    public bool AutoRecordMode
+    {
+        get => S.AutoRecordMode;
+        set
+        {
+            S.AutoRecordMode = value;
+            services.Settings.Save();
+        }
+    }
+
+    public string DecimalSeparator
+    {
+        get => S.DecimalSeparator;
+        set
+        {
+            S.DecimalSeparator = value;
+            services.Settings.Save();
+        }
+    }
+
+    public string GroupSeparator
+    {
+        get => S.GroupSeparator;
+        set
+        {
+            S.GroupSeparator = value;
+            services.Settings.Save();
+        }
+    }
+
+    public string DateFormat
+    {
+        get => S.DateFormat;
+        set
+        {
+            S.DateFormat = value.Trim();
+            services.Settings.Save();
+        }
+    }
+
+    public string NumberFormat
+    {
+        get => S.NumberFormat;
+        set
+        {
+            S.NumberFormat = value.Trim();
+            services.Settings.Save();
+        }
+    }
+
+    public static IReadOnlyList<PagerPlace> PagerPlaces { get; } = Enum.GetValues<PagerPlace>();
+
+    public PagerPlace Pager
+    {
+        get => S.Pager;
+        set
+        {
+            S.Pager = value;
+            services.Settings.Save();
+        }
+    }
+
+    /// <summary>Double-click actions in the order shown.</summary>
+    public static IReadOnlyList<GridDoubleClick> DoubleClickChoices { get; } = Enum.GetValues<GridDoubleClick>();
+
+    public GridDoubleClick DoubleClick
+    {
+        get => S.DoubleClick;
+        set
+        {
+            S.DoubleClick = value;
+            services.Settings.Save();
+        }
+    }
 }

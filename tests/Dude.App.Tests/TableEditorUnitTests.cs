@@ -217,7 +217,7 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         panel.SelectedView = ValueView.UnixTime;
         panel.UnixText.ShouldNotBeNull();
         Views(0, 2).ShouldBe([ValueView.Text]); // a decimal
-        Views(2, 2).ShouldBe([ValueView.Text, ValueView.Json, ValueView.Xml]); // NULL: any text view
+        Views(2, 2).ShouldBe([ValueView.Text, ValueView.Json, ValueView.Xml, ValueView.Highlighted, ValueView.Tree]); // NULL: any text view
         panel.View = ValueView.UnixTime;
         panel.UnixText.ShouldBeNull();
         Views(0, 3).ShouldBe([ValueView.Text]);
@@ -227,7 +227,7 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         panel.View = ValueView.Encoded;
         panel.Text.ShouldBeEmpty();
         panel.Encoding = Tools.Values.BinaryEncoding.Latin1;
-        Views(0, 1).ShouldBe([ValueView.Text, ValueView.Json, ValueView.Xml]);
+        Views(0, 1).ShouldBe([ValueView.Text, ValueView.Json, ValueView.Xml, ValueView.Highlighted, ValueView.Tree]);
         panel.View = ValueView.Json; // not JSON: shown as it is
         panel.Text.ShouldBe("a");
         panel.Format();
@@ -576,6 +576,103 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         {
             await Task.Delay(20, cancellationToken);
             yield return [i];
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Cell_actions_and_tools_do_nothing_without_a_cell_a_value_or_a_listener()
+    {
+        var (h, _, editor) = await Loaded("ed_unit_actions");
+        using var _h = h;
+
+        // No current cell.
+        editor.SelectedCells = [];
+        await editor.OpenValueAsync();
+        await editor.SaveValueAsync();
+        await editor.LoadFullValueAsync();
+        await editor.FilterCompareAsync(">");
+        await editor.FilterPastedValuesAsync();
+        await editor.PickFilterValueAsync();
+        await editor.AddHighlightAsync();
+        await editor.ToggleStripeCurrentColumnAsync();
+        await editor.CopyCellAsync();
+        await editor.SetSelectedCellsAsync();
+        editor.ShowColumnStatistics();
+        editor.Where.ShouldBeEmpty();
+
+        // No listeners: nothing opens, saves or reads the clipboard.
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        await editor.OpenValueAsync();
+        await editor.OpenRowsInAsync(Tools.Export.ExportFormat.Csv);
+        await editor.SaveValueAsync();
+        await editor.SaveSelectionTextAsync();
+        await editor.FilterPastedValuesAsync();
+        await editor.CopyCellAsync();
+        await editor.JumpToColumnAsync();
+        editor.PickFile = _ => Task.FromResult<string?>(null);
+        await editor.SaveValueAsync();
+        await editor.SaveSelectionTextAsync();
+        editor.ReadClipboard = () => Task.FromResult<string?>(null);
+        await editor.FilterPastedValuesAsync();
+        editor.ReadClipboard = () => Task.FromResult<string?>(" , ");
+        await editor.FilterPastedValuesAsync();
+        editor.AskText = (_, _, _) => Task.FromResult<string?>("");
+        await editor.PickFilterValueAsync();
+        await editor.AddHighlightAsync();
+        editor.AskText = (_, _, _) => Task.FromResult<string?>("nope");
+        await editor.JumpToColumnAsync();
+        await editor.LoadFullValueAsync(); // not a cut value
+        editor.Where.ShouldBeEmpty();
+
+        // A NULL cell: nothing to open or compare with.
+        var opened = new List<string>();
+        editor.Launch = target =>
+        {
+            opened.Add(target);
+            return Task.FromResult(true);
+        };
+        editor.SelectedCells = [(editor.Rows[2], 1)];
+        await editor.OpenValueAsync();
+        await editor.FilterCompareAsync(">");
+        opened.ShouldBeEmpty();
+        editor.Where.ShouldBeEmpty();
+
+        // Files are named after the column and the kind of value.
+        TableEditorViewModel.ExtensionOf(new byte[] { 0xFF, 0xD8, 0xFF }).ShouldBe(".jpg");
+        TableEditorViewModel.ExtensionOf("GIF89a"u8.ToArray()).ShouldBe(".gif");
+        TableEditorViewModel.ExtensionOf("<!DOCTYPE html>").ShouldBe(".html");
+        TableEditorViewModel.ExtensionOf("[1]").ShouldBe(".json");
+        TableEditorViewModel.IsLink("ftp://example.org").ShouldBeTrue();
+        TableEditorViewModel.IsLink("file:///etc").ShouldBeFalse();
+        TableEditorViewModel.IsLink("no link").ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task Column_details_format_profiles_and_highlight_colours_cover_their_cases()
+    {
+        var (h, _, editor) = await Loaded("ed_unit_look");
+        using var _h = h;
+        static ColumnSetting Setting(ColumnInfo column) => new(column, (_, _) => { });
+        Setting(new ColumnInfo { Ordinal = 0, Name = "a", TypeName = "varchar(5)", Length = 5, IsNullable = true }).Details
+            .ShouldBe($"varchar(5) · {string.Format(T("Table.MetaLength"), 5)} · {T("Table.MetaNullable")}");
+        Setting(new ColumnInfo { Ordinal = 0, Name = "b", TypeName = "numeric", Precision = 8, IsGenerated = true }).Details
+            .ShouldBe($"numeric · {string.Format(T("Table.MetaPrecision"), 8, 0)} · {T("Table.MetaGenerated")}");
+        editor.LanguageOf(99).ShouldBe(Tools.Values.CodeLanguage.None);
+
+        // A decimal separator alone (no number pattern, no group separator) still applies.
+        var settings = h.Services.Settings.Current.DataEditor;
+        settings.DecimalSeparator = ",";
+        editor.Rows[0].Refresh();
+        editor.Rows[0].Display[2].ShouldBe("1,5");
+        settings.DecimalSeparator = string.Empty;
+        settings.GroupSeparator = "'";
+        settings.NumberFormat = "N0";
+        editor.Rows[0].Refresh();
+        editor.Rows[0].Display[0].ShouldBe("1");
+
+        foreach (var kind in Enum.GetValues<Tools.Values.TokenKind>())
+        {
+            (Views.ValuePanelView.BrushOf(kind) is null).ShouldBe(kind == Tools.Values.TokenKind.Text);
         }
     }
 }
