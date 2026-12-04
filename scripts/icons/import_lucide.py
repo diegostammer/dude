@@ -36,6 +36,8 @@ NAMES = [
     "arrow-down-a-z", "send", "inbox", "arrow-right-left", "text-search", "package", "clock", "user-check",
     "activity", "layout-dashboard", "file-text", "clipboard-paste", "eraser", "star-off", "octagon-x",
     "circle-stop", "diff", "folder-cog", "lock-keyhole",
+    # data editor
+    "arrow-left", "arrow-right",
     "sliders-horizontal", "list-collapse", "pin-off", "locate", "eye-off", "text-cursor-input", "message-square-text",
     "heart-pulse", "file-search", "list", "key", "users-round", "brush-cleaning", "scissors", "shield-user",
     # query console

@@ -83,7 +83,9 @@ public static class AppCommands
         static ExplorerToolViewModel Explorer(MainWindowViewModel m) => m.Factory.Explorer;
         static Dude.Core.Connections.DataSource? SourceOf(MainWindowViewModel m) =>
             Explorer(m).SelectedSource?.Source ?? (m.Factory.ActiveDocument as IDataSourceDocument)?.Source;
-        AddDb(CommandIds.RunStatement, "Cmd.RunStatement", m => Console(m) is not null, m => Console(m)!.RunCommand.Execute(null), "execute", "query");
+        // In a data editor, Ctrl+Enter submits the pending changes.
+        AddDb(CommandIds.RunStatement, "Cmd.RunStatement", m => Console(m) is not null || Table(m) is not null,
+            m => ((System.Windows.Input.ICommand?)Console(m)?.RunCommand ?? Table(m)!.SubmitCommand).Execute(null), "execute", "query");
         AddDb(CommandIds.RunScript, "Console.RunScript", m => Console(m) is not null, m => Console(m)!.RunScriptCommand.Execute(null), "execute", "script");
         AddDb(CommandIds.CancelQuery, "Console.Cancel", m => Console(m) is not null, m => Console(m)!.CancelCommand.Execute(null), "stop", "abort");
         AddDb(CommandIds.NewConsole, "Explorer.Console", m => SourceOf(m) is not null, m => m.OpenConsole(SourceOf(m)!), "query", "editor", "sql");
@@ -133,6 +135,7 @@ public static class AppCommands
         Add(CommandIds.QueryLog, "Cmd.QueryLog", "Cat.Database", m => m.OpenQueryLog(), "history", "statements", "sql log");
         AddDb(CommandIds.SwitchDataSource, "Cmd.SwitchDataSource", _ => services.DataSources.All.Count > 0, m => m.OpenDataSourceSwitcher(), "connection", "numbered");
         Add(CommandIds.SaveStartupTabs, "Cmd.SaveStartupTabs", "Cat.Window", m => m.Windows?.SaveStartupSet(), "session", "start");
+        DataEditorCommands.Register(services, active);
 
         services.Search.Add(new SettingsSearchProvider(() => active().Settings.SearchEntries));
         services.Search.Add(new CalculatorSearchProvider(text => active().CopyToClipboard(text)));

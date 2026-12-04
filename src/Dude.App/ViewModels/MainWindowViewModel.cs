@@ -225,6 +225,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
         SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
         ServerDashboardViewModel.KindName => DataSourceFor(id) is { } source ? new ServerDashboardViewModel(_services, source, id) : null,
+        ExportViewModel.KindName or ImportViewModel.KindName or CompareDataViewModel.KindName => null, // a finished task, nothing to reopen
         FindObjectsViewModel.KindName => FindObjects(id),
         FindInDataViewModel.KindName => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
         SchemaScopeViewModel.KindName => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
@@ -486,7 +487,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     private TableEditorViewModel TableEditor(DataSource source, Sdk.Editing.TableRef table, string? id = null) =>
-        new(_services, source, table, () => DataSourceNodeOf(source)?.Model, id);
+        Wire(new TableEditorViewModel(_services, source, table, () => DataSourceNodeOf(source)?.Model, id));
 
     private DataSourceNode? DataSourceNodeOf(DataSource source) =>
         Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id);

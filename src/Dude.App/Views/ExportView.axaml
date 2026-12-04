@@ -1,0 +1,102 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.ExportView"
+             x:DataType="vm:ExportViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="Grid.form > :is(Control)">
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="20,16" MaxWidth="720" HorizontalAlignment="Left" Spacing="4">
+      <TextBlock Classes="h2" Text="{Binding Title}" />
+      <TextBlock Classes="muted" Text="{Binding Description}" Margin="0,0,0,12" />
+
+      <Grid Classes="form" ColumnSpacing="12" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+        <TextBlock Classes="label" Text="{l:Tr Export.Format}" />
+        <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportViewModel.Formats}" SelectedItem="{Binding Format}" MinWidth="220" AutomationProperties.Name="{l:Tr Export.Format}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Export.File}" />
+        <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto">
+          <TextBox Text="{Binding FilePath}" AutomationProperties.Name="{l:Tr Export.File}" />
+          <Button Grid.Column="1" Margin="6,0,0,0" Content="{l:Tr Prompt.Browse}" Command="{Binding BrowseCommand}" AutomationProperties.Name="{l:Tr Prompt.Browse}" />
+        </Grid>
+
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Export.Delimiter}" IsVisible="{Binding IsDsv}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Delimiter}" Width="80" HorizontalAlignment="Left" IsVisible="{Binding IsDsv}" AutomationProperties.Name="{l:Tr Export.Delimiter}" />
+
+        <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Export.Quoting}" IsVisible="{Binding IsDelimited}" />
+        <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{x:Static vm:ExportViewModel.QuoteModes}" SelectedItem="{Binding Quoting}" MinWidth="220" IsVisible="{Binding IsDelimited}"
+                  AutomationProperties.Name="{l:Tr Export.Quoting}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Export.NullText}" />
+        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding NullText}" Width="160" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Export.NullText}" />
+
+        <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr Export.DateFormat}" />
+        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding DateFormat}" Width="220" HorizontalAlignment="Left" PlaceholderText="yyyy-MM-dd HH:mm:ss"
+                 AutomationProperties.Name="{l:Tr Export.DateFormat}" />
+
+        <TextBlock Grid.Row="6" Classes="label" Text="{l:Tr Export.Binary}" />
+        <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{x:Static vm:ExportViewModel.BinaryFormats}" SelectedItem="{Binding Binary}" MinWidth="160"
+                  AutomationProperties.Name="{l:Tr Export.Binary}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Grid.Row="7" Classes="label" Text="{l:Tr Export.Encoding}" IsVisible="{Binding IsTextFile}" />
+        <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsTextFile}">
+          <ComboBox ItemsSource="{x:Static vm:ExportViewModel.Encodings}" SelectedItem="{Binding EncodingName}" MinWidth="160" AutomationProperties.Name="{l:Tr Export.Encoding}" />
+          <CheckBox IsChecked="{Binding ByteOrderMark}" Content="{l:Tr Export.Bom}" AutomationProperties.Name="{l:Tr Export.Bom}" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="8" Classes="label" Text="{l:Tr Export.LineEnding}" IsVisible="{Binding IsTextFile}" />
+        <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{x:Static vm:ExportViewModel.LineEndings}" SelectedItem="{Binding LineEnding}" MinWidth="100" IsVisible="{Binding IsTextFile}"
+                  AutomationProperties.Name="{l:Tr Export.LineEnding}" />
+
+        <TextBlock Grid.Row="9" Classes="label" Text="{l:Tr Export.TableName}" IsVisible="{Binding IsSql}" />
+        <StackPanel Grid.Row="9" Grid.Column="1" Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsSql}">
+          <TextBox Text="{Binding TableName}" Width="220" AutomationProperties.Name="{l:Tr Export.TableName}" />
+          <TextBlock Classes="label" Text="{l:Tr Export.RowsPerInsert}" />
+          <TextBox Text="{Binding RowsPerInsert}" Width="70" AutomationProperties.Name="{l:Tr Export.RowsPerInsert}" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="10" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="16">
+          <CheckBox IsChecked="{Binding Header}" Content="{l:Tr Export.Header}" IsVisible="{Binding HasHeader}" AutomationProperties.Name="{l:Tr Export.Header}" />
+          <CheckBox IsChecked="{Binding Pretty}" Content="{l:Tr Export.Pretty}" IsVisible="{Binding HasPretty}" AutomationProperties.Name="{l:Tr Export.Pretty}" />
+          <CheckBox IsChecked="{Binding SelectionOnly}" Content="{Binding SelectionText}" IsVisible="{Binding HasSelection}" AutomationProperties.Name="{l:Tr Export.Selection}" />
+        </StackPanel>
+
+        <CheckBox Grid.Row="11" Grid.ColumnSpan="2" IsChecked="{Binding SaveSettings}" Content="{l:Tr Export.SaveSettings}" AutomationProperties.Name="{l:Tr Export.SaveSettings}" />
+      </Grid>
+
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+        <Button Classes="accent" Content="{l:Tr Export.Start}" Command="{Binding ExportCommand}" IsEnabled="{Binding IsIdle}" AutomationProperties.Name="{l:Tr Export.Start}" />
+        <Button Content="{l:Tr Common.Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding IsRunning}" AutomationProperties.Name="{l:Tr Common.Cancel}" />
+      </StackPanel>
+      <ProgressBar Value="{Binding Progress}" Maximum="1" IsVisible="{Binding IsRunning}" Margin="0,8,0,0" />
+      <SelectableTextBlock Text="{Binding Status}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" Margin="0,8,0,0" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

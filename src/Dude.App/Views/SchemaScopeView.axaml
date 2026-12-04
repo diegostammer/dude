@@ -7,7 +7,7 @@
   <DockPanel Margin="8">
     <StackPanel DockPanel.Dock="Top" Spacing="6">
       <TextBlock Text="{l:Tr Scope.Explain}" TextWrapping="Wrap" Classes="muted" />
-      <TextBox Text="{Binding Patterns}" Watermark="{l:Tr Scope.PatternsHint}" AutomationProperties.Name="{l:Tr Scope.Patterns}" />
+      <TextBox Text="{Binding Patterns}" PlaceholderText="{l:Tr Scope.PatternsHint}" AutomationProperties.Name="{l:Tr Scope.Patterns}" />
       <StackPanel Orientation="Horizontal" Spacing="6">
         <Button Content="{l:Tr Scope.All}" Command="{Binding SelectAllCommand}" CommandParameter="true" AutomationProperties.Name="{l:Tr Scope.All}" />
         <Button Content="{l:Tr Scope.None}" Command="{Binding SelectAllCommand}" CommandParameter="false" AutomationProperties.Name="{l:Tr Scope.None}" />

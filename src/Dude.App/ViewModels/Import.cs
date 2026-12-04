@@ -1,0 +1,341 @@
+using System.Collections.ObjectModel;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Dude.App.Localization;
+using Dude.App.Services;
+using Dude.Core.Connections;
+using Dude.Core.Tasks;
+using Dude.Sdk.Editing;
+using Dude.Sdk.Sessions;
+using Dude.Tools.Import;
+
+namespace Dude.App.ViewModels;
+
+/// <summary>A column of the file and where it goes: a target column (and its type when the table is created), or nowhere.</summary>
+public sealed partial class ImportColumn(string source, string target, string typeName) : ObservableObject
+{
+    public string Source => source;
+
+    [ObservableProperty]
+    public partial bool Include { get; set; } = true;
+
+    [ObservableProperty]
+    public partial string Target { get; set; } = target;
+
+    [ObservableProperty]
+    public partial string TypeName { get; set; } = typeName;
+
+    public string IncludeLabel => Loc.Instance.Format("Import.IncludeColumn", source);
+
+    public string TargetLabel => Loc.Instance.Format("Import.TargetColumn", source);
+
+    public string TypeLabel => Loc.Instance.Format("Import.TypeColumn", source);
+}
+
+/// <summary>
+/// The import wizard (a tab): a CSV, JSON or Excel file read and previewed, its columns mapped to a table (existing
+/// or created from the inferred types), loaded in batches as a background task with an error report.
+/// </summary>
+public sealed partial class ImportViewModel : DudeDocument
+{
+    public const string KindName = "import";
+
+    /// <summary>Every export, import or comparison is a tab of its own.</summary>
+    public override string ObjectKey => Id;
+
+    public const int PreviewRowCount = 50;
+
+    private readonly AppServices _services;
+    private TabularData? _data;
+    private BackgroundTask? _task;
+
+    public ImportViewModel(AppServices services, DataSource source, string? schema, string? table)
+        : base(KindName, $"{KindName}:{Guid.NewGuid():N}", Loc.Instance["Import.Title"])
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(source);
+        _services = services;
+        DataSource = source;
+        TableName = table is null ? schema is null ? string.Empty : schema + "." : schema is null ? table : $"{schema}.{table}";
+        CreateTable = table is null;
+    }
+
+    public DataSource DataSource { get; }
+
+    public static IReadOnlyList<ImportMode> Modes { get; } = Enum.GetValues<ImportMode>();
+
+    [ObservableProperty]
+    public partial string FilePath { get; set; } = string.Empty;
+
+    /// <summary>The field delimiter of CSV files (empty: detect it).</summary>
+    [ObservableProperty]
+    public partial string Delimiter { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool Header { get; set; } = true;
+
+    public ObservableCollection<string> Sheets { get; } = [];
+
+    [ObservableProperty]
+    public partial string? Sheet { get; set; }
+
+    public bool HasSheets => Sheets.Count > 0;
+
+    /// <summary>"schema.table" to load into.</summary>
+    [ObservableProperty]
+    public partial string TableName { get; set; }
+
+    /// <summary>Create the table from the file's columns and their inferred types.</summary>
+    [ObservableProperty]
+    public partial bool CreateTable { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NeedsKey))]
+    public partial ImportMode Mode { get; set; }
+
+    public bool NeedsKey => Mode is ImportMode.Upsert or ImportMode.SkipDuplicates;
+
+    /// <summary>Key columns for Upsert and Skip duplicates, comma-separated.</summary>
+    [ObservableProperty]
+    public partial string KeyColumns { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool DisableTriggers { get; set; }
+
+    [ObservableProperty]
+    public partial bool StopOnError { get; set; } = true;
+
+    public ObservableCollection<ImportColumn> Mapping { get; } = [];
+
+    /// <summary>The first rows of the file, for the preview grid.</summary>
+    public IReadOnlyList<object?[]> PreviewRows => _data?.Rows.Take(PreviewRowCount).ToList() ?? [];
+
+    public IReadOnlyList<string> PreviewColumns => _data?.Columns ?? [];
+
+    public bool IsLoaded => _data is not null;
+
+    public string? FileSummary => _data is null ? null : Loc.Instance.Format("Import.FileSummary", _data.Rows.Count, _data.Columns.Count);
+
+    /// <summary>Raised after a file was read (the view rebuilds the preview grid).</summary>
+    public event EventHandler? PreviewChanged;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsIdle))]
+    public partial bool IsRunning { get; private set; }
+
+    public bool IsIdle => !IsRunning;
+
+    [ObservableProperty]
+    public partial double Progress { get; private set; }
+
+    [ObservableProperty]
+    public partial string? Status { get; private set; }
+
+    [ObservableProperty]
+    public partial bool StatusIsError { get; private set; }
+
+    /// <summary>Rows that failed, as "row n: message".</summary>
+    public ObservableCollection<string> Errors { get; } = [];
+
+    public Func<FileChoice, Task<string?>>? PickFile { get; set; }
+
+    private void Fail(string message)
+    {
+        Status = message;
+        StatusIsError = true;
+    }
+
+    [RelayCommand]
+    public async Task BrowseAsync()
+    {
+        if (PickFile is not null && await PickFile(new FileChoice(Title ?? string.Empty, false, string.Empty, ["*.csv", "*.tsv", "*.txt", "*.json", "*.xlsx"])).ConfigureAwait(true) is { } path)
+        {
+            FilePath = path;
+            await LoadAsync().ConfigureAwait(true);
+        }
+    }
+
+    private bool IsExcel => FilePath.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Reads the file: CSV (delimiter detected unless given), JSON (an array of objects) or an Excel sheet.</summary>
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        StatusIsError = false;
+        Status = null;
+        try
+        {
+            if (IsExcel)
+            {
+                await using (var sheets = File.OpenRead(FilePath))
+                {
+                    var names = TabularReaders.XlsxSheets(sheets);
+                    if (!Sheets.SequenceEqual(names))
+                    {
+                        Sheets.Clear();
+                        foreach (var name in names)
+                        {
+                            Sheets.Add(name);
+                        }
+
+                        Sheet = names.FirstOrDefault();
+                    }
+                }
+
+                await using var stream = File.OpenRead(FilePath);
+                _data = TabularReaders.ReadXlsx(stream, Sheet, Header);
+            }
+            else
+            {
+                Sheets.Clear();
+                var text = await File.ReadAllTextAsync(FilePath).ConfigureAwait(true);
+                _data = FilePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                    ? TabularReaders.ReadJson(text)
+                    : TabularReaders.ReadCsv(text, new CsvReadOptions { Delimiter = Delimiter.Length == 0 ? null : Delimiter == "\\t" ? '\t' : Delimiter[0], Header = Header });
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or FormatException or InvalidOperationException or System.Text.Json.JsonException or NotSupportedException)
+        {
+            _data = null;
+            Fail(Loc.Instance.Format("Import.CannotRead", e.Message));
+        }
+
+        OnPropertyChanged(nameof(HasSheets));
+        BuildMapping();
+        OnPropertyChanged(nameof(IsLoaded));
+        OnPropertyChanged(nameof(FileSummary));
+        OnPropertyChanged(nameof(PreviewRows));
+        PreviewChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void BuildMapping()
+    {
+        Mapping.Clear();
+        if (_data is null)
+        {
+            return;
+        }
+
+        var types = TypeInference.Infer(_data);
+        for (var i = 0; i < _data.Columns.Count; i++)
+        {
+            Mapping.Add(new ImportColumn(_data.Columns[i], _data.Columns[i], TypeInference.PostgresName(types[i])));
+        }
+    }
+
+    /// <summary>"schema.table" or "table" as a table reference; null when a part is missing.</summary>
+    internal static TableRef? TargetOf(string name)
+    {
+        var parts = name.Trim().Split('.', 2, StringSplitOptions.TrimEntries);
+        return parts switch
+        {
+            [{ Length: > 0 } table] => new TableRef(null, table),
+            [{ Length: > 0 } schema, { Length: > 0 } table] => new TableRef(schema, table),
+            _ => null,
+        };
+    }
+
+    /// <summary>Starts the import as a background task.</summary>
+    [RelayCommand]
+    public async Task ImportAsync()
+    {
+        if (IsRunning)
+        {
+            return;
+        }
+
+        if (_data is not { } data)
+        {
+            Fail(Loc.Instance["Import.NoFile"]);
+            return;
+        }
+
+        if (TargetOf(TableName) is not { } target)
+        {
+            Fail(Loc.Instance["Import.NoTable"]);
+            return;
+        }
+
+        var columns = Mapping.Where(m => m.Include && m.Target.Trim().Length > 0).ToList();
+        if (columns.Count == 0)
+        {
+            Fail(Loc.Instance["Import.NoColumns"]);
+            return;
+        }
+
+        var keys = KeyColumns.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (NeedsKey && keys.Length == 0)
+        {
+            Fail(Loc.Instance["Import.NoKey"]);
+            return;
+        }
+
+        var dialect = _services.Drivers.Get(DataSource.DriverId).Dialect;
+        var plan = new ImportPlan
+        {
+            Target = target,
+            Columns = [.. columns.Select(c => new ColumnMapping(c.Source, c.Target.Trim()))],
+            Mode = Mode,
+            KeyColumns = keys,
+            StopOnError = StopOnError,
+            SingleTransaction = StopOnError,
+            CreateTableSql = CreateTable ? TypeInference.CreateTable(target, [.. columns.Select(c => c.Target.Trim())], [.. columns.Select(c => c.TypeName.Trim())], dialect) : null,
+        };
+        if (DisableTriggers)
+        {
+            plan = plan.WithoutTriggers(dialect);
+        }
+
+        Errors.Clear();
+        _cancelled = false;
+        IsRunning = true;
+        Progress = 0;
+        StatusIsError = false;
+        Status = Loc.Instance["Import.Running"];
+        ImportResult? result = null;
+        _task = _services.Tasks.Run(Loc.Instance.Format("Import.Task", target.ToSql(dialect)), async (progress, cancellationToken) =>
+        {
+            await using var connection = await _services.Connections.OpenAsync(DataSource, _services.DataSources, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var rows = new Progress<long>(done =>
+            {
+                progress.Report((double)done / Math.Max(1, data.Rows.Count));
+                Dispatcher.UIThread.Post(() => Progress = (double)done / Math.Max(1, data.Rows.Count));
+            });
+            result = await ImportRunner.RunAsync(connection.Session, dialect, data, plan, rows, cancellationToken).ConfigureAwait(false);
+        });
+        await _task.Completion.ConfigureAwait(true);
+        IsRunning = false;
+        switch (_task.State)
+        {
+            case BackgroundTaskState.Completed:
+                foreach (var error in result!.Errors)
+                {
+                    Errors.Add(Loc.Instance.Format("Import.RowError", error.Row, error.Message));
+                }
+
+                Progress = 1;
+                Status = Loc.Instance.Format(result.Completed ? "Import.Done" : "Import.Stopped", result.Imported, result.Failed, result.Elapsed.TotalSeconds);
+                StatusIsError = !result.Completed || result.Failed > 0;
+                CreateTable = CreateTable && !result.Completed;
+                break;
+            case BackgroundTaskState.Cancelled:
+            case BackgroundTaskState.Failed when _cancelled:
+                Fail(Loc.Instance["Import.Cancelled"]);
+                break;
+            default:
+                Fail(_task.Error ?? string.Empty);
+                break;
+        }
+    }
+
+    [RelayCommand]
+    public void Cancel()
+    {
+        _cancelled = true;
+        _task?.Cancel();
+    }
+
+    /// <summary>Set by Cancel: a driver may report the stop as an error of its own.</summary>
+    private bool _cancelled;
+}

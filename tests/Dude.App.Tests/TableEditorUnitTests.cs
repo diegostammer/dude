@@ -1,0 +1,346 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Dude.App.Controls;
+using Dude.App.ViewModels;
+using Dude.App.Views;
+using Dude.Core.Connections;
+using Dude.Sdk.Editing;
+using Dude.Sdk.Sessions;
+using Dude.Tools.Export;
+using Dude.Tools.Grid;
+using static Dude.App.Tests.ExplorerUserExtensions;
+
+namespace Dude.App.Tests;
+
+/// <summary>Data editor logic the end-to-end tests do not reach: edge cases, empty states and no listeners.</summary>
+[Collection(PostgresUiCollection.Name)]
+public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
+{
+    public ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(this);
+        return GridUserExtensions.DropTestSchemas(pg);
+    }
+
+    private static readonly DataSource Nowhere = new() { Name = "Nowhere", Host = "127.0.0.1", Port = 1, Database = "none", User = "nobody", PasswordSource = PasswordSource.PgPass };
+
+    /// <summary>An editor on its own (no view, no window wiring) with its rows loaded.</summary>
+    private async Task<(Harness H, DataSource Source, TableEditorViewModel Editor)> Loaded(string schema, string extra = "")
+    {
+        var h = new Harness();
+        var source = pg.Add(h);
+        await h.RunSql(source, $"""
+            DROP SCHEMA IF EXISTS {schema} CASCADE;
+            CREATE SCHEMA {schema};
+            CREATE TABLE {schema}.t (id int PRIMARY KEY, name text, n numeric, flag boolean, at timestamp, data bytea, twice int GENERATED ALWAYS AS (id * 2) STORED);
+            INSERT INTO {schema}.t (id, name, n, flag, at, data) VALUES (1, 'a', 1.5, true, '2026-01-02', NULL), (2, 'b', 2, false, NULL, '\x00ff'), (3, NULL, NULL, NULL, NULL, NULL);
+            {extra}
+            """);
+        var editor = new TableEditorViewModel(h.Services, source, new TableRef(schema, "t"));
+        await editor.ReloadAsync();
+        editor.StatusIsError.ShouldBeFalse(editor.Status);
+        return (h, source, editor);
+    }
+
+    [AvaloniaFact]
+    public async Task Without_rows_or_listeners_the_editor_does_nothing_and_says_why()
+    {
+        using var h = new Harness();
+        var editor = new TableEditorViewModel(h.Services, Nowhere, new TableRef(null, "t"));
+        editor.PageText.ShouldBe(string.Format(T("Table.PageEmpty"), "?"));
+        editor.KeyText.ShouldBeEmpty();
+        editor.ChangeCountText.ShouldBeNull();
+        editor.CanUndo.ShouldBeFalse();
+        editor.IsGridFocused.ShouldBeFalse();
+        editor.RevertAll();
+        editor.Undo();
+        editor.Redo();
+        editor.RevertSelected();
+        await editor.NextPageAsync();
+        await editor.BackAsync();
+        await editor.ForwardAsync();
+        await editor.FilterBySelectedValuesAsync();
+        await editor.FilterContainsAsync();
+        await editor.FilterColumnLocallyAsync();
+        await editor.GoToRowAsync(); // no prompt: nothing asked
+        await editor.CompareWithAsync();
+        await editor.ChooseKeyAsync();
+        await editor.CopyToClipboardAsync();
+        await editor.PasteFromClipboardAsync();
+        (await editor.CopyAsync()).Trim().ShouldBeEmpty();
+        editor.Paste("x");
+        editor.Status.ShouldBe(T("Table.ReadOnly"));
+        editor.HideCurrentColumn();
+        editor.TogglePinCurrentColumn();
+        editor.ToggleHeatmapCurrentColumn();
+        editor.GroupByCurrentColumn();
+        editor.MoveColumnUp(null);
+        editor.MoveColumn("nope", 0);
+        editor.ShowGroup(null);
+        editor.OpenReference(null);
+        editor.FitColumns();
+        editor.ResetColumnWidths();
+        editor.IsTransposed = true;
+        editor.TransposedRows.ShouldBeEmpty();
+        editor.FindNext();
+        editor.FindStatus.ShouldBe(T("Table.NoMatch"));
+        editor.OpenReferencedRow();
+        editor.Status.ShouldBe(T("Table.NoReference"));
+        editor.Panel = EditorPanel.Value;
+        editor.Value.HasCell.ShouldBeFalse();
+        editor.Value.Header.ShouldBe(T("Value.NoCell"));
+        editor.Value.Apply();
+        editor.Value.SetNull();
+        editor.CaptureState()["schema"].ShouldBeEmpty();
+        editor.RestoreState(new Dictionary<string, string>());
+        editor.Where.ShouldBeEmpty();
+        editor.AutoRefreshSeconds = 5;
+        editor.AutoRefreshSeconds = 0;
+        await editor.CloseConnectionAsync();
+    }
+
+    [AvaloniaFact]
+    public async Task Editing_edge_cases_stay_safe()
+    {
+        var (h, source, editor) = await Loaded("ed_unit_edit");
+        using var _ = h;
+        editor.KeyText.ShouldBe(string.Format(T("Table.Key"), "id"));
+        var row = editor.Rows[2];
+
+        // An untouched NULL committed as empty text, or the same value, is not an edit.
+        row[1] = string.Empty;
+        row[0] = 3;
+        editor.HasChanges.ShouldBeFalse();
+
+        // Generated columns cannot be set, from the menu or the panels.
+        editor.SelectedCells = [(row, 6)];
+        editor.SetNull();
+        editor.StatusIsError.ShouldBeTrue();
+        editor.SetCell(row, 6, "9");
+        editor.StatusIsError.ShouldBeTrue();
+        editor.SetExpression(" ");
+        await editor.AskExpressionAsync(); // no prompt wired: nothing happens
+
+        // A row added without a selection goes last; pasting without a selection adds rows; empty text is ignored.
+        editor.SelectedCells = [];
+        editor.SelectedRows = [];
+        editor.AddRow();
+        editor.Rows[^1].State.ShouldBe(Tools.Editing.RowState.Inserted);
+        editor.Paste("x,y");
+        editor.Rows.Count.ShouldBe(5);
+        editor.Paste(string.Empty);
+        (await editor.CopyAsync(ExportFormat.Csv)).ShouldStartWith("id,name");
+        editor.RevertAll();
+
+        // No listeners for export, references or fitting: nothing breaks.
+        editor.Export();
+        editor.FitColumns();
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        editor.FindText = "b";
+        editor.FindNext();
+        editor.FindStatus.ShouldBeNull();
+        editor.MoveColumnUp(editor.ColumnSettings[0]);
+        editor.MoveColumn("name", 0);
+        editor.VisibleColumns[0].Name.ShouldBe("name");
+        editor.MoveColumn("name", 99);
+        editor.ColumnSettings.First(s => s.Name == "name").IsVisible = false; // no view listening
+
+        // A failing submit is in the history as failed.
+        editor.Rows[0][2] = "not a number";
+        await editor.SubmitAsync();
+        editor.StatusIsError.ShouldBeTrue();
+        h.Services.History.Search(new Core.History.HistoryQuery { Text = "ed_unit_edit" }).ShouldContain(e => e.Status == Core.History.RunStatus.Failed);
+        editor.RevertAll();
+
+        // Auto-refresh waits while changes are pending.
+        editor.Rows[0][1] = "pending";
+        await editor.AutoRefreshAsync();
+        editor.Rows[0][1].ShouldBe("pending");
+        editor.RevertAll();
+
+        // Only one column left visible cannot be hidden.
+        foreach (var setting in editor.ColumnSettings)
+        {
+            setting.IsVisible = setting == editor.ColumnSettings[0];
+        }
+
+        editor.SelectedCells = [(editor.Rows[0], editor.VisibleColumns[0].Ordinal)];
+        editor.HideCurrentColumn();
+        editor.VisibleColumns.Count.ShouldBe(1);
+        await editor.CloseConnectionAsync();
+        source.Name.ShouldBe("Shop");
+    }
+
+    [AvaloniaFact]
+    public async Task Groups_references_and_the_value_panel_handle_every_kind_of_value()
+    {
+        var (h, _, editor) = await Loaded("ed_unit_groups", """
+            CREATE TABLE ed_unit_groups.child (id int PRIMARY KEY, t_id int REFERENCES ed_unit_groups.t);
+            INSERT INTO ed_unit_groups.child VALUES (10, 1), (11, NULL);
+            """);
+        using var _ = h;
+
+        // Groups of text (no sums) and of NULLs.
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        editor.GroupByCurrentColumn();
+        editor.Groups.ShouldContain(g => g.Key == null && g.Sum.Length == 0);
+        editor.ShowGroup(editor.Groups.First(g => g.Key == null));
+        editor.LocalFilterText.ShouldBe("name: NULL");
+        editor.Rows.ShouldHaveSingleItem();
+        editor.ClearLocalFilters();
+        editor.GroupValueColumn = editor.Columns.First(c => c.Name == "n");
+        editor.Groups.First(g => g.Value == "a").Average.ShouldNotBeEmpty();
+
+        // References of a row: the child table's rows (with a model inspected on demand, no explorer).
+        editor.Panel = EditorPanel.References;
+        editor.References.ShouldHaveSingleItem().IsParent.ShouldBeFalse();
+        editor.SelectedCells = [(editor.Rows[2], 0)];
+        editor.References.ShouldHaveSingleItem();
+        editor.OpenReference(editor.References[0]); // no listener
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        editor.OpenReferencedRow();
+        editor.Status.ShouldBe(T("Table.NoReference"));
+
+        // The value panel's views for every kind of value.
+        var panel = editor.Value;
+        editor.Panel = EditorPanel.Value;
+        ValueView[] Views(int row, int column)
+        {
+            editor.SelectedCells = [(editor.Rows[row], column)];
+            editor.SelectionChanged();
+            return [.. panel.Views];
+        }
+
+        Views(0, 0).ShouldBe([ValueView.Text, ValueView.UnixTime]);
+        panel.SelectedView = null;
+        panel.View.ShouldBe(ValueView.Text);
+        panel.SelectedView = ValueView.UnixTime;
+        panel.UnixText.ShouldNotBeNull();
+        Views(0, 2).ShouldBe([ValueView.Text]); // a decimal
+        Views(2, 2).ShouldBe([ValueView.Text, ValueView.Json, ValueView.Xml]); // NULL: any text view
+        panel.View = ValueView.UnixTime;
+        panel.UnixText.ShouldBeNull();
+        Views(0, 3).ShouldBe([ValueView.Text]);
+        Views(0, 4).ShouldBe([ValueView.Text]);
+        Views(0, 5).ShouldBe([ValueView.Hex, ValueView.Encoded]); // NULL in a binary column
+        panel.HexDump.ShouldBeEmpty();
+        panel.View = ValueView.Encoded;
+        panel.Text.ShouldBeEmpty();
+        panel.Encoding = Tools.Values.BinaryEncoding.Latin1;
+        Views(0, 1).ShouldBe([ValueView.Text, ValueView.Json, ValueView.Xml]);
+        panel.View = ValueView.Json; // not JSON: shown as it is
+        panel.Text.ShouldBe("a");
+        panel.Format();
+        panel.Problem.ShouldNotBeNull();
+        panel.View = ValueView.Xml;
+        panel.Text.ShouldBe("a");
+        panel.Apply();
+        panel.Problem.ShouldNotBeNull();
+        panel.View = ValueView.Array;
+        panel.Items.ShouldBeEmpty();
+        panel.RemoveItem(null);
+        Views(0, 6).Length.ShouldBe(2); // generated: read-only
+        panel.CanApply.ShouldBeFalse();
+        panel.Apply();
+        panel.SetNull();
+
+        // Record fields: read-only ones and NULLs keep their values.
+        editor.Panel = EditorPanel.Record;
+        var twice = panel.Fields.Single(f => f.Name == "twice");
+        twice.IsReadOnly.ShouldBeTrue();
+        twice.Text = "7";
+        editor.HasChanges.ShouldBeFalse();
+        var at = panel.Fields.Single(f => f.Name == "at");
+        at.TypeName.ShouldNotBeEmpty();
+        editor.SelectedCells = [(editor.Rows[2], 1)];
+        editor.SelectionChanged();
+        var name = panel.Fields.Single(f => f.Name == "name");
+        name.Text.ShouldBeEmpty();
+        name.Text = string.Empty; // NULL stays NULL
+        editor.HasChanges.ShouldBeFalse();
+        await editor.CloseConnectionAsync();
+    }
+
+    [AvaloniaFact]
+    public async Task Export_import_and_compare_check_their_input()
+    {
+        using var h = new Harness();
+        var request = new ExportRequest(Nowhere, "t", [new ColumnInfo { Ordinal = 0, Name = "a", TypeName = "text" }], _ => AsyncEnumerable.Empty<object?[]>());
+        Should.Throw<ArgumentNullException>(() => new ExportViewModel(h.Services, null!));
+        Should.Throw<ArgumentNullException>(() => new ExportViewModel(null!, request));
+        var export = new ExportViewModel(h.Services, request) { LineEnding = "CRLF" };
+        export.Options()!.LineEnding.ShouldBe("\r\n");
+        export.Description.ShouldBe(string.Format(T("Export.Rows"), "t"));
+        export.RowsPerInsert = "many";
+        export.Options().ShouldBeNull();
+        export.RowsPerInsert = "1";
+        export.TableName = string.Empty;
+        export.Options()!.TableName.ShouldBe("t");
+        export.FilePath = " ";
+        export.Export();
+        export.Status.ShouldBe(T("Export.BadFile"));
+        export.Cancel(); // nothing running
+        await export.BrowseAsync(); // no file chooser wired
+        export.ObjectKey.ShouldBe(export.Id);
+
+        Should.Throw<ArgumentNullException>(() => new ImportViewModel(h.Services, null!, null, null));
+        Should.Throw<ArgumentNullException>(() => new ImportViewModel(null!, Nowhere, null, null));
+        new ImportViewModel(h.Services, Nowhere, null, null).TableName.ShouldBeEmpty();
+        new ImportViewModel(h.Services, Nowhere, null, "t").TableName.ShouldBe("t");
+        var import = new ImportViewModel(h.Services, Nowhere, "s", null);
+        import.TableName.ShouldBe("s.");
+        import.Cancel();
+        await import.BrowseAsync();
+        ImportViewModel.TargetOf("t").ShouldBe(new TableRef(null, "t"));
+        ImportViewModel.TargetOf(" s . t ").ShouldBe(new TableRef("s", "t"));
+        ImportViewModel.TargetOf("s.").ShouldBeNull();
+        ImportViewModel.TargetOf(".t").ShouldBeNull();
+        ImportViewModel.TargetOf(" ").ShouldBeNull();
+
+        Should.Throw<ArgumentNullException>(() => new CompareDataViewModel(h.Services, Nowhere, null!, new TableRef(null, "b")));
+        Should.Throw<ArgumentNullException>(() => new CompareDataViewModel(h.Services, Nowhere, new TableRef(null, "a"), null!));
+        Should.Throw<ArgumentNullException>(() => new CompareDataViewModel(null!, Nowhere, new TableRef(null, "a"), new TableRef(null, "b")));
+        Should.Throw<ArgumentNullException>(() => new CompareDataViewModel(h.Services, null!, new TableRef(null, "a"), new TableRef(null, "b")));
+        new CompareDataViewModel(h.Services, Nowhere, new TableRef(null, "a"), new TableRef(null, "b")).Right.ShouldBe("b");
+    }
+
+    [AvaloniaFact]
+    public async Task The_explorer_menus_ignore_what_they_cannot_export_or_import()
+    {
+        using var h = new Harness();
+        pg.Add(h);
+        var u = new User(h);
+        var node = await u.ExpandSource(h, "Shop");
+        var count = h.ViewModel.Factory.OpenDocuments.Count;
+        h.ViewModel.ExportObject(null);
+        h.ViewModel.ExportObject(node);
+        h.ViewModel.ImportInto(node);
+        var sales = h.Nodes().OfType<ObjectNode>().First(n => n.Label == "sales");
+        h.ViewModel.ExportObject(sales);
+        h.ViewModel.Factory.OpenDocuments.Count.ShouldBe(count);
+        var function = h.Nodes().OfType<ObjectNode>().First(n => n.Label == "order_count");
+        h.ViewModel.ImportInto(function);
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ImportViewModel>().TableName.ShouldBe("sales.");
+        h.ViewModel.ImportInto(sales);
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ImportViewModel>().TableName.ShouldBe("sales.");
+    }
+
+    [AvaloniaFact]
+    public void Converters_and_grid_pieces_cover_their_odd_inputs()
+    {
+        DataConverters.Text(null).ShouldBeEmpty();
+        DataConverters.Text(DisplayFormat.Check).ShouldBe("☑ ☐");
+        DataConverters.Text(new Odd()).ShouldBeEmpty();
+        DataConverters.Text(42).ShouldBe("42");
+        DataConverters.BytesToBitmap.Convert(null, typeof(object), null, System.Globalization.CultureInfo.InvariantCulture).ShouldBeNull();
+        DataConverters.BytesToBitmap.Convert(new byte[] { 1, 2, 3 }, typeof(object), null, System.Globalization.CultureInfo.InvariantCulture).ShouldBeNull();
+        GridRow.Text(new Odd(), System.Globalization.CultureInfo.InvariantCulture).ShouldBeEmpty();
+        GridRow.OneLine("a\nb").ShouldBe("a ↵ b");
+        EditableGrid.StyleRow(new DataGridRow()); // no row behind it yet
+    }
+
+    private sealed class Odd
+    {
+        public override string? ToString() => null;
+    }
+}

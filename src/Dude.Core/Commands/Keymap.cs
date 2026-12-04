@@ -157,6 +157,19 @@ public static class KeymapPresets
         (CommandIds.RefreshExplorer, ["Ctrl+F5"]),
         (CommandIds.ReloadTable, ["F5"]),
         (CommandIds.OpenTable, ["F4"]),
+        (CommandIds.AddRow, ["Alt+Insert"]),
+        (CommandIds.DuplicateRows, ["Ctrl+D"]),
+        (CommandIds.DeleteRows, ["Delete"]),
+        (CommandIds.SetNull, ["Ctrl+Alt+N"]),
+        (CommandIds.UndoEdit, ["Ctrl+Z"]),
+        (CommandIds.RedoEdit, ["Ctrl+Y", "Ctrl+Shift+Z"]),
+        (CommandIds.CopyRows, ["Ctrl+C"]),
+        (CommandIds.PasteRows, ["Ctrl+V"]),
+        (CommandIds.FindInGrid, ["Ctrl+Shift+F"]),
+        (CommandIds.GoToRow, ["Ctrl+Shift+G"]),
+        (CommandIds.EditorBack, ["Alt+Shift+Left"]),
+        (CommandIds.EditorForward, ["Alt+Shift+Right"]),
+        (CommandIds.ValuePanel, ["Shift+Enter"]),
         (ConsoleCommandIds.RunInNewTab, ["Ctrl+Alt+Enter"]),
         (ConsoleCommandIds.RunAndAdvance, ["Ctrl+Shift+Down"]),
         (ConsoleCommandIds.Explain, ["Ctrl+E"]),
@@ -351,6 +364,22 @@ public static class CommandIds
 
     /// <summary>Command id that opens the n-th favourite (1–9).</summary>
     public static string Favorite(int number) => "favorite." + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // Data editor actions: they run on the active data editor (grid edits only while its grid has the focus).
+    public const string AddRow = "table.addRow";
+    public const string DuplicateRows = "table.duplicateRows";
+    public const string DeleteRows = "table.deleteRows";
+    public const string SetNull = "table.setNull";
+    public const string UndoEdit = "table.undo";
+    public const string RedoEdit = "table.redo";
+    public const string CopyRows = "table.copy";
+    public const string PasteRows = "table.paste";
+    public const string FindInGrid = "table.find";
+    public const string GoToRow = "table.goToRow";
+    public const string EditorBack = "table.back";
+    public const string EditorForward = "table.forward";
+    public const string ExportData = "table.export";
+    public const string ValuePanel = "table.valuePanel";
 
     /// <summary>Command id that opens the user's quick list called <paramref name="name"/>.</summary>
     public static string QuickListNamed(string name) => "quickList." + name;
