@@ -509,9 +509,15 @@ public class RunCommandLineTests
         run.Options.Run.ShouldBe(new RunRequest("Shop", "q.sql") { Output = RunRequest.Json, AllowWrites = true });
         run.Options.ConfigDirectory.ShouldBe("/tmp/x");
         CommandLineParser.Parse(["run", "--datasource", "Shop", "--file", "-", "--allow-ddl"]).Options.Run.ShouldBe(new RunRequest("Shop", "-") { AllowDdl = true });
+        CommandLineParser.Parse(["run", "--datasource", "Shop", "--file", "q.sql", "--output", "csv"]).Options.Run!.Output.ShouldBe(RunRequest.Csv);
+        CommandLineParser.Parse(["run", "--file", "q.sql"]).Success.ShouldBeFalse();
         CommandLineParser.Parse(["run", "--datasource", "Shop"]).Errors.ShouldHaveSingleItem().ShouldContain("--file");
         CommandLineParser.Parse(["run", "--datasource", "Shop", "--file", "q.sql", "--output", "xml"]).Errors.ShouldHaveSingleItem().ShouldContain("xml");
-        CommandLineParser.Parse(["--allow-writes"]).Success.ShouldBeFalse(); // only for "run"
+        foreach (var option in new[] { "--datasource", "--file", "--output", "--allow-writes", "--allow-ddl" })
+        {
+            CommandLineParser.Parse([option, "x"]).Errors.ShouldContain($"Unknown option '{option}'."); // only for "run"
+        }
+
         CommandLineParser.Parse(["q.sql"]).Options.Run.ShouldBeNull();
         CommandLineOptions.HelpText.ShouldContain("--allow-ddl");
     }

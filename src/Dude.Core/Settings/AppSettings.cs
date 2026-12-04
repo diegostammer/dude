@@ -333,6 +333,9 @@ public sealed class AppSettings
 
     public ExecutionSettings Execution { get; set; } = new();
 
+    /// <summary>Execution permission modes per connection type, and confirmation for code objects.</summary>
+    public Execution.PermissionSettings Permissions { get; set; } = new();
+
     public DataEditorSettings DataEditor { get; set; } = new();
 
     public CodeStyleSettings CodeStyle { get; set; } = new();
