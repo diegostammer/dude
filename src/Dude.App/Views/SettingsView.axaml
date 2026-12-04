@@ -173,13 +173,13 @@
           <ComboBox AutomationProperties.Name="{l:Tr Settings.PermissionType}" ItemsSource="{Binding PermissionTypes}" SelectedItem="{Binding PermissionType}" MinWidth="240" />
           <Grid ColumnDefinitions="200,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" IsVisible="{Binding PermissionType, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Text="{l:Tr Settings.PermissionQuery}" VerticalAlignment="Center" />
-            <ComboBox Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionQuery}" c:SettingLock.Path="permissions.rules" ItemsSource="{x:Static vm:SettingsDocumentViewModel.PermissionActions}" SelectedItem="{Binding QueryPermission}" MinWidth="160" />
+            <ComboBox Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionQuery}" c:SettingLock.Path="permissions.rules" ItemsSource="{Binding PermissionActions}" SelectedItem="{Binding QueryPermission}" MinWidth="160" />
             <TextBlock Grid.Row="1" Text="{l:Tr Settings.PermissionDataChange}" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="1" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionDataChange}" c:SettingLock.Path="permissions.rules" ItemsSource="{x:Static vm:SettingsDocumentViewModel.PermissionActions}" SelectedItem="{Binding DataChangePermission}" MinWidth="160" />
+            <ComboBox Grid.Row="1" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionDataChange}" c:SettingLock.Path="permissions.rules" ItemsSource="{Binding PermissionActions}" SelectedItem="{Binding DataChangePermission}" MinWidth="160" />
             <TextBlock Grid.Row="2" Text="{l:Tr Settings.PermissionStructure}" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="2" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionStructure}" c:SettingLock.Path="permissions.rules" ItemsSource="{x:Static vm:SettingsDocumentViewModel.PermissionActions}" SelectedItem="{Binding StructurePermission}" MinWidth="160" />
+            <ComboBox Grid.Row="2" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionStructure}" c:SettingLock.Path="permissions.rules" ItemsSource="{Binding PermissionActions}" SelectedItem="{Binding StructurePermission}" MinWidth="160" />
             <TextBlock Grid.Row="3" Text="{l:Tr Settings.PermissionOther}" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="3" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionOther}" c:SettingLock.Path="permissions.rules" ItemsSource="{x:Static vm:SettingsDocumentViewModel.PermissionActions}" SelectedItem="{Binding OtherPermission}" MinWidth="160" />
+            <ComboBox Grid.Row="3" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionOther}" c:SettingLock.Path="permissions.rules" ItemsSource="{Binding PermissionActions}" SelectedItem="{Binding OtherPermission}" MinWidth="160" />
           </Grid>
           <CheckBox IsChecked="{Binding ConfirmCodeObjects}" Content="{l:Tr Settings.ConfirmCodeObjects}" c:SettingLock.Path="permissions.confirmCodeObjects" />
         </StackPanel>

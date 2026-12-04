@@ -677,7 +677,11 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     /// <summary>The connection types whose permission mode can be set.</summary>
     public IReadOnlyList<string> PermissionTypes => [.. _services.DataSources.AllConnectionTypes.Select(t => t.Name)];
 
-    public static IReadOnlyList<Core.Execution.PermissionAction> PermissionActions { get; } = Enum.GetValues<Core.Execution.PermissionAction>();
+    /// <summary>Run, ask first or refuse, in the user's language.</summary>
+    public IReadOnlyList<FilterChoice<Core.Execution.PermissionAction>> PermissionActions { get; } =
+        [.. Enum.GetValues<Core.Execution.PermissionAction>().Select(a => new FilterChoice<Core.Execution.PermissionAction>(Loc.Instance["Permission." + a], a))];
+
+    private FilterChoice<Core.Execution.PermissionAction> Choice(Core.Execution.PermissionAction? action) => PermissionActions[(int)(action ?? default)];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(QueryPermission), nameof(DataChangePermission), nameof(StructurePermission), nameof(OtherPermission))]
@@ -704,28 +708,28 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         OnPropertyChanged(property);
     }
 
-    public Core.Execution.PermissionAction QueryPermission
+    public FilterChoice<Core.Execution.PermissionAction> QueryPermission
     {
-        get => Rule?.Query ?? default;
-        set => SetPermission(r => r.Query = value);
+        get => Choice(Rule?.Query);
+        set => SetPermission(r => r.Query = value?.Value ?? r.Query);
     }
 
-    public Core.Execution.PermissionAction DataChangePermission
+    public FilterChoice<Core.Execution.PermissionAction> DataChangePermission
     {
-        get => Rule?.DataChange ?? default;
-        set => SetPermission(r => r.DataChange = value);
+        get => Choice(Rule?.DataChange);
+        set => SetPermission(r => r.DataChange = value?.Value ?? r.DataChange);
     }
 
-    public Core.Execution.PermissionAction StructurePermission
+    public FilterChoice<Core.Execution.PermissionAction> StructurePermission
     {
-        get => Rule?.Structure ?? default;
-        set => SetPermission(r => r.Structure = value);
+        get => Choice(Rule?.Structure);
+        set => SetPermission(r => r.Structure = value?.Value ?? r.Structure);
     }
 
-    public Core.Execution.PermissionAction OtherPermission
+    public FilterChoice<Core.Execution.PermissionAction> OtherPermission
     {
-        get => Rule?.Other ?? default;
-        set => SetPermission(r => r.Other = value);
+        get => Choice(Rule?.Other);
+        set => SetPermission(r => r.Other = value?.Value ?? r.Other);
     }
 
     /// <summary>Ask before saving, compiling or running functions, procedures and triggers.</summary>
