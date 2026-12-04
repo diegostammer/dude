@@ -332,8 +332,7 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
         _ when editor.LanguageOf(column.Ordinal) != CodeLanguage.None && ViewsFor(kind, column).Contains(ValueView.Highlighted) => ValueView.Highlighted,
         ValueKind.Json => ValueView.Json,
         ValueKind.Xml => ValueView.Xml,
-        ValueKind.Image => ValueView.Image,
-        _ => ViewsFor(kind, column)[0],
+        _ => ViewsFor(kind, column)[0], // pictures: the image view comes first
     };
 
     /// <summary>Fills the editors of the current view from the cell's value.</summary>

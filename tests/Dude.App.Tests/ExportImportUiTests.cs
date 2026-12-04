@@ -458,11 +458,18 @@ public class ExportImportUiTests(PostgresUi pg) : IAsyncDisposable
         using var reader = new StreamReader(entry.Open());
         (await reader.ReadToEndAsync(TestContext.Current.CancellationToken)).ShouldStartWith("id,name,price,note\n1,part 1,");
 
-        // A file that cannot be written (here: a folder's name) ends the export with the system's message.
+        // A file that cannot be written (a read-only folder) ends the export with the system's message.
+        if (OperatingSystem.IsWindows())
+        {
+            return; // folder permissions work differently there
+        }
+
         u.Check(T("Export.Zip"), false);
-        u.TypeInto(Box(u, "Export.File"), folder);
+        var locked = Directory.CreateDirectory(Path.Combine(folder, "locked")).FullName;
+        File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        u.TypeInto(Box(u, "Export.File"), Path.Combine(locked, "out.csv"));
         u.Button(T("Export.Start"));
         await Until(() => !export.IsRunning && export.StatusIsError, "the failed export");
-        export.Status.ShouldNotBeNullOrEmpty();
+        export.Status.ShouldNotBeNull().ShouldContain(locked);
     }
 }

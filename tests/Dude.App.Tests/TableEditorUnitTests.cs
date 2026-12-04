@@ -711,6 +711,24 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         await editor.JumpToColumnAsync(); // no view listens for the cell
         editor.HasExpansions.ShouldBeFalse();
 
+        // Going to a row with no view listening (and on another page), a local filter cleared, no view name.
+        editor.SelectedCells = [];
+        editor.AskText = (_, _, _) => Task.FromResult<string?>("4");
+        editor.PageSize = 2;
+        await editor.GoToRowAsync();
+        editor.Offset.ShouldBe(2);
+        editor.PageSize = 500;
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        editor.AskText = (_, _, _) => Task.FromResult<string?>("a");
+        await editor.FilterColumnLocallyAsync();
+        editor.HasLocalFilters.ShouldBeTrue();
+        editor.AskText = (_, _, _) => Task.FromResult<string?>(" ");
+        await editor.FilterColumnLocallyAsync();
+        editor.HasLocalFilters.ShouldBeFalse();
+        editor.AskText = (_, _, _) => Task.FromResult<string?>(null);
+        await editor.SaveViewAsync();
+        editor.SavedViews.ShouldBeEmpty();
+
         // Counting with a broken filter, the last page without paging, a second sort level on the same column.
         editor.Where = "nonsense = 1";
         await editor.CountRowsAsync();
