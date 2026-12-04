@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Հիշողություն {0} MiB (կառավարվող {1} MiB) · CPU {2} վ · {3} հոսք · աշխատում է {4} · մեկնարկը {5} վ · սառեցումներ՝ {6}",
   "Diagnostics.Performance": "Արտադրողականություն",
   "Diagnostics.Refresh": "Թարմացնել",
+  "Diagnostics.RefreshName": "Թարմացնել արտադրողականությունը և դրայվերները",
   "Diagnostics.ReportSaved": "Հաշվետվությունը պահվեց՝ {0}",
   "Diagnostics.SaveReport": "Պահել արտադրողականության հաշվետվությունը",
   "Explorer.AdminMenu": "Կառավարում",

@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Memorja {0} MiB (immaniġġjata {1} MiB) · CPU {2} s · {3} threads · għaddej {4} · beda f'{5} s · iffriżar: {6}",
   "Diagnostics.Performance": "Prestazzjoni",
   "Diagnostics.Refresh": "Aġġorna",
+  "Diagnostics.RefreshName": "Aġġorna l-prestazzjoni u d-drivers",
   "Diagnostics.ReportSaved": "Ir-rapport ġie ssejvjat f'{0}",
   "Diagnostics.SaveReport": "Issejvja r-rapport tal-prestazzjoni",
   "Explorer.AdminMenu": "Amministrazzjoni",

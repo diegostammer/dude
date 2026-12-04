@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Minni {0} MiB (stýrt {1} MiB) · örgjörvi {2} s · {3} þræðir · í gangi {4} · ræst á {5} s · frystingar: {6}",
   "Diagnostics.Performance": "Afköst",
   "Diagnostics.Refresh": "Uppfæra",
+  "Diagnostics.RefreshName": "Uppfæra afköst og rekla",
   "Diagnostics.ReportSaved": "Afkastaskýrsla vistuð í {0}",
   "Diagnostics.SaveReport": "Vista afkastaskýrslu",
   "Explorer.AdminMenu": "Stjórnun",

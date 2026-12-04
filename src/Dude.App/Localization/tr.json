@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Bellek {0} MiB (yönetilen {1} MiB) · CPU {2} sn · {3} iş parçacığı · çalışma {4} · {5} sn'de başladı · donmalar: {6}",
   "Diagnostics.Performance": "Performans",
   "Diagnostics.Refresh": "Yenile",
+  "Diagnostics.RefreshName": "Performansı ve sürücüleri yenile",
   "Diagnostics.ReportSaved": "Performans raporu {0} konumuna kaydedildi",
   "Diagnostics.SaveReport": "Performans raporunu kaydet",
   "Explorer.AdminMenu": "Yönetim",

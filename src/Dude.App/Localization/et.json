@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Mälu {0} MiB (hallatud {1} MiB) · CPU {2} s · {3} lõime · töötab {4} · käivitus {5} s · hangumised: {6}",
   "Diagnostics.Performance": "Jõudlus",
   "Diagnostics.Refresh": "Värskenda",
+  "Diagnostics.RefreshName": "Värskenda jõudlust ja draivereid",
   "Diagnostics.ReportSaved": "Jõudlusaruanne salvestati: {0}",
   "Diagnostics.SaveReport": "Salvesta jõudlusaruanne",
   "Explorer.AdminMenu": "Haldus",

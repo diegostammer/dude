@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Späicher {0} MiB (verwalt {1} MiB) · CPU {2} s · {3} Threads · leeft zënter {4} · gestart an {5} s · Hänger: {6}",
   "Diagnostics.Performance": "Leeschtung",
   "Diagnostics.Refresh": "Aktualiséieren",
+  "Diagnostics.RefreshName": "Leeschtung an Treiber aktualiséieren",
   "Diagnostics.ReportSaved": "Leeschtungsbericht gespäichert an {0}",
   "Diagnostics.SaveReport": "Leeschtungsbericht späicheren",
   "Explorer.AdminMenu": "Verwaltung",

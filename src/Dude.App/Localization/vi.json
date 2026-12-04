@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Bộ nhớ {0} MiB (được quản lý {1} MiB) · CPU {2} giây · {3} luồng · chạy {4} · khởi động trong {5} giây · bị treo: {6}",
   "Diagnostics.Performance": "Hiệu năng",
   "Diagnostics.Refresh": "Làm mới",
+  "Diagnostics.RefreshName": "Làm mới hiệu năng và trình điều khiển",
   "Diagnostics.ReportSaved": "Đã lưu báo cáo hiệu năng vào {0}",
   "Diagnostics.SaveReport": "Lưu báo cáo hiệu năng",
   "Explorer.AdminMenu": "Quản trị",

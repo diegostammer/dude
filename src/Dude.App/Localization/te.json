@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "మెమరీ {0} MiB (నిర్వహించబడేది {1} MiB) · CPU {2} సె · {3} థ్రెడ్‌లు · నడుస్తోంది {4} · {5} సె లో ప్రారంభమైంది · స్తంభించడాలు: {6}",
   "Diagnostics.Performance": "పనితీరు",
   "Diagnostics.Refresh": "రిఫ్రెష్",
+  "Diagnostics.RefreshName": "పనితీరు మరియు డ్రైవర్లను రిఫ్రెష్ చేయి",
   "Diagnostics.ReportSaved": "పనితీరు నివేదిక {0}లో సేవ్ అయింది",
   "Diagnostics.SaveReport": "పనితీరు నివేదికను సేవ్ చేయి",
   "Explorer.AdminMenu": "నిర్వహణా విభాగం",

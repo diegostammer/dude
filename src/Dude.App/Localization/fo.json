@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Minni {0} MiB (stýrt {1} MiB) · CPU {2} s · {3} tráðir · koyrir {4} · byrjaði eftir {5} s · frysingar: {6}",
   "Diagnostics.Performance": "Avrik",
   "Diagnostics.Refresh": "Dagfør",
+  "Diagnostics.RefreshName": "Dagfør avrik og raksturar",
   "Diagnostics.ReportSaved": "Avriksfrágreiðing goymd í {0}",
   "Diagnostics.SaveReport": "Goym avriksfrágreiðing",
   "Explorer.AdminMenu": "Umsiting",

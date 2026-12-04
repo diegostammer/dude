@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Memori {0} MiB (terkelola {1} MiB) · CPU {2} d · {3} thread · aktif {4} · mulai dalam {5} d · macet: {6}",
   "Diagnostics.Performance": "Kinerja",
   "Diagnostics.Refresh": "Segarkan",
+  "Diagnostics.RefreshName": "Segarkan kinerja dan driver",
   "Diagnostics.ReportSaved": "Laporan kinerja disimpan ke {0}",
   "Diagnostics.SaveReport": "Simpan laporan kinerja",
   "Explorer.AdminMenu": "Administrasi",

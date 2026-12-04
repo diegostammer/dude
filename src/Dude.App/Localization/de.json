@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Speicher {0} MiB (verwaltet {1} MiB) · CPU {2} s · {3} Threads · läuft seit {4} · gestartet in {5} s · Hänger: {6}",
   "Diagnostics.Performance": "Leistung",
   "Diagnostics.Refresh": "Aktualisieren",
+  "Diagnostics.RefreshName": "Leistung und Treiber aktualisieren",
   "Diagnostics.ReportSaved": "Leistungsbericht gespeichert unter {0}",
   "Diagnostics.SaveReport": "Leistungsbericht speichern",
   "Explorer.AdminMenu": "Verwaltung",

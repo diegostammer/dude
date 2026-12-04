@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "메모리 {0} MiB (관리형 {1} MiB) · CPU {2}초 · 스레드 {3}개 · 실행 시간 {4} · 시작 {5}초 · 멈춤: {6}",
   "Diagnostics.Performance": "성능",
   "Diagnostics.Refresh": "새로 고침",
+  "Diagnostics.RefreshName": "성능 및 드라이버 새로 고침",
   "Diagnostics.ReportSaved": "성능 보고서를 {0}에 저장했습니다",
   "Diagnostics.SaveReport": "성능 보고서 저장",
   "Explorer.AdminMenu": "관리",

@@ -245,6 +245,16 @@ public class ProductivityUiTests
         u.Press(PhysicalKey.Digit1, Ctrl);
         f.Explorer.SelectedSource!.Source.Name.ShouldBe("Shop");
         u.Press(PhysicalKey.Digit9, Ctrl); // no ninth favourite
+        h.Services.Settings.Current.Favorites.AddRange(Enumerable.Range(4, 6).Select(i => new Dude.Core.Settings.Favorite { Name = $"Tasks {i}", Target = "tool:tasks" }));
+        foreach (var key in new[] { PhysicalKey.Digit4, PhysicalKey.Digit5, PhysicalKey.Digit6, PhysicalKey.Digit7, PhysicalKey.Digit8, PhysicalKey.Digit9 })
+        {
+            f.HideTool(f.TasksTool);
+            u.Press(key, Ctrl);
+            f.IsToolVisible(f.TasksTool).ShouldBeTrue();
+        }
+
+        h.Services.Settings.Current.Favorites.RemoveRange(3, 6);
+        h.Services.Settings.Save();
         u.Click(u.Find<MenuItem>("F_avorites"));
         u.Click(u.Find<MenuItem>(T("Settings.Favorites")));
         h.Screenshot("63-favorites-menu");
@@ -362,6 +372,8 @@ public class ProductivityUiTests
         u.Find<ListBox>(T("QueryLog.Title")).GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Shop" && t.IsEffectivelyVisible).ShouldBeFalse();
         u.Check(T("QueryLog.Server"));
         u.Find<ListBox>(T("QueryLog.Title")).GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Shop" && t.IsEffectivelyVisible).ShouldBeTrue();
+        u.Click(u.Find<ListBox>(T("QueryLog.Title")).GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "select 4"));
+        u.Find<ListBox>(T("QueryLog.Title")).SelectedItem.ShouldBeOfType<QueryLogRow>().Sql.ShouldBe("select 4");
         u.Menu("_View", T("Cmd.QueryLog"));
         h.ViewModel.Factory.OpenDocuments.OfType<QueryLogDocumentViewModel>().ShouldHaveSingleItem();
     }

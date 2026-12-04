@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Memòria {0} MiB (gestionada {1} MiB) · CPU {2} s · {3} fils · en marxa {4} · iniciat en {5} s · bloquejos: {6}",
   "Diagnostics.Performance": "Rendiment",
   "Diagnostics.Refresh": "Actualitza",
+  "Diagnostics.RefreshName": "Actualitza el rendiment i els controladors",
   "Diagnostics.ReportSaved": "S'ha desat l'informe de rendiment a {0}",
   "Diagnostics.SaveReport": "Desa l'informe de rendiment",
   "Explorer.AdminMenu": "Administració",

@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Pamięć {0} MiB (zarządzana {1} MiB) · CPU {2} s · wątki {3} · działa {4} · start w {5} s · zawieszenia: {6}",
   "Diagnostics.Performance": "Wydajność",
   "Diagnostics.Refresh": "Odśwież",
+  "Diagnostics.RefreshName": "Odśwież wydajność i sterowniki",
   "Diagnostics.ReportSaved": "Raport wydajności zapisano w {0}",
   "Diagnostics.SaveReport": "Zapisz raport wydajności",
   "Explorer.AdminMenu": "Administracja",

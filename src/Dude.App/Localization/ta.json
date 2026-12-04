@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "நினைவகம் {0} MiB (நிர்வகிக்கப்பட்டது {1} MiB) · CPU {2} வி · {3} த்ரெட்கள் · இயங்குகிறது {4} · {5} வி இல் தொடங்கியது · உறைவுகள்: {6}",
   "Diagnostics.Performance": "செயல்திறன்",
   "Diagnostics.Refresh": "புதுப்பி",
+  "Diagnostics.RefreshName": "செயல்திறன் மற்றும் இயக்கிகளைப் புதுப்பி",
   "Diagnostics.ReportSaved": "செயல்திறன் அறிக்கை {0} இல் சேமிக்கப்பட்டது",
   "Diagnostics.SaveReport": "செயல்திறன் அறிக்கையைச் சேமி",
   "Explorer.AdminMenu": "நிர்வாகம்",

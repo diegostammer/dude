@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Память {0} МиБ (управляемая {1} МиБ) · ЦП {2} с · потоков {3} · работает {4} · запуск {5} с · зависаний: {6}",
   "Diagnostics.Performance": "Производительность",
   "Diagnostics.Refresh": "Обновить",
+  "Diagnostics.RefreshName": "Обновить производительность и драйверы",
   "Diagnostics.ReportSaved": "Отчёт о производительности сохранён в {0}",
   "Diagnostics.SaveReport": "Сохранить отчёт о производительности",
   "Explorer.AdminMenu": "Администрирование",

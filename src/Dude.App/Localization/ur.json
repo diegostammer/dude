@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "میموری {0} MiB (منظم {1} MiB) · CPU {2} سیکنڈ · {3} تھریڈز · چل رہا ہے {4} · {5} سیکنڈ میں شروع · رکاوٹیں: {6}",
   "Diagnostics.Performance": "کارکردگی",
   "Diagnostics.Refresh": "تازہ کریں",
+  "Diagnostics.RefreshName": "کارکردگی اور ڈرائیورز تازہ کریں",
   "Diagnostics.ReportSaved": "کارکردگی رپورٹ {0} میں محفوظ ہو گئی",
   "Diagnostics.SaveReport": "کارکردگی رپورٹ محفوظ کریں",
   "Explorer.AdminMenu": "انتظامیہ",

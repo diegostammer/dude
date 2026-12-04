@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Memoria {0} MiB (e menaxhuar {1} MiB) · CPU {2} s · {3} fije · në punë {4} · nisi për {5} s · ngrirje: {6}",
   "Diagnostics.Performance": "Performanca",
   "Diagnostics.Refresh": "Rifresko",
+  "Diagnostics.RefreshName": "Rifresko performancën dhe drajverët",
   "Diagnostics.ReportSaved": "Raporti u ruajt në {0}",
   "Diagnostics.SaveReport": "Ruaj raportin e performancës",
   "Explorer.AdminMenu": "Administrimi",

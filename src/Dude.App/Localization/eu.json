@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Memoria {0} MiB (kudeatua {1} MiB) · PUZ {2} s · {3} hari · martxan {4} · {5} s-tan abiarazia · izozteak: {6}",
   "Diagnostics.Performance": "Errendimendua",
   "Diagnostics.Refresh": "Freskatu",
+  "Diagnostics.RefreshName": "Freskatu errendimendua eta kontrolatzaileak",
   "Diagnostics.ReportSaved": "Errendimendu-txostena hemen gorde da: {0}",
   "Diagnostics.SaveReport": "Gorde errendimendu-txostena",
   "Explorer.AdminMenu": "Administrazioa",

@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "記憶體 {0} MiB（受控 {1} MiB）· CPU {2} 秒 · {3} 個執行緒 · 已執行 {4} · 啟動用時 {5} 秒 · 凍結：{6}",
   "Diagnostics.Performance": "效能",
   "Diagnostics.Refresh": "重新整理",
+  "Diagnostics.RefreshName": "重新整理效能與驅動程式",
   "Diagnostics.ReportSaved": "效能報告已儲存到 {0}",
   "Diagnostics.SaveReport": "儲存效能報告",
   "Explorer.AdminMenu": "管理",

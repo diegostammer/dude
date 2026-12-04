@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Hukommelse {0} MiB (administreret {1} MiB) · CPU {2} s · {3} tråde · oppe {4} · startet på {5} s · frys: {6}",
   "Diagnostics.Performance": "Ydeevne",
   "Diagnostics.Refresh": "Opdater",
+  "Diagnostics.RefreshName": "Opdater ydeevne og drivere",
   "Diagnostics.ReportSaved": "Ydeevnerapport gemt i {0}",
   "Diagnostics.SaveReport": "Gem ydeevnerapport",
   "Explorer.AdminMenu": "Administration",

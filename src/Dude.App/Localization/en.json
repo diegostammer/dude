@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Memory {0} MiB (managed {1} MiB) · CPU {2} s · {3} threads · up {4} · started in {5} s · freezes: {6}",
   "Diagnostics.Performance": "Performance",
   "Diagnostics.Refresh": "Refresh",
+  "Diagnostics.RefreshName": "Refresh performance and drivers",
   "Diagnostics.ReportSaved": "Performance report saved to {0}",
   "Diagnostics.SaveReport": "Save performance report",
   "Explorer.AdminMenu": "Administration",

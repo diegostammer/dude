@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Atmiņa {0} MiB (pārvaldītā {1} MiB) · CPU {2} s · {3} pavedieni · darbojas {4} · startēja {5} s · sastingumi: {6}",
   "Diagnostics.Performance": "Veiktspēja",
   "Diagnostics.Refresh": "Atsvaidzināt",
+  "Diagnostics.RefreshName": "Atsvaidzināt veiktspēju un draiverus",
   "Diagnostics.ReportSaved": "Veiktspējas atskaite saglabāta: {0}",
   "Diagnostics.SaveReport": "Saglabāt veiktspējas atskaiti",
   "Explorer.AdminMenu": "Administrēšana",

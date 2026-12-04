@@ -376,7 +376,7 @@
           <TextBlock Classes="h2" Text="{l:Tr Diagnostics.Performance}" Margin="0,8,0,0" />
           <SelectableTextBlock Name="PerformanceSummary" Text="{Binding PerformanceSummary}" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="{l:Tr Diagnostics.Refresh}" Command="{Binding RefreshDiagnosticsCommand}" AutomationProperties.Name="{l:Tr Diagnostics.Refresh}" />
+            <Button Content="{l:Tr Diagnostics.Refresh}" Command="{Binding RefreshDiagnosticsCommand}" AutomationProperties.Name="{l:Tr Diagnostics.RefreshName}" />
             <Button Content="{l:Tr Diagnostics.SaveReport}" Command="{Binding SavePerformanceReportCommand}" AutomationProperties.Name="{l:Tr Diagnostics.SaveReport}" />
           </StackPanel>
           <TextBlock Classes="h2" Text="{l:Tr Diagnostics.Drivers}" Margin="0,8,0,0" />

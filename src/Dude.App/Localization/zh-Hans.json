@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "内存 {0} MiB（托管 {1} MiB）· CPU {2} 秒 · {3} 个线程 · 已运行 {4} · 启动用时 {5} 秒 · 卡顿：{6}",
   "Diagnostics.Performance": "性能",
   "Diagnostics.Refresh": "刷新",
+  "Diagnostics.RefreshName": "刷新性能和驱动",
   "Diagnostics.ReportSaved": "性能报告已保存到 {0}",
   "Diagnostics.SaveReport": "保存性能报告",
   "Explorer.AdminMenu": "管理",

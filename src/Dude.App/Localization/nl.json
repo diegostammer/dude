@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Geheugen {0} MiB (beheerd {1} MiB) · CPU {2} s · {3} threads · actief {4} · gestart in {5} s · bevriezingen: {6}",
   "Diagnostics.Performance": "Prestaties",
   "Diagnostics.Refresh": "Vernieuwen",
+  "Diagnostics.RefreshName": "Prestaties en stuurprogramma's vernieuwen",
   "Diagnostics.ReportSaved": "Prestatierapport opgeslagen in {0}",
   "Diagnostics.SaveReport": "Prestatierapport opslaan",
   "Explorer.AdminMenu": "Beheer",

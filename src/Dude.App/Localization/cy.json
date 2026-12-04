@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Cof {0} MiB (wedi'i reoli {1} MiB) · CPU {2} e · {3} edefyn · ar waith {4} · cychwyn mewn {5} e · rhewi: {6}",
   "Diagnostics.Performance": "Perfformiad",
   "Diagnostics.Refresh": "Adnewyddu",
+  "Diagnostics.RefreshName": "Adnewyddu perfformiad a gyrwyr",
   "Diagnostics.ReportSaved": "Adroddiad perfformiad wedi'i gadw yn {0}",
   "Diagnostics.SaveReport": "Cadw adroddiad perfformiad",
   "Explorer.AdminMenu": "Gweinyddu",

@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Yaddaş {0} MiB (idarə olunan {1} MiB) · CPU {2} s · {3} axın · işləyir {4} · {5} s-də başladı · donmalar: {6}",
   "Diagnostics.Performance": "Performans",
   "Diagnostics.Refresh": "Yenilə",
+  "Diagnostics.RefreshName": "Performansı və sürücüləri yenilə",
   "Diagnostics.ReportSaved": "Performans hesabatı {0} faylında saxlanıldı",
   "Diagnostics.SaveReport": "Performans hesabatını saxla",
   "Explorer.AdminMenu": "İdarəetmə",

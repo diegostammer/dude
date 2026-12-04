@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Memorie {0} MiB (gestionată {1} MiB) · CPU {2} s · {3} fire · pornit de {4} · a pornit în {5} s · blocări: {6}",
   "Diagnostics.Performance": "Performanță",
   "Diagnostics.Refresh": "Reîmprospătează",
+  "Diagnostics.RefreshName": "Reîmprospătează performanța și driverele",
   "Diagnostics.ReportSaved": "Raportul de performanță a fost salvat în {0}",
   "Diagnostics.SaveReport": "Salvează raportul de performanță",
   "Explorer.AdminMenu": "Administrare",

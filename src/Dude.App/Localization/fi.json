@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Muisti {0} MiB (hallittu {1} MiB) · CPU {2} s · {3} säiettä · käynnissä {4} · käynnistyi {5} s · jumiutumiset: {6}",
   "Diagnostics.Performance": "Suorituskyky",
   "Diagnostics.Refresh": "Päivitä",
+  "Diagnostics.RefreshName": "Päivitä suorituskyky ja ajurit",
   "Diagnostics.ReportSaved": "Suorituskykyraportti tallennettiin: {0}",
   "Diagnostics.SaveReport": "Tallenna suorituskykyraportti",
   "Explorer.AdminMenu": "Hallinta",

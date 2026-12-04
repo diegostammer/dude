@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "मेमरी {0} MiB (व्यवस्थापित {1} MiB) · CPU {2} से · {3} थ्रेड · चालू {4} · {5} से मध्ये सुरू · अडकणे: {6}",
   "Diagnostics.Performance": "कार्यक्षमता",
   "Diagnostics.Refresh": "रीफ्रेश",
+  "Diagnostics.RefreshName": "कार्यक्षमता आणि ड्रायव्हर रीफ्रेश करा",
   "Diagnostics.ReportSaved": "कार्यक्षमता अहवाल {0} मध्ये जतन केला",
   "Diagnostics.SaveReport": "कार्यक्षमता अहवाल जतन करा",
   "Explorer.AdminMenu": "प्रशासन",

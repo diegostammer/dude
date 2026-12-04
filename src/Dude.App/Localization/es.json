@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Memoria {0} MiB (administrada {1} MiB) · CPU {2} s · {3} hilos · en marcha {4} · iniciado en {5} s · bloqueos: {6}",
   "Diagnostics.Performance": "Rendimiento",
   "Diagnostics.Refresh": "Actualizar",
+  "Diagnostics.RefreshName": "Actualizar rendimiento y controladores",
   "Diagnostics.ReportSaved": "Informe de rendimiento guardado en {0}",
   "Diagnostics.SaveReport": "Guardar informe de rendimiento",
   "Explorer.AdminMenu": "Administración",

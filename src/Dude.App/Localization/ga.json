@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Cuimhne {0} MiB (bainistithe {1} MiB) · LAP {2} s · {3} snáithe · ar siúl {4} · tosaithe i {5} s · reonna: {6}",
   "Diagnostics.Performance": "Feidhmíocht",
   "Diagnostics.Refresh": "Athnuaigh",
+  "Diagnostics.RefreshName": "Athnuaigh feidhmíocht agus tiománaithe",
   "Diagnostics.ReportSaved": "Sábháladh an tuairisc feidhmíochta i {0}",
   "Diagnostics.SaveReport": "Sábháil tuairisc feidhmíochta",
   "Explorer.AdminMenu": "Riarachán",

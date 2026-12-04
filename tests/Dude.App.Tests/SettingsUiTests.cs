@@ -534,7 +534,7 @@ public class SettingsUiTests
         var summary = u.Find<SelectableTextBlock>("PerformanceSummary");
         summary.Text.ShouldNotBeNull().ShouldContain("MiB");
         summary.Text.ShouldContain(": " + h.Services.Performance.Freezes.Count);
-        u.Click(u.Find<Button>(T("Diagnostics.Refresh")));
+        u.Click(u.Find<Button>(T("Diagnostics.RefreshName")));
         h.Screenshot("69-diagnostics-performance");
         u.Click(u.Find<Button>(T("Diagnostics.SaveReport")));
         var report = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();

@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Minne {0} MiB (hanterat {1} MiB) · CPU {2} s · {3} trådar · igång {4} · startade på {5} s · frysningar: {6}",
   "Diagnostics.Performance": "Prestanda",
   "Diagnostics.Refresh": "Uppdatera",
+  "Diagnostics.RefreshName": "Uppdatera prestanda och drivrutiner",
   "Diagnostics.ReportSaved": "Prestandarapporten sparades i {0}",
   "Diagnostics.SaveReport": "Spara prestandarapport",
   "Explorer.AdminMenu": "Administration",

@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "الذاكرة {0} ميبيبايت (المُدارة {1} ميبيبايت) · المعالج {2} ث · {3} خيوط · يعمل منذ {4} · بدأ في {5} ث · التجمّدات: {6}",
   "Diagnostics.Performance": "الأداء",
   "Diagnostics.Refresh": "تحديث",
+  "Diagnostics.RefreshName": "تحديث الأداء وبرامج التشغيل",
   "Diagnostics.ReportSaved": "تم حفظ تقرير الأداء في {0}",
   "Diagnostics.SaveReport": "حفظ تقرير الأداء",
   "Explorer.AdminMenu": "الإدارة",

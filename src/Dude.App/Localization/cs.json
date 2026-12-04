@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Paměť {0} MiB (spravovaná {1} MiB) · CPU {2} s · {3} vláken · běží {4} · spuštěno za {5} s · zamrznutí: {6}",
   "Diagnostics.Performance": "Výkon",
   "Diagnostics.Refresh": "Obnovit",
+  "Diagnostics.RefreshName": "Obnovit výkon a ovladače",
   "Diagnostics.ReportSaved": "Zpráva o výkonu uložena do {0}",
   "Diagnostics.SaveReport": "Uložit zprávu o výkonu",
   "Explorer.AdminMenu": "Správa",

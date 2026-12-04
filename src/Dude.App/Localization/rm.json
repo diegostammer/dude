@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Memoria {0} MiB (administrada {1} MiB) · CPU {2} s · {3} threads · en funcziun {4} · startà en {5} s · blocadas: {6}",
   "Diagnostics.Performance": "Prestaziun",
   "Diagnostics.Refresh": "Actualisar",
+  "Diagnostics.RefreshName": "Actualisar prestaziun e drivers",
   "Diagnostics.ReportSaved": "Rapport da prestaziun memorisà en {0}",
   "Diagnostics.SaveReport": "Memorisar il rapport da prestaziun",
   "Explorer.AdminMenu": "Administraziun",

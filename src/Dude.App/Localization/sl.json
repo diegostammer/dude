@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Pomnilnik {0} MiB (upravljan {1} MiB) · CPE {2} s · {3} niti · teče {4} · zagnan v {5} s · zamrznitve: {6}",
   "Diagnostics.Performance": "Zmogljivost",
   "Diagnostics.Refresh": "Osveži",
+  "Diagnostics.RefreshName": "Osveži zmogljivost in gonilnike",
   "Diagnostics.ReportSaved": "Poročilo o zmogljivosti shranjeno v {0}",
   "Diagnostics.SaveReport": "Shrani poročilo o zmogljivosti",
   "Explorer.AdminMenu": "Upravljanje",

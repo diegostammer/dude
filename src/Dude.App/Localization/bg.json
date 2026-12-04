@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Памет {0} MiB (управлявана {1} MiB) · процесор {2} s · {3} нишки · работи от {4} · стартира за {5} s · замръзвания: {6}",
   "Diagnostics.Performance": "Производителност",
   "Diagnostics.Refresh": "Обновяване",
+  "Diagnostics.RefreshName": "Обновяване на производителността и драйверите",
   "Diagnostics.ReportSaved": "Отчетът е запазен в {0}",
   "Diagnostics.SaveReport": "Запазване на отчет за производителността",
   "Explorer.AdminMenu": "Администриране",

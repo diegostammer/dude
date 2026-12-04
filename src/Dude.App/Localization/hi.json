@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "मेमोरी {0} MiB (प्रबंधित {1} MiB) · CPU {2} से · {3} थ्रेड · चालू {4} · {5} से में शुरू · अटकना: {6}",
   "Diagnostics.Performance": "प्रदर्शन",
   "Diagnostics.Refresh": "रीफ़्रेश",
+  "Diagnostics.RefreshName": "प्रदर्शन और ड्राइवर रीफ़्रेश करें",
   "Diagnostics.ReportSaved": "प्रदर्शन रिपोर्ट {0} में सहेजी गई",
   "Diagnostics.SaveReport": "प्रदर्शन रिपोर्ट सहेजें",
   "Explorer.AdminMenu": "प्रशासन",

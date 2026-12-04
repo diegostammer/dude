@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "মেমরি {0} MiB (ম্যানেজড {1} MiB) · CPU {2} সে · {3} থ্রেড · চলছে {4} · শুরু হতে {5} সে · আটকে যাওয়া: {6}",
   "Diagnostics.Performance": "পারফরম্যান্স",
   "Diagnostics.Refresh": "রিফ্রেশ",
+  "Diagnostics.RefreshName": "পারফরম্যান্স ও ড্রাইভার রিফ্রেশ করুন",
   "Diagnostics.ReportSaved": "পারফরম্যান্স রিপোর্ট {0}-এ সংরক্ষিত",
   "Diagnostics.SaveReport": "পারফরম্যান্স রিপোর্ট সংরক্ষণ করুন",
   "Explorer.AdminMenu": "প্রশাসন",

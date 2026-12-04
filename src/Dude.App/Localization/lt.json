@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Atmintis {0} MiB (valdoma {1} MiB) · CPU {2} s · {3} gijos · veikia {4} · paleista per {5} s · užstrigimai: {6}",
   "Diagnostics.Performance": "Našumas",
   "Diagnostics.Refresh": "Atnaujinti",
+  "Diagnostics.RefreshName": "Atnaujinti našumą ir tvarkykles",
   "Diagnostics.ReportSaved": "Našumo ataskaita įrašyta į {0}",
   "Diagnostics.SaveReport": "Įrašyti našumo ataskaitą",
   "Explorer.AdminMenu": "Administravimas",

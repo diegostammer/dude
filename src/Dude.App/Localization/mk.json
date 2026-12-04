@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Меморија {0} MiB (управувана {1} MiB) · CPU {2} s · {3} нишки · работи {4} · стартуван за {5} s · замрзнувања: {6}",
   "Diagnostics.Performance": "Перформанси",
   "Diagnostics.Refresh": "Освежи",
+  "Diagnostics.RefreshName": "Освежи перформанси и двигатели",
   "Diagnostics.ReportSaved": "Извештајот е зачуван во {0}",
   "Diagnostics.SaveReport": "Зачувај извештај за перформанси",
   "Explorer.AdminMenu": "Администрација",

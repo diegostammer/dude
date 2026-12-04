@@ -239,6 +239,7 @@
   "Diagnostics.PerfSummary": "Μνήμη {0} MiB (διαχειριζόμενη {1} MiB) · CPU {2} s · {3} νήματα · σε λειτουργία {4} · εκκίνηση σε {5} s · παγώματα: {6}",
   "Diagnostics.Performance": "Επιδόσεις",
   "Diagnostics.Refresh": "Ανανέωση",
+  "Diagnostics.RefreshName": "Ανανέωση επιδόσεων και οδηγών",
   "Diagnostics.ReportSaved": "Η αναφορά αποθηκεύτηκε στο {0}",
   "Diagnostics.SaveReport": "Αποθήκευση αναφοράς επιδόσεων",
   "Explorer.AdminMenu": "Διαχείριση",
