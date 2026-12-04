@@ -43,6 +43,9 @@ public sealed class ValueTreeTests
         ValueTree.FromPhp("s:9:\"ab\";").ShouldBeNull(); // length past the end
         ValueTree.FromPhp("s:2:\"ab';").ShouldBeNull(); // wrong closing quote
         ValueTree.FromPhp("x:1;").ShouldBeNull(); // unknown type
+        ValueTree.FromPhp("C:1;").ShouldBeNull();
+        ValueTree.FromPhp("z:1;").ShouldBeNull();
+        ValueTree.FromPhp("e:1;").ShouldBeNull();
         ValueTree.FromPhp("N").ShouldBeNull(); // cut short
         ValueTree.FromPhp("").ShouldBeNull();
         Should.Throw<ArgumentNullException>(() => ValueTree.FromPhp(null!));

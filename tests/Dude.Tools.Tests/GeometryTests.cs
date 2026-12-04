@@ -64,6 +64,7 @@ public class GeometryTests
         var surface = Geometry.Parse("CURVEPOLYGON (CIRCULARSTRING (0 0, 4 0, 4 4, 0 4, 0 0), (1 1, 2 1, 2 2, 1 1), COMPOUNDCURVE ((1 3, 2 3), (2 3, 1 3)))")!.ShouldHaveSingleItem();
         (surface.Kind, surface.Parts.Count, surface.Parts[0].Count, surface.Parts[2].Count).ShouldBe((ShapeKind.Polygon, 3, 65, 3));
         Geometry.Parse("COMPOUNDCURVE (FOO (1 1))").ShouldBeNull();
+        Geometry.Parse("COMPOUNDCURVE (").ShouldBeNull();
         Geometry.Parse("MULTILINESTRING ((0 0, 1 1), (2 2, 3 3))")!.Select(s => s.Kind).ShouldBe([ShapeKind.Line, ShapeKind.Line]);
         Geometry.Parse("MULTIPOLYGON (((0 0, 1 0, 0 1, 0 0)), ((5 5, 6 5, 5 6, 5 5)))")!.Count.ShouldBe(2);
         Geometry.Parse("GEOMETRYCOLLECTION (POINT (1 1), LINESTRING M (0 0 1, 1 1 2))")!.Count.ShouldBe(2);
