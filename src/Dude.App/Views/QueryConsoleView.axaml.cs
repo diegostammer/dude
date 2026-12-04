@@ -981,7 +981,7 @@ public sealed partial class QueryConsoleView : UserControl
     }
 
     /// <summary>NULL shows as "NULL"; everything else as its text.</summary>
-    private sealed class CellText : IValueConverter
+    internal sealed class CellText : IValueConverter
     {
         public static readonly CellText Instance = new();
 
@@ -1015,7 +1015,7 @@ public sealed partial class QueryConsoleView : UserControl
             view.ExpandTemplate(template, completionSegment.Offset, completionSegment.Length, selection);
     }
 
-    private sealed class CompletionData(CompletionItem item) : ICompletionData
+    internal sealed class CompletionData(CompletionItem item) : ICompletionData
     {
         public IImage? Image => null;
 

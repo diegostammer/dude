@@ -2527,7 +2527,7 @@ internal sealed class ResultFileSink(string path)
     public void Start(IReadOnlyList<ColumnInfo> columns, Dude.Sdk.Dialects.SqlDialect dialect)
     {
         _count++;
-        CurrentFile = _count == 1 ? _file : Path.Combine(Path.GetDirectoryName(_file) ?? string.Empty, $"{Path.GetFileNameWithoutExtension(_file)}-{_count}{Path.GetExtension(_file)}");
+        CurrentFile = _count == 1 ? _file : Path.Join(Path.GetDirectoryName(_file), $"{Path.GetFileNameWithoutExtension(_file)}-{_count}{Path.GetExtension(_file)}");
         var format = Enum.GetValues<ExportFormat>().FirstOrDefault(f => string.Equals(ExportSettings.Extension(f), Path.GetExtension(_file), StringComparison.OrdinalIgnoreCase), ExportFormat.Csv);
         _rows = System.Threading.Channels.Channel.CreateUnbounded<object?[]>();
         _stream = File.Create(CurrentFile);

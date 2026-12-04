@@ -1741,7 +1741,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         h.Services.Settings.Current.Execution.ResultLayout.ShouldBe(Dude.Core.Settings.ResultLayout.Stacked);
         var console = h.ViewModel.OpenConsole(source);
         console.ResultLayout.ShouldBe(Dude.Core.Settings.ResultLayout.Stacked);
-        u.Write(h, console, "SELECT 1 AS first;\nSELECT 'two' AS second, 2 AS n;");
+        u.Write(h, console, "SELECT 1 AS first, decode('0aff', 'hex') AS bin;\nSELECT 'two' AS second, 2 AS n;");
         u.Click(h.In<Button>(console, T("Console.RunScript")));
         await Until(() => !console.IsRunning && console.Results.Count == 2, "the two results");
 
@@ -1751,6 +1751,9 @@ public class QueryConsoleUiTests(PostgresUi pg)
         grids.Count.ShouldBe(2);
         Avalonia.VisualExtensions.TranslatePoint(grids[1], default, grids[0])!.Value.Y.ShouldBeGreaterThan(0);
         h.Screenshot("95-console-results-stacked");
+        h.ViewOf(console).GetVisualDescendants().OfType<TextBlock>().ShouldContain(t => t.Text == "0x0AFF");
+        u.Click(h.ViewOf(console).GetVisualDescendants().OfType<ToggleButton>().First(b => b.IsEffectivelyVisible && Equals(b.Content, T("Console.Pin"))));
+        console.Results[0].IsPinned.ShouldBeTrue();
         u.Click(h.In<ToggleButton>(console, T("Console.Options")));
         u.Pick(h.In<ComboBox>(console, T("Console.ResultLayout")), T("Enum.ResultLayout.SideBySide"));
         u.ResultTab(h, console, T("Console.AllResults"));
@@ -1779,6 +1782,15 @@ public class QueryConsoleUiTests(PostgresUi pg)
         window.Content.ShouldBeOfType<DataGrid>();
         window.Close();
         h.ViewOf(console).DetachedWindows.ShouldBeEmpty();
+
+        // A plan opens in a tab of its own too.
+        u.Write(h, console, "SELECT 1");
+        u.Click(h.In<Button>(console, T("Console.Explain")));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is not null), "the plan");
+        u.ResultTab(h, console, console.Results.Single(r => r.Plan is not null).Title);
+        u.Click(h.ViewOf(console).GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && Equals(b.Content, T("Console.OpenInTab"))));
+        Harness.Pump();
+        h.Window.GetVisualDescendants().OfType<ResultDocumentView>().Single(v => v.IsEffectivelyVisible).Content.ShouldBeOfType<PlanView>();
     }
 
 
@@ -1874,6 +1886,14 @@ public class QueryConsoleUiTests(PostgresUi pg)
         var textView = editor.TextArea.TextView;
         var margin = editor.TextArea.LeftMargins.OfType<AvaloniaEdit.Editing.AbstractMargin>().Single(m => m.GetType().Name == "StatementMargin");
         var middle = (int)(margin.Bounds.Height / 2 / textView.DefaultLineHeight) + 1;
+
+        // A click beside the running statement's line does not stop it.
+        u.Write(h, console, "SELECT pg_sleep(1);");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => console.RunningLine == 1, "the first statement");
+        u.Click(margin);
+        await Until(() => !console.IsRunning, "the first statement's end");
+        console.Output.ShouldNotContain(o => o.Contains("cancel", StringComparison.OrdinalIgnoreCase));
 
         // The statement sits on the gutter's middle line, where the click lands.
         u.Write(h, console, new string('\n', middle - 1) + "SELECT pg_sleep(8);");
