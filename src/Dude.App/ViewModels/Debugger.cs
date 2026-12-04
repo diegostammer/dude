@@ -7,30 +7,9 @@ using Dude.App.Services;
 using Dude.Core.Connections;
 using Dude.Sdk.Debugging;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Routines;
 
 namespace Dude.App.ViewModels;
-
-/// <summary>An argument of the debugged routine, with the value it is called with.</summary>
-public sealed partial class DebugArgument(string name, string type, string? value) : ObservableObject
-{
-    public string Name => name;
-
-    public string Type => type;
-
-    /// <summary>What the user reads: the name, or the position for unnamed arguments.</summary>
-    public string Label => name.Length > 0 ? $"{name} ({type})" : type;
-
-    public string ValueLabel => Loc.Instance.Format("Debugger.ValueOf", name.Length > 0 ? name : type);
-
-    [ObservableProperty]
-    public partial string Value { get; set; } = value ?? string.Empty;
-
-    /// <summary>Call with SQL NULL instead of the value.</summary>
-    [ObservableProperty]
-    public partial bool IsNull { get; set; } = value is null;
-
-    public string NullLabel => Loc.Instance.Format("Debugger.NullOf", name.Length > 0 ? name : type);
-}
 
 /// <summary>One line of the shown source, with its breakpoint and whether execution is paused there.</summary>
 public sealed partial class DebugLine(int number, string text) : ObservableObject
@@ -88,25 +67,21 @@ public sealed partial class DebuggerDocumentViewModel : SourceDocument
     private IDebugSession? _session;
     private bool _selecting;
 
-    public DebuggerDocumentViewModel(AppServices services, DataSource source, IRoutineDebugger debugger, DbObject routine, IReadOnlyList<string?>? values = null, string? id = null)
+    public DebuggerDocumentViewModel(AppServices services, DataSource source, IRoutineDebugger debugger, DbObject routine,
+        IReadOnlyList<RoutineArgument>? values = null, string? id = null)
         : base(services, source, KindName, id ?? $"{KindName}:{source.Id:N}:{Guid.NewGuid():N}:{routine.Id}", Loc.Instance.Format("Debugger.Title", routine.Name))
     {
         _debugger = debugger;
         Routine = routine;
-        var parameters = debugger.Parameters(routine);
-        for (var i = 0; i < parameters.Count; i++)
-        {
-            var argument = new DebugArgument(parameters[i].Name, parameters[i].Type, values is not null && i < values.Count ? values[i] : string.Empty);
-            argument.PropertyChanged += (_, _) => OnPropertyChanged(nameof(CallSql));
-            Arguments.Add(argument);
-        }
-
+        Arguments = new RoutineArgumentsViewModel(debugger.Caller, routine, values ?? RoutineArgumentsViewModel.Remembered(services.SavedTasks, source, routine));
+        Arguments.PropertyChanged += (_, _) => OnPropertyChanged(nameof(CallSql));
         ShowSource(routine.Id ?? string.Empty, BodyOf(routine.Source), 0);
     }
 
     public DbObject Routine { get; }
 
-    public ObservableCollection<DebugArgument> Arguments { get; } = [];
+    /// <summary>The argument form (the values the routine is called with).</summary>
+    public RoutineArgumentsViewModel Arguments { get; }
 
     public ObservableCollection<DebugLine> Lines { get; } = [];
 
@@ -118,7 +93,10 @@ public sealed partial class DebuggerDocumentViewModel : SourceDocument
     public string ShownRoutineId { get; private set; } = string.Empty;
 
     /// <summary>The statement that calls the routine.</summary>
-    public string CallSql => _debugger.CallSql(Routine, [.. Arguments.Select(a => a.IsNull ? null : a.Value)]);
+    public string CallSql => Arguments.CallSql;
+
+    /// <summary>Raised to run the call in a query console, without debugging.</summary>
+    public event EventHandler<string>? RunRequested;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanStart), nameof(CanStep))]
@@ -199,7 +177,8 @@ public sealed partial class DebuggerDocumentViewModel : SourceDocument
         await Run(async () =>
         {
             await using var endpoint = await Services.Connections.OpenEndpointAsync(Source, Services.DataSources).ConfigureAwait(true);
-            _session = await _debugger.StartAsync(endpoint.Settings, Routine, [.. Arguments.Select(a => a.IsNull ? null : a.Value)]).ConfigureAwait(true);
+            Arguments.Remember(Services.SavedTasks, Source);
+            _session = await _debugger.StartAsync(endpoint.Settings, Routine, Arguments.Arguments).ConfigureAwait(true);
             foreach (var (routine, line) in _breakpoints)
             {
                 await _session.SetBreakpointAsync(routine, line).ConfigureAwait(true);
@@ -207,6 +186,14 @@ public sealed partial class DebuggerDocumentViewModel : SourceDocument
 
             return _session.State;
         }).ConfigureAwait(true);
+    }
+
+    /// <summary>Runs the call in a query console, without debugging.</summary>
+    [RelayCommand]
+    public void RunWithoutDebugging()
+    {
+        Arguments.Remember(Services.SavedTasks, Source);
+        RunRequested?.Invoke(this, CallSql + ";");
     }
 
     [RelayCommand]
@@ -308,18 +295,18 @@ public sealed partial class DebuggerDocumentViewModel : SourceDocument
 
     public override Dictionary<string, string> CaptureState() => new()
     {
-        ["values"] = string.Join('\u001f', Arguments.Select(a => a.IsNull ? "\u001e" : a.Value)),
+        ["values"] = string.Join('\u001f', Arguments.Rows.Select(a => a.UseDefault ? "\u001d" : a.IsNull ? "\u001e" : a.Value)),
     };
 
     public override void RestoreState(IReadOnlyDictionary<string, string> state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        var values = state.GetValueOrDefault("values", string.Empty).Split('\u001f');
-        for (var i = 0; i < Arguments.Count && i < values.Length; i++)
+        Arguments.Fill([.. state.GetValueOrDefault("values", string.Empty).Split('\u001f').Select(v => v switch
         {
-            Arguments[i].IsNull = values[i] == "\u001e";
-            Arguments[i].Value = Arguments[i].IsNull ? string.Empty : values[i];
-        }
+            "\u001d" => new RoutineArgument(null, UseDefault: true),
+            "\u001e" => new RoutineArgument(null),
+            _ => new RoutineArgument(v),
+        })]);
     }
 
     /// <summary>The routine a saved tab debugs: "debugger:{source}:{unique}:{oid}".</summary>

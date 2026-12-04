@@ -104,4 +104,7 @@ public interface IDriver
 
     /// <summary>The routine debugger, or null when the engine has none.</summary>
     Debugging.IRoutineDebugger? Debugger => null;
+
+    /// <summary>Builds the statements that run functions and procedures with arguments, or null when the engine has none.</summary>
+    Routines.IRoutineCaller? RoutineCaller => null;
 }

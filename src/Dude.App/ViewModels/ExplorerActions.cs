@@ -268,11 +268,16 @@ public sealed partial class ExplorerToolViewModel
 
     public bool CanEditComment => SelectedObjectNode is { IsVirtual: false } node && ObjectSql.CanComment(node.Model);
 
-    /// <summary>Runs a function or procedure in a new console, asking for its arguments first.</summary>
+    /// <summary>Runs a function or procedure in a new console, asking for its arguments first (in a form when the driver builds calls).</summary>
     [RelayCommand]
     public async Task RunRoutine()
     {
         if (SelectedObjectNode is not { Model.Routine: { } routine } node || !IsRoutineSelected)
+        {
+            return;
+        }
+
+        if (RunRoutineWithArguments is { } run && await run(node.EffectiveSource, node.Model).ConfigureAwait(true))
         {
             return;
         }

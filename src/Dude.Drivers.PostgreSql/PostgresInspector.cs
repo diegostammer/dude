@@ -315,7 +315,7 @@ public sealed partial class PostgresSession : ISchemaInspector
         var sql =
             $"SELECT p.oid, n.nspname, p.proname, pg_get_function_identity_arguments(p.oid), pg_get_function_result(p.oid), l.lanname, " +
             $"p.provolatile::text, p.proretset, {kind}, pg_get_userbyid(p.proowner), obj_description(p.oid, 'pg_proc'), {source}, " +
-            $"EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e') " +
+            $"EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e'), pg_get_function_arguments(p.oid) " +
             $"FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_language l ON l.oid = p.prolang " +
             $"WHERE n.nspname = ANY($1) AND ($2::text IS NULL OR p.proname = $2) ORDER BY n.nspname, p.proname, 4";
         foreach (var r in await QueryAsync(sql, cancellationToken, schemas.Keys.ToArray(), onlyName).ConfigureAwait(false))
@@ -341,6 +341,7 @@ public sealed partial class PostgresSession : ISchemaInspector
                 },
             });
             node.Source = r[11] as string;
+            node.Properties["arguments"] = (string)r[13]!;
             if ((bool)r[12]!)
             {
                 node.Properties["extension_member"] = "true";

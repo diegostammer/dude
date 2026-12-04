@@ -359,6 +359,8 @@ public static class CommandIds
 
     public const string DebugRoutine = "db.debugRoutine";
 
+    public const string RunRoutine = "db.runRoutine";
+
     public const string InspectScript = "db.inspect";
     public const string Commit = "db.commit";
     public const string Rollback = "db.rollback";

@@ -41,6 +41,9 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>Raised to open the debugger on a routine (whose source is loaded).</summary>
     public event EventHandler<(DataSource Source, Sdk.Debugging.IRoutineDebugger Debugger, DbObject Routine)>? DebugRequested;
 
+    /// <summary>Runs a function or procedure after asking for its arguments in a form; false when the driver cannot build calls.</summary>
+    public Func<DataSource, DbObject, Task<bool>>? RunRoutineWithArguments { get; set; }
+
     /// <summary>A routine the driver can debug is selected.</summary>
     public bool CanDebug => Selected is ObjectNode node && Services.Drivers.Get(node.Source.Source.DriverId).Debugger?.CanDebug(node.Model) == true;
 

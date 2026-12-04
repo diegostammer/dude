@@ -11,6 +11,7 @@ using Dude.Sdk.Debugging;
 using Dude.Sdk.Drivers;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Routines;
 using Dude.Sdk.Sessions;
 using static Dude.App.Tests.ConnectionUserExtensions;
 
@@ -318,15 +319,18 @@ public class ToolDocumentUnitTests
         var fake = new FakeDebugger();
         var routine = new DbObject(ObjectKind.Function, "f");
         DebuggerDocumentViewModel.BodyOf("no body").ShouldBe("no body");
-        var debugger = new DebuggerDocumentViewModel(h.Services, source, fake, routine, [null]);
+        var debugger = new DebuggerDocumentViewModel(h.Services, source, fake, routine, [new RoutineArgument(null)]);
         debugger.Id!.ShouldEndWith(":", Case.Sensitive, "a routine without an id");
         debugger.Lines.ShouldHaveSingleItem().Text.ShouldBeEmpty();
-        var (named, unnamed) = (debugger.Arguments[0], debugger.Arguments[1]);
-        (named.Name, named.Type, named.Label, named.IsNull).ShouldBe(("n", "integer", "n (integer)", true));
-        (unnamed.Label, unnamed.Value, unnamed.IsNull).ShouldBe(("text", string.Empty, false));
+        var (named, unnamed, defaulted) = (debugger.Arguments.Rows[0], debugger.Arguments.Rows[1], debugger.Arguments.Rows[2]);
+        (named.Name, named.Type, named.Label, named.IsNull, named.HasDefault).ShouldBe(("n", "integer", "n (integer)", true, false));
+        (unnamed.Label, unnamed.Value, unnamed.IsNull, unnamed.CanType).ShouldBe(("text", string.Empty, false, true));
         unnamed.ValueLabel.ShouldContain("text");
         unnamed.NullLabel.ShouldContain("text");
-        debugger.CallSql.ShouldBe("NULL,");
+        (defaulted.UseDefault, defaulted.CanType).ShouldBe((true, false), "a parameter with a default uses it at first");
+        defaulted.DefaultText.ShouldContain("1");
+        defaulted.DefaultLabel.ShouldContain("d");
+        debugger.CallSql.ShouldBe("NULL,,DEFAULT");
 
         // Nothing runs before a session starts.
         await debugger.StepInto();
@@ -338,13 +342,19 @@ public class ToolDocumentUnitTests
         var state = debugger.CaptureState();
         var again = new DebuggerDocumentViewModel(h.Services, source, fake, routine, id: debugger.Id);
         again.RestoreState(state);
-        (again.Arguments[0].IsNull, again.Arguments[1].Value).ShouldBe((true, "x"));
+        (again.Arguments.Rows[0].IsNull, again.Arguments.Rows[1].Value, again.Arguments.Rows[2].UseDefault).ShouldBe((true, "x", true));
         again.RestoreState(new Dictionary<string, string> { ["values"] = "7" });
-        (again.Arguments[0].IsNull, again.Arguments[0].Value, again.Arguments[1].Value).ShouldBe((false, "7", "x"));
+        (again.Arguments.Rows[0].IsNull, again.Arguments.Rows[0].Value, again.Arguments.Rows[1].Value).ShouldBe((false, "7", "x"));
         again.RestoreState(new Dictionary<string, string>());
+        again.RunWithoutDebugging();
         Should.Throw<ArgumentNullException>(() => again.RestoreState(null!));
         DebuggerDocumentViewModel.RoutineIdOf("debugger:x").ShouldBeNull();
 
+        string? ran = null;
+        debugger.RunRequested += (_, sql) => ran = sql;
+        debugger.RunWithoutDebugging();
+        ran.ShouldBe("NULL,x,DEFAULT;");
+        new DebuggerDocumentViewModel(h.Services, source, fake, routine).CallSql.ShouldBe("NULL,x,DEFAULT", "the last values come back");
         await debugger.Start();
         debugger.IsPaused.ShouldBeTrue(debugger.Status);
         debugger.Stack.Select(f => f.ToString()).ShouldBe([debugger.Stack[0].Label, debugger.Stack[1].Label]);
@@ -366,6 +376,94 @@ public class ToolDocumentUnitTests
         fake.Calls.Count.ShouldBe(4);
     }
 
+    [AvaloniaFact]
+    [Feature("EXEC-0029")]
+    public async Task Routine_runs_need_a_caller_skip_the_form_without_arguments_and_report_console_failures()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        h.Services.Drivers.Register(new PlainDriver());
+        var source = Source(h);
+        var plain = h.Services.DataSources.Save(new DataSource { Name = "Plain", DriverId = "plain", Host = "localhost", Port = 1 });
+        var closed = h.Services.DataSources.Save(new DataSource { Name = "Closed", Host = "127.0.0.1", Port = 1, Database = "x", User = "u" });
+        h.Services.Secrets.Set(closed.SecretKey, "x");
+        var ran = new List<string>();
+        var routine = new DbObject(ObjectKind.Function, "f") { Routine = new RoutineDetails("a integer", "int") };
+        (await h.ViewModel.RunRoutineAsync(plain, routine, null, ran.Add)).ShouldBeFalse("the driver builds no calls");
+        (await h.ViewModel.RunRoutineAsync(source, new DbObject(ObjectKind.Function, "now") { Routine = new RoutineDetails(string.Empty, "int") }, null, ran.Add)).ShouldBeTrue();
+        ran.ShouldBe(["SELECT * FROM now();"], "no arguments, no form");
+        await Should.ThrowAsync<ArgumentNullException>(() => h.ViewModel.RunRoutineAsync(null!, routine, null, ran.Add));
+        await Should.ThrowAsync<ArgumentNullException>(() => h.ViewModel.RunRoutineAsync(source, null!, null, ran.Add));
+        await Should.ThrowAsync<ArgumentNullException>(() => h.ViewModel.RunRoutineAsync(source, routine, null, null!));
+
+        // A second question replaces the first, which then runs nothing.
+        var first = h.ViewModel.RunRoutineAsync(source, routine, null, ran.Add);
+        var dialog = h.ViewModel.RoutineCall;
+        var second = dialog.AskAsync(new RoutineArgumentsViewModel(PostgresRoutineCaller.Instance, routine));
+        (await first).ShouldBeTrue();
+        dialog.Cancel();
+        (await second).ShouldBeNull();
+        ran.Count.ShouldBe(1);
+        Should.Throw<ArgumentNullException>(() => dialog.AskAsync(null!));
+        new RoutineCallDialogViewModel().Run(); // nothing asked, nothing to answer
+
+        // Remembered values: NULL, the default and text; fewer values leave the other rows.
+        var schema = new DbObject(ObjectKind.Schema, "s");
+        var withDefaults = schema.Add(new DbObject(ObjectKind.Function, "g") { Routine = new RoutineDetails("a integer, b text, c integer", "int") });
+        withDefaults.Properties["arguments"] = "a integer, b text DEFAULT 'x'::text, c integer";
+        h.Services.SavedTasks.Save(new Core.Tasks.SavedTask
+        {
+            Kind = RoutineArgumentsViewModel.TaskKind,
+            Name = RoutineArgumentsViewModel.KeyOf(source, withDefaults),
+            State = { ["0"] = "null", ["1"] = "default", ["2"] = "=3" },
+        });
+        var remembered = RoutineArgumentsViewModel.Remembered(h.Services.SavedTasks, source, withDefaults).ShouldNotBeNull();
+        var form = new RoutineArgumentsViewModel(PostgresRoutineCaller.Instance, withDefaults, remembered);
+        form.CallSql.ShouldBe("SELECT * FROM s.g(NULL, c => 3)");
+        form.Fill([new RoutineArgument("1"), new RoutineArgument(null, UseDefault: true)]);
+        form.CallSql.ShouldBe("SELECT * FROM s.g(1, c => 3)");
+        form.Rows[1].UseDefault = false;
+        form.Rows[1].IsNull = true;
+        form.Rows[1].UseDefault.ShouldBeFalse();
+        form.Rows[0].UseDefault = true;
+        form.Rows[0].UseDefault.ShouldBeTrue();
+        form.CallSql.ShouldBe("SELECT * FROM s.g(1, NULL, 3)", "a parameter without a default keeps its value");
+        RoutineArgumentsViewModel.Remembered(h.Services.SavedTasks, plain, withDefaults).ShouldBeNull();
+        Should.Throw<ArgumentNullException>(() => form.Fill(null!));
+        Should.Throw<ArgumentNullException>(() => form.Remember(null!, source));
+        Should.Throw<ArgumentNullException>(() => RoutineArgumentsViewModel.Remembered(null!, source, routine));
+        Should.Throw<ArgumentNullException>(() => RoutineArgumentsViewModel.KeyOf(null!, routine));
+        Should.Throw<ArgumentNullException>(() => RoutineArgumentsViewModel.KeyOf(source, null!));
+        Should.Throw<ArgumentNullException>(() => new RoutineArgumentsViewModel(null!, routine));
+        Should.Throw<ArgumentNullException>(() => new RoutineArgumentsViewModel(PostgresRoutineCaller.Instance, null!));
+
+        // Drivers without calls fall back to asking for the argument list; without a prompt nothing runs.
+        var explorer = h.ViewModel.Factory.Explorer;
+        explorer.Selected = new ObjectNode(new DataSourceNode(explorer, plain), null, routine);
+        var asking = explorer.RunRoutine();
+        h.ViewModel.Prompt.IsOpen.ShouldBeTrue();
+        h.ViewModel.Prompt.Text = "1";
+        h.ViewModel.Prompt.Accept();
+        await asking;
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Text.ShouldBe("SELECT * FROM f(1);");
+        var unwired = new ExplorerToolViewModel(h.Services);
+        unwired.Selected = new ObjectNode(new DataSourceNode(unwired, source), null, routine);
+        await unwired.RunRoutine();
+
+        // The console command: nothing without a console, a statement or a caller; connection errors are reported.
+        h.ViewModel.Factory.Show(h.ViewModel.OpenDataSourceEditor(source));
+        await h.ViewModel.RunRoutineFromConsoleAsync();
+        var plainConsole = h.ViewModel.OpenConsole(plain);
+        u.Write(h, plainConsole, "SELECT f(1);");
+        await h.ViewModel.RunRoutineFromConsoleAsync();
+        var empty = h.ViewModel.OpenConsole(closed);
+        await h.ViewModel.RunRoutineFromConsoleAsync();
+        h.Services.Notifications.History.Count(n => n.Message == T("Debugger.NoCall")).ShouldBe(2);
+        u.Write(h, empty, "SELECT f(1);");
+        await h.ViewModel.RunRoutineFromConsoleAsync();
+        h.Services.Notifications.History.ShouldContain(n => n.Group == "routines" && n.Severity == Core.Notifications.NotificationSeverity.Error);
+    }
+
     /// <summary>PostgreSQL's dialect under another id, with no backup tools, designer or debugger.</summary>
     private sealed class PlainDriver : IDriver
     {
@@ -381,7 +479,7 @@ public class ToolDocumentUnitTests
     }
 
     /// <summary>A debugger whose session pauses in a two-frame stack and records what it is asked.</summary>
-    private sealed class FakeDebugger : IRoutineDebugger, IDebugSession
+    private sealed class FakeDebugger : IRoutineDebugger, IRoutineCaller, IDebugSession
     {
         private static readonly DebugState Paused = new()
         {
@@ -396,11 +494,15 @@ public class ToolDocumentUnitTests
 
         public bool CanDebug(DbObject routine) => true;
 
-        public IReadOnlyList<(string Name, string Type)> Parameters(DbObject routine) => [("n", "integer"), (string.Empty, "text")];
+        public IRoutineCaller Caller => this;
 
-        public string CallSql(DbObject routine, IReadOnlyList<string?> arguments) => string.Join(',', arguments.Select(a => a ?? "NULL"));
+        public IReadOnlyList<RoutineParameter> Parameters(DbObject routine) =>
+            [new("n", "integer"), new(string.Empty, "text"), new("total", "integer", ParameterMode.Out), new("d", "integer", Default: "1")];
 
-        public Task<IDebugSession> StartAsync(ConnectionSettings settings, DbObject routine, IReadOnlyList<string?> arguments, CancellationToken cancellationToken = default) =>
+        public string CallSql(DbObject routine, IReadOnlyList<RoutineArgument> arguments) =>
+            string.Join(',', arguments.Select(a => a.UseDefault ? "DEFAULT" : a.Value ?? "NULL"));
+
+        public Task<IDebugSession> StartAsync(ConnectionSettings settings, DbObject routine, IReadOnlyList<RoutineArgument> arguments, CancellationToken cancellationToken = default) =>
             Task.FromResult<IDebugSession>(this);
 
         private Task<DebugState> Record(string call)

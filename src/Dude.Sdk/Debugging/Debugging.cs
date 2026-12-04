@@ -69,12 +69,12 @@ public interface IRoutineDebugger
     /// <summary>Whether the routine can be debugged (its language is supported).</summary>
     bool CanDebug(DbObject routine);
 
-    /// <summary>The arguments the routine takes: names (may be empty) and types.</summary>
-    IReadOnlyList<(string Name, string Type)> Parameters(DbObject routine);
+    /// <summary>Builds the statement that calls a routine with argument values (the one the debugger runs).</summary>
+    Routines.IRoutineCaller Caller { get; }
 
-    /// <summary>The statement that calls the routine with these argument values (null is SQL NULL).</summary>
-    string CallSql(DbObject routine, IReadOnlyList<string?> arguments);
-
-    /// <summary>Calls the routine on its own connections and pauses at its first line.</summary>
-    Task<IDebugSession> StartAsync(ConnectionSettings settings, DbObject routine, IReadOnlyList<string?> arguments, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Calls the routine (with the <see cref="Caller"/>'s statement for these arguments) on its
+    /// own connections and pauses at its first line.
+    /// </summary>
+    Task<IDebugSession> StartAsync(ConnectionSettings settings, DbObject routine, IReadOnlyList<Routines.RoutineArgument> arguments, CancellationToken cancellationToken = default);
 }

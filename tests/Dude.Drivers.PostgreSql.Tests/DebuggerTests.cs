@@ -2,6 +2,7 @@ using DotNet.Testcontainers.Builders;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Debugging;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Routines;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -85,18 +86,55 @@ public class DebuggerCallTests
     private static DbObject Routine(string arguments, ObjectKind kind = ObjectKind.Function, string language = "plpgsql") =>
         new DbObject(ObjectKind.Schema, "Sales").Add(new DbObject(kind, "calc") { Id = "42", Routine = new RoutineDetails(arguments, "int") { Language = language } });
 
+    private static RoutineArgument[] Values(params string?[] values) => [.. values.Select(v => new RoutineArgument(v))];
+
+    [Fact]
+    [Feature("EXEC-0029", "DBUG-0012")]
+    public void Calls_are_built_from_the_parameters_with_typed_values_and_defaults()
+    {
+        var caller = PostgresRoutineCaller.Instance;
+        var routine = Routine("n integer, VARIADIC tags text[], price numeric(10,2), character varying, OUT total integer");
+        caller.Parameters(routine).ShouldBe(
+        [
+            new RoutineParameter("n", "integer"), new RoutineParameter("tags", "text[]", ParameterMode.Variadic), new RoutineParameter("price", "numeric(10,2)"),
+            new RoutineParameter(string.Empty, "character varying"), new RoutineParameter("total", "integer", ParameterMode.Out),
+        ]);
+        caller.CallSql(routine, Values("3", "{a,b}", "it's", "x")).ShouldBe("SELECT * FROM \"Sales\".calc(3, VARIADIC '{a,b}'::text[], 'it''s'::numeric(10,2), 'x'::character varying)");
+        caller.CallSql(routine, Values("x1", null, "-2.5e1")).ShouldBe("SELECT * FROM \"Sales\".calc('x1'::integer, NULL, -2.5e1, NULL)", "text that is not a number is cast");
+        caller.CallSql(Routine("int, OUT result int", ObjectKind.Procedure), Values("1")).ShouldBe("CALL \"Sales\".calc(1, NULL)", "a procedure's OUT argument is NULL");
+        caller.CallSql(Routine("flag boolean, label text"), Values("true", "true")).ShouldBe("SELECT * FROM \"Sales\".calc(TRUE, 'true'::text)");
+        caller.CallSql(Routine("flag boolean"), Values("yes")).ShouldBe("SELECT * FROM \"Sales\".calc('yes'::boolean)");
+        caller.Parameters(Routine("IN a integer, INOUT b integer")).Select(p => (p.Name, p.Mode)).ShouldBe([("a", ParameterMode.In), ("b", ParameterMode.InOut)]);
+        caller.Parameters(Routine(string.Empty)).ShouldBeEmpty();
+        caller.Parameters(new DbObject(ObjectKind.Function, "bare")).ShouldBeEmpty();
+
+        // Defaults: the full argument list has them; trailing ones are left out, earlier ones skipped by naming the rest.
+        var defaults = Routine("a integer, b text, c integer");
+        defaults.Properties["arguments"] = "a integer, b text DEFAULT 'x, y'::text, \"C\" integer = 7, \"when\" timestamp with time zone DEFAULT now()";
+        caller.Parameters(defaults).Select(p => (p.Name, p.Type, p.Default)).ShouldBe(
+            [("a", "integer", null), ("b", "text", "'x, y'::text"), ("C", "integer", "7"), ("when", "timestamp with time zone", "now()")]);
+        RoutineArgument Default() => new(null, UseDefault: true);
+        caller.CallSql(defaults, [new("1"), Default(), Default(), Default()]).ShouldBe("SELECT * FROM \"Sales\".calc(1)");
+        caller.CallSql(defaults, Values("1")).ShouldBe("SELECT * FROM \"Sales\".calc(1)", "missing arguments take their defaults");
+        caller.CallSql(defaults, [new("1"), Default(), new("2"), Default()]).ShouldBe("SELECT * FROM \"Sales\".calc(1, \"C\" => 2)");
+        caller.CallSql(defaults, [new("1"), Default(), Default(), new("2026-01-01")])
+            .ShouldBe("SELECT * FROM \"Sales\".calc(1, \"when\" => '2026-01-01'::timestamp with time zone)");
+        caller.CallSql(defaults, [Default(), new("b"), Default(), Default()]).ShouldBe("SELECT * FROM \"Sales\".calc(NULL, 'b'::text)", "a parameter without a default is NULL");
+        var unnamed = Routine("integer");
+        unnamed.Properties["arguments"] = "integer DEFAULT 1, integer DEFAULT 2";
+        caller.CallSql(unnamed, [Default(), new("5")]).ShouldBe("SELECT * FROM \"Sales\".calc(1, 5)", "unnamed parameters cannot be named: the default is written out");
+        new PostgresDriver().RoutineCaller.ShouldBe(caller);
+        Should.Throw<ArgumentNullException>(() => caller.Parameters(null!));
+        Should.Throw<ArgumentNullException>(() => caller.CallSql(null!, []));
+        Should.Throw<ArgumentNullException>(() => caller.CallSql(routine, null!));
+    }
+
     [Fact]
     [Feature("DBUG-0012")]
-    public void Calls_are_built_from_the_parameters_with_typed_values()
+    public void Only_plpgsql_routines_with_an_id_are_debugged()
     {
         var debugger = PostgresDebugger.Instance;
-        var routine = Routine("n integer, VARIADIC tags text[], price numeric(10,2), character varying, OUT total integer");
-        debugger.Parameters(routine).ShouldBe([("n", "integer"), ("tags", "text[]"), ("price", "numeric(10,2)"), (string.Empty, "character varying"), ("total", "integer")]);
-        debugger.CallSql(routine, ["3", null, "it's"]).ShouldBe("SELECT * FROM \"Sales\".calc('3'::integer, NULL, 'it''s'::numeric(10,2), NULL, NULL)");
-        debugger.CallSql(Routine("int", ObjectKind.Procedure), ["1"]).ShouldBe("CALL \"Sales\".calc('1'::int)");
-        debugger.Parameters(Routine(string.Empty)).ShouldBeEmpty();
-        debugger.Parameters(new DbObject(ObjectKind.Function, "bare")).ShouldBeEmpty();
-        debugger.CanDebug(routine).ShouldBeTrue();
+        debugger.CanDebug(Routine("n integer")).ShouldBeTrue();
         debugger.CanDebug(Routine(string.Empty, language: "sql")).ShouldBeFalse();
         debugger.CanDebug(new DbObject(ObjectKind.Function, "no id") { Routine = new RoutineDetails(string.Empty, null) { Language = "plpgsql" } }).ShouldBeFalse();
         debugger.CanDebug(new DbObject(ObjectKind.Table, "t")).ShouldBeFalse();
@@ -104,10 +142,8 @@ public class DebuggerCallTests
         new PostgresDriver().Debugger.ShouldBe(debugger);
         new PostgresDriver().Designer.ShouldBe(PostgresDesigner.Instance);
         PostgresDriver.Instance.Debugger.ShouldBe(debugger);
+        debugger.Caller.ShouldBe(PostgresRoutineCaller.Instance);
         Should.Throw<ArgumentNullException>(() => debugger.CanDebug(null!));
-        Should.Throw<ArgumentNullException>(() => debugger.Parameters(null!));
-        Should.Throw<ArgumentNullException>(() => debugger.CallSql(null!, []));
-        Should.Throw<ArgumentNullException>(() => debugger.CallSql(routine, null!));
     }
 }
 
@@ -155,7 +191,7 @@ public class DebuggerTests(DebuggerServer server)
     public async Task Steps_through_nested_calls_with_breakpoints_frames_and_variables()
     {
         var (_, outer, inner) = await RoutinesAsync();
-        await using var session = await PostgresDebugger.Instance.StartAsync(server.Settings, outer, ["3"], Ct);
+        await using var session = await PostgresDebugger.Instance.StartAsync(server.Settings, outer, [new RoutineArgument("3")], Ct);
         var state = session.State;
         state.Finished.ShouldBeFalse();
         state.Frame!.Line.ShouldBe(5, "paused at the first statement (the FOR loop)");
@@ -205,14 +241,14 @@ public class DebuggerTests(DebuggerServer server)
     public async Task A_session_is_stopped_errors_are_reported_and_unsupported_routines_refused()
     {
         var (schema, outer, _) = await RoutinesAsync();
-        await using (var session = await PostgresDebugger.Instance.StartAsync(server.Settings, outer, ["2"], Ct))
+        await using (var session = await PostgresDebugger.Instance.StartAsync(server.Settings, outer, [new RoutineArgument("2")], Ct))
         {
             var stopped = await session.StopAsync(Ct);
             stopped.Finished.ShouldBeTrue();
             stopped.Error.ShouldNotBeNull();
         }
 
-        await using (var running = await PostgresDebugger.Instance.StartAsync(server.Settings, outer, ["1"], Ct))
+        await using (var running = await PostgresDebugger.Instance.StartAsync(server.Settings, outer, [new RoutineArgument("1")], Ct))
         {
             running.State.Finished.ShouldBeFalse(); // disposing stops it
         }

@@ -2,6 +2,7 @@ using Dude.App.Localization;
 using Dude.Core.Connections;
 using Dude.Sdk.Backup;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Routines;
 
 namespace Dude.App.ViewModels;
 
@@ -17,6 +18,7 @@ public sealed partial class MainWindowViewModel
         explorer.DesignRequested += (_, request) => Factory.OpenDocument(Design(request.Source, request.Designer, request.Form));
         explorer.TemplateRequested += (_, request) => OpenConsole(request.Source, request.Sql);
         explorer.DebugRequested += (_, request) => Factory.OpenDocument(Debugger(request.Source, request.Debugger, request.Routine));
+        explorer.RunRoutineWithArguments = (source, routine) => RunRoutineAsync(source, routine, null, sql => OpenConsole(source, sql, run: true));
         Factory.DocumentClosed += (_, document) =>
         {
             if (document is DebuggerDocumentViewModel debugger)
@@ -103,8 +105,57 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
-    private DebuggerDocumentViewModel Debugger(DataSource source, Sdk.Debugging.IRoutineDebugger debugger, DbObject routine, IReadOnlyList<string?>? values = null, string? id = null) =>
-        new(_services, source, debugger, routine, values, id);
+    private DebuggerDocumentViewModel Debugger(DataSource source, Sdk.Debugging.IRoutineDebugger debugger, DbObject routine, IReadOnlyList<RoutineArgument>? values = null, string? id = null)
+    {
+        var document = new DebuggerDocumentViewModel(_services, source, debugger, routine, values, id);
+        document.RunRequested += (_, sql) => OpenConsole(document.Source, sql, run: true);
+        return document;
+    }
+
+    /// <summary>The dialog that asks for a routine's arguments before running it.</summary>
+    public RoutineCallDialogViewModel RoutineCall { get; } = new();
+
+    /// <summary>
+    /// Runs a function or procedure: asks for its arguments in the dialog (pre-filled with <paramref name="given"/>
+    /// values, else with the last ones used), remembers them and hands the statement to <paramref name="run"/>. A routine
+    /// without arguments runs at once. False when the driver cannot build calls.
+    /// </summary>
+    public async Task<bool> RunRoutineAsync(DataSource source, DbObject routine, IReadOnlyList<RoutineArgument>? given, Action<string> run)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(routine);
+        ArgumentNullException.ThrowIfNull(run);
+        if (_services.Drivers.Get(source.DriverId).RoutineCaller is not { } caller)
+        {
+            return false;
+        }
+
+        var arguments = new RoutineArgumentsViewModel(caller, routine, given ?? RoutineArgumentsViewModel.Remembered(_services.SavedTasks, source, routine));
+        if (arguments.HasRows)
+        {
+            if (await RoutineCall.AskAsync(arguments).ConfigureAwait(true) is null)
+            {
+                return true;
+            }
+
+            arguments.Remember(_services.SavedTasks, source);
+        }
+
+        run(arguments.CallSql + ";");
+        return true;
+    }
+
+    /// <summary>The routine a console statement calls (by name, schema and argument count), from the data source's objects.</summary>
+    private async Task<DbObject?> CalledRoutineAsync(QueryConsoleViewModel console, Tools.Debugging.RoutineCall call, Func<DbObject, int> inputs)
+    {
+        await using var connection = await _services.Connections.OpenAsync(console.Source, _services.DataSources).ConfigureAwait(true);
+        var inspector = (ISchemaInspector)connection.Session;
+        var scope = call.Schema is null ? InspectionScope.All : InspectionScope.Of(call.Schema);
+        var database = await inspector.InspectAsync(scope).ConfigureAwait(true);
+        var routines = database.Descendants().Where(r => r.Kind is ObjectKind.Function or ObjectKind.Procedure && r.Name == call.Name).ToList();
+        return routines.FirstOrDefault(r => (call.Schema is not null || r.Ancestor(ObjectKind.Schema)?.Name == connection.Session.CurrentSchema) && inputs(r) == call.Arguments.Count)
+            ?? routines.FirstOrDefault();
+    }
 
     /// <summary>
     /// Debugs the routine the console's current statement calls (SELECT f(…) or CALL p(…)), with the statement's
@@ -128,25 +179,61 @@ public sealed partial class MainWindowViewModel
 
         try
         {
-            await using var connection = await _services.Connections.OpenAsync(console.Source, _services.DataSources).ConfigureAwait(true);
-            var inspector = (ISchemaInspector)connection.Session;
-            var scope = call.Schema is null ? InspectionScope.All : InspectionScope.Of(call.Schema);
-            var database = await inspector.InspectAsync(scope).ConfigureAwait(true);
-            var routine = database.Descendants().FirstOrDefault(r => r.Kind is ObjectKind.Function or ObjectKind.Procedure && r.Name == call.Name
-                && (call.Schema is not null || r.Ancestor(ObjectKind.Schema)?.Name == connection.Session.CurrentSchema)
-                && debugger.Parameters(r).Count == call.Arguments.Count)
-                ?? database.Descendants().FirstOrDefault(r => r.Kind is ObjectKind.Function or ObjectKind.Procedure && r.Name == call.Name);
+            var routine = await CalledRoutineAsync(console, call, r => debugger.Caller.Parameters(r).Count(p => p.IsInput)).ConfigureAwait(true);
             if (routine is null || !debugger.CanDebug(routine))
             {
                 _services.Notifications.Post(title, Loc.Instance.Format("Debugger.CannotDebug", call.Name), Core.Notifications.NotificationSeverity.Warning, "debugger");
                 return;
             }
 
-            Factory.OpenDocument(Debugger(console.Source, debugger, routine, call.Arguments));
+            Factory.OpenDocument(Debugger(console.Source, debugger, routine, [.. call.Arguments.Select(a => new RoutineArgument(a))]));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             _services.Notifications.Post(title, e.Message, Core.Notifications.NotificationSeverity.Error, "debugger");
+        }
+    }
+
+    /// <summary>
+    /// Runs the routine the console's current statement calls after asking for its arguments (pre-filled with the
+    /// statement's values): the statement is replaced by the generated call, which runs.
+    /// </summary>
+    public async Task RunRoutineFromConsoleAsync()
+    {
+        if (Factory.ActiveDocument is not QueryConsoleViewModel console)
+        {
+            return;
+        }
+
+        var title = Loc.Instance["Cmd.RunRoutine"];
+        var caller = _services.Drivers.Get(console.Source.DriverId).RoutineCaller;
+        if (console.CurrentStatement is not { } statement || Tools.Debugging.RoutineCall.Parse(statement.Text) is not { } call || caller is null)
+        {
+            _services.Notifications.Post(title, Loc.Instance["Debugger.NoCall"], Core.Notifications.NotificationSeverity.Warning, "routines");
+            return;
+        }
+
+        try
+        {
+            if (await CalledRoutineAsync(console, call, r => caller.Parameters(r).Count(p => p.IsInput)).ConfigureAwait(true) is not { } routine)
+            {
+                _services.Notifications.Post(title, Loc.Instance.Format("Routine.NotFound", call.Name), Core.Notifications.NotificationSeverity.Warning, "routines");
+                return;
+            }
+
+            await RunRoutineAsync(console.Source, routine, [.. call.Arguments.Select(a => new RoutineArgument(a))], sql =>
+            {
+                // The statement's own text is replaced (its semicolon and the text around it stay).
+                var text = console.Text;
+                var start = text.IndexOf(statement.Text, statement.Start, StringComparison.Ordinal);
+                var replaced = sql.TrimEnd(';');
+                console.Text = text[..start] + replaced + text[(start + statement.Text.Length)..];
+                _ = console.ExecuteAsync(replaced, start);
+            }).ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _services.Notifications.Post(title, e.Message, Core.Notifications.NotificationSeverity.Error, "routines");
         }
     }
 

@@ -93,6 +93,7 @@ public static class AppCommands
         AddDb(CommandIds.FormatSql, "Console.Format", m => Console(m) is not null, m => Console(m)!.Format(), "beautify", "reformat");
         AddDb(CommandIds.InspectScript, "Cmd.InspectScript", m => Console(m) is not null, m => _ = m.InspectConsoleAsync(), "problems", "warnings", "lint", "check");
         AddDb(CommandIds.DebugRoutine, "Cmd.DebugRoutine", m => Console(m) is not null, m => _ = m.DebugFromConsoleAsync(), "pl/pgsql", "breakpoint", "step");
+        AddDb(CommandIds.RunRoutine, "Cmd.RunRoutine", m => Console(m) is not null, m => _ = m.RunRoutineFromConsoleAsync(), "function", "procedure", "call", "arguments");
         AddDb(CommandIds.Commit, "Console.Commit", m => Console(m) is not null || Table(m) is not null,
             m => (Console(m)?.CommitCommand ?? Table(m)!.CommitCommand).Execute(null), "transaction");
         AddDb(CommandIds.Rollback, "Console.Rollback", m => Console(m) is not null || Table(m) is not null,

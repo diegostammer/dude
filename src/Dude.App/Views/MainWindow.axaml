@@ -355,6 +355,11 @@
       </Border>
     </Panel>
 
+    <!-- A routine's arguments before running it -->
+    <Panel Name="RoutineCallOverlay" IsVisible="{Binding RoutineCall.IsOpen}" Background="{DynamicResource DudeOverlayBrush}">
+      <v:RoutineCallDialogView DataContext="{Binding RoutineCall}" />
+    </Panel>
+
     <Panel Name="ConfirmOverlay" IsVisible="{Binding Confirm.IsOpen}" Background="{DynamicResource DudeOverlayBrush}">
       <Border Classes="popup" Width="520" Padding="16" VerticalAlignment="Top" Margin="0,80,0,0">
         <StackPanel Spacing="10">

@@ -366,7 +366,9 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
             u.Open(schema);
             u.Open(T("Explorer.Functions"));
             u.ChooseFromMenu(u.TreeRow("plus"), T("Explorer.RunRoutine"));
-            u.Answer("2, 3");
+            u.Fill(T("Debugger.ValueOf").Replace("{0}", "a", StringComparison.Ordinal), "2");
+            u.Fill(T("Debugger.ValueOf").Replace("{0}", "b", StringComparison.Ordinal), "3");
+            u.Click(u.Find<Button>(T("RoutineCall.Run")));
             var run = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
             run.Text.ShouldBe($"SELECT * FROM {schema}.plus(2, 3);");
             await Until(() => !run.IsRunning && run.Results.Count == 1, "the function result");

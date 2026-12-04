@@ -3,6 +3,7 @@ using System.Text;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Debugging;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Routines;
 using Npgsql;
 
 namespace Dude.Drivers.PostgreSql;
@@ -16,11 +17,7 @@ public sealed class PostgresDebugger : IRoutineDebugger
 {
     public static PostgresDebugger Instance { get; } = new();
 
-    /// <summary>Type names made of several words, which a parameter list does not separate from a parameter name.</summary>
-    private static readonly string[] MultiWordTypes =
-        ["character varying", "double precision", "timestamp with", "timestamp without", "time with", "time without", "bit varying", "national character"];
-
-    private static readonly string[] Modes = ["IN", "OUT", "INOUT", "VARIADIC"];
+    public IRoutineCaller Caller => PostgresRoutineCaller.Instance;
 
     public bool CanDebug(DbObject routine)
     {
@@ -29,40 +26,7 @@ public sealed class PostgresDebugger : IRoutineDebugger
             && string.Equals(routine.Routine?.Language, "plpgsql", StringComparison.OrdinalIgnoreCase);
     }
 
-    public IReadOnlyList<(string Name, string Type)> Parameters(DbObject routine)
-    {
-        ArgumentNullException.ThrowIfNull(routine);
-        var result = new List<(string, string)>();
-        foreach (var part in SplitTopLevel(routine.Routine?.Arguments ?? string.Empty))
-        {
-            var text = part.Trim();
-            var words = text.Split(' ', 2);
-            if (words.Length == 2 && Modes.Contains(words[0].ToUpperInvariant()))
-            {
-                text = words[1];
-            }
-
-            var multiWord = MultiWordTypes.Any(t => text.StartsWith(t, StringComparison.OrdinalIgnoreCase));
-            var space = text.IndexOf(' ', StringComparison.Ordinal);
-            result.Add(space < 0 || multiWord ? (string.Empty, text) : (text[..space], text[(space + 1)..].Trim()));
-        }
-
-        return result;
-    }
-
-    public string CallSql(DbObject routine, IReadOnlyList<string?> arguments)
-    {
-        ArgumentNullException.ThrowIfNull(routine);
-        ArgumentNullException.ThrowIfNull(arguments);
-        var parameters = Parameters(routine);
-        var values = parameters.Select((p, i) => i < arguments.Count && arguments[i] is { } value
-            ? $"{PostgresDialect.Instance.StringLiteral(value)}::{p.Type}"
-            : "NULL");
-        var call = $"{PostgresDdl.Name(routine)}({string.Join(", ", values)})";
-        return routine.Kind == ObjectKind.Procedure ? $"CALL {call}" : $"SELECT * FROM {call}";
-    }
-
-    public async Task<IDebugSession> StartAsync(ConnectionSettings settings, DbObject routine, IReadOnlyList<string?> arguments, CancellationToken cancellationToken = default)
+    public async Task<IDebugSession> StartAsync(ConnectionSettings settings, DbObject routine, IReadOnlyList<RoutineArgument> arguments, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(routine);
@@ -71,7 +35,7 @@ public sealed class PostgresDebugger : IRoutineDebugger
             throw new NotSupportedException($"{routine.Name} is not a PL/pgSQL routine; only PL/pgSQL can be debugged.");
         }
 
-        var call = CallSql(routine, arguments);
+        var call = Caller.CallSql(routine, arguments);
         var builder = PostgresDriver.ConnectionString(settings with { ApplicationName = "DUDE debugger" });
         var target = new NpgsqlConnection(builder.ConnectionString);
         var proxy = new NpgsqlConnection(builder.ConnectionString);
@@ -117,32 +81,6 @@ public sealed class PostgresDebugger : IRoutineDebugger
 
         await using var again = new NpgsqlCommand(Find, connection);
         return (string)(await again.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
-    }
-
-    /// <summary>Splits an argument list at its top-level commas (types such as numeric(10,2) keep theirs).</summary>
-    internal static IEnumerable<string> SplitTopLevel(string text)
-    {
-        var depth = 0;
-        var start = 0;
-        for (var i = 0; i < text.Length; i++)
-        {
-            depth += text[i] switch
-            {
-                '(' => 1,
-                ')' => -1,
-                _ => 0,
-            };
-            if (text[i] == ',' && depth == 0)
-            {
-                yield return text[start..i];
-                start = i + 1;
-            }
-        }
-
-        if (text[start..].Trim().Length > 0)
-        {
-            yield return text[start..];
-        }
     }
 }
 

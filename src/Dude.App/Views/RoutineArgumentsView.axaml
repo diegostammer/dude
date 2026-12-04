@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.RoutineArgumentsView"
+             x:DataType="vm:RoutineArgumentsViewModel">
+  <StackPanel Spacing="4">
+    <TextBlock Classes="section" Text="{l:Tr Debugger.Arguments}" Margin="0,0,0,2" />
+    <TextBlock Classes="muted" Text="{l:Tr Debugger.NoArguments}" IsVisible="{Binding !HasRows}" />
+    <ItemsControl ItemsSource="{Binding Rows}" Grid.IsSharedSizeScope="True">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:RoutineArgumentRow">
+          <Grid ColumnSpacing="8" Margin="0,2">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="180" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Null" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Default" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+            <TextBox Grid.Column="1" Text="{Binding Value}" IsEnabled="{Binding CanType}" AutomationProperties.Name="{Binding ValueLabel}" />
+            <CheckBox Grid.Column="2" IsChecked="{Binding IsNull}" Content="NULL" AutomationProperties.Name="{Binding NullLabel}" />
+            <CheckBox Grid.Column="3" IsChecked="{Binding UseDefault}" IsVisible="{Binding HasDefault}" Content="{Binding DefaultText}"
+                      AutomationProperties.Name="{Binding DefaultLabel}" ToolTip.Tip="{Binding DefaultText}" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <SelectableTextBlock Text="{Binding CallSql}" Classes="muted" FontFamily="{DynamicResource DudeEditorFontFamily}" TextWrapping="Wrap"
+                         AutomationProperties.Name="{l:Tr Debugger.Call}" />
+  </StackPanel>
+</UserControl>

@@ -121,7 +121,15 @@ public class DebuggerUiTests(DebuggerUi server)
         debugger.CallSql.ShouldBe($"SELECT * FROM {DebuggerUi.Schema}.add_up(NULL)");
         u.Check(T("Debugger.NullOf").Replace("{0}", "n", StringComparison.Ordinal), false);
         u.Fill(T("Debugger.ValueOf").Replace("{0}", "n", StringComparison.Ordinal), "3");
-        debugger.CallSql.ShouldBe($"SELECT * FROM {DebuggerUi.Schema}.add_up('3'::integer)");
+        debugger.CallSql.ShouldBe($"SELECT * FROM {DebuggerUi.Schema}.add_up(3)");
+
+        // The same call runs in a console without debugging.
+        u.Click(u.Find<Button>(T("Debugger.RunWithoutDebugging")));
+        var plain = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        plain.Text.ShouldBe($"SELECT * FROM {DebuggerUi.Schema}.add_up(3);");
+        await Until(() => !plain.IsRunning && plain.Results.Count == 1, "the plain run");
+        plain.Results[0].Rows.Single()[0].ShouldBe(14);
+        h.ViewModel.Factory.Show(debugger);
         var breakpoint = T("Debugger.BreakpointAt").Replace("{0}", "8", StringComparison.Ordinal);
         u.Click(breakpoint);
         u.Click(breakpoint);
@@ -193,7 +201,7 @@ public class DebuggerUiTests(DebuggerUi server)
         u.RunFromPalette(T("Cmd.DebugRoutine"));
         await Until(() => h.ViewModel.Factory.ActiveDocument is DebuggerDocumentViewModel, "the debugger");
         var debugger = (DebuggerDocumentViewModel)h.ViewModel.Factory.ActiveDocument!;
-        debugger.Arguments.Single().Value.ShouldBe("2");
+        debugger.Arguments.Rows.Single().Value.ShouldBe("2");
         u.Click(u.Find<Button>(T("Debugger.Start")));
         await Settle(debugger);
         u.Click(u.Find<Button>(T("Debugger.Continue")));

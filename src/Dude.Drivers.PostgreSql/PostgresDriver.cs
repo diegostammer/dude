@@ -55,6 +55,8 @@ public sealed class PostgresDriver : IDriver
     /// <summary>PL/pgSQL routines, through the pldebugger extension.</summary>
     public Sdk.Debugging.IRoutineDebugger Debugger => PostgresDebugger.Instance;
 
+    public Sdk.Routines.IRoutineCaller RoutineCaller => PostgresRoutineCaller.Instance;
+
     public ConnectionSettings ParseUrl(string url) => PostgresUrl.Parse(url);
 
     public string BuildUrl(ConnectionSettings settings) => PostgresUrl.Build(settings);

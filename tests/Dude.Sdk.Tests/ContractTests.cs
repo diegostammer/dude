@@ -501,6 +501,7 @@ public class DriverContractTests
         driver.BackupTools.ShouldBeNull("drivers without native dump tools have none");
         driver.Designer.ShouldBeNull("drivers without an object designer have none");
         driver.Debugger.ShouldBeNull("drivers without a routine debugger have none");
+        driver.RoutineCaller.ShouldBeNull("drivers without a routine caller have none");
     }
 }
 
@@ -566,6 +567,9 @@ public class DebuggingContractTests
         };
         paused.Frame.ShouldBe(frames[1]);
         (paused.Finished, paused.Result, paused.Error, paused.Variables[0].IsArgument).ShouldBe((false, (string?)null, (string?)null, true));
+        new Routines.RoutineParameter("total", "int", Routines.ParameterMode.Out).IsInput.ShouldBeFalse();
+        new Routines.RoutineParameter("n", "int").IsInput.ShouldBeTrue();
+        new Routines.RoutineArgument(null).UseDefault.ShouldBeFalse();
         var finished = new Debugging.DebugState { Finished = true, Result = "6" };
         (finished.Frame, finished.Stack.Count, finished.Variables.Count, finished.Source).ShouldBe(((Debugging.DebugFrame?)null, 0, 0, string.Empty));
     }

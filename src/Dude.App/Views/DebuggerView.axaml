@@ -3,6 +3,7 @@
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
              xmlns:c="using:Dude.App.Controls"
+             xmlns:v="using:Dude.App.Views"
              x:Class="Dude.App.Views.DebuggerView"
              x:DataType="vm:DebuggerDocumentViewModel">
   <UserControl.Styles>
@@ -27,6 +28,8 @@
         <Button Classes="tool" Command="{Binding StepIntoCommand}" IsEnabled="{Binding CanStep}" Content="{l:Tr Debugger.StepInto}" AutomationProperties.Name="{l:Tr Debugger.StepInto}" />
         <Button Classes="tool" Command="{Binding StepOverCommand}" IsEnabled="{Binding CanStep}" Content="{l:Tr Debugger.StepOver}" AutomationProperties.Name="{l:Tr Debugger.StepOver}" />
         <Button Classes="tool" Command="{Binding StepOutCommand}" IsEnabled="{Binding CanStep}" Content="{l:Tr Debugger.StepOut}" AutomationProperties.Name="{l:Tr Debugger.StepOut}" />
+        <Button Classes="tool" Command="{Binding RunWithoutDebuggingCommand}" IsEnabled="{Binding CanStart}" Content="{l:Tr Debugger.RunWithoutDebugging}"
+                AutomationProperties.Name="{l:Tr Debugger.RunWithoutDebugging}" />
         <Button Classes="tool" Command="{Binding StopCommand}" IsEnabled="{Binding CanStep}" AutomationProperties.Name="{l:Tr Debugger.Stop}">
           <StackPanel Orientation="Horizontal" Spacing="6"><c:Icon Kind="Square" Width="14" Height="14" Foreground="#F85149" /><TextBlock Text="{l:Tr Debugger.Stop}" VerticalAlignment="Center" /></StackPanel>
         </Button>
@@ -35,23 +38,7 @@
     </Border>
     <Grid ColumnDefinitions="2*,6,*">
       <DockPanel Margin="8">
-        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,8">
-          <TextBlock Classes="section" Text="{l:Tr Debugger.Arguments}" Margin="0,0,0,2" />
-          <TextBlock Classes="muted" Text="{l:Tr Debugger.NoArguments}" IsVisible="{Binding !Arguments.Count}" />
-          <ItemsControl ItemsSource="{Binding Arguments}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:DebugArgument">
-                <Grid ColumnDefinitions="180,*,Auto" ColumnSpacing="8" Margin="0,2">
-                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
-                  <TextBox Grid.Column="1" Text="{Binding Value}" IsEnabled="{Binding !IsNull}" AutomationProperties.Name="{Binding ValueLabel}" />
-                  <CheckBox Grid.Column="2" IsChecked="{Binding IsNull}" Content="NULL" AutomationProperties.Name="{Binding NullLabel}" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <SelectableTextBlock Text="{Binding CallSql}" Classes="muted" FontFamily="{DynamicResource DudeEditorFontFamily}" TextWrapping="Wrap"
-                               AutomationProperties.Name="{l:Tr Debugger.Call}" />
-        </StackPanel>
+        <v:RoutineArgumentsView DockPanel.Dock="Top" DataContext="{Binding Arguments}" Margin="0,0,0,8" />
         <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr Debugger.Source}" Margin="0,0,0,4" />
         <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4">
           <ScrollViewer HorizontalScrollBarVisibility="Auto">
