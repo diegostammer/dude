@@ -1284,6 +1284,74 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
+    // ---- Several carets -----------------------------------------------------------------------
+
+    /// <summary>Carets besides the editor's own (Alt+click, Ctrl+Alt+Up/Down, select next occurrence); typing goes to all.</summary>
+    public ObservableCollection<CaretRange> ExtraCarets { get; } = [];
+
+    private CaretRange Primary => SelectionLength > 0 ? new CaretRange(SelectionStart, SelectionLength) : new CaretRange(Caret, 0);
+
+    public void AddCaret(int offset)
+    {
+        var caret = new CaretRange(Math.Clamp(offset, 0, Text.Length), 0);
+        if (caret != Primary && !ExtraCarets.Contains(caret))
+        {
+            ExtraCarets.Add(caret);
+        }
+    }
+
+    /// <summary>Adds a caret on the line above (-1) or below (1) the farthest caret in that direction.</summary>
+    public void AddCaretVertical(int lines)
+    {
+        var all = ExtraCarets.Append(Primary).Select(c => c.End).ToList();
+        var from = lines < 0 ? all.Min() : all.Max();
+        if (MultiCaret.Vertical(Text, from, lines) is { } caret)
+        {
+            AddCaret(caret.Start);
+        }
+    }
+
+    /// <summary>Selects the word at the caret, then each further occurrence of it with a caret of its own.</summary>
+    public void SelectNextOccurrence()
+    {
+        if (SelectionLength == 0)
+        {
+            if (SqlEditing.WordAt(Text, Caret) is { } word)
+            {
+                CaretRequested?.Invoke(this, (word.Start, word.Length));
+            }
+
+            return;
+        }
+
+        var selected = Text.Substring(SelectionStart, SelectionLength);
+        var last = ExtraCarets.Append(Primary).Max(c => c.End);
+        if (MultiCaret.NextOccurrence(Text, selected, last, ExtraCarets.Append(Primary)) is { } next)
+        {
+            ExtraCarets.Add(next);
+        }
+    }
+
+    public void ClearCarets() => ExtraCarets.Clear();
+
+    /// <summary>Types at every caret; false when there is only the editor's own caret.</summary>
+    public bool TypeAtCarets(string typed) => ExtraCarets.Count > 0 && ApplyCarets(MultiCaret.Type(Text, ExtraCarets.Append(Primary), typed));
+
+    /// <summary>Deletes at every caret; false when there is only the editor's own caret.</summary>
+    public bool DeleteAtCarets(bool backward) => ExtraCarets.Count > 0 && ApplyCarets(MultiCaret.Delete(Text, ExtraCarets.Append(Primary), backward));
+
+    private bool ApplyCarets((string Text, IReadOnlyList<CaretRange> Carets) result)
+    {
+        ExtraCarets.Clear();
+        foreach (var caret in result.Carets.Take(result.Carets.Count - 1))
+        {
+            ExtraCarets.Add(caret);
+        }
+
+        Edit(0, Text.Length, result.Text, result.Carets[^1].Start, 0);
+        return true;
+    }
+
     // ---- Live templates -----------------------------------------------------------------------
 
     /// <summary>The templates of this console's dialect: the user's, then the built-in ones.</summary>

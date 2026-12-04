@@ -79,6 +79,7 @@ public sealed partial class QueryConsoleView : UserControl
         _editor.TextArea.TextEntering += OnTextEntering;
         _editor.TextArea.TextEntered += OnTextEntered;
         _editor.TextArea.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
+        _editor.TextArea.AddHandler(PointerPressedEvent, OnEditorPointerPressed, RoutingStrategies.Tunnel);
         DragDrop.SetAllowDrop(_editor.TextArea, true);
         _editor.TextArea.AddHandler(DragDrop.DragOverEvent, OnDragOver);
         _editor.TextArea.AddHandler(DragDrop.DropEvent, OnDrop);
@@ -89,7 +90,7 @@ public sealed partial class QueryConsoleView : UserControl
                 _console?.GoToLog(row);
             }
         };
-        foreach (var item in this.FindControl<ContextMenu>("EditorMenu")!.Items.OfType<MenuItem>())
+        foreach (var item in this.FindControl<ContextMenu>("EditorMenu")!.Items.OfType<MenuItem>().SelectMany(m => m.Items.OfType<MenuItem>().Prepend(m)).Where(m => m.Tag is string))
         {
             item.Click += (_, _) =>
             {
@@ -121,6 +122,7 @@ public sealed partial class QueryConsoleView : UserControl
             _console.EditRequested -= OnEditRequested;
             _console.EditorActionRequested -= OnEditorAction;
             _console.Bookmarks.CollectionChanged -= OnBookmarksChanged;
+            _console.ExtraCarets.CollectionChanged -= OnCaretsChanged;
             _console.Services.Settings.Changed -= OnSettingsChanged;
         }
 
@@ -143,6 +145,7 @@ public sealed partial class QueryConsoleView : UserControl
         _console.EditRequested += OnEditRequested;
         _console.EditorActionRequested += OnEditorAction;
         _console.Bookmarks.CollectionChanged += OnBookmarksChanged;
+        _console.ExtraCarets.CollectionChanged += OnCaretsChanged;
         _console.Services.Settings.Changed += OnSettingsChanged;
         ApplyEditorSettings();
         RebuildResultTabs();
@@ -194,6 +197,8 @@ public sealed partial class QueryConsoleView : UserControl
     }
 
     private void OnBookmarksChanged(object? sender, NotifyCollectionChangedEventArgs e) => _margin.InvalidateVisual();
+
+    private void OnCaretsChanged(object? sender, NotifyCollectionChangedEventArgs e) => _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
 
     private void SetFocused(bool focused)
     {
@@ -255,6 +260,34 @@ public sealed partial class QueryConsoleView : UserControl
         }
     }
 
+    private static bool Clear(QueryConsoleViewModel console)
+    {
+        console.ClearCarets();
+        return true;
+    }
+
+    /// <summary>Alt+click adds a caret; a plain click leaves only the editor's own.</summary>
+    private void OnEditorPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_console is null || !e.GetCurrentPoint(_editor.TextArea).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        {
+            _console.ClearCarets();
+            return;
+        }
+
+        var textView = _editor.TextArea.TextView;
+        if (textView.GetPositionFloor(e.GetPosition(textView) + textView.ScrollOffset) is { } position)
+        {
+            _console.AddCaret(_editor.Document.GetOffset(position.Location));
+            e.Handled = true;
+        }
+    }
+
     private static void OnDragOver(object? sender, DragEventArgs e)
     {
         if (e.DataTransfer.TryGetValue(ExplorerToolView.NodeFormat) is { } key && key.StartsWith("object:", StringComparison.Ordinal))
@@ -286,6 +319,12 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Keys of the editor that are not commands: Tab after a template's name, paste without program-code quoting.</summary>
     private async void OnEditorKeyDown(object? sender, KeyEventArgs e)
     {
+        if (_console is { ExtraCarets.Count: > 0 } multi && e.KeyModifiers == KeyModifiers.None && e.Key is Key.Back or Key.Delete or Key.Escape)
+        {
+            e.Handled = e.Key == Key.Escape ? Clear(multi) : multi.DeleteAtCarets(backward: e.Key == Key.Back);
+            return;
+        }
+
         if (_console is not null && e.Key == Key.Tab && e.KeyModifiers == KeyModifiers.None && _editor.SelectionLength == 0
             && SqlTemplates.AtCaret(_editor.Text, _editor.CaretOffset, _console.Templates) is { } found)
         {
@@ -309,6 +348,12 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Typing over a closing bracket or quote steps over it; Enter inside a string splits it.</summary>
     private void OnTextEntering(object? sender, TextInputEventArgs e)
     {
+        if (_console is not null && e.Text is { Length: > 0 } text && _console.TypeAtCarets(text))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (_console is null || e.Text is not { Length: 1 } typed)
         {
             return;
@@ -787,6 +832,7 @@ public sealed partial class QueryConsoleView : UserControl
         private static readonly IPen Bracket = new Pen(new SolidColorBrush(Color.Parse("#B07F7F7F")), 1);
         private static readonly IPen Danger = new Pen(new SolidColorBrush(Color.Parse("#E5534B")), 1.5);
         private static readonly IBrush Timing = new SolidColorBrush(Color.Parse("#8A8A8A"));
+        private static readonly IPen CaretPen = new Pen(new SolidColorBrush(Color.Parse("#0969DA")), 1.5);
 
         public KnownLayer Layer => KnownLayer.Background;
 
@@ -825,6 +871,21 @@ public sealed partial class QueryConsoleView : UserControl
             {
                 Fill(null, Bracket, pair.Open, 1);
                 Fill(null, Bracket, pair.Close, 1);
+            }
+
+            // The extra carets: their selections and a caret line each.
+            foreach (var caret in console.ExtraCarets.Where(c => c.End <= text.Length))
+            {
+                if (caret.Length > 0)
+                {
+                    Fill(Occurrence, null, caret.Start, caret.Length);
+                }
+
+                if (textView.GetVisualLine(textView.Document.GetLineByOffset(caret.End).LineNumber) is { } visual)
+                {
+                    var at = visual.GetVisualPosition(visual.GetVisualColumn(caret.End - visual.FirstDocumentLine.Offset), VisualYPosition.LineTop) - textView.ScrollOffset;
+                    drawingContext.DrawLine(CaretPen, at, at + new Vector(0, visual.Height));
+                }
             }
 
             foreach (var mark in console.Dangers.Where(d => d.Start + d.Length <= text.Length))

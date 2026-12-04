@@ -39,6 +39,9 @@ public static class ConsoleCommandIds
     public const string WordPartRight = "editor.wordPartRight";
     public const string LookUpObject = "editor.lookUpObject";
     public const string InsertTemplate = "editor.insertTemplate";
+    public const string AddCaretAbove = "editor.addCaretAbove";
+    public const string AddCaretBelow = "editor.addCaretBelow";
+    public const string SelectNextOccurrence = "editor.selectNextOccurrence";
     public const string SaveTemplate = "editor.saveTemplate";
     public const string VisualizePlan = "db.visualizePlan";
     public const string OpenRecentScript = "db.openRecentScript";

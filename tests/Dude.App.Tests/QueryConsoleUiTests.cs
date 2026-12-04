@@ -244,47 +244,47 @@ public class QueryConsoleUiTests(PostgresUi pg)
         // Case, comments and whitespace from the editor's menu and shortcuts.
         u.Write(h, console, "select id from t");
         u.SelectAll();
-        u.ChooseFromMenu(editor, T("Console.UpperCase"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuEdit"), T("Console.UpperCase"));
         console.Text.ShouldBe("SELECT ID FROM T");
-        u.ChooseFromMenu(editor, T("Console.LowerCase"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuEdit"), T("Console.LowerCase"));
         console.Text.ShouldBe("select id from t");
         u.Press(PhysicalKey.U, Ctrl | Shift);
         console.Text.ShouldBe("SELECT ID FROM T");
         u.Press(PhysicalKey.Slash, Ctrl);
         console.Text.ShouldBe("-- SELECT ID FROM T");
-        u.ChooseFromMenu(editor, T("Console.ToggleComment"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuEdit"), T("Console.ToggleComment"));
         console.Text.ShouldBe("SELECT ID FROM T");
         u.Write(h, console, "  a  \n  b  ");
         u.SelectAll();
-        u.ChooseFromMenu(editor, T("Console.TrimLines"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuEdit"), T("Console.TrimLines"));
         console.Text.ShouldBe("a\nb");
         u.Write(h, console, "1\n2\nAda");
         u.SelectAll();
-        u.ChooseFromMenu(editor, T("Console.InList"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuEdit"), T("Console.InList"));
         console.Text.ShouldBe("(1, 2, 'Ada')");
         u.Write(h, console, "SELECT 1 -- one\n/* two */ + 1");
-        u.ChooseFromMenu(editor, T("Console.RemoveComments"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuEdit"), T("Console.RemoveComments"));
         console.Text.ShouldBe("SELECT 1\n + 1");
         u.Write(h, console, "SELECT a,\n    b\nFROM t");
-        u.ChooseFromMenu(editor, T("Console.Compact"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuEdit"), T("Console.Compact"));
         console.Text.ShouldBe("SELECT a,b FROM t");
         u.Click(h.In<Button>(console, T("Console.CopyOneLine")));
         (await h.ClipboardText()).ShouldBe("SELECT a,b FROM t");
         u.Write(h, console, "SELECT ");
         u.Press(PhysicalKey.U, Ctrl | Alt);
         console.Text.ShouldMatch("^SELECT [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
-        u.ChooseFromMenu(editor, T("Console.InsertUuid"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuEdit"), T("Console.InsertUuid"));
         console.Text.Length.ShouldBe("SELECT ".Length + 72);
 
         // Copy as a string literal of a programming language.
         u.Write(h, console, "SELECT \"a\"\nFROM t");
-        u.ChooseFromMenu(editor, T("Console.CopyJava"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuCopyAs"), T("Console.CopyJava"));
         (await h.ClipboardText()).ShouldBe("\"SELECT \\\"a\\\"\\n\" +\n\"FROM t\";");
-        u.ChooseFromMenu(editor, T("Console.CopyCSharp"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuCopyAs"), T("Console.CopyCSharp"));
         (await h.ClipboardText())!.ShouldStartWith("\"SELECT");
-        u.ChooseFromMenu(editor, T("Console.CopyJavaScript"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuCopyAs"), T("Console.CopyJavaScript"));
         (await h.ClipboardText())!.ShouldEndWith("\";");
-        u.ChooseFromMenu(editor, T("Console.CopyPython"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuCopyAs"), T("Console.CopyPython"));
         (await h.ClipboardText())!.ShouldStartWith("(\"SELECT");
 
         // Pasting code strings keeps only the SQL.
@@ -299,9 +299,9 @@ public class QueryConsoleUiTests(PostgresUi pg)
         h.Screenshot("67-console-occurrences");
         u.Press(PhysicalKey.F3, Ctrl);
         (console.SelectionStart, console.SelectionLength).ShouldBe((43, 2));
-        u.ChooseFromMenu(editor, T("Console.PreviousOccurrence"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuGoTo"), T("Console.PreviousOccurrence"));
         (console.SelectionStart, console.SelectionLength).ShouldBe((7, 2));
-        u.ChooseFromMenu(editor, T("Console.NextOccurrence"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuGoTo"), T("Console.NextOccurrence"));
         console.SelectionStart.ShouldBe(43);
         u.Press(PhysicalKey.F3, Ctrl | Shift);
         console.SelectionStart.ShouldBe(7);
@@ -355,11 +355,11 @@ public class QueryConsoleUiTests(PostgresUi pg)
         console.Bookmarks.ShouldBe([1]);
         u.Press(PhysicalKey.ArrowDown);
         u.Press(PhysicalKey.ArrowDown);
-        u.ChooseFromMenu(editor, T("Console.ToggleBookmark"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuGoTo"), T("Console.ToggleBookmark"));
         console.Bookmarks.Count.ShouldBe(2);
         u.Press(PhysicalKey.F2);
         console.Caret.ShouldBe(0);
-        u.ChooseFromMenu(editor, T("Console.NextBookmark"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuGoTo"), T("Console.NextBookmark"));
         console.Caret.ShouldBeGreaterThan(30);
 
         // Evaluate an expression; preview the rows a change would touch.
@@ -380,13 +380,13 @@ public class QueryConsoleUiTests(PostgresUi pg)
 
         // History: earlier statements of this data source come back into the editor.
         u.Write(h, console, string.Empty);
-        u.Press(PhysicalKey.ArrowUp, Ctrl | Alt);
+        u.Press(PhysicalKey.PageUp, Alt);
         console.Text.ShouldStartWith("SELECT * FROM sales.orders");
-        u.ChooseFromMenu(editor, T("Console.HistoryPrevious"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuGoTo"), T("Console.HistoryPrevious"));
         console.Text.ShouldBe("SELECT 2 AS two");
-        u.Press(PhysicalKey.ArrowDown, Ctrl | Alt);
+        u.Press(PhysicalKey.PageDown, Alt);
         console.Text.ShouldStartWith("SELECT * FROM sales.orders");
-        u.ChooseFromMenu(editor, T("Console.HistoryNext"));
+        u.ChooseFromSubmenu(editor, T("Console.MenuGoTo"), T("Console.HistoryNext"));
         console.Text.ShouldBeEmpty();
 
         // Find and replace; completion.
@@ -1252,7 +1252,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Press(PhysicalKey.Enter);
         console.Text.ShouldBe("SELECT count(*) FROM table;");
         u.Write(h, console, string.Empty);
-        u.ChooseFromMenu(h.EditorOf(console), T("Console.InsertTemplate"));
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuTemplates"), T("Console.InsertTemplate"));
         u.Type("hdr");
         u.Press(PhysicalKey.Enter);
         console.Text.ShouldContain("-- title");
@@ -1261,7 +1261,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         // The selection becomes a template of its own.
         u.Write(h, console, "SELECT 42 AS answer");
         u.SelectAll();
-        u.ChooseFromMenu(h.EditorOf(console), T("Console.SaveTemplate"));
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuTemplates"), T("Console.SaveTemplate"));
         u.Answer("answer");
         await Until(() => h.Services.Settings.Current.Templates.Any(t => t.Name == "answer"), "the saved template");
         u.Write(h, console, "answer");
@@ -1337,6 +1337,59 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Click(h.In<Button>(lost, T("Console.Commit")).IsEnabled ? h.In<Button>(lost, T("Console.Commit")) : h.In<Button>(lost, T("Console.Run")));
         await Until(() => !lost.IsRunning && lost.Output.Count > 2, "another failed run");
         h.ViewModel.Factory.ActiveDocument.ShouldBe(lost);
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0005", "EDIT-0058", "EDIT-0241")]
+    public void Several_carets_type_and_delete_together()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+
+        // Carets on the lines below: typing and deleting happen at each.
+        u.Write(h, console, "a\nb\nc");
+        u.CaretTo(0);
+        u.Press(PhysicalKey.ArrowDown, Ctrl | Alt);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuCarets"), T("Console.AddCaretBelow"));
+        console.ExtraCarets.Count.ShouldBe(2);
+        h.Screenshot("89-console-carets");
+        u.Type("x");
+        console.Text.ShouldBe("xa\nxb\nxc");
+        u.Press(PhysicalKey.Backspace);
+        console.Text.ShouldBe("a\nb\nc");
+        u.Press(PhysicalKey.Delete);
+        console.Text.ShouldBe("\n\n");
+        u.Press(PhysicalKey.Escape);
+        console.ExtraCarets.ShouldBeEmpty();
+
+        // Upward too, from the last line.
+        u.Write(h, console, "a\nb");
+        u.Press(PhysicalKey.ArrowUp, Ctrl | Alt);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuCarets"), T("Console.AddCaretAbove"));
+        console.ExtraCarets.ShouldHaveSingleItem();
+        u.Type("!");
+        console.Text.ShouldBe("a!\nb!");
+
+        // Select the word, then its next occurrences: renaming them all at once.
+        u.Write(h, console, "SELECT id FROM t WHERE id > 0 ORDER BY id");
+        u.Click(h.EditorOf(console));
+        u.CaretTo(8);
+        u.Press(PhysicalKey.J, Alt);
+        console.SelectionLength.ShouldBe(2);
+        u.Press(PhysicalKey.J, Alt);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuCarets"), T("Console.SelectNextOccurrence"));
+        console.ExtraCarets.Count.ShouldBe(2);
+        u.Type("key");
+        console.Text.ShouldBe("SELECT key FROM t WHERE key > 0 ORDER BY key");
+
+        // Alt+click adds a caret where it lands; a plain click leaves one caret.
+        u.Write(h, console, string.Join("\n", Enumerable.Repeat("line", 40)));
+        var editor = h.EditorOf(console);
+        u.Click(editor, Avalonia.Input.MouseButton.Left, Avalonia.Input.RawInputModifiers.Alt);
+        console.ExtraCarets.ShouldHaveSingleItem();
+        u.Click(editor);
+        console.ExtraCarets.ShouldBeEmpty();
     }
 
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
