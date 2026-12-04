@@ -53,6 +53,12 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
             console.Text.ShouldNotBe("select   1   as one");
             u.Press(PhysicalKey.Enter, Ctrl);
             await Until(() => console.Results.Count == 1 && !console.IsRunning, "the statement");
+            // The same from the palette (the console's own buttons also answer Ctrl+Enter and Ctrl+Alt+L).
+            Write(u, h, console, "select   2   as two");
+            u.RunFromPalette(T("Console.Format"));
+            console.Text.ShouldNotBe("select   2   as two");
+            u.RunFromPalette(T("Cmd.RunStatement"));
+            await Until(() => console.Results.Count == 1 && console.Results[0].Columns[0].Name == "two" && !console.IsRunning, "the statement from the palette");
             Write(u, h, console, "select 1; select 2;");
             u.Press(PhysicalKey.Enter, Ctrl | Shift);
             await Until(() => console.Results.Count == 2 && !console.IsRunning, "both statements");
