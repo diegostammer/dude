@@ -1,18 +1,14 @@
 using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using Avalonia.Data;
-using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.VisualTree;
 using Dude.App.ViewModels;
-using Dude.Tools.Editing;
 using Dude.Tools.Export;
 
 namespace Dude.App.Views;
@@ -20,13 +16,16 @@ namespace Dude.App.Views;
 public sealed partial class TableEditorView : UserControl
 {
     private readonly DataGrid _grid;
+    private readonly DataGrid _transposed;
     private readonly ComboBox _pageSizes;
     private TableEditorViewModel? _editor;
+    private bool _shiftDown;
 
     public TableEditorView()
     {
         AvaloniaXamlLoader.Load(this);
         _grid = this.FindControl<DataGrid>("Grid")!;
+        _transposed = this.FindControl<DataGrid>("TransposedGrid")!;
         _pageSizes = this.FindControl<ComboBox>("PageSizes")!;
         _pageSizes.ItemsSource = TableEditorViewModel.PageSizes.Select(PageSizeText).ToList();
         _pageSizes.SelectionChanged += OnPageSizeChanged;
@@ -34,25 +33,47 @@ public sealed partial class TableEditorView : UserControl
         _grid.Sorting += OnSorting;
         _grid.SelectionChanged += (_, _) => SyncSelection();
         _grid.CurrentCellChanged += (_, _) => SyncSelection();
-        _grid.KeyDown += OnGridKeyDown;
+        _grid.ColumnReordered += (_, e) => _editor?.MoveColumn((string)e.Column.Tag!, e.Column.DisplayIndex);
         this.FindControl<TextBox>("WhereBox")!.KeyDown += OnFilterKeyDown;
         this.FindControl<TextBox>("OrderBox")!.KeyDown += OnFilterKeyDown;
-        Hook("FilterValue", () => FilterAsync(exclude: false));
-        Hook("ExcludeValue", () => FilterAsync(exclude: true));
-        Hook("CopyTsv", () => CopyAsync(ExportFormat.Tsv));
-        Hook("CopyInsert", () => CopyAsync(ExportFormat.SqlInsert));
-        Hook("CopyJson", () => CopyAsync(ExportFormat.Json));
-        Hook("PasteRows", PasteAsync);
+        this.FindControl<TextBox>("FindBox")!.KeyDown += OnFindKeyDown;
+        this.FindControl<Button>("CompareButton")!.Click += async (_, _) => await (_editor?.CompareWithAsync() ?? Task.CompletedTask).ConfigureAwait(true);
+        this.FindControl<Button>("KeyButton")!.Click += async (_, _) => await (_editor?.ChooseKeyAsync() ?? Task.CompletedTask).ConfigureAwait(true);
+        Hook("SetExpression", e => e.AskExpressionAsync());
+        Hook("FilterValue", e => Filter(e, exclude: false));
+        Hook("ExcludeValue", e => Filter(e, exclude: true));
+        Hook("FilterSelected", e => e.FilterBySelectedValuesAsync());
+        Hook("FilterContains", e => e.FilterContainsAsync());
+        Hook("FilterLocal", e => e.FilterColumnLocallyAsync());
+        Hook("GroupBy", e => Run(e.GroupByCurrentColumn));
+        Hook("HeatmapColumn", e => Run(e.ToggleHeatmapCurrentColumn));
+        Hook("PinColumn", e => Run(e.TogglePinCurrentColumn));
+        Hook("HideColumn", e => Run(e.HideCurrentColumn));
+        Hook("OpenReferenced", e => Run(e.OpenReferencedRow));
+        Hook("CopyTsv", e => e.CopyToClipboardAsync(ExportFormat.Tsv));
+        Hook("CopyInsert", e => e.CopyToClipboardAsync(ExportFormat.SqlInsert));
+        Hook("CopyJson", e => e.CopyToClipboardAsync(ExportFormat.Json));
+        Hook("PasteRows", e => e.PasteFromClipboardAsync());
+    }
+
+    private static Task Run(Action action)
+    {
+        action();
+        return Task.CompletedTask;
     }
 
     private static string PageSizeText(int size) => size == 0 ? Localization.Loc.Instance["Table.AllRows"] : size.ToString("N0", CultureInfo.CurrentCulture);
 
-    private void Hook(string name, Func<Task> action)
+    private void Hook(string name, Func<TableEditorViewModel, Task> action)
     {
-        if (_grid.ContextMenu?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Name == name) is { } item)
+        var item = _grid.ContextMenu!.Items.OfType<MenuItem>().First(i => i.Name == name);
+        item.Click += async (_, _) =>
         {
-            item.Click += async (_, _) => await action().ConfigureAwait(true);
-        }
+            if (_editor is not null)
+            {
+                await action(_editor).ConfigureAwait(true);
+            }
+        };
     }
 
     protected override async void OnDataContextChanged(EventArgs e)
@@ -62,6 +83,10 @@ public sealed partial class TableEditorView : UserControl
         {
             _editor.ColumnsChanged -= OnColumnsChanged;
             _editor.Sort.CollectionChanged -= OnSortChanged;
+            _editor.CellRequested -= OnCellRequested;
+            _editor.FitColumnsRequested -= OnFitColumns;
+            _editor.TransposedRows.CollectionChanged -= OnTransposedChanged;
+            _editor.PropertyChanged -= OnEditorChanged;
         }
 
         _editor = DataContext as TableEditorViewModel;
@@ -72,6 +97,20 @@ public sealed partial class TableEditorView : UserControl
 
         _editor.ColumnsChanged += OnColumnsChanged;
         _editor.Sort.CollectionChanged += OnSortChanged;
+        _editor.CellRequested += OnCellRequested;
+        _editor.FitColumnsRequested += OnFitColumns;
+        _editor.TransposedRows.CollectionChanged += OnTransposedChanged;
+        _editor.PropertyChanged += OnEditorChanged;
+        _editor.GridFocus = () => TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
+            && focused is not TextBox && (focused == _grid || focused.GetVisualAncestors().Contains(_grid));
+        _editor.WriteClipboard = async text =>
+        {
+            if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+            {
+                await clipboard.SetTextAsync(text).ConfigureAwait(true);
+            }
+        };
+        _editor.ReadClipboard = async () => TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
         _pageSizes.SelectedIndex = Math.Max(0, TableEditorViewModel.PageSizes.ToList().IndexOf(_editor.PageSize));
         BuildColumns();
         if (_editor.Buffer is null)
@@ -81,6 +120,15 @@ public sealed partial class TableEditorView : UserControl
     }
 
     private void OnColumnsChanged(object? sender, EventArgs e) => BuildColumns();
+
+    /// <summary>Opening the find bar puts the cursor in it.</summary>
+    private void OnEditorChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TableEditorViewModel.IsFindOpen) && _editor!.IsFindOpen)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("FindBox")!.Focus());
+        }
+    }
 
     private void OnSortChanged(object? sender, NotifyCollectionChangedEventArgs e) => UpdateHeaders();
 
@@ -93,7 +141,7 @@ public sealed partial class TableEditorView : UserControl
         }
     }
 
-    /// <summary>One column per table column; cells show NULL, DEFAULT and SQL expressions distinctly and tint pending edits.</summary>
+    /// <summary>One grid column per shown table column (pinned ones first and frozen); cells show NULL, DEFAULT and expressions distinctly.</summary>
     private void BuildColumns()
     {
         _grid.Columns.Clear();
@@ -102,11 +150,18 @@ public sealed partial class TableEditorView : UserControl
             return;
         }
 
-        foreach (var column in _editor.Columns)
+        foreach (var column in _editor.VisibleColumns)
         {
-            _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer?.IsReadOnly(column.Ordinal) ?? true));
+            var gridColumn = EditableGrid.Column(column, _editor.Buffer?.IsReadOnly(column.Ordinal) ?? true);
+            if (_editor.ColumnSettings.FirstOrDefault(s => s.Column == column)?.Width is { } width)
+            {
+                gridColumn.Width = new DataGridLength(width);
+            }
+
+            _grid.Columns.Add(gridColumn);
         }
 
+        _grid.FrozenColumnCount = _editor.PinnedCount;
         UpdateHeaders();
     }
 
@@ -128,6 +183,15 @@ public sealed partial class TableEditorView : UserControl
         }
     }
 
+    /// <summary>Fit: columns share the window's width; reset: each column sized to its content again.</summary>
+    private void OnFitColumns(object? sender, bool fit)
+    {
+        foreach (var column in _grid.Columns)
+        {
+            column.Width = fit ? new DataGridLength(1, DataGridLengthUnitType.Star) : DataGridLength.Auto;
+        }
+    }
+
     /// <summary>Header click sorts on the server (Shift+click adds a level) instead of sorting the loaded page.</summary>
     private void OnSorting(object? sender, DataGridColumnEventArgs e)
     {
@@ -138,18 +202,18 @@ public sealed partial class TableEditorView : UserControl
         }
     }
 
-    private bool _shiftDown;
-
-    protected override void OnKeyDown(KeyEventArgs e)
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         _shiftDown = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-        base.OnKeyDown(e);
+        base.OnPointerPressed(e);
     }
 
-    protected override void OnKeyUp(KeyEventArgs e)
+    protected override void OnInitialized()
     {
-        _shiftDown = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-        base.OnKeyUp(e);
+        base.OnInitialized();
+
+        // Header clicks are handled by the grid before they bubble here: note Shift on the way down.
+        AddHandler(PointerPressedEvent, (_, e) => _shiftDown = e.KeyModifiers.HasFlag(KeyModifiers.Shift), RoutingStrategies.Tunnel);
     }
 
     private void SyncSelection()
@@ -166,48 +230,34 @@ public sealed partial class TableEditorView : UserControl
         _editor.SelectionChanged();
     }
 
-    private async void OnGridKeyDown(object? sender, KeyEventArgs e)
+    /// <summary>Selects a cell the editor asked for (a find match, a row number) and scrolls it into view.</summary>
+    private void OnCellRequested(object? sender, (GridRow Row, int Column) cell)
     {
-        if (_editor is null || e.Source is TextBox)
+        var column = _grid.Columns.FirstOrDefault(c => (string)c.Tag! == _editor!.Columns.First(i => i.Ordinal == cell.Column).Name);
+        _grid.SelectedItem = cell.Row;
+        _grid.CurrentColumn = column;
+        _grid.ScrollIntoView(cell.Row, column);
+        SyncSelection();
+    }
+
+    private void OnTransposedChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        var rows = _editor!.TransposedRows.Count == 0 ? 0 : _editor.TransposedRows[0].Values.Count;
+        if (_transposed.Columns.Count == rows + 1)
         {
-            return; // keys inside a cell editor belong to the editor
+            return;
         }
 
-        var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-        var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-        var alt = e.KeyModifiers.HasFlag(KeyModifiers.Alt);
-        switch (e.Key)
+        _transposed.Columns.Clear();
+        _transposed.Columns.Add(new DataGridTextColumn { Header = Localization.Loc.Instance["Table.Column"], Binding = new Binding(nameof(TransposedRow.Column)) });
+        for (var i = 0; i < rows; i++)
         {
-            case Key.Delete when !ctrl:
-                _editor.DeleteRows();
-                break;
-            case Key.Z when ctrl && shift:
-            case Key.Y when ctrl:
-                _editor.Redo();
-                break;
-            case Key.Z when ctrl:
-                _editor.Undo();
-                break;
-            case Key.D when ctrl:
-                _editor.DuplicateRows();
-                break;
-            case Key.N when ctrl && alt:
-                _editor.SetNull();
-                break;
-            case Key.C when ctrl:
-                await CopyAsync(ExportFormat.Tsv).ConfigureAwait(true);
-                break;
-            case Key.V when ctrl:
-                await PasteAsync().ConfigureAwait(true);
-                break;
-            case Key.Enter when ctrl:
-                await _editor.SubmitAsync().ConfigureAwait(true);
-                break;
-            default:
-                return;
+            _transposed.Columns.Add(new DataGridTextColumn
+            {
+                Header = (_editor.Offset + i + 1).ToString(CultureInfo.CurrentCulture),
+                Binding = new Binding($"{nameof(TransposedRow.Values)}[{i}]"),
+            });
         }
-
-        e.Handled = true;
     }
 
     private async void OnFilterKeyDown(object? sender, KeyEventArgs e)
@@ -219,29 +269,26 @@ public sealed partial class TableEditorView : UserControl
         }
     }
 
-    private Task FilterAsync(bool exclude)
+    private void OnFindKeyDown(object? sender, KeyEventArgs e)
     {
-        if (_editor?.SelectedCells is [var (row, column), ..])
+        switch (e.Key)
         {
-            return _editor.FilterByValueAsync(column, row[column], exclude);
+            case Key.Enter when e.KeyModifiers.HasFlag(KeyModifiers.Shift):
+                _editor?.FindPrevious();
+                break;
+            case Key.Enter:
+                _editor?.FindNext();
+                break;
+            case Key.Escape:
+                _editor?.CloseFind();
+                break;
+            default:
+                return;
         }
 
-        return Task.CompletedTask;
+        e.Handled = true;
     }
 
-    private async Task CopyAsync(ExportFormat format)
-    {
-        if (_editor is not null && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-        {
-            await clipboard.SetTextAsync(await _editor.CopyAsync(format, header: format != ExportFormat.Tsv).ConfigureAwait(true)).ConfigureAwait(true);
-        }
-    }
-
-    private async Task PasteAsync()
-    {
-        if (_editor is not null && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard && await clipboard.TryGetTextAsync().ConfigureAwait(true) is { Length: > 0 } text)
-        {
-            _editor.Paste(text);
-        }
-    }
+    private static Task Filter(TableEditorViewModel editor, bool exclude) =>
+        editor.SelectedCells is [var (row, column), ..] ? editor.FilterByValueAsync(column, row[column], exclude) : Task.CompletedTask;
 }

@@ -83,7 +83,9 @@ public static class AppCommands
         static ExplorerToolViewModel Explorer(MainWindowViewModel m) => m.Factory.Explorer;
         static Dude.Core.Connections.DataSource? SourceOf(MainWindowViewModel m) =>
             Explorer(m).SelectedSource?.Source ?? (m.Factory.ActiveDocument as IDataSourceDocument)?.Source;
-        AddDb(CommandIds.RunStatement, "Cmd.RunStatement", m => Console(m) is not null, m => Console(m)!.RunCommand.Execute(null), "execute", "query");
+        // In a data editor, Ctrl+Enter submits the pending changes.
+        AddDb(CommandIds.RunStatement, "Cmd.RunStatement", m => Console(m) is not null || Table(m) is not null,
+            m => ((System.Windows.Input.ICommand?)Console(m)?.RunCommand ?? Table(m)!.SubmitCommand).Execute(null), "execute", "query");
         AddDb(CommandIds.RunScript, "Console.RunScript", m => Console(m) is not null, m => Console(m)!.RunScriptCommand.Execute(null), "execute", "script");
         AddDb(CommandIds.CancelQuery, "Console.Cancel", m => Console(m) is not null, m => Console(m)!.CancelCommand.Execute(null), "stop", "abort");
         AddDb(CommandIds.NewConsole, "Explorer.Console", m => SourceOf(m) is not null, m => m.OpenConsole(SourceOf(m)!), "query", "editor", "sql");
@@ -101,6 +103,8 @@ public static class AppCommands
         AddDb(CommandIds.NewDataSource, "Explorer.NewConnection", _ => true, m => Explorer(m).NewDataSource(), "connection", "add");
         AddDb(CommandIds.EditDataSource, "Explorer.Edit", m => Explorer(m).IsSourceSelected, m => Explorer(m).EditCommand.Execute(null), "connection", "properties");
         AddDb(CommandIds.Disconnect, "Explorer.Disconnect", m => Explorer(m).SelectedSource?.IsConnected == true, m => Explorer(m).DisconnectCommand.Execute(null), "close connection");
+
+        DataEditorCommands.Register(services, active);
 
         services.Search.Add(new SettingsSearchProvider(() => active().Settings.SearchEntries));
         services.Search.Add(new CalculatorSearchProvider(text => active().CopyToClipboard(text)));

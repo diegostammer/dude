@@ -828,6 +828,34 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         }, Dialect);
     }
 
+    /// <summary>True while the grid (not a text box) has the keyboard focus; set by the view, used by the grid's shortcuts.</summary>
+    public Func<bool> GridFocus { get; set; } = () => false;
+
+    public bool IsGridFocused => GridFocus();
+
+    /// <summary>The clipboard (set by the view).</summary>
+    public Func<string, Task>? WriteClipboard { get; set; }
+
+    public Func<Task<string?>>? ReadClipboard { get; set; }
+
+    /// <summary>Copies the selected rows (or all) to the clipboard, in a format.</summary>
+    public async Task CopyToClipboardAsync(ExportFormat format = ExportFormat.Tsv)
+    {
+        if (WriteClipboard is not null)
+        {
+            await WriteClipboard(await CopyAsync(format, header: format != ExportFormat.Tsv).ConfigureAwait(true)).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Pastes the clipboard's text at the current cell.</summary>
+    public async Task PasteFromClipboardAsync()
+    {
+        if (ReadClipboard is not null && await ReadClipboard().ConfigureAwait(true) is { Length: > 0 } text)
+        {
+            Paste(text);
+        }
+    }
+
     /// <summary>Opens the export of this table: every row matching the filter (or the selected rows).</summary>
     [RelayCommand]
     public void Export()

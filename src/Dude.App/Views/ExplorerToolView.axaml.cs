@@ -171,4 +171,12 @@ public sealed partial class ExplorerToolView : UserControl
             node.IsExpanded = !node.IsExpanded;
         }
     }
+
+    /// <summary>"Export data…": every row of the selected table or view to a file.</summary>
+    private void OnExportData(object? sender, RoutedEventArgs e) =>
+        (TopLevel.GetTopLevel(this)?.DataContext as MainWindowViewModel)?.ExportObject((DataContext as ExplorerToolViewModel)?.Selected);
+
+    /// <summary>"Import data…": a file into the selected table, or into a new table of the selected schema.</summary>
+    private void OnImportData(object? sender, RoutedEventArgs e) =>
+        (TopLevel.GetTopLevel(this)?.DataContext as MainWindowViewModel)?.ImportInto((DataContext as ExplorerToolViewModel)?.Selected);
 }

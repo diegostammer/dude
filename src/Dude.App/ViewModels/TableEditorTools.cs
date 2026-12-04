@@ -75,7 +75,12 @@ public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSettin
 }
 
 /// <summary>A group of the loaded rows, as the groups panel shows it.</summary>
-public sealed record GroupLine(object? Key, string Value, int Count, string Sum, string Average, string Min, string Max);
+public sealed record GroupLine(object? Key, string Value, int Count, string Sum, string Average, string Min, string Max)
+{
+    public string ShowLabel => Loc.Instance.Format("Table.ShowGroupNamed", Value);
+
+    public string RangeText => Loc.Instance.Format("Table.GroupRange", Min, Max);
+}
 
 /// <summary>A row of the transposed view: a column and its values in the loaded rows.</summary>
 public sealed record TransposedRow(string Column, IReadOnlyList<string> Values);

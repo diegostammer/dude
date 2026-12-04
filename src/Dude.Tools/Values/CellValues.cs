@@ -278,7 +278,7 @@ public static class CellValues
 
     /// <summary>The items of an array value (for the array editor); null when the value is not an array.</summary>
     public static IReadOnlyList<object?>? Items(object? value) =>
-        value is IEnumerable items and not string and not byte[] ? [.. items.Cast<object?>()] : null;
+        value is IEnumerable items and not string and not byte[]? [.. items.Cast<object?>()] : null;
 
     /// <summary>Builds array text (PostgreSQL literal form) from item texts; a null item is NULL.</summary>
     public static string ArrayText(IEnumerable<string?> items)

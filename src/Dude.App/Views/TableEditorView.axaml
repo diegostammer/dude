@@ -3,22 +3,36 @@
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
              xmlns:c="using:Dude.App.Controls"
+             xmlns:v="using:Dude.App.Views"
+             xmlns:sys="using:System"
+             xmlns:sdk="using:Dude.Sdk.Sessions"
              x:Class="Dude.App.Views.TableEditorView"
              x:DataType="vm:TableEditorViewModel">
   <UserControl.Styles>
-    <Style Selector="Button.icon">
+    <Style Selector="Button.icon, ToggleButton.icon">
       <Setter Property="Width" Value="26" />
       <Setter Property="Height" Value="26" />
       <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style Selector="TextBlock.panelTitle">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
   </UserControl.Styles>
   <DockPanel>
     <!-- Toolbar -->
     <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
       <WrapPanel Orientation="Horizontal" Margin="6,3">
-        <Button Classes="icon" Command="{Binding ReloadCommand}" HotKey="F5" ToolTip.Tip="{l:Tr Table.Reload}" AutomationProperties.Name="{l:Tr Table.Reload}">
+        <Button Classes="icon" Command="{Binding ReloadCommand}" ToolTip.Tip="{l:Tr Table.Reload}" AutomationProperties.Name="{l:Tr Table.Reload}">
           <c:Icon Kind="RefreshCw" />
         </Button>
+        <Button Classes="icon" Command="{Binding BackCommand}" IsEnabled="{Binding CanGoBack}" ToolTip.Tip="{l:Tr Table.Back}" AutomationProperties.Name="{l:Tr Table.Back}">
+          <c:Icon Kind="ArrowLeft" />
+        </Button>
+        <Button Classes="icon" Command="{Binding ForwardCommand}" IsEnabled="{Binding CanGoForward}" ToolTip.Tip="{l:Tr Table.Forward}" AutomationProperties.Name="{l:Tr Table.Forward}">
+          <c:Icon Kind="ArrowRight" />
+        </Button>
+        <Border Width="1" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
         <Button Classes="icon" Command="{Binding FirstPageCommand}" ToolTip.Tip="{l:Tr Table.FirstPage}" AutomationProperties.Name="{l:Tr Table.FirstPage}">
           <c:Icon Kind="ChevronsLeft" />
         </Button>
@@ -36,8 +50,11 @@
           <c:Icon Kind="Hash" />
         </Button>
         <ComboBox Name="PageSizes" Height="26" MinWidth="80" Margin="4,0" ToolTip.Tip="{l:Tr Table.PageSize}" AutomationProperties.Name="{l:Tr Table.PageSize}" />
+        <Button Classes="icon" Command="{Binding GoToRowCommand}" ToolTip.Tip="{l:Tr Table.GoToRow}" AutomationProperties.Name="{l:Tr Table.GoToRow}">
+          <c:Icon Kind="ListOrdered" />
+        </Button>
         <Border Width="1" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
-        <Button Classes="icon" Command="{Binding AddRowCommand}" HotKey="Alt+Insert" IsEnabled="{Binding CanEdit}" ToolTip.Tip="{l:Tr Table.AddRow}" AutomationProperties.Name="{l:Tr Table.AddRow}">
+        <Button Classes="icon" Command="{Binding AddRowCommand}" IsEnabled="{Binding CanEdit}" ToolTip.Tip="{l:Tr Table.AddRow}" AutomationProperties.Name="{l:Tr Table.AddRow}">
           <c:Icon Kind="Plus" />
         </Button>
         <Button Classes="icon" Command="{Binding DuplicateRowsCommand}" IsEnabled="{Binding CanEdit}" ToolTip.Tip="{l:Tr Table.Duplicate}" AutomationProperties.Name="{l:Tr Table.Duplicate}">
@@ -46,10 +63,10 @@
         <Button Classes="icon" Command="{Binding DeleteRowsCommand}" IsEnabled="{Binding CanEdit}" ToolTip.Tip="{l:Tr Table.Delete}" AutomationProperties.Name="{l:Tr Table.Delete}">
           <c:Icon Kind="Minus" />
         </Button>
-        <Button Classes="icon" Command="{Binding UndoCommand}" ToolTip.Tip="{l:Tr Table.Undo}" AutomationProperties.Name="{l:Tr Table.Undo}">
+        <Button Classes="icon" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip.Tip="{l:Tr Table.Undo}" AutomationProperties.Name="{l:Tr Table.Undo}">
           <c:Icon Kind="Undo2" />
         </Button>
-        <Button Classes="icon" Command="{Binding RedoCommand}" ToolTip.Tip="{l:Tr Table.Redo}" AutomationProperties.Name="{l:Tr Table.Redo}">
+        <Button Classes="icon" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip.Tip="{l:Tr Table.Redo}" AutomationProperties.Name="{l:Tr Table.Redo}">
           <c:Icon Kind="Redo2" />
         </Button>
         <Button Classes="icon" Command="{Binding RevertAllCommand}" IsEnabled="{Binding HasChanges}" ToolTip.Tip="{l:Tr Table.RevertAll}" AutomationProperties.Name="{l:Tr Table.RevertAll}">
@@ -58,6 +75,8 @@
         <Border Width="1" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
         <Button Classes="accent" Height="26" Padding="10,0" Command="{Binding SubmitCommand}" IsEnabled="{Binding HasChanges}" Content="{l:Tr Table.Submit}"
                 ToolTip.Tip="{l:Tr Table.Submit}" AutomationProperties.Name="{l:Tr Table.Submit}" />
+        <Button Height="26" Padding="10,0" Margin="4,0,0,0" Command="{Binding SubmitAndCommitCommand}" IsEnabled="{Binding HasChanges}" IsVisible="{Binding InTransaction}"
+                Content="{l:Tr Table.SubmitCommit}" AutomationProperties.Name="{l:Tr Table.SubmitCommit}" />
         <Button Classes="icon" Command="{Binding CommitCommand}" IsVisible="{Binding InTransaction}" ToolTip.Tip="{l:Tr Console.Commit}" AutomationProperties.Name="{l:Tr Console.Commit}">
           <c:Icon Kind="Check" />
         </Button>
@@ -67,11 +86,54 @@
         <Border Classes="chip" Margin="4,0" IsVisible="{Binding InTransaction}" VerticalAlignment="Center">
           <TextBlock Text="{l:Tr Console.InTransaction}" FontSize="11" />
         </Border>
+        <TextBlock Text="{Binding ChangeCountText}" Classes="muted" VerticalAlignment="Center" Margin="6,0" />
+        <Border Width="1" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
+        <Button Classes="icon" Command="{Binding ExportCommand}" ToolTip.Tip="{l:Tr Table.Export}" AutomationProperties.Name="{l:Tr Table.Export}">
+          <c:Icon Kind="Download" />
+        </Button>
+        <Button Classes="icon" Command="{Binding OpenFindCommand}" ToolTip.Tip="{l:Tr Table.Find}" AutomationProperties.Name="{l:Tr Table.Find}">
+          <c:Icon Kind="Search" />
+        </Button>
+        <Button Name="CompareButton" Classes="icon" ToolTip.Tip="{l:Tr Table.Compare}" AutomationProperties.Name="{l:Tr Table.Compare}">
+          <c:Icon Kind="Diff" />
+        </Button>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsTransposed}" ToolTip.Tip="{l:Tr Table.Transpose}" AutomationProperties.Name="{l:Tr Table.Transpose}">
+          <c:Icon Kind="ArrowRightLeft" />
+        </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsValuePanelOpen}" ToolTip.Tip="{l:Tr Table.ValuePanel}" AutomationProperties.Name="{l:Tr Table.ValuePanel}">
+          <c:Icon Kind="PanelRight" />
+        </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsRecordOpen}" ToolTip.Tip="{l:Tr Table.Record}" AutomationProperties.Name="{l:Tr Table.Record}">
+          <c:Icon Kind="FileText" />
+        </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsColumnsOpen}" ToolTip.Tip="{l:Tr Table.Columns}" AutomationProperties.Name="{l:Tr Table.Columns}">
+          <c:Icon Kind="Columns3" />
+        </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsGroupsOpen}" ToolTip.Tip="{l:Tr Table.Groups}" AutomationProperties.Name="{l:Tr Table.Groups}">
+          <c:Icon Kind="Layers" />
+        </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsReferencesOpen}" ToolTip.Tip="{l:Tr Table.References}" AutomationProperties.Name="{l:Tr Table.References}">
+          <c:Icon Kind="Link" />
+        </ToggleButton>
+        <ComboBox Name="AutoRefresh" Height="26" MinWidth="70" Margin="4,0" ItemsSource="{x:Static vm:TableEditorViewModel.RefreshIntervals}"
+                  SelectedItem="{Binding AutoRefreshSeconds}" ToolTip.Tip="{l:Tr Table.AutoRefresh}" AutomationProperties.Name="{l:Tr Table.AutoRefresh}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="sys:Int32">
+              <TextBlock Text="{Binding Converter={x:Static c:DataConverters.IntervalText}}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Name="KeyButton" Height="26" Padding="6,0" Margin="4,0" ToolTip.Tip="{l:Tr Table.ChooseKey}" AutomationProperties.Name="{l:Tr Table.ChooseKey}">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <c:Icon Kind="KeyRound" />
+            <TextBlock Text="{Binding KeyText}" FontSize="11" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
       </WrapPanel>
     </Border>
 
     <!-- Server-side filter and order -->
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,2*,Auto,*,Auto" Margin="6,4">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,2*,Auto,*,Auto" Margin="6,4,6,2">
       <TextBlock Text="WHERE" Classes="muted" VerticalAlignment="Center" Margin="0,0,6,0" FontFamily="{DynamicResource DudeEditorFontFamily}" />
       <TextBox Grid.Column="1" Name="WhereBox" Text="{Binding Where}" PlaceholderText="{l:Tr Table.WhereHint}" FontFamily="{DynamicResource DudeEditorFontFamily}"
                AutomationProperties.Name="{l:Tr Table.Where}" />
@@ -82,6 +144,35 @@
       </Button>
     </Grid>
 
+    <!-- Filters on the loaded rows -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,240,*,Auto,Auto" Margin="6,2,6,4">
+      <c:Icon Kind="Funnel" Margin="0,0,6,0" VerticalAlignment="Center" />
+      <TextBox Grid.Column="1" Text="{Binding QuickFilter}" PlaceholderText="{l:Tr Table.QuickFilterHint}" AutomationProperties.Name="{l:Tr Table.QuickFilter}" />
+      <TextBlock Grid.Column="2" Text="{Binding LocalFilterText}" Classes="muted" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      <TextBlock Grid.Column="3" Text="{Binding HiddenText}" Classes="muted" VerticalAlignment="Center" Margin="8,0" />
+      <Button Grid.Column="4" Classes="icon" Command="{Binding ClearLocalFiltersCommand}" IsVisible="{Binding HasLocalFilters}" ToolTip.Tip="{l:Tr Table.ClearLocalFilters}"
+              AutomationProperties.Name="{l:Tr Table.ClearLocalFilters}">
+        <c:Icon Kind="X" />
+      </Button>
+    </Grid>
+
+    <!-- Find in the loaded cells -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding IsFindOpen}" BorderThickness="0,1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="6,3">
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <TextBox Name="FindBox" Width="240" Text="{Binding FindText}" PlaceholderText="{l:Tr Table.FindHint}" AutomationProperties.Name="{l:Tr Table.FindText}" />
+        <Button Classes="icon" Command="{Binding FindPreviousCommand}" ToolTip.Tip="{l:Tr Table.FindPrevious}" AutomationProperties.Name="{l:Tr Table.FindPrevious}">
+          <c:Icon Kind="ChevronLeft" />
+        </Button>
+        <Button Classes="icon" Command="{Binding FindNextCommand}" ToolTip.Tip="{l:Tr Table.FindNext}" AutomationProperties.Name="{l:Tr Table.FindNext}">
+          <c:Icon Kind="ChevronRight" />
+        </Button>
+        <TextBlock Text="{Binding FindStatus}" Classes="muted" VerticalAlignment="Center" />
+        <Button Classes="icon" Command="{Binding CloseFindCommand}" ToolTip.Tip="{l:Tr Table.CloseFind}" AutomationProperties.Name="{l:Tr Table.CloseFind}">
+          <c:Icon Kind="X" />
+        </Button>
+      </StackPanel>
+    </Border>
+
     <!-- Status line -->
     <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="8,3">
       <DockPanel>
@@ -91,36 +182,195 @@
     </Border>
 
     <!-- What Submit will run -->
-    <Expander DockPanel.Dock="Bottom" Header="{l:Tr Table.Preview}" IsVisible="{Binding HasChanges}" Margin="6,0,6,4" HorizontalAlignment="Stretch">
+    <Expander DockPanel.Dock="Bottom" Header="{l:Tr Table.Preview}" IsVisible="{Binding HasChanges}" Margin="6,0,6,4" HorizontalAlignment="Stretch"
+              AutomationProperties.Name="{l:Tr Table.Preview}">
       <ScrollViewer MaxHeight="160">
         <SelectableTextBlock Text="{Binding PreviewText}" FontFamily="{DynamicResource DudeEditorFontFamily}" TextWrapping="Wrap" />
       </ScrollViewer>
     </Expander>
 
+    <!-- Side panel: value, record, columns, groups, references -->
+    <Border DockPanel.Dock="Right" Width="340" IsVisible="{Binding IsPanelOpen}" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <DockPanel Margin="8,6">
+        <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Classes="icon" Command="{Binding ClosePanelCommand}" ToolTip.Tip="{l:Tr Table.ClosePanel}"
+                AutomationProperties.Name="{l:Tr Table.ClosePanel}">
+          <c:Icon Kind="X" />
+        </Button>
+        <Panel>
+          <Panel IsVisible="{Binding IsValuePanelOpen}">
+            <v:ValuePanelView DataContext="{Binding Value}" />
+          </Panel>
+
+          <!-- Record view: every column of the current row -->
+          <DockPanel IsVisible="{Binding IsRecordOpen}">
+            <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="{l:Tr Table.Record}" Margin="0,0,0,6" />
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Value.Fields}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RecordField">
+                    <StackPanel Margin="0,0,0,6">
+                      <TextBlock Classes="muted" FontSize="11">
+                        <Run Text="{Binding Name}" FontWeight="SemiBold" />
+                        <Run Text="{Binding TypeName}" />
+                      </TextBlock>
+                      <TextBox Text="{Binding Text, UpdateSourceTrigger=LostFocus}" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="NULL"
+                               AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                               AutomationProperties.Name="{Binding Name}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+
+          <!-- Column manager -->
+          <DockPanel IsVisible="{Binding IsColumnsOpen}">
+            <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="{l:Tr Table.Columns}" Margin="0,0,0,6" />
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+              <Button Content="{l:Tr Table.ShowAll}" Command="{Binding ShowAllColumnsCommand}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Table.ShowAll}" />
+              <Button Content="{l:Tr Table.FitColumns}" Command="{Binding FitColumnsCommand}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Table.FitColumns}" />
+              <Button Content="{l:Tr Table.ResetWidths}" Command="{Binding ResetColumnWidthsCommand}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Table.ResetWidths}" />
+            </WrapPanel>
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding ColumnSettings}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ColumnSetting">
+                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="0,4">
+                      <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
+                        <CheckBox IsChecked="{Binding IsVisible}" AutomationProperties.Name="{Binding ShowLabel}" ToolTip.Tip="{Binding ShowLabel}">
+                          <TextBlock>
+                            <Run Text="{Binding Name}" />
+                            <Run Text="{Binding TypeName}" Classes="muted" FontSize="11" />
+                          </TextBlock>
+                        </CheckBox>
+                        <Button Grid.Column="1" Classes="icon" Command="{Binding $parent[ItemsControl].((vm:TableEditorViewModel)DataContext).MoveColumnUpCommand}" CommandParameter="{Binding}"
+                                ToolTip.Tip="{Binding MoveUpLabel}" AutomationProperties.Name="{Binding MoveUpLabel}">
+                          <c:Icon Kind="ChevronDown" RenderTransform="rotate(180deg)" />
+                        </Button>
+                        <Button Grid.Column="2" Classes="icon" Command="{Binding $parent[ItemsControl].((vm:TableEditorViewModel)DataContext).MoveColumnDownCommand}" CommandParameter="{Binding}"
+                                ToolTip.Tip="{Binding MoveDownLabel}" AutomationProperties.Name="{Binding MoveDownLabel}">
+                          <c:Icon Kind="ChevronDown" />
+                        </Button>
+                        <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="8" Margin="24,2,0,0">
+                          <CheckBox IsChecked="{Binding IsPinned}" Content="{l:Tr Table.Pin}" AutomationProperties.Name="{Binding PinLabel}" />
+                          <CheckBox IsChecked="{Binding Heatmap}" Content="{l:Tr Table.Heatmap}" AutomationProperties.Name="{Binding HeatmapLabel}" />
+                          <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding Format}" IsVisible="{Binding HasFormats}" MinWidth="100" Height="26"
+                                    AutomationProperties.Name="{Binding FormatLabel}">
+                            <ComboBox.ItemTemplate>
+                              <DataTemplate>
+                                <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+                              </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                          </ComboBox>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+
+          <!-- Groups of the loaded rows -->
+          <DockPanel IsVisible="{Binding IsGroupsOpen}">
+            <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="{l:Tr Table.Groups}" Margin="0,0,0,6" />
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,6">
+              <TextBlock Text="{l:Tr Table.GroupBy}" VerticalAlignment="Center" Margin="0,0,8,4" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Columns}" SelectedItem="{Binding GroupColumn}" HorizontalAlignment="Stretch" Margin="0,0,0,4"
+                        AutomationProperties.Name="{l:Tr Table.GroupBy}" DisplayMemberBinding="{Binding Name, x:DataType=sdk:ColumnInfo}" />
+              <TextBlock Grid.Row="1" Text="{l:Tr Table.GroupValues}" VerticalAlignment="Center" Margin="0,0,8,4" />
+              <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedItem="{Binding GroupValueColumn}" HorizontalAlignment="Stretch" Margin="0,0,0,4"
+                        AutomationProperties.Name="{l:Tr Table.GroupValues}" DisplayMemberBinding="{Binding Name, x:DataType=sdk:ColumnInfo}" />
+              <CheckBox Grid.Row="2" Grid.ColumnSpan="2" IsChecked="{Binding DuplicatesOnly}" Content="{l:Tr Table.DuplicatesOnly}" AutomationProperties.Name="{l:Tr Table.DuplicatesOnly}" />
+            </Grid>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,50,60,60,Auto" Margin="0,0,0,2">
+              <TextBlock Classes="muted" FontSize="11" Text="{l:Tr Table.GroupValue}" />
+              <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="{l:Tr Table.GroupCount}" />
+              <TextBlock Grid.Column="2" Classes="muted" FontSize="11" Text="{l:Tr Table.GroupSum}" />
+              <TextBlock Grid.Column="3" Classes="muted" FontSize="11" Text="{l:Tr Table.GroupAverage}" />
+            </Grid>
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:GroupLine">
+                    <Grid ColumnDefinitions="*,50,60,60,Auto" Margin="0,1" ToolTip.Tip="{Binding RangeText}">
+                      <TextBlock Text="{Binding Value}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Count}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding Sum}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="3" Text="{Binding Average}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <Button Grid.Column="4" Classes="icon" Command="{Binding $parent[ItemsControl].((vm:TableEditorViewModel)DataContext).ShowGroupCommand}" CommandParameter="{Binding}"
+                              ToolTip.Tip="{l:Tr Table.ShowGroup}" AutomationProperties.Name="{Binding ShowLabel}">
+                        <c:Icon Kind="Funnel" />
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+
+          <!-- Parent and child rows of the current row -->
+          <DockPanel IsVisible="{Binding IsReferencesOpen}">
+            <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="{l:Tr Table.References}" Margin="0,0,0,6" />
+            <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{l:Tr Table.ReferencesHint}" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding References}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ReferenceLink">
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4"
+                            Command="{Binding $parent[ItemsControl].((vm:TableEditorViewModel)DataContext).OpenReferenceCommand}" CommandParameter="{Binding}"
+                            AutomationProperties.Name="{Binding Label}">
+                      <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </Panel>
+      </DockPanel>
+    </Border>
+
     <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}">
-      <DataGrid Name="Grid" ItemsSource="{Binding Rows}" SelectionMode="Extended" CanUserReorderColumns="True" CanUserResizeColumns="True"
-                CanUserSortColumns="True" GridLinesVisibility="All" HeadersVisibility="All" RowHeight="24"
-                FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{Binding Title}">
-        <DataGrid.ContextMenu>
-          <ContextMenu>
-            <MenuItem Header="{l:Tr Table.SetNull}" Command="{Binding SetNullCommand}" InputGesture="Ctrl+Alt+N" />
-            <MenuItem Header="{l:Tr Table.SetDefault}" Command="{Binding SetDefaultCommand}" />
-            <Separator />
-            <MenuItem Name="FilterValue" Header="{l:Tr Table.FilterValue}" />
-            <MenuItem Name="ExcludeValue" Header="{l:Tr Table.ExcludeValue}" />
-            <Separator />
-            <MenuItem Name="CopyTsv" Header="{l:Tr Table.Copy}" InputGesture="Ctrl+C" />
-            <MenuItem Name="CopyInsert" Header="{l:Tr Table.CopyInsert}" />
-            <MenuItem Name="CopyJson" Header="{l:Tr Table.CopyJson}" />
-            <MenuItem Name="PasteRows" Header="{l:Tr Table.Paste}" InputGesture="Ctrl+V" />
-            <Separator />
-            <MenuItem Header="{l:Tr Table.AddRow}" Command="{Binding AddRowCommand}" InputGesture="Alt+Insert" />
-            <MenuItem Header="{l:Tr Table.Duplicate}" Command="{Binding DuplicateRowsCommand}" InputGesture="Ctrl+D" />
-            <MenuItem Header="{l:Tr Table.Delete}" Command="{Binding DeleteRowsCommand}" InputGesture="Delete" />
-            <MenuItem Header="{l:Tr Table.Revert}" Command="{Binding RevertSelectedCommand}" />
-          </ContextMenu>
-        </DataGrid.ContextMenu>
-      </DataGrid>
+      <Panel>
+        <DataGrid Name="Grid" ItemsSource="{Binding Rows}" SelectionMode="Extended" CanUserReorderColumns="True" CanUserResizeColumns="True"
+                  CanUserSortColumns="True" GridLinesVisibility="All" HeadersVisibility="All" RowHeight="24" IsVisible="{Binding !IsTransposed}"
+                  FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{Binding Title}">
+          <DataGrid.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="{l:Tr Table.SetNull}" Command="{Binding SetNullCommand}" InputGesture="Ctrl+Alt+N" />
+              <MenuItem Header="{l:Tr Table.SetDefault}" Command="{Binding SetDefaultCommand}" />
+              <MenuItem Name="SetExpression" Header="{l:Tr Table.SetExpression}" />
+              <Separator />
+              <MenuItem Name="FilterValue" Header="{l:Tr Table.FilterValue}" />
+              <MenuItem Name="ExcludeValue" Header="{l:Tr Table.ExcludeValue}" />
+              <MenuItem Name="FilterSelected" Header="{l:Tr Table.FilterSelected}" />
+              <MenuItem Name="FilterContains" Header="{l:Tr Table.FilterContains}" />
+              <MenuItem Name="FilterLocal" Header="{l:Tr Table.FilterLocal}" />
+              <Separator />
+              <MenuItem Name="GroupBy" Header="{l:Tr Table.GroupByColumn}" />
+              <MenuItem Name="HeatmapColumn" Header="{l:Tr Table.HeatmapToggle}" />
+              <MenuItem Name="PinColumn" Header="{l:Tr Table.PinToggle}" />
+              <MenuItem Name="HideColumn" Header="{l:Tr Table.HideColumn}" />
+              <MenuItem Name="OpenReferenced" Header="{l:Tr Table.OpenReferenced}" />
+              <Separator />
+              <MenuItem Name="CopyTsv" Header="{l:Tr Table.Copy}" InputGesture="Ctrl+C" />
+              <MenuItem Name="CopyInsert" Header="{l:Tr Table.CopyInsert}" />
+              <MenuItem Name="CopyJson" Header="{l:Tr Table.CopyJson}" />
+              <MenuItem Name="PasteRows" Header="{l:Tr Table.Paste}" InputGesture="Ctrl+V" />
+              <Separator />
+              <MenuItem Header="{l:Tr Table.AddRow}" Command="{Binding AddRowCommand}" InputGesture="Alt+Insert" />
+              <MenuItem Header="{l:Tr Table.Duplicate}" Command="{Binding DuplicateRowsCommand}" InputGesture="Ctrl+D" />
+              <MenuItem Header="{l:Tr Table.Delete}" Command="{Binding DeleteRowsCommand}" InputGesture="Delete" />
+              <MenuItem Header="{l:Tr Table.Revert}" Command="{Binding RevertSelectedCommand}" />
+              <Separator />
+              <MenuItem Header="{l:Tr Table.Export}" Command="{Binding ExportCommand}" />
+            </ContextMenu>
+          </DataGrid.ContextMenu>
+        </DataGrid>
+        <DataGrid Name="TransposedGrid" ItemsSource="{Binding TransposedRows}" IsReadOnly="True" IsVisible="{Binding IsTransposed}" GridLinesVisibility="All"
+                  HeadersVisibility="Column" RowHeight="24" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Table.Transposed}" />
+      </Panel>
     </Border>
   </DockPanel>
 </UserControl>

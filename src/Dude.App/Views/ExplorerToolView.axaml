@@ -73,6 +73,8 @@
           <ContextMenu>
             <MenuItem Header="{l:Tr Explorer.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.QueryInConsole}" Command="{Binding QueryInConsoleCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ExportData}" Click="OnExportData" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ImportData}" Click="OnImportData" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.ShowDdl}" Command="{Binding ShowDefinitionCommand}" IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.CopyDdl}" Command="{Binding CopyDefinitionCommand}" IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.CopyReference}" Command="{Binding CopyReferenceCommand}" IsVisible="{Binding HasDefinition}" />

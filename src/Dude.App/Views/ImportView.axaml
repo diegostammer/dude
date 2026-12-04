@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.ImportView"
+             x:DataType="vm:ImportViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="Grid.form > :is(Control)">
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="20,16" Spacing="4">
+      <TextBlock Classes="h2" Text="{Binding Title}" />
+      <TextBlock Classes="muted" Text="{Binding DataSource.Name}" Margin="0,0,0,12" />
+
+      <!-- 1. The file -->
+      <TextBlock Classes="h3" FontWeight="SemiBold" Text="{l:Tr Import.Step1}" Margin="0,0,0,6" />
+      <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" MaxWidth="760" HorizontalAlignment="Left">
+        <TextBlock Classes="label" Text="{l:Tr Import.File}" />
+        <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto">
+          <TextBox Text="{Binding FilePath}" MinWidth="360" AutomationProperties.Name="{l:Tr Import.File}" />
+          <Button Grid.Column="1" Margin="6,0,0,0" Content="{l:Tr Prompt.Browse}" Command="{Binding BrowseCommand}" AutomationProperties.Name="{l:Tr Prompt.Browse}" />
+          <Button Grid.Column="2" Margin="6,0,0,0" Content="{l:Tr Import.Read}" Command="{Binding LoadCommand}" AutomationProperties.Name="{l:Tr Import.Read}" />
+        </Grid>
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Import.Delimiter}" />
+        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="16">
+          <TextBox Text="{Binding Delimiter}" Width="80" PlaceholderText="{l:Tr Import.Auto}" AutomationProperties.Name="{l:Tr Import.Delimiter}" />
+          <CheckBox IsChecked="{Binding Header}" Content="{l:Tr Import.Header}" AutomationProperties.Name="{l:Tr Import.Header}" />
+        </StackPanel>
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Import.Sheet}" IsVisible="{Binding HasSheets}" />
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Sheets}" SelectedItem="{Binding Sheet}" MinWidth="200" IsVisible="{Binding HasSheets}"
+                  AutomationProperties.Name="{l:Tr Import.Sheet}" />
+      </Grid>
+      <TextBlock Classes="muted" Text="{Binding FileSummary}" IsVisible="{Binding IsLoaded}" />
+      <DataGrid Name="Preview" IsReadOnly="True" Height="200" GridLinesVisibility="All" HeadersVisibility="Column" IsVisible="{Binding IsLoaded}"
+                FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Import.Preview}" Margin="0,4,0,12" />
+
+      <!-- 2. The table and the columns -->
+      <TextBlock Classes="h3" FontWeight="SemiBold" Text="{l:Tr Import.Step2}" Margin="0,0,0,6" />
+      <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" MaxWidth="760" HorizontalAlignment="Left">
+        <TextBlock Classes="label" Text="{l:Tr Import.Table}" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
+          <TextBox Text="{Binding TableName}" Width="260" PlaceholderText="schema.table" AutomationProperties.Name="{l:Tr Import.Table}" />
+          <CheckBox IsChecked="{Binding CreateTable}" Content="{l:Tr Import.CreateTable}" AutomationProperties.Name="{l:Tr Import.CreateTable}" />
+        </StackPanel>
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Import.Mode}" />
+        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static vm:ImportViewModel.Modes}" SelectedItem="{Binding Mode}" MinWidth="240" AutomationProperties.Name="{l:Tr Import.Mode}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Import.Keys}" IsVisible="{Binding NeedsKey}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding KeyColumns}" Width="260" HorizontalAlignment="Left" IsVisible="{Binding NeedsKey}" AutomationProperties.Name="{l:Tr Import.Keys}" />
+        <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="16">
+          <CheckBox IsChecked="{Binding StopOnError}" Content="{l:Tr Import.StopOnError}" AutomationProperties.Name="{l:Tr Import.StopOnError}" />
+          <CheckBox IsChecked="{Binding DisableTriggers}" Content="{l:Tr Import.DisableTriggers}" AutomationProperties.Name="{l:Tr Import.DisableTriggers}" />
+        </StackPanel>
+      </Grid>
+
+      <Grid ColumnDefinitions="200,200,160" Margin="0,4,0,2" IsVisible="{Binding IsLoaded}">
+        <TextBlock Classes="muted" FontSize="11" Text="{l:Tr Import.SourceColumn}" />
+        <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="{l:Tr Import.TargetColumnHeader}" />
+        <TextBlock Grid.Column="2" Classes="muted" FontSize="11" Text="{l:Tr Import.TypeHeader}" />
+      </Grid>
+      <ItemsControl ItemsSource="{Binding Mapping}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ImportColumn">
+            <Grid ColumnDefinitions="200,200,160" Margin="0,0,0,4">
+              <CheckBox IsChecked="{Binding Include}" Content="{Binding Source}" AutomationProperties.Name="{Binding IncludeLabel}" />
+              <TextBox Grid.Column="1" Text="{Binding Target}" Margin="0,0,8,0" AutomationProperties.Name="{Binding TargetLabel}" />
+              <TextBox Grid.Column="2" Text="{Binding TypeName}" IsEnabled="{Binding $parent[ItemsControl].((vm:ImportViewModel)DataContext).CreateTable}"
+                       AutomationProperties.Name="{Binding TypeLabel}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+        <Button Classes="accent" Content="{l:Tr Import.Start}" Command="{Binding ImportCommand}" IsEnabled="{Binding IsIdle}" AutomationProperties.Name="{l:Tr Import.Start}" />
+        <Button Content="{l:Tr Common.Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding IsRunning}" AutomationProperties.Name="{l:Tr Common.Cancel}" />
+      </StackPanel>
+      <ProgressBar Value="{Binding Progress}" Maximum="1" IsVisible="{Binding IsRunning}" Margin="0,8,0,0" MaxWidth="760" HorizontalAlignment="Left" Width="400" />
+      <SelectableTextBlock Text="{Binding Status}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" Margin="0,8,0,0" />
+      <ItemsControl ItemsSource="{Binding Errors}" Margin="0,4,0,0">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <SelectableTextBlock Text="{Binding}" Classes="error" FontFamily="{DynamicResource DudeEditorFontFamily}" TextWrapping="Wrap" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
