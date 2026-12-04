@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.HistoryToolView"
+             x:DataType="vm:HistoryToolViewModel">
+  <DockPanel>
+    <WrapPanel DockPanel.Dock="Top" Margin="6,4">
+      <TextBox Text="{Binding SearchText}" Width="220" Margin="0,0,6,4" PlaceholderText="{l:Tr History.Search}" AutomationProperties.Name="{l:Tr History.Search}" />
+      <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" MinWidth="150" Margin="0,0,6,4" AutomationProperties.Name="{l:Tr History.DataSource}" />
+      <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding Status}" MinWidth="110" Margin="0,0,6,4" AutomationProperties.Name="{l:Tr History.Status}" />
+      <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" MinWidth="120" Margin="0,0,6,4" AutomationProperties.Name="{l:Tr History.Period}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr History.Rerun}" Command="{Binding RerunCommand}" IsEnabled="{Binding HasSelection}"
+              AutomationProperties.Name="{l:Tr History.Rerun}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr History.OpenInConsole}" Command="{Binding OpenInConsoleCommand}" IsEnabled="{Binding HasSelection}"
+              AutomationProperties.Name="{l:Tr History.OpenInConsole}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr History.Clear}" Command="{Binding ClearCommand}" AutomationProperties.Name="{l:Tr History.Clear}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr Audit.Title}" Command="{Binding OpenAuditCommand}" AutomationProperties.Name="{l:Tr Audit.Title}" />
+    </WrapPanel>
+    <ListBox Name="HistoryList" ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr History.Title}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:HistoryRow">
+          <StackPanel>
+            <TextBlock Text="{Binding Sql}" FontFamily="{DynamicResource DudeEditorFontFamily}" TextTrimming="CharacterEllipsis" Classes.error="{Binding Failed}" />
+            <TextBlock Text="{Binding Info}" Classes="muted" FontSize="11" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

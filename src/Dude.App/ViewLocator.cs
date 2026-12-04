@@ -30,6 +30,10 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(DefinitionDocumentViewModel)] = () => new DefinitionView(),
         [typeof(SessionsDocumentViewModel)] = () => new SessionsView(),
         [typeof(ServerDashboardViewModel)] = () => new ServerDashboardView(),
+        [typeof(QueryLogDocumentViewModel)] = () => new QueryLogView(),
+        [typeof(ExportViewModel)] = () => new ExportView(),
+        [typeof(ImportViewModel)] = () => new ImportView(),
+        [typeof(CompareDataViewModel)] = () => new CompareDataView(),
         [typeof(FindObjectsViewModel)] = () => new FindObjectsView(),
         [typeof(FindInDataViewModel)] = () => new FindInDataView(),
         [typeof(SchemaScopeViewModel)] = () => new SchemaScopeView(),
@@ -38,6 +42,8 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(HealthViewModel)] = () => new HealthView(),
         [typeof(ObjectListViewModel)] = () => new ObjectListView(),
         [typeof(ColumnUsagesViewModel)] = () => new ColumnUsagesView(),
+        [typeof(HistoryToolViewModel)] = () => new HistoryToolView(),
+        [typeof(AuditLogViewModel)] = () => new AuditLogView(),
     };
 
     public Control? Build(object? param) =>

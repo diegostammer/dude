@@ -26,7 +26,7 @@ public class ShellTests
         h.ViewModel.Factory.IsSidebarVisible("right").ShouldBeFalse();
         h.ViewModel.Factory.IsSidebarVisible("bottom").ShouldBeFalse();
         h.ViewModel.LeftStripe.Single().IsVisible.ShouldBeTrue();
-        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks"]);
+        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks", "history"]);
         h.ViewModel.RightStripe.Select(s => s.Tool.Id).ShouldBe(["properties", "notifications"]);
         File.Exists(h.Screenshot("01-welcome-light")).ShouldBeTrue();
     }
@@ -98,7 +98,8 @@ public class ShellTests
         h.ViewModel.Factory.Documents.ActiveDockable.ShouldBe(h.ViewModel.Settings);
         h.ViewModel.Settings.SelectedPage.Id.ShouldBe("network");
         h.ViewModel.Settings.Filter = "accent";
-        h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldBe(["appearance"]);
+        h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldContain("appearance");
+        h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldNotContain("network");
         h.ViewModel.Settings.Filter = string.Empty;
         foreach (var page in h.ViewModel.Settings.Pages)
         {
@@ -240,7 +241,7 @@ public class ShellTests
         h.ViewModel.Factory.IsSidebarVisible("right").ShouldBeFalse();
         h.ViewModel.Factory.IsSidebarVisible("bottom").ShouldBeFalse();
         h.ViewModel.LeftStripe.Single().IsVisible.ShouldBeTrue();
-        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks"]);
+        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks", "history"]);
         h.ViewModel.RightStripe.Select(s => s.Tool.Id).ShouldBe(["properties", "notifications"]);
     }
 

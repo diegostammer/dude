@@ -65,6 +65,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         _services = services;
         _main = main;
+        Console = new ConsoleSettingsViewModel(services);
         SelectedPage = Pages[0];
         RefreshShortcuts();
         RefreshThemes();
@@ -111,7 +112,13 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         new("advanced", "Settings.Page.Advanced"),
         new("privacy", "Settings.Page.Privacy"),
         new("diagnostics", "Settings.Page.Diagnostics"),
+        new("editor", "Settings.Page.Editor"),
+        new("execution", "Settings.Page.Execution"),
+        new("codestyle", "Settings.Page.CodeStyle"),
     ];
+
+    /// <summary>The SQL editor, execution and code style pages.</summary>
+    public ConsoleSettingsViewModel Console { get; }
 
     /// <summary>
     /// The page shown. A filter that hides it clears the list's selection, which keeps the page shown rather than
@@ -126,6 +133,14 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
             {
                 _selectedPage = value;
                 OnPropertyChanged();
+                if (value.Id == "diagnostics")
+                {
+                    RefreshDiagnostics(); // what the page shows is read when it opens
+                }
+                else if (value.Id == "passwords")
+                {
+                    RefreshSavedSecrets();
+                }
             }
         }
     }
@@ -151,7 +166,9 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("appearance", "Settings.ClassicLayout"), Entry("appearance", "Settings.CustomTheme"), Entry("appearance", "Settings.GridFont"),
         Entry("appearance", "Settings.FallbackFonts"),
         Entry("language", "Settings.Language"), Entry("language", "Settings.Encoding"), Entry("language", "Settings.FallbackEncoding"),
-        Entry("tabs", "Settings.TabPlacement"), Entry("tabs", "Settings.MultipleTabs"), Entry("tabs", "Settings.ClosedTabHistory"),
+        Entry("tabs", "Settings.TabPlacement"), Entry("tabs", "Settings.LabelPattern"), Entry("tabs", "Settings.MiddleClickCloses"),
+        Entry("tabs", "Settings.DoubleClick"), Entry("tabs", "Settings.OpenIn"), Entry("tabs", "Settings.Favorites"),
+        Entry("startup", "Settings.StartupTabs"), Entry("language", "Settings.Recovery"), Entry("tabs", "Settings.MultipleTabs"), Entry("tabs", "Settings.ClosedTabHistory"),
         Entry("accessibility", "Settings.AlwaysShowFocus"), Entry("accessibility", "Settings.KeyboardOnly"),
         Entry("advanced", "Settings.Runtime"),
         Entry("privacy", "Settings.Privacy"),
@@ -169,6 +186,10 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("advanced", "Settings.Confirmations"),
         Entry("diagnostics", "Settings.SupportBundle"), Entry("diagnostics", "Settings.ClearCaches"), Entry("diagnostics", "Settings.Folders"),
         Entry("diagnostics", "Settings.ExportImport"),
+        Entry("editor", "Settings.DangerWarnings"), Entry("editor", "Settings.AutoCloseBrackets"), Entry("editor", "Settings.ShowWhitespace"),
+        Entry("editor", "Settings.ConsoleTitle"), Entry("execution", "Console.MaxRows"), Entry("execution", "Console.Timeout"),
+        Entry("execution", "Console.OnError"), Entry("execution", "Console.Delimiter"), Entry("execution", "Console.ParameterMarkers"),
+        Entry("codestyle", "Settings.KeywordCase"), Entry("codestyle", "Settings.IndentSize"), Entry("codestyle", "Settings.LeadingCommas"),
     ];
 
     private SettingsEntry Entry(string pageId, string key)
@@ -181,6 +202,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     public void Open(string pageId)
     {
         SelectedPage = Pages.First(p => p.Id == pageId);
+
         _main.OpenSettings();
     }
 
@@ -534,6 +556,13 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         set { if (value is not null) { S.Text.FallbackEncoding = value.Name; Save(); OnPropertyChanged(); } }
     }
 
+    /// <summary>Seconds between copies of unsaved files kept for recovery; 0 turns it off.</summary>
+    public int RecoverySeconds
+    {
+        get => S.Text.RecoverySeconds;
+        set { S.Text.RecoverySeconds = Math.Clamp(value, 0, 3600); Save(); OnPropertyChanged(); }
+    }
+
     public bool WriteBom
     {
         get => S.Text.WriteBom;
@@ -560,6 +589,65 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         get => S.Tabs.ClosedTabHistory;
         set { S.Tabs.ClosedTabHistory = Math.Clamp(value, 0, 200); Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>Label of console and table tabs; empty means "{title}".</summary>
+    public string TabLabelPattern
+    {
+        get => S.Tabs.LabelPattern;
+        set { S.Tabs.LabelPattern = string.IsNullOrWhiteSpace(value) ? "{title}" : value; Save(); OnPropertyChanged(); }
+    }
+
+    public bool MiddleClickCloses
+    {
+        get => S.Tabs.MiddleClickCloses;
+        set { S.Tabs.MiddleClickCloses = value; Save(); OnPropertyChanged(); }
+    }
+
+    public IReadOnlyList<TabDoubleClick> TabDoubleClicks { get; } = Enum.GetValues<TabDoubleClick>();
+
+    public TabDoubleClick TabDoubleClick
+    {
+        get => S.Tabs.DoubleClick;
+        set { S.Tabs.DoubleClick = value; Save(); OnPropertyChanged(); }
+    }
+
+    public IReadOnlyList<TabTarget> TabTargets { get; } = Enum.GetValues<TabTarget>();
+
+    public TabTarget OpenIn
+    {
+        get => S.Tabs.OpenIn;
+        set { S.Tabs.OpenIn = value; Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>The favourites, each with a "Remove" button.</summary>
+    public ObservableCollection<FavoriteItem> Favorites { get; } = [];
+
+    public bool HasFavorites => Favorites.Count > 0;
+
+    private void RefreshFavorites()
+    {
+        var saved = S.Favorites;
+        if (saved.Select(f => f.Target).SequenceEqual(Favorites.Select(f => f.Target)))
+        {
+            return;
+        }
+
+        Favorites.Clear();
+        for (var i = 0; i < saved.Count; i++)
+        {
+            var target = saved[i].Target;
+            Favorites.Add(new FavoriteItem(i + 1, saved[i].Name, target, _ => { })
+            {
+                Remove = new RelayCommand(() =>
+                {
+                    S.Favorites.RemoveAll(f => f.Target == target);
+                    Save();
+                }),
+            });
+        }
+
+        OnPropertyChanged(nameof(HasFavorites));
     }
 
     // ---- Accessibility ----------------------------------------------------------------------
@@ -707,6 +795,83 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         set { S.Security.PasswordStorage = value; Save(); OnPropertyChanged(); }
     }
 
+    /// <summary>Ask for the PIN before the first connection of a session.</summary>
+    public bool RequirePin
+    {
+        get => S.Security.RequirePin;
+        set { S.Security.RequirePin = value; Save(); OnPropertyChanged(); }
+    }
+
+    public int PinMinLength
+    {
+        get => S.Security.PinMinLength;
+        set { S.Security.PinMinLength = Math.Clamp(value, 1, 64); Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>Asks for a new PIN and keeps its hash; a PIN shorter than allowed is refused.</summary>
+    [RelayCommand]
+    public async Task SetPinAsync()
+    {
+        if (await _main.Prompt.AskSecretAsync(Loc.Instance["Pin.New"], canSave: false).ConfigureAwait(true) is not { } answer)
+        {
+            return;
+        }
+
+        if (answer.Text.Length < S.Security.PinMinLength)
+        {
+            _services.Notifications.Post(Loc.Instance["Settings.SetPin"], Loc.Instance.Format("Pin.TooShort", S.Security.PinMinLength), NotificationSeverity.Warning, "settings");
+            return;
+        }
+
+        S.Security.PinHash = Dude.Core.Secrets.PinLock.Hash(answer.Text);
+        Save();
+        _services.Notifications.Post(Loc.Instance["Settings.SetPin"], Loc.Instance["Pin.Set"], NotificationSeverity.Success, "settings");
+    }
+
+    /// <summary>The saved passwords (data source passwords, SSH and TLS key passphrases, proxy passwords), each with "Forget".</summary>
+    public ObservableCollection<SavedSecretRowViewModel> SavedSecrets { get; } = [];
+
+    public bool HasSavedSecrets => SavedSecrets.Count > 0;
+
+    /// <summary>Reads the secret store's entries again.</summary>
+    public void RefreshSavedSecrets()
+    {
+        SavedSecrets.Clear();
+        foreach (var key in _services.Secrets.Keys.Order(StringComparer.Ordinal))
+        {
+            var label = SecretLabel(key);
+            SavedSecrets.Add(new SavedSecretRowViewModel(label, Loc.Instance.Format("Settings.ForgetSecret", label), () =>
+            {
+                _services.Secrets.Delete(key);
+                RefreshSavedSecrets();
+            }));
+        }
+
+        OnPropertyChanged(nameof(HasSavedSecrets));
+    }
+
+    /// <summary>What a secret is for, in words: "Shop: password", "Shop: SSH hop 1", "Proxy password"…</summary>
+    private string SecretLabel(string key)
+    {
+        if (key == Dude.Core.Connections.GlobalProxy.SecretKey)
+        {
+            return Loc.Instance["Settings.ProxyPassword"];
+        }
+
+        if (key.Split(':') is ["datasource", var id, var kind, ..] parts && Guid.TryParseExact(id, "N", out var guid) && _services.DataSources.Find(guid) is { } source)
+        {
+            return kind switch
+            {
+                "password" => Loc.Instance.Format("Settings.SecretPassword", source.Name),
+                "ssh" => Loc.Instance.Format("Settings.SecretSsh", source.Name, parts.Length > 3 ? int.Parse(parts[3], System.Globalization.CultureInfo.InvariantCulture) + 1 : 1),
+                "proxy" => Loc.Instance.Format("Settings.SecretProxy", source.Name),
+                _ => Loc.Instance.Format("Settings.SecretOther", source.Name, kind),
+            };
+        }
+
+        return key;
+    }
+
     // ---- Network ----------------------------------------------------------------------------
 
     public IReadOnlyList<ProxyMode> ProxyModes { get; } = Enum.GetValues<ProxyMode>();
@@ -735,6 +900,25 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         get => S.Proxy.User ?? string.Empty;
         set { S.Proxy.User = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>The manual proxy's password: kept in the secret store, never in settings.json. Empty removes it.</summary>
+    public string ProxyPassword
+    {
+        get => _services.Secrets.Get(Dude.Core.Connections.GlobalProxy.SecretKey) ?? string.Empty;
+        set
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                _services.Secrets.Delete(Dude.Core.Connections.GlobalProxy.SecretKey);
+            }
+            else
+            {
+                _services.Secrets.Set(Dude.Core.Connections.GlobalProxy.SecretKey, value);
+            }
+
+            OnPropertyChanged();
+        }
     }
 
     public string ProxyBypass
@@ -767,6 +951,23 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         get => S.Startup.AllowMultipleInstances;
         set { S.Startup.AllowMultipleInstances = value; Save(); OnPropertyChanged(); }
+    }
+
+    public IReadOnlyList<StartupTabs> StartupTabChoices { get; } = Enum.GetValues<StartupTabs>();
+
+    /// <summary>Whether the next start shows the last session or the saved set of tabs.</summary>
+    public StartupTabs StartupTabs
+    {
+        get => S.Startup.Tabs;
+        set { S.Startup.Tabs = value; Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>Remembers the open windows and tabs as the set every start shows.</summary>
+    [RelayCommand]
+    public void SaveStartupTabs()
+    {
+        _main.Windows?.SaveStartupSet();
+        OnPropertyChanged(nameof(StartupTabs));
     }
 
     public bool ReopenLastWorkspace
@@ -803,6 +1004,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         }
 
         OnPropertyChanged(nameof(HasTrustedWorkspaces));
+        RefreshFavorites();
         OnPropertyChanged(nameof(RecentWorkspacesText));
         OnPropertyChanged(nameof(SuppressedConfirmationCount));
     }
@@ -905,8 +1107,11 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     }
 
     public string RuntimeCurrent => Loc.Instance.Format("Settings.RuntimeCurrent",
-        System.Runtime.GCSettings.IsServerGC ? "Server" : "Workstation",
+        GcName(System.Runtime.GCSettings.IsServerGC),
         GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024));
+
+    /// <summary>The garbage collector's name as the runtime summary shows it.</summary>
+    public static string GcName(bool server) => server ? "Server" : "Workstation";
 
     public int SuppressedConfirmationCount => S.SuppressedConfirmations.Count;
 
@@ -980,6 +1185,54 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     [RelayCommand]
     public void CopySystemInfo() => _main.CopySystemInfo();
 
+    // ---- Performance and drivers (Diagnostics) ---------------------------------------------------------
+
+    /// <summary>Memory, CPU, threads, uptime, startup time and freezes, as of the last refresh.</summary>
+    [ObservableProperty]
+    public partial string PerformanceSummary { get; set; } = string.Empty;
+
+    /// <summary>The installed database drivers with their open connections.</summary>
+    public ObservableCollection<DriverRowViewModel> Drivers { get; } = [];
+
+    /// <summary>Reads performance and driver state again.</summary>
+    [RelayCommand]
+    public void RefreshDiagnostics()
+    {
+        PerformanceSummary = _services.Performance.Summary();
+        Drivers.Clear();
+        var open = _services.Connections.Open;
+        foreach (var driver in _services.Drivers.All.OrderBy(d => d.Info.Name, StringComparer.CurrentCulture))
+        {
+            var connections = open.Where(c => string.Equals(c.Source.DriverId, driver.Info.Id, StringComparison.OrdinalIgnoreCase)).ToList();
+            var id = driver.Info.Id;
+            Drivers.Add(new DriverRowViewModel(
+                Loc.Instance.Format("Diagnostics.DriverRow", driver.Info.Name, id, connections.Count, connections.Select(c => c.Source.Name).Distinct().Count(),
+                    connections.Count == 0 ? "-" : (DateTimeOffset.UtcNow - connections.Min(c => c.OpenedAt)).ToString(@"hh\:mm\:ss", System.Globalization.CultureInfo.InvariantCulture)),
+                Loc.Instance.Format("Diagnostics.CloseConnections", driver.Info.Name),
+                connections.Count > 0,
+                async () =>
+                {
+                    foreach (var connection in _services.Connections.Open.Where(c => string.Equals(c.Source.DriverId, id, StringComparison.OrdinalIgnoreCase)).ToList())
+                    {
+                        await connection.DisposeAsync().ConfigureAwait(true);
+                    }
+
+                    RefreshDiagnostics();
+                }));
+        }
+    }
+
+    /// <summary>Writes the performance report (a memory and CPU snapshot) to the logs folder and opens it.</summary>
+    [RelayCommand]
+    public void SavePerformanceReport()
+    {
+        var file = Path.Combine(_services.Paths.Logs, $"dude-performance-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+        File.WriteAllText(file, _services.Performance.Report(_services.Version));
+        _services.Notifications.Post(Loc.Instance["Diagnostics.Performance"], Loc.Instance.Format("Diagnostics.ReportSaved", file), NotificationSeverity.Success, "diagnostics");
+        _main.OpenFiles([file]);
+        RefreshDiagnostics();
+    }
+
     [RelayCommand]
     public void OpenLogFile() => _main.OpenLogFile();
 
@@ -1019,6 +1272,29 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         RefreshQuickLists();
         OnPropertyChanged(string.Empty);
     }
+}
+
+/// <summary>A saved password on the Passwords page, with its "Forget" button.</summary>
+public sealed class SavedSecretRowViewModel(string label, string forgetName, Action forget)
+{
+    public string Label => label;
+
+    public string ForgetName => forgetName;
+
+    public System.Windows.Input.ICommand Forget { get; } = new RelayCommand(forget);
+}
+
+/// <summary>A database driver on the Diagnostics page: its state and a button that closes its connections.</summary>
+public sealed class DriverRowViewModel(string text, string closeName, bool hasConnections, Func<Task> close)
+{
+    public string Text => text;
+
+    /// <summary>The close button's accessible name ("Close connections: PostgreSQL").</summary>
+    public string CloseName => closeName;
+
+    public bool HasConnections => hasConnections;
+
+    public System.Windows.Input.ICommand Close { get; } = new AsyncRelayCommand(close);
 }
 
 /// <summary>A trusted workspace in Settings → Startup, with its "Revoke" button.</summary>

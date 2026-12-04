@@ -75,6 +75,7 @@ public sealed class QueryHistory : IDisposable
 {
     private readonly SqliteConnection _db;
     private readonly object _lock = new();
+    private bool _disposed;
 
     public QueryHistory(string file)
     {
@@ -130,6 +131,11 @@ public sealed class QueryHistory : IDisposable
     /// <summary>Newest first.</summary>
     public IReadOnlyList<HistoryEntry> Search(HistoryQuery? query = null)
     {
+        if (_disposed)
+        {
+            return []; // a late refresh of a closed window
+        }
+
         query ??= new HistoryQuery();
         var where = new List<string>();
         using var command = _db.CreateCommand();
@@ -301,7 +307,11 @@ public sealed class QueryHistory : IDisposable
 
     private static string Stamp(DateTimeOffset at) => at.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffffffZ", CultureInfo.InvariantCulture);
 
-    public void Dispose() => _db.Dispose();
+    public void Dispose()
+    {
+        _disposed = true;
+        _db.Dispose();
+    }
 }
 
 /// <summary>One audit record. <see cref="Hash"/> covers every field and the previous record's hash.</summary>

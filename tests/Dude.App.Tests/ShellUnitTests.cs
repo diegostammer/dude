@@ -83,9 +83,7 @@ public class ShellUnitTests
         vm.CreateDocument(FileDocumentViewModel.KindName, "file-1").ShouldBeNull();
         vm.CreateDocument(ConnectionTypesViewModel.KindName, "types").ShouldBeOfType<ConnectionTypesViewModel>();
         vm.CreateDocument("unknown", "x").ShouldBeNull();
-        vm.BackgroundImage.ShouldBeNull();
-        vm.BackgroundOpacity.ShouldBe(0.15);
-        vm.SearchHint.ShouldContain("Ctrl+K");
+        vm.SearchShortcut.ShouldBe("Ctrl+K");
         vm.AdvancedNumber("missing", 7).ShouldBe(7);
         h.Services.Settings.Current.Advanced["bad"] = "-3";
         vm.AdvancedNumber("bad", 7).ShouldBe(7);

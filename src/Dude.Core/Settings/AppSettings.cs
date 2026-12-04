@@ -44,6 +44,44 @@ public enum BackgroundFill
     Tile,
 }
 
+/// <summary>What a double click on a tab does.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TabDoubleClick>))]
+public enum TabDoubleClick
+{
+    Nothing,
+    Pin,
+    Duplicate,
+    Detach,
+}
+
+/// <summary>Which window a new console, table or file tab opens in.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TabTarget>))]
+public enum TabTarget
+{
+    /// <summary>The window the user works in.</summary>
+    CurrentWindow,
+
+    /// <summary>Always the first (main) window.</summary>
+    MainWindow,
+
+    /// <summary>Each in a new window.</summary>
+    NewWindow,
+
+    /// <summary>One window per data source: tabs of a data source go to the window that already shows it.</summary>
+    DataSourceWindow,
+}
+
+/// <summary>What the next start shows.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<StartupTabs>))]
+public enum StartupTabs
+{
+    /// <summary>The windows and tabs open when DUDE was last closed.</summary>
+    LastSession,
+
+    /// <summary>A set of tabs the user saved for every start.</summary>
+    SavedSet,
+}
+
 [JsonConverter(typeof(JsonStringEnumConverter<TabPlacement>))]
 public enum TabPlacement
 {
@@ -103,6 +141,16 @@ public sealed class TabSettings
 
     /// <summary>Show data source names in full in tab titles (otherwise long names are shortened).</summary>
     public bool FullDataSourceNames { get; set; }
+
+    /// <summary>Label of console and table tabs: {title}, {connection} and {database} are replaced.</summary>
+    public string LabelPattern { get; set; } = "{title}";
+
+    /// <summary>A middle click on a tab closes it.</summary>
+    public bool MiddleClickCloses { get; set; } = true;
+
+    public TabDoubleClick DoubleClick { get; set; } = TabDoubleClick.Nothing;
+
+    public TabTarget OpenIn { get; set; } = TabTarget.CurrentWindow;
 }
 
 public sealed class AccessibilitySettings
@@ -121,6 +169,9 @@ public sealed class TextSettings
 
     /// <summary>Encoding assumed for files without a byte-order mark that are not valid UTF-8.</summary>
     public string FallbackEncoding { get; set; } = "windows-1252";
+
+    /// <summary>Seconds between copies of unsaved texts kept for recovery after a crash; 0 turns recovery off.</summary>
+    public int RecoverySeconds { get; set; } = 30;
 }
 
 /// <summary>.NET runtime options applied at launch (DUDE's counterpart of JVM options).</summary>
@@ -151,6 +202,8 @@ public sealed class StartupSettings
     public bool AllowMultipleInstances { get; set; }
 
     public bool ReopenLastWorkspace { get; set; } = true;
+
+    public StartupTabs Tabs { get; set; } = StartupTabs.LastSession;
 }
 
 public sealed class NotificationSettings
@@ -200,6 +253,15 @@ public sealed class SecuritySettings
 
     /// <summary>Also trust the operating system's certificate store (otherwise only the certificates DUDE trusts).</summary>
     public bool UseSystemCertificates { get; set; } = true;
+
+    /// <summary>Ask for the PIN before the first connection of a session (an administrator can require it).</summary>
+    public bool RequirePin { get; set; }
+
+    /// <summary>The PIN's salted hash (<see cref="Secrets.PinLock"/>); null when no PIN is set.</summary>
+    public string? PinHash { get; set; }
+
+    /// <summary>The shortest PIN accepted (an administrator can raise it).</summary>
+    public int PinMinLength { get; set; } = 4;
 }
 
 public sealed class PresentationSettings
@@ -209,6 +271,14 @@ public sealed class PresentationSettings
 
     /// <summary>Show the name and shortcut of every invoked action in an overlay.</summary>
     public bool ShowActionOverlay { get; set; }
+}
+
+/// <summary>A favourite: its label and what it opens (a dude:// link, a file path or "tool:&lt;id&gt;").</summary>
+public sealed class Favorite
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string Target { get; set; } = string.Empty;
 }
 
 public sealed class QuickList
@@ -253,6 +323,14 @@ public sealed class AppSettings
 
     public RuntimeSettings Runtime { get; set; } = new();
 
+    public EditorSettings Editor { get; set; } = new();
+
+    public ExecutionSettings Execution { get; set; } = new();
+
+    public CodeStyleSettings CodeStyle { get; set; } = new();
+
+    public ColorAreaSettings ColorAreas { get; set; } = new();
+
     public ExplorerSettings Explorer { get; set; } = new();
 
     /// <summary>Name of the active keymap preset.</summary>
@@ -267,6 +345,9 @@ public sealed class AppSettings
     public List<QuickList> QuickLists { get; set; } = [];
 
     public List<string> RecentWorkspaces { get; set; } = [];
+
+    /// <summary>Favourite objects, files and tool windows (links), opened from the Favorites menu or with Ctrl+1…9.</summary>
+    public List<Favorite> Favorites { get; set; } = [];
 
     [JsonConverter(typeof(JsonStringEnumConverter<LogLevel>))]
     public LogLevel LogLevel { get; set; } = LogLevel.Information;

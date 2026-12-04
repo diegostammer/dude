@@ -1,0 +1,685 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Dude.App.Localization;
+using Dude.Sdk.Editing;
+using Dude.Sdk.Metadata;
+using Dude.Sdk.Sessions;
+using Dude.Tools.Editing;
+using Dude.Tools.Grid;
+
+namespace Dude.App.ViewModels;
+
+/// <summary>The side panel shown next to the data editor's grid.</summary>
+public enum EditorPanel
+{
+    None,
+    Value,
+    Record,
+    Columns,
+    Groups,
+    References,
+}
+
+/// <summary>How the user set up one column: shown or hidden, pinned to the left, its display format and heatmap.</summary>
+public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSetting, bool> changed) : ObservableObject
+{
+    public ColumnInfo Column => column;
+
+    public string Name => column.Name;
+
+    public string TypeName => column.TypeName;
+
+    /// <summary>The display formats that fit the column's type.</summary>
+    public IReadOnlyList<DisplayFormat> Formats { get; } = ValueDisplay.FormatsFor(column.ClrType);
+
+    public bool HasFormats => Formats.Count > 1;
+
+    [ObservableProperty]
+    public partial bool IsVisible { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool IsPinned { get; set; }
+
+    [ObservableProperty]
+    public partial DisplayFormat Format { get; set; }
+
+    [ObservableProperty]
+    public partial bool Heatmap { get; set; }
+
+    public string ShowLabel => Loc.Instance.Format("Table.ShowColumn", Name);
+
+    public string PinLabel => Loc.Instance.Format("Table.PinColumn", Name);
+
+    public string FormatLabel => Loc.Instance.Format("Table.FormatColumn", Name);
+
+    public string HeatmapLabel => Loc.Instance.Format("Table.HeatmapColumn", Name);
+
+    public string MoveUpLabel => Loc.Instance.Format("Table.MoveUp", Name);
+
+    public string MoveDownLabel => Loc.Instance.Format("Table.MoveDown", Name);
+
+    partial void OnIsVisibleChanged(bool value) => changed(this, true);
+
+    partial void OnIsPinnedChanged(bool value) => changed(this, true);
+
+    partial void OnFormatChanged(DisplayFormat value) => changed(this, false);
+
+    partial void OnHeatmapChanged(bool value) => changed(this, false);
+}
+
+/// <summary>A group of the loaded rows, as the groups panel shows it.</summary>
+public sealed record GroupLine(object? Key, string Value, int Count, string Sum, string Average, string Min, string Max)
+{
+    public string ShowLabel => Loc.Instance.Format("Table.ShowGroupNamed", Value);
+
+    public string RangeText => Loc.Instance.Format("Table.GroupRange", Min, Max);
+}
+
+/// <summary>A row of the transposed view: a column and its values in the loaded rows.</summary>
+public sealed record TransposedRow(string Column, IReadOnlyList<string> Values);
+
+/// <summary>A related row set of the current row: its parent through a foreign key, or the rows of a child table.</summary>
+public sealed record ReferenceLink(string Label, TableRef Table, string Where, bool IsParent, IReadOnlyList<string> Columns);
+
+/// <summary>The data editor's client-side tools: columns, local filters, find, groups, heatmaps, references, auto-refresh.</summary>
+public sealed partial class TableEditorViewModel
+{
+    /// <summary>Intervals offered for auto-refresh, in seconds (0 = off).</summary>
+    public static IReadOnlyList<int> RefreshIntervals { get; } = [0, 5, 10, 30, 60];
+
+    private readonly Dictionary<int, string> _columnFilters = [];
+    private Dictionary<int, Func<object?, double?>> _heat = [];
+    private DispatcherTimer? _timer;
+
+    public ValuePanelViewModel Value { get; }
+
+    public ObservableCollection<ColumnSetting> ColumnSettings { get; } = [];
+
+    /// <summary>Columns as shown: pinned first, then in the user's order, hidden ones left out.</summary>
+    public IReadOnlyList<ColumnInfo> VisibleColumns =>
+        [.. ColumnSettings.Where(s => s.IsVisible && s.IsPinned).Concat(ColumnSettings.Where(s => s.IsVisible && !s.IsPinned)).Select(s => s.Column)];
+
+    public int PinnedCount => ColumnSettings.Count(s => s.IsVisible && s.IsPinned);
+
+    public int HiddenCount => ColumnSettings.Count(s => !s.IsVisible);
+
+    /// <summary>"2 hidden columns", or null.</summary>
+    public string? HiddenText => HiddenCount == 0 ? null : Loc.Instance.Format("Table.HiddenColumns", HiddenCount);
+
+    internal GridLook Look { get; private set; } = new();
+
+    private void InitTools()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        Look = new GridLook
+        {
+            Format = (ordinal, value) => _masked.Contains(ordinal) ? Core.Connections.ColumnMasking.Mask
+                : SettingOf(ordinal) is { Format: not DisplayFormat.Default } s ? ValueDisplay.Format(value, s.Format, culture) : null,
+            Background = (ordinal, value) => _heat.TryGetValue(ordinal, out var scale) && scale(value) is { } position ? Heatmap.Color(position) : null,
+        };
+    }
+
+    /// <summary>Ordinals of columns whose values are hidden (their names look sensitive) until revealed.</summary>
+    private readonly HashSet<int> _masked = [];
+
+    /// <summary>True when a column's values are hidden.</summary>
+    public bool IsMasked(int ordinal) => _masked.Contains(ordinal);
+
+    /// <summary>Row values with the hidden columns' values replaced by the mask (copies, exports).</summary>
+    internal object?[] Masked(object?[] values) => _masked.Count == 0 ? values : [.. values.Select((v, i) => _masked.Contains(i) ? Core.Connections.ColumnMasking.Mask : v)];
+
+    /// <summary>Shows the values of the current cell's column.</summary>
+    public void RevealCurrentColumn()
+    {
+        if (CurrentColumn is { } ordinal && _masked.Remove(ordinal))
+        {
+            RefreshTools();
+            Value.Refresh();
+        }
+    }
+
+    private ColumnSetting? SettingOf(int ordinal) => ColumnSettings.FirstOrDefault(s => s.Column.Ordinal == ordinal);
+
+    private void ResetColumnSettings()
+    {
+        ColumnSettings.Clear();
+        foreach (var column in Columns)
+        {
+            ColumnSettings.Add(new ColumnSetting(column, OnColumnSettingChanged));
+        }
+
+        GroupColumn = null;
+        GroupValueColumn = null;
+        _columnFilters.Clear();
+        _masked.Clear();
+        var execution = _services.Settings.Current.Execution;
+        if (execution.MaskSensitiveColumns)
+        {
+            _masked.UnionWith(Columns.Where(c => Core.Connections.ColumnMasking.IsSensitive(c.Name, execution.SensitiveColumns)).Select(c => c.Ordinal));
+        }
+
+        OnPropertyChanged(nameof(VisibleColumns));
+        OnPropertyChanged(nameof(HiddenText));
+        OnPropertyChanged(nameof(LocalFilterText));
+    }
+
+    private void OnColumnSettingChanged(ColumnSetting setting, bool layout)
+    {
+        if (layout)
+        {
+            OnPropertyChanged(nameof(VisibleColumns));
+            OnPropertyChanged(nameof(HiddenText));
+            ColumnsChanged?.Invoke(this, EventArgs.Empty);
+        }
+        else
+        {
+            RefreshTools();
+        }
+    }
+
+    /// <summary>Moves a column up or down in the column manager (and the grid).</summary>
+    [RelayCommand]
+    public void MoveColumnUp(ColumnSetting? setting) => MoveColumn(setting, -1);
+
+    [RelayCommand]
+    public void MoveColumnDown(ColumnSetting? setting) => MoveColumn(setting, 1);
+
+    private void MoveColumn(ColumnSetting? setting, int delta)
+    {
+        var index = setting is null ? -1 : ColumnSettings.IndexOf(setting);
+        if (index >= 0 && index + delta >= 0 && index + delta < ColumnSettings.Count)
+        {
+            ColumnSettings.Move(index, index + delta);
+            OnColumnSettingChanged(setting!, true);
+        }
+    }
+
+    /// <summary>Moves a column to another place (the grid's header was dragged).</summary>
+    public void MoveColumn(string name, int visibleIndex)
+    {
+        var visible = VisibleColumns;
+        if (ColumnSettings.FirstOrDefault(s => s.Name == name) is not { } setting || visibleIndex < 0 || visibleIndex >= visible.Count)
+        {
+            return;
+        }
+
+        var target = ColumnSettings.First(s => s.Column == visible[visibleIndex]);
+        ColumnSettings.Move(ColumnSettings.IndexOf(setting), ColumnSettings.IndexOf(target));
+        OnPropertyChanged(nameof(VisibleColumns));
+    }
+
+    [RelayCommand]
+    public void ShowAllColumns()
+    {
+        foreach (var setting in ColumnSettings)
+        {
+            setting.IsVisible = true;
+        }
+    }
+
+    /// <summary>Hides the column of the current cell.</summary>
+    public void HideCurrentColumn()
+    {
+        if (CurrentColumn is { } ordinal && SettingOf(ordinal) is { } setting && VisibleColumns.Count > 1)
+        {
+            setting.IsVisible = false;
+        }
+    }
+
+    /// <summary>Pins (or unpins) the column of the current cell to the left.</summary>
+    public void TogglePinCurrentColumn()
+    {
+        if (CurrentColumn is { } ordinal && SettingOf(ordinal) is { } setting)
+        {
+            setting.IsPinned = !setting.IsPinned;
+        }
+    }
+
+    /// <summary>Turns the heatmap of the current cell's column on or off.</summary>
+    public void ToggleHeatmapCurrentColumn()
+    {
+        if (CurrentColumn is { } ordinal && SettingOf(ordinal) is { } setting)
+        {
+            setting.Heatmap = !setting.Heatmap;
+        }
+    }
+
+    /// <summary>Asks the view to size columns: fit them to the window, or back to their automatic width.</summary>
+    public event EventHandler<bool>? FitColumnsRequested;
+
+    [RelayCommand]
+    public void FitColumns() => FitColumnsRequested?.Invoke(this, true);
+
+    [RelayCommand]
+    public void ResetColumnWidths() => FitColumnsRequested?.Invoke(this, false);
+
+    /// <summary>The ordinal of the current cell's column, or null.</summary>
+    public int? CurrentColumn => SelectedCells is [var (_, column), ..] ? column : null;
+
+    /// <summary>The current row: the first selected one.</summary>
+    public GridRow? CurrentRow => SelectedCells is [var (row, _), ..] ? row : SelectedRows.FirstOrDefault();
+
+    /// <summary>Recomputes what depends on the loaded values: heatmaps, groups, the transposed view.</summary>
+    private void RefreshTools()
+    {
+        var rows = Buffer?.Rows ?? [];
+        _heat = ColumnSettings.Where(s => s.Heatmap).ToDictionary(s => s.Column.Ordinal, s => Heatmap.Scale(rows.Select(r => r.Values[s.Column.Ordinal])));
+        foreach (var row in Rows)
+        {
+            row.Refresh();
+        }
+
+        RefreshGroups();
+        RefreshTransposed();
+        RefreshReferences();
+    }
+
+    // ---- Side panel ------------------------------------------------------------------------------
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsValuePanelOpen), nameof(IsRecordOpen), nameof(IsColumnsOpen), nameof(IsGroupsOpen), nameof(IsReferencesOpen), nameof(IsPanelOpen))]
+    public partial EditorPanel Panel { get; set; }
+
+    public bool IsPanelOpen => Panel != EditorPanel.None;
+
+    public bool IsValuePanelOpen
+    {
+        get => Panel == EditorPanel.Value;
+        set => TogglePanel(EditorPanel.Value, value);
+    }
+
+    public bool IsRecordOpen
+    {
+        get => Panel == EditorPanel.Record;
+        set => TogglePanel(EditorPanel.Record, value);
+    }
+
+    public bool IsColumnsOpen
+    {
+        get => Panel == EditorPanel.Columns;
+        set => TogglePanel(EditorPanel.Columns, value);
+    }
+
+    public bool IsGroupsOpen
+    {
+        get => Panel == EditorPanel.Groups;
+        set => TogglePanel(EditorPanel.Groups, value);
+    }
+
+    public bool IsReferencesOpen
+    {
+        get => Panel == EditorPanel.References;
+        set => TogglePanel(EditorPanel.References, value);
+    }
+
+    private void TogglePanel(EditorPanel panel, bool open)
+    {
+        if (open)
+        {
+            Panel = panel;
+        }
+        else if (Panel == panel)
+        {
+            Panel = EditorPanel.None;
+        }
+    }
+
+    [RelayCommand]
+    public void ClosePanel() => Panel = EditorPanel.None;
+
+    partial void OnPanelChanged(EditorPanel value)
+    {
+        Value.Refresh();
+        RefreshGroups();
+        RefreshReferences();
+    }
+
+    // ---- Local filters -------------------------------------------------------------------------
+
+    /// <summary>Text any cell of a shown row contains (filters the loaded rows, no query).</summary>
+    [ObservableProperty]
+    public partial string QuickFilter { get; set; } = string.Empty;
+
+    partial void OnQuickFilterChanged(string value) => ApplyLocalFilters();
+
+    public bool HasLocalFilters => _columnFilters.Count > 0 || QuickFilter.Length > 0;
+
+    /// <summary>"name: ~ada · price: &gt;10", or null.</summary>
+    public string? LocalFilterText => _columnFilters.Count == 0 || Buffer is null
+        ? null
+        : string.Join(" · ", _columnFilters.Select(f => $"{Buffer.Columns[f.Key].Name}: {f.Value}"));
+
+    private bool Shown(EditRow row) =>
+        row.State == RowState.Inserted || LocalFilter.Matches(row.Values, ShownText, QuickFilter, _columnFilters);
+
+    private string ShownText(object? value) => GridRow.Text(value, CultureInfo.CurrentCulture);
+
+    /// <summary>Asks for a condition on the current column and hides loaded rows that do not meet it.</summary>
+    public async Task FilterColumnLocallyAsync()
+    {
+        if (CurrentColumn is not { } column)
+        {
+            return;
+        }
+
+        if (await Ask("Table.LocalFilterPrompt", _columnFilters.GetValueOrDefault(column) ?? string.Empty).ConfigureAwait(true) is { } condition)
+        {
+            if (condition.Trim().Length == 0)
+            {
+                _columnFilters.Remove(column);
+            }
+            else
+            {
+                _columnFilters[column] = condition.Trim();
+            }
+
+            ApplyLocalFilters();
+        }
+    }
+
+    [RelayCommand]
+    public void ClearLocalFilters()
+    {
+        _columnFilters.Clear();
+        QuickFilter = string.Empty;
+        ApplyLocalFilters();
+    }
+
+    private void ApplyLocalFilters()
+    {
+        if (Buffer is not null)
+        {
+            RebuildRows();
+        }
+
+        OnPropertyChanged(nameof(HasLocalFilters));
+        OnPropertyChanged(nameof(LocalFilterText));
+        RefreshGroups();
+        RefreshTransposed();
+    }
+
+    // ---- Find and go to row ------------------------------------------------------------------
+
+    [ObservableProperty]
+    public partial bool IsFindOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string FindText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string? FindStatus { get; set; }
+
+    /// <summary>Asks the view to select and show a cell (a find match, a row to go to).</summary>
+    public event EventHandler<(GridRow Row, int Column)>? CellRequested;
+
+    [RelayCommand]
+    public void OpenFind() => IsFindOpen = true;
+
+    [RelayCommand]
+    public void CloseFind()
+    {
+        IsFindOpen = false;
+        FindStatus = null;
+    }
+
+    [RelayCommand]
+    public void FindNext() => Find(forward: true);
+
+    [RelayCommand]
+    public void FindPrevious() => Find(forward: false);
+
+    private void Find(bool forward)
+    {
+        var columns = VisibleColumns.Select(c => c.Ordinal).ToList();
+        var rows = Rows.ToList();
+        (int, int)? from = CurrentRow is { } current && CurrentColumn is { } column && rows.IndexOf(current) is >= 0 and var index && columns.IndexOf(column) is >= 0 and var at
+            ? (index, at)
+            : null;
+        var match = GridFind.Next([.. rows.Select(r => (IReadOnlyList<object?>)r.Row.Values)], columns, ShownText, FindText, from, forward);
+        if (match is { } found)
+        {
+            FindStatus = null;
+            CellRequested?.Invoke(this, (rows[found.Row], columns[found.Column]));
+        }
+        else
+        {
+            FindStatus = Loc.Instance["Table.NoMatch"];
+        }
+    }
+
+    /// <summary>Asks for a row number (counted over the whole result) and shows that row, loading its page when needed.</summary>
+    [RelayCommand]
+    public async Task GoToRowAsync()
+    {
+        if (await Ask("Table.GoToRowPrompt", (Offset + 1).ToString(CultureInfo.CurrentCulture)).ConfigureAwait(true) is not { } text)
+        {
+            return;
+        }
+
+        if (!long.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var number) || number < 1)
+        {
+            Status = Loc.Instance["Table.BadRowNumber"];
+            StatusIsError = true;
+            return;
+        }
+
+        if (PageSize > 0 && (number <= Offset || number > Offset + PageSize))
+        {
+            await GoAsync(() => Offset = (number - 1) / PageSize * PageSize).ConfigureAwait(true);
+        }
+
+        var unchanged = Buffer?.Rows.Where(r => r.State != RowState.Inserted).ToList() ?? [];
+        var index = (int)(number - 1 - Offset);
+        if (index >= unchanged.Count || Rows.FirstOrDefault(r => r.Row == unchanged[index]) is not { } row)
+        {
+            Status = Loc.Instance["Table.BadRowNumber"];
+            StatusIsError = true;
+            return;
+        }
+
+        CellRequested?.Invoke(this, (row, CurrentColumn ?? VisibleColumns[0].Ordinal));
+    }
+
+    // ---- Groups --------------------------------------------------------------------------------
+
+    /// <summary>The column the groups panel groups by.</summary>
+    [ObservableProperty]
+    public partial ColumnInfo? GroupColumn { get; set; }
+
+    /// <summary>The column whose sum, average, minimum and maximum each group shows (null: the grouped column).</summary>
+    [ObservableProperty]
+    public partial ColumnInfo? GroupValueColumn { get; set; }
+
+    [ObservableProperty]
+    public partial bool DuplicatesOnly { get; set; }
+
+    public ObservableCollection<GroupLine> Groups { get; } = [];
+
+    partial void OnGroupColumnChanged(ColumnInfo? value) => RefreshGroups();
+
+    partial void OnGroupValueColumnChanged(ColumnInfo? value) => RefreshGroups();
+
+    partial void OnDuplicatesOnlyChanged(bool value) => RefreshGroups();
+
+    /// <summary>Groups the loaded rows by the current cell's column and opens the groups panel.</summary>
+    public void GroupByCurrentColumn()
+    {
+        if (CurrentColumn is { } ordinal)
+        {
+            GroupColumn = Columns.First(c => c.Ordinal == ordinal);
+            Panel = EditorPanel.Groups;
+        }
+    }
+
+    private void RefreshGroups()
+    {
+        Groups.Clear();
+        if (GroupColumn is not { } key || Panel != EditorPanel.Groups)
+        {
+            return;
+        }
+
+        string Text(object? value) => value is null ? string.Empty : GridRow.Text(value, CultureInfo.CurrentCulture);
+        foreach (var group in Grouping.Of(Rows.Select(r => (IReadOnlyList<object?>)r.Row.Values), key.Ordinal, GroupValueColumn?.Ordinal, DuplicatesOnly))
+        {
+            Groups.Add(new GroupLine(group.Key, GridRow.Text(group.Key, CultureInfo.CurrentCulture), group.Count, Text(group.Sum), Text(group.Average is { } a ? Math.Round(a, 4) : null), Text(group.Min), Text(group.Max)));
+        }
+    }
+
+    /// <summary>Keeps only the loaded rows of a group (a local filter on the grouped column).</summary>
+    [RelayCommand]
+    public void ShowGroup(GroupLine? group)
+    {
+        if (group is not null && GroupColumn is { } key)
+        {
+            _columnFilters[key.Ordinal] = group.Key is null ? "NULL" : "=" + group.Value;
+            ApplyLocalFilters();
+        }
+    }
+
+    // ---- Transposed view ----------------------------------------------------------------------
+
+    /// <summary>Shows rows as columns (one line per column), for wide tables.</summary>
+    [ObservableProperty]
+    public partial bool IsTransposed { get; set; }
+
+    public const int TransposedRowLimit = 100;
+
+    public ObservableCollection<TransposedRow> TransposedRows { get; } = [];
+
+    partial void OnIsTransposedChanged(bool value) => RefreshTransposed();
+
+    private void RefreshTransposed()
+    {
+        TransposedRows.Clear();
+        if (!IsTransposed)
+        {
+            return;
+        }
+
+        var rows = Rows.Take(TransposedRowLimit).ToList();
+        foreach (var column in VisibleColumns)
+        {
+            TransposedRows.Add(new TransposedRow(column.Name, [.. rows.Select(r => r.Display[column.Ordinal])]));
+        }
+    }
+
+    // ---- References -----------------------------------------------------------------------------
+
+    public ObservableCollection<ReferenceLink> References { get; } = [];
+
+    private void RefreshReferences()
+    {
+        References.Clear();
+        if (Panel != EditorPanel.References || CurrentRow is not { } row || Buffer is not { } buffer)
+        {
+            return;
+        }
+
+        foreach (var link in Links(row, buffer))
+        {
+            References.Add(link);
+        }
+    }
+
+    /// <summary>The parents (through this table's foreign keys) and children (other tables' foreign keys to it) of a row.</summary>
+    private IEnumerable<ReferenceLink> Links(GridRow row, EditBuffer buffer)
+    {
+        object? ValueOf(string column) => buffer.Columns.FirstOrDefault(c => c.Name == column) is { } c ? row.Row.Values[c.Ordinal] : null;
+        string? Condition(IReadOnlyList<string> targets, IReadOnlyList<string> sources)
+        {
+            var values = sources.Select(ValueOf).ToList();
+            return values.Any(v => v is null) ? null : TableDataSql.And([.. targets.Select((t, i) => TableDataSql.EqualTo(t, values[i], Dialect))]);
+        }
+
+        foreach (var key in _model?.ChildrenOf(ObjectKind.ForeignKey).Select(k => k.Key).OfType<KeyDetails>() ?? [])
+        {
+            if (key.ReferencedTable is { } table && Condition(key.ReferencedColumns, key.Columns) is { } where)
+            {
+                yield return new ReferenceLink(Loc.Instance.Format("Table.ParentLink", table, where), new TableRef(key.ReferencedSchema, table), where, true, key.Columns);
+            }
+        }
+
+        foreach (var child in _root?.Descendants().Where(o => o.Kind == ObjectKind.ForeignKey && o.Key?.ReferencedTable == Table.Name && o.Key.ReferencedSchema == Table.Schema) ?? [])
+        {
+            if (child.Ancestor(ObjectKind.Table) is { } owner && Condition(child.Key!.Columns, child.Key.ReferencedColumns) is { } where)
+            {
+                yield return new ReferenceLink(Loc.Instance.Format("Table.ChildLink", owner.Name, where), new TableRef(owner.Ancestor(ObjectKind.Schema)?.Name, owner.Name), where, false, child.Key.Columns);
+            }
+        }
+    }
+
+    [RelayCommand]
+    public void OpenReference(ReferenceLink? link)
+    {
+        if (link is not null)
+        {
+            OpenTableRequested?.Invoke(this, (link.Table, link.Where));
+        }
+    }
+
+    /// <summary>Opens the row the current cell's foreign key points to.</summary>
+    public void OpenReferencedRow()
+    {
+        if (CurrentRow is { } row && Buffer is { } buffer && CurrentColumn is { } ordinal
+            && Links(row, buffer).FirstOrDefault(l => l.IsParent && l.Columns.Contains(buffer.Columns[ordinal].Name)) is { } link)
+        {
+            OpenReference(link);
+        }
+        else
+        {
+            Status = Loc.Instance["Table.NoReference"];
+            StatusIsError = true;
+        }
+    }
+
+    // ---- Auto-refresh -------------------------------------------------------------------------
+
+    /// <summary>Seconds between automatic reloads (0 = off); paused while there are unsaved changes.</summary>
+    [ObservableProperty]
+    public partial int AutoRefreshSeconds { get; set; }
+
+    partial void OnAutoRefreshSecondsChanged(int value)
+    {
+        StopAutoRefresh();
+        if (value > 0)
+        {
+            _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(value) };
+            _timer.Tick += async (_, _) => await AutoRefreshAsync().ConfigureAwait(true);
+            _timer.Start();
+        }
+    }
+
+    /// <summary>One automatic reload, skipped while edits are pending or a load runs.</summary>
+    public Task AutoRefreshAsync() => HasChanges || IsBusy ? Task.CompletedTask : ReloadAsync();
+
+    private void StopAutoRefresh()
+    {
+        _timer?.Stop();
+        _timer = null;
+    }
+
+    /// <summary>Label of an auto-refresh interval: "Off" or "10 s".</summary>
+    public static string IntervalText(int seconds) => seconds == 0 ? Loc.Instance["Table.AutoRefreshOff"] : Loc.Instance.Format("Monitor.Seconds", seconds);
+
+    // ---- Compare -------------------------------------------------------------------------------
+
+    /// <summary>The user asked to compare this table's rows with another table's.</summary>
+    public event EventHandler<TableRef>? CompareRequested;
+
+    /// <summary>Asks for another table ("schema.table") and opens the comparison.</summary>
+    public async Task CompareWithAsync()
+    {
+        var current = Dialect.Qualify(Table.Schema, Table.Name);
+        if (await Ask("Table.ComparePrompt", current).ConfigureAwait(true) is not { Length: > 0 } text)
+        {
+            return;
+        }
+
+        var parts = text.Trim().Split('.', 2);
+        CompareRequested?.Invoke(this, parts.Length == 2 ? new TableRef(parts[0], parts[1]) : new TableRef(Table.Schema, parts[0]));
+    }
+}

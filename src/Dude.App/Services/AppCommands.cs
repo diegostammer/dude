@@ -83,7 +83,9 @@ public static class AppCommands
         static ExplorerToolViewModel Explorer(MainWindowViewModel m) => m.Factory.Explorer;
         static Dude.Core.Connections.DataSource? SourceOf(MainWindowViewModel m) =>
             Explorer(m).SelectedSource?.Source ?? (m.Factory.ActiveDocument as IDataSourceDocument)?.Source;
-        AddDb(CommandIds.RunStatement, "Cmd.RunStatement", m => Console(m) is not null, m => Console(m)!.RunCommand.Execute(null), "execute", "query");
+        // In a data editor, Ctrl+Enter submits the pending changes.
+        AddDb(CommandIds.RunStatement, "Cmd.RunStatement", m => Console(m) is not null || Table(m) is not null,
+            m => ((System.Windows.Input.ICommand?)Console(m)?.RunCommand ?? Table(m)!.SubmitCommand).Execute(null), "execute", "query");
         AddDb(CommandIds.RunScript, "Console.RunScript", m => Console(m) is not null, m => Console(m)!.RunScriptCommand.Execute(null), "execute", "script");
         AddDb(CommandIds.CancelQuery, "Console.Cancel", m => Console(m) is not null, m => Console(m)!.CancelCommand.Execute(null), "stop", "abort");
         AddDb(CommandIds.NewConsole, "Explorer.Console", m => SourceOf(m) is not null, m => m.OpenConsole(SourceOf(m)!), "query", "editor", "sql");
@@ -102,6 +104,39 @@ public static class AppCommands
         AddDb(CommandIds.EditDataSource, "Explorer.Edit", m => Explorer(m).IsSourceSelected, m => Explorer(m).EditCommand.Execute(null), "connection", "properties");
         AddDb(CommandIds.Disconnect, "Explorer.Disconnect", m => Explorer(m).SelectedSource?.IsConnected == true, m => Explorer(m).DisconnectCommand.Execute(null), "close connection");
 
+        Add(CommandIds.ToggleZenMode, "Cmd.ZenMode", "Cat.View", m => m.ToggleZenMode(), "distraction free", "editor only");
+        services.Commands.Register(new CommandDefinition(CommandIds.GoToLine, loc["Cmd.GoToLine"], loc["Cat.File"], () => active().PromptGoToLine())
+        {
+            Keywords = ["line number", "column", "jump"],
+            CanExecute = () => active().Factory.ActiveDocument is FileDocumentViewModel,
+        });
+        services.Commands.Register(new CommandDefinition(CommandIds.CopyLink, loc["Cmd.CopyLink"], loc["Cat.Database"], () => active().CopyLink(includeHost: true))
+        {
+            Keywords = ["share", "uri", "url"],
+            CanExecute = () => active().CurrentLink() is not null,
+        });
+        services.Commands.Register(new CommandDefinition(CommandIds.CopyLinkWithoutHost, loc["Cmd.CopyLinkNoHost"], loc["Cat.Database"], () => active().CopyLink(includeHost: false))
+        {
+            Keywords = ["share", "uri", "url"],
+            CanExecute = () => active().CurrentLink() is not null,
+        });
+        Add(CommandIds.OpenLink, "Cmd.OpenLink", "Cat.Database", m => m.PromptOpenLink(), "uri", "url", "shared");
+        Add(CommandIds.AddFavorite, "Cmd.AddFavorite", "Cat.View", m => m.AddFavorite(), "bookmark", "star");
+        for (var n = 1; n <= 9; n++)
+        {
+            var number = n;
+            services.Commands.Register(new CommandDefinition(CommandIds.Favorite(number), loc.Format("Cmd.OpenFavorite", number), loc["Cat.View"], () => active().OpenFavorite(number))
+            {
+                Keywords = ["bookmark"],
+                CanExecute = () => services.Settings.Current.Favorites.Count >= number,
+            });
+        }
+
+        Add(CommandIds.QueryLog, "Cmd.QueryLog", "Cat.Database", m => m.OpenQueryLog(), "history", "statements", "sql log");
+        AddDb(CommandIds.SwitchDataSource, "Cmd.SwitchDataSource", _ => services.DataSources.All.Count > 0, m => m.OpenDataSourceSwitcher(), "connection", "numbered");
+        Add(CommandIds.SaveStartupTabs, "Cmd.SaveStartupTabs", "Cat.Window", m => m.Windows?.SaveStartupSet(), "session", "start");
+        DataEditorCommands.Register(services, active);
+
         services.Search.Add(new SettingsSearchProvider(() => active().Settings.SearchEntries));
         services.Search.Add(new CalculatorSearchProvider(text => active().CopyToClipboard(text)));
         services.Search.Add(new DataSourceSearchProvider(services.DataSources, source => active().RevealDataSource(source)));
@@ -109,6 +144,7 @@ public static class AppCommands
             services.Settings.Current.RecentWorkspaces.Select(path => new SearchItem(Path.GetFileName(Path.TrimEndingDirectorySeparator(path)), path, () => active().OpenWorkspaceFolder(path)))));
         services.Search.Add(new ItemSearchProvider(SearchResultKind.File, () => active().FileItems()));
         services.Search.Add(new ItemSearchProvider(SearchResultKind.DatabaseObject, () => active().DatabaseObjectItems()));
+        ConsoleCommands.Register(services, active);
         RegisterQuickLists(services, active);
     }
 

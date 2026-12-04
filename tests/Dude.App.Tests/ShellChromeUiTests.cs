@@ -299,7 +299,7 @@ public class ShellChromeUiTests
     }
 
     [AvaloniaFact]
-    [Feature("UIUX-0060", "UIUX-0018", "UIUX-0010", "UIUX-0021", "UIUX-0118", "UIUX-0020", "UIUX-0029", "UIUX-0120", "UIUX-0128")]
+    [Feature("UIUX-0060", "UIUX-0018", "UIUX-0010", "UIUX-0021", "UIUX-0118", "UIUX-0020", "UIUX-0029", "UIUX-0120", "UIUX-0128", "EXPL-0135")]
     public async Task The_palette_opens_every_way_switches_modes_moves_with_keys_and_mouse_and_finds_everything()
     {
         using var h = new Harness();

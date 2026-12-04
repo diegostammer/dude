@@ -25,31 +25,45 @@ public sealed class App : Application
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Runs only in the desktop process: the headless test application has no desktop lifetime; Start holds the logic.")]
     public override void OnFrameworkInitializationCompleted()
     {
         if (Services is not null && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
-            var manager = CreateWindowManager(Services);
-            var window = manager.OpenStartupWindows();
-            Windows = manager;
-            desktop.MainWindow = window;
-            if (StartupOptions is { } options)
-            {
-                LaunchArguments.Open(manager.Active, options);
-            }
-
-            if (ScreenshotFile is { } file)
-            {
-                window.Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(() =>
-                {
-                    Screenshots.Save(window, file);
-                    desktop.Shutdown();
-                }, TimeSpan.FromSeconds(2));
-            }
+            Start(Services, window => desktop.MainWindow = window, () => desktop.Shutdown());
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// Opens the startup windows, opens what the command line names, and for a screenshot run saves the window and
+    /// shuts down two seconds after it opened.
+    /// </summary>
+    public MainWindow Start(AppServices services, Action<Window> setMainWindow, Action shutdown)
+    {
+        ArgumentNullException.ThrowIfNull(setMainWindow);
+        ArgumentNullException.ThrowIfNull(shutdown);
+        var manager = CreateWindowManager(services);
+        var window = manager.OpenStartupWindows();
+        Windows = manager;
+        setMainWindow(window);
+        if (StartupOptions is { } options)
+        {
+            LaunchArguments.Open(manager.Active, options);
+        }
+
+        if (ScreenshotFile is { } file)
+        {
+            window.Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(() =>
+            {
+                Screenshots.Save(window, file);
+                shutdown();
+            }, TimeSpan.FromSeconds(2));
+        }
+
+        return window;
     }
 
     /// <summary>Applies language and theme and creates the window manager (which registers the commands).</summary>

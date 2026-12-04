@@ -333,6 +333,7 @@ public sealed class EditBuffer
         {
             Apply(operation, undo: true);
             _redo.Push(operation);
+            Changed?.Invoke(this, EventArgs.Empty); // after the push, so listeners see CanRedo
         }
     }
 
@@ -342,6 +343,7 @@ public sealed class EditBuffer
         {
             Apply(operation, undo: false);
             _undo.Push(operation);
+            Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -362,8 +364,6 @@ public sealed class EditBuffer
                 _rows.Insert(Math.Min(step.Index, _rows.Count), step.Row);
             }
         }
-
-        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     // ---- Changes as SQL ------------------------------------------------------------------------
@@ -426,6 +426,9 @@ public enum SubmitFailure
     TooManyRows,
 }
 
+/// <summary>One statement a submit ran, for the query history.</summary>
+public sealed record StatementRun(string Sql, long RowsAffected, string? Error, TimeSpan Duration);
+
 public sealed record SubmitResult(int Executed, long RowsAffected, SubmitFailure Failure = SubmitFailure.None, string? Error = null, int FailedIndex = -1)
 {
     public bool Succeeded => Failure == SubmitFailure.None;
@@ -439,7 +442,8 @@ public static class ChangeSubmitter
     /// failure). In a manual transaction they join it and stay uncommitted unless <paramref name="commit"/> is set; a
     /// failed statement is rolled back to its savepoint so the transaction stays usable.
     /// </summary>
-    public static async Task<SubmitResult> SubmitAsync(IDbSession session, DmlBuilder builder, IReadOnlyList<RowChange> changes, bool commit = false, CancellationToken cancellationToken = default)
+    /// <param name="executed">Told about every statement run (the query history records them).</param>
+    public static async Task<SubmitResult> SubmitAsync(IDbSession session, DmlBuilder builder, IReadOnlyList<RowChange> changes, bool commit = false, Action<StatementRun>? executed = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(builder);
@@ -453,7 +457,7 @@ public static class ChangeSubmitter
 
         try
         {
-            var result = await RunAsync(session, builder, changes, own, cancellationToken).ConfigureAwait(false);
+            var result = await RunAsync(session, builder, changes, own, executed, cancellationToken).ConfigureAwait(false);
             if (!result.Succeeded)
             {
                 if (own)
@@ -480,7 +484,7 @@ public static class ChangeSubmitter
         }
     }
 
-    private static async Task<SubmitResult> RunAsync(IDbSession session, DmlBuilder builder, IReadOnlyList<RowChange> changes, bool own, CancellationToken cancellationToken)
+    private static async Task<SubmitResult> RunAsync(IDbSession session, DmlBuilder builder, IReadOnlyList<RowChange> changes, bool own, Action<StatementRun>? executed, CancellationToken cancellationToken)
     {
         long total = 0;
         for (var i = 0; i < changes.Count; i++)
@@ -489,6 +493,7 @@ public static class ChangeSubmitter
             long affected = 0;
             string? error = null;
             var options = new ExecutionOptions { Parameters = statement.Parameters, SavepointOnError = !own };
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
             await foreach (var e in session.ExecuteAsync(statement.Sql, options, cancellationToken).ConfigureAwait(false))
             {
                 switch (e)
@@ -502,6 +507,7 @@ public static class ChangeSubmitter
                 }
             }
 
+            executed?.Invoke(new StatementRun(statement.Preview, affected, error, System.Diagnostics.Stopwatch.GetElapsedTime(started)));
             if (error is not null)
             {
                 return new SubmitResult(i, total, SubmitFailure.ServerError, error, i);
