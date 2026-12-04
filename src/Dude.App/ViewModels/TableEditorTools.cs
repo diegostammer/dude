@@ -690,9 +690,8 @@ public sealed partial class TableEditorViewModel
         }
 
         var name = column.TypeName.Split('.')[^1].Trim('"');
-        return _root?.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Type && o.Subtype == "enum" && o.Name == name)?.Properties.GetValueOrDefault("labels") is { } labels
-            ? labels.Split(", ")
-            : null;
+        var type = _root?.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Type && o.Subtype == "enum" && o.Name == name);
+        return type is null ? null : type.Properties["labels"].Split(", ");
     }
 
     // ---- Foreign key values -------------------------------------------------------------------

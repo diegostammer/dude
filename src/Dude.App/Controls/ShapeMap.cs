@@ -17,11 +17,7 @@ public sealed class ShapeMap : Control
 
     static ShapeMap() => AffectsRender<ShapeMap>(ShapesProperty);
 
-    public IReadOnlyList<MapShape> Shapes
-    {
-        get => GetValue(ShapesProperty);
-        set => SetValue(ShapesProperty, value);
-    }
+    public IReadOnlyList<MapShape> Shapes => GetValue(ShapesProperty);
 
     private static readonly IBrush Fill = new SolidColorBrush(Color.Parse("#4058A6FF"));
     private static readonly IBrush CurrentFill = new SolidColorBrush(Color.Parse("#60F85149"));

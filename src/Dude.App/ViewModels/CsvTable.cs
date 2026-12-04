@@ -22,7 +22,7 @@ public sealed class CsvRow(string?[] fields, Action changed) : INotifyPropertyCh
             if (fields[column] != value)
             {
                 fields[column] = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]")); // the grid listens
                 changed();
             }
         }

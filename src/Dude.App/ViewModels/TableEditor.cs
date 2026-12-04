@@ -330,7 +330,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     {
         Status = e.Message;
         StatusIsError = true;
-        _services.Notifications.Post(Title ?? Table.Name, e.Message, Core.Notifications.NotificationSeverity.Error, "data-editor");
+        _services.Notifications.Post(Table.Name, e.Message, Core.Notifications.NotificationSeverity.Error, "data-editor");
     }
 
     /// <summary>The connection, or null after showing why it could not be opened.</summary>
@@ -409,8 +409,10 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         return _model;
     }
 
+    private static readonly HashSet<ObjectKind> TableKinds = [ObjectKind.Table, ObjectKind.View, ObjectKind.MaterializedView, ObjectKind.ForeignTable];
+
     private bool Matches(DbObject o) =>
-        o.Kind is ObjectKind.Table or ObjectKind.View or ObjectKind.MaterializedView or ObjectKind.ForeignTable
+        TableKinds.Contains(o.Kind)
         && o.Name == Table.Name && o.Ancestor(ObjectKind.Schema)?.Name == Table.Schema;
 
     /// <summary>Reads the current page (asks first when there are unsaved changes).</summary>
