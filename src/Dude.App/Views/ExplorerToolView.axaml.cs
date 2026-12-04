@@ -1,11 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
 
@@ -30,7 +32,25 @@ public sealed partial class ExplorerToolView : UserControl
         tree.AddHandler(DragDrop.DropEvent, OnDrop);
         tree.AddHandler(DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
         tree.AddHandler(TextInputEvent, OnTextInput, RoutingStrategies.Bubble);
-        tree.SelectionChanged += (_, _) => (DataContext as ExplorerToolViewModel)?.SetSelection(tree.SelectedItems?.OfType<ExplorerNode>() ?? []);
+        tree.SelectionChanged += (_, _) =>
+        {
+            (DataContext as ExplorerToolViewModel)?.SetSelection(tree.SelectedItems?.OfType<ExplorerNode>() ?? []);
+            Dispatcher.UIThread.Post(() => ShowSelected(tree), DispatcherPriority.Loaded);
+        };
+    }
+
+    /// <summary>
+    /// Scrolls the selected row into view up or down only. (The tree's own scrolling also moved it sideways to show a
+    /// whole long row, which shifted the row under the pointer between the two clicks of a double-click.)
+    /// </summary>
+    private static void ShowSelected(TreeView tree)
+    {
+        if (tree.SelectedItem is { } selected
+            && tree.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault(i => i.DataContext == selected) is { } item
+            && item.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault() is { } header)
+        {
+            header.BringIntoView(new Rect(0, 0, 1, header.Bounds.Height));
+        }
     }
 
     protected override void OnDataContextChanged(EventArgs e)

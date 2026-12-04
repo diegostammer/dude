@@ -73,17 +73,27 @@ public sealed partial class MainWindowViewModel
     {
         if (node is ObjectNode objectNode && IsTableLike(objectNode))
         {
-            var dialect = _services.Drivers.Get(objectNode.Source.Source.DriverId).Dialect;
-            var name = dialect.Qualify([.. objectNode.Model.Path.Skip(1)]);
-            var columns = objectNode.Model.ChildrenOf(ObjectKind.Column).OrderBy(c => c.Column!.Position)
-                .Select((c, i) => new ColumnInfo { Ordinal = i, Name = c.Name, TypeName = c.Column!.DataType }).ToList();
-            var source = objectNode.EffectiveSource;
-            var select = $"SELECT {dialect.ColumnList(columns.Select(c => c.Name))} FROM {name}";
-            OpenExport(new ExportRequest(source, name, columns, ct => TableRows.ReadAsync(_services, source, select, null, ct))
-            {
-                Table = new TableRef(objectNode.Model.Ancestor(ObjectKind.Schema)?.Name, objectNode.Model.Name),
-            });
+            // Several tables and views selected together are exported at once, one file each.
+            var others = Factory.Explorer.SelectedObjects.Contains(objectNode)
+                ? Factory.Explorer.SelectedObjects.Where(o => o != objectNode && IsTableLike(o)).Select(ExportRequestFor).ToList()
+                : [];
+            OpenExport(ExportRequestFor(objectNode) with { More = others });
         }
+    }
+
+    /// <summary>Every row of a table or view, for the export dialog.</summary>
+    private ExportRequest ExportRequestFor(ObjectNode objectNode)
+    {
+        var dialect = _services.Drivers.Get(objectNode.Source.Source.DriverId).Dialect;
+        var name = dialect.Qualify([.. objectNode.Model.Path.Skip(1)]);
+        var columns = objectNode.Model.ChildrenOf(ObjectKind.Column).OrderBy(c => c.Column!.Position)
+            .Select((c, i) => new ColumnInfo { Ordinal = i, Name = c.Name, TypeName = c.Column!.DataType }).ToList();
+        var source = objectNode.EffectiveSource;
+        var select = $"SELECT {dialect.ColumnList(columns.Select(c => c.Name))} FROM {name}";
+        return new ExportRequest(source, name, columns, ct => TableRows.ReadAsync(_services, source, select, null, ct))
+        {
+            Table = new TableRef(objectNode.Model.Ancestor(ObjectKind.Schema)?.Name, objectNode.Model.Name),
+        };
     }
 
     /// <summary>A data file dropped on a table or schema (explorer) or on a data editor's grid: the import wizard with that file read.</summary>

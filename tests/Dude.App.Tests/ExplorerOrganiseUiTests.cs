@@ -438,7 +438,7 @@ public class ExplorerOrganiseUiTests(PostgresUi pg)
 
             // A virtual view of a monitoring query, at the data source level; opening it runs the query.
             u.Click(u.TreeRow("Shop"));
-            u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Virtual.Menu"), T("Virtual.AddView"));
+            u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.More"), T("Virtual.AddView"));
             u.Answer("processes");
             u.Answer("SELECT pid, state FROM pg_stat_activity");
             u.Open(T("Explorer.Views"));
@@ -448,7 +448,7 @@ public class ExplorerOrganiseUiTests(PostgresUi pg)
             await Until(() => h.ViewModel.Factory.ActiveDocument is QueryConsoleViewModel { Text: "SELECT pid, state FROM pg_stat_activity" }, "the view's console");
 
             // Rules make keys from column names; the debugger shows what each rule found.
-            u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Virtual.Menu"), T("Virtual.Rules"));
+            u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.More"), T("Virtual.Rules"));
             var rules = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<VirtualRulesViewModel>();
             u.TypeInto(T("Virtual.Pattern"), @"^(\w+)_id$");
             u.TypeInto(T("Virtual.Target"), "$1s.id");
@@ -467,7 +467,7 @@ public class ExplorerOrganiseUiTests(PostgresUi pg)
 
             // Kept in a file of the data source's own, which can move.
             var moved = Path.Combine(Artifacts, $"{schema}.xml");
-            u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Virtual.Menu"), T("Virtual.File"));
+            u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.More"), T("Virtual.File"));
             u.Answer(moved);
             File.ReadAllText(moved).ShouldContain("processes");
             explorer.VirtualFileOf(source.Source).ShouldBe(moved);

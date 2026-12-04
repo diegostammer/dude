@@ -155,7 +155,7 @@
         <Button Classes="accent" HorizontalAlignment="Center" Command="{Binding NewDataSourceCommand}" Content="{l:Tr Explorer.NewConnection}"
                 AutomationProperties.Name="{l:Tr Explorer.NewConnection}" />
       </StackPanel>
-      <TreeView x:Name="Tree" Padding="0,0,0,20" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Explorer.Title}"
+      <TreeView x:Name="Tree" Padding="0,0,0,20" AutoScrollToSelectedItem="False" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Explorer.Title}"
                 IsVisible="{Binding !HasNoDataSources}" DragDrop.AllowDrop="True"
                 SelectionMode="Multiple">
         <TreeView.Styles>
@@ -190,6 +190,7 @@
             <MenuItem Header="{l:Tr Explorer.ImportData}" Click="OnImportData" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.RunRoutine}" Command="{Binding RunRoutineCommand}" IsVisible="{Binding IsRoutineSelected}" />
             <MenuItem Header="{l:Tr Explorer.ShowDdl}" Command="{Binding ShowDefinitionCommand}" IsVisible="{Binding HasDefinition}" />
+            <MenuItem Header="{l:Tr Generate.Menu}" Command="{Binding GenerateSqlCommand}" IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.RefreshObject}" Command="{Binding RefreshObjectCommand}" IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.CountRows}" Command="{Binding CountRowsCommand}" IsVisible="{Binding IsTableSelected}" />
             <MenuItem Header="{l:Tr Virtual.GoToReferenced}" Command="{Binding GoToReferencedCommand}" IsVisible="{Binding CanGoToReferenced}" />
@@ -237,8 +238,6 @@
               <MenuItem Header="{l:Tr Virtual.Query}" Command="{Binding QueryWithVirtualColumnsCommand}" IsVisible="{Binding HasVirtualColumns}" />
               <MenuItem Header="{l:Tr Virtual.AddView}" Command="{Binding AddVirtualViewCommand}" IsVisible="{Binding CanAddVirtualView}" />
               <MenuItem Header="{l:Tr Virtual.Remove}" Command="{Binding RemoveVirtualObjectCommand}" IsVisible="{Binding IsVirtualSelected}" />
-              <MenuItem Header="{l:Tr Virtual.Rules}" Command="{Binding EditVirtualRulesCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
-              <MenuItem Header="{l:Tr Virtual.File}" Command="{Binding SetVirtualFileCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             </MenuItem>
             <MenuItem Header="{l:Tr Explorer.ShowAllObjects}" Command="{Binding ShowAllObjectsCommand}" IsVisible="{Binding HasObjectFilters}" />
             <MenuItem Header="{l:Tr Explorer.Privileges}" Command="{Binding EditPrivilegesCommand}" IsVisible="{Binding CanEditPrivileges}" />
@@ -262,6 +261,9 @@
               <MenuItem Header="{l:Tr Files.NewQueryFile}" Command="{Binding NewQueryFileCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
               <MenuItem Header="{l:Tr Files.RevealDatabase}" Command="{Binding RevealDatabaseFileCommand}" IsVisible="{Binding HasDatabaseFile}" />
               <MenuItem Header="{l:Tr Scope.Choose}" Command="{Binding ChooseSchemasCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+              <MenuItem Header="{l:Tr Virtual.AddView}" Command="{Binding AddVirtualViewCommand}" />
+              <MenuItem Header="{l:Tr Virtual.Rules}" Command="{Binding EditVirtualRulesCommand}" />
+              <MenuItem Header="{l:Tr Virtual.File}" Command="{Binding SetVirtualFileCommand}" />
             </MenuItem>
             <MenuItem Header="{l:Tr Explorer.AdminMenu}" IsVisible="{Binding IsSourceSelected}">
               <MenuItem Header="{l:Tr Explorer.ManageRoles}" Command="{Binding ManageRolesCommand}" />
