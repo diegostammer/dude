@@ -139,7 +139,6 @@ public sealed partial class ExportViewModel : DudeDocument
     public partial bool Zip { get; set; }
 
     /// <summary>The file name with its ${table}, ${source}, ${date}, ${time} and ${timestamp} variables filled in.</summary>
-    public string ExpandedPath(DateTime now) => ExpandedPath(now, _request);
 
     private string ExpandedPath(DateTime now, ExportRequest request) => ExportSettings.ExpandVariables(FilePath, new Dictionary<string, string>
     {

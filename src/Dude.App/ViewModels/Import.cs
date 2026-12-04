@@ -229,12 +229,12 @@ public sealed partial class ImportViewModel : DudeDocument
     internal static TableRef? TargetOf(string name)
     {
         var parts = name.Trim().Split('.', 2, StringSplitOptions.TrimEntries);
-        return parts switch
+        if (Array.Exists(parts, p => p.Length == 0))
         {
-            [{ Length: > 0 } table] => new TableRef(null, table),
-            [{ Length: > 0 } schema, { Length: > 0 } table] => new TableRef(schema, table),
-            _ => null,
-        };
+            return null;
+        }
+
+        return parts.Length == 1 ? new TableRef(null, parts[0]) : new TableRef(parts[0], parts[1]);
     }
 
     /// <summary>Starts the import as a background task.</summary>

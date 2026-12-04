@@ -310,7 +310,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
 
     public string PageText => Rows.Count == 0
         ? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.PageEmpty"], TotalRows?.ToString("N0", CultureInfo.CurrentCulture) ?? "?")
-        : string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.Page"], Offset + 1, Offset + (Buffer?.Rows.Count(r => r.State != RowState.Inserted) ?? 0), TotalRows?.ToString("N0", CultureInfo.CurrentCulture) ?? "?");
+        : string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.Page"], Offset + 1, Offset + Buffer!.Rows.Count(r => r.State != RowState.Inserted), TotalRows?.ToString("N0", CultureInfo.CurrentCulture) ?? "?");
 
     /// <summary>Raised after columns change (the view rebuilds its grid columns).</summary>
     public event EventHandler? ColumnsChanged;

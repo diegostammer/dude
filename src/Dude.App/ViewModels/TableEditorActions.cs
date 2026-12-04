@@ -147,7 +147,7 @@ public sealed partial class TableEditorViewModel
             return Task.CompletedTask;
         }
 
-        var value = CurrentRow?.Row.Values[column];
+        var value = CurrentRow!.Row.Values[column]; // a current column comes with its row
         var local = op switch
         {
             "IS NULL" => "NULL",

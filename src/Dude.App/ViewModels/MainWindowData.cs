@@ -97,6 +97,9 @@ public sealed partial class MainWindowViewModel
         }
     }
 
+    /// <summary>A table's reference: its schema (none on engines without schemas) and name.</summary>
+    internal static TableRef TableOf(DbObject table) => new(table.Ancestor(ObjectKind.Schema)?.Name, table.Name);
+
     /// <summary>Every row of a table or view, for the export dialog.</summary>
     private ExportRequest ExportRequestFor(ObjectNode objectNode)
     {
@@ -108,7 +111,7 @@ public sealed partial class MainWindowViewModel
         var select = $"SELECT {dialect.ColumnList(columns.Select(c => c.Name))} FROM {name}";
         return new ExportRequest(source, name, columns, ct => TableRows.ReadAsync(_services, source, select, null, ct))
         {
-            Table = new TableRef(objectNode.Model.Ancestor(ObjectKind.Schema)?.Name, objectNode.Model.Name),
+            Table = TableOf(objectNode.Model),
         };
     }
 

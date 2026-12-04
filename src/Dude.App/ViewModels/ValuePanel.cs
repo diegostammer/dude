@@ -138,7 +138,7 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
 
     public bool CanFormat => View is ValueView.Json or ValueView.Xml;
 
-    public bool CanApply => HasCell && !editor.IsMasked(_column) && editor.CanEdit && View is not (ValueView.Image or ValueView.UnixTime) && editor.Buffer?.IsReadOnly(_column) == false;
+    public bool CanApply => HasCell && !editor.IsMasked(_column) && editor.CanEdit && View is not (ValueView.Image or ValueView.UnixTime) && !editor.Buffer!.IsReadOnly(_column);
 
     /// <summary>The text being edited (text, JSON, XML, binary decoded in <see cref="Encoding"/>).</summary>
     [ObservableProperty]
@@ -242,9 +242,9 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
 
     partial void OnEncodingChanged(BinaryEncoding value)
     {
-        if (View == ValueView.Encoded && _value is byte[] bytes)
+        if (View == ValueView.Encoded)
         {
-            Text = CellValues.Decode(bytes, value);
+            Fill(); // the bytes (or nothing, for NULL) in the new encoding
         }
     }
 
@@ -357,7 +357,7 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
                 Text = value is byte[] raw ? CellValues.Decode(raw, Encoding) : string.Empty;
                 break;
             case ValueView.Image:
-                ImageBytes = value as byte[] ?? (value is string svg ? System.Text.Encoding.UTF8.GetBytes(svg) : null);
+                ImageBytes = value as byte[] ?? System.Text.Encoding.UTF8.GetBytes((string)value!); // pictures are bytes or SVG text
                 break;
             case ValueView.Tree:
                 var data = value is null ? string.Empty : CellValues.FullText(value);
@@ -488,9 +488,9 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
 
     internal void SetField(RecordField field, string text)
     {
-        if (_row is { } row && !field.IsReadOnly)
+        if (!field.IsReadOnly)
         {
-            editor.SetCell(row, field.Ordinal, text);
+            editor.SetCell(_row!, field.Ordinal, text); // fields exist only while a row is shown
         }
     }
 }
