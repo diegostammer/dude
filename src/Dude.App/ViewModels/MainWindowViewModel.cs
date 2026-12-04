@@ -81,7 +81,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Stripe(Factory.HistoryTool, "FileClock", ConsoleCommandIds.ShowHistory),
             Stripe(Factory.ServicesTool, "Server", ConsoleCommandIds.ShowServices),
             Stripe(Factory.TodoTool, "ListChecks", ConsoleCommandIds.ShowTodo),
-            Stripe(Factory.Terminal, "SquareTerminal", CommandIds.ShowTerminal)];
+            Stripe(Factory.Terminal, "SquareTerminal", CommandIds.ShowTerminal),
+            Stripe(Factory.DatabaseOutputTool, "Terminal", ConsoleCommandIds.ShowDatabaseOutput)];
         Factory.TodoTool.Tabs = () => Factory.OpenDocuments.Select<DudeDocument, (Dock.Model.Core.IDockable, string, string)?>(d => d switch
         {
             QueryConsoleViewModel console => (console, console.Title ?? console.Id, console.Text),

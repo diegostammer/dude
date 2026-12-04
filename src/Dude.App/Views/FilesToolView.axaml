@@ -47,7 +47,7 @@
       <TextBox Text="{Binding Filter}" PlaceholderText="{l:Tr Files.Filter}" AutomationProperties.Name="{l:Tr Files.Filter}"
                BorderThickness="0" Background="Transparent" />
     </Border>
-    <TreeView x:Name="FileTree" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Files.Title}">
+    <TreeView x:Name="FileTree" AutoScrollToSelectedItem="False" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Files.Title}">
       <TreeView.Styles>
         <Style Selector="TreeViewItem" x:DataType="vm:ExplorerNode">
           <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />

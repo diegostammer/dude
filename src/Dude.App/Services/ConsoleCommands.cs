@@ -76,6 +76,7 @@ public static class ConsoleCommands
         Editor(Ids.Complete, "Console.Complete", c => c.RequestEditorAction(EditorAction.Complete), "autocomplete", "suggest");
         Editor(Ids.Find, "Console.Find", c => c.RequestEditorAction(EditorAction.Find), "search", "replace");
         Editor(Ids.PasteFromStack, "Console.PasteFromStack", c => c.PasteFromStack(), "clipboard history", "paste");
+        Editor(Ids.EditInsertValues, "Console.EditInsertValues", c => c.EditInsertValues(), "insert", "grid", "table");
         Editor(Ids.Morph, "Console.Morph", c => c.MorphSelection(), "list", "quote", "delimit");
         Editor(Ids.ToggleComment, "Console.ToggleComment", c => c.ToggleComment(), "uncomment");
         Editor(Ids.UpperCase, "Console.UpperCase", c => c.ChangeCase(upper: true), "case");
@@ -102,7 +103,11 @@ public static class ConsoleCommands
         Editor(Ids.InsertTemplate, "Console.InsertTemplate", c => c.RequestEditorAction(EditorAction.Templates), "snippet", "live template");
         Editor(Ids.SaveTemplate, "Console.SaveTemplate", c => _ = c.SaveSelectionAsTemplateAsync(), "snippet", "live template");
         Db(Ids.PrintScript, "Console.PrintScript", c => c.PrintScriptCommand.Execute(null), "pdf", "print");
+        Db(Ids.ToggleResults, "Console.ToggleResults", c => c.ToggleResults(), "results pane", "hide", "show");
+        Db(Ids.MaximizeResults, "Console.MaximizeResults", c => c.MaximizeResults(), "results pane", "full");
+        Db(Ids.FocusResults, "Console.FocusResults", c => c.FocusResults(), "results pane", "keyboard");
         Db(Ids.RunToFile, "Console.RunToFile", c => c.RunToFileCommand.Execute(null), "csv", "stream", "save results");
+        Db(Ids.RunWithClient, "Console.RunWithClient", c => c.RunWithClientCommand.Execute(null), "psql", "native client", "command line");
         Db(Ids.RunParallel, "Console.RunParallel", c => c.RunParallelCommand.Execute(null), "concurrent", "parallel");
         Db(Ids.RunFile, "Console.RunFile", c => c.RunFileCommand.Execute(null), "large file", "script file");
         Db(Ids.SaveAsScript, "Console.SaveAsScript", c => c.SaveAsScriptCommand.Execute(null), "promote", "save console");
@@ -131,6 +136,14 @@ public static class ConsoleCommands
         })
         {
             Keywords = ["sessions", "connections", "clients"],
+        });
+        services.Commands.Register(new CommandDefinition(Ids.ShowDatabaseOutput, loc["DbOutput.Title"], loc["Cat.View"], () =>
+        {
+            active().ShowTool("dboutput");
+            active().Factory.DatabaseOutputTool.Follow(active().Factory.ActiveDocument);
+        })
+        {
+            Keywords = ["raise notice", "dbms output", "server output", "messages"],
         });
         services.Commands.Register(new CommandDefinition(Ids.ShowTodo, loc["Todo.Title"], loc["Cat.View"], () =>
         {

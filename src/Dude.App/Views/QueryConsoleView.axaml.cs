@@ -55,6 +55,7 @@ public sealed partial class QueryConsoleView : UserControl
         _editor.TextArea.LeftMargins.Insert(0, _margin);
         _decorations = new ConsoleDecorations(this);
         _editor.TextArea.TextView.BackgroundRenderers.Add(_decorations);
+        InstallEditorExtras();
         _tabs.SelectionChanged += (_, _) =>
         {
             if (_console is not null && _tabs.SelectedItem is TabItem { Tag: ResultTabViewModel result })
@@ -92,6 +93,14 @@ public sealed partial class QueryConsoleView : UserControl
         };
         this.FindControl<ContextMenu>("EditorMenu")!.Opening += OnEditorMenuOpening;
         this.FindControl<ComboBox>("CompareWith")!.DropDownOpened += (_, _) => _console?.RefreshCompareChoices();
+        this.FindControl<ListBox>("SchemaList")!.SelectionChanged += (sender, _) =>
+        {
+            if (sender is ListBox { SelectedItem: ConsoleSchemaChoice choice })
+            {
+                _console?.PickSchema(choice);
+                this.FindControl<Button>("SchemaButton")!.Flyout?.Hide();
+            }
+        };
         foreach (var item in this.FindControl<ContextMenu>("EditorMenu")!.Items.OfType<MenuItem>().SelectMany(m => m.Items.OfType<MenuItem>().Prepend(m)).Where(m => m.Tag is string))
         {
             item.Click += (_, _) =>
@@ -177,6 +186,7 @@ public sealed partial class QueryConsoleView : UserControl
             _console.ExtraCarets.CollectionChanged -= OnCaretsChanged;
             _console.Services.Settings.Changed -= OnSettingsChanged;
             _console.DetachRequested -= OnDetachRequested;
+            _console.FocusResultsRequested -= OnFocusResults;
         }
 
         _console = DataContext as QueryConsoleViewModel;
@@ -201,7 +211,9 @@ public sealed partial class QueryConsoleView : UserControl
         _console.ExtraCarets.CollectionChanged += OnCaretsChanged;
         _console.Services.Settings.Changed += OnSettingsChanged;
         _console.DetachRequested += OnDetachRequested;
+        _console.FocusResultsRequested += OnFocusResults;
         ApplyEditorSettings();
+        ApplyLayout();
         RebuildResultTabs();
         UpdateFoldings();
     }
@@ -239,6 +251,15 @@ public sealed partial class QueryConsoleView : UserControl
             case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Misspellings) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement):
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
+                break;
+            case nameof(QueryConsoleViewModel.ShowInsertEditor) when _console!.ShowInsertEditor:
+                this.FindControl<ContentControl>("InsertGridHost")!.Content = InsertGrid(_console);
+                break;
+            case nameof(QueryConsoleViewModel.ResultsVisible) or nameof(QueryConsoleViewModel.ResultsMaximized) or nameof(QueryConsoleViewModel.ResultsBeside):
+                ApplyLayout();
+                break;
+            case nameof(QueryConsoleViewModel.InlineResults):
+                UpdateInlineResults();
                 break;
             case nameof(QueryConsoleViewModel.RunningLine):
                 _margin.InvalidateVisual();
@@ -616,7 +637,11 @@ public sealed partial class QueryConsoleView : UserControl
 
     // ---- Result tabs ----------------------------------------------------------------------------
 
-    private void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildResultTabs();
+    private void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        RebuildResultTabs();
+        UpdateInlineResults();
+    }
 
     private readonly HashSet<ResultTabViewModel> _watched = [];
 
@@ -731,6 +756,79 @@ public sealed partial class QueryConsoleView : UserControl
         control.Width = width;
         control.Height = height;
         grid.Children.Add(control);
+    }
+
+    /// <summary>Moves the keyboard focus to the selected results tab.</summary>
+    private void OnFocusResults(object? sender, EventArgs e) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(
+            () => (_tabs.ContainerFromIndex(Math.Max(0, _tabs.SelectedIndex)) as InputElement)?.Focus(NavigationMethod.Tab),
+            Avalonia.Threading.DispatcherPriority.Loaded);
+
+    /// <summary>
+    /// Places script and results: results below or beside the script, hidden, or filling the console. The question
+    /// and query popups go with the results.
+    /// </summary>
+    private void ApplyLayout()
+    {
+        var console = _console!;
+        var grid = this.FindControl<Grid>("ConsoleGrid")!;
+        var editor = this.FindControl<Border>("EditorArea")!;
+        var splitter = this.FindControl<GridSplitter>("ResultsSplitter")!;
+        var results = this.FindControl<Panel>("ResultsPanel")!;
+        var popups = grid.Children.Where(c => Grid.GetRow(c) is 2 or 3).ToList();
+        var showResults = console.ResultsVisible;
+        var showEditor = !(console.ResultsMaximized && showResults);
+        var star = new GridLength(1, GridUnitType.Star);
+        var none = new GridLength(0);
+        if (console.ResultsBeside)
+        {
+            grid.RowDefinitions = [new RowDefinition(none), new RowDefinition(none), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(star)];
+            grid.ColumnDefinitions = [new ColumnDefinition(showEditor ? star : none), new ColumnDefinition(showEditor && showResults ? new GridLength(4) : none), new ColumnDefinition(showResults ? star : none)];
+            Grid.SetRowSpan(editor, 5);
+            Grid.SetRow(splitter, 0);
+            Grid.SetRowSpan(splitter, 5);
+            Grid.SetColumn(splitter, 1);
+            splitter.ResizeDirection = GridResizeDirection.Columns;
+            Grid.SetColumn(results, 2);
+            popups.ForEach(p => Grid.SetColumn(p, 2));
+        }
+        else
+        {
+            grid.RowDefinitions = [new RowDefinition(showEditor ? star : none), new RowDefinition(showEditor && showResults ? new GridLength(4) : none), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(showResults ? star : none)];
+            grid.ColumnDefinitions = [new ColumnDefinition(star)];
+            Grid.SetRowSpan(editor, 1);
+            Grid.SetRow(splitter, 1);
+            Grid.SetRowSpan(splitter, 1);
+            Grid.SetColumn(splitter, 0);
+            splitter.ResizeDirection = GridResizeDirection.Rows;
+            Grid.SetColumn(results, 0);
+            popups.ForEach(p => Grid.SetColumn(p, 0));
+        }
+
+        editor.IsVisible = showEditor;
+        splitter.IsVisible = showEditor && showResults;
+        results.IsVisible = showResults;
+    }
+
+    /// <summary>The editable grid of the INSERT values: one column per column of the statement.</summary>
+    private static DataGrid InsertGrid(QueryConsoleViewModel console)
+    {
+        var grid = new DataGrid
+        {
+            ItemsSource = console.InsertRows,
+            CanUserSortColumns = false,
+            GridLinesVisibility = DataGridGridLinesVisibility.All,
+            HeadersVisibility = DataGridHeadersVisibility.All,
+            RowHeight = 24,
+        };
+        AutomationProperties.SetName(grid, Loc.Instance["Console.InsertValues"]);
+        grid.Bind(DataGrid.SelectedItemProperty, new Binding(nameof(QueryConsoleViewModel.SelectedInsertRow)) { Source = console, Mode = BindingMode.TwoWay });
+        for (var i = 0; i < console.InsertColumns.Count; i++)
+        {
+            grid.Columns.Add(new DataGridTextColumn { Header = console.InsertColumns[i], Binding = new Binding($"[{i}]") { Mode = BindingMode.TwoWay } });
+        }
+
+        return grid;
     }
 
     /// <summary>A detached result opens in a window of its own.</summary>
@@ -1082,6 +1180,13 @@ public sealed partial class QueryConsoleView : UserControl
             {
                 Fill(null, Bracket, pair.Open, 1);
                 Fill(null, Bracket, pair.Close, 1);
+            }
+
+            // The animated caret (the editor's own is hidden while it is on).
+            if (view.AnimatedCaret is { } animated)
+            {
+                var at = animated - textView.ScrollOffset;
+                drawingContext.DrawLine(CaretPen, at, at + new Vector(0, textView.DefaultLineHeight));
             }
 
             // The extra carets: their selections and a caret line each.

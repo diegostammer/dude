@@ -104,6 +104,9 @@ public sealed partial class ResultTabViewModel : ObservableObject
 
     public bool HasChanges => Buffer?.HasChanges == true;
 
+    /// <summary>Where the statement that produced this result ends in the console's text (for inline results).</summary>
+    public int? StatementEnd { get; set; }
+
     /// <summary>Turns a finished result into an editable one when it qualifies.</summary>
     public bool MakeEditable()
     {
@@ -209,7 +212,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     private static int _opened;
 
     private readonly AppServices _services;
-    private readonly Func<DbObject?> _metadata;
+    private Func<DbObject?> _metadata;
     private readonly ScriptVariables _variables = new();
     private readonly Dictionary<int, string> _timings = [];
     private readonly int _number = Interlocked.Increment(ref _opened);
@@ -234,6 +237,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         TimeoutSeconds = execution.TimeoutSeconds;
         OnError = execution.OnError;
         ResultLayout = execution.ResultLayout;
+        ResolveMode = execution.ResolveMode;
+        ResultsBeside = execution.ResultsBeside;
+        InlineResults = _services.Settings.Current.Editor.InlineResults;
         CommitMode = execution.CommitMode;
         Delimiter = execution.Delimiter;
         BatchSeparator = execution.BatchSeparator;
@@ -405,7 +411,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [ObservableProperty] public partial TransactionMode TransactionMode { get; set; }
     [ObservableProperty] public partial TransactionStatus TransactionStatus { get; set; }
     [ObservableProperty] public partial IsolationLevel Isolation { get; set; }
-    [ObservableProperty] public partial string? CurrentSchema { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SchemaLabel))]
+    public partial string? CurrentSchema { get; set; }
+
+    /// <summary>The schema selector's caption: the schema, or "Schema" when there is none yet.</summary>
+    public string SchemaLabel => CurrentSchema ?? Loc.Instance["Console.Schema"];
     [ObservableProperty] public partial ResultTabViewModel? SelectedResult { get; set; }
     [ObservableProperty] public partial ConsoleQuestion? Question { get; set; }
 
@@ -628,6 +639,90 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         await ExecuteAsync($"{CommandPrefix}run '{file}'", 0, keepResults: true).ConfigureAwait(true);
     }
 
+    // ---- Native client -------------------------------------------------------------------------
+
+    private System.Diagnostics.Process? _psql;
+
+    /// <summary>
+    /// Runs the selection (or the script) through the engine's own client (psql, from Settings › Explorer) and shows
+    /// what it prints in Output; the run stops at the first error.
+    /// </summary>
+    [RelayCommand]
+    public async Task RunWithClientAsync()
+    {
+        var script = SelectionLength > 0 ? Text.Substring(SelectionStart, SelectionLength) : Text;
+        if (IsRunning || script.Trim().Length == 0)
+        {
+            return;
+        }
+
+        if (!_services.Allows(Restriction.ScriptExecution))
+        {
+            Output.Add(PolicyGuard.Blocked(Restriction.ScriptExecution));
+            return;
+        }
+
+        var file = Path.Combine(_services.Paths.Data, "tmp", $"psql-{Guid.NewGuid():N}.sql");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        await File.WriteAllTextAsync(file, script).ConfigureAwait(true);
+        var program = _services.Settings.Current.Explorer.PsqlPath;
+        var info = new System.Diagnostics.ProcessStartInfo(program)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        foreach (var argument in (string[])["-X", "--no-password", "--echo-errors", "--set", "ON_ERROR_STOP=1", $"--file={file}"])
+        {
+            info.ArgumentList.Add(argument);
+        }
+
+        // Connection details go in the environment, as psql reads them there.
+        info.Environment["PGHOST"] = Source.Transport == Dude.Sdk.Connections.Transport.Socket && Source.SocketPath is { Length: > 0 } socket ? socket : Source.Host;
+        info.Environment["PGPORT"] = (Source.Port ?? 5432).ToString(CultureInfo.InvariantCulture);
+        info.Environment["PGUSER"] = Source.User ?? string.Empty;
+        info.Environment["PGDATABASE"] = Source.Database ?? string.Empty;
+        info.Environment["PGAPPNAME"] = "DUDE psql";
+        if ((_services.Secrets.Get(Source.SecretKey) ?? _services.SessionSecrets.Get(Source.SecretKey)) is { } password)
+        {
+            info.Environment["PGPASSWORD"] = password;
+        }
+
+        IsRunning = true;
+        Output.Add(Loc.Instance.Format("Console.ClientStarted", program));
+        OutputRequested?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            using var process = System.Diagnostics.Process.Start(info)!;
+            _psql = process;
+            void Line(object? sender, System.Diagnostics.DataReceivedEventArgs e)
+            {
+                if (e.Data is { } line)
+                {
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => Output.Add(line));
+                }
+            }
+
+            process.OutputDataReceived += Line;
+            process.ErrorDataReceived += Line;
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            await process.WaitForExitAsync().ConfigureAwait(true);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Output.Add(Loc.Instance.Format("Console.ClientExited", process.ExitCode));
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Output.Add(Loc.Instance.Format("Console.ClientFailed", program, e.Message));
+        }
+        finally
+        {
+            _psql = null;
+            IsRunning = false;
+            File.Delete(file);
+        }
+    }
+
     // ---- Compare with another tab ---------------------------------------------------------------
 
     /// <summary>The other open tabs with text (title and text), supplied by the window.</summary>
@@ -654,6 +749,77 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             Comparison = LocalHistory.Compare(value.Text(), Text);
         }
     }
+
+    // ---- INSERT values as a table -------------------------------------------------------------
+
+    private InsertParts? _insertParts;
+    private (int Start, int Length) _insertRange;
+
+    /// <summary>The INSERT at the caret is open as a table.</summary>
+    [ObservableProperty] public partial bool ShowInsertEditor { get; private set; }
+
+    public IReadOnlyList<string> InsertColumns => _insertParts?.Columns ?? [];
+
+    /// <summary>The rows being edited; each value is SQL (a quoted string, a number, NULL, an expression).</summary>
+    public ObservableCollection<InsertRowEdit> InsertRows { get; } = [];
+
+    [ObservableProperty] public partial InsertRowEdit? SelectedInsertRow { get; set; }
+
+    /// <summary>Opens the values of the INSERT statement at the caret as a table.</summary>
+    [RelayCommand]
+    public void EditInsertValues()
+    {
+        if (CurrentStatement is not { } statement || InsertValues.Parse(statement.Text, Dialect) is not { } parts)
+        {
+            Output.Add(Loc.Instance["Console.NoInsert"]);
+            OutputRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        _insertParts = parts;
+        _insertRange = (statement.Start, statement.Text.Length);
+        InsertRows.Clear();
+        foreach (var row in parts.Rows)
+        {
+            InsertRows.Add(new InsertRowEdit(parts.Columns.Count, row));
+        }
+
+        OnPropertyChanged(nameof(InsertColumns));
+        ShowInsertEditor = true;
+    }
+
+    [RelayCommand]
+    public void AddInsertRow()
+    {
+        var row = new InsertRowEdit(InsertColumns.Count, []);
+        InsertRows.Add(row);
+        SelectedInsertRow = row;
+    }
+
+    [RelayCommand]
+    public void RemoveInsertRow()
+    {
+        if (SelectedInsertRow is { } row)
+        {
+            InsertRows.Remove(row);
+        }
+    }
+
+    /// <summary>Writes the rows back into the statement.</summary>
+    [RelayCommand]
+    public void ApplyInsertValues()
+    {
+        if (_insertParts is { } parts && InsertRows.Count > 0)
+        {
+            var text = parts.Write(InsertRows.Select(r => r.Values));
+            Edit(_insertRange.Start, _insertRange.Length, text, _insertRange.Start, 0);
+        }
+
+        ShowInsertEditor = false;
+    }
+
+    [RelayCommand]
+    public void CloseInsertValues() => ShowInsertEditor = false;
 
     // ---- Morph selection ----------------------------------------------------------------------
 
@@ -1056,18 +1222,151 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             database = await inspector.InspectAsync(new InspectionScope { Level = IntrospectionLevel.NamesOnly }).ConfigureAwait(true);
         }
 
+        _schemaModel = database;
         Schemas.Clear();
         foreach (var schema in (database?.Children ?? []).Where(c => c.Kind == ObjectKind.Schema).Select(c => c.Name).Order(StringComparer.Ordinal))
         {
             Schemas.Add(schema);
         }
+
+        OnPropertyChanged(nameof(SchemaChoices));
+        if (session is ISchemaInspector lister)
+        {
+            var databases = await lister.ListDatabasesAsync().ConfigureAwait(true);
+            Databases.Clear();
+            foreach (var name in databases.Select(d => d.Name).Order(StringComparer.Ordinal))
+            {
+                Databases.Add(name);
+            }
+        }
+    }
+
+    private DbObject? _schemaModel;
+
+    // ---- Commander: data source, database and schema selectors --------------------------------
+
+    public IReadOnlyList<DataSource> DataSourceChoices => _services.DataSources.All;
+
+    /// <summary>The data source the console runs on; choosing another moves the console there.</summary>
+    public DataSource? SelectedDataSource
+    {
+        get => _services.DataSources.All.FirstOrDefault(s => s.Id == Source.Id);
+        set
+        {
+            if (value is not null && value.Id != Source.Id)
+            {
+                _ = MoveToAsync(value);
+            }
+        }
+    }
+
+    /// <summary>The databases of the server (filled when connected).</summary>
+    public ObservableCollection<string> Databases { get; } = [];
+
+    /// <summary>The database the console works in; choosing another moves the console to it.</summary>
+    public string? CurrentDatabase
+    {
+        get => Source.Database;
+        set
+        {
+            if (!string.IsNullOrEmpty(value) && value != Source.Database)
+            {
+                _ = MoveToAsync(Source with { Database = value });
+            }
+        }
+    }
+
+    private async Task MoveToAsync(DataSource source)
+    {
+        _metadata = () => null;
+        _schemaModel = null;
+        await SwitchSourceAsync(source).ConfigureAwait(true);
+        OnPropertyChanged(nameof(SelectedDataSource));
+        OnPropertyChanged(nameof(CurrentDatabase));
+        await GuardedAsync(async () => await ConnectionAsync().ConfigureAwait(true)).ConfigureAwait(true);
+    }
+
+    /// <summary>Text that narrows the schema list.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SchemaChoices))]
+    public partial string SchemaFilter { get; set; } = string.Empty;
+
+    /// <summary>Show how many tables and views each schema has.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SchemaChoices))]
+    public partial bool ShowSchemaCounts { get; set; }
+
+    /// <summary>The schemas matching the filter (with their object counts when asked).</summary>
+    public IReadOnlyList<ConsoleSchemaChoice> SchemaChoices => [.. Schemas
+        .Where(s => SchemaFilter.Length == 0 || s.Contains(SchemaFilter, StringComparison.OrdinalIgnoreCase))
+        .Select(s => new ConsoleSchemaChoice(s, ShowSchemaCounts ? CountObjects(s) : null))];
+
+    private int? CountObjects(string schema) =>
+        (_metadata() ?? _schemaModel)?.Children.FirstOrDefault(c => c.Kind == ObjectKind.Schema && c.Name == schema)?.Children
+            .Count(c => c.Kind is ObjectKind.Table or ObjectKind.View);
+
+    [RelayCommand]
+    public void PickSchema(ConsoleSchemaChoice? choice)
+    {
+        if (choice is not null)
+        {
+            CurrentSchema = choice.Name;
+            SchemaFilter = string.Empty;
+        }
+    }
+
+    // ---- Resolve mode and layout --------------------------------------------------------------
+
+    public IReadOnlyList<ResolveMode> ResolveModes { get; } = Enum.GetValues<ResolveMode>();
+
+    [ObservableProperty] public partial ResolveMode ResolveMode { get; set; }
+
+    /// <summary>The results pane is shown.</summary>
+    [ObservableProperty] public partial bool ResultsVisible { get; set; } = true;
+
+    /// <summary>The results pane fills the console (the script is hidden).</summary>
+    [ObservableProperty] public partial bool ResultsMaximized { get; set; }
+
+    /// <summary>Results to the right of the script instead of below it.</summary>
+    [ObservableProperty] public partial bool ResultsBeside { get; set; }
+
+    /// <summary>Results also show under their statements, inside the editor.</summary>
+    [ObservableProperty] public partial bool InlineResults { get; set; }
+
+    /// <summary>The view should move the keyboard focus to the results.</summary>
+    public event EventHandler? FocusResultsRequested;
+
+    [RelayCommand]
+    public void ToggleResults()
+    {
+        ResultsVisible = !ResultsVisible;
+        ResultsMaximized &= ResultsVisible;
+    }
+
+    [RelayCommand]
+    public void MaximizeResults()
+    {
+        ResultsMaximized = !ResultsMaximized;
+        ResultsVisible |= ResultsMaximized;
+    }
+
+    [RelayCommand]
+    public void FocusResults()
+    {
+        ResultsVisible = true;
+        FocusResultsRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Notices and notifications that arrive outside a request (LISTEN/NOTIFY), from any thread.</summary>
     private void OnServerMessage(object? sender, ServerMessage message) =>
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => Output.Add(message.Channel is { } channel
-            ? Loc.Instance.Format("Console.Notification", channel, message.Text)
-            : $"{message.Severity}: {message.Text}"));
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            Output.Add(message.Channel is { } channel ? Loc.Instance.Format("Console.Notification", channel, message.Text) : $"{message.Severity}: {message.Text}");
+            ServerOutput.Add(new ServerOutputRow(DateTimeOffset.Now, message.Channel is null ? message.Severity.ToString() : "NOTIFY", message.Text));
+        });
+
+    /// <summary>Messages the console's sessions received (RAISE NOTICE, warnings, NOTIFY), for the Database output window.</summary>
+    public ObservableCollection<ServerOutputRow> ServerOutput { get; } = [];
 
     // ---- Running ------------------------------------------------------------------------------
 
@@ -1189,7 +1488,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         OutputRequested?.Invoke(this, EventArgs.Empty);
                         break;
                     case StatementOutput { Event: ResultSetStarted set }:
-                        current = new ResultTabViewModel(statement?.LeadingComment ?? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Result"], Results.Count + 1), set.Columns, statement?.Text ?? script);
+                        current = new ResultTabViewModel(statement?.LeadingComment ?? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Result"], Results.Count + 1), set.Columns, statement?.Text ?? script)
+                        {
+                            StatementEnd = statement is null ? null : _runOffset + statement.End,
+                        };
                         if (execution.MaskSensitiveColumns)
                         {
                             current.Masked.UnionWith(set.Columns.Where(c => ColumnMasking.IsSensitive(c.Name, execution.SensitiveColumns)).Select(c => c.Ordinal));
@@ -1222,6 +1524,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         break;
                     case StatementOutput { Event: MessageEvent message }:
                         Output.Add($"{message.Message.Severity}: {message.Message.Text}");
+                        ServerOutput.Add(new ServerOutputRow(DateTimeOffset.Now, message.Message.Severity.ToString(), message.Message.Text));
                         break;
                     case StatementFinished finished:
                         if (current is not null)
@@ -1349,6 +1652,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [RelayCommand]
     public Task CancelAsync() => GuardedAsync(async () =>
     {
+        _psql?.Kill(entireProcessTree: true);
         Question?.Decline();
         if (_connection is { } connection)
         {
@@ -2377,7 +2681,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public void RevertResult(ResultTabViewModel? result = null) => (result ?? SelectedResult)?.Buffer?.RevertAll();
 
     /// <summary>Completion at the caret, from the explorer's metadata of this data source.</summary>
-    public CompletionResult Complete() => new CompletionEngine(Dialect).Complete(Text, Caret, _metadata(), CurrentSchema);
+    public CompletionResult Complete() => new CompletionEngine(Dialect).Complete(Text, Caret, _metadata() ?? _schemaModel, EffectiveSchema);
+
+    /// <summary>The schema names at the caret resolve against: in Script mode the last SET search_path before it.</summary>
+    public string? EffectiveSchema => ResolveMode == ResolveMode.Script ? Resolution.SchemaAt(Text, Caret, Dialect) ?? CurrentSchema : CurrentSchema;
 
     public async ValueTask CloseConnectionAsync()
     {
@@ -2562,4 +2869,34 @@ internal sealed class ResultFileSink(string path)
 
 /// <summary>Another open tab whose text the console can be compared with.</summary>
 public sealed record CompareChoice(string Title, Func<string> Text);
+
+/// <summary>A schema in the console's schema selector, with its table and view count when shown.</summary>
+public sealed record ConsoleSchemaChoice(string Name, int? Objects)
+{
+    public string Label => Objects is { } count ? $"{Name}  ({count})" : Name;
+}
+
+/// <summary>One row of the INSERT values editor; <c>row[i]</c> is the SQL of column i.</summary>
+public sealed class InsertRowEdit : ObservableObject
+{
+    private readonly string[] _values;
+
+    public InsertRowEdit(int columns, IReadOnlyList<string> values)
+    {
+        _values = [.. Enumerable.Range(0, columns).Select(i => i < values.Count ? values[i] : "NULL")];
+    }
+
+    public IReadOnlyList<string> Values => _values;
+
+    [System.Runtime.CompilerServices.IndexerName("Item")]
+    public string this[int index]
+    {
+        get => _values[index];
+        set
+        {
+            _values[index] = value ?? string.Empty;
+            OnPropertyChanged("Item[]");
+        }
+    }
+}
 

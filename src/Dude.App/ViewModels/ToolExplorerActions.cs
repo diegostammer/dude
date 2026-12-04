@@ -185,13 +185,27 @@ public sealed partial class ExplorerToolViewModel
         }
     }
 
+    /// <summary>Key and index names in templates follow the name templates of Settings › Code style.</summary>
+    private string WithGeneratedNames(string sql)
+    {
+        var style = Services.Settings.Current.CodeStyle;
+        var table = DesignContext?.Kind is ObjectKind.Table or ObjectKind.View ? DesignContext.Name : "table_name";
+        var schema = DesignContext?.Ancestor(ObjectKind.Schema)?.Name;
+        string[] columns = ["column_name"];
+        return sql
+            .Replace("primary_key_name", Dude.Sql.Formatting.NameTemplates.Expand(style.PrimaryKeyName, table, columns, null, schema), StringComparison.Ordinal)
+            .Replace("foreign_key_name", Dude.Sql.Formatting.NameTemplates.Expand(style.ForeignKeyName, table, columns, "referenced_table", schema), StringComparison.Ordinal)
+            .Replace("unique_name", Dude.Sql.Formatting.NameTemplates.Expand(style.UniqueName, table, columns, null, schema), StringComparison.Ordinal)
+            .Replace("index_name", Dude.Sql.Formatting.NameTemplates.Expand(style.IndexName, table, columns, null, schema), StringComparison.Ordinal);
+    }
+
     /// <summary>Opens a console with a CREATE template for the selection.</summary>
     [RelayCommand]
     public void InsertTemplate(string? id)
     {
         if (SelectedDesigner is { } designer && DesignSource is { } source && designer.Templates(DesignContext).FirstOrDefault(t => t.Id == id) is { } template)
         {
-            TemplateRequested?.Invoke(this, (source, template.Sql));
+            TemplateRequested?.Invoke(this, (source, WithGeneratedNames(template.Sql)));
         }
     }
 

@@ -23,8 +23,27 @@ public enum OutputActivation
 }
 
 /// <summary>Editor behaviour of SQL consoles.</summary>
+/// <summary>How the caret moves: at once, quickly, or gliding.</summary>
+public enum CaretAnimation
+{
+    None,
+    Snappy,
+    Gliding,
+}
+
 public sealed class EditorSettings
 {
+    /// <summary>Keep the headers of the enclosing statement and blocks pinned at the top while scrolling.</summary>
+    public bool StickyLines { get; set; } = true;
+
+    /// <summary>Hovering the scrollbar shows the lines at that position.</summary>
+    public bool ScrollbarLens { get; set; } = true;
+
+    public CaretAnimation CaretAnimation { get; set; }
+
+    /// <summary>New consoles show results under their statements in the editor.</summary>
+    public bool InlineResults { get; set; }
+
     /// <summary>Mark UPDATE/DELETE without WHERE, DROP and TRUNCATE while typing.</summary>
     public bool DangerWarnings { get; set; } = true;
 
@@ -97,6 +116,12 @@ public sealed class ExecutionSettings
 {
     /// <summary>How new consoles show several results.</summary>
     public ResultLayout ResultLayout { get; set; }
+
+    /// <summary>Whether SET search_path statements in a script change how the names after them resolve.</summary>
+    public Dude.Sql.Editing.ResolveMode ResolveMode { get; set; }
+
+    /// <summary>Results to the right of the script instead of below it.</summary>
+    public bool ResultsBeside { get; set; }
 
     /// <summary>Rows read per result set (the rest are counted, not kept); 0 reads all.</summary>
     public long MaxRows { get; set; } = 500;
@@ -199,8 +224,38 @@ public sealed class CodeStyleSettings
 
     public bool BlankLineBetweenStatements { get; set; } = true;
 
+    public bool AlignInsertValues { get; set; }
+
+    public int AlignedValueMaxWidth { get; set; } = 30;
+
+    public bool FormatProceduralBodies { get; set; }
+
+    public bool AlignDeclarations { get; set; } = true;
+
+    public bool AlignAssignments { get; set; } = true;
+
+    public bool ParametersOnePerLine { get; set; }
+
+    /// <summary>Name template of generated primary keys ({table}, {columns}, {schema}).</summary>
+    public string PrimaryKeyName { get; set; } = "pk_{table}";
+
+    /// <summary>Name template of generated foreign keys ({table}, {columns}, {referenced}, {schema}).</summary>
+    public string ForeignKeyName { get; set; } = "fk_{table}_{referenced}";
+
+    /// <summary>Name template of generated indexes ({table}, {columns}, {schema}).</summary>
+    public string IndexName { get; set; } = "ix_{table}_{columns}";
+
+    /// <summary>Name template of generated unique constraints ({table}, {columns}, {schema}).</summary>
+    public string UniqueName { get; set; } = "uq_{table}_{columns}";
+
     public FormatOptions ToFormatOptions() => new()
     {
+        AlignInsertValues = AlignInsertValues,
+        AlignedValueMaxWidth = AlignedValueMaxWidth,
+        FormatProceduralBodies = FormatProceduralBodies,
+        AlignDeclarations = AlignDeclarations,
+        AlignAssignments = AlignAssignments,
+        ParametersOnePerLine = ParametersOnePerLine,
         KeywordCase = KeywordCase,
         IdentifierCase = IdentifierCase,
         IndentSize = IndentSize,

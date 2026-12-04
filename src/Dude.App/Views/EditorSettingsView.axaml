@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
              x:Class="Dude.App.Views.EditorSettingsView"
              x:DataType="vm:ConsoleSettingsViewModel">
   <StackPanel Spacing="12">
@@ -23,6 +24,17 @@
     <TextBox Text="{Binding EditorConsoleTitle}" Width="320" HorizontalAlignment="Left" PlaceholderText="{}{datasource} ({n})" AutomationProperties.Name="{l:Tr Settings.ConsoleTitle}" />
     <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.ConsoleTitleHelp}" />
     <CheckBox IsChecked="{Binding EditorVimMode}" Content="{l:Tr Settings.VimMode}" />
+    <CheckBox IsChecked="{Binding EditorStickyLines}" Content="{l:Tr Settings.StickyLines}" />
+    <CheckBox IsChecked="{Binding EditorScrollbarLens}" Content="{l:Tr Settings.ScrollbarLens}" />
+    <CheckBox IsChecked="{Binding EditorInlineResults}" Content="{l:Tr Settings.InlineResults}" />
+    <TextBlock Text="{l:Tr Settings.CaretAnimation}" />
+    <ComboBox ItemsSource="{Binding CaretAnimations}" SelectedItem="{Binding EditorCaretAnimation}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.CaretAnimation}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
     <TextBlock Text="{l:Tr Settings.TodoPatterns}" />
     <TextBox Text="{Binding EditorTodoPatterns}" Width="320" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.TodoPatterns}" />
     <CheckBox IsChecked="{Binding EditorSpellCheck}" Content="{l:Tr Settings.SpellCheck}" />

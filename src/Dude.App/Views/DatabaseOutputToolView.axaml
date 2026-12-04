@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.DatabaseOutputToolView"
+             x:DataType="vm:DatabaseOutputToolViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="6,4">
+      <TextBlock Text="{Binding Following}" Classes="muted" VerticalAlignment="Center" Name="Following" />
+      <Button Padding="8,2" Content="{l:Tr DbOutput.Clear}" Command="{Binding ClearCommand}" AutomationProperties.Name="{l:Tr DbOutput.Clear}" />
+    </StackPanel>
+    <TabControl Padding="0">
+      <TabItem Header="{l:Tr DbOutput.Messages}">
+        <ListBox ItemsSource="{Binding Messages}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr DbOutput.Messages}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ServerOutputRow">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding Time}" Classes="muted" />
+                <TextBlock Text="{Binding Severity}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Text}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </TabItem>
+      <TabItem Header="{l:Tr DbOutput.Log}">
+        <ListBox ItemsSource="{Binding Log}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr DbOutput.Log}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ConsoleLogRow">
+              <TextBlock Text="{Binding Text}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </TabItem>
+      <TabItem Header="{l:Tr DbOutput.Results}">
+        <ListBox ItemsSource="{Binding Results}" AutomationProperties.Name="{l:Tr DbOutput.Results}" Name="OutputResults">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ResultTabViewModel">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Summary}" Classes="muted" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

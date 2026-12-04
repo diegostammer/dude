@@ -202,7 +202,7 @@ public class TemplateTests
     public void Templates_cover_the_object_kinds_and_use_the_selected_names()
     {
         var designer = PostgresDesigner.Instance;
-        designer.Templates(null).Select(t => t.Id).ShouldBe(["table", "view", "materialized-view", "index", "function", "procedure", "trigger", "sequence", "type", "domain", "policy", "schema", "role", "extension"]);
+        designer.Templates(null).Select(t => t.Id).ShouldBe(["table", "view", "materialized-view", "index", "primary-key", "foreign-key", "unique", "function", "procedure", "trigger", "sequence", "type", "domain", "policy", "schema", "role", "extension"]);
         designer.Templates(null).Single(t => t.Id == "index").Sql.ShouldContain("ON public.table_name");
         var table = new DbObject(ObjectKind.Schema, "Sales").Add(new DbObject(ObjectKind.Table, "orders"));
         designer.Templates(table).Single(t => t.Id == "trigger").Sql.ShouldContain("BEFORE INSERT OR UPDATE ON \"Sales\".orders");

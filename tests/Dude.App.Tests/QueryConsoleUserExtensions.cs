@@ -82,4 +82,14 @@ internal static class QueryConsoleUserExtensions
         data.Add(item);
         return data;
     }
+
+    /// <summary>Opens the schema selector, searches for <paramref name="search"/> and clicks <paramref name="label"/>.</summary>
+    public static void PickSchema(this User u, Harness h, QueryConsoleViewModel console, string search, string label)
+    {
+        u.Click(h.In<Button>(console, "SchemaButton"));
+        Harness.Pump();
+        u.TypeInto(u.Find<TextBox>(Dude.App.Localization.Loc.Instance["Console.SchemaSearch"]), search);
+        var list = u.Find<ListBox>(Dude.App.Localization.Loc.Instance["Console.SchemaList"]);
+        u.Click(list.GetVisualDescendants().OfType<ListBoxItem>().First(i => i.DataContext is ConsoleSchemaChoice c && c.Label == label));
+    }
 }

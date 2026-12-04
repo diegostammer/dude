@@ -110,11 +110,23 @@ public sealed class User
     /// <summary>Clicks the visible control named <paramref name="name"/> (button, menu item, text…).</summary>
     public void Click(string name) => Click(Find<Control>(name));
 
-    public void DoubleClick(Control control)
+    /// <summary>
+    /// Double-clicks where <paramref name="control"/> is: both clicks go to the same point on screen, as a mouse does,
+    /// even when the first click makes the view rebuild the control under it.
+    /// </summary>
+    public void DoubleClick(Control control) => Operate(() =>
     {
-        Click(control);
-        Click(control);
-    }
+        Harness.Pump();
+        var (surface, point) = Centre(control);
+        UiCoverage.RecordControl(control);
+        surface.MouseMove(point);
+        for (var i = 0; i < 2; i++)
+        {
+            surface.MouseDown(point, MouseButton.Left);
+            surface.MouseUp(point, MouseButton.Left);
+            Harness.Pump();
+        }
+    });
 
     /// <summary>Right-clicks <paramref name="target"/> and chooses <paramref name="item"/> in its context menu.</summary>
     public void ChooseFromMenu(Control target, string item)

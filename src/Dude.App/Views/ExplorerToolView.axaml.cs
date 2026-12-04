@@ -43,7 +43,7 @@ public sealed partial class ExplorerToolView : UserControl
     /// Scrolls the selected row into view up or down only. (The tree's own scrolling also moved it sideways to show a
     /// whole long row, which shifted the row under the pointer between the two clicks of a double-click.)
     /// </summary>
-    private static void ShowSelected(TreeView tree)
+    internal static void ShowSelected(TreeView tree)
     {
         if (tree.SelectedItem is { } selected
             && tree.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault(i => i.DataContext == selected) is { } item

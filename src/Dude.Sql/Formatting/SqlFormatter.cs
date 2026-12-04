@@ -34,6 +34,24 @@ public sealed record FormatOptions
 
     /// <summary>Blank line between statements.</summary>
     public bool BlankLineBetweenStatements { get; init; } = true;
+
+    /// <summary>Lay out the values of multi-row INSERT statements in aligned columns.</summary>
+    public bool AlignInsertValues { get; init; }
+
+    /// <summary>Values longer than this are left out of the INSERT alignment.</summary>
+    public int AlignedValueMaxWidth { get; init; } = 30;
+
+    /// <summary>Re-indent dollar-quoted procedural bodies (PL/pgSQL) by their blocks.</summary>
+    public bool FormatProceduralBodies { get; init; }
+
+    /// <summary>In procedural bodies, align the types of DECLARE sections.</summary>
+    public bool AlignDeclarations { get; init; } = true;
+
+    /// <summary>In procedural bodies, align the := of consecutive assignments.</summary>
+    public bool AlignAssignments { get; init; } = true;
+
+    /// <summary>Put each parameter of CREATE FUNCTION / PROCEDURE on its own line.</summary>
+    public bool ParametersOnePerLine { get; init; }
 }
 
 /// <summary>
@@ -151,7 +169,16 @@ public static class SqlFormatter
 
         output.StartStatement();
         var first = tokens.FirstOrDefault(t => !t.IsTrivia && !t.IsSymbol("("));
-        if (first.Text is not null && DataVerbs.Contains(first.Text))
+        string Case(Token token, Token before) => Cased(token, options, dialect, before);
+        if ((options.AlignInsertValues ? FormatterExtras.AlignedInsert(tokens, options, Case) : null) is { } aligned)
+        {
+            output.Verbatim(aligned);
+        }
+        else if (FormatterExtras.Procedural(tokens, options, dialect, Case) is { } procedural)
+        {
+            output.Verbatim(procedural);
+        }
+        else if (first.Text is not null && DataVerbs.Contains(first.Text))
         {
             LayOut(output, tokens, options, dialect);
         }

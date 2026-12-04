@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Dude.App.ViewModels;
 
 namespace Dude.App.Views;
@@ -12,7 +13,11 @@ public sealed partial class FilesToolView : UserControl
     public FilesToolView()
     {
         AvaloniaXamlLoader.Load(this);
-        this.FindControl<TreeView>("FileTree")!.AddHandler(DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
+        var tree = this.FindControl<TreeView>("FileTree")!;
+        tree.AddHandler(DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
+
+        // Like the explorer: the selected row scrolls into view up or down only, so a double-click stays on its row.
+        tree.SelectionChanged += (_, _) => Dispatcher.UIThread.Post(() => ExplorerToolView.ShowSelected(tree), DispatcherPriority.Loaded);
     }
 
     private void OnDoubleTapped(object? sender, TappedEventArgs e)

@@ -546,6 +546,84 @@ public class QueryConsoleUnitTests
         templated.Source.User.ShouldBe("reader");
         templated.RestoreState(new Dictionary<string, string> { ["template"] = "missing" });
     }
+
+    [AvaloniaFact]
+    public void Round_four_actions_work_without_listeners_and_handle_edge_cases()
+    {
+        using var h = new Harness();
+        var c = Console(h);
+
+        // The database output window with no console, then following one.
+        var output = new DatabaseOutputToolViewModel();
+        output.Messages.ShouldBeEmpty();
+        output.Log.ShouldBeEmpty();
+        output.Results.ShouldBeEmpty();
+        output.Following.ShouldBe(Dude.App.Localization.Loc.Instance["DbOutput.NoConsole"]);
+        output.Clear();
+        output.OpenResult(null);
+        output.OpenResult(new ResultTabViewModel("r", [], "select 1"));
+        output.Follow("not a console");
+        output.Console.ShouldBeNull();
+        output.Follow(c);
+        c.Title = null!;
+        output.Following.ShouldBe(Dude.App.Localization.Loc.Instance.Format("DbOutput.Following", c.Id));
+        output.OpenResult(new ResultTabViewModel("r", [], "select 1"));
+
+        // INSERT values without an INSERT, without listeners; nothing to write back.
+        c.InsertColumns.ShouldBeEmpty();
+        c.Text = string.Empty;
+        c.EditInsertValues();
+        c.ApplyInsertValues();
+        c.ShowInsertEditor.ShouldBeFalse();
+        var row = new InsertRowEdit(2, ["1"]);
+        row[1].ShouldBe("NULL");
+        row[0] = null!;
+        row.Values.ShouldBe([string.Empty, "NULL"]);
+
+        // Commander, schemas, resolution and layout without a window.
+        c.SelectedDataSource = null;
+        c.SelectedDataSource = c.SelectedDataSource;
+        c.CurrentDatabase = c.Source.Database;
+        c.CurrentDatabase = string.Empty;
+        c.Schemas.Add("public");
+        c.ShowSchemaCounts = true;
+        c.SchemaChoices.Single().Label.ShouldBe("public");
+        c.PickSchema(null);
+        c.ResolveMode = Dude.Sql.Editing.ResolveMode.Script;
+        c.CurrentSchema = "public";
+        c.Text = "select 1";
+        c.EffectiveSchema.ShouldBe("public");
+        c.SchemaLabel.ShouldBe("public");
+        c.FocusResults();
+        c.ResultsVisible.ShouldBeTrue();
+
+        // A restored console takes its text and the session template it was opened with.
+        c.RestoreState(new Dictionary<string, string> { ["text"] = "select 9" });
+        c.Text.ShouldBe("select 9");
+        var templated = Console(h, h.Services.DataSources.Save(new DataSource
+        {
+            Name = "Templated",
+            Host = "127.0.0.1",
+            Port = 1,
+            Database = "db",
+            PasswordSource = PasswordSource.None,
+            SessionTemplates = [new SessionTemplate { Name = "reader", User = "reader" }],
+        }));
+        templated.RestoreState(new Dictionary<string, string> { ["template"] = "reader" });
+        templated.CaptureState()["template"].ShouldBe("reader");
+
+        // Generated-name settings take empty text for nothing.
+        var settings = new ConsoleSettingsViewModel(h.Services) { PrimaryKeyName = null!, ForeignKeyName = null!, IndexName = null!, UniqueName = null! };
+        (settings.PrimaryKeyName, settings.ForeignKeyName, settings.IndexName, settings.UniqueName).ShouldBe((string.Empty, string.Empty, string.Empty, string.Empty));
+
+        // The view's extras outside a window: no lens without a scrollbar, no caret glide without a target.
+        var view = new Dude.App.Views.QueryConsoleView { DataContext = c };
+        view.CaretAnimating.ShouldBeFalse();
+        view.ShowLens(10);
+        view.StepCaret();
+        view.AnimatedCaret.ShouldBeNull();
+        view.UpdateStickyLines();
+    }
 }
 
 /// <summary>A value whose text is null.</summary>

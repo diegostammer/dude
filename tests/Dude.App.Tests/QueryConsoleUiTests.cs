@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -86,7 +88,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.SetNumber(T("Console.Timeout"), 0);
         u.Pick(h.In<ComboBox>(console, T("Console.Isolation")), nameof(IsolationLevel.Serializable));
         await Until(() => console.Output.Contains(Loc("Console.IsolationSet", "Serializable")), "the isolation level");
-        u.Pick(h.In<ComboBox>(console, T("Console.Schema")), "sales");
+        u.PickSchema(h, console, "sal", "sales");
         await Until(() => console.Output.Contains(Loc("Console.SchemaSet", "sales")), "the schema");
         u.Write(h, console, "SELECT count(*) FROM customers");
         u.Press(PhysicalKey.Enter, Ctrl);
@@ -2046,6 +2048,306 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Click(Of(T("Todo.Refresh")));
         todo.Rows.Single().Text.ShouldBe("NOTE: later");
         h.Screenshot("99-todo-window");
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EDIT-0039", "EDIT-0042", "EDIT-0075")]
+    public async Task Code_style_aligns_inserts_lays_out_procedures_and_names_generated_keys()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        u.OpenSettingsPage(T("Settings.Page.CodeStyle"));
+        foreach (var key in new[] { "Settings.AlignInsertValues", "Settings.FormatProceduralBodies", "Settings.ParametersOnePerLine" })
+        {
+            u.Check(T(key));
+        }
+
+        u.Check(T("Settings.AlignDeclarations"), false);
+        u.Check(T("Settings.AlignAssignments"), false);
+        u.Check(T("Settings.AlignDeclarations"));
+        u.Check(T("Settings.AlignAssignments"));
+        u.SetNumber(T("Settings.AlignedValueMaxWidth"), 20);
+        u.TypeInto(u.Find<TextBox>(T("Settings.IndexName")), "idx_{table}_{columns}");
+        u.TypeInto(u.Find<TextBox>(T("Settings.PrimaryKeyName")), "{table}_pk");
+        u.TypeInto(u.Find<TextBox>(T("Settings.ForeignKeyName")), "{table}_to_{referenced}");
+        u.TypeInto(u.Find<TextBox>(T("Settings.UniqueName")), "{table}_{columns}_uq");
+        var style = h.Services.Settings.Current.CodeStyle;
+        (style.AlignInsertValues, style.FormatProceduralBodies, style.ParametersOnePerLine, style.AlignedValueMaxWidth).ShouldBe((true, true, true, 20));
+        h.Screenshot("100-settings-code-generation");
+
+        var console = h.ViewModel.OpenConsole(source);
+        u.Write(h, console, "insert into t (a, b) values (1, 'x'), (200, 'yy');");
+        u.Click(h.In<Button>(console, T("Console.Format")));
+        console.Text.TrimEnd().ShouldBe("INSERT INTO t (a, b)\nVALUES (1,   'x'),\n       (200, 'yy');");
+        u.Write(h, console, "do $$\nbegin\nif true then\nperform 1;\nend if;\nend\n$$;");
+        u.Click(h.In<Button>(console, T("Console.Format")));
+        console.Text.TrimEnd().ShouldBe("DO $$\nBEGIN\n    IF TRUE THEN\n        PERFORM 1;\n    END IF;\nEND\n$$;");
+
+        // SQL templates of the explorer name their keys and indexes from the templates.
+        var schema = "cs" + Guid.NewGuid().ToString("N")[..8];
+        await ExplorerUiTests.Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.orders (id serial PRIMARY KEY, total numeric)");
+        await u.ExpandSource(h, source.Name);
+        u.Open(schema);
+        u.Open(T("Explorer.Tables"));
+        u.ChooseFromSubmenu(u.TreeRow("orders"), T("Explorer.Templates"), T("Design.Template.index"));
+        var opened = (QueryConsoleViewModel)h.ViewModel.Factory.ActiveDocument!;
+        opened.Text.ShouldContain("CREATE INDEX CONCURRENTLY idx_orders_column_name");
+        foreach (var (template, name) in new[] { ("primary-key", "orders_pk"), ("foreign-key", "orders_to_referenced_table"), ("unique", "orders_column_name_uq") })
+        {
+            u.ChooseFromSubmenu(u.TreeRow("orders"), T("Explorer.Templates"), T("Design.Template." + template));
+            ((QueryConsoleViewModel)h.ViewModel.Factory.ActiveDocument!).Text.ShouldContain("ADD CONSTRAINT " + name);
+        }
+
+        await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EDIT-0083", "EDIT-0112", "EDIT-0029", "EDIT-0046", "UIUX-0055")]
+    public async Task The_console_moves_between_data_sources_databases_and_schemas_resolves_scripts_and_arranges_its_panes()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var schema = "cmd" + Guid.NewGuid().ToString("N")[..8];
+        await ExplorerUiTests.Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.cmd_orders (id serial PRIMARY KEY); CREATE TABLE {schema}.cmd_order_items (id int)");
+        var shop = pg.Add(h);
+        var other = pg.Add(h, "Other");
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.Pick(u.Find<ComboBox>(T("Settings.ResolveMode")), T("Enum.ResolveMode.Script"));
+        u.Check(T("Settings.ResultsBeside"));
+        h.Services.Settings.Current.Execution.ResolveMode.ShouldBe(Dude.Sql.Editing.ResolveMode.Script);
+        var console = h.ViewModel.OpenConsole(shop);
+        console.ResolveMode.ShouldBe(Dude.Sql.Editing.ResolveMode.Script);
+        console.ResultsBeside.ShouldBeTrue();
+        u.Write(h, console, "SELECT 1");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Databases.Count > 0, "the connection");
+
+        // The schema selector searches and shows object counts.
+        u.Click(h.In<Button>(console, "SchemaButton"));
+        Harness.Pump();
+        u.Check(T("Console.SchemaCounts"));
+        u.TypeInto(u.Find<TextBox>(T("Console.SchemaSearch")), schema[..6]);
+        console.SchemaChoices.Select(c => c.Label).ShouldContain($"{schema}  (2)");
+        u.TypeInto(u.Find<TextBox>(T("Console.SchemaSearch")), schema);
+        h.Screenshot("101-console-schema-search");
+        u.Click(u.Find<ListBox>(T("Console.SchemaList")).GetVisualDescendants().OfType<ListBoxItem>().Single());
+        await Until(() => console.CurrentSchema == schema, "the schema");
+
+        // Script mode: a SET search_path earlier in the script decides how names resolve.
+        u.Write(h, console, $"SET search_path TO public;\nSET search_path TO {schema};\nSELECT * FROM cmd_order");
+        console.EffectiveSchema.ShouldBe(schema);
+        console.Complete().Items.Select(i => i.Label).ShouldContain("cmd_order_items");
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Pick(h.In<ComboBox>(console, T("Console.ResolveMode")), T("Enum.ResolveMode.Playground"));
+        u.Write(h, console, "SET search_path TO public;\nSELECT 1");
+        console.EffectiveSchema.ShouldBe(schema);
+
+        // Layout: results beside the script, hidden, maximized, focused, below again.
+        var results = h.ViewOf(console).GetVisualDescendants().OfType<Panel>().Single(p => p.Name == "ResultsPanel");
+        var editorArea = h.ViewOf(console).GetVisualDescendants().OfType<Border>().Single(b => b.Name == "EditorArea");
+        Avalonia.VisualExtensions.TranslatePoint(results, default, editorArea)!.Value.X.ShouldBeGreaterThan(0);
+        u.Click(h.In<CheckBox>(console, T("Console.ResultsBeside")));
+        Avalonia.VisualExtensions.TranslatePoint(results, default, editorArea)!.Value.Y.ShouldBeGreaterThan(0);
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Click(h.In<Button>(console, T("Console.ToggleResults")));
+        results.IsVisible.ShouldBeFalse();
+        u.Press(PhysicalKey.R, Ctrl | Alt);
+        results.IsVisible.ShouldBeTrue();
+        u.Click(h.In<Button>(console, T("Console.MaximizeResults")));
+        editorArea.IsVisible.ShouldBeFalse();
+        h.Screenshot("102-console-results-maximized");
+        u.Press(PhysicalKey.M, Ctrl | Shift);
+        editorArea.IsVisible.ShouldBeTrue();
+        u.Click(h.EditorOf(console));
+        u.Press(PhysicalKey.F12, Alt | Shift);
+        h.ViewOf(console).GetVisualDescendants().OfType<TabControl>().First().IsKeyboardFocusWithin.ShouldBeTrue();
+
+        // The commander: another database of the server, then another data source.
+        u.Pick(h.In<ComboBox>(console, T("Console.Database")), "postgres");
+        await Until(() => console.Source.Database == "postgres" && !console.IsBusy, "the other database");
+        console.Output.ShouldContain(Loc("Console.MovedTo", console.Source.Name));
+        u.Pick(h.In<ComboBox>(console, T("Console.DataSource")), "Other");
+        await Until(() => console.Source.Id == other.Id, "the other data source");
+        console.SelectedDataSource.ShouldBe(other);
+        await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EXEC-0046", "EXEC-0091")]
+    public async Task Database_output_follows_the_console_and_scripts_run_through_psql()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        var console = h.ViewModel.OpenConsole(source);
+        u.Write(h, console, "DO $$ BEGIN RAISE NOTICE 'hello %', 42; END $$;\nSELECT 1 AS one;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the script");
+
+        // The window shows the active console's server messages, log and results.
+        u.RunFromPalette(T("DbOutput.Title"));
+        var output = h.ViewModel.Factory.DatabaseOutputTool;
+        output.Console.ShouldBe(console);
+        output.Messages.ShouldContain(m => m.Text == "hello 42" && m.Severity == "Notice");
+        output.Log.Count.ShouldBe(2);
+        var view = h.Window.GetVisualDescendants().OfType<DatabaseOutputToolView>().Single();
+        view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "Following").Text.ShouldBe(Loc("DbOutput.Following", console.Title!));
+        h.Screenshot("103-database-output");
+        Control Of(string name) => view.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name);
+        u.Click(view.GetVisualDescendants().OfType<TabItem>().First(t => Equals(t.Header, T("DbOutput.Log"))));
+        Of(T("DbOutput.Log")).ShouldBeOfType<ListBox>().ItemCount.ShouldBe(2);
+        u.Click(((ListBox)Of(T("DbOutput.Log"))).ContainerFromIndex(0)!);
+        u.Click(view.GetVisualDescendants().OfType<TabItem>().First(t => Equals(t.Header, T("DbOutput.Results"))));
+        var results = (ListBox)Of(T("DbOutput.Results"));
+        u.DoubleClick(results.ContainerFromIndex(0)!);
+        h.ViewModel.Factory.OpenDocuments.OfType<ResultDocumentViewModel>().Single().Result.ShouldBe(console.Results[0]);
+        u.Click(view.GetVisualDescendants().OfType<TabItem>().First(t => Equals(t.Header, T("DbOutput.Messages"))));
+        u.Click(((ListBox)Of(T("DbOutput.Messages"))).ContainerFromIndex(0)!);
+        u.Click(Of(T("DbOutput.Clear")));
+        output.Messages.ShouldBeEmpty();
+        var second = h.ViewModel.OpenConsole(source);
+        output.Console.ShouldBe(second);
+        h.ViewModel.Factory.Show(console);
+
+        // psql (from Settings › Explorer) runs the script and prints into Output; it stops at the first error.
+        h.Services.Settings.Current.Explorer.PsqlPath = Path.Combine(BackupUserExtensions.ToolsFolder(pg), "psql");
+        u.Write(h, console, "SELECT 7 AS seven;\n\\echo finished");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunWithClient"));
+        await Until(() => !console.IsRunning && console.Output.Contains(Loc("Console.ClientExited", 0)), "the psql run", 90);
+        console.Output.ShouldContain("finished");
+        console.Output.ShouldContain(o => o.Trim() == "7");
+        u.Write(h, console, "SELECT missing_column;\n\\echo never");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunWithClient"));
+        await Until(() => !console.IsRunning && console.Output.Contains(Loc("Console.ClientExited", 3)), "the failed psql run", 90);
+        console.Output.ShouldNotContain("never");
+        h.Services.Settings.Current.Explorer.PsqlPath = Path.Combine(h.Root, "no-psql-here");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunWithClient"));
+        await Until(() => !console.IsRunning && console.Output[^1].StartsWith(Loc("Console.ClientFailed", h.Services.Settings.Current.Explorer.PsqlPath, string.Empty), StringComparison.Ordinal), "the missing program");
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EDIT-0031")]
+    public void The_values_of_an_insert_are_edited_as_a_table()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "SELECT 1;\nINSERT INTO t (id, name) VALUES (1, 'anna'), (2, 'bob');");
+        u.CaretTo(15);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.EditInsertValues"));
+        console.ShowInsertEditor.ShouldBeTrue();
+        var grid = h.In<DataGrid>(console, T("Console.InsertValues"));
+        grid.Columns.Select(c => c.Header).ShouldBe(["id", "name"]);
+        u.EditCell(grid, 1, "name", "'robert'");
+        u.Click(h.In<Button>(console, T("Console.InsertAddRow")));
+        u.EditCell(grid, 2, "id", "3");
+        h.Screenshot("104-console-insert-values");
+        u.ClickCell(grid, 0, "id");
+        u.Click(h.In<Button>(console, T("Console.InsertRemoveRow")));
+        u.Click(h.In<Button>(console, T("Console.InsertApply")));
+        console.Text.ShouldBe("SELECT 1;\nINSERT INTO t (id, name) VALUES\n    (2, 'robert'),\n    (3, NULL);");
+        console.ShowInsertEditor.ShouldBeFalse();
+
+        u.Click(h.EditorOf(console));
+        u.CaretTo(15);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.EditInsertValues"));
+        u.Click(h.In<Button>(console, T("Console.InsertClose")));
+        console.ShowInsertEditor.ShouldBeFalse();
+        u.Click(h.EditorOf(console));
+        u.CaretTo(2);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.EditInsertValues"));
+        console.Output[^1].ShouldBe(T("Console.NoInsert"));
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EDIT-0057", "EDIT-0054", "EDIT-0077", "EXEC-0050")]
+    public async Task Sticky_lines_the_scrollbar_lens_the_gliding_caret_and_results_inside_the_text()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        var console = h.ViewModel.OpenConsole(source);
+        var view = h.ViewOf(console);
+        var editor = h.EditorOf(console);
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        u.Pick(u.Find<ComboBox>(T("Settings.CaretAnimation")), T("Enum.CaretAnimation.Gliding"));
+        u.Check(T("Settings.StickyLines"), false);
+        u.Check(T("Settings.StickyLines"));
+        u.Check(T("Settings.ScrollbarLens"), false);
+        u.Check(T("Settings.ScrollbarLens"));
+        u.Check(T("Settings.InlineResults"));
+        h.Services.Settings.Current.Editor.InlineResults.ShouldBeTrue();
+        h.ViewModel.Factory.Show(console);
+
+        // Sticky lines: scrolled into a long block, its statement and block headers stay on top.
+        var body = string.Concat(Enumerable.Range(1, 60).Select(i => $"        PERFORM {i};\n"));
+        u.Write(h, console, $"SELECT 1;\nDO $$\nBEGIN\n    IF true THEN\n{body}    END IF;\nEND $$;");
+        var point = editor.TranslatePoint(new Point(editor.Bounds.Width / 2, editor.Bounds.Height / 2), h.Window)!.Value;
+        var sticky = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "StickyHeader");
+        for (var i = 0; i < 40 && editor.TextArea.TextView.VisualLines[0].FirstDocumentLine.LineNumber < 10; i++)
+        {
+            h.Window.MouseWheel(point, new Vector(0, -1));
+            Harness.Pump();
+        }
+
+        await Until(() => sticky.IsVisible && sticky.GetVisualDescendants().OfType<Button>().Count() == 3, "the sticky lines");
+        var headers = sticky.GetVisualDescendants().OfType<Button>().ToList();
+        headers.Select(b => b.Content).ShouldBe(["DO $$", "BEGIN", "    IF true THEN"]);
+        h.Screenshot("105-console-sticky-lines");
+        Harness.Pump();
+        u.Click(sticky.GetVisualDescendants().OfType<Button>().Last());
+        console.Caret.ShouldBe(console.Text.IndexOf("    IF", StringComparison.Ordinal));
+
+        // The lens: hovering the scrollbar shows the lines there.
+        var bar = editor.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ScrollBar>().First(b => b.Orientation == Avalonia.Layout.Orientation.Vertical && b.IsEffectivelyVisible);
+        h.Window.MouseMove(bar.TranslatePoint(new Point(bar.Bounds.Width / 2, bar.Bounds.Height * 0.9), h.Window)!.Value);
+        Harness.Pump();
+        var lens = view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>().Single(p => p.Name == "Lens");
+        lens.IsOpen.ShouldBeTrue();
+        ((TextBlock)((Border)lens.Child!).Child!).Text!.ShouldContain("PERFORM 5");
+        h.Window.MouseMove(new Point(1, 1));
+        Harness.Pump();
+        lens.IsOpen.ShouldBeFalse();
+
+        // The caret glides to where it goes.
+        u.Click(editor);
+        u.Press(PhysicalKey.Home, Ctrl);
+        u.Press(PhysicalKey.ArrowDown);
+        editor.TextArea.Caret.CaretBrush.ShouldBe(Avalonia.Media.Brushes.Transparent);
+        view.CaretTarget.ShouldNotBeNull();
+        await Until(() => !view.CaretAnimating && view.AnimatedCaret == view.CaretTarget, "the caret's glide");
+
+        // Results under their statements, inside the text (new consoles have them on from Settings).
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Click(h.In<CheckBox>(console, T("Console.InlineResults")));
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Write(h, console, "SELECT 1 AS one;\n\nSELECT 2 AS two;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Output.Count > 0, "the run", 30);
+        console.Results.Count.ShouldBe(2, string.Join(" | ", console.Output));
+        var blocks = view.GetVisualDescendants().OfType<Border>().Where(b => Avalonia.Automation.AutomationProperties.GetName(b)?.StartsWith(Loc("Console.InlineResult", string.Empty)[..3], StringComparison.Ordinal) == true).ToList();
+        await Until(() => (blocks = [.. view.GetVisualDescendants().OfType<Border>().Where(b => b.Child is DockPanel && b.Width > 200)]).Count == 2, "the inline results");
+        h.Screenshot("106-console-inline-results");
+        var firstLine = editor.TextArea.TextView.GetVisualLine(1)!;
+        blocks[0].TranslatePoint(default, editor.TextArea.TextView)!.Value.Y.ShouldBeGreaterThan(firstLine.VisualTop + (editor.TextArea.TextView.DefaultLineHeight / 2));
+        h.Screenshot("106-console-inline-results");
+        u.Click(blocks[0].GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "×")));
+        await Until(() => view.GetVisualDescendants().OfType<Border>().Count(b => b.Child is DockPanel && b.Width > 200) == 1, "one inline result left");
+        u.Write(h, console, "SELECT 1 AS one;\n\nSELECT 2 AS two;");
+        await Until(() => !view.GetVisualDescendants().OfType<Border>().Any(b => b.Child is DockPanel && b.Width > 200), "no inline results once the text changes");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && view.GetVisualDescendants().OfType<Border>().Count(b => b.Child is DockPanel && b.Width > 200) == 2, "the inline results again");
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Click(h.In<CheckBox>(console, T("Console.InlineResults")));
+        h.ViewModel.OpenConsole(source).InlineResults.ShouldBeTrue();
+        h.ViewModel.Factory.Show(console);
+        await Until(() => !view.GetVisualDescendants().OfType<Border>().Any(b => b.Child is DockPanel && b.Width > 200), "no inline results");
     }
 
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);

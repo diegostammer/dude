@@ -199,6 +199,9 @@ public static class KeymapPresets
         (ConsoleCommandIds.LookUpObject, ["F12"]),
         (ConsoleCommandIds.InsertTemplate, ["Ctrl+Alt+J"]),
         (ConsoleCommandIds.PasteFromStack, ["Ctrl+Shift+V"]),
+        (ConsoleCommandIds.ToggleResults, ["Ctrl+Alt+R"]),
+        (ConsoleCommandIds.MaximizeResults, ["Ctrl+Shift+M"]),
+        (ConsoleCommandIds.FocusResults, ["Alt+Shift+F12"]),
         (ConsoleCommandIds.SelectFirstRows, ["Ctrl+Alt+D1"]),
         (ConsoleCommandIds.CountRows, ["Ctrl+Alt+D2"]),
 

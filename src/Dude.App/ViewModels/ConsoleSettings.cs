@@ -24,6 +24,28 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
 
     public IReadOnlyList<ResultLayout> ResultLayouts { get; } = Enum.GetValues<ResultLayout>();
 
+    public IReadOnlyList<Dude.Sql.Editing.ResolveMode> ResolveModes { get; } = Enum.GetValues<Dude.Sql.Editing.ResolveMode>();
+
+    public Dude.Sql.Editing.ResolveMode ResolveMode
+    {
+        get => S.Execution.ResolveMode;
+        set
+        {
+            S.Execution.ResolveMode = value;
+            Save();
+        }
+    }
+
+    public bool ResultsBeside
+    {
+        get => S.Execution.ResultsBeside;
+        set
+        {
+            S.Execution.ResultsBeside = value;
+            Save();
+        }
+    }
+
     public ResultLayout ResultLayout
     {
         get => S.Execution.ResultLayout;
@@ -463,6 +485,116 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool AlignInsertValues
+    {
+        get => S.CodeStyle.AlignInsertValues;
+        set
+        {
+            S.CodeStyle.AlignInsertValues = value;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public int AlignedValueMaxWidth
+    {
+        get => S.CodeStyle.AlignedValueMaxWidth;
+        set
+        {
+            S.CodeStyle.AlignedValueMaxWidth = Math.Clamp(value, 5, 500);
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public bool FormatProceduralBodies
+    {
+        get => S.CodeStyle.FormatProceduralBodies;
+        set
+        {
+            S.CodeStyle.FormatProceduralBodies = value;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public bool AlignDeclarations
+    {
+        get => S.CodeStyle.AlignDeclarations;
+        set
+        {
+            S.CodeStyle.AlignDeclarations = value;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public bool AlignAssignments
+    {
+        get => S.CodeStyle.AlignAssignments;
+        set
+        {
+            S.CodeStyle.AlignAssignments = value;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public bool ParametersOnePerLine
+    {
+        get => S.CodeStyle.ParametersOnePerLine;
+        set
+        {
+            S.CodeStyle.ParametersOnePerLine = value;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public string PrimaryKeyName
+    {
+        get => S.CodeStyle.PrimaryKeyName;
+        set
+        {
+            S.CodeStyle.PrimaryKeyName = value ?? string.Empty;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public string ForeignKeyName
+    {
+        get => S.CodeStyle.ForeignKeyName;
+        set
+        {
+            S.CodeStyle.ForeignKeyName = value ?? string.Empty;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public string IndexName
+    {
+        get => S.CodeStyle.IndexName;
+        set
+        {
+            S.CodeStyle.IndexName = value ?? string.Empty;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public string UniqueName
+    {
+        get => S.CodeStyle.UniqueName;
+        set
+        {
+            S.CodeStyle.UniqueName = value ?? string.Empty;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
     public bool MaskSensitiveColumns
     {
         get => S.Execution.MaskSensitiveColumns;
@@ -560,6 +692,48 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         set
         {
             S.Editor.SpellingWords = [.. (value ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(w => w.ToLowerInvariant()).Distinct()];
+            Save();
+        }
+    }
+
+    public IReadOnlyList<CaretAnimation> CaretAnimations { get; } = Enum.GetValues<CaretAnimation>();
+
+    public CaretAnimation EditorCaretAnimation
+    {
+        get => S.Editor.CaretAnimation;
+        set
+        {
+            S.Editor.CaretAnimation = value;
+            Save();
+        }
+    }
+
+    public bool EditorStickyLines
+    {
+        get => S.Editor.StickyLines;
+        set
+        {
+            S.Editor.StickyLines = value;
+            Save();
+        }
+    }
+
+    public bool EditorScrollbarLens
+    {
+        get => S.Editor.ScrollbarLens;
+        set
+        {
+            S.Editor.ScrollbarLens = value;
+            Save();
+        }
+    }
+
+    public bool EditorInlineResults
+    {
+        get => S.Editor.InlineResults;
+        set
+        {
+            S.Editor.InlineResults = value;
             Save();
         }
     }
