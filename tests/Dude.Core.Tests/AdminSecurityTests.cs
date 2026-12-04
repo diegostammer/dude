@@ -520,5 +520,7 @@ public class RunCommandLineTests
 
         CommandLineParser.Parse(["q.sql"]).Options.Run.ShouldBeNull();
         CommandLineOptions.HelpText.ShouldContain("--allow-ddl");
+        CommandLineParser.Parse(["--light-edit", "notes.md"]).Options.LightEdit.ShouldBe("notes.md");
+        CommandLineOptions.HelpText.ShouldContain("--light-edit");
     }
 }

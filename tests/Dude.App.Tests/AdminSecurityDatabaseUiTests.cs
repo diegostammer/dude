@@ -118,8 +118,9 @@ public class AdminSecurityDatabaseUiTests(PostgresUi pg) : IAsyncDisposable
         var schema = "ed_perm_" + Guid.NewGuid().ToString("N")[..6];
         using var h = new Harness();
         var u = new User(h);
-        var source = h.Services.DataSources.Save(pg.Add(h) with { ConnectionType = ConnectionTypes.Production });
-        await h.RunSql(source with { ConnectionType = ConnectionTypes.Development }, $"create schema {schema}; create table {schema}.t (n int); insert into {schema}.t values (1);");
+        var development = pg.Add(h);
+        await h.RunSql(development, $"create schema {schema}; create table {schema}.t (n int); insert into {schema}.t values (1);");
+        h.Services.DataSources.Save(development with { ConnectionType = ConnectionTypes.Production });
 
         // Production: data changes ask first, structure changes are refused.
         u.OpenSettingsPage(T("Settings.Page.Permissions"));
@@ -144,10 +145,11 @@ public class AdminSecurityDatabaseUiTests(PostgresUi pg) : IAsyncDisposable
         await Until(() => !console.IsRunning && console.Output.Any(o => o.Contains("do not allow DROP", StringComparison.Ordinal)), "the refused statement");
         u.SelectAllAndType($"update {schema}.t set n = 2 where n = 1");
         u.Press(Avalonia.Input.PhysicalKey.Enter, Avalonia.Input.RawInputModifiers.Control);
-        await Until(() => h.ViewModel.Confirm.IsOpen, "the question before the data change");
-        h.ViewModel.Confirm.Message.ShouldContain("UPDATE");
-        u.Click(u.Find<Avalonia.Controls.Button>(T("Common.No")));
+        await Until(() => console.Question is not null, "the question before the data change");
+        console.Question!.Detail!.ShouldContain("ask before UPDATE");
+        u.Click(h.In<Avalonia.Controls.Button>(console, T("Console.Stop")));
         await Until(() => !console.IsRunning, "the declined statement");
+        console.Log[^1].Status.ShouldBe(Dude.Core.History.RunStatus.Blocked);
 
         // Code objects ask before they are saved.
         u.OpenSettingsPage(T("Settings.Page.Permissions"));
@@ -165,7 +167,7 @@ public class AdminSecurityDatabaseUiTests(PostgresUi pg) : IAsyncDisposable
         u.Click(u.Find<Avalonia.Controls.Button>(T("Common.No")));
         form.IsRunning.ShouldBeFalse();
         form.Status.ShouldBeEmpty();
-        await h.RunSql(source with { ConnectionType = ConnectionTypes.Development }, $"drop schema {schema} cascade");
+        await h.RunSql(h.Services.DataSources.Save(development), $"drop schema {schema} cascade");
     }
 
     [AvaloniaFact]
