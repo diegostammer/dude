@@ -151,19 +151,27 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
     private static string Unescape(string text) => text.Replace("\\t", "\t", StringComparison.Ordinal);
 
     /// <summary>A format by the names DBeaver and DbVisualizer use (csv, excel/xlsx, json, html, xml, sql, txt, markdown…).</summary>
-    internal static ExportFormat FormatNamed(string name) => name.Trim().ToLowerInvariant() switch
+    internal static ExportFormat FormatNamed(string name) =>
+        Formats.TryGetValue(name.Trim(), out var format) ? format : throw new FormatException(Loc.Instance.Format("Script.UnknownFormat", name));
+
+    private static readonly Dictionary<string, ExportFormat> Formats = new(StringComparer.OrdinalIgnoreCase)
     {
-        "csv" => ExportFormat.Csv,
-        "tsv" => ExportFormat.Tsv,
-        "json" => ExportFormat.Json,
-        "jsonl" or "jsonlines" => ExportFormat.JsonLines,
-        "markdown" or "markdown.table" or "md" => ExportFormat.Markdown,
-        "html" => ExportFormat.Html,
-        "xml" => ExportFormat.Xml,
-        "sql" => ExportFormat.SqlInsert,
-        "txt" or "text" => ExportFormat.Text,
-        "xlsx" or "excel" or "xls" => ExportFormat.Xlsx,
-        _ => throw new FormatException(Loc.Instance.Format("Script.UnknownFormat", name)),
+        ["csv"] = ExportFormat.Csv,
+        ["tsv"] = ExportFormat.Tsv,
+        ["json"] = ExportFormat.Json,
+        ["jsonl"] = ExportFormat.JsonLines,
+        ["jsonlines"] = ExportFormat.JsonLines,
+        ["markdown"] = ExportFormat.Markdown,
+        ["markdown.table"] = ExportFormat.Markdown,
+        ["md"] = ExportFormat.Markdown,
+        ["html"] = ExportFormat.Html,
+        ["xml"] = ExportFormat.Xml,
+        ["sql"] = ExportFormat.SqlInsert,
+        ["txt"] = ExportFormat.Text,
+        ["text"] = ExportFormat.Text,
+        ["xlsx"] = ExportFormat.Xlsx,
+        ["excel"] = ExportFormat.Xlsx,
+        ["xls"] = ExportFormat.Xlsx,
     };
 
     private static ExportFormat FormatOfFile(string file, ExportFormat fallback) =>

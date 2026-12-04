@@ -2522,9 +2522,9 @@ public class QueryConsoleUiTests(PostgresUi pg)
             // Values a magic cannot show stay text: no number for a bar, no picture in the bytes; a picture file shows.
             var png = Path.Combine(h.Root, "pixel.png");
             File.WriteAllBytes(png, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="));
-            u.Write(h, console, $"SELECT 2 AS state__format__enum__state, 'lots' AS done__format__progress, decode('00', 'hex') AS bad__format__image, 'nowhere' AS none__format__image, '{png}' AS file__format__image");
+            u.Write(h, console, $"SELECT 2 AS state__format__enum__state, 'lots' AS done__format__progress, decode('00', 'hex') AS bad__format__image, 'nowhere' AS none__format__image, '{png}' AS file__format__image, 7 AS number__format__image");
             u.Press(PhysicalKey.Enter, Ctrl);
-            await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns.Count == 5, "the plain values");
+            await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns.Count == 6, "the plain values");
             var plain = h.In<DataGrid>(console, console.Results[0].Title);
             plain.GetVisualDescendants().OfType<ProgressBar>().ShouldBeEmpty();
             var picture = plain.GetVisualDescendants().OfType<Image>().ShouldHaveSingleItem();
