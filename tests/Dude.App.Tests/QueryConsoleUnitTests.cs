@@ -535,7 +535,11 @@ public class QueryConsoleUnitTests
         // A console restored with a session template takes it again.
         var templated = Console(h, h.Services.DataSources.Save(new DataSource
         {
-            Name = "Templated", Host = "127.0.0.1", Port = 1, Database = "db", PasswordSource = PasswordSource.None,
+            Name = "Templated",
+            Host = "127.0.0.1",
+            Port = 1,
+            Database = "db",
+            PasswordSource = PasswordSource.None,
             SessionTemplates = [new SessionTemplate { Name = "reader", User = "reader" }],
         }));
         templated.RestoreState(new Dictionary<string, string> { ["template"] = "reader" });

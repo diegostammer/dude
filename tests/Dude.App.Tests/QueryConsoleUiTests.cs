@@ -1825,7 +1825,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Press(PhysicalKey.V, Ctrl | Shift);
         console.Text.ShouldBe("two");
         u.Press(PhysicalKey.ArrowRight);
-        u.Press(PhysicalKey.V, Ctrl | Shift);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.PasteFromStack"));
         console.Text.ShouldBe("twotwo");
 
         // Quick actions on the name at the caret.
@@ -1834,9 +1834,12 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Press(PhysicalKey.Digit1, Ctrl | Alt);
         await Until(() => !console.IsRunning && console.Results.Count == 1, "the first rows");
         console.Results[0].Columns.Select(c => c.Name).ShouldContain("total");
-        u.Press(PhysicalKey.Digit2, Ctrl | Alt);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuQuickActions"), T("Console.CountRows"));
         await Until(() => !console.IsRunning && console.Results.Count == 2, "the count");
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuQuickActions"), T("Console.SelectFirstRows"));
+        await Until(() => !console.IsRunning && console.Results.Count == 3, "the first rows from the menu");
         console.Results[1].Columns.Single().Name.ShouldBe("count");
+        u.CaretTo(3);
         u.Write(h, console, "  ");
         u.Press(PhysicalKey.Digit2, Ctrl | Alt);
         console.Output[^1].ShouldBe(T("Console.NoNameAtCaret"));
@@ -1948,6 +1951,11 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Click(u.Find<CheckBox>(T("Console.MorphParentheses")));
         h.In<SelectableTextBlock>(console, T("Console.MorphPreview")).Text.ShouldBe("('anna', 'bob', 'o''neil')");
         u.TypeInto(h.In<TextBox>(console, T("Console.MorphPrefix")), "x");
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphSuffix")), "y");
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphQuote")), "\"");
+        h.In<SelectableTextBlock>(console, T("Console.MorphPreview")).Text.ShouldBe("(x\"anna\"y, x\"bob\"y, x\"o'neil\"y)");
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphQuote")), "'");
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphSuffix")), string.Empty);
         u.TypeInto(h.In<TextBox>(console, T("Console.MorphPrefix")), string.Empty);
         u.Click(h.In<Button>(console, T("Console.MorphApply")));
         console.Text.ShouldBe("('anna', 'bob', 'o''neil')");
