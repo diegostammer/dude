@@ -28,7 +28,12 @@ public class SecurityUiTests
     {
         using var h = new Harness();
         var u = new User(h);
-        h.Services.DataSources.Save(new DataSource { Name = "Locked", Host = "127.0.0.1", Port = 1, PasswordSource = PasswordSource.Prompt });
+
+        // A port that answers, so the password is asked (a server that is not there fails before any question).
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        h.Services.DataSources.Save(new DataSource { Name = "Locked", Host = "127.0.0.1", Port = port, PasswordSource = PasswordSource.Prompt });
         h.ViewModel.Factory.Explorer.Rebuild();
 
         u.OpenSettingsPage(T("Settings.Page.Passwords"));

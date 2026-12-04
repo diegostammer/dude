@@ -139,6 +139,9 @@ public sealed class TabSettings
     /// <summary>How many closed tabs "Reopen closed tab" remembers.</summary>
     public int ClosedTabHistory { get; set; } = 20;
 
+    /// <summary>Show data source names in full in tab titles (otherwise long names are shortened).</summary>
+    public bool FullDataSourceNames { get; set; }
+
     /// <summary>Label of console and table tabs: {title}, {connection} and {database} are replaced.</summary>
     public string LabelPattern { get; set; } = "{title}";
 
@@ -228,6 +231,16 @@ public sealed class ProxySettings
     public List<string> Bypass { get; set; } = ["localhost", "127.0.0.1", "::1"];
 }
 
+/// <summary>Where data source templates and shared (team) data source folders live.</summary>
+public sealed class ConnectivitySettings
+{
+    /// <summary>Folder of the data source templates (a folder a cloud drive syncs carries them to other machines); null uses DUDE's settings folder.</summary>
+    public string? TemplatesFolder { get; set; }
+
+    /// <summary>Shared folders (network drive, Git repository) whose data sources DUDE lists too.</summary>
+    public List<string> SharedFolders { get; set; } = [];
+}
+
 public sealed class SecuritySettings
 {
     public PasswordStorage PasswordStorage { get; set; } = PasswordStorage.OsKeychain;
@@ -237,6 +250,9 @@ public sealed class SecuritySettings
 
     /// <summary>Extra trusted certificate authority files (PEM).</summary>
     public List<string> TrustedCertificateFiles { get; set; } = [];
+
+    /// <summary>Also trust the operating system's certificate store (otherwise only the certificates DUDE trusts).</summary>
+    public bool UseSystemCertificates { get; set; } = true;
 
     /// <summary>Ask for the PIN before the first connection of a session (an administrator can require it).</summary>
     public bool RequirePin { get; set; }
@@ -294,6 +310,8 @@ public sealed class AppSettings
     public ProxySettings Proxy { get; set; } = new();
 
     public SecuritySettings Security { get; set; } = new();
+
+    public ConnectivitySettings Connectivity { get; set; } = new();
 
     public PresentationSettings Presentation { get; set; } = new();
 

@@ -249,7 +249,7 @@ public class ConnectivityUiTests
             (code, output) = RunDude(string.Empty, "datasources", "list", "--config-dir", root);
             code.ShouldBe(0);
             output.ShouldContain("\"database\": \"orders\"");
-            output.ShouldNotContain("temp");
+            output.ShouldNotContain("\"name\": \"temp\"");
             RunDude("[{\"action\":\"delete\",\"name\":\"nobody\"}]", "datasources", "apply", "--config-dir", root).Code.ShouldBe(1);
 
             // The window started on the same folder shows what the script made.

@@ -222,7 +222,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     private int _historyIndex = -1;
 
     public QueryConsoleViewModel(AppServices services, DataSource source, Func<DbObject?>? metadata = null, string? id = null)
-        : base(KindName, id ?? $"{KindName}:{Guid.NewGuid():N}", source.Name)
+        : base(KindName, id ?? $"{KindName}:{Guid.NewGuid():N}", DataSourceLook.Title(services, source))
     {
         _services = services;
         _metadata = metadata ?? (() => null);
@@ -260,6 +260,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public void SourceChanged(DataSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        // An edited data source keeps the session template this console was opened with.
+        source = Source.SessionTemplateName is { } template && source.SessionTemplates.FirstOrDefault(t => t.Name == template) is { } kept ? kept.ApplyTo(source) : source;
         Source = source;
         SetDefaultTitle(TitleOf(source));
         OnPropertyChanged(nameof(Source));
@@ -274,11 +276,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     private string TitleOf(DataSource source)
     {
         var title = _services.Settings.Current.Editor.ConsoleTitle
-            .Replace("{datasource}", source.Name, StringComparison.OrdinalIgnoreCase)
+            .Replace("{datasource}", DataSourceLook.Title(_services, source), StringComparison.OrdinalIgnoreCase)
             .Replace("{database}", source.Database ?? string.Empty, StringComparison.OrdinalIgnoreCase)
             .Replace("{n}", _number.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)
             .Trim();
-        return title.Length == 0 ? source.Name : title;
+        return title.Length == 0 ? DataSourceLook.Title(_services, source) : title;
     }
 
     public override string ObjectKey => Id;
@@ -2005,7 +2007,16 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
-    public override Dictionary<string, string> CaptureState() => new() { ["dataSource"] = Source.Id.ToString("N"), ["text"] = Text };
+    public override Dictionary<string, string> CaptureState()
+    {
+        var state = new Dictionary<string, string> { ["dataSource"] = Source.Id.ToString("N"), ["text"] = Text };
+        if (Source.SessionTemplateName is { } template)
+        {
+            state["template"] = template;
+        }
+
+        return state;
+    }
 
     public override void RestoreState(IReadOnlyDictionary<string, string> state)
     {
@@ -2018,6 +2029,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         foreach (var version in _services.LocalHistory.Versions(Id))
         {
             Versions.Add(version);
+        }
+
+        if (state.TryGetValue("template", out var template) && Source.SessionTemplates.FirstOrDefault(t => t.Name == template) is { } found)
+        {
+            Source = found.ApplyTo(Source);
+            SetDefaultTitle(TitleOf(Source));
         }
     }
 

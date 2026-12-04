@@ -31,8 +31,11 @@ public sealed record ConnectionPreset(string Name, string SectionKey, int Popula
 
     public string Section => Loc.Instance[SectionKey];
 
+    /// <summary>The user's template this entry stands for (null for a product).</summary>
+    public DataSource? Template { get; init; }
+
     /// <summary>The data source to start the editor with.</summary>
-    public DataSource Create(string name) => new()
+    public DataSource Create(string name) => Template is not null ? DataSourceTemplates.Create(Template, name) : new()
     {
         Name = name,
         DriverId = DriverId,
@@ -56,6 +59,7 @@ public sealed partial class ConnectionCatalogViewModel : DudeDocument
 {
     public const string KindName = "connection-catalog";
 
+    private const string Mine = "Catalog.MyTemplates";
     private const string Engines = "Catalog.Databases";
     private const string Compatible = "Catalog.Compatible";
     private const string Cloud = "Catalog.Cloud";
@@ -91,6 +95,7 @@ public sealed partial class ConnectionCatalogViewModel : DudeDocument
         : base(KindName, KindName, Loc.Instance["Catalog.Title"], "Catalog.Title")
     {
         _services = services;
+        services.Templates.Reload(); // another machine may have added templates
         Sorts = [new(false, Loc.Instance["Catalog.ByName"]), new(true, Loc.Instance["Catalog.ByPopularity"])];
         Sort = Sorts[1];
         Refresh();
@@ -119,12 +124,12 @@ public sealed partial class ConnectionCatalogViewModel : DudeDocument
     private void Refresh()
     {
         var words = Search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var matching = Presets.Where(p => words.All(w => p.Name.Contains(w, StringComparison.OrdinalIgnoreCase) || p.Section.Contains(w, StringComparison.OrdinalIgnoreCase)));
+        var matching = _services.Templates.All.Select(t => new ConnectionPreset(t.Name, Mine, 0) { Template = t }).Concat(Presets).Where(p => words.All(w => p.Name.Contains(w, StringComparison.OrdinalIgnoreCase) || p.Section.Contains(w, StringComparison.OrdinalIgnoreCase)));
         var ordered = Sort.Value
             ? matching.OrderByDescending(p => p.Popularity).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
             : matching.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase);
         Groups.Clear();
-        foreach (var section in new[] { Engines, Compatible, Cloud })
+        foreach (var section in new[] { Mine, Engines, Compatible, Cloud })
         {
             var presets = ordered.Where(p => p.SectionKey == section).ToList();
             if (presets.Count > 0)

@@ -60,7 +60,11 @@ public sealed class DataSourceStore
         Converters = { new JsonStringEnumConverter() },
     };
 
+    /// <summary>The file a shared (team) folder keeps its data sources in.</summary>
+    public const string SharedFileName = "dude-data-sources.json";
+
     private DataSourceDocument _document;
+    private List<string> _linked = [];
 
     public DataSourceStore(string file, DataSourceScope scope = DataSourceScope.Global)
     {
@@ -94,8 +98,12 @@ public sealed class DataSourceStore
 
     public IReadOnlyList<FolderStyle> FolderStyles => _document.FolderStyles;
 
+    /// <summary>Shared folders (on a network drive or in a Git repository) whose data sources are listed too.</summary>
+    public IReadOnlyList<string> LinkedFolders => _linked;
+
     /// <summary>Every folder: those holding data sources, their parents, and empty ones that were created.</summary>
     public IReadOnlyList<string> Folders => [.. _document.Folders
+        .Concat(_linked.Select(SharedLabel))
         .Concat(_document.DataSources.Select(d => d.Folder))
         .Where(f => f.Length > 0)
         .SelectMany(Ancestors)
@@ -120,6 +128,7 @@ public sealed class DataSourceStore
         ValidateName(source.Name);
         var index = _document.DataSources.FindIndex(d => d.Id == source.Id);
         var normalized = Normalize(source);
+        normalized = normalized with { SharedFolder = SharedFolderOf(normalized.Folder) };
         if (index < 0)
         {
             _document.DataSources.Add(normalized);
@@ -720,12 +729,57 @@ public sealed class DataSourceStore
         return profile;
     }
 
+    /// <summary>
+    /// Lists the data sources of shared folders too (each folder's <see cref="SharedFileName"/>, under a folder named
+    /// after it); folders no longer given are dropped. Changes to their data sources are written back to the shared
+    /// file; passwords stay in each user's own secret store.
+    /// </summary>
+    public void Link(IEnumerable<string> folders)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+        var wanted = folders.Where(f => !string.IsNullOrWhiteSpace(f)).Select(f => Path.TrimEndingDirectorySeparator(Path.GetFullPath(f))).Distinct(StringComparer.Ordinal).ToList();
+        _document.DataSources.RemoveAll(d => SharedFolderOf(d.Folder) is { } folder && !wanted.Contains(folder, StringComparer.Ordinal));
+        foreach (var folder in wanted.Where(f => !_linked.Contains(f, StringComparer.Ordinal)))
+        {
+            var file = Path.Combine(folder, SharedFileName);
+            var shared = System.IO.File.Exists(file)
+                ? JsonSerializer.Deserialize<DataSourceDocument>(System.IO.File.ReadAllText(file), Json) ?? new DataSourceDocument()
+                : new DataSourceDocument();
+            foreach (var source in shared.DataSources.Where(s => Find(s.Id) is null))
+            {
+                _document.DataSources.Add(Normalize(source with { SharedFolder = folder, Folder = SharedLabel(folder) + "/" + source.Folder }));
+            }
+        }
+
+        _linked = wanted;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The shared folder that an explorer folder path lies in, or null for the user's own list.</summary>
+    public string? SharedFolderOf(string folder) =>
+        _linked.FirstOrDefault(f => folder == SharedLabel(f) || folder.StartsWith(SharedLabel(f) + "/", StringComparison.Ordinal));
+
+    /// <summary>The explorer folder a shared folder's data sources are listed in: its name, with "(shared)".</summary>
+    public static string SharedLabel(string folder) => $"{Path.GetFileName(Path.TrimEndingDirectorySeparator(folder))} (shared)";
+
     private void Commit()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(File))!);
         var temp = File + ".tmp";
-        System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_document, Json));
+        System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_document with { DataSources = [.. _document.DataSources.Where(d => SharedFolderOf(d.Folder) is null)] }, Json));
         System.IO.File.Move(temp, File, overwrite: true);
+        foreach (var folder in _linked)
+        {
+            var label = SharedLabel(folder);
+            var sources = _document.DataSources.Where(d => SharedFolderOf(d.Folder) == folder)
+                .Select(d => d with { Folder = d.Folder == label ? string.Empty : d.Folder[(label.Length + 1)..] })
+                .ToList();
+            Directory.CreateDirectory(folder);
+            var sharedFile = Path.Combine(folder, SharedFileName);
+            System.IO.File.WriteAllText(sharedFile + ".tmp", JsonSerializer.Serialize(new DataSourceDocument { DataSources = sources }, Json));
+            System.IO.File.Move(sharedFile + ".tmp", sharedFile, overwrite: true);
+        }
+
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

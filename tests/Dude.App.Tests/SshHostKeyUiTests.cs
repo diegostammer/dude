@@ -46,6 +46,13 @@ public sealed class SshUi : IAsyncLifetime
         await Task.WhenAll(_db.StartAsync(), _bastion.StartAsync());
     }
 
+    /// <summary>Lets the tunnel user sign in with a public key (an OpenSSH "authorized_keys" line).</summary>
+    public async Task AuthorizeKeyAsync(string publicKey)
+    {
+        var result = await _bastion.ExecAsync(["sh", "-c", $"echo '{publicKey.Trim()}' >> /etc/ssh/authorized_keys"]);
+        result.ExitCode.ShouldBe(0, result.Stderr);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await Task.WhenAll(_db.DisposeAsync().AsTask(), _bastion.DisposeAsync().AsTask());
