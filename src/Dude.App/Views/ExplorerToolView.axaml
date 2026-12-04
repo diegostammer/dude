@@ -157,11 +157,29 @@
             <MenuItem Header="{l:Tr Explorer.DeleteAllRows}" Command="{Binding DeleteAllRowsCommand}" IsVisible="{Binding IsTableSelected}" />
             <MenuItem Header="{l:Tr Explorer.Drop}" Command="{Binding DropObjectCommand}" IsVisible="{Binding CanDropObject}" />
             <MenuItem Header="{l:Tr Explorer.DefaultSchema}" Command="{Binding UseAsDefaultSchemaCommand}" IsVisible="{Binding IsSchemaSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Privileges}" Command="{Binding EditPrivilegesCommand}" IsVisible="{Binding CanEditPrivileges}" />
+            <MenuItem Header="{l:Tr Explorer.Usages}" Command="{Binding FindUsagesCommand}" IsVisible="{Binding IsColumnSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ListObjects}" Command="{Binding ListObjectsCommand}" IsVisible="{Binding CanListObjects}" />
+            <MenuItem Header="{l:Tr Explorer.Maintenance}" IsVisible="{Binding IsTableSelected}">
+              <MenuItem Header="VACUUM" Command="{Binding MaintainCommand}" CommandParameter="VACUUM" />
+              <MenuItem Header="VACUUM FULL" Command="{Binding MaintainCommand}" CommandParameter="VACUUM FULL" />
+              <MenuItem Header="VACUUM ANALYZE" Command="{Binding MaintainCommand}" CommandParameter="VACUUM ANALYZE" />
+              <MenuItem Header="ANALYZE" Command="{Binding MaintainCommand}" CommandParameter="ANALYZE" />
+              <MenuItem Header="REINDEX" Command="{Binding MaintainCommand}" CommandParameter="REINDEX" />
+            </MenuItem>
             <Separator IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Search.FindData}" Command="{Binding FindInDataCommand}" IsVisible="{Binding CanFindInData}" />
             <MenuItem Header="{l:Tr Scope.Choose}" Command="{Binding ChooseSchemasCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ManageRoles}" Command="{Binding ManageRolesCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.HealthChecks}" Command="{Binding HealthChecksCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ChangePassword}" Command="{Binding ChangePasswordCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.DatabaseMaintenance}" IsVisible="{Binding IsDataSourceNodeSelected}">
+              <MenuItem Header="VACUUM" Command="{Binding MaintainCommand}" CommandParameter="VACUUM" />
+              <MenuItem Header="ANALYZE" Command="{Binding MaintainCommand}" CommandParameter="ANALYZE" />
+              <MenuItem Header="REINDEX" Command="{Binding MaintainCommand}" CommandParameter="REINDEX" />
+            </MenuItem>
             <MenuItem Header="{l:Tr Explorer.Sessions}" Command="{Binding OpenSessionsCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Dashboard}" Command="{Binding OpenDashboardCommand}" IsVisible="{Binding IsSourceSelected}" />
             <Separator IsVisible="{Binding IsSourceSelected}" />

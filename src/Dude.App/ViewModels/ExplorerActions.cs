@@ -519,6 +519,138 @@ public sealed partial class ExplorerToolViewModel
     private void Imported(string title, IReadOnlyList<DataSource> added) =>
         Notify(title, Loc.Instance.Format("Explorer.Imported", added.Count, string.Join(", ", added.Select(s => s.Name))));
 
+    // ---- Administration --------------------------------------------------------------------------
+
+    /// <summary>Raised to open an administration tab: "roles", "health", "grants", "usages" or "objects", with the node it is about.</summary>
+    public event EventHandler<(string Kind, ExplorerNode Node)>? AdminRequested;
+
+    public bool CanEditPrivileges => Selected is ObjectNode { Model.Kind: ObjectKind.Table or ObjectKind.View or ObjectKind.MaterializedView or ObjectKind.ForeignTable or ObjectKind.Sequence or ObjectKind.Schema or ObjectKind.Function or ObjectKind.Procedure }
+        or DatabaseNode;
+
+    public bool IsColumnSelected => SelectedObjectNode?.Model.Kind == ObjectKind.Column;
+
+    public bool CanListObjects => Selected is DataSourceNode { IsConnected: true } || IsSchemaSelected;
+
+    [RelayCommand]
+    public void ManageRoles()
+    {
+        if (SelectedSource is { } node)
+        {
+            AdminRequested?.Invoke(this, ("roles", node));
+        }
+    }
+
+    [RelayCommand]
+    public void HealthChecks()
+    {
+        if (SelectedSource is { } node)
+        {
+            AdminRequested?.Invoke(this, ("health", node));
+        }
+    }
+
+    [RelayCommand]
+    public void EditPrivileges()
+    {
+        if (CanEditPrivileges)
+        {
+            AdminRequested?.Invoke(this, ("grants", Selected!));
+        }
+    }
+
+    [RelayCommand]
+    public void FindUsages()
+    {
+        if (IsColumnSelected)
+        {
+            AdminRequested?.Invoke(this, ("usages", Selected!));
+        }
+    }
+
+    [RelayCommand]
+    public void ListObjects()
+    {
+        if (CanListObjects)
+        {
+            AdminRequested?.Invoke(this, ("objects", Selected!));
+        }
+    }
+
+    /// <summary>VACUUM, VACUUM FULL, VACUUM ANALYZE, ANALYZE or REINDEX of the selected table, or of the whole database for a data source.</summary>
+    [RelayCommand]
+    public async Task Maintain(string? operation)
+    {
+        if (operation is null)
+        {
+            return;
+        }
+
+        if (SelectedObjectNode is { } node && IsTableSelected)
+        {
+            var name = ObjectSql.Name(node.Model, DialectOf(node));
+            await ChangeAsync(node, "Explorer.Maintenance", operation == "REINDEX" ? $"REINDEX TABLE {name};" : $"{operation} {name};", ask: true).ConfigureAwait(true);
+        }
+        else if (Selected is DataSourceNode source)
+        {
+            var sql = operation == "REINDEX" ? $"REINDEX DATABASE {Services.Drivers.Get(source.Source.DriverId).Dialect.QuoteIfNeeded(source.Model?.Name ?? source.Source.Database ?? "postgres")};" : $"{operation};";
+            if (Confirm is { } confirm && !await confirm(Loc.Instance["Explorer.Maintenance"], Loc.Instance.Format("Explorer.RunConfirm", sql)).ConfigureAwait(true))
+            {
+                return;
+            }
+
+            try
+            {
+                var connection = await MetadataConnectionAsync(source.Source).ConfigureAwait(true);
+                await ObjectSql.QueryAsync(connection.Session, sql).ConfigureAwait(true);
+                Notify(Loc.Instance["Explorer.Maintenance"], sql);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                Notify(Loc.Instance["Explorer.Maintenance"], e.Message, NotificationSeverity.Error);
+            }
+        }
+    }
+
+    /// <summary>Changes the connected user's own password (asked twice) and updates the saved one.</summary>
+    [RelayCommand]
+    public async Task ChangePassword()
+    {
+        if (Selected is not DataSourceNode node || AskSecret is null)
+        {
+            return;
+        }
+
+        var title = Loc.Instance["Explorer.ChangePassword"];
+        if (await AskSecret(Loc.Instance["Explorer.NewPassword"]).ConfigureAwait(true) is not { Length: > 0 } password
+            || await AskSecret(Loc.Instance["Explorer.RepeatPassword"]).ConfigureAwait(true) is not { } again)
+        {
+            return;
+        }
+
+        if (password != again)
+        {
+            Notify(title, Loc.Instance["Explorer.PasswordsDiffer"], NotificationSeverity.Warning);
+            return;
+        }
+
+        try
+        {
+            var connection = await MetadataConnectionAsync(node.Source).ConfigureAwait(true);
+            var dialect = Services.Drivers.Get(node.Source.DriverId).Dialect;
+            await ObjectSql.QueryAsync(connection.Session, $"ALTER ROLE CURRENT_USER PASSWORD {dialect.StringLiteral(password)}").ConfigureAwait(true);
+            if (Services.Secrets.Get(node.Source.SecretKey) is not null)
+            {
+                Services.Secrets.Set(node.Source.SecretKey, password);
+            }
+
+            Notify(title, Loc.Instance["Explorer.PasswordChanged"]);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Notify(title, e.Message, NotificationSeverity.Error);
+        }
+    }
+
     // ---- Search ------------------------------------------------------------------------------------
 
     /// <summary>Raised to open the object search.</summary>

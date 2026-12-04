@@ -19,7 +19,9 @@
     <ListBox ItemsSource="{Binding Schemas}" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr Scope.Schemas}">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:SchemaChoice">
-          <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+          <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}">
+            <TextBlock Text="{Binding Name}" />
+          </CheckBox>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>

@@ -5,6 +5,7 @@ using Dude.Core.Connections;
 using Dude.Core.Settings;
 using Dude.Sdk.Metadata;
 using Dude.Sdk.Servers;
+using Microsoft.Extensions.Logging;
 
 namespace Dude.App.ViewModels;
 
@@ -88,6 +89,8 @@ public sealed partial class DataSourceNode : ExplorerNode
         LoadedDatabases.Clear();
         _databases = Source.SingleDatabase ? [] : await inspector.ListDatabasesAsync().ConfigureAwait(true);
         LoadTime = clock.Elapsed;
+        Owner.Services.LoggerFactory.CreateLogger("Explorer").LogInformation("Explorer loaded {DataSource} in {Milliseconds} ms ({Schemas} schemas, {Objects} objects)",
+            Source.Name, (long)clock.Elapsed.TotalMilliseconds, Model.ChildrenOf(ObjectKind.Schema).Count(), Model.Descendants().Count());
         Owner.NodeLoaded(this);
         return BuildChildren();
     }

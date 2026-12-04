@@ -172,6 +172,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         FindObjectsViewModel.KindName => FindObjects(id),
         FindInDataViewModel.KindName => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
         SchemaScopeViewModel.KindName => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
+        RolesViewModel.KindName => DataSourceFor(id) is { } source ? Roles(source, id) : null,
+        HealthViewModel.KindName => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
+        PrivilegesViewModel.KindName => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
+        ColumnUsagesViewModel.KindName => null, // a usage list is a snapshot; it is not reopened
         _ => null,
     };
 

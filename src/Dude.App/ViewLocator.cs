@@ -28,6 +28,11 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(FindObjectsViewModel)] = () => new FindObjectsView(),
         [typeof(FindInDataViewModel)] = () => new FindInDataView(),
         [typeof(SchemaScopeViewModel)] = () => new SchemaScopeView(),
+        [typeof(RolesViewModel)] = () => new RolesView(),
+        [typeof(PrivilegesViewModel)] = () => new PrivilegesView(),
+        [typeof(HealthViewModel)] = () => new HealthView(),
+        [typeof(ObjectListViewModel)] = () => new ObjectListView(),
+        [typeof(ColumnUsagesViewModel)] = () => new ColumnUsagesView(),
     };
 
     public Control? Build(object? param) =>

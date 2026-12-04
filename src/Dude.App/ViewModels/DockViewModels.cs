@@ -402,6 +402,11 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
             _ = monitor.CloseConnectionAsync().AsTask();
         }
 
+        if (dockable is AdminDocument admin)
+        {
+            _ = admin.CloseConnectionAsync().AsTask();
+        }
+
         if (dockable is DudeDocument document)
         {
             DocumentClosed?.Invoke(this, document);
