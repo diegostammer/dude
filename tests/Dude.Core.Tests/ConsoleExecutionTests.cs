@@ -89,6 +89,7 @@ public class ConsoleExecutionTests : IDisposable
             ("ann", "ddl", "shop", "CREATE TABLE x (a int)"),
         ]);
         history.VerifyAuditLog().ShouldBeNull();
+        (await Run(runner, "DELETE FROM t;", new RunOptions { SafeMode = SafeModeLevel.ReadOnly })).OfType<StatementFinished>().Single().Statement!.Text.ShouldBe("DELETE FROM t");
 
         // Without a data source the database names the target; the default actor is the signed-in user.
         await Run(new ScriptRunner(new FakeSession { Respond = _ => FakeSession.Changed(1) }, Dialect, history: history), "UPDATE t SET a = 2 WHERE id = 1;");

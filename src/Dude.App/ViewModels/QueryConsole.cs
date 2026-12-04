@@ -663,7 +663,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         }
 
                         failed |= finished.Status is not RunStatus.Succeeded;
-                        Finished(finished, statement!, connection, started);
+                        Finished(finished, finished.Statement!, connection, started);
                         break;
                     case ScriptMessage message:
                         Output.Add(message.Text);

@@ -442,5 +442,108 @@ public class QueryConsoleUiTests(PostgresUi pg)
         await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name.StartsWith('n'), "the statement of the gutter marker");
     }
 
+    [AvaloniaFact]
+    [Feature("ADMN-0043", "ADMN-0145", "ADMN-0042", "EXEC-0007", "EXEC-0084", "DATA-0047")]
+    public async Task Safe_mode_watermark_questions_and_editable_results_work_from_the_console()
+    {
+        var table = Unique("safe");
+        await ExplorerUiTests.Sql(pg, $"CREATE TABLE public.{table} (id int PRIMARY KEY, note text); INSERT INTO public.{table} VALUES (1, 'one'), (2, 'two'), (3, 'three');");
+        using var h = new Harness();
+        var u = new User(h);
+        var prod = h.Services.DataSources.Save(pg.Add(h, "Prod") with { ConnectionType = ConnectionTypes.Production });
+        var console = h.ViewModel.OpenConsole(prod);
+
+        // Production: the type's name is watermarked behind the editor and the results; changes need confirming.
+        h.In<TextBlock>(console, "EditorWatermark").Text.ShouldBe("Production");
+        h.In<TextBlock>(console, "ResultsWatermark").IsEffectivelyVisible.ShouldBeTrue();
+        console.TransactionMode.ShouldBe(TransactionMode.Manual);
+        u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Auto");
+        u.Write(h, console, $"UPDATE public.{table} SET note = 'uno' WHERE id = 1");
+        u.Click(h.In<Button>(console, T("Console.Run")));
+        await Until(() => console.Question is not null, "the confirmation");
+        console.Question!.Detail!.ShouldContain("UPDATE public.");
+        h.Screenshot("71-console-safe-mode");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !console.IsRunning, "the confirmed update");
+        console.Output.ShouldContain("UPDATE 1");
+        u.Click(h.In<Button>(console, T("Console.Run")));
+        await Until(() => console.Question is not null, "the second confirmation");
+        u.Click(h.In<Button>(console, T("Console.Stop")));
+        await Until(() => !console.IsRunning, "the declined update");
+        console.Log[^1].Status.ShouldBe(Dude.Core.History.RunStatus.Blocked);
+
+        // Parameters are asked for, then bound.
+        u.Write(h, console, "SELECT CAST(:n AS int) + 1 AS v");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => console.Question is { HasFields: true }, "the parameter question");
+        u.TypeInto(h.In<TextBox>(console, "n"), "41");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the bound query");
+        console.Results[0].Rows[0][0].ShouldBe(42);
+
+        // Errors: retry, continue or stop.
+        u.Write(h, console, "SELECT 1/0;\nSELECT 2 AS two;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => console.Question is { IsError: true }, "the error question");
+        u.Click(h.In<Button>(console, T("Console.Retry")));
+        await Until(() => console.Question is { IsError: true } && console.Log.Count(l => l.Sql == "SELECT 1/0") == 2, "the retried statement");
+        u.Click(h.In<Button>(console, T("Console.Continue")));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the next statement");
+        console.Results[0].Columns[0].Name.ShouldBe("two");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => console.Question is { IsError: true }, "the error question again");
+        u.Click(h.In<Button>(console, T("Console.Stop")));
+        await Until(() => !console.IsRunning, "the stopped script");
+        console.Results.ShouldBeEmpty();
+
+        // An editable result: change a cell, revert, delete and undo, then submit after confirming.
+        u.Write(h, console, $"SELECT id, note FROM public.{table} ORDER BY id");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Buffer is not null, "the editable rows");
+        var result = console.Results[0];
+        DataGridCell Cell(int row, int column) => h.ViewOf(console).GetVisualDescendants().OfType<DataGridRow>().Where(r => r.IsEffectivelyVisible).ElementAt(row)
+            .GetVisualDescendants().OfType<DataGridCell>().ElementAt(column);
+        u.DoubleClick(Cell(1, 1));
+        u.SelectAllAndType("dos");
+        u.Press(PhysicalKey.Enter);
+        result.HasChanges.ShouldBeTrue();
+        u.Click(h.In<Button>(console, T("Table.RevertAll")));
+        result.HasChanges.ShouldBeFalse();
+        u.Click(Cell(2, 0));
+        u.Press(PhysicalKey.Delete);
+        result.HasChanges.ShouldBeTrue();
+        u.Press(PhysicalKey.Z, Ctrl);
+        result.HasChanges.ShouldBeFalse();
+        u.Click(Cell(2, 0));
+        u.Press(PhysicalKey.Delete);
+        u.Click(h.In<Button>(console, T("Table.Submit")));
+        await Until(() => console.Question is not null, "the submit confirmation");
+        console.Question!.Detail.ShouldBe(Loc("Console.SubmitDetail", 1, 1));
+        u.Click(h.In<Button>(console, T("Console.Stop")));
+        await Until(() => console.Output[^1] == T("Console.NotSubmitted"), "the declined submit");
+        u.Click(h.In<Button>(console, T("Table.Submit")));
+        await Until(() => console.Question is not null, "the submit confirmation again");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !result.HasChanges, "the deleted row");
+
+        // A read-only data source refuses changes and its results cannot be edited.
+        var readOnly = h.Services.DataSources.Save(pg.Add(h, "Reader") with { ReadOnly = true });
+        var reader = h.ViewModel.OpenConsole(readOnly);
+        u.Write(h, reader, $"DELETE FROM public.{table} WHERE id = 1;\nSELECT id FROM public.{table};");
+        u.Pick(h.In<ComboBox>(reader, T("Console.TransactionMode")), "Auto");
+        u.Click(h.In<ToggleButton>(reader, T("Console.Options")));
+        u.Pick(h.In<ComboBox>(reader, T("Console.OnError")), "Continue");
+        u.Click(h.In<Button>(reader, T("Console.RunScript")));
+        await Until(() => !reader.IsRunning && reader.Results.Count == 1, "the read-only run");
+        reader.Log[0].Status.ShouldBe(Dude.Core.History.RunStatus.Blocked);
+        reader.Results[0].Buffer.ShouldBeNull();
+        reader.Results[0].Rows.Count.ShouldBe(2);
+
+        // Closing the console's tab closes its connection.
+        var open = h.Services.Connections.Open.Count;
+        u.Press(PhysicalKey.W, Ctrl);
+        await Until(() => h.Services.Connections.Open.Count == open - 1, "the console's connection to close");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

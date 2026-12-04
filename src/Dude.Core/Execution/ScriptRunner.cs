@@ -102,7 +102,11 @@ public sealed record StatementStarted(int Index, ScriptStatement Statement, stri
 /// <summary>An event of the statement's execution (result sets, rows, messages, …).</summary>
 public sealed record StatementOutput(int Index, ExecutionEvent Event) : ScriptEvent;
 
-public sealed record StatementFinished(int Index, RunStatus Status, TimeSpan Elapsed, long Rows, ServerMessage? Error) : ScriptEvent;
+public sealed record StatementFinished(int Index, RunStatus Status, TimeSpan Elapsed, long Rows, ServerMessage? Error) : ScriptEvent
+{
+    /// <summary>The statement (also for one that was blocked and never started).</summary>
+    public ScriptStatement? Statement { get; init; }
+}
 
 /// <summary>Text for the output pane (@echo, skipped statements, …).</summary>
 public sealed record ScriptMessage(string Text) : ScriptEvent;
@@ -162,7 +166,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             {
                 blocked++;
                 Record(sql, TimeSpan.Zero, 0, RunStatus.Blocked, refusal, options, info);
-                yield return new StatementFinished(index++, RunStatus.Blocked, TimeSpan.Zero, 0, new ServerMessage(MessageSeverity.Warning, refusal));
+                yield return new StatementFinished(index++, RunStatus.Blocked, TimeSpan.Zero, 0, new ServerMessage(MessageSeverity.Warning, refusal)) { Statement = statement };
                 stopped = options.OnError != ErrorPolicy.Continue;
                 continue;
             }
@@ -212,7 +216,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
 
                 var status = done!.Cancelled ? RunStatus.Cancelled : done.Error is null ? RunStatus.Succeeded : RunStatus.Failed;
                 Record(sql, started.Elapsed, rows, status, done.Error?.Text, options, info);
-                yield return new StatementFinished(current, status, started.Elapsed, rows, done.Error);
+                yield return new StatementFinished(current, status, started.Elapsed, rows, done.Error) { Statement = statement };
                 index++;
                 executed++;
                 if (status == RunStatus.Succeeded)
