@@ -216,6 +216,10 @@
               <MenuItem Header="{l:Tr Explorer.SetLabel}" Command="{Binding SetLabelCommand}" />
               <MenuItem Header="{l:Tr Explorer.RemoveLabel}" Command="{Binding RemoveLabelCommand}" IsVisible="{Binding HasLabel}" />
             </MenuItem>
+            <MenuItem Header="{l:Tr Explorer.TagsMenu}" IsVisible="{Binding CanTag}">
+              <MenuItem Header="{l:Tr Explorer.Tags}" Command="{Binding EditTagsCommand}" />
+              <MenuItem Header="{l:Tr Explorer.TagColor}" Command="{Binding ChooseTagColorCommand}" />
+            </MenuItem>
             <MenuItem Header="{l:Tr Explorer.VirtualFolder}" Command="{Binding MoveToVirtualFolderCommand}" IsVisible="{Binding CanGroup}" />
             <MenuItem Header="{l:Tr Explorer.RenameVirtualFolder}" Command="{Binding RenameVirtualFolderCommand}" IsVisible="{Binding IsVirtualFolderSelected}" />
             <MenuItem Header="{l:Tr Explorer.HideVirtualFolder}" Command="{Binding ToggleVirtualFolderHiddenCommand}" IsVisible="{Binding IsVirtualFolderSelected}" />
@@ -332,6 +336,20 @@
               <Border Width="3" Height="14" CornerRadius="1" Background="{Binding Color}" />
               <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Foreground="{Binding Color}" />
               <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" Classes.muted="{Binding IsHidden}" />
+              <ItemsControl ItemsSource="{Binding TagChips}" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="3" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TagChip">
+                    <Border Background="{Binding Color}" CornerRadius="6" Padding="5,0" ToolTip.Tip="{Binding Name}">
+                      <TextBlock Text="{Binding Name}" FontSize="10" Foreground="White" />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
               <c:Icon Kind="Star" Width="12" Height="12" Foreground="#D29922" IsVisible="{Binding IsStarred}"
                       ToolTip.Tip="{l:Tr Properties.Starred}" />
               <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
@@ -342,6 +360,20 @@
             <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
               <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Classes="muted" />
               <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Classes.open="{Binding IsOpen}" Classes.virtual="{Binding IsVirtual}" />
+              <ItemsControl ItemsSource="{Binding TagChips}" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="3" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TagChip">
+                    <Border Background="{Binding Color}" CornerRadius="6" Padding="5,0" ToolTip.Tip="{Binding Name}">
+                      <TextBlock Text="{Binding Name}" FontSize="10" Foreground="White" />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
               <Border IsVisible="{Binding HasLevelPill}" CornerRadius="3" Padding="3,0" VerticalAlignment="Center"
                       Background="{DynamicResource DudeBorderBrush}" ToolTip.Tip="{l:Tr Explorer.Level}">
                 <TextBlock Text="{Binding LevelPill}" FontSize="10" />

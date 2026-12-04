@@ -27,6 +27,9 @@ public sealed partial class DataSourceNode : ExplorerNode
 
     public override string Label => Source.DisplayName;
 
+    /// <summary>The data source's tags, on their colours.</summary>
+    public IReadOnlyList<TagChip> TagChips => Owner.Chips(Source.Tags);
+
     /// <summary>The data source's own icon, else its connection type's, else a database.</summary>
     public override string Icon => Source.Icon ?? Type.Icon ?? "Database";
 
@@ -75,6 +78,7 @@ public sealed partial class DataSourceNode : ExplorerNode
     {
         Source = source;
         OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(TagChips));
         OnPropertyChanged(nameof(Detail));
         OnPropertyChanged(nameof(Color));
         OnPropertyChanged(nameof(Icon));
@@ -363,6 +367,9 @@ public sealed partial class ObjectNode : ExplorerNode
     /// <summary>The object's name, or the label the user gave it.</summary>
     public override string Label => Source.Owner.LabelOf(Source, Database, Model) ?? Model.Name;
 
+    /// <summary>The object's tags, on their colours.</summary>
+    public IReadOnlyList<TagChip> TagChips => Source.Owner.Chips(Source.Owner.TagsOf(Source.Source.Id, Database, Model));
+
     public override string Icon => IconOf(Model);
 
     /// <summary>The schema's introspection level pill ("F", "S", "N"; a dot when set on the schema itself), when shown.</summary>
@@ -442,7 +449,7 @@ public sealed partial class ObjectNode : ExplorerNode
         {
             var defaultSchema = source.Source.DefaultSchema is { Length: > 0 } named ? named : "public";
             result.AddRange(Sort(model.ChildrenOf(ObjectKind.Schema)
-                .Where(s => (!options.DefaultSchemaOnly || s.Name == defaultSchema) && (options.ShowSystemObjects || !s.IsSystem) && source.Owner.SchemaVisible(source.Source, s.Name) && ExplorerToolViewModel.Matches(s, filter)
+                .Where(s => (!options.DefaultSchemaOnly || s.Name == defaultSchema) && (options.ShowSystemObjects || !s.IsSystem) && source.Owner.SchemaVisible(source.Source, s.Name) && source.Owner.NameOrTagMatches(source, database, s, filter)
                     && source.Owner.ObjectShown(source, database, s) && source.Owner.FiltersPass(source, s)), options)
                 .Select(s => new ObjectNode(source, database, s)));
         }
@@ -454,7 +461,7 @@ public sealed partial class ObjectNode : ExplorerNode
             _ => true,
         }) && Shown(child.Kind, options) && (options.ShowSystemObjects || !child.IsSystem)
             && !(options.NonEmptyTablesOnly && child.Kind == ObjectKind.Table && child.RowEstimate == 0)
-            && (tableLike || ExplorerToolViewModel.Matches(child, filter))
+            && (tableLike || source.Owner.NameOrTagMatches(source, database, child, filter))
             && source.Owner.ObjectShown(source, database, child)
             && source.Owner.FiltersPass(source, child);
 

@@ -314,4 +314,70 @@ public class ConnectivityMoreDatabaseUiTests(PostgresUi pg)
         editor.StatusIsError.ShouldBeFalse(editor.Status);
         google.Requests.Single().Body.ShouldContain("grant_type=refresh_token");
     }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0133")]
+    public async Task Data_sources_and_objects_carry_coloured_tags_that_the_filter_finds()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        pg.Add(h, "Tagged");
+        pg.Add(h, "Plain");
+
+        // A data source's tags: typed comma-separated (a leading # is dropped), shown on their colours.
+        u.Click(u.TreeRow("Tagged"));
+        u.ChooseFromSubmenu(u.TreeRow("Tagged"), T("Explorer.TagsMenu"), T("Explorer.Tags"));
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the tags question");
+        u.AnswerPrompt("prod, #billing, prod");
+        h.Services.DataSources.FindByName("Tagged")!.Tags.ShouldBe(["prod", "billing"]);
+        h.SourceNode("Tagged").TagChips.Select(c => c.Name).ShouldBe(["prod", "billing"]);
+
+        // An object's tag, and its colour.
+        await u.ExpandSource(h, "Plain");
+        u.Open("sales");
+        u.Open(T("Explorer.Tables"));
+        u.Click(u.TreeRow("orders"));
+        u.ChooseFromSubmenu(u.TreeRow("orders"), T("Explorer.TagsMenu"), T("Explorer.Tags"));
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the object's tags question");
+        u.AnswerPrompt("billing");
+        h.Services.Settings.Current.Explorer.ObjectTags.Single().Tags.ShouldBe(["billing"]);
+        u.Click(u.TreeRow("orders"));
+        u.ChooseFromSubmenu(u.TreeRow("orders"), T("Explorer.TagsMenu"), T("Explorer.TagColor"));
+        await Until(() => h.ViewModel.Appearance.IsOpen, "the colour question");
+        u.TypeInto("AppearanceColor", "#a371f7");
+        u.Click("AppearanceOk");
+        h.Services.Settings.Current.Explorer.TagColors["billing"].ShouldBe("#A371F7");
+        h.Nodes().OfType<ObjectNode>().Single(n => n.Label == "orders").TagChips.Single().ShouldBe(new TagChip("billing", "#A371F7"));
+        h.Screenshot("98-explorer-tags");
+
+        // With several tags, the colour question asks which tag first.
+        u.Click(u.TreeRow("Tagged"));
+        u.ChooseFromSubmenu(u.TreeRow("Tagged"), T("Explorer.TagsMenu"), T("Explorer.TagColor"));
+        await Until(() => h.ViewModel.Choice.IsOpen, "which tag");
+        u.Answer(h, "prod");
+        await Until(() => h.ViewModel.Appearance.IsOpen, "the colour of prod");
+        u.TypeInto("AppearanceColor", "#f85149");
+        u.Click("AppearanceOk");
+        h.SourceNode("Tagged").TagChips[0].Color.ShouldBe("#F85149");
+
+        // "#tag" in the filter keeps what carries the tag: a tagged data source whole, the tagged objects of another.
+        u.FillField(T("Explorer.Filter"), "#billing");
+        await Until(() => h.ViewModel.Factory.Explorer.Roots.OfType<DataSourceNode>().Count() == 2, "both data sources with billing");
+        u.FillField(T("Explorer.Filter"), "#prod");
+        await Until(() => h.ViewModel.Factory.Explorer.Roots.OfType<DataSourceNode>().Select(n => n.Label).SequenceEqual(["Tagged"]), "only the prod data source");
+        u.FillField(T("Explorer.Filter"), "#billing");
+        await u.ExpandSource(h, "Plain"); // it left the tree with the last filter, so it loads again
+        await Until(() => h.Nodes().OfType<ObjectNode>().Any(n => n.Label == "orders"), "the tagged table");
+        h.Nodes().OfType<ObjectNode>().Where(n => n.Source.Source.Name == "Plain" && n.Model.Kind == Sdk.Metadata.ObjectKind.Table).Select(n => n.Label).ShouldBe(["orders"]);
+
+        // Clearing an object's tags removes them.
+        u.Open("sales");
+        u.Open(T("Explorer.Tables"));
+        u.Click(u.TreeRow("orders"));
+        u.ChooseFromSubmenu(u.TreeRow("orders"), T("Explorer.TagsMenu"), T("Explorer.Tags"));
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the tags question again");
+        u.AnswerPrompt(string.Empty);
+        h.Services.Settings.Current.Explorer.ObjectTags.ShouldBeEmpty();
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }

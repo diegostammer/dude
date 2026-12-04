@@ -226,7 +226,8 @@ public sealed partial class ExplorerToolViewModel : Tool
 
     /// <summary>The text objects of a data source are filtered by: the filter, unless the data source's own name matches it.</summary>
     internal string ObjectFilterFor(DataSourceNode source) =>
-        Filter.Length == 0 || source.Source.Name.Contains(Filter, StringComparison.OrdinalIgnoreCase) ? string.Empty : Filter;
+        Filter.Length == 0 || source.Source.Name.Contains(Filter, StringComparison.OrdinalIgnoreCase)
+            || (TagFilter is { } tag && source.Source.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) ? string.Empty : Filter;
 
     /// <summary>An object, or one below it, has a name containing <paramref name="filter"/>.</summary>
     internal static bool Matches(DbObject model, string filter) =>
@@ -256,7 +257,7 @@ public sealed partial class ExplorerToolViewModel : Tool
     {
         foreach (var name in new[]
         {
-            nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(IsSourceSelected), nameof(IsObjectSelected),
+            nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(IsSourceSelected), nameof(IsObjectSelected), nameof(CanTag),
             nameof(CanChangeAppearance), nameof(CanMove), nameof(IsSingleDataSourceSelected), nameof(HasDefinition), nameof(IsStarredSelected),
             nameof(SelectedSourceNodes), nameof(CanCopyName), nameof(CanStar),
             nameof(IsPinnedSelected), nameof(CanPinObject), nameof(CanLocate), nameof(IsHiddenSelected), nameof(CanHide),
@@ -336,7 +337,9 @@ public sealed partial class ExplorerToolViewModel : Tool
         var store = Services.DataSources;
         var options = Options;
         var loaded = existing.Values.Where(n => n.Model is not null && Filter.Length > 0 && Matches(n.Model, Filter)).Select(n => n.Source.Id).ToHashSet();
-        var sources = (Filter.Length == 0 ? store.All : store.Search(Filter).Concat(store.All.Where(s => loaded.Contains(s.Id))).Distinct())
+        var sources = (Filter.Length == 0 ? store.All
+                : TagFilter is { } tag ? store.All.Where(s => HasTag(s, tag))
+                : store.Search(Filter).Concat(store.All.Where(s => loaded.Contains(s.Id))).Distinct())
             .Where(s => !ShowOnlyFavourites || s.Starred || options.Bookmarks.Any(b => b.DataSourceId == s.Id))
             .Where(s => options.ShowHidden || !options.HiddenDataSources.Contains(s.Id))
             .Where(s => s.Project is null || s.Project == Services.Workspaces.Current?.Directory)

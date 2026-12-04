@@ -71,6 +71,9 @@ public sealed record ObjectFilter(string? Kind, string? Include, string? Exclude
 /// <summary>A named set of object filters; one set is active at a time.</summary>
 public sealed record FilterSet(string Name, IReadOnlyList<ObjectFilter> Filters);
 
+/// <summary>Tags the user put on an object in the tree (data sources keep theirs in their own Tags).</summary>
+public sealed record ObjectTags(Guid DataSourceId, string? Database, IReadOnlyList<string> Path, string Kind, IReadOnlyList<string> Tags);
+
 /// <summary>A label the user gave an object in the tree (its real name stays in the tooltip).</summary>
 public sealed record ObjectLabel(Guid DataSourceId, string? Database, IReadOnlyList<string> Path, string Kind, string Label);
 
@@ -183,6 +186,12 @@ public sealed class ExplorerSettings
     public string? ActiveFilterSet { get; set; }
 
     public List<ObjectLabel> Labels { get; set; } = [];
+
+    /// <summary>Tags on objects of the tree.</summary>
+    public List<ObjectTags> ObjectTags { get; set; } = [];
+
+    /// <summary>The colour of each tag (#RRGGBB); a tag without one gets a colour from its name.</summary>
+    public Dictionary<string, string> TagColors { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public List<VirtualFolder> VirtualFolders { get; set; } = [];
 
