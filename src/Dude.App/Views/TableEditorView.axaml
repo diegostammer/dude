@@ -341,8 +341,9 @@
           <DockPanel IsVisible="{Binding IsMapOpen}">
             <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="{l:Tr Table.Map}" Margin="0,0,0,6" />
             <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding MapText}" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <Button DockPanel.Dock="Bottom" Name="SaveMapButton" Content="{l:Tr Table.SaveMap}" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr Table.SaveMap}" />
             <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4">
-              <c:ShapeMap Shapes="{Binding MapShapes}" MinHeight="240" />
+              <c:ShapeMap Name="Map" Shapes="{Binding MapShapes}" MinHeight="240" />
             </Border>
           </DockPanel>
 
@@ -407,6 +408,14 @@
               <MenuItem Name="FilterSelected" Header="{l:Tr Table.FilterSelected}" />
               <MenuItem Name="FilterContains" Header="{l:Tr Table.FilterContains}" />
               <MenuItem Name="FilterLocal" Header="{l:Tr Table.FilterLocal}" />
+              <MenuItem Header="{l:Tr Table.MoreFilters}">
+                <MenuItem Name="FilterPick" Header="{l:Tr Table.FilterPick}" />
+                <MenuItem Name="FilterPasted" Header="{l:Tr Table.FilterPasted}" />
+                <MenuItem Name="FilterNull" Header="{l:Tr Table.FilterNull}" />
+                <MenuItem Name="FilterNotNull" Header="{l:Tr Table.FilterNotNull}" />
+                <MenuItem Name="FilterGreater" Header="{l:Tr Table.FilterGreater}" />
+                <MenuItem Name="FilterLess" Header="{l:Tr Table.FilterLess}" />
+              </MenuItem>
               <Separator />
               <MenuItem Name="GroupBy" Header="{l:Tr Table.GroupByColumn}" />
               <MenuItem Name="HeatmapColumn" Header="{l:Tr Table.HeatmapToggle}" />
@@ -424,6 +433,20 @@
               <MenuItem Name="CopyTsv" Header="{l:Tr Table.Copy}" InputGesture="Ctrl+C" />
               <MenuItem Name="CopyInsert" Header="{l:Tr Table.CopyInsert}" />
               <MenuItem Name="CopyJson" Header="{l:Tr Table.CopyJson}" />
+              <MenuItem Header="{l:Tr Table.OpenSave}">
+                <MenuItem Name="OpenValue" Header="{l:Tr Table.OpenValue}" />
+                <MenuItem Name="LoadFull" Header="{l:Tr Table.LoadFull}" />
+                <MenuItem Name="SaveValue" Header="{l:Tr Table.SaveValue}" />
+                <MenuItem Name="SaveText" Header="{l:Tr Table.SaveText}" />
+                <MenuItem Name="SavePng" Header="{l:Tr Table.SavePng}" />
+                <MenuItem Name="OpenSpreadsheet" Header="{l:Tr Table.OpenSpreadsheet}" />
+                <MenuItem Name="OpenBrowser" Header="{l:Tr Table.OpenBrowser}" />
+              </MenuItem>
+              <MenuItem Header="{l:Tr Table.Select}">
+                <MenuItem Name="SelectColumn" Header="{l:Tr Table.SelectColumn}" />
+                <MenuItem Name="ExtendSelection" Header="{l:Tr Table.ExtendSelection}" />
+                <MenuItem Name="ShrinkSelection" Header="{l:Tr Table.ShrinkSelection}" />
+              </MenuItem>
               <MenuItem Header="{l:Tr Table.CopyMore}">
                 <MenuItem Name="CopyNames" Header="{l:Tr Table.CopyNames}" />
                 <MenuItem Name="CopyWithNames" Header="{l:Tr Table.CopyWithNames}" />

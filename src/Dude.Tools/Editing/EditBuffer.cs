@@ -159,6 +159,31 @@ public sealed class EditBuffer
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// The condition that finds <paramref name="row"/> again by its unique key as read, or null when the rows have
+    /// no unique key of real columns (a row id or no key).
+    /// </summary>
+    public string? KeyCondition(EditRow row, Sdk.Dialects.SqlDialect dialect)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return Identity is { IsUnique: true, UsesRowId: false, CanEdit: true } && _keyOrdinals.Length > 0
+            ? TableDataSql.And([.. _keyOrdinals.Select(i => TableDataSql.EqualTo(Columns[i].Name, row.Original[i], dialect))])
+            : null;
+    }
+
+    /// <summary>Puts a value read again (a long value read in full) into a cell without making it an edit.</summary>
+    public void Fill(EditRow row, int column, object? value)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        row.Original[column] = value;
+        if (!row.IsChanged(column))
+        {
+            row.Values[column] = value;
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     // ---- Editing ----------------------------------------------------------------------------------
 
     /// <summary>Sets a cell to a value (null is SQL NULL).</summary>

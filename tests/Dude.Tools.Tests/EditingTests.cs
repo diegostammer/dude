@@ -258,6 +258,29 @@ public class EditBufferTests
     }
 
     [Fact]
+    public void A_row_is_found_again_by_its_key_and_a_value_read_again_fills_it()
+    {
+        var buffer = Buffer();
+        var row = buffer.Rows[0];
+        buffer.KeyCondition(row, Pg).ShouldBe("id = 1");
+        new EditBuffer(Orders, [.. Columns, Col(4, TableDataSql.RowIdAlias)], new RowIdentity(["ctid"], true, UsesRowId: true)).KeyCondition(row, Pg).ShouldBeNull();
+        new EditBuffer(Orders, Columns, new RowIdentity(["nope"], true) { CanEdit = false }).KeyCondition(row, Pg).ShouldBeNull();
+        Buffer(new RowIdentity(["id"], false)).KeyCondition(row, Pg).ShouldBeNull();
+        Buffer(new RowIdentity([], true)).KeyCondition(row, Pg).ShouldBeNull();
+        Should.Throw<ArgumentNullException>(() => buffer.KeyCondition(null!, Pg));
+
+        Buffer().Fill(Buffer().Rows[0], 1, "nobody listens");
+        var changes = 0;
+        buffer.Changed += (_, _) => changes++;
+        buffer.Fill(row, 1, "all of it");
+        (row.Values[1], row.Original[1], row.State, changes).ShouldBe(("all of it", "all of it", RowState.Unchanged, 1));
+        buffer.SetValue(row, 2, 99m);
+        buffer.Fill(row, 2, 11m);
+        (row.Values[2], row.Original[2]).ShouldBe((99m, 11m)); // the edit stays
+        Should.Throw<ArgumentNullException>(() => buffer.Fill(null!, 0, null));
+    }
+
+    [Fact]
     public void Changes_are_announced_to_listeners_and_work_without_any()
     {
         foreach (var listen in new[] { false, true })

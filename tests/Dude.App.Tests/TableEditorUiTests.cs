@@ -767,7 +767,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
-    [Feature("GRID-0060", "GRID-0071", "GRID-0080", "GRID-0150", "GRID-0235", "GRID-0138")]
+    [Feature("GRID-0151", "GRID-0060", "GRID-0071", "GRID-0080", "GRID-0150", "GRID-0235", "GRID-0138")]
     public async Task Spatial_values_show_on_a_map_and_as_WKT_or_hex()
     {
         using var h = new Harness();
@@ -789,6 +789,12 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         editor.MapShapes.Count(s => s.IsCurrent).ShouldBe(1);
         editor.MapText.ShouldBe(string.Format(T("Table.MapCount"), "shape", 3));
         h.Screenshot("85-map");
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var mapFile = Path.Combine(h.Root, "map.png");
+        dialogs.SaveAs.Enqueue(mapFile);
+        u.Button(T("Table.SaveMap"));
+        await Until(() => File.Exists(mapFile) && new FileInfo(mapFile).Length > 100, "the map picture");
         u.ClickCell(grid, 0, "id");
         editor.MapText.ShouldBe(T("Table.MapNone"));
         u.ClickCell(grid, 0, "geom");
@@ -1058,5 +1064,115 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         await Until(() => parts.TextView.StartsWith('['), "the JSON text");
         u.Pick(T("Table.TextFormat"), "XML");
         await Until(() => parts.TextView.StartsWith('<'), "the XML text");
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0072", "GRID-0100", "DATA-0068", "GRID-0079", "GRID-0199", "GRID-0155", "GRID-0123", "GRID-0082", "GRID-0083")]
+    public async Task Cell_values_open_save_and_load_in_full_and_more_filters_and_selection_steps_apply()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var note = Path.Combine(h.Root, "note.txt");
+        await File.WriteAllTextAsync(note, "a note", TestContext.Current.CancellationToken);
+        await Setup(h, pg, "ed_cells", $$"""
+            CREATE TABLE ed_cells.docs (id int PRIMARY KEY, link text, page text, body text, pic bytea, n int);
+            INSERT INTO ed_cells.docs VALUES
+              (1, 'https://example.org/a', '<html><body>hi</body></html>', repeat('x', 500), '\x89504e470d0a1a0a', 5),
+              (2, NULL, '{"a": 1}', 'short', '\x0102', 7),
+              (3, 'mailto:a@example.org', '<r/>', 'plain', NULL, NULL),
+              (4, '{{note}}', 'text', 'more', NULL, 9);
+            """);
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.SetNumber(T("Settings.DataEditorMaxValue"), 100);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var docs = await u.OpenTable(h, "ed_cells", "docs");
+        var grid = h.Grid();
+
+        // Open with the system: links as they are, paths to files as they are, other values written to a file of their kind.
+        u.ChooseFromCellMenu(grid, 0, "link", T("Table.OpenSave"), T("Table.OpenValue")); // the system's launcher
+        var opened = new List<string>();
+        docs.Launch = target =>
+        {
+            opened.Add(target);
+            return Task.FromResult(true);
+        };
+        u.ChooseFromCellMenu(grid, 0, "link", T("Table.OpenSave"), T("Table.OpenValue"));
+        u.ChooseFromCellMenu(grid, 3, "link", T("Table.OpenSave"), T("Table.OpenValue"));
+        u.ChooseFromCellMenu(grid, 0, "page", T("Table.OpenSave"), T("Table.OpenValue"));
+        u.ChooseFromCellMenu(grid, 1, "page", T("Table.OpenSave"), T("Table.OpenValue"));
+        u.ChooseFromCellMenu(grid, 2, "page", T("Table.OpenSave"), T("Table.OpenValue"));
+        u.ChooseFromCellMenu(grid, 3, "page", T("Table.OpenSave"), T("Table.OpenValue"));
+        u.ChooseFromCellMenu(grid, 0, "pic", T("Table.OpenSave"), T("Table.OpenValue"));
+        u.ChooseFromCellMenu(grid, 1, "pic", T("Table.OpenSave"), T("Table.OpenValue"));
+        u.ChooseFromCellMenu(grid, 2, "pic", T("Table.OpenSave"), T("Table.OpenValue")); // NULL: nothing to open
+        await Until(() => opened.Count == 8, "the opened values");
+        opened[0].ShouldBe("https://example.org/a");
+        opened[1].ShouldBe(note);
+        opened.Skip(2).Select(Path.GetExtension).ShouldBe([".html", ".json", ".xml", ".txt", ".png", ".bin"]);
+        (await File.ReadAllTextAsync(opened[2], TestContext.Current.CancellationToken)).ShouldContain("<body>hi</body>");
+
+        // A long value cut at the limit is read in full.
+        docs.Rows[0][3].ShouldBeOfType<Dude.Sdk.Sessions.TruncatedValue>();
+        u.ChooseFromCellMenu(grid, 0, "body", T("Table.OpenSave"), T("Table.LoadFull"));
+        await Until(() => docs.Rows[0][3] is string { Length: 500 }, "the full value");
+        docs.HasChanges.ShouldBeFalse();
+
+        // Save a value, the rows as text and a picture of the grid; open the rows in a spreadsheet or browser.
+        var picFile = Path.Combine(h.Root, "pic.png");
+        dialogs.SaveAs.Enqueue(picFile);
+        u.ChooseFromCellMenu(grid, 0, "pic", T("Table.OpenSave"), T("Table.SaveValue"));
+        await Until(() => File.Exists(picFile), "the saved value");
+        (await File.ReadAllBytesAsync(picFile, TestContext.Current.CancellationToken)).Length.ShouldBe(8);
+        var textFile = Path.Combine(h.Root, "rows.txt");
+        dialogs.SaveAs.Enqueue(textFile);
+        u.ChooseFromCellMenu(grid, 1, "body", T("Table.OpenSave"), T("Table.SaveText"));
+        await Until(() => File.Exists(textFile), "the saved rows");
+        (await File.ReadAllTextAsync(textFile, TestContext.Current.CancellationToken)).ShouldContain("short");
+        var gridFile = Path.Combine(h.Root, "grid.png");
+        dialogs.SaveAs.Enqueue(gridFile);
+        u.ChooseFromCellMenu(grid, 1, "body", T("Table.OpenSave"), T("Table.SavePng"));
+        await Until(() => File.Exists(gridFile) && new FileInfo(gridFile).Length > 100, "the grid picture");
+        u.ChooseFromCellMenu(grid, 1, "body", T("Table.OpenSave"), T("Table.OpenSpreadsheet"));
+        u.ChooseFromCellMenu(grid, 1, "body", T("Table.OpenSave"), T("Table.OpenBrowser"));
+        await Until(() => opened.Count == 10, "the rows opened elsewhere");
+        (await File.ReadAllTextAsync(opened[8], TestContext.Current.CancellationToken)).ShouldStartWith("id,link");
+        (await File.ReadAllTextAsync(opened[9], TestContext.Current.CancellationToken)).ShouldContain("<table");
+
+        // More filters: NULL or not, greater or less than the value, the pasted values, a picked value.
+        async Task Filter(int row, string column, string item, int expected)
+        {
+            u.ChooseFromCellMenu(h.Grid(), row, column, T("Table.MoreFilters"), T(item));
+            await Until(() => !docs.IsBusy && docs.Rows.Count == expected, item);
+            u.Button(T("Table.ClearFilter"));
+            await Until(() => !docs.IsBusy && docs.Rows.Count == 4, "all rows again");
+        }
+
+        await Filter(0, "link", "Table.FilterNull", 1);
+        await Filter(0, "link", "Table.FilterNotNull", 3);
+        await Filter(1, "n", "Table.FilterGreater", 1);
+        await Filter(1, "n", "Table.FilterLess", 1);
+        await h.SetClipboardText("1\n3, 4");
+        await Filter(0, "id", "Table.FilterPasted", 3);
+        u.ChooseFromCellMenu(h.Grid(), 0, "n", T("Table.MoreFilters"), T("Table.FilterPick"));
+        await u.AnswerPrompt(h, "9");
+        await Until(() => !docs.IsBusy && docs.Rows.Count == 1, "the picked value");
+        docs.Where.ShouldBe("n = '9'");
+        u.Button(T("Table.ClearFilter"));
+        await Until(() => !docs.IsBusy && docs.Rows.Count == 4, "all rows again");
+
+        // Selection steps: the cell, its column, the whole grid, and back.
+        grid = h.Grid();
+        u.ClickCell(grid, 1, "n");
+        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.Select"), T("Table.SelectColumn"));
+        docs.SelectedCells.Count.ShouldBe(4);
+        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.Select"), T("Table.ShrinkSelection"));
+        docs.SelectedCells.Count.ShouldBe(1);
+        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.Select"), T("Table.ExtendSelection"));
+        docs.SelectedCells.Count.ShouldBe(4);
+        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.Select"), T("Table.ExtendSelection"));
+        docs.SelectedCells.Count.ShouldBe(24);
+        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.Select"), T("Table.ShrinkSelection"));
+        docs.SelectedCells.Count.ShouldBe(4);
     }
 }
