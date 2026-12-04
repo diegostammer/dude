@@ -22,7 +22,7 @@ public sealed partial class ExplorerToolViewModel
     public void OpenCatalog() => CatalogRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>The selected data source nodes, or the one the selection is in.</summary>
-    private IReadOnlyList<DataSourceNode> TargetSources => SelectedSourceNodes is { Count: > 0 } many ? many : SelectedSource is { } one ? [one] : [];
+    private IReadOnlyList<DataSourceNode> TargetSources => SelectedSourceNodes.Count > 0 ? SelectedSourceNodes : SelectedSource is { } one ? [one] : [];
 
     /// <summary>Connects every selected data source (and shows its objects).</summary>
     [RelayCommand]

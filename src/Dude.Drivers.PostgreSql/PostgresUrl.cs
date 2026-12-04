@@ -102,16 +102,21 @@ public static class PostgresUrl
         _ => "verify-full",
     };
 
-    public static TlsMode ParseSslMode(string value) => value.Trim().ToLowerInvariant() switch
+    /// <summary>The sslmode values libpq (and the JDBC driver's spelling) accept, case-insensitively.</summary>
+    private static readonly Dictionary<string, TlsMode> SslModes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "disable" => TlsMode.Disable,
-        "allow" => TlsMode.Allow,
-        "prefer" => TlsMode.Prefer,
-        "require" => TlsMode.Require,
-        "verify-ca" or "verifyca" => TlsMode.VerifyCa,
-        "verify-full" or "verifyfull" => TlsMode.VerifyFull,
-        _ => throw new FormatException($"Unknown sslmode '{value}'."),
+        ["disable"] = TlsMode.Disable,
+        ["allow"] = TlsMode.Allow,
+        ["prefer"] = TlsMode.Prefer,
+        ["require"] = TlsMode.Require,
+        ["verify-ca"] = TlsMode.VerifyCa,
+        ["verifyca"] = TlsMode.VerifyCa,
+        ["verify-full"] = TlsMode.VerifyFull,
+        ["verifyfull"] = TlsMode.VerifyFull,
     };
+
+    public static TlsMode ParseSslMode(string value) =>
+        SslModes.TryGetValue(value.Trim(), out var mode) ? mode : throw new FormatException($"Unknown sslmode '{value}'.");
 
     private static void AddIf(List<string> query, string key, string? value)
     {

@@ -26,7 +26,7 @@ public sealed class PostgresDriver : IDriver
             "Google Cloud SQL for PostgreSQL", "AlloyDB", "Azure Database for PostgreSQL", "Supabase", "Neon", "Citus", "Greenplum",
             "EDB Postgres Advanced Server", "ParadeDB", "PgBouncer",
         ],
-        ClientVersion = typeof(NpgsqlConnection).Assembly.GetName().Version?.ToString(3),
+        ClientVersion = typeof(NpgsqlConnection).Assembly.GetName().Version!.ToString(3),
         SupportsSocket = true,
         Properties =
         [
