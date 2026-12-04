@@ -272,6 +272,9 @@ public class ExecutionPermissionTests
         ExecutionPermissions.VerbOf(Info("drop table t")).ShouldBe("DROP");
         ExecutionPermissions.VerbOf(Info(string.Empty)).ShouldBe("STATEMENT");
         settings.ConfirmCodeObjects.ShouldBeFalse();
+        var shell = new Settings.TerminalProfile();
+        (shell.Name, shell.Command, shell.Arguments).ShouldBe((string.Empty, string.Empty, string.Empty));
+        new Settings.AppSettings().Terminal.Profiles.ShouldBeEmpty();
         Should.Throw<ArgumentNullException>(() => ExecutionPermissions.For(null!, "x"));
         Should.Throw<ArgumentNullException>(() => ExecutionPermissions.KindOf(null!));
     }
