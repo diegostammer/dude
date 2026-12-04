@@ -748,5 +748,56 @@ public class QueryConsoleUiTests(PostgresUi pg)
         console.Output[0].ShouldBe("> SELECT 1 AS a; SELECT 2 AS b");
     }
 
+    [AvaloniaFact]
+    [Feature("EDIT-0025", "EDIT-0082", "EXEC-0030", "EXEC-0103")]
+    public async Task A_sql_file_attaches_to_a_data_source_and_runs_there()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        pg.Add(h, "Shop");
+        pg.Add(h, "Other");
+        var folder = Path.Combine(h.Root, "scripts");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "part.sql"), "SELECT 'included' AS part;");
+        var file = Path.Combine(folder, "report.sql");
+        File.WriteAllText(file, "@include part.sql\nSELECT 2 AS b;");
+        h.ViewModel.OpenFiles([file]);
+        var tab = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();
+        Harness.Pump();
+        var view = h.Window.GetVisualDescendants().OfType<FileDocumentView>().Single();
+        Control Of(string name) => view.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name);
+
+        // Not attached: nothing to run on.
+        Of(T("File.Run")).IsEnabled.ShouldBeFalse();
+        u.Pick((ComboBox)Of(T("File.DataSource")), "Other");
+        u.Pick((ComboBox)Of(T("File.DataSource")), "Shop");
+        tab.CaptureState()["dataSource"].ShouldBe(h.Services.DataSources.All.Single(s => s.Name == "Shop").Id.ToString("N"));
+        h.Screenshot("77-sql-file-attached");
+
+        // Run the file on its data source: a console runs it from the file's folder.
+        u.Click(Of(T("File.Run")));
+        var console = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        console.Source.Name.ShouldBe("Shop");
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the file's statements");
+        console.Results[0].Rows[0][0].ShouldBe("included");
+        console.BaseDirectory.ShouldBe(folder);
+
+        // Open it in a console without running; detach again.
+        h.ViewModel.Factory.Show(tab);
+        u.Click(Of(T("File.OpenInConsole")));
+        var opened = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        opened.Text.ShouldBe("@include part.sql\nSELECT 2 AS b;");
+        opened.Results.ShouldBeEmpty();
+        h.ViewModel.Factory.Show(tab);
+        u.Pick((ComboBox)Of(T("File.DataSource")), T("File.NoDataSource"));
+        tab.CaptureState().ShouldNotContainKey("dataSource");
+
+        // The attachment comes back with the session.
+        var restored = new FileDocumentViewModel("again", file);
+        restored.Target.Attach(() => h.Services.DataSources.All, (_, _, _, _) => { }, () => (restored.Text, restored.Path));
+        restored.RestoreState(new Dictionary<string, string> { ["dataSource"] = h.Services.DataSources.All[0].Id.ToString("N") });
+        restored.Target.IsAttached.ShouldBeTrue();
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }
