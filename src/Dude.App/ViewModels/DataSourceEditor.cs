@@ -65,13 +65,15 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     private readonly AppServices _services;
     private DataSource _original;
 
-    public DataSourceEditorViewModel(AppServices services, DataSource? source)
-        : base(KindName, KindName + ":" + (source?.Id ?? Guid.NewGuid()).ToString("N"), source?.Name ?? Loc.Instance["DataSource.New"])
+    /// <param name="services">The application's services.</param>
+    /// <param name="source">The data source to edit, or null for a new one.</param>
+    /// <param name="template">For a new data source: the settings to start from (a product of the catalog).</param>
+    public DataSourceEditorViewModel(AppServices services, DataSource? source, DataSource? template = null)
+        : base(KindName, KindName + ":" + (source?.Id ?? template?.Id ?? Guid.NewGuid()).ToString("N"), source?.Name ?? Loc.Instance["DataSource.New"])
     {
         _services = services;
-        _original = source ?? new DataSource
+        _original = source ?? (template ?? new DataSource { Name = services.DataSources.UniqueName("postgres@localhost") }) with
         {
-            Name = services.DataSources.UniqueName("postgres@localhost"),
             ConnectionType = ConnectionTypes.Find(null, services.DataSources.ConnectionTypes).Name,
         };
         IsNew = source is null;
@@ -79,6 +81,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         PasswordSources = [.. Enum.GetValues<PasswordSource>().Select(p => new Option<PasswordSource>(p, Loc.Instance["PasswordSource." + p]))];
         StorageOptions = [.. Enum.GetValues<PasswordStorage>().Select(p => new Option<PasswordStorage>(p, Loc.Instance["PasswordStorage." + p]))];
         Load(_original);
+        WatchProblems();
         services.DataSources.Changed += (_, _) => OnStoreChanged();
         services.HostKeyRemembered += (_, seen) => OnHostKeyRemembered(seen);
     }
@@ -161,6 +164,50 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     [ObservableProperty] public partial string Tags { get; set; } = string.Empty;
     [ObservableProperty] public partial string? Comment { get; set; }
     [ObservableProperty] public partial string? Notes { get; set; }
+
+    /// <summary>Connect with a URL instead of the server fields ("URL only").</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UsesFields))]
+    public partial bool UsesUrl { get; set; }
+
+    /// <summary>The URL of a "URL only" data source (its password moves to the password field).</summary>
+    [ObservableProperty] public partial string DatabaseUrl { get; set; } = string.Empty;
+
+    /// <summary>"Host and port" or "URL only".</summary>
+    public IReadOnlyList<Option<bool>> ConnectByOptions { get; } =
+        [new(false, Loc.Instance["DataSource.ByFields"]), new(true, Loc.Instance["DataSource.ByUrl"])];
+
+    public Option<bool> ConnectBy
+    {
+        get => ConnectByOptions[UsesUrl ? 1 : 0];
+        set => UsesUrl = value?.Value ?? false;
+    }
+
+    partial void OnUsesUrlChanged(bool value) => OnPropertyChanged(nameof(ConnectBy));
+
+    /// <summary>Azure's managed PostgreSQL only accepts encrypted connections: its hosts get TLS at once.</summary>
+    partial void OnHostChanged(string value)
+    {
+        if (value.Trim().EndsWith(".database.azure.com", StringComparison.OrdinalIgnoreCase) && Tls < TlsMode.Require)
+        {
+            Tls = TlsMode.Require;
+        }
+    }
+
+    public bool UsesFields => !UsesUrl;
+
+    [ObservableProperty] public partial bool SendApplicationName { get; set; } = true;
+
+    /// <summary>Format lays out SQL of this data source its own way.</summary>
+    [ObservableProperty] public partial bool HasCodeStyle { get; set; }
+
+    [ObservableProperty] public partial Dude.Sql.Formatting.WordCase KeywordCase { get; set; } = Dude.Sql.Formatting.WordCase.Upper;
+    [ObservableProperty] public partial Dude.Sql.Formatting.WordCase IdentifierCase { get; set; }
+    [ObservableProperty] public partial string IndentSize { get; set; } = "4";
+    [ObservableProperty] public partial bool LeadingCommas { get; set; }
+    [ObservableProperty] public partial bool OneItemPerLine { get; set; } = true;
+
+    public IReadOnlyList<Dude.Sql.Formatting.WordCase> WordCases { get; } = Enum.GetValues<Dude.Sql.Formatting.WordCase>();
 
     [ObservableProperty] public partial string Host { get; set; } = "localhost";
     [ObservableProperty] public partial string Port { get; set; } = string.Empty;
@@ -353,6 +400,16 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         Host = source.Transport == Transport.Socket ? source.SocketPath ?? source.Host : source.Host;
         Port = source.Port?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         Database = source.Database;
+        var style = source.CodeStyle ?? new Dude.Sql.Formatting.FormatOptions();
+        HasCodeStyle = source.CodeStyle is not null;
+        KeywordCase = style.KeywordCase;
+        IdentifierCase = style.IdentifierCase;
+        IndentSize = style.IndentSize.ToString(CultureInfo.InvariantCulture);
+        LeadingCommas = style.LeadingCommas;
+        OneItemPerLine = style.OneItemPerLine;
+        UsesUrl = source.Url is not null;
+        DatabaseUrl = source.Url ?? string.Empty;
+        SendApplicationName = source.SendApplicationName;
         User = source.User;
         Password = _services.Secrets.Get(source.SecretKey) ?? _services.SessionSecrets.Get(source.SecretKey);
         StorageChoice = StorageOptions.First(o => o.Value == source.PasswordStorage);
@@ -432,6 +489,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             || NetworkSettingsEditor.Number(ConnectTimeout, "DataSource.ConnectTimeout", Fail) is not { } connectTimeout
             || NetworkSettingsEditor.Number(QueryTimeout, "DataSource.QueryTimeout", Fail) is not { } queryTimeout
             || (Port.Trim().Length > 0 && NetworkSettingsEditor.Number(Port, "DataSource.Port", Fail, 1) is null)
+            || NetworkSettingsEditor.Number(IndentSize, "DataSource.IndentSize", Fail) is not { } indent
             || Network.Build(Fail) is not { } network)
         {
             return null;
@@ -450,8 +508,27 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         }
 
         var socket = Host.StartsWith('/');
+        if (UsesUrl && UrlPassword(DatabaseUrl) is { } fromUrl)
+        {
+            // A password typed into the URL is kept like any other password, never in the saved URL.
+            Password = fromUrl;
+            DatabaseUrl = WithoutPassword(DatabaseUrl);
+        }
+
         return _original with
         {
+            Url = UsesUrl ? NetworkSettingsEditor.Blank(DatabaseUrl) : null,
+            CodeStyle = HasCodeStyle
+                ? (_original.CodeStyle ?? new Dude.Sql.Formatting.FormatOptions()) with
+                {
+                    KeywordCase = KeywordCase,
+                    IdentifierCase = IdentifierCase,
+                    IndentSize = indent,
+                    LeadingCommas = LeadingCommas,
+                    OneItemPerLine = OneItemPerLine,
+                }
+                : null,
+            SendApplicationName = SendApplicationName,
             Name = Name.Trim(),
             Folder = Folder,
             ConnectionType = ConnectionType,
@@ -528,7 +605,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
 
     /// <summary>The connection URL of the form, never with the password.</summary>
     public string? ConnectionUrl() => Build() is { } source
-        ? Driver.BuildUrl(new ConnectionSettings
+        ? source.Url ?? Driver.BuildUrl(new ConnectionSettings
         {
             DriverId = source.DriverId,
             Transport = source.Transport,

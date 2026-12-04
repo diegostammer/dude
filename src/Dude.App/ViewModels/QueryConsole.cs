@@ -387,7 +387,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     /// <summary>Reformats the console text with the default code style.</summary>
     [RelayCommand]
-    public void Format() => Text = SqlFormatter.Format(Text, Dialect);
+    public void Format() => Text = SqlFormatter.Format(Text, Dialect, Source.CodeStyle);
 
     /// <summary>Saves the pending edits of a result (the selected one by default) on this console's session.</summary>
     [RelayCommand]

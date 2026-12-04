@@ -140,6 +140,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public ConfirmViewModel Confirm { get; }
 
+    /// <summary>A question with several answers (commit, roll back or cancel).</summary>
+    public ChoiceViewModel Choice { get; } = new();
+
     /// <summary>The operating system's file pickers (set by the window; tests answer them themselves).</summary>
     public IFileDialogs? FileDialogs { get; set; }
 
@@ -198,6 +201,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         QueryConsoleViewModel.KindName => DataSourceFor(id) is { } source ? Console(source, id) : null,
         TableEditorViewModel.KindName => DataSourceFor(id) is { } source && TableEditorViewModel.TableOf(id) is { } table ? TableEditor(source, table, id) : null,
         ConnectionTypesViewModel.KindName => ConnectionTypesTab(),
+        ConnectionCatalogViewModel.KindName => Catalog(),
+        FoundDatabasesViewModel.KindName => new FoundDatabasesViewModel(_services, string.Empty, [], id),
         ConnectionProfilesViewModel.KindName => new ConnectionProfilesViewModel(_services) { Confirm = Confirm.AskAsync, AskPath = AskPathAsync },
         DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
         SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
@@ -400,9 +405,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private DataSource? DataSourceFor(string id) =>
         id.Split(':') is [_, var guid, ..] && Guid.TryParseExact(guid, "N", out var dataSourceId) ? _services.DataSources.Find(dataSourceId) : null;
 
-    private DataSourceEditorViewModel Editor(DataSource? source)
+    private DataSourceEditorViewModel Editor(DataSource? source, DataSource? template = null)
     {
-        var editor = new DataSourceEditorViewModel(_services, source) { AskAppearance = Appearance.AskAsync, AskPath = AskPathAsync };
+        var editor = new DataSourceEditorViewModel(_services, source, template) { AskAppearance = Appearance.AskAsync, AskPath = AskPathAsync };
         editor.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         editor.ManageProfilesRequested += (_, _) => OpenConnectionProfiles();
         editor.CopyRequested += (_, text) => CopyToClipboard(text);
@@ -418,6 +423,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
         };
 
     private static IEnumerable<ExplorerNode> Flatten(ExplorerNode node) => node.Children.SelectMany(Flatten).Prepend(node);
+
+    /// <summary>Opens the editor of a new data source that starts from <paramref name="template"/>.</summary>
+    public DataSourceEditorViewModel OpenNewDataSource(DataSource template) => (DataSourceEditorViewModel)Factory.OpenDocument(Editor(null, template));
+
+    /// <summary>Lists databases found in <paramref name="where"/>, to add as data sources.</summary>
+    public FoundDatabasesViewModel ShowFound(string where, IReadOnlyList<FoundDatabase> found) =>
+        (FoundDatabasesViewModel)Factory.OpenDocument(new FoundDatabasesViewModel(_services, where, found));
+
+    /// <summary>Opens (or brings forward) the catalog of products to start a new connection from.</summary>
+    public ConnectionCatalogViewModel OpenCatalog() => (ConnectionCatalogViewModel)Factory.OpenDocument(Catalog());
+
+    private ConnectionCatalogViewModel Catalog()
+    {
+        var catalog = new ConnectionCatalogViewModel(_services);
+        catalog.Chosen += (_, template) => OpenNewDataSource(template);
+        return catalog;
+    }
 
     /// <summary>Opens the editor of a data source (a new one when null).</summary>
     public DataSourceEditorViewModel OpenDataSourceEditor(DataSource? source) => (DataSourceEditorViewModel)Factory.OpenDocument(Editor(source));

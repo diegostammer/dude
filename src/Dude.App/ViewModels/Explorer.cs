@@ -457,15 +457,6 @@ public sealed partial class ExplorerToolViewModel : Tool
         }
     }
 
-    [RelayCommand]
-    public async Task Disconnect()
-    {
-        if (SelectedSource is { } node)
-        {
-            await DisconnectAsync(node).ConfigureAwait(true);
-        }
-    }
-
     private async Task DisconnectAsync(DataSourceNode node)
     {
         foreach (var key in _metadata.Keys.Where(k => k.Source == node.Source.Id).ToList())

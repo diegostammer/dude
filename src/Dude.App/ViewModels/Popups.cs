@@ -440,3 +440,53 @@ public sealed partial class AppearanceViewModel : ObservableObject
         answer?.TrySetResult(result);
     }
 }
+
+/// <summary>A question with several answers over the window (commit, roll back or cancel); the last answer cancels.</summary>
+public sealed partial class ChoiceViewModel : ObservableObject
+{
+    private TaskCompletionSource<int>? _answer;
+
+    [ObservableProperty]
+    public partial bool IsOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string Title { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Message { get; set; } = string.Empty;
+
+    /// <summary>The answers, as button texts.</summary>
+    public ObservableCollection<string> Options { get; } = [];
+
+    /// <summary>Shows the question; returns the index of the answer (the last one when cancelled with Escape).</summary>
+    public Task<int> AskAsync(string title, string message, IReadOnlyList<string> options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _answer?.TrySetResult(Options.Count - 1);
+        _answer = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Title = title;
+        Message = message;
+        Options.Clear();
+        foreach (var option in options)
+        {
+            Options.Add(option);
+        }
+
+        IsOpen = true;
+        return _answer.Task;
+    }
+
+    [RelayCommand]
+    public void Choose(string option) => Answer(Options.IndexOf(option));
+
+    /// <summary>Cancels: the last answer.</summary>
+    public void Cancel() => Answer(Options.Count - 1);
+
+    private void Answer(int index)
+    {
+        IsOpen = false;
+        var answer = _answer;
+        _answer = null;
+        answer?.TrySetResult(index);
+    }
+}

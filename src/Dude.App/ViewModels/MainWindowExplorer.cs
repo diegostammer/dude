@@ -16,6 +16,9 @@ public sealed partial class MainWindowViewModel
         explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
         explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));
         explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
+        explorer.Choose = Choice.AskAsync;
+        explorer.CatalogRequested += (_, _) => OpenCatalog();
+        explorer.NewWindowRequested += (_, source) => OpenInNewWindow(source);
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
         explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);
         Factory.ActiveChanged += (_, _) =>
@@ -42,6 +45,15 @@ public sealed partial class MainWindowViewModel
     /// <summary>Tells the explorer which tables are open in tabs (shown in bold).</summary>
     private void MarkOpenObjects() =>
         Factory.Explorer.SetOpenObjects(Factory.OpenDocuments.OfType<TableEditorViewModel>().Select(t => (t.Source.Id, t.Table.Schema, t.Table.Name)));
+
+    /// <summary>Opens a new main window with a console on <paramref name="source"/>.</summary>
+    public void OpenInNewWindow(DataSource source)
+    {
+        if (Windows?.Open().DataContext is MainWindowViewModel window)
+        {
+            window.OpenConsole(source);
+        }
+    }
 
     private DefinitionDocumentViewModel Definition(DataSource source, string name, string text, string? id = null)
     {
