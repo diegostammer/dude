@@ -463,6 +463,116 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool AlignInsertValues
+    {
+        get => S.CodeStyle.AlignInsertValues;
+        set
+        {
+            S.CodeStyle.AlignInsertValues = value;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public int AlignedValueMaxWidth
+    {
+        get => S.CodeStyle.AlignedValueMaxWidth;
+        set
+        {
+            S.CodeStyle.AlignedValueMaxWidth = Math.Clamp(value, 5, 500);
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public bool FormatProceduralBodies
+    {
+        get => S.CodeStyle.FormatProceduralBodies;
+        set
+        {
+            S.CodeStyle.FormatProceduralBodies = value;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public bool AlignDeclarations
+    {
+        get => S.CodeStyle.AlignDeclarations;
+        set
+        {
+            S.CodeStyle.AlignDeclarations = value;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public bool AlignAssignments
+    {
+        get => S.CodeStyle.AlignAssignments;
+        set
+        {
+            S.CodeStyle.AlignAssignments = value;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public bool ParametersOnePerLine
+    {
+        get => S.CodeStyle.ParametersOnePerLine;
+        set
+        {
+            S.CodeStyle.ParametersOnePerLine = value;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public string PrimaryKeyName
+    {
+        get => S.CodeStyle.PrimaryKeyName;
+        set
+        {
+            S.CodeStyle.PrimaryKeyName = value ?? string.Empty;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public string ForeignKeyName
+    {
+        get => S.CodeStyle.ForeignKeyName;
+        set
+        {
+            S.CodeStyle.ForeignKeyName = value ?? string.Empty;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public string IndexName
+    {
+        get => S.CodeStyle.IndexName;
+        set
+        {
+            S.CodeStyle.IndexName = value ?? string.Empty;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    public string UniqueName
+    {
+        get => S.CodeStyle.UniqueName;
+        set
+        {
+            S.CodeStyle.UniqueName = value ?? string.Empty;
+            Save();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
     public bool MaskSensitiveColumns
     {
         get => S.Execution.MaskSensitiveColumns;

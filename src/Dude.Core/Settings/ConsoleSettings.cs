@@ -199,8 +199,38 @@ public sealed class CodeStyleSettings
 
     public bool BlankLineBetweenStatements { get; set; } = true;
 
+    public bool AlignInsertValues { get; set; }
+
+    public int AlignedValueMaxWidth { get; set; } = 30;
+
+    public bool FormatProceduralBodies { get; set; }
+
+    public bool AlignDeclarations { get; set; } = true;
+
+    public bool AlignAssignments { get; set; } = true;
+
+    public bool ParametersOnePerLine { get; set; }
+
+    /// <summary>Name template of generated primary keys ({table}, {columns}, {schema}).</summary>
+    public string PrimaryKeyName { get; set; } = "pk_{table}";
+
+    /// <summary>Name template of generated foreign keys ({table}, {columns}, {referenced}, {schema}).</summary>
+    public string ForeignKeyName { get; set; } = "fk_{table}_{referenced}";
+
+    /// <summary>Name template of generated indexes ({table}, {columns}, {schema}).</summary>
+    public string IndexName { get; set; } = "ix_{table}_{columns}";
+
+    /// <summary>Name template of generated unique constraints ({table}, {columns}, {schema}).</summary>
+    public string UniqueName { get; set; } = "uq_{table}_{columns}";
+
     public FormatOptions ToFormatOptions() => new()
     {
+        AlignInsertValues = AlignInsertValues,
+        AlignedValueMaxWidth = AlignedValueMaxWidth,
+        FormatProceduralBodies = FormatProceduralBodies,
+        AlignDeclarations = AlignDeclarations,
+        AlignAssignments = AlignAssignments,
+        ParametersOnePerLine = ParametersOnePerLine,
         KeywordCase = KeywordCase,
         IdentifierCase = IdentifierCase,
         IndentSize = IndentSize,

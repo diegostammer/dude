@@ -2048,5 +2048,55 @@ public class QueryConsoleUiTests(PostgresUi pg)
         h.Screenshot("99-todo-window");
     }
 
+
+    [AvaloniaFact]
+    [Feature("EDIT-0039", "EDIT-0042", "EDIT-0075")]
+    public async Task Code_style_aligns_inserts_lays_out_procedures_and_names_generated_keys()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        u.OpenSettingsPage(T("Settings.Page.CodeStyle"));
+        foreach (var key in new[] { "Settings.AlignInsertValues", "Settings.FormatProceduralBodies", "Settings.ParametersOnePerLine" })
+        {
+            u.Check(T(key));
+        }
+
+        u.Check(T("Settings.AlignDeclarations"), false);
+        u.Check(T("Settings.AlignAssignments"), false);
+        u.Check(T("Settings.AlignDeclarations"));
+        u.Check(T("Settings.AlignAssignments"));
+        u.SetNumber(T("Settings.AlignedValueMaxWidth"), 20);
+        u.TypeInto(u.Find<TextBox>(T("Settings.IndexName")), "idx_{table}_{columns}");
+        u.TypeInto(u.Find<TextBox>(T("Settings.PrimaryKeyName")), "{table}_pk");
+        u.TypeInto(u.Find<TextBox>(T("Settings.ForeignKeyName")), "{table}_to_{referenced}");
+        u.TypeInto(u.Find<TextBox>(T("Settings.UniqueName")), "{table}_{columns}_uq");
+        var style = h.Services.Settings.Current.CodeStyle;
+        (style.AlignInsertValues, style.FormatProceduralBodies, style.ParametersOnePerLine, style.AlignedValueMaxWidth).ShouldBe((true, true, true, 20));
+        h.Screenshot("100-settings-code-generation");
+
+        var console = h.ViewModel.OpenConsole(source);
+        u.Write(h, console, "insert into t (a, b) values (1, 'x'), (200, 'yy');");
+        u.Click(h.In<Button>(console, T("Console.Format")));
+        console.Text.TrimEnd().ShouldBe("INSERT INTO t (a, b)\nVALUES (1,   'x'),\n       (200, 'yy');");
+        u.Write(h, console, "do $$\nbegin\nif true then\nperform 1;\nend if;\nend\n$$;");
+        u.Click(h.In<Button>(console, T("Console.Format")));
+        console.Text.TrimEnd().ShouldBe("DO $$\nBEGIN\n    IF TRUE THEN\n        PERFORM 1;\n    END IF;\nEND\n$$;");
+
+        // SQL templates of the explorer name their keys and indexes from the templates.
+        await ExplorerUiTests.Sql(pg, "CREATE SCHEMA IF NOT EXISTS sales; CREATE TABLE IF NOT EXISTS sales.orders (id serial PRIMARY KEY, total numeric)");
+        await u.ExpandSource(h, source.Name);
+        u.Open("sales");
+        u.Open(T("Explorer.Tables"));
+        u.ChooseFromSubmenu(u.TreeRow("orders"), T("Explorer.Templates"), T("Design.Template.index"));
+        var opened = (QueryConsoleViewModel)h.ViewModel.Factory.ActiveDocument!;
+        opened.Text.ShouldContain("CREATE INDEX CONCURRENTLY idx_orders_column_name");
+        foreach (var (template, name) in new[] { ("primary-key", "orders_pk"), ("foreign-key", "orders_to_referenced_table"), ("unique", "orders_column_name_uq") })
+        {
+            u.ChooseFromSubmenu(u.TreeRow("orders"), T("Explorer.Templates"), T("Design.Template." + template));
+            ((QueryConsoleViewModel)h.ViewModel.Factory.ActiveDocument!).Text.ShouldContain("ADD CONSTRAINT " + name);
+        }
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }
