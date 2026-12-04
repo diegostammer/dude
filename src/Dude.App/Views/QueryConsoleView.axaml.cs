@@ -578,11 +578,6 @@ public sealed partial class QueryConsoleView : UserControl
         var prefixStart = SqlEditing.WordAt(_editor.Text, _editor.CaretOffset) is { } word && word.Start + word.Length == _editor.CaretOffset ? word.Start : _editor.CaretOffset;
         var selection = _editor.SelectedText;
         var templates = _console.Templates.Select(t => new TemplateData(this, t, selection)).ToList();
-        if (result.Items.Count == 0 && templates.Count == 0)
-        {
-            return;
-        }
-
         _completion = new CompletionWindow(_editor.TextArea)
         {
             StartOffset = templatesOnly ? prefixStart : result.ReplaceStart,

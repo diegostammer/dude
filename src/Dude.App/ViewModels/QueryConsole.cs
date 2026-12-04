@@ -1393,7 +1393,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
         else if (result.Text != Text)
         {
-            Edit(0, Text.Length, result.Text, result.SelectionLength > 0 ? result.SelectionStart : result.Caret, result.SelectionLength);
+            Edit(0, Text.Length, result.Text, result.Caret, 0);
         }
         else
         {

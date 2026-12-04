@@ -1230,6 +1230,14 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Write(h, console, string.Empty);
         h.DropOn(editor, QueryConsoleUserExtensions.ObjectDrag(shop.Id, "sales.customers"), Avalonia.Input.RawInputModifiers.Control);
         console.Text.ShouldBe("SELECT * FROM sales.customers;");
+
+        // Other explorer nodes (a folder) are not taken.
+        var folder = new Avalonia.Input.DataTransferItem();
+        folder.Set(ExplorerToolView.NodeFormat, "folder:Shop");
+        var other = new Avalonia.Input.DataTransfer();
+        other.Add(folder);
+        h.DropOn(editor, other, Avalonia.Input.RawInputModifiers.None);
+        console.Text.ShouldBe("SELECT * FROM sales.customers;");
     }
 
     [AvaloniaFact]
@@ -1262,6 +1270,17 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Press(PhysicalKey.Enter);
         console.Text.ShouldContain("-- title");
         console.Text.ShouldContain(Environment.UserName);
+
+        // A field used twice is typed once; the selection field of a template expanded by Tab is empty.
+        u.Write(h, console, "join");
+        u.Press(PhysicalKey.Tab);
+        u.Type("orders");
+        u.Press(PhysicalKey.Escape);
+        console.Text.ShouldContain("FROM orders a");
+        u.Write(h, console, "cte");
+        u.Press(PhysicalKey.Tab);
+        u.Press(PhysicalKey.Escape);
+        console.Text.ShouldStartWith("WITH name AS (");
 
         // The selection becomes a template of its own.
         u.Write(h, console, "SELECT 42 AS answer");
@@ -1428,6 +1447,14 @@ public class QueryConsoleUiTests(PostgresUi pg)
 
         // The versions outlive the console.
         h.Services.LocalHistory.Versions(console.Id).Count.ShouldBe(4);
+
+        // A ROLLBACK typed in the console settles the transaction's changes too.
+        u.Write(h, console, "BEGIN");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning, "the transaction");
+        u.Write(h, console, "ROLLBACK");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Output.Count > 0, "the rollback");
     }
 
     [AvaloniaFact]
@@ -1483,6 +1510,13 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Press(PhysicalKey.ArrowRight);
         console.Caret.ShouldBe(1);
         h.Screenshot("91-console-vim");
+
+        // Keys with Ctrl, digits other than 0 and shifted 0 are not Vim's: Ctrl+A selects all as usual.
+        u.Press(PhysicalKey.Digit4);
+        u.Press(PhysicalKey.Digit0, Shift);
+        console.Text.ShouldBe(" t x");
+        u.Press(PhysicalKey.A, Ctrl);
+        console.SelectionLength.ShouldBe(4);
     }
 
     [AvaloniaFact]
@@ -1583,6 +1617,11 @@ public class QueryConsoleUiTests(PostgresUi pg)
         h.Services.Settings.Current.Editor.SpellingWords.ShouldContain("custmers");
         u.CaretTo(console.Text.IndexOf("Helo", StringComparison.Ordinal) + 1);
         u.ChooseFromMenu(h.EditorOf(console), Loc("Console.IgnoreWord", "Helo"));
+        console.Misspellings.ShouldBeEmpty();
+        // Right-clicking a misspelled word offers its fixes wherever the caret is.
+        u.Write(h, console, string.Join("\n", Enumerable.Repeat("-- qwzxq qwzxq qwzxq qwzxq qwzxq qwzxq qwzxq qwzxq qwzxq qwzxq qwzxq qwzxq qwzxq qwzxq", 60)));
+        u.CaretTo(0);
+        u.ChooseFromMenu(h.EditorOf(console), Loc("Console.IgnoreWord", "qwzxq"));
         console.Misspellings.ShouldBeEmpty();
         u.Write(h, console, "-- qxqxqxqx");
         u.CaretTo(4);

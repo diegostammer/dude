@@ -14,7 +14,7 @@ public static class PdfPrinter
         ArgumentNullException.ThrowIfNull(text);
         using var stream = File.Create(file);
         using var document = SKDocument.CreatePdf(stream, new SKDocumentPdfMetadata { Title = title, Creator = "DUDE" });
-        using var typeface = SKTypeface.FromFamilyName("monospace") ?? SKTypeface.Default;
+        var typeface = SKTypeface.FromFamilyName("monospace"); // shared by Skia: not disposed here
         using var font = new SKFont(typeface, fontSize);
         using var bold = new SKFont(typeface, fontSize + 2) { Embolden = true };
         using var paint = new SKPaint { Color = SKColors.Black, IsAntialias = true };
