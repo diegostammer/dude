@@ -77,8 +77,24 @@ public sealed class EditorSettings
 }
 
 /// <summary>Defaults of how consoles run SQL; each console can change them for itself.</summary>
+/// <summary>How a console shows several results.</summary>
+public enum ResultLayout
+{
+    /// <summary>One tab per result.</summary>
+    Tabs,
+
+    /// <summary>All results one above the other.</summary>
+    Stacked,
+
+    /// <summary>All results next to each other.</summary>
+    SideBySide,
+}
+
 public sealed class ExecutionSettings
 {
+    /// <summary>How new consoles show several results.</summary>
+    public ResultLayout ResultLayout { get; set; }
+
     /// <summary>Rows read per result set (the rest are counted, not kept); 0 reads all.</summary>
     public long MaxRows { get; set; } = 500;
 

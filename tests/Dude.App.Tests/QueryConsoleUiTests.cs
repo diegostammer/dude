@@ -1728,5 +1728,58 @@ public class QueryConsoleUiTests(PostgresUi pg)
         await ExplorerUiTests.Sql(pg, $"DROP TABLE {table}");
     }
 
+
+    [AvaloniaFact]
+    [Feature("EXEC-0054", "EXEC-0049")]
+    public async Task Results_stack_side_by_side_open_in_a_tab_and_detach_into_a_window()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.Pick(u.Find<ComboBox>(T("Settings.ResultLayout")), T("Enum.ResultLayout.Stacked"));
+        h.Services.Settings.Current.Execution.ResultLayout.ShouldBe(Dude.Core.Settings.ResultLayout.Stacked);
+        var console = h.ViewModel.OpenConsole(source);
+        console.ResultLayout.ShouldBe(Dude.Core.Settings.ResultLayout.Stacked);
+        u.Write(h, console, "SELECT 1 AS first;\nSELECT 'two' AS second, 2 AS n;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the two results");
+
+        // Stacked: one tab with both grids; side by side; back to a tab each.
+        u.ResultTab(h, console, T("Console.AllResults"));
+        var grids = h.ViewOf(console).GetVisualDescendants().OfType<DataGrid>().Where(g => g.IsEffectivelyVisible).ToList();
+        grids.Count.ShouldBe(2);
+        Avalonia.VisualExtensions.TranslatePoint(grids[1], default, grids[0])!.Value.Y.ShouldBeGreaterThan(0);
+        h.Screenshot("95-console-results-stacked");
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Pick(h.In<ComboBox>(console, T("Console.ResultLayout")), T("Enum.ResultLayout.SideBySide"));
+        u.ResultTab(h, console, T("Console.AllResults"));
+        grids = [.. h.ViewOf(console).GetVisualDescendants().OfType<DataGrid>().Where(g => g.IsEffectivelyVisible)];
+        Avalonia.VisualExtensions.TranslatePoint(grids[1], default, grids[0])!.Value.X.ShouldBeGreaterThan(0);
+        h.Screenshot("96-console-results-side-by-side");
+        u.Pick(h.In<ComboBox>(console, T("Console.ResultLayout")), T("Enum.ResultLayout.Tabs"));
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.ResultTab(h, console, console.Results[1].Title);
+
+        // Its own tab: the rows stay in the console too.
+        u.Click(h.In<Button>(console, T("Console.OpenInTab")));
+        var document = h.ViewModel.Factory.OpenDocuments.OfType<ResultDocumentViewModel>().Single();
+        document.Result.ShouldBe(console.Results[1]);
+        document.Title.ShouldEndWith(console.Results[1].Title);
+        Harness.Pump();
+        h.Window.GetVisualDescendants().OfType<ResultDocumentView>().Single().GetVisualDescendants().OfType<DataGrid>().Single().ItemsSource.ShouldBe(console.Results[1].Rows);
+        console.Results.Count.ShouldBe(2);
+        h.ViewModel.Factory.Show(console);
+
+        // Detached: the result leaves the console for a window.
+        u.ResultTab(h, console, console.Results[0].Title);
+        u.Click(h.In<Button>(console, T("Console.Detach")));
+        console.Results.Count.ShouldBe(1);
+        var window = h.ViewOf(console).DetachedWindows.Single();
+        window.Content.ShouldBeOfType<DataGrid>();
+        window.Close();
+        h.ViewOf(console).DetachedWindows.ShouldBeEmpty();
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

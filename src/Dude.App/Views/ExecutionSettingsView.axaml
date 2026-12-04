@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
              x:Class="Dude.App.Views.ExecutionSettingsView"
              x:DataType="vm:ConsoleSettingsViewModel">
   <StackPanel Spacing="12">
@@ -9,6 +10,14 @@
     <NumericUpDown Value="{Binding MaxRows}" Minimum="0" Maximum="10000000" Increment="100" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Console.MaxRows}" />
     <TextBlock Text="{l:Tr Console.Timeout}" />
     <NumericUpDown Value="{Binding TimeoutSeconds}" Minimum="0" Maximum="86400" Increment="5" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Console.Timeout}" />
+    <TextBlock Text="{l:Tr Console.ResultLayout}" />
+    <ComboBox ItemsSource="{Binding ResultLayouts}" SelectedItem="{Binding ResultLayout}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.ResultLayout}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
     <TextBlock Text="{l:Tr Console.OnError}" />
     <ComboBox ItemsSource="{Binding ErrorPolicies}" SelectedItem="{Binding OnError}" MinWidth="200" AutomationProperties.Name="{l:Tr Console.OnError}" />
     <TextBlock Text="{l:Tr Console.CommitMode}" />

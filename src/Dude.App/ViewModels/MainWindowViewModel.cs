@@ -455,6 +455,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             RevealObject = RevealObject,
             AskText = (title, text) => Prompt.AskAsync(title, text),
             Export = request => OpenExport(request),
+            OpenResultTab = result => Factory.OpenDocument(new ResultDocumentViewModel(result, source.Name)),
         };
 
     /// <summary>Opens (or brings forward) the audit log.</summary>

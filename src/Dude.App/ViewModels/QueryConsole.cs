@@ -233,6 +233,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         MaxRows = execution.MaxRows;
         TimeoutSeconds = execution.TimeoutSeconds;
         OnError = execution.OnError;
+        ResultLayout = execution.ResultLayout;
         CommitMode = execution.CommitMode;
         Delimiter = execution.Delimiter;
         BatchSeparator = execution.BatchSeparator;
@@ -446,6 +447,30 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public IReadOnlyList<IsolationLevel> IsolationLevels { get; } = Enum.GetValues<IsolationLevel>();
 
     public IReadOnlyList<ErrorPolicy> ErrorPolicies { get; } = Enum.GetValues<ErrorPolicy>();
+
+    public IReadOnlyList<ResultLayout> ResultLayouts { get; } = Enum.GetValues<ResultLayout>();
+
+    /// <summary>One tab per result, or all results stacked or side by side.</summary>
+    [ObservableProperty] public partial ResultLayout ResultLayout { get; set; }
+
+    /// <summary>Opens a result in a document tab of its own (set by the window).</summary>
+    public Action<ResultTabViewModel>? OpenResultTab { get; set; }
+
+    /// <summary>A result left the console for a window of its own.</summary>
+    public event EventHandler<ResultTabViewModel>? DetachRequested;
+
+    /// <summary>Moves a result out of the console into a window of its own.</summary>
+    [RelayCommand]
+    public void DetachResult(ResultTabViewModel result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        Results.Remove(result);
+        DetachRequested?.Invoke(this, result);
+    }
+
+    /// <summary>Opens a result in a document tab of its own; it stays in the console too.</summary>
+    [RelayCommand]
+    public void OpenResultInTab(ResultTabViewModel result) => OpenResultTab?.Invoke(result);
 
     public IReadOnlyList<ScriptCommitMode> CommitModes { get; } = Enum.GetValues<ScriptCommitMode>();
 

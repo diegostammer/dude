@@ -140,6 +140,16 @@
           <ComboBox ItemsSource="{Binding ErrorPolicies}" SelectedItem="{Binding OnError}" MinWidth="110" AutomationProperties.Name="{l:Tr Console.OnError}" />
         </StackPanel>
         <StackPanel>
+          <TextBlock Classes="label" Text="{l:Tr Console.ResultLayout}" />
+          <ComboBox ItemsSource="{Binding ResultLayouts}" SelectedItem="{Binding ResultLayout}" MinWidth="130" AutomationProperties.Name="{l:Tr Console.ResultLayout}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <StackPanel>
           <TextBlock Classes="label" Text="{l:Tr Console.CommitMode}" />
           <ComboBox ItemsSource="{Binding CommitModes}" SelectedItem="{Binding CommitMode}" MinWidth="150" AutomationProperties.Name="{l:Tr Console.CommitMode}" />
         </StackPanel>
