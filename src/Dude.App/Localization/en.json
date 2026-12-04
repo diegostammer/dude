@@ -791,7 +791,7 @@
   "Table.PageSize": "Rows per page",
   "Table.ParentLink": "{0} where {1}",
   "Table.Paste": "Paste",
-  "Table.PendingCount": "{0} rows changed",
+  "Table.PendingCount": "Changed rows: {0}",
   "Table.Pin": "Pin",
   "Table.PinColumn": "Pin {0}",
   "Table.PinToggle": "Pin or unpin this column",
