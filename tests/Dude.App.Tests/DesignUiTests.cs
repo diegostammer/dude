@@ -25,6 +25,29 @@ public class DesignUiTests(PostgresUi pg)
         form.StatusIsError.ShouldBeFalse(form.Status);
     }
 
+    /// <summary>
+    /// Right-clicks a row and picks an entry of its "Actions" sub-menu. Right after the explorer reloaded, the row may
+    /// still be the one of the old tree: the user closes the menu and tries again.
+    /// </summary>
+    private static async Task ChooseAction(User u, string row, string action)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                u.ChooseFromSubmenu(u.TreeRow(row), T("Explorer.ObjectActions"), action);
+                return;
+            }
+            catch (InvalidOperationException) when (attempt < 5)
+            {
+                u.Press(Avalonia.Input.PhysicalKey.Escape);
+                u.Press(Avalonia.Input.PhysicalKey.Escape);
+                await Task.Delay(200);
+                Harness.Pump();
+            }
+        }
+    }
+
     /// <summary>Waits until an explorer action (and the reload after it) has finished.</summary>
     private static Task ActionDone(Harness h) =>
         Until(() => !h.ViewModel.Factory.Explorer.RunObjectActionCommand.IsRunning && h.Nodes().OfType<DataSourceNode>().All(n => !n.IsLoading), "the action");
@@ -116,7 +139,7 @@ public class DesignUiTests(PostgresUi pg)
             u.Open(schema);
             await Shows(h, T("Explorer.MaterializedViews"));
             u.Open(T("Explorer.MaterializedViews"));
-            u.ChooseFromSubmenu(u.TreeRow("totals"), T("Explorer.ObjectActions"), T("Design.Action.refresh"));
+            await ChooseAction(u, "totals", T("Design.Action.refresh"));
             await ActionDone(h);
             await UntilAsync(async () => await Scalar(pg, $"SELECT ispopulated FROM pg_matviews WHERE schemaname = '{schema}'") is true, "the refresh");
             (await Scalar(pg, $"SELECT total FROM {schema}.totals")).ShouldBe(30L);
@@ -125,7 +148,7 @@ public class DesignUiTests(PostgresUi pg)
             await Shows(h, "totals");
             u.Open(schema);
             u.Open(T("Explorer.MaterializedViews"));
-            u.ChooseFromSubmenu(u.TreeRow("totals"), T("Explorer.ObjectActions"), T("Design.Action.refresh-concurrently"));
+            await ChooseAction(u, "totals", T("Design.Action.refresh-concurrently"));
             await ActionDone(h);
             await Until(() => h.Services.Notifications.History.Any(n => n.Message.Contains("concurrently", StringComparison.Ordinal)), "the error");
 
@@ -133,7 +156,7 @@ public class DesignUiTests(PostgresUi pg)
             await Shows(h, "totals");
             u.Open(schema);
             u.Open(T("Explorer.MaterializedViews"));
-            u.ChooseFromSubmenu(u.TreeRow("totals"), T("Explorer.ObjectActions"), T("Design.Action.drop"));
+            await ChooseAction(u, "totals", T("Design.Action.drop"));
             h.ViewModel.Confirm.Message.ShouldContain($"DROP MATERIALIZED VIEW {schema}.totals;");
             u.Click(u.Find<Button>("ConfirmYes"));
             await ActionDone(h);
@@ -218,7 +241,7 @@ public class DesignUiTests(PostgresUi pg)
             u.Open(T("Explorer.Tables"));
             u.Open("items");
             u.Open(T("Explorer.Triggers"));
-            u.ChooseFromSubmenu(u.TreeRow("touch_items"), T("Explorer.ObjectActions"), T("Design.Action.drop"));
+            await ChooseAction(u, "touch_items", T("Design.Action.drop"));
             u.Click(u.Find<Button>("ConfirmYes"));
             await ActionDone(h);
             await UntilAsync(async () => await Scalar(pg, "SELECT count(*) FROM pg_trigger WHERE tgname = 'touch_items'") is 0L, "the drop");
@@ -285,14 +308,14 @@ public class DesignUiTests(PostgresUi pg)
             await Shows(h, "events_rest");
             u.Open(schema);
             u.Open(T("Explorer.Tables"));
-            u.ChooseFromSubmenu(u.TreeRow("events_rest"), T("Explorer.ObjectActions"), T("Design.Action.detach"));
+            await ChooseAction(u, "events_rest", T("Design.Action.detach"));
             u.Click(u.Find<Button>("ConfirmYes"));
             await ActionDone(h);
             await UntilAsync(async () => await Scalar(pg, $"SELECT relispartition FROM pg_class WHERE oid = '{schema}.events_rest'::regclass") is false, "the detach");
             await Shows(h, "events");
             u.Open(schema);
             u.Open(T("Explorer.Tables"));
-            u.ChooseFromSubmenu(u.TreeRow("events"), T("Explorer.ObjectActions"), T("Design.Action.drop-cascade"));
+            await ChooseAction(u, "events", T("Design.Action.drop-cascade"));
             u.Click(u.Find<Button>("ConfirmYes"));
             await ActionDone(h);
             await UntilAsync(async () => await Scalar(pg, $"SELECT count(*) FROM pg_class WHERE relname = 'events' AND relnamespace = '{schema}'::regnamespace") is 0L, "the drop");
