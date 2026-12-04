@@ -44,6 +44,44 @@ public enum BackgroundFill
     Tile,
 }
 
+/// <summary>What a double click on a tab does.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TabDoubleClick>))]
+public enum TabDoubleClick
+{
+    Nothing,
+    Pin,
+    Duplicate,
+    Detach,
+}
+
+/// <summary>Which window a new console, table or file tab opens in.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TabTarget>))]
+public enum TabTarget
+{
+    /// <summary>The window the user works in.</summary>
+    CurrentWindow,
+
+    /// <summary>Always the first (main) window.</summary>
+    MainWindow,
+
+    /// <summary>Each in a new window.</summary>
+    NewWindow,
+
+    /// <summary>One window per data source: tabs of a data source go to the window that already shows it.</summary>
+    DataSourceWindow,
+}
+
+/// <summary>What the next start shows.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<StartupTabs>))]
+public enum StartupTabs
+{
+    /// <summary>The windows and tabs open when DUDE was last closed.</summary>
+    LastSession,
+
+    /// <summary>A set of tabs the user saved for every start.</summary>
+    SavedSet,
+}
+
 [JsonConverter(typeof(JsonStringEnumConverter<TabPlacement>))]
 public enum TabPlacement
 {
@@ -100,6 +138,16 @@ public sealed class TabSettings
 
     /// <summary>How many closed tabs "Reopen closed tab" remembers.</summary>
     public int ClosedTabHistory { get; set; } = 20;
+
+    /// <summary>Label of console and table tabs: {title}, {connection} and {database} are replaced.</summary>
+    public string LabelPattern { get; set; } = "{title}";
+
+    /// <summary>A middle click on a tab closes it.</summary>
+    public bool MiddleClickCloses { get; set; } = true;
+
+    public TabDoubleClick DoubleClick { get; set; } = TabDoubleClick.Nothing;
+
+    public TabTarget OpenIn { get; set; } = TabTarget.CurrentWindow;
 }
 
 public sealed class AccessibilitySettings
@@ -118,6 +166,9 @@ public sealed class TextSettings
 
     /// <summary>Encoding assumed for files without a byte-order mark that are not valid UTF-8.</summary>
     public string FallbackEncoding { get; set; } = "windows-1252";
+
+    /// <summary>Seconds between copies of unsaved texts kept for recovery after a crash; 0 turns recovery off.</summary>
+    public int RecoverySeconds { get; set; } = 30;
 }
 
 /// <summary>.NET runtime options applied at launch (DUDE's counterpart of JVM options).</summary>
@@ -148,6 +199,8 @@ public sealed class StartupSettings
     public bool AllowMultipleInstances { get; set; }
 
     public bool ReopenLastWorkspace { get; set; } = true;
+
+    public StartupTabs Tabs { get; set; } = StartupTabs.LastSession;
 }
 
 public sealed class NotificationSettings
@@ -193,6 +246,14 @@ public sealed class PresentationSettings
 
     /// <summary>Show the name and shortcut of every invoked action in an overlay.</summary>
     public bool ShowActionOverlay { get; set; }
+}
+
+/// <summary>A favourite: its label and what it opens (a dude:// link, a file path or "tool:&lt;id&gt;").</summary>
+public sealed class Favorite
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string Target { get; set; } = string.Empty;
 }
 
 public sealed class QuickList
@@ -247,6 +308,9 @@ public sealed class AppSettings
     public List<QuickList> QuickLists { get; set; } = [];
 
     public List<string> RecentWorkspaces { get; set; } = [];
+
+    /// <summary>Favourite objects, files and tool windows (links), opened from the Favorites menu or with Ctrl+1…9.</summary>
+    public List<Favorite> Favorites { get; set; } = [];
 
     [JsonConverter(typeof(JsonStringEnumConverter<LogLevel>))]
     public LogLevel LogLevel { get; set; } = LogLevel.Information;
