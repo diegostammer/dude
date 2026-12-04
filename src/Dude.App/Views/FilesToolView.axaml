@@ -59,6 +59,7 @@
         <ContextMenu>
           <MenuItem Header="{l:Tr Files.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding IsFileSelected}" />
           <MenuItem Header="{l:Tr Files.OpenExternally}" Command="{Binding OpenExternallyCommand}" IsVisible="{Binding IsFileSelected}" />
+          <MenuItem Header="{l:Tr Files.ImportDump}" Command="{Binding ImportDumpCommand}" IsVisible="{Binding IsSqlFileSelected}" />
           <MenuItem Header="{l:Tr Files.Reveal}" Command="{Binding RevealCommand}" />
           <Separator />
           <MenuItem Header="{l:Tr Files.NewFile}" Command="{Binding NewFileCommand}" IsVisible="{Binding IsFolderSelected}" />

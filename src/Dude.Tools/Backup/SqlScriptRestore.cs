@@ -89,6 +89,8 @@ public static partial class SqlScriptRestore
             }
         }
 
+        // A cancelled statement ends the run (the session reports it as the statement's error).
+        cancellationToken.ThrowIfCancellationRequested();
         return error;
     }
 }
