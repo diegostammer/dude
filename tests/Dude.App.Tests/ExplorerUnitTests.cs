@@ -267,4 +267,58 @@ public class ExplorerUnitTests
         document.RestoreState(new Dictionary<string, string>());
         document.Text.ShouldBe(text);
     }
+
+    [AvaloniaFact]
+    public async Task An_explorer_nobody_listens_to_still_runs_its_commands()
+    {
+        using var h = new Harness();
+        var store = h.Services.DataSources;
+        var source = store.Save(new DataSource { Name = "quiet", Folder = "F" });
+        var explorer = new ExplorerToolViewModel(h.Services);
+        var node = explorer.Roots.SelectMany(r => r.SelfAndDescendants()).OfType<DataSourceNode>().Single();
+        explorer.Selected = node;
+        explorer.NewDataSource();
+        explorer.Edit();
+        explorer.OpenConsole();
+        explorer.ManageConnectionTypes();
+        explorer.CopyName();
+        explorer.ExportToClipboard();
+        explorer.OpenSessions();
+        explorer.OpenDashboard();
+        await explorer.NewFolderCommand.ExecuteAsync(null); // no prompt: nothing asked, nothing made
+        store.Folders.ShouldBe(["F"]);
+        explorer.ShowSystemObjects = true; // nothing is connected: nothing reloads
+        node.IsLoading.ShouldBeFalse();
+
+        var table = new ObjectNode(node, null, new DbObject(ObjectKind.Table, "t"));
+        node.Children.Add(table);
+        explorer.Selected = table;
+        explorer.Open();
+        explorer.QueryInConsole();
+        explorer.CopyReference();
+        table.PathBelow(new MessageNode("elsewhere", "Loader")).ShouldBe("F/quiet/t", "a node that is not above gives the whole path");
+
+        // A loaded database is the data source's own; a document nobody listens to copies nothing.
+        new DatabaseNode(node, new DbObject(ObjectKind.Database, "db"), new DbObject(ObjectKind.Database, "db")).Database.ShouldBeNull();
+        var document = new DefinitionDocumentViewModel(h.Services, source, "t", "x");
+        document.Copy();
+        document.OpenInConsole();
+
+        // Monitors save their auto refresh; an unknown interval is ignored when restoring.
+        var dashboard = new ServerDashboardViewModel(h.Services, source) { AutoRefresh = true };
+        dashboard.CaptureState()["autoRefresh"].ShouldBe("true");
+        dashboard.RestoreState(new Dictionary<string, string> { ["interval"] = "7" });
+        dashboard.Interval.Seconds.ShouldBe(5);
+        dashboard.AutoRefresh.ShouldBeFalse();
+        new SessionRow(new ServerSession("8"), 0, string.Empty, false).Query.ShouldBeEmpty();
+
+        // The properties of a tab without a title or id, and of a server that reports no version text.
+        var properties = new PropertiesToolViewModel();
+        properties.Show(new Dock.Model.Mvvm.Controls.Tool());
+        properties.Rows.Select(r => r.Value).ShouldBe([string.Empty, string.Empty]);
+        properties.ShowNode(node);
+        typeof(DataSourceNode).GetProperty(nameof(DataSourceNode.Server))!.SetValue(node, new ServerProfile { Product = "P", Version = new Version(1, 2) });
+        properties.ShowNode(node);
+        properties.Rows.ShouldContain(new PropertyRow(T("Properties.Version"), "1.2"));
+    }
 }
