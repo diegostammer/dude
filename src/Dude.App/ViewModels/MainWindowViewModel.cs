@@ -274,10 +274,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public double UiFontSize => _services.Settings.Current.Appearance.UiFontSize;
 
-    public string? BackgroundImage => _services.Settings.Current.Appearance.BackgroundImageFile;
-
-    public double BackgroundOpacity => _services.Settings.Current.Appearance.BackgroundImageOpacity;
-
     /// <summary>The background image as a brush (fill, fit, stretch, centre or tile), or null.</summary>
     public Avalonia.Media.IBrush? BackgroundBrush
     {
@@ -322,8 +318,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public string SearchShortcut => _services.Keymap.GesturesFor(CommandIds.SearchEverywhere).FirstOrDefault() ?? string.Empty;
 
-    public string SearchHint => Loc.Instance.Format("Header.Search", _services.Keymap.GesturesFor(CommandIds.SearchEverywhere).FirstOrDefault() ?? string.Empty);
-
     /// <summary>Re-reads settings-dependent properties after the settings change.</summary>
     public void RefreshFromSettings()
     {
@@ -334,11 +328,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(UiFontFamily));
         OnPropertyChanged(nameof(UiFont));
         OnPropertyChanged(nameof(UiFontSize));
-        OnPropertyChanged(nameof(BackgroundImage));
-        OnPropertyChanged(nameof(BackgroundOpacity));
         OnPropertyChanged(nameof(BackgroundBrush));
         OnPropertyChanged(nameof(AlwaysShowFocus));
-        OnPropertyChanged(nameof(SearchHint));
         OnPropertyChanged(nameof(SearchShortcut));
         OnPropertyChanged(nameof(WorkspaceName));
         OnPropertyChanged(nameof(ActiveEncoding));

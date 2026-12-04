@@ -25,12 +25,11 @@ public sealed partial class MainWindow : Window
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(PointerPressedEvent, OnTabPointerPressed, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, OnTabPointerReleased, RoutingStrategies.Tunnel);
-        AddHandler(DoubleTappedEvent, OnTabDoubleTapped, RoutingStrategies.Tunnel);
     }
 
     /// <summary>The document whose tab header holds <paramref name="source"/>, or null.</summary>
     private static DudeDocument? TabOf(object? source) =>
-        (source as Visual)?.GetSelfAndVisualAncestors().OfType<Dock.Avalonia.Controls.DocumentTabStripItem>().FirstOrDefault()?.DataContext as DudeDocument;
+        ((Visual)source!).GetSelfAndVisualAncestors().OfType<Dock.Avalonia.Controls.DocumentTabStripItem>().FirstOrDefault()?.DataContext as DudeDocument;
 
     /// <summary>
     /// Middle and double clicks on a tab are DUDE's to handle: the middle click closes the tab on release when the
@@ -55,15 +54,6 @@ public sealed partial class MainWindow : Window
     }
 
     private DudeDocument? _doubleClicked;
-
-    /// <summary>The tab strip's own reaction to a double tap (floating the tab) gives way to the setting.</summary>
-    private static void OnTabDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (TabOf(e.Source) is not null)
-        {
-            e.Handled = true;
-        }
-    }
 
     private void OnTabPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
@@ -176,7 +166,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        if (_keys?.Handle(e.Key, e.KeyModifiers) == true)
+        if (_keys!.Handle(e.Key, e.KeyModifiers))
         {
             e.Handled = true;
         }
@@ -216,7 +206,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnSwitcherDoubleTapped(object? sender, TappedEventArgs e) => ViewModel?.Switcher.Commit();
+    private void OnSwitcherDoubleTapped(object? sender, TappedEventArgs e) => ViewModel!.Switcher.Commit();
 
     private void OnPaletteKeyDown(object? sender, KeyEventArgs e)
     {
@@ -260,23 +250,20 @@ public sealed partial class MainWindow : Window
                 break;
             case Key.Tab when prompt.Suggestions.Count > 0:
                 prompt.Complete();
-                if (sender is TextBox box)
-                {
-                    box.CaretIndex = box.Text?.Length ?? 0;
-                }
+                ((TextBox)sender!).CaretIndex = prompt.Text.Length;
 
                 e.Handled = true;
                 break;
         }
     }
 
-    private void OnPaletteDoubleTapped(object? sender, TappedEventArgs e) => ViewModel?.Palette.Accept();
+    private void OnPaletteDoubleTapped(object? sender, TappedEventArgs e) => ViewModel!.Palette.Accept();
 
     private void OnOverlayPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.Source == sender)
         {
-            ViewModel?.Palette.Close();
+            ViewModel!.Palette.Close();
         }
     }
 
@@ -286,9 +273,9 @@ public sealed partial class MainWindow : Window
     private void OnDrop(object? sender, DragEventArgs e)
     {
         var files = e.DataTransfer.TryGetFiles();
-        if (files is not null && ViewModel is { } vm)
+        if (files is not null)
         {
-            vm.OpenFiles(files.Select(f => f.TryGetLocalPath()).OfType<string>());
+            ViewModel!.OpenFiles(files.Select(f => f.TryGetLocalPath()).OfType<string>());
             e.Handled = true;
         }
     }

@@ -68,11 +68,6 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
         _services.Settings.Save();
     }
 
-    /// <summary>Quick-action buttons run registered commands by id.</summary>
-    public CommunityToolkit.Mvvm.Input.IRelayCommand<string> RunCommand => _run ??= new RelayCommand<string>(id => _services.Commands.TryExecute(id!));
-
-    private CommunityToolkit.Mvvm.Input.IRelayCommand<string>? _run;
-
     [RelayCommand]
     private void OpenRecentWorkspace(string path) => OpenRecent?.Invoke(path);
 
@@ -650,14 +645,6 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     // ---- Sidebars and tool windows -------------------------------------------------------------
 
-    /// <summary>Where each tool window lives: "left", "right" or "bottom".</summary>
-    public static string SideOf(string toolId) => toolId switch
-    {
-        "explorer" => "left",
-        "properties" or "notifications" => "right",
-        _ => "bottom",
-    };
-
     public ToolDock SidebarFor(string side) => side switch
     {
         "left" => LeftDock,
@@ -837,22 +824,4 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     /// <summary>Every tool window, whether shown or hidden.</summary>
     public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Properties, NotificationsTool, LogTool, TasksTool];
-
-    /// <summary>The default window: explorer and editor; the other tool windows wait in the stripes.</summary>
-    public void ApplyDefaultToolVisibility()
-    {
-        foreach (var tool in ToolsOf("right").Concat(ToolsOf("bottom")))
-        {
-            HideTool(tool);
-        }
-
-        Show(Explorer);
-    }
-
-    internal static string CommandFor(string toolId) => toolId switch
-    {
-        "notifications" => CommandIds.ShowNotifications,
-        "log" => CommandIds.ShowLog,
-        _ => CommandIds.ShowTasks,
-    };
 }

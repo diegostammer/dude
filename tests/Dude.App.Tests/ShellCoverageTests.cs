@@ -1,0 +1,361 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
+using Avalonia.VisualTree;
+using Dock.Model.Core;
+using Dude.App.Controls;
+using Dude.App.Localization;
+using Dude.App.Services;
+using Dude.App.ViewModels;
+using Dude.App.Views;
+using Dude.Core.Commands;
+using Dude.Core.Connections;
+using Dude.Core.Settings;
+
+namespace Dude.App.Tests;
+
+/// <summary>The remaining paths of the shell's code: empty windows, missing listeners, unknown ids and odd input.</summary>
+public class ShellCoverageTests
+{
+    private static string T(string key) => Loc.Instance[key];
+
+    [AvaloniaFact]
+    public void Tab_operations_on_a_window_without_tabs_or_listeners_do_nothing()
+    {
+        using var h = new Harness();
+        var f = new DockFactory(h.Services);
+        f.InitLayout(f.CreateLayout());
+        h.Services.Settings.Current.Tabs.ClosedTabHistory = 0; // closed tabs are not remembered
+        f.CloseAllTabs();
+        f.ActiveDocument.ShouldBeNull();
+        f.CloseTab();
+        f.CloseOtherTabs();
+        f.CloseTabsToRight();
+        f.ReopenClosedTab().ShouldBeNull();
+        h.Services.Settings.Current.Tabs.ClosedTabHistory = 20;
+        f.TogglePin();
+        f.DuplicateTab().ShouldBeNull();
+        f.RenameTab("x");
+        f.CycleTab(1);
+        f.MoveTab(1);
+        f.Split(DockOperation.Right);
+        f.Float();
+
+        // Without a document creator nothing can be duplicated or restored; a lone tab cannot be split.
+        f.Show(f.Welcome);
+        f.DuplicateTab(f.Welcome).ShouldBeNull();
+        f.Split(DockOperation.Right, f.Welcome);
+        f.DocumentGroups.Count(g => g.VisibleDockables!.Count > 0).ShouldBe(1);
+        f.RenameTab("   ", f.Welcome);
+        f.Welcome.CustomTitle.ShouldBeNull();
+        f.RestoreSession(new WindowSession { Documents = [new DocumentSession { Kind = "console", Id = "console:x" }, new DocumentSession { Kind = WelcomeDocumentViewModel.KindName, Id = "welcome" }] });
+        f.OpenDocuments.ShouldBe([f.Welcome]);
+
+        // Tools: toggled, hidden twice, cycled without listeners.
+        f.ToggleTool(f.LogTool);
+        f.HideTool(f.LogTool);
+        f.HideTool(f.LogTool);
+        f.ToggleSidebar("bottom");
+        f.ToggleSidebar("bottom");
+        f.CyclePane(1).ShouldNotBeNull();
+        f.CloseTab(f.Welcome);
+        f.ClosedTabs.ShouldContain(f.Welcome);
+    }
+
+    [AvaloniaFact]
+    public void Welcome_and_log_view_models_work_on_their_own()
+    {
+        using var h = new Harness();
+        var welcome = new WelcomeDocumentViewModel(h.Services);
+        welcome.OpenRecentWorkspaceCommand.Execute("/nowhere"); // nobody listens: nothing happens
+        Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(h.Services.LoggerFactory.CreateLogger("x"), "kept");
+        new LogToolViewModel(h.Services.Logs).Entries.ShouldContain(e => e.Message == "kept");
+    }
+
+    [AvaloniaFact]
+    public void Every_kind_of_tab_is_created_again_from_its_id_or_skipped_when_its_data_source_is_gone()
+    {
+        using var h = new Harness();
+        var vm = h.ViewModel;
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Kinds", Host = "k" });
+        var id = source.Id.ToString("N");
+        vm.CreateDocument(SettingsDocumentViewModel.KindName, SettingsDocumentViewModel.KindName).ShouldBe(vm.Settings);
+        vm.CreateDocument(SettingsDocumentViewModel.KindName, "settings-2").ShouldBeOfType<SettingsDocumentViewModel>().ShouldNotBe(vm.Settings);
+        vm.CreateDocument(DataSourceEditorViewModel.KindName, $"datasource:{id}").ShouldBeOfType<DataSourceEditorViewModel>();
+        vm.CreateDocument(QueryConsoleViewModel.KindName, $"console:{id}:x").ShouldBeOfType<QueryConsoleViewModel>();
+        vm.CreateDocument(QueryLogDocumentViewModel.KindName, "queryLog").ShouldBeOfType<QueryLogDocumentViewModel>();
+        vm.CreateDocument(TableEditorViewModel.KindName, TableEditorViewModel.NewId(source, new Sdk.Editing.TableRef("s", "t"))).ShouldBeOfType<TableEditorViewModel>();
+        vm.CreateDocument(TableEditorViewModel.KindName, $"table:{id}").ShouldBeNull();
+        vm.CreateDocument(ConnectionProfilesViewModel.KindName, "profiles").ShouldBeOfType<ConnectionProfilesViewModel>();
+        vm.CreateDocument(DefinitionDocumentViewModel.KindName, $"ddl:{id}:x").ShouldBeOfType<DefinitionDocumentViewModel>();
+        vm.CreateDocument(SessionsDocumentViewModel.KindName, $"sessions:{id}:x").ShouldBeOfType<SessionsDocumentViewModel>();
+        vm.CreateDocument(ServerDashboardViewModel.KindName, $"dashboard:{id}:x").ShouldBeOfType<ServerDashboardViewModel>();
+        foreach (var kind in new[] { DataSourceEditorViewModel.KindName, QueryConsoleViewModel.KindName, TableEditorViewModel.KindName, DefinitionDocumentViewModel.KindName, SessionsDocumentViewModel.KindName, ServerDashboardViewModel.KindName })
+        {
+            vm.CreateDocument(kind, $"{kind}:{Guid.NewGuid():N}:x").ShouldBeNull(kind);
+            vm.CreateDocument(kind, $"{kind}:not-a-guid").ShouldBeNull(kind);
+            vm.CreateDocument(kind, kind).ShouldBeNull(kind);
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_window_model_without_a_window_raises_nothing_and_shows_tools_out_of_focus_mode()
+    {
+        using var h = new Harness();
+        var lone = new MainWindowViewModel(h.Services);
+        lone.RequestFullScreen();
+        lone.RequestMenu();
+        lone.RequestContextMenu();
+        lone.CopyToClipboard("x");
+        lone.NewWindow();
+        lone.RequestExit();
+        lone.RequestClose();
+        lone.ToggleFocusMode();
+        lone.ShowTool("log");
+        lone.IsFocusMode.ShouldBeFalse("showing a tool ends focus mode");
+        lone.ShowTool("notifications");
+        lone.UnreadCount.ShouldBe(0);
+        lone.Settings.SaveStartupTabs();
+        lone.OpenFiles([Path.Combine(h.Root, "folder-for-a-lone-window")]);
+        h.Services.Settings.Current.Shortcuts[CommandIds.SearchEverywhere] = [];
+        lone.SearchShortcut.ShouldBeEmpty();
+
+        // Presentation overlay without a shortcut.
+        h.Services.Settings.Current.Presentation.ShowActionOverlay = true;
+        h.Services.Commands.Register(new CommandDefinition("test.noShortcut", "No shortcut", "Test", () => { }));
+        h.Services.Commands.TryExecute("test.noShortcut");
+        h.ViewModel.ActionOverlay.ShouldBe("No shortcut");
+    }
+
+    [AvaloniaFact]
+    public async Task Productivity_edges_unknown_links_kinds_targets_and_favourites()
+    {
+        using var h = new Harness();
+        var vm = h.ViewModel;
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Edge", Host = "edge", Database = "db" });
+        vm.Factory.Explorer.Rebuild();
+
+        // Nothing selected and no data source tab: no link, nothing to copy or keep.
+        vm.Factory.Explorer.Selected = null;
+        vm.Factory.Show(vm.Factory.Explorer);
+        vm.CurrentLink().ShouldBeNull();
+        vm.CopyLink(includeHost: true);
+        vm.Factory.Show(vm.Factory.Welcome);
+        vm.CurrentLink().ShouldBeNull();
+        vm.AddFavorite();
+        h.Services.Settings.Current.Favorites.ShouldBeEmpty();
+        vm.OpenFavorite(0).ShouldBeFalse();
+
+        // A console's link is its data source's; a link to a table opens the table, others reveal the data source.
+        var console = vm.OpenConsole(source);
+        vm.CurrentLink().ShouldBe(ObjectLink.For(source));
+        vm.OpenLink(new ObjectLink("view", "Edge") { Host = "edge", Schema = "s", Name = "v" }.ToUri());
+        vm.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>().Table.Name.ShouldBe("v");
+        vm.OpenLink(new ObjectLink("table", "Edge") { Host = "edge" }.ToUri());
+        vm.Factory.Explorer.SelectedSource!.Source.Id.ShouldBe(source.Id);
+
+        // Favourites: a file of a folder that is gone, more than nine of them.
+        h.Services.Settings.Current.Favorites = [.. Enumerable.Range(1, 10).Select(i => new Favorite { Name = $"F{i}", Target = "tool:log" })];
+        h.Services.Settings.Save();
+        vm.Favorites.Count.ShouldBe(10);
+        vm.Favorites[9].Title.ShouldBe("F10");
+        vm.Favorites[9].Gesture.ShouldBeEmpty();
+        vm.OpenFavorite(10).ShouldBeTrue();
+        vm.OpenFavorite(11).ShouldBeFalse();
+
+        // Tab targets: a data source window with nothing of it open elsewhere opens a new one.
+        h.Services.Settings.Current.Tabs.OpenIn = TabTarget.DataSourceWindow;
+        var other = h.Services.DataSources.Save(new DataSource { Name = "Other", Host = "o" });
+        vm.OpenConsole(other);
+        vm.Windows!.Windows.Count.ShouldBe(2);
+        vm.OpenFiles([Path.Combine(h.Root, "nothing.sql")]);
+        h.Services.Settings.Current.Tabs.OpenIn = TabTarget.CurrentWindow;
+        vm.Windows.Windows[1].Close();
+        console.Source.ShouldBe(source);
+
+        // Recovery: texts of files whose path is gone come back as new files; unchanged tabs keep no copy.
+        vm.RestoreUnsavedTexts([new Dude.Core.Text.RecoveredText("gone", Path.Combine(h.Root, "gone.sql"), "utf-8", "lost")]);
+        vm.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().Path.ShouldBeNull();
+        var saved = Path.Combine(h.Root, "saved.sql");
+        File.WriteAllText(saved, "x");
+        vm.OpenFiles([saved]);
+        vm.KeepUnsavedTexts();
+        vm.Recovery.Load().Select(r => r.Id).ShouldBe(["gone"]);
+        await Task.CompletedTask;
+    }
+
+    [AvaloniaFact]
+    public void Settings_view_model_edges()
+    {
+        using var h = new Harness();
+        var s = h.ViewModel.Settings;
+        s.RestoreState(new Dictionary<string, string>());
+        s.NewThemeName = "  ";
+        s.CreateTheme();
+        h.Services.Settings.Current.Appearance.CustomThemeFile.ShouldNotBeNull().ShouldEndWith(".dude-theme.json");
+        s.DuplicateTheme(); // no name: nothing
+        s.RenameTheme();
+        s.ThemeBase = null!;
+        s.ThemeAuthor = " ";
+        s.ThemeAuthor.ShouldBeEmpty();
+        s.CustomThemeFile = null;
+        s.ThemeBase = "dark"; // no theme selected: nothing
+        s.ThemeAuthor = "x";
+        s.ThemeBase.ShouldBe("light");
+        s.DuplicateTheme();
+        s.RenameTheme();
+        s.ConfirmDeleteThemeCommand.Execute(null); // no theme: nothing to ask
+        h.ViewModel.Confirm.IsOpen.ShouldBeFalse();
+        h.Services.Settings.Current.QuickLists = [new QuickList { Name = "Q", CommandIds = ["view.log"], Shortcut = "Ctrl+Alt+Q" }, new QuickList { Name = "R" }];
+        s.RefreshQuickLists();
+        s.QuickLists.Select(q => q.Shortcut).ShouldBe(["Ctrl+Alt+Q", string.Empty]);
+        s.RuntimeCurrent.ShouldNotBeEmpty();
+        var lone = new SettingsDocumentViewModel(h.Services, new MainWindowViewModel(h.Services), "settings-lone");
+        lone.SaveQuickLists();
+        lone.AccentColor = "#123456";
+    }
+
+    [AvaloniaFact]
+    public void Popups_switcher_and_palette_edges()
+    {
+        using var h = new Harness();
+        var vm = h.ViewModel;
+        var switcher = vm.Switcher;
+        switcher.OpenOrNext();
+        switcher.Move(1);
+        switcher.Cancel();
+
+        // A prompt replaced by another one, and accepted with nobody listening.
+        var asked = vm.Prompt.AskAsync("first", "a");
+        vm.Prompt.Open("second", "b", _ => { });
+        asked.IsCompleted.ShouldBeTrue();
+        vm.Prompt.Cancel();
+        var bare = new PromptViewModel();
+        bare.Open("t", "x", null!);
+        bare.Accept();
+        bare.Browse();
+
+        // A confirmation asked twice, answered with nobody waiting; without settings no "Don't ask again".
+        var first = vm.Confirm.AskAsync("a", "b");
+        _ = vm.Confirm.AskAsync("c", "d");
+        first.Result.ShouldBeFalse();
+        vm.Confirm.Yes();
+        var plain = new ConfirmViewModel();
+        plain.AskAsync("a", "b", "id");
+        plain.CanSuppress.ShouldBeFalse();
+        plain.Suppress = true;
+        plain.Yes();
+        plain.No();
+
+        // The colour picker opened twice, closed with nobody waiting.
+        var picker = new AppearanceViewModel();
+        var firstPick = picker.AskAsync("a", null, null);
+        _ = picker.AskAsync("b", "#112233", "Folder");
+        firstPick.Result.ShouldBeNull();
+        picker.Cancel();
+        picker.Cancel();
+        AppearanceViewModel.IsHex(null).ShouldBeTrue();
+
+        // Stripe tooltips with and without a shortcut.
+        h.Services.Settings.Current.Shortcuts[CommandIds.ShowLog] = [];
+        vm.LeftBottomStripe[0].ToolTip.ShouldBe(T("Log.Title"));
+
+        // A palette without a limit, with no results for its query.
+        var palette = new CommandPaletteViewModel(h.Services.Search);
+        palette.Open(PaletteMode.Actions);
+        palette.Query = "zzzzzz-nothing";
+        palette.SelectedIndex.ShouldBe(-1);
+        palette.Results.ShouldBeEmpty();
+    }
+
+    [AvaloniaFact]
+    public void Theme_files_may_set_any_resource_and_the_window_handles_odd_keys_and_drops()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var theme = Path.Combine(h.Services.Paths.Themes, "raw.dude-theme.json");
+        File.WriteAllText(theme, """{ "name": "Raw", "base": "light", "colors": { "DudeHoverBrush": "#202020", "DudeAccentColor": "#336699" } }""");
+        h.Services.Settings.Current.Appearance.CustomThemeFile = theme;
+        ThemeService.Apply(Application.Current!, h.Services.Settings.Current.Appearance).ShouldBeNull();
+        Application.Current!.Resources["DudeAccentColor"].ShouldBe(Avalonia.Media.Color.Parse("#E8743B"));
+        h.Services.Settings.Current.Appearance.CustomThemeFile = null;
+        ThemeService.Apply(Application.Current!, h.Services.Settings.Current.Appearance);
+        new Icon { StrokeWidth = 3 }.StrokeWidth.ShouldBe(3);
+
+        // Keys the palette, prompt and switcher ignore; Ctrl released with the switcher closed; the right Ctrl key.
+        u.Press(PhysicalKey.K, RawInputModifiers.Control);
+        u.Press(PhysicalKey.Digit1);
+        u.Press(PhysicalKey.PageDown);
+        u.Press(PhysicalKey.Escape);
+        h.ViewModel.Palette.IsOpen.ShouldBeFalse();
+        u.Press(PhysicalKey.O, RawInputModifiers.Control | RawInputModifiers.Shift);
+        u.SelectAllAndType("/definitely/not/here/");
+        u.Press(PhysicalKey.PageDown);
+        u.Press(PhysicalKey.Tab);
+        u.Click(u.Find<Button>(T("Common.Cancel")));
+        h.ViewModel.Prompt.IsOpen.ShouldBeFalse();
+        u.Press(PhysicalKey.Comma, RawInputModifiers.Control);
+        h.Window.KeyReleaseQwerty(PhysicalKey.ControlLeft, RawInputModifiers.None);
+        u.Press(PhysicalKey.Tab, RawInputModifiers.Control);
+        h.Window.KeyReleaseQwerty(PhysicalKey.A, RawInputModifiers.Control);
+        h.ViewModel.Switcher.IsOpen.ShouldBeTrue();
+        h.Window.KeyReleaseQwerty(PhysicalKey.ControlRight, RawInputModifiers.None);
+        Harness.Pump();
+        h.ViewModel.Switcher.IsOpen.ShouldBeFalse();
+
+        // A right click on a tab opens its menu, not a double-click action; text dropped on the window is ignored.
+        u.Click(u.TabHeader(h, h.ViewModel.Factory.Welcome), MouseButton.Right);
+        var text = new DataTransfer();
+        text.Add(DataTransferItem.CreateText("just text"));
+        foreach (var step in new[] { RawDragEventType.DragEnter, RawDragEventType.DragOver, RawDragEventType.Drop })
+        {
+            h.Window.DragDrop(new Point(600, 400), step, text, DragDropEffects.Copy, RawInputModifiers.None);
+        }
+
+        Harness.Pump();
+        h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().ShouldBeEmpty();
+        new ViewLocator().Match(null).ShouldBeFalse();
+        new ViewLocator().Build("not a view model").ShouldBeNull();
+        Converters.EnumEquals.ConvertBack(false, typeof(object), PaletteMode.All, System.Globalization.CultureInfo.InvariantCulture)
+            .ShouldBe(Avalonia.Data.BindingOperations.DoNothing);
+    }
+
+    [AvaloniaFact]
+    public void A_corrupt_settings_file_is_reported_after_start()
+    {
+        using var h = new Harness(paths: p =>
+        {
+            Directory.CreateDirectory(p.Config);
+            File.WriteAllText(p.SettingsFile, "{ not json");
+            return p;
+        });
+        h.Services.StartupMessage.ShouldNotBeNull();
+        h.Services.Notifications.History.ShouldContain(n => n.Message == h.Services.StartupMessage);
+    }
+
+    [AvaloniaFact]
+    public void The_query_log_restores_its_filter_and_window_manager_edges()
+    {
+        using var h = new Harness();
+        var log = new QueryLogDocumentViewModel(h.Services);
+        log.RestoreState(new Dictionary<string, string> { ["errorsOnly"] = "1" });
+        log.CaptureState()["errorsOnly"].ShouldBe("1");
+        log.RestoreState(new Dictionary<string, string>());
+        log.CaptureState()["errorsOnly"].ShouldBe("0");
+        new QueryLogRow(new Dude.Core.History.HistoryEntry { Sql = "x" }).Status.ShouldBe("Succeeded");
+
+        var windows = h.ViewModel.Windows!;
+        var lonely = new MainWindowViewModel(h.Services);
+        windows.Focus(lonely); // not one of its windows: nothing to bring forward
+        windows.Active.ShouldBe(lonely);
+        windows.Focus(h.ViewModel);
+        windows.Open(new WindowSession { Width = 0, Height = 600, X = 10 }, show: false).Close();
+        windows.Open(new WindowSession { Width = 800, Height = 0, Y = 10 }, show: false).Close();
+        using var fresh = new AppServices(Dude.Core.Platform.AppPaths.Resolve(new Dude.Core.Platform.HostPlatform(), Path.Combine(h.Root, "fresh")), new Dude.Core.Platform.HostPlatform(), "0.1.0-test");
+        var manager = new WindowManager((App)Application.Current!, fresh);
+        Should.Throw<InvalidOperationException>(() => manager.Active);
+    }
+}
