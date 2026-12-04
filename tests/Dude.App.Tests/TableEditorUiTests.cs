@@ -237,6 +237,9 @@ public class TableEditorUiTests(PostgresUi pg)
         u.Press(PhysicalKey.Enter, RawInputModifiers.Control);
         await Until(() => !editor.HasChanges && !editor.IsBusy, "the Ctrl+Enter submit");
         (await Scalar(h, source, "SELECT note FROM ed_edit.parts WHERE id = 2")).ShouldBe("by key");
+        u.EditCell(grid, 1, "note", "from the palette");
+        u.RunFromPalette(T("Cmd.SubmitChanges"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the palette submit");
         h.Services.History.Search(new Core.History.HistoryQuery { Text = "ed_edit.parts" }).Select(e => e.Origin).ShouldContain("data editor");
 
         // Copy: Ctrl+C (tab-separated), the menu's TSV, INSERT and JSON; paste with Ctrl+V and the menu.
@@ -481,6 +484,9 @@ public class TableEditorUiTests(PostgresUi pg)
         // The transposed view shows columns as rows.
         u.Toggle(T("Table.Transpose"));
         editor.TransposedRows.Select(r => r.Column).ShouldBe(["qty", "id", "name", "price"]);
+        var transposed = h.EditorView().FindControl<DataGrid>("TransposedGrid")!;
+        u.Click(transposed.GetVisualDescendants().OfType<DataGridCell>().First(c => c.IsEffectivelyVisible));
+        transposed.SelectedItem.ShouldBe(editor.TransposedRows[0]);
         h.Screenshot("68-table-editor-transposed");
         u.Toggle(T("Table.Transpose"));
 
@@ -592,6 +598,9 @@ public class TableEditorUiTests(PostgresUi pg)
         compare.Differences.Select(d => (d.Kind, d.Key)).ShouldBe([(T("Compare.Changed"), "3"), (T("Compare.Removed"), "7"), (T("Compare.Added"), "500")]);
         compare.Summary.ShouldBe(string.Format(T("Compare.Summary"), 118, 1, 1, 1));
         h.Screenshot("70-compare-data");
+        var differences = u.Find<DataGrid>(T("Compare.Differences"));
+        u.Click(differences.GetVisualDescendants().OfType<DataGridCell>().First(c => c.IsEffectivelyVisible));
+        differences.SelectedIndex.ShouldBe(0);
         u.TypeInto(u.Find<TextBox>(T("Compare.Key")), "nope");
         u.Button(T("Compare.Run"));
 

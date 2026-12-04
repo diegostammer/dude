@@ -50,8 +50,11 @@ internal static class GridUserExtensions
     /// <summary>Waits until the editor has finished loading.</summary>
     public static Task Loaded(this TableEditorViewModel editor) => Until(() => editor.Buffer is not null && !editor.IsBusy, "the table data");
 
-    public static TableEditorView EditorView(this Harness h) =>
-        h.Window.GetVisualDescendants().OfType<TableEditorView>().First(v => v.IsEffectivelyVisible);
+    public static TableEditorView EditorView(this Harness h)
+    {
+        Harness.Pump();
+        return h.Window.GetVisualDescendants().OfType<TableEditorView>().First(v => v.IsEffectivelyVisible);
+    }
 
     public static DataGrid Grid(this Harness h) => h.EditorView().FindControl<DataGrid>("Grid")!;
 
@@ -89,6 +92,11 @@ internal static class GridUserExtensions
         if (modifiers != RawInputModifiers.None || !IsCurrent(grid, row, column))
         {
             u.Click(cell, modifiers: modifiers);
+        }
+        else if (TopLevel.GetTopLevel(grid)?.FocusManager?.GetFocusedElement() is not Visual focused || !focused.GetSelfAndVisualAncestors().Contains(grid))
+        {
+            // Back to the grid without editing the current cell: click its row header.
+            u.Click(cell.FindAncestorOfType<DataGridRow>()!.GetVisualDescendants().OfType<DataGridRowHeader>().First());
         }
     }
 
