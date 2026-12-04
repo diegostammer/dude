@@ -170,14 +170,30 @@ internal static class GridUserExtensions
     /// <summary>Right-clicks <paramref name="target"/>, opens a submenu of its context menu and chooses one of its items.</summary>
     public static void ChooseFromSubmenu(this User u, Control target, string submenu, string item)
     {
-        u.ChooseFromMenu(target, submenu);
-        if (u.TryFind<MenuItem>(item) is not { } choice)
+        // Under load a submenu can still be opening or closing when the pointer gets there: close the menus and choose again.
+        for (var attempt = 1; ; attempt++)
         {
-            u.Click(u.Find<MenuItem>(submenu)); // the click closed a submenu left open: open it again
-            choice = u.Find<MenuItem>(item);
-        }
+            try
+            {
+                u.ChooseFromMenu(target, submenu);
+                Harness.Pump();
+                if (u.TryFind<MenuItem>(item) is not { } choice)
+                {
+                    u.Click(u.Find<MenuItem>(submenu)); // the click closed a submenu left open: open it again
+                    choice = u.Find<MenuItem>(item);
+                }
 
-        u.Click(choice);
+                u.Click(choice);
+                return;
+            }
+            catch (InvalidOperationException) when (attempt < 3)
+            {
+                for (var i = 0; i < 3; i++)
+                {
+                    u.Press(Avalonia.Input.PhysicalKey.Escape);
+                }
+            }
+        }
     }
 
     public static void ClickHeader(this User u, DataGrid grid, string column, bool shift = false) =>
