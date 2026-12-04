@@ -12,6 +12,9 @@ public static class PasswordCipher
 {
     private static readonly byte[] Magic = "DUDEPWC1"u8.ToArray();
 
+    /// <summary>True when <paramref name="data"/> starts like a package made by <see cref="Encrypt"/>.</summary>
+    public static bool IsEncrypted(ReadOnlySpan<byte> data) => data.StartsWith(Magic);
+
     public static byte[] Encrypt(byte[] plain, string password)
     {
         ArgumentNullException.ThrowIfNull(plain);

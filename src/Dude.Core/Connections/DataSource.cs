@@ -26,6 +26,8 @@ public enum PasswordSource
     /// <summary>No password (trust, peer, certificate or Kerberos authentication).</summary>
     None,
 
+    /// <summary>Read from a secret manager (AWS, Azure, Google Cloud, HashiCorp Vault): see <see cref="DataSource.Secret"/>.</summary>
+    SecretManager,
     /// <summary>An AWS IAM authentication token for RDS and Aurora, signed with the AWS credentials of <see cref="DataSource.Cloud"/>.</summary>
     AwsIam,
 
@@ -432,6 +434,9 @@ public sealed record DataSource
     /// <summary>Folder of the data source's own files (saved queries, backups, exports); null uses DUDE's default.</summary>
     public string? FilesFolder { get; init; }
 
+    /// <summary>The secret for <see cref="PasswordSource.SecretManager"/>.</summary>
+    public SecretReference Secret { get; init; } = new();
+
     public TlsSettings Tls { get; init; } = new();
 
     /// <summary>
@@ -506,6 +511,13 @@ public sealed record DataSource
 
     public DateTimeOffset Created { get; init; } = DateTimeOffset.UtcNow;
 
+    /// <summary>
+    /// Supplied by the administrator (a file in the provisioning folder, see <see cref="DataSourceStore.LoadProvisioned"/>):
+    /// the user can connect with it but not change, move or delete it.
+    /// </summary>
+    [JsonIgnore]
+    public bool Managed { get; init; }
+
     /// <summary>Key of the saved password in the secret store (each session template has its own).</summary>
     [JsonIgnore]
     public string SecretKey => SessionTemplateName is null ? $"datasource:{Id:N}:password" : $"datasource:{Id:N}:template:{SessionTemplateName}:password";
@@ -540,6 +552,7 @@ public sealed record DataSource
     {
         Id = Guid.NewGuid(),
         Name = name ?? $"{Name} (copy)",
+        Managed = false,
         Created = DateTimeOffset.UtcNow,
         Properties = new Dictionary<string, string>(Properties, StringComparer.OrdinalIgnoreCase),
     };

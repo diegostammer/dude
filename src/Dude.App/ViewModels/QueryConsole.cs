@@ -748,6 +748,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             return;
         }
 
+        if (!_services.Allows(Restriction.ScriptExecution))
+        {
+            Output.Add(PolicyGuard.Blocked(Restriction.ScriptExecution));
+            return;
+        }
+
         IsRunning = true;
         IsBusy = true;
         _running = new CancellationTokenSource();

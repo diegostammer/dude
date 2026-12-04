@@ -35,6 +35,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.QueryRequested += (_, node) => QueryObject(node);
         services.PasswordPrompt ??= AskPasswordAsync;
         services.PinPrompt ??= AskPinAsync;
+        services.ConfirmCommand ??= ConfirmCommandAsync;
         services.TrustHostKey = TrustHostKey;
         Factory.Explorer.ConfirmDelete = source => Confirm.AskAsync(
             Loc.Instance["Explorer.Delete"],
@@ -560,6 +561,29 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         var message = string.Format(System.Globalization.CultureInfo.CurrentCulture, Loc.Instance["DataSource.TrustHost"], host, fingerprint);
         return Dispatcher.UIThread.InvokeAsync(() => Confirm.AskAsync(Loc.Instance["DataSource.Ssh"], message)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>Asks whether a shell command not trusted yet may run; yes also trusts it from now on.</summary>
+    private async Task<bool> ConfirmCommandAsync(string command, CancellationToken cancellationToken) =>
+        await Dispatcher.UIThread.InvokeAsync(() => Confirm.AskAsync(Loc.Instance["Trust.CommandTitle"], Loc.Instance.Format("Trust.Command", command))).ConfigureAwait(true);
+
+    /// <summary>Encrypted data sources (Settings → Passwords) are opened with their password when the window starts.</summary>
+    public async Task UnlockDataSourcesAsync()
+    {
+        while (_services.DataSources.IsLocked)
+        {
+            if (await Prompt.AskSecretAsync(Loc.Instance["DataSources.Unlock"], canSave: false).ConfigureAwait(true) is not { } answer)
+            {
+                _services.Notifications.Post(Loc.Instance["DataSources.LockedTitle"], Loc.Instance["DataSources.Locked"], NotificationSeverity.Warning, "datasources",
+                    [new(Loc.Instance["DataSources.UnlockAction"], () => _ = UnlockDataSourcesAsync())]);
+                return;
+            }
+
+            if (!_services.DataSources.Unlock(answer.Text))
+            {
+                _services.Notifications.Post(Loc.Instance["DataSources.LockedTitle"], Loc.Instance["DataSources.WrongPassword"], NotificationSeverity.Error, "datasources");
+            }
+        }
     }
 
     private async Task<string?> AskPinAsync(string source, CancellationToken cancellationToken)

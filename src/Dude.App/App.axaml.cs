@@ -64,6 +64,8 @@ public sealed class App : Application
         var window = manager.OpenStartupWindows();
         Windows = manager;
         setMainWindow(window);
+        UnlockLater(services, window);
+
         // What the command line names (workspace, files, links, connections), and later launches' command lines.
         manager.Active.AttachCommandLine(StartupOptions, Instance);
 
@@ -91,9 +93,28 @@ public sealed class App : Application
             services.Notifications.Post(Loc.Instance["Settings.Tab"], message, Dude.Core.Notifications.NotificationSeverity.Warning, "settings");
         }
 
+        foreach (var problem in services.ProvisioningProblems)
+        {
+            services.Notifications.Post(Loc.Instance["Policy.Provisioned"], problem, Dude.Core.Notifications.NotificationSeverity.Warning, "policy");
+        }
+
         return manager;
     }
 
-    /// <summary>Builds one main window (not shown) with a fresh window manager.</summary>
-    public MainWindow CreateMainWindow(AppServices services) => CreateWindowManager(services).Open(show: false);
+    /// <summary>Builds one main window (not shown) with a fresh window manager; encrypted data sources ask for their password once it shows.</summary>
+    public MainWindow CreateMainWindow(AppServices services)
+    {
+        var window = CreateWindowManager(services).Open(show: false);
+        UnlockLater(services, window);
+        return window;
+    }
+
+    /// <summary>Encrypted data sources ask for their password once the window is up.</summary>
+    private static void UnlockLater(AppServices services, MainWindow window)
+    {
+        if (services.DataSources.IsLocked)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = ((MainWindowViewModel)window.DataContext!).UnlockDataSourcesAsync());
+        }
+    }
 }

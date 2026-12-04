@@ -28,7 +28,8 @@ public sealed partial class ConnectionProfilesViewModel : DudeDocument
     {
         _services = services;
         Network = new NetworkSettingsEditor(services, editsSecrets: false);
-        PasswordSources = [.. Enum.GetValues<PasswordSource>().Select(p => new Option<PasswordSource>(p, Loc.Instance["PasswordSource." + p]))];
+        // A secret manager needs the secret's name, which only a data source's own credentials can hold.
+        PasswordSources = [.. Enum.GetValues<PasswordSource>().Where(p => p != PasswordSource.SecretManager).Select(p => new Option<PasswordSource>(p, Loc.Instance["PasswordSource." + p]))];
         CredentialSource = PasswordSources[0];
         services.DataSources.Changed += (_, _) => Reload();
         Reload();

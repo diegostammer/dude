@@ -36,14 +36,25 @@ public sealed class AppServices : IDisposable
         Workspaces = new WorkspaceManager(Settings);
         Search = new SearchEverywhere([]);
         Search.Add(new CommandSearchProvider(Commands, () => Keymap, () => Settings.Current.PreviewFeatures));
-        DataSources = new DataSourceStore(Path.Combine(paths.Config, "data-sources.json"));
+        DataSources = new DataSourceStore(Path.Combine(paths.Config, "data-sources.json"))
+        {
+            EditingAllowed = () => Settings.Policy.Allows(Restriction.DataSourceEditing),
+        };
         DataSources.Link(Settings.Current.Connectivity.SharedFolders);
+        ProvisioningProblems = DataSources.LoadProvisioned(paths.ProvisionedDataSources);
+        DataSources.Refused += (_, source) => Notifications.Post(
+            Localization.Loc.Instance["Policy.Title"],
+            source is null ? Localization.Loc.Instance["Policy.DataSourceEditing"] : Localization.Loc.Instance.Format("Policy.Managed", source.Name),
+            Core.Notifications.NotificationSeverity.Warning,
+            "policy");
         Cloud = new Core.Connections.Cloud.CloudTokens(platform, new ShellCommandRunner(platform));
         History = new QueryHistory(Path.Combine(paths.Data, "history.db"));
         SavedTasks = new SavedTaskStore(Path.Combine(paths.Config, "tasks.json"));
         Commands_ = new ShellCommandRunner(platform);
+        TrustedCommands = new TrustedCommands(Path.Combine(paths.Config, "trusted-commands.txt"));
+        CommandRunner = new TrustingCommandRunner(Commands_, TrustedCommands, null, () => Settings.Current.Security.ConfirmShellCommands);
         Vault = new PasswordVault(paths, platform, () => Settings.Current.Security.PasswordStorage);
-        _secrets = Vault;
+        _secrets = Restricted(Vault);
         Connections = CreateConnections();
         Monitor = new ConnectionMonitor(this);
         _storage = Settings.Current.Security.PasswordStorage;
@@ -136,12 +147,32 @@ public sealed class AppServices : IDisposable
         get => _secrets;
         set
         {
-            _secrets = value;
+            _secrets = Restricted(value);
             Connections = CreateConnections();
         }
     }
 
     private ISecretStore _secrets;
+
+    /// <summary>Saving passwords stops while the administrator's policy forbids it.</summary>
+    private ISecretStore Restricted(ISecretStore store) =>
+        new RestrictedSecretStore(store is RestrictedSecretStore restricted ? restricted.Inner : store, () => Settings.Policy.Allows(Restriction.SavePasswords));
+
+    /// <summary>Data sources supplied by the administrator that could not be read (file: problem).</summary>
+    public IReadOnlyList<string> ProvisioningProblems { get; }
+
+    /// <summary>Shell commands the user trusted (Settings → Passwords and security; ADMN-0018).</summary>
+    public TrustedCommands TrustedCommands { get; }
+
+    /// <summary>Runs shell commands, asking before one that is not trusted yet.</summary>
+    public TrustingCommandRunner CommandRunner { get; }
+
+    /// <summary>Asks whether to run (and trust) a shell command; null refuses every untrusted command (set by the main window).</summary>
+    public Func<string, CancellationToken, Task<bool>>? ConfirmCommand
+    {
+        get => CommandRunner.Confirm;
+        set => CommandRunner.Confirm = value;
+    }
 
     /// <summary>Passwords kept only until DUDE exits.</summary>
     public ISecretStore SessionSecrets { get; } = new SessionSecretStore();
@@ -225,8 +256,14 @@ public sealed class AppServices : IDisposable
 
     private ConnectionManager CreateConnections() => new(
         Drivers,
-        new CredentialResolver(_secrets, SessionSecrets, Platform, Commands_, (request, token) => PasswordPrompt is { } prompt ? prompt(request, token) : Task.FromResult<PasswordAnswer?>(null), Cloud),
-        Commands_, Platform, _secrets, DataSources.ConnectionTypes)
+        new CredentialResolver(_secrets, SessionSecrets, Platform, CommandRunner, (request, token) => PasswordPrompt is { } prompt ? prompt(request, token) : Task.FromResult<PasswordAnswer?>(null), Cloud)
+        {
+            SavingAllowed = () => Settings.Policy.Allows(Restriction.SavePasswords),
+
+            // Built-in secret manager commands are not the user's text: they are not asked about.
+            SecretManagers = new SecretManagers(Commands_, Platform),
+        },
+        CommandRunner, Platform, _secrets, DataSources.ConnectionTypes)
     {
         TrustNewHostKey = TrustNewHostKey,
         Unlock = UnlockAsync,
@@ -308,7 +345,7 @@ public sealed class AppServices : IDisposable
         {
             DataSources.SaveNetworkProfile(profile with { Ssh = With(profile.Ssh, hop, fingerprint) });
         }
-        else if (DataSources.Find(source.Id) is { } saved)
+        else if (DataSources.Find(source.Id) is { } saved && !DataSources.IsReadOnly(saved))
         {
             DataSources.Save(saved with { Ssh = With(saved.Ssh, hop, fingerprint) });
         }

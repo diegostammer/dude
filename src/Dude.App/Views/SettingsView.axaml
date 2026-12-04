@@ -250,6 +250,19 @@
             <NumericUpDown AutomationProperties.Name="{l:Tr Settings.PinMinLength}" c:SettingLock.Path="security.pinMinLength" Value="{Binding PinMinLength}" Minimum="1" Maximum="64"
                            Width="120" />
           </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Settings.TrustedCommands}" Margin="0,8,0,0" />
+          <CheckBox IsChecked="{Binding ConfirmShellCommands}" Content="{l:Tr Settings.ConfirmShellCommands}" c:SettingLock.Path="security.confirmShellCommands" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.TrustedCommands}" Text="{Binding TrustedCommandList}" AcceptsReturn="True" Height="90" Width="520" HorizontalAlignment="Left"
+                   FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="pass show db/prod" />
+          <Button Content="{l:Tr Settings.SaveTrustedCommands}" Command="{Binding SaveTrustedCommandsCommand}" AutomationProperties.Name="{l:Tr Settings.SaveTrustedCommands}" />
+          <TextBlock Classes="h2" Text="{l:Tr Settings.EncryptDataSources}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.EncryptDataSourcesHelp}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Settings.SetDataSourcesPassword}" Command="{Binding EncryptDataSourcesCommand}" AutomationProperties.Name="{l:Tr Settings.SetDataSourcesPassword}" />
+            <TextBlock Text="{l:Tr Settings.DataSourcesEncrypted}" VerticalAlignment="Center" IsVisible="{Binding DataSourcesEncrypted}" Classes="muted" />
+          </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Policy.Title}" Margin="0,8,0,0" IsVisible="{Binding HasRestrictions}" />
+          <TextBlock Name="RestrictionList" TextWrapping="Wrap" Text="{Binding Restrictions}" IsVisible="{Binding HasRestrictions}" />
           <TextBlock Classes="h2" Text="{l:Tr Settings.SavedSecrets}" Margin="0,8,0,0" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.Encryption}" />
           <TextBlock Classes="muted" Text="{l:Tr Settings.NoSavedSecrets}" IsVisible="{Binding !HasSavedSecrets}" />

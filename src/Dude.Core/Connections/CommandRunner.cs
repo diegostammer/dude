@@ -17,6 +17,12 @@ public interface ICommandRunner
 
     /// <summary>Starts a command that keeps running; its output lines are reported as they arrive.</summary>
     IRunningCommand Start(string command, Action<string> onOutput);
+
+    /// <summary>
+    /// Makes sure the user trusts <paramref name="command"/> before <see cref="Start"/> runs it (see
+    /// <see cref="TrustingCommandRunner"/>); throws <see cref="ConnectionException"/> when they do not.
+    /// </summary>
+    Task ApproveAsync(string command, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 
 /// <summary>A command left running, such as a port-forwarding process.</summary>

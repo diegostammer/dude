@@ -281,6 +281,7 @@ public static class Tunnels
         var command = variables.Expand(tunnel.Command)!;
         var output = new StringBuilder();
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await runner.ApproveAsync(command, cancellationToken).ConfigureAwait(false);
         var process = runner.Start(command, line =>
         {
             lock (output)

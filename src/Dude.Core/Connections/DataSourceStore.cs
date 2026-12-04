@@ -71,13 +71,133 @@ public sealed class DataSourceStore
         ArgumentException.ThrowIfNullOrEmpty(file);
         File = file;
         Scope = scope;
-        _document = System.IO.File.Exists(file)
-            ? JsonSerializer.Deserialize<DataSourceDocument>(System.IO.File.ReadAllText(file), Json) ?? new DataSourceDocument()
-            : new DataSourceDocument();
-        for (var i = 0; i < _document.DataSources.Count; i++)
+        var bytes = System.IO.File.Exists(file) ? System.IO.File.ReadAllBytes(file) : null;
+        if (bytes is not null && PasswordCipher.IsEncrypted(bytes))
         {
-            _document.DataSources[i] = Normalize(_document.DataSources[i]);
+            // Encrypted with a password (see Protect): empty and read-only until Unlock.
+            _locked = bytes;
+            _document = new DataSourceDocument();
+            return;
         }
+
+        _document = Read(bytes is null ? null : Encoding.UTF8.GetString(bytes));
+    }
+
+    private static DataSourceDocument Read(string? json)
+    {
+        var document = json is null ? new DataSourceDocument() : JsonSerializer.Deserialize<DataSourceDocument>(json, Json) ?? new DataSourceDocument();
+        for (var i = 0; i < document.DataSources.Count; i++)
+        {
+            document.DataSources[i] = Normalize(document.DataSources[i]);
+        }
+
+        return document;
+    }
+
+    // The encrypted file while it is locked, and the password once it is open (null: saved as plain JSON).
+    private byte[]? _locked;
+    private string? _password;
+
+    /// <summary>The file is encrypted and no password was given yet: nothing is listed and nothing can change.</summary>
+    public bool IsLocked => _locked is not null;
+
+    /// <summary>The file is saved encrypted with a password.</summary>
+    public bool IsEncrypted => IsLocked || _password is not null;
+
+    /// <summary>Opens an encrypted file; false when the password is wrong.</summary>
+    public bool Unlock(string password)
+    {
+        if (_locked is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            var managed = _document.DataSources;
+            _document = Read(Encoding.UTF8.GetString(PasswordCipher.Decrypt(_locked, password)));
+            _document.DataSources.AddRange(managed);
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            return false;
+        }
+
+        _locked = null;
+        _password = password;
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>
+    /// Saves the file encrypted with <paramref name="password"/> (Argon2id + AES-256-GCM), or as plain JSON again when
+    /// it is null or empty. The password is asked when DUDE starts (see <see cref="Unlock"/>).
+    /// </summary>
+    public void Protect(string? password)
+    {
+        _password = string.IsNullOrEmpty(password) ? null : password;
+        Commit();
+    }
+
+    /// <summary>Whether data sources may be added, changed or deleted (the administrator's policy); checked on every change.</summary>
+    public Func<bool> EditingAllowed { get; set; } = () => true;
+
+    /// <summary>
+    /// Raised instead of a change that is not allowed: on a data source supplied by the administrator (the argument),
+    /// or on anything while the administrator's policy forbids editing or the file is locked (null).
+    /// </summary>
+    public event EventHandler<DataSource?>? Refused;
+
+    /// <summary>The user cannot change <paramref name="source"/>: it is the administrator's, or the policy forbids editing.</summary>
+    public bool IsReadOnly(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return source.Managed || IsLocked || !EditingAllowed();
+    }
+
+    /// <summary>True (after raising <see cref="Refused"/>) when the change may not happen.</summary>
+    private bool Refuse(DataSource? source = null)
+    {
+        if (source is { Managed: true } || IsLocked || !EditingAllowed())
+        {
+            Refused?.Invoke(this, source is { Managed: true } ? source : null);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Adds the data sources an administrator supplies as <c>*.json</c> files (the format of data-sources.json) in
+    /// <paramref name="folder"/>, replacing those added before. They are listed with the user's own but are never
+    /// saved to the user's file and cannot be changed. Returns a message per file that could not be read.
+    /// </summary>
+    public IReadOnlyList<string> LoadProvisioned(string? folder)
+    {
+        _document.DataSources.RemoveAll(d => d.Managed);
+        var problems = new List<string>();
+        if (folder is null || !Directory.Exists(folder))
+        {
+            return problems;
+        }
+
+        foreach (var path in Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal))
+        {
+            try
+            {
+                foreach (var source in Read(System.IO.File.ReadAllText(path)).DataSources.Where(s => Find(s.Id) is null && s.Name.Trim().Length > 0))
+                {
+                    _document.DataSources.Add(source with { Managed = true });
+                }
+            }
+            catch (JsonException e)
+            {
+                problems.Add($"{Path.GetFileName(path)}: {e.Message}");
+            }
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return problems;
     }
 
     public string File { get; }
@@ -125,6 +245,11 @@ public sealed class DataSourceStore
     public DataSource Save(DataSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        if (Refuse(Find(source.Id) ?? source))
+        {
+            return Find(source.Id) ?? source;
+        }
+
         ValidateName(source.Name);
         var index = _document.DataSources.FindIndex(d => d.Id == source.Id);
         var normalized = Normalize(source);
@@ -145,7 +270,7 @@ public sealed class DataSourceStore
     public bool Remove(Guid id, ISecretStore? secrets = null)
     {
         var source = Find(id);
-        if (source is null)
+        if (source is null || Refuse(source))
         {
             return false;
         }
@@ -164,6 +289,11 @@ public sealed class DataSourceStore
     public DataSource Duplicate(Guid id, ISecretStore? secrets = null, string? name = null)
     {
         var original = Find(id) ?? throw new KeyNotFoundException($"No data source {id}.");
+        if (Refuse())
+        {
+            return original;
+        }
+
         var copy = original.Duplicate(name ?? UniqueName($"{original.Name} (copy)"));
         if (secrets is not null)
         {
@@ -186,6 +316,12 @@ public sealed class DataSourceStore
         ArgumentNullException.ThrowIfNull(ids);
         ArgumentNullException.ThrowIfNull(change);
         var wanted = ids.ToHashSet();
+        if (_document.DataSources.FirstOrDefault(d => wanted.Contains(d.Id) && IsReadOnly(d)) is { } refused)
+        {
+            Refuse(refused);
+            wanted.RemoveWhere(id => Find(id) is { } d && IsReadOnly(d));
+        }
+
         for (var i = 0; i < _document.DataSources.Count; i++)
         {
             if (wanted.Contains(_document.DataSources[i].Id))
@@ -203,6 +339,11 @@ public sealed class DataSourceStore
     public void Move(Guid id, Guid? before, string? folder = null)
     {
         var source = Find(id) ?? throw new KeyNotFoundException($"No data source {id}.");
+        if (Refuse(source))
+        {
+            return;
+        }
+
         _document.DataSources.Remove(source);
         if (folder is not null)
         {
@@ -220,6 +361,11 @@ public sealed class DataSourceStore
         if (normalized.Length == 0)
         {
             throw new ArgumentException("A folder needs a name.", nameof(folder));
+        }
+
+        if (Refuse())
+        {
+            return;
         }
 
         if (!_document.Folders.Contains(normalized))
@@ -245,10 +391,16 @@ public sealed class DataSourceStore
             throw new ArgumentException("A folder cannot move into itself.", nameof(newPath));
         }
 
+        if (Refuse())
+        {
+            return;
+        }
+
         string Rename(string path) => path == from ? to : path.StartsWith(from + "/", StringComparison.Ordinal) ? to + path[from.Length..] : path;
         for (var i = 0; i < _document.DataSources.Count; i++)
         {
-            _document.DataSources[i] = _document.DataSources[i] with { Folder = Rename(_document.DataSources[i].Folder) };
+            var source = _document.DataSources[i];
+            _document.DataSources[i] = source with { Folder = source.Managed ? source.Folder : Rename(source.Folder) };
         }
 
         for (var i = 0; i < _document.Folders.Count; i++)
@@ -303,6 +455,11 @@ public sealed class DataSourceStore
             throw new ArgumentException("A folder needs a name.", nameof(folder));
         }
 
+        if (Refuse())
+        {
+            return;
+        }
+
         _document.FolderStyles.RemoveAll(f => f.Path == path);
         if (!string.IsNullOrWhiteSpace(color) || !string.IsNullOrWhiteSpace(icon))
         {
@@ -329,6 +486,11 @@ public sealed class DataSourceStore
             : current.StartsWith(path + "/", StringComparison.Ordinal)
                 ? (parent.Length == 0 ? current[(path.Length + 1)..] : parent + current[path.Length..])
                 : current;
+        if (Refuse())
+        {
+            return;
+        }
+
         _document.Folders.RemoveAll(f => f == path);
         _document.FolderStyles.RemoveAll(f => f.Path == path);
         for (var i = 0; i < _document.Folders.Count; i++)
@@ -344,7 +506,8 @@ public sealed class DataSourceStore
 
         for (var i = 0; i < _document.DataSources.Count; i++)
         {
-            _document.DataSources[i] = _document.DataSources[i] with { Folder = Up(_document.DataSources[i].Folder) };
+            var source = _document.DataSources[i];
+            _document.DataSources[i] = source with { Folder = source.Managed ? source.Folder : Up(source.Folder) };
         }
 
         Commit();
@@ -357,7 +520,7 @@ public sealed class DataSourceStore
     /// <summary>Deletes a network profile; data sources that used it keep a copy of its SSH, proxy and tunnel settings.</summary>
     public bool RemoveNetworkProfile(Guid id)
     {
-        if (NetworkProfile(id) is not { } profile)
+        if (NetworkProfile(id) is not { } profile || Refuse())
         {
             return false;
         }
@@ -378,7 +541,7 @@ public sealed class DataSourceStore
     /// <summary>Deletes a credential profile; data sources that used it keep its user and password source.</summary>
     public bool RemoveCredentialProfile(Guid id)
     {
-        if (CredentialProfile(id) is not { } profile)
+        if (CredentialProfile(id) is not { } profile || Refuse())
         {
             return false;
         }
@@ -410,6 +573,11 @@ public sealed class DataSourceStore
         }
 
         type = type with { Name = type.Name.Trim(), Removed = false };
+        if (Refuse())
+        {
+            return type;
+        }
+
         var renamed = previousName is not null && !string.Equals(previousName, type.Name, StringComparison.OrdinalIgnoreCase);
         if (renamed && AllConnectionTypes.Any(t => string.Equals(t.Name, type.Name, StringComparison.OrdinalIgnoreCase)))
         {
@@ -451,6 +619,11 @@ public sealed class DataSourceStore
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(replacement);
+        if (Refuse())
+        {
+            return;
+        }
+
         ForgetType(name);
         Retype(name, replacement.Trim());
         Commit();
@@ -588,6 +761,11 @@ public sealed class DataSourceStore
 
     private List<DataSource> ImportDocument(DataSourceDocument document, ISecretStore? secrets, Dictionary<string, string>? saved)
     {
+        if (Refuse())
+        {
+            return [];
+        }
+
         var profileMap = new Dictionary<Guid, Guid>();
         foreach (var profile in document.NetworkProfiles)
         {
@@ -715,6 +893,11 @@ public sealed class DataSourceStore
     private T SaveProfile<T>(List<T> list, T profile, Func<T, Guid> id)
     {
         ArgumentNullException.ThrowIfNull(profile);
+        if (Refuse())
+        {
+            return profile;
+        }
+
         var index = list.FindIndex(p => id(p) == id(profile));
         if (index < 0)
         {
@@ -764,9 +947,25 @@ public sealed class DataSourceStore
 
     private void Commit()
     {
+        if (IsLocked)
+        {
+            throw new InvalidOperationException("The data sources are encrypted and not unlocked yet.");
+        }
+
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(File))!);
         var temp = File + ".tmp";
-        System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_document with { DataSources = [.. _document.DataSources.Where(d => SharedFolderOf(d.Folder) is null)] }, Json));
+
+        // Data sources of shared folders live in their folder's file; the administrator's are never written here.
+        var json = JsonSerializer.Serialize(_document with { DataSources = [.. _document.DataSources.Where(d => !d.Managed && SharedFolderOf(d.Folder) is null)] }, Json);
+        if (_password is null)
+        {
+            System.IO.File.WriteAllText(temp, json);
+        }
+        else
+        {
+            System.IO.File.WriteAllBytes(temp, PasswordCipher.Encrypt(Encoding.UTF8.GetBytes(json), _password));
+        }
+
         System.IO.File.Move(temp, File, overwrite: true);
         foreach (var folder in _linked)
         {

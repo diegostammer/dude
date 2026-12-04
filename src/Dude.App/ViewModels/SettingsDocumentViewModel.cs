@@ -153,6 +153,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
                 else if (value.Id == "passwords")
                 {
                     RefreshSavedSecrets();
+                    TrustedCommandList = _services.TrustedCommands.Text;
                 }
             }
         }
@@ -187,7 +188,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("privacy", "Settings.Privacy"),
         Entry("keymap", "Settings.KeymapPreset"), Entry("keymap", "Settings.Shortcuts"), Entry("keymap", "Settings.QuickLists"),
         Entry("notifications", "Settings.AutoClose"), Entry("notifications", "Settings.ShowToasts"), Entry("notifications", "Settings.MutedGroups"),
-        Entry("passwords", "Settings.PasswordStorage"),
+        Entry("passwords", "Settings.PasswordStorage"), Entry("passwords", "Settings.ConfirmShellCommands"), Entry("passwords", "Settings.EncryptDataSources"),
         Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"), Entry("network", "Settings.SystemCertificates"),
         Entry("connections", "Settings.TemplatesFolder"), Entry("connections", "Settings.SharedFolders"), Entry("tabs", "Settings.FullDataSourceNames"),
         Entry("startup", "Settings.ShowWelcome"), Entry("startup", "Settings.RestoreLayout"), Entry("startup", "Settings.MultipleInstances"),
@@ -840,6 +841,47 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Save();
         _services.Notifications.Post(Loc.Instance["Settings.SetPin"], Loc.Instance["Pin.Set"], NotificationSeverity.Success, "settings");
     }
+
+    /// <summary>Ask before a shell command that is not trusted yet runs.</summary>
+    public bool ConfirmShellCommands
+    {
+        get => S.Security.ConfirmShellCommands;
+        set { S.Security.ConfirmShellCommands = value; Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>The trusted shell commands, one per line, as the editable file holds them.</summary>
+    [ObservableProperty] public partial string TrustedCommandList { get; set; } = string.Empty;
+
+    /// <summary>Writes the edited list of trusted commands to its file.</summary>
+    [RelayCommand]
+    public void SaveTrustedCommands()
+    {
+        _services.TrustedCommands.Text = TrustedCommandList.ReplaceLineEndings(Environment.NewLine);
+        _services.Notifications.Post(Loc.Instance["Settings.TrustedCommands"], Loc.Instance["Settings.TrustedCommandsSaved"], NotificationSeverity.Success, "settings");
+    }
+
+    /// <summary>The data sources file is saved encrypted with a password (asked when DUDE starts).</summary>
+    public bool DataSourcesEncrypted => _services.DataSources.IsEncrypted;
+
+    /// <summary>Asks for a password and saves the data sources encrypted with it; an empty answer saves them as plain JSON again.</summary>
+    [RelayCommand]
+    public async Task EncryptDataSourcesAsync()
+    {
+        if (await _main.Prompt.AskSecretAsync(Loc.Instance["Settings.EncryptDataSourcesAsk"], canSave: false).ConfigureAwait(true) is not { } answer)
+        {
+            return;
+        }
+
+        _services.DataSources.Protect(answer.Text);
+        OnPropertyChanged(nameof(DataSourcesEncrypted));
+        _services.Notifications.Post(Loc.Instance["Settings.EncryptDataSources"],
+            Loc.Instance[answer.Text.Length == 0 ? "Settings.DataSourcesPlain" : "Settings.DataSourcesEncrypted"], NotificationSeverity.Success, "settings");
+    }
+
+    /// <summary>What the administrator's policy forbids, for the user to see (empty when nothing is).</summary>
+    public string Restrictions => string.Join(", ", _services.Settings.Policy.Blocked.Order().Select(r => Loc.Instance["Policy.Restriction." + r]));
+
+    public bool HasRestrictions => _services.Settings.Policy.Blocked.Count > 0;
 
     /// <summary>The saved passwords (data source passwords, SSH and TLS key passphrases, proxy passwords), each with "Forget".</summary>
     public ObservableCollection<SavedSecretRowViewModel> SavedSecrets { get; } = [];

@@ -6,8 +6,11 @@ namespace Dude.Core.Connections;
 /// <summary>What a password prompt shows.</summary>
 public sealed record PasswordRequest(DataSource Source, string? User, string Purpose)
 {
-    /// <summary>The user may tick "save password" (the data source keeps passwords).</summary>
-    public bool CanSave => Source.PasswordStorage != PasswordStorage.Never;
+    /// <summary>False when the administrator's policy forbids saving passwords.</summary>
+    public bool SavingAllowed { get; init; } = true;
+
+    /// <summary>The user may tick "save password" (the data source keeps passwords, and the policy allows it).</summary>
+    public bool CanSave => SavingAllowed && Source.PasswordStorage != PasswordStorage.Never;
 }
 
 /// <summary>What the user typed in a password prompt; null cancels.</summary>
@@ -27,6 +30,12 @@ public sealed class CredentialResolver(
 {
     /// <summary>Seconds a password command may run.</summary>
     public TimeSpan CommandTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Whether passwords may be saved (the administrator's policy); off, typed passwords are kept until restart at most.</summary>
+    public Func<bool> SavingAllowed { get; init; } = () => true;
+
+    /// <summary>Reads passwords kept in secret managers (<see cref="PasswordSource.SecretManager"/>).</summary>
+    public SecretManagers SecretManagers { get; init; } = new(commands, platform);
 
     /// <summary>
     /// Resolves the password for <paramref name="source"/> (or for a shared credential profile's source).
@@ -53,6 +62,8 @@ public sealed class CredentialResolver(
                 var host = source.Transport == Sdk.Connections.Transport.Socket ? source.SocketPath ?? "localhost" : source.Host;
                 return file?.Find(host, source.Port ?? 5432, source.Database ?? user ?? string.Empty, user ?? string.Empty)
                     ?? await AskAsync(source, user, "pgpass has no matching line", cancellationToken).ConfigureAwait(false);
+            case PasswordSource.SecretManager:
+                return await SecretManagers.GetAsync(source.Secret, cancellationToken).ConfigureAwait(false);
             case PasswordSource.Prompt:
                 return await AskAsync(source, user, "connect", cancellationToken).ConfigureAwait(false);
             case PasswordSource.AwsIam or PasswordSource.AzureEntra or PasswordSource.GoogleCloud:
@@ -144,7 +155,7 @@ public sealed class CredentialResolver(
             await check(cancellationToken).ConfigureAwait(false);
         }
 
-        var answer = await prompt(new PasswordRequest(source, user, purpose), cancellationToken).ConfigureAwait(false)
+        var answer = await prompt(new PasswordRequest(source, user, purpose) { SavingAllowed = SavingAllowed() }, cancellationToken).ConfigureAwait(false)
             ?? throw new ConnectionException($"{source.Name}: connection cancelled.");
         if (answer.Save)
         {

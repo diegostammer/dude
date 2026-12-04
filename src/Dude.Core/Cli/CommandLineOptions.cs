@@ -2,6 +2,25 @@ using Microsoft.Extensions.Logging;
 
 namespace Dude.Core.Cli;
 
+/// <summary>What <c>dude run</c> runs: a script file ("-" reads standard input) on a data source.</summary>
+public sealed record RunRequest(string DataSource, string File)
+{
+    public const string Csv = "csv";
+    public const string Json = "json";
+
+    /// <summary>Environment variable with the password of encrypted data sources.</summary>
+    public const string PasswordVariable = "DUDE_DATA_SOURCES_PASSWORD";
+
+    /// <summary>"csv" or "json".</summary>
+    public string Output { get; init; } = Csv;
+
+    /// <summary>Statements that change rows may run.</summary>
+    public bool AllowWrites { get; init; }
+
+    /// <summary>Statements that change structure or permissions may run (and rows too).</summary>
+    public bool AllowDdl { get; init; }
+}
+
 /// <summary>Options accepted by the <c>dude</c> executable.</summary>
 public sealed record CommandLineOptions
 {
@@ -30,6 +49,9 @@ public sealed record CommandLineOptions
 
     /// <summary>"list" or "apply" for <c>dude datasources …</c>: manage data sources without opening a window.</summary>
     public string? DataSourcesCommand { get; init; }
+
+    /// <summary><c>dude run …</c>: run a script without opening a window.</summary>
+    public RunRequest? Run { get; init; }
 
     /// <summary>Files to open (SQL scripts, workspaces).</summary>
     public IReadOnlyList<string> Files { get; init; } = [];
@@ -86,10 +108,19 @@ public sealed record CommandLineOptions
     public const string HelpText = """
         Usage: dude [options] [files...]
                dude datasources list|apply [options]
+               dude run --datasource <name> --file <script.sql|-> [--output csv|json] [--allow-writes] [--allow-ddl] [options]
 
         Data sources:
           datasources list        Print the data sources as JSON.
           datasources apply       Read a JSON array of create, modify and delete actions from standard input.
+
+        Scripts:
+          run                     Run a script on a data source and print its results (read-only unless allowed).
+          --datasource <name>     The data source (its name or folder/name).
+          --file <path>           The script; - reads it from standard input.
+          --output csv|json       How result sets are printed (csv).
+          --allow-writes          Allow statements that change rows.
+          --allow-ddl             Also allow statements that change structure or permissions.
 
         Options:
           --portable              Keep settings, data, caches and logs next to the executable.
@@ -139,7 +170,14 @@ public static class CommandLineParser
         var errors = new List<string>();
         var files = new List<string>();
         var start = 0;
-        if (args.Count > 0 && args[0] == "datasources")
+        var run = args.Count > 0 && args[0] == "run";
+        string? dataSource = null, script = null, output = null;
+        bool allowWrites = false, allowDdl = false;
+        if (run)
+        {
+            start = 1;
+        }
+        else if (args.Count > 0 && args[0] == "datasources")
         {
             start = 2;
             if (args.Count > 1 && args[1] is DataSourceCommands.List or DataSourceCommands.Apply)
@@ -151,6 +189,7 @@ public static class CommandLineParser
                 errors.Add("Use \"dude datasources list\" or \"dude datasources apply\".");
             }
         }
+
         var urls = new List<string>();
 
         for (var i = start; i < args.Count; i++)
@@ -271,6 +310,21 @@ public static class CommandLineParser
                 case "--version":
                     options = options with { ShowVersion = true };
                     break;
+                case "--datasource" when run:
+                    dataSource = Value();
+                    break;
+                case "--file" when run:
+                    script = Value(); // "-" reads standard input
+                    break;
+                case "--output" when run:
+                    output = Value();
+                    break;
+                case "--allow-writes" when run:
+                    allowWrites = true;
+                    break;
+                case "--allow-ddl" when run:
+                    allowDdl = true;
+                    break;
                 case "-h" or "--help":
                     options = options with { ShowHelp = true };
                     break;
@@ -294,6 +348,22 @@ public static class CommandLineParser
                     }
 
                     break;
+            }
+        }
+
+        if (run)
+        {
+            if (dataSource is null || script is null)
+            {
+                errors.Add("\"dude run\" needs --datasource <name> and --file <path>.");
+            }
+            else if (output is not null and not RunRequest.Csv and not RunRequest.Json)
+            {
+                errors.Add($"Unknown output '{output}': use csv or json.");
+            }
+            else
+            {
+                options = options with { Run = new RunRequest(dataSource, script) { Output = output ?? RunRequest.Csv, AllowWrites = allowWrites, AllowDdl = allowDdl } };
             }
         }
 
