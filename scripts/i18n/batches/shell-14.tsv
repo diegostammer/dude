@@ -1,0 +1,60 @@
+@keys Policy.SourceBlocked
+en	The data source {0} does not allow {1}.
+ar	مصدر البيانات {0} لا يسمح بـ{1}.
+az	{0} məlumat mənbəyi {1} icazə vermir.
+be	Крыніца даных {0} не дазваляе {1}.
+bg	Източникът на данни {0} не позволява {1}.
+bn	ডেটা সোর্স {0} {1} অনুমতি দেয় না।
+bs	Izvor podataka {0} ne dozvoljava {1}.
+ca	L'origen de dades {0} no permet {1}.
+cs	Zdroj dat {0} nepovoluje {1}.
+cy	Nid yw'r ffynhonnell ddata {0} yn caniatáu {1}.
+da	Datakilden {0} tillader ikke {1}.
+de	Die Datenquelle {0} erlaubt kein {1}.
+el	Η πηγή δεδομένων {0} δεν επιτρέπει {1}.
+es	El origen de datos {0} no permite {1}.
+et	Andmeallikas {0} ei luba {1}.
+eu	{0} datu-iturburuak ez du {1} baimentzen.
+fi	Tietolähde {0} ei salli toimintoa: {1}.
+fo	Dátukeldan {0} loyvir ikki {1}.
+fr	La source de données {0} n’autorise pas {1}.
+ga	Ní cheadaíonn an fhoinse sonraí {0} {1}.
+gl	A orixe de datos {0} non permite {1}.
+hi	डेटा स्रोत {0} {1} की अनुमति नहीं देता।
+hr	Izvor podataka {0} ne dopušta {1}.
+hu	A(z) {0} adatforrás nem engedélyezi: {1}.
+hy	{0} տվյալների աղբյուրը թույլ չի տալիս {1}։
+id	Sumber data {0} tidak mengizinkan {1}.
+is	Gagnagjafinn {0} leyfir ekki {1}.
+it	L’origine dati {0} non consente {1}.
+ja	データソース {0} では{1}が許可されていません。
+ka	მონაცემთა წყარო {0} არ უშვებს: {1}.
+ko	데이터 소스 {0}에서는 {1}이(가) 허용되지 않습니다.
+lb	D'Datequell {0} erlaabt keen {1}.
+lt	Duomenų šaltinis {0} neleidžia: {1}.
+lv	Datu avots {0} neatļauj: {1}.
+mk	Изворот на податоци {0} не дозволува {1}.
+mr	डेटा स्रोत {0} {1} ला परवानगी देत नाही.
+mt	Is-sors tad-data {0} ma jippermettix {1}.
+nb	Datakilden {0} tillater ikke {1}.
+nl	De gegevensbron {0} staat {1} niet toe.
+pcm	Di data source {0} no allow {1}.
+pl	Źródło danych {0} nie zezwala na {1}.
+pt-BR	A fonte de dados {0} não permite {1}.
+pt-PT	A origem de dados {0} não permite {1}.
+rm	La funtauna da datas {0} na permetta betg {1}.
+ro	Sursa de date {0} nu permite {1}.
+ru	Источник данных {0} не разрешает {1}.
+sk	Zdroj údajov {0} nepovoľuje {1}.
+sl	Vir podatkov {0} ne dovoli {1}.
+sq	Burimi i të dhënave {0} nuk lejon {1}.
+sr-Cyrl	Извор података {0} не дозвољава {1}.
+sv	Datakällan {0} tillåter inte {1}.
+ta	தரவு மூலம் {0} {1} அனுமதிக்கவில்லை.
+te	డేటా మూలం {0} {1} అనుమతించదు.
+tr	{0} veri kaynağı {1} izin vermiyor.
+uk	Джерело даних {0} не дозволяє {1}.
+ur	ڈیٹا سورس {0} {1} کی اجازت نہیں دیتا۔
+vi	Nguồn dữ liệu {0} không cho phép {1}.
+zh-Hans	数据源 {0} 不允许{1}。
+zh-Hant	資料來源 {0} 不允許{1}。

@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "het importeren van gegevens",
   "Policy.Restriction.SavePasswords": "het opslaan van wachtwoorden",
   "Policy.Restriction.ScriptExecution": "het uitvoeren van SQL",
+  "Policy.SourceBlocked": "De gegevensbron {0} staat {1} niet toe.",
   "Policy.Title": "Beperkingen van de beheerder",
   "Problem.BadUrl": "De URL kan niet worden gelezen: {0}",
   "Problem.FileNotFound": "Bestand niet gevonden: {0}",

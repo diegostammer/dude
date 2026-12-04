@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "استيراد البيانات",
   "Policy.Restriction.SavePasswords": "حفظ كلمات المرور",
   "Policy.Restriction.ScriptExecution": "تشغيل SQL",
+  "Policy.SourceBlocked": "مصدر البيانات {0} لا يسمح بـ{1}.",
   "Policy.Title": "قيود المسؤول",
   "Problem.BadUrl": "تعذرت قراءة عنوان URL: {0}",
   "Problem.FileNotFound": "الملف غير موجود: {0}",

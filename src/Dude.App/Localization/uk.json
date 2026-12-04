@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "імпорт даних",
   "Policy.Restriction.SavePasswords": "збереження паролів",
   "Policy.Restriction.ScriptExecution": "виконання SQL",
+  "Policy.SourceBlocked": "Джерело даних {0} не дозволяє {1}.",
   "Policy.Title": "Обмеження адміністратора",
   "Problem.BadUrl": "URL не вдається прочитати: {0}",
   "Problem.FileNotFound": "Файл не знайдено: {0}",

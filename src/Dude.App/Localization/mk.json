@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "увоз на податоци",
   "Policy.Restriction.SavePasswords": "зачувување лозинки",
   "Policy.Restriction.ScriptExecution": "извршување SQL",
+  "Policy.SourceBlocked": "Изворот на податоци {0} не дозволува {1}.",
   "Policy.Title": "Ограничувања од администраторот",
   "Problem.BadUrl": "URL не може да се прочита: {0}",
   "Problem.FileNotFound": "Датотеката не е најдена: {0}",

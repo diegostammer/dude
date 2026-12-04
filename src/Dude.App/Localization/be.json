@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "імпарт даных",
   "Policy.Restriction.SavePasswords": "захаванне пароляў",
   "Policy.Restriction.ScriptExecution": "выкананне SQL",
+  "Policy.SourceBlocked": "Крыніца даных {0} не дазваляе {1}.",
   "Policy.Title": "Абмежаванні адміністратара",
   "Problem.BadUrl": "URL не ўдаецца прачытаць: {0}",
   "Problem.FileNotFound": "Файл не знойдзены: {0}",

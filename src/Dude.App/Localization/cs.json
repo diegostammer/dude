@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "import dat",
   "Policy.Restriction.SavePasswords": "ukládání hesel",
   "Policy.Restriction.ScriptExecution": "spouštění SQL",
+  "Policy.SourceBlocked": "Zdroj dat {0} nepovoluje {1}.",
   "Policy.Title": "Omezení správce",
   "Problem.BadUrl": "URL nelze přečíst: {0}",
   "Problem.FileNotFound": "Soubor nenalezen: {0}",

@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "datu imports",
   "Policy.Restriction.SavePasswords": "paroļu saglabāšana",
   "Policy.Restriction.ScriptExecution": "SQL izpilde",
+  "Policy.SourceBlocked": "Datu avots {0} neatļauj: {1}.",
   "Policy.Title": "Administratora ierobežojumi",
   "Problem.BadUrl": "URL nevar nolasīt: {0}",
   "Problem.FileNotFound": "Fails nav atrasts: {0}",

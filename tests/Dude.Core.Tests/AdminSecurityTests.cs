@@ -32,6 +32,15 @@ public class AdminPolicyTests : IDisposable
         bad.ExportDirectories.ShouldBeEmpty();
         problems.Count.ShouldBe(2);
         AdminPolicy.From(new JsonObject()).Blocked.ShouldBeEmpty();
+
+        // A data source's own switches forbid data edits and imports on it, whatever the policy says.
+        var locked = new DataSource { Restrictions = new ConnectionRestrictions { NoDataEdits = true, NoImport = true } };
+        AdminPolicy.None.Allows(Restriction.DataEditing, locked).ShouldBeFalse();
+        AdminPolicy.None.Allows(Restriction.Import, locked).ShouldBeFalse();
+        AdminPolicy.None.Allows(Restriction.Export, locked).ShouldBeTrue();
+        AdminPolicy.None.Allows(Restriction.Import, new DataSource()).ShouldBeTrue();
+        policy.Allows(Restriction.Export, new DataSource()).ShouldBeFalse();
+        Should.Throw<ArgumentNullException>(() => AdminPolicy.ForbiddenBy(null!, Restriction.Copy));
         AdminPolicy.Name(Restriction.ScriptExecution).ShouldBe("scriptExecution");
     }
 

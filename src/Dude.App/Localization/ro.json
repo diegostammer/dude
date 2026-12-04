@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "importul datelor",
   "Policy.Restriction.SavePasswords": "salvarea parolelor",
   "Policy.Restriction.ScriptExecution": "rularea SQL",
+  "Policy.SourceBlocked": "Sursa de date {0} nu permite {1}.",
   "Policy.Title": "Restricții ale administratorului",
   "Problem.BadUrl": "URL-ul nu poate fi citit: {0}",
   "Problem.FileNotFound": "Fișierul nu a fost găsit: {0}",

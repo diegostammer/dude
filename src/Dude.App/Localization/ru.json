@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "импорт данных",
   "Policy.Restriction.SavePasswords": "сохранение паролей",
   "Policy.Restriction.ScriptExecution": "выполнение SQL",
+  "Policy.SourceBlocked": "Источник данных {0} не разрешает {1}.",
   "Policy.Title": "Ограничения администратора",
   "Problem.BadUrl": "URL не удаётся прочитать: {0}",
   "Problem.FileNotFound": "Файл не найден: {0}",

@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "duomenų importas",
   "Policy.Restriction.SavePasswords": "slaptažodžių įrašymas",
   "Policy.Restriction.ScriptExecution": "SQL vykdymas",
+  "Policy.SourceBlocked": "Duomenų šaltinis {0} neleidžia: {1}.",
   "Policy.Title": "Administratoriaus apribojimai",
   "Problem.BadUrl": "Nepavyksta perskaityti URL: {0}",
   "Problem.FileNotFound": "Failas nerastas: {0}",

@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "l'import da datas",
   "Policy.Restriction.SavePasswords": "la memorisaziun da pleds-clav",
   "Policy.Restriction.ScriptExecution": "l'execuziun da SQL",
+  "Policy.SourceBlocked": "La funtauna da datas {0} na permetta betg {1}.",
   "Policy.Title": "Restricziuns da l'administratur",
   "Problem.BadUrl": "L'URL na po betg vegnir legì: {0}",
   "Problem.FileNotFound": "Datoteca betg chattada: {0}",

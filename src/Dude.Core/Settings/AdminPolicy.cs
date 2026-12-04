@@ -59,6 +59,24 @@ public sealed class AdminPolicy
 
     public bool Allows(Restriction restriction) => !Blocked.Contains(restriction);
 
+    /// <summary>
+    /// <paramref name="restriction"/> is allowed by the administrator and by the data source's own restrictions
+    /// (its "no data edits" and "no import" switches).
+    /// </summary>
+    public bool Allows(Restriction restriction, Connections.DataSource source) => Allows(restriction) && !ForbiddenBy(source, restriction);
+
+    /// <summary>The data source's own restrictions forbid <paramref name="restriction"/>.</summary>
+    public static bool ForbiddenBy(Connections.DataSource source, Restriction restriction)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return restriction switch
+        {
+            Restriction.DataEditing => source.Restrictions.NoDataEdits,
+            Restriction.Import => source.Restrictions.NoImport,
+            _ => false,
+        };
+    }
+
     /// <summary>The name used in <c>policy.json</c> ("export", "dataEditing", …).</summary>
     public static string Name(Restriction restriction)
     {

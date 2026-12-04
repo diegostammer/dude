@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "импортиране на данни",
   "Policy.Restriction.SavePasswords": "запазване на пароли",
   "Policy.Restriction.ScriptExecution": "изпълнение на SQL",
+  "Policy.SourceBlocked": "Източникът на данни {0} не позволява {1}.",
   "Policy.Title": "Ограничения от администратора",
   "Problem.BadUrl": "URL адресът не може да бъде прочетен: {0}",
   "Problem.FileNotFound": "Файлът не е намерен: {0}",

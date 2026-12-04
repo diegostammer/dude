@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "uvoza podatkov",
   "Policy.Restriction.SavePasswords": "shranjevanja gesel",
   "Policy.Restriction.ScriptExecution": "zaganjanja SQL",
+  "Policy.SourceBlocked": "Vir podatkov {0} ne dovoli {1}.",
   "Policy.Title": "Omejitve skrbnika",
   "Problem.BadUrl": "URL-ja ni mogoče prebrati: {0}",
   "Problem.FileNotFound": "Datoteke ni mogoče najti: {0}",

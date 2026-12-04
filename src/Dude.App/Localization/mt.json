@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "l-importazzjoni tad-data",
   "Policy.Restriction.SavePasswords": "is-salvataġġ tal-passwords",
   "Policy.Restriction.ScriptExecution": "it-tħaddim ta' SQL",
+  "Policy.SourceBlocked": "Is-sors tad-data {0} ma jippermettix {1}.",
   "Policy.Title": "Restrizzjonijiet tal-amministratur",
   "Problem.BadUrl": "L-URL ma jistax jinqara: {0}",
   "Problem.FileNotFound": "Il-fajl ma nstabx: {0}",

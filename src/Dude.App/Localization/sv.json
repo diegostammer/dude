@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "import av data",
   "Policy.Restriction.SavePasswords": "sparande av lösenord",
   "Policy.Restriction.ScriptExecution": "körning av SQL",
+  "Policy.SourceBlocked": "Datakällan {0} tillåter inte {1}.",
   "Policy.Title": "Administratörsbegränsningar",
   "Problem.BadUrl": "URL:en kan inte läsas: {0}",
   "Problem.FileNotFound": "Filen hittades inte: {0}",

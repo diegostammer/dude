@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "την εισαγωγή δεδομένων",
   "Policy.Restriction.SavePasswords": "την αποθήκευση κωδικών πρόσβασης",
   "Policy.Restriction.ScriptExecution": "την εκτέλεση SQL",
+  "Policy.SourceBlocked": "Η πηγή δεδομένων {0} δεν επιτρέπει {1}.",
   "Policy.Title": "Περιορισμοί διαχειριστή",
   "Problem.BadUrl": "Το URL δεν μπορεί να διαβαστεί: {0}",
   "Problem.FileNotFound": "Το αρχείο δεν βρέθηκε: {0}",

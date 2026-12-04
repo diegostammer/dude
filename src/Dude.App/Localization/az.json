@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "məlumatların idxalına",
   "Policy.Restriction.SavePasswords": "parolların saxlanmasına",
   "Policy.Restriction.ScriptExecution": "SQL icrasına",
+  "Policy.SourceBlocked": "{0} məlumat mənbəyi {1} icazə vermir.",
   "Policy.Title": "Administrator məhdudiyyətləri",
   "Problem.BadUrl": "URL oxuna bilmir: {0}",
   "Problem.FileNotFound": "Fayl tapılmadı: {0}",

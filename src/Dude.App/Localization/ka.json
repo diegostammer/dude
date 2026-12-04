@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "მონაცემების იმპორტი",
   "Policy.Restriction.SavePasswords": "პაროლების შენახვა",
   "Policy.Restriction.ScriptExecution": "SQL-ის გაშვება",
+  "Policy.SourceBlocked": "მონაცემთა წყარო {0} არ უშვებს: {1}.",
   "Policy.Title": "ადმინისტრატორის შეზღუდვები",
   "Problem.BadUrl": "URL-ის წაკითხვა შეუძლებელია: {0}",
   "Problem.FileNotFound": "ფაილი ვერ მოიძებნა: {0}",

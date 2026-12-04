@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "innflutning gagna",
   "Policy.Restriction.SavePasswords": "vistun lykilorða",
   "Policy.Restriction.ScriptExecution": "keyrslu SQL",
+  "Policy.SourceBlocked": "Gagnagjafinn {0} leyfir ekki {1}.",
   "Policy.Title": "Takmarkanir kerfisstjóra",
   "Problem.BadUrl": "Ekki er hægt að lesa vefslóðina: {0}",
   "Problem.FileNotFound": "Skrá fannst ekki: {0}",

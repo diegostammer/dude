@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "nhập dữ liệu",
   "Policy.Restriction.SavePasswords": "lưu mật khẩu",
   "Policy.Restriction.ScriptExecution": "chạy SQL",
+  "Policy.SourceBlocked": "Nguồn dữ liệu {0} không cho phép {1}.",
   "Policy.Title": "Hạn chế của quản trị viên",
   "Problem.BadUrl": "Không đọc được URL: {0}",
   "Problem.FileNotFound": "Không tìm thấy tệp: {0}",

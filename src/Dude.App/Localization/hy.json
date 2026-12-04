@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "տվյալների ներմուծում",
   "Policy.Restriction.SavePasswords": "գաղտնաբառերի պահպանում",
   "Policy.Restriction.ScriptExecution": "SQL-ի գործարկում",
+  "Policy.SourceBlocked": "{0} տվյալների աղբյուրը թույլ չի տալիս {1}։",
   "Policy.Title": "Ադմինիստրատորի սահմանափակումներ",
   "Problem.BadUrl": "URL-ը հնարավոր չէ կարդալ՝ {0}",
   "Problem.FileNotFound": "Ֆայլը չի գտնվել՝ {0}",

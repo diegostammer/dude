@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "mewnforio data",
   "Policy.Restriction.SavePasswords": "cadw cyfrineiriau",
   "Policy.Restriction.ScriptExecution": "rhedeg SQL",
+  "Policy.SourceBlocked": "Nid yw'r ffynhonnell ddata {0} yn caniatáu {1}.",
   "Policy.Title": "Cyfyngiadau gweinyddwr",
   "Problem.BadUrl": "Does dim modd darllen yr URL: {0}",
   "Problem.FileNotFound": "Ffeil heb ei chanfod: {0}",

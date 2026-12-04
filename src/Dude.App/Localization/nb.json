@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "import av data",
   "Policy.Restriction.SavePasswords": "lagring av passord",
   "Policy.Restriction.ScriptExecution": "kjøring av SQL",
+  "Policy.SourceBlocked": "Datakilden {0} tillater ikke {1}.",
   "Policy.Title": "Begrensninger fra administrator",
   "Problem.BadUrl": "URL-en kan ikke leses: {0}",
   "Problem.FileNotFound": "Fant ikke filen: {0}",

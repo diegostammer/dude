@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "uvoz podataka",
   "Policy.Restriction.SavePasswords": "čuvanje lozinki",
   "Policy.Restriction.ScriptExecution": "pokretanje SQL-a",
+  "Policy.SourceBlocked": "Izvor podataka {0} ne dozvoljava {1}.",
   "Policy.Title": "Ograničenja administratora",
   "Problem.BadUrl": "URL se ne može pročitati: {0}",
   "Problem.FileNotFound": "Datoteka nije pronađena: {0}",

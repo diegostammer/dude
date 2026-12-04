@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "veri içe aktarmaya",
   "Policy.Restriction.SavePasswords": "parola kaydetmeye",
   "Policy.Restriction.ScriptExecution": "SQL çalıştırmaya",
+  "Policy.SourceBlocked": "{0} veri kaynağı {1} izin vermiyor.",
   "Policy.Title": "Yönetici kısıtlamaları",
   "Problem.BadUrl": "URL okunamıyor: {0}",
   "Problem.FileNotFound": "Dosya bulunamadı: {0}",

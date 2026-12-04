@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "andmete importi",
   "Policy.Restriction.SavePasswords": "paroolide salvestamist",
   "Policy.Restriction.ScriptExecution": "SQL-i käivitamist",
+  "Policy.SourceBlocked": "Andmeallikas {0} ei luba {1}.",
   "Policy.Title": "Administraatori piirangud",
   "Problem.BadUrl": "URL-i ei saa lugeda: {0}",
   "Problem.FileNotFound": "Faili ei leitud: {0}",

@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "adatok importálása",
   "Policy.Restriction.SavePasswords": "jelszavak mentése",
   "Policy.Restriction.ScriptExecution": "SQL futtatása",
+  "Policy.SourceBlocked": "A(z) {0} adatforrás nem engedélyezi: {1}.",
   "Policy.Title": "Rendszergazdai korlátozások",
   "Problem.BadUrl": "Az URL nem olvasható: {0}",
   "Problem.FileNotFound": "A fájl nem található: {0}",

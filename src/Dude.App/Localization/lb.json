@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "Importéiere vun Donnéeën",
   "Policy.Restriction.SavePasswords": "Späichere vu Passwierder",
   "Policy.Restriction.ScriptExecution": "Ausféiere vu SQL",
+  "Policy.SourceBlocked": "D'Datequell {0} erlaabt keen {1}.",
   "Policy.Title": "Restriktioune vum Administrateur",
   "Problem.BadUrl": "D'URL ka net gelies ginn: {0}",
   "Problem.FileNotFound": "Fichier net fonnt: {0}",

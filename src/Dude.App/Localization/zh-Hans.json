@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "导入数据",
   "Policy.Restriction.SavePasswords": "保存密码",
   "Policy.Restriction.ScriptExecution": "运行 SQL",
+  "Policy.SourceBlocked": "数据源 {0} 不允许{1}。",
   "Policy.Title": "管理员限制",
   "Problem.BadUrl": "无法读取 URL：{0}",
   "Problem.FileNotFound": "找不到文件：{0}",

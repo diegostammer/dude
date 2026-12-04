@@ -84,6 +84,33 @@ public class AdminSecurityDatabaseUiTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    [Feature("ADMN-0028")]
+    public async Task A_data_source_that_forbids_edits_and_imports_keeps_its_rows_read_only()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        await h.RunSql(source, """
+            DROP SCHEMA IF EXISTS ed_locked CASCADE;
+            CREATE SCHEMA ed_locked;
+            CREATE TABLE ed_locked.items (id int PRIMARY KEY, name text);
+            INSERT INTO ed_locked.items VALUES (1, 'one');
+            """);
+        h.Services.DataSources.Save(source with { Restrictions = new ConnectionRestrictions { NoDataEdits = true, NoImport = true } });
+        var editor = await u.OpenTable(h, "ed_locked", "items");
+        editor.CanEdit.ShouldBeFalse();
+        u.Find<Avalonia.Controls.Button>(T("Table.Duplicate")).IsEnabled.ShouldBeFalse();
+        u.ChooseFromCellMenu(h.Grid(), 0, "name", T("Table.Duplicate"));
+        var refusal = Loc.Instance.Format("Policy.SourceBlocked", "Shop", T("Policy.Restriction.DataEditing"));
+        editor.Status.ShouldBe(refusal);
+
+        u.ChooseFromMenu(u.TreeRow("ed_locked"), T("Explorer.ImportData"));
+        var import = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ImportViewModel>();
+        u.Button(T("Import.Start"));
+        import.Status.ShouldBe(Loc.Instance.Format("Policy.SourceBlocked", "Shop", T("Policy.Restriction.Import")));
+    }
+
+    [AvaloniaFact]
     [Feature("ADMN-0024")]
     public async Task A_password_is_read_from_a_cloud_secret_manager()
     {

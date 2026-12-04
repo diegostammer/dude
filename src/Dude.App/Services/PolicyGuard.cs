@@ -1,4 +1,5 @@
 using Dude.App.Localization;
+using Dude.Core.Connections;
 using Dude.Core.Notifications;
 using Dude.Core.Settings;
 
@@ -18,6 +19,23 @@ public static class PolicyGuard
 
         services.Notifications.Post(Loc.Instance["Policy.Title"], Blocked(restriction), NotificationSeverity.Warning, "policy");
         return false;
+    }
+
+    /// <summary>
+    /// Why <paramref name="restriction"/> is refused on <paramref name="source"/> (the administrator's policy, or the
+    /// data source's own restrictions), or null when it is allowed.
+    /// </summary>
+    public static string? Refusal(this AppServices services, Restriction restriction, DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        if (!services.Settings.Policy.Allows(restriction))
+        {
+            return Blocked(restriction);
+        }
+
+        return AdminPolicy.ForbiddenBy(source, restriction)
+            ? Loc.Instance.Format("Policy.SourceBlocked", source.Name, Loc.Instance["Policy.Restriction." + restriction])
+            : null;
     }
 
     /// <summary>"Your administrator does not allow …" for <paramref name="restriction"/>.</summary>

@@ -246,9 +246,9 @@ public sealed partial class ImportViewModel : DudeDocument
             return;
         }
 
-        if (!_services.Allows(Restriction.Import))
+        if (_services.Refusal(Restriction.Import, DataSource) is { } refusal)
         {
-            Fail(PolicyGuard.Blocked(Restriction.Import));
+            Fail(refusal);
             return;
         }
 

@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "impor data",
   "Policy.Restriction.SavePasswords": "menyimpan kata sandi",
   "Policy.Restriction.ScriptExecution": "menjalankan SQL",
+  "Policy.SourceBlocked": "Sumber data {0} tidak mengizinkan {1}.",
   "Policy.Title": "Pembatasan administrator",
   "Problem.BadUrl": "URL tidak dapat dibaca: {0}",
   "Problem.FileNotFound": "Berkas tidak ditemukan: {0}",

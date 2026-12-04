@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "डेटा आयात",
   "Policy.Restriction.SavePasswords": "पासवर्ड सहेजने",
   "Policy.Restriction.ScriptExecution": "SQL चलाने",
+  "Policy.SourceBlocked": "डेटा स्रोत {0} {1} की अनुमति नहीं देता।",
   "Policy.Title": "व्यवस्थापक प्रतिबंध",
   "Problem.BadUrl": "URL पढ़ा नहीं जा सकता: {0}",
   "Problem.FileNotFound": "फ़ाइल नहीं मिली: {0}",

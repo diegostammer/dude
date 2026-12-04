@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "innflutning av dátum",
   "Policy.Restriction.SavePasswords": "goymslu av loyniorðum",
   "Policy.Restriction.ScriptExecution": "koyring av SQL",
+  "Policy.SourceBlocked": "Dátukeldan {0} loyvir ikki {1}.",
   "Policy.Title": "Avmarkingar frá umsitara",
   "Problem.BadUrl": "URL'urin kann ikki lesast: {0}",
   "Problem.FileNotFound": "Fílan finst ikki: {0}",

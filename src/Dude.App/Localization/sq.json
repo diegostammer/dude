@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "importimin e të dhënave",
   "Policy.Restriction.SavePasswords": "ruajtjen e fjalëkalimeve",
   "Policy.Restriction.ScriptExecution": "ekzekutimin e SQL",
+  "Policy.SourceBlocked": "Burimi i të dhënave {0} nuk lejon {1}.",
   "Policy.Title": "Kufizime të administratorit",
   "Problem.BadUrl": "URL-ja nuk mund të lexohet: {0}",
   "Problem.FileNotFound": "Skedari nuk u gjet: {0}",

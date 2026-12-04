@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "தரவு இறக்குமதியை",
   "Policy.Restriction.SavePasswords": "கடவுச்சொற்களைச் சேமிப்பதை",
   "Policy.Restriction.ScriptExecution": "SQL இயக்குவதை",
+  "Policy.SourceBlocked": "தரவு மூலம் {0} {1} அனுமதிக்கவில்லை.",
   "Policy.Title": "நிர்வாகி கட்டுப்பாடுகள்",
   "Problem.BadUrl": "URL-ஐப் படிக்க முடியவில்லை: {0}",
   "Problem.FileNotFound": "கோப்பு கிடைக்கவில்லை: {0}",

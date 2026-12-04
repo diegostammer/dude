@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "データのインポート",
   "Policy.Restriction.SavePasswords": "パスワードの保存",
   "Policy.Restriction.ScriptExecution": "SQL の実行",
+  "Policy.SourceBlocked": "データソース {0} では{1}が許可されていません。",
   "Policy.Title": "管理者による制限",
   "Problem.BadUrl": "URL を読み取れません: {0}",
   "Problem.FileNotFound": "ファイルが見つかりません: {0}",

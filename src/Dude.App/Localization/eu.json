@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "datuak inportatzea",
   "Policy.Restriction.SavePasswords": "pasahitzak gordetzea",
   "Policy.Restriction.ScriptExecution": "SQL exekutatzea",
+  "Policy.SourceBlocked": "{0} datu-iturburuak ez du {1} baimentzen.",
   "Policy.Title": "Administratzailearen murriztapenak",
   "Problem.BadUrl": "Ezin da URLa irakurri: {0}",
   "Problem.FileNotFound": "Ez da fitxategia aurkitu: {0}",

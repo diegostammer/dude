@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "sonraí a iompórtáil",
   "Policy.Restriction.SavePasswords": "pasfhocail a shábháil",
   "Policy.Restriction.ScriptExecution": "SQL a rith",
+  "Policy.SourceBlocked": "Ní cheadaíonn an fhoinse sonraí {0} {1}.",
   "Policy.Title": "Srianta riarthóra",
   "Problem.BadUrl": "Ní féidir an URL a léamh: {0}",
   "Problem.FileNotFound": "Níor aimsíodh an comhad: {0}",

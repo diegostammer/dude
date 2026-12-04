@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "importar dades",
   "Policy.Restriction.SavePasswords": "desar contrasenyes",
   "Policy.Restriction.ScriptExecution": "executar SQL",
+  "Policy.SourceBlocked": "L'origen de dades {0} no permet {1}.",
   "Policy.Title": "Restriccions de l'administrador",
   "Problem.BadUrl": "No es pot llegir l’URL: {0}",
   "Problem.FileNotFound": "No s’ha trobat el fitxer: {0}",

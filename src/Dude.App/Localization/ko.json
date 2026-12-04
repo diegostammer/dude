@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "데이터 가져오기",
   "Policy.Restriction.SavePasswords": "비밀번호 저장",
   "Policy.Restriction.ScriptExecution": "SQL 실행",
+  "Policy.SourceBlocked": "데이터 소스 {0}에서는 {1}이(가) 허용되지 않습니다.",
   "Policy.Title": "관리자 제한",
   "Problem.BadUrl": "URL을 읽을 수 없습니다: {0}",
   "Problem.FileNotFound": "파일을 찾을 수 없습니다: {0}",

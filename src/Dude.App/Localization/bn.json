@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "ডেটা আমদানি",
   "Policy.Restriction.SavePasswords": "পাসওয়ার্ড সংরক্ষণ",
   "Policy.Restriction.ScriptExecution": "SQL চালানো",
+  "Policy.SourceBlocked": "ডেটা সোর্স {0} {1} অনুমতি দেয় না।",
   "Policy.Title": "প্রশাসকের বিধিনিষেধ",
   "Problem.BadUrl": "URL পড়া যাচ্ছে না: {0}",
   "Problem.FileNotFound": "ফাইল পাওয়া যায়নি: {0}",

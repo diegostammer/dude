@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "importar datos",
   "Policy.Restriction.SavePasswords": "guardar contraseñas",
   "Policy.Restriction.ScriptExecution": "ejecutar SQL",
+  "Policy.SourceBlocked": "El origen de datos {0} no permite {1}.",
   "Policy.Title": "Restricciones del administrador",
   "Problem.BadUrl": "La URL no se puede leer: {0}",
   "Problem.FileNotFound": "Archivo no encontrado: {0}",

@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "ڈیٹا درآمد کرنے",
   "Policy.Restriction.SavePasswords": "پاس ورڈ محفوظ کرنے",
   "Policy.Restriction.ScriptExecution": "SQL چلانے",
+  "Policy.SourceBlocked": "ڈیٹا سورس {0} {1} کی اجازت نہیں دیتا۔",
   "Policy.Title": "منتظم کی پابندیاں",
   "Problem.BadUrl": "URL پڑھا نہیں جا سکتا: {0}",
   "Problem.FileNotFound": "فائل نہیں ملی: {0}",

@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "tietojen tuonti",
   "Policy.Restriction.SavePasswords": "salasanojen tallennus",
   "Policy.Restriction.ScriptExecution": "SQL:n suorittaminen",
+  "Policy.SourceBlocked": "Tietolähde {0} ei salli toimintoa: {1}.",
   "Policy.Title": "Järjestelmänvalvojan rajoitukset",
   "Problem.BadUrl": "URL-osoitetta ei voi lukea: {0}",
   "Problem.FileNotFound": "Tiedostoa ei löydy: {0}",

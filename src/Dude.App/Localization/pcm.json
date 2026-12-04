@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "to import data",
   "Policy.Restriction.SavePasswords": "to save passwords",
   "Policy.Restriction.ScriptExecution": "to run SQL",
+  "Policy.SourceBlocked": "Di data source {0} no allow {1}.",
   "Policy.Title": "Wetin admin no allow",
   "Problem.BadUrl": "We no fit read di URL: {0}",
   "Problem.FileNotFound": "We no see di file: {0}",

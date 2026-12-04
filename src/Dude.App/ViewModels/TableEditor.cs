@@ -270,7 +270,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Key columns chosen by the user for a table without a primary key (empty: the table's own key).</summary>
     public IReadOnlyList<string> VirtualKey { get; private set; } = [];
 
-    public bool CanEdit => Buffer?.Identity.CanEdit == true && SafeMode != SafeModeLevel.ReadOnly && _services.Settings.Policy.Allows(Restriction.DataEditing);
+    public bool CanEdit => Buffer?.Identity.CanEdit == true && SafeMode != SafeModeLevel.ReadOnly && _services.Settings.Policy.Allows(Restriction.DataEditing, Source);
 
     public bool HasChanges => Buffer?.HasChanges == true;
 
@@ -806,9 +806,8 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             return true;
         }
 
-        Status = _services.Settings.Policy.Allows(Restriction.DataEditing)
-            ? Loc.Instance[SafeMode == SafeModeLevel.ReadOnly ? "Table.ReadOnlySource" : "Table.ReadOnly"]
-            : PolicyGuard.Blocked(Restriction.DataEditing);
+        Status = _services.Refusal(Restriction.DataEditing, Source)
+            ?? Loc.Instance[SafeMode == SafeModeLevel.ReadOnly ? "Table.ReadOnlySource" : "Table.ReadOnly"];
         StatusIsError = true;
         return false;
     }

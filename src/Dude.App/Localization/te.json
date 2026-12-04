@@ -1071,6 +1071,7 @@
   "Policy.Restriction.Import": "డేటా దిగుమతిని",
   "Policy.Restriction.SavePasswords": "పాస్‌వర్డ్‌లను సేవ్ చేయడాన్ని",
   "Policy.Restriction.ScriptExecution": "SQL అమలును",
+  "Policy.SourceBlocked": "డేటా మూలం {0} {1} అనుమతించదు.",
   "Policy.Title": "నిర్వాహకుని పరిమితులు",
   "Problem.BadUrl": "URLను చదవలేము: {0}",
   "Problem.FileNotFound": "ఫైల్ కనుగొనబడలేదు: {0}",
