@@ -40,13 +40,32 @@ public class QueryConsoleViewEdgeTests
         window.KeyTextInput("(");
         Harness.Pump();
         editor.Text.ShouldBe("(", "no console: no closing bracket");
-        var inside = editor.TranslatePoint(new Point(60, 8), window)!.Value;
-        Press(window, inside, MouseButton.Left);
-        Press(window, inside, MouseButton.Right);
-        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
-        var margin = view.GetVisualDescendants().OfType<AbstractMargin>().First(m => m.GetType().Name == "StatementMargin");
-        Press(window, margin.TranslatePoint(new Point(5, 5), window)!.Value, MouseButton.Left);
         window.Close();
+
+        // A view in the window that let go of its console: clicks, the menu and the gutter do nothing.
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(Unreachable(h));
+        var shown = h.ViewOf(console);
+        var shownEditor = h.EditorOf(console);
+        shown.DataContext = null;
+        Harness.Pump();
+        var inside = shownEditor.TranslatePoint(new Point(60, 8), h.Window)!.Value;
+        Press(h.Window, inside, MouseButton.Left);
+        Press(h.Window, inside, MouseButton.Right);
+        u.Press(PhysicalKey.Escape);
+        var margin = shown.GetVisualDescendants().OfType<AbstractMargin>().First(m => m.GetType().Name == "StatementMargin");
+        margin.InvalidateVisual();
+        Press(h.Window, margin.TranslatePoint(new Point(5, 5), h.Window)!.Value, MouseButton.Left);
+        shown.DataContext = console;
+        Harness.Pump();
+
+        // The gutter drawn while the text's lines are being rebuilt draws nothing.
+        shownEditor.Text = "SELECT 1;\nSELECT 2;";
+        using var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(20, 20));
+        using (var context = bitmap.CreateDrawingContext())
+        {
+            margin.Render(context);
+        }
     }
 
     [AvaloniaFact]
@@ -84,6 +103,8 @@ public class QueryConsoleViewEdgeTests
         u.Press(PhysicalKey.Digit4);
         u.Press(PhysicalKey.Digit0, RawInputModifiers.Shift);
         u.Press(PhysicalKey.X, RawInputModifiers.Control);
+        u.Press(PhysicalKey.G, RawInputModifiers.Shift);
+        u.Press(PhysicalKey.J);
         settings.VimMode = false;
 
         // Spelling fixes for the word at the caret when the pointer is on a correct word.
@@ -111,8 +132,13 @@ public class QueryConsoleViewEdgeTests
         other.Add(folder);
         var text = new DataTransfer();
         text.Add(DataTransferItem.CreateText("plain"));
+        var unknown = new DataTransferItem();
+        unknown.Set(DataFormat.CreateStringApplicationFormat("dude-test-other"), "x");
+        var neither = new DataTransfer();
+        neither.Add(unknown);
         u.Write(h, console, "SELECT 1");
         h.DropOn(editor, other, RawInputModifiers.None);
+        h.DropOn(editor, neither, RawInputModifiers.None);
         editor.Text.ShouldBe("SELECT 1");
         h.DropOn(editor, text, RawInputModifiers.None);
         editor.Text.ShouldEndWith("plain", Case.Sensitive, "plain text drops as the editor's own");
@@ -140,10 +166,10 @@ public class QueryConsoleViewEdgeTests
         var settings = h.Services.Settings.Current.Editor;
         u.Write(h, console, "SELECT 1;\nSELECT 2;");
         u.Click(h.EditorOf(console));
-        u.Press(PhysicalKey.ArrowRight);
+        u.Press(PhysicalKey.ArrowUp);
         settings.CaretAnimation = CaretAnimation.Snappy;
         u.Press(PhysicalKey.ArrowDown);
-        Harness.Pump();
+        view.CaretTarget.ShouldNotBeNull();
         Thread.Sleep(80);
         view.StepCaret();
         view.AnimatedCaret.ShouldBe(view.CaretTarget);

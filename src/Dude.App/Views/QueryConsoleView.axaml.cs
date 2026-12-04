@@ -483,10 +483,13 @@ public sealed partial class QueryConsoleView : UserControl
             return;
         }
 
-        if (_console is null || e.Text is not { Length: 1 } typed)
+        // AvalonEdit raises text input only for non-empty text.
+        if (_console is null || e.Text!.Length != 1)
         {
             return;
         }
+
+        var typed = e.Text;
 
         var document = _editor.Document;
         var caret = _editor.CaretOffset;
@@ -506,10 +509,13 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Closing brackets and quotes; on Enter, re-cased keywords and the END of an opened block.</summary>
     private void OnTextEntered(object? sender, TextInputEventArgs e)
     {
-        if (_console is null || e.Text is not { Length: 1 } typed)
+        // AvalonEdit raises text input only for non-empty text.
+        if (_console is null || e.Text!.Length != 1)
         {
             return;
         }
+
+        var typed = e.Text;
 
         var document = _editor.Document;
         var caret = _editor.CaretOffset;
@@ -1375,7 +1381,9 @@ public sealed partial class QueryConsoleView : UserControl
         public override void Render(DrawingContext context)
         {
             context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
-            if (TextView is not { VisualLinesValid: true } textView || view.Console is not { } console)
+            // The margin sits in the text area, so it always has a text view.
+            var textView = TextView!;
+            if (!textView.VisualLinesValid || view.Console is not { } console)
             {
                 return;
             }
@@ -1413,7 +1421,8 @@ public sealed partial class QueryConsoleView : UserControl
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
             base.OnPointerPressed(e);
-            if (TextView is not { } textView || view.Console is not { } console)
+            var textView = TextView!;
+            if (view.Console is not { } console)
             {
                 return;
             }

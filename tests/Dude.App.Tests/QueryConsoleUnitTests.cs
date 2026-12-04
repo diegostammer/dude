@@ -780,6 +780,13 @@ public class QueryConsoleUnitTests
         bare.ExportResultTab(null);
         bare.ExportResultTab(new ResultTabViewModel("plan", new PlanViewModel(new QueryPlan(new PlanNode("Result"), "{}", "json")), "explain"));
         bare.ExportResultTab(new ResultTabViewModel("r", [], "select 1"));
+        var editable = new ResultTabViewModel("t", [new Dude.Sdk.Sessions.ColumnInfo { Ordinal = 0, Name = "id", TypeName = "integer", IsKey = true, Source = new Dude.Sdk.Sessions.ColumnSource("s", "t", "id") }], "select id from s.t");
+        editable.Rows.Add([1]);
+        editable.MakeEditable().ShouldBeTrue();
+        ExportRequest? request = null;
+        bare.Export = r => request = r;
+        bare.ExportResultTab(editable);
+        request!.Table.ShouldNotBeNull();
     }
 }
 
