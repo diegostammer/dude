@@ -666,4 +666,60 @@ public class ConnectionServicesTests
         await Should.ThrowAsync<ArgumentNullException>(() => cloud.Discover(null!));
         new CloudInstanceItem(new Core.Connections.Cloud.DiscoveredDatabase(account, "r", "s", "n", "h", 1)).Detail.ShouldBe("h:1 · " + T("Cloud.SignsInWithPassword"));
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0125", "CONN-0045", "CONN-0066", "CONN-0043", "CONN-0129")]
+    public async Task Last_connectivity_branches_selection_urls_code_styles_templates_and_types()
+    {
+        using var s = new Services();
+
+        // Connect and disconnect act on the data source an object belongs to, or on nothing.
+        var explorer = new ExplorerToolViewModel(s.App);
+        await explorer.Connect();
+        s.App.DataSources.Save(new DataSource { Name = "nowhere", Host = "127.0.0.1", Port = Tunnels.FreePort(), PasswordSource = PasswordSource.None });
+        explorer.Rebuild();
+        var node = explorer.Roots.OfType<DataSourceNode>().Single();
+        var database = new ObjectNode(node, null, new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Database, "shop"));
+        node.Children.Add(database);
+        explorer.Selected = database;
+        explorer.SelectedSourceNodes.ShouldBeEmpty();
+        explorer.SelectedSource.ShouldBe(node);
+        await explorer.Disconnect();
+        node.IsConnected.ShouldBeFalse();
+        explorer.Selected = node;
+        await explorer.Connect();
+        node.Error.ShouldNotBeNull("nothing listens there");
+
+        // A URL password: none in blank text, read from libpq key/value text too.
+        var editor = new DataSourceEditorViewModel(s.App, null) { UsesUrl = true, DatabaseUrl = "   " };
+        editor.Build().ShouldNotBeNull().Url.ShouldBeNull();
+        editor.DatabaseUrl = "host=db password=kv-secret";
+        editor.Build()!.Url.ShouldBe("host=db");
+        editor.Password.ShouldBe("kv-secret");
+        DataSourceEditorViewModel.WithoutPassword("host=db password = 'a \\' b' dbname=x").ShouldBe("host=db dbname=x");
+        DataSourceEditorViewModel.WithoutPassword("password=s host=db").ShouldBe("host=db");
+        DataSourceEditorViewModel.WithoutPassword("postgresql://u:p@h/d?password=q&sslmode=require").ShouldBe("postgresql://u@h/d?sslmode=require");
+
+        // An existing code style is kept and changed; a socket folder as host; no port.
+        var styled = s.App.DataSources.Save(new DataSource { Name = "styled", CodeStyle = new Dude.Sql.Formatting.FormatOptions { IndentSize = 2, LeadingCommas = true } });
+        var restyle = new DataSourceEditorViewModel(s.App, styled) { KeywordCase = Dude.Sql.Formatting.WordCase.Lower, Host = "/var/run/postgresql", Port = string.Empty };
+        var built = restyle.Build().ShouldNotBeNull();
+        built.CodeStyle.ShouldNotBeNull().ShouldSatisfyAllConditions(c => c.KeywordCase.ShouldBe(Dude.Sql.Formatting.WordCase.Lower), c => c.LeadingCommas.ShouldBeTrue());
+        built.Transport.ShouldBe(Transport.Socket);
+        built.SocketPath.ShouldBe("/var/run/postgresql");
+        built.Port.ShouldBeNull();
+        new DataSourceEditorViewModel(s.App, null) { SecretName = null }.Build()!.Secret.Name.ShouldBeEmpty();
+        new DataSourceEditorViewModel(s.App, null) { HasCodeStyle = true, Port = "6543" }.Build()!.ShouldSatisfyAllConditions(
+            d => d.CodeStyle.ShouldNotBeNull(), d => d.Port.ShouldBe(6543), d => d.Transport.ShouldBe(Transport.Tcp), d => d.Url.ShouldBeNull());
+
+        // A template used with nobody listening; saving the types with none selected.
+        s.App.Templates.Save(styled, "t");
+        var manager = new DataSourcesManagerViewModel(s.App, x => new DataSourceEditorViewModel(s.App, x)) { SelectedTemplate = s.App.Templates.All.Single() };
+        manager.UseTemplate();
+        var types = new ConnectionTypesViewModel(s.App) { Selected = null };
+        types.Save();
+        s.App.DataSources.ConnectionTypes.ShouldBeEmpty();
+        types.Selected = types.Types[0];
+        types.Save();
+    }
 }

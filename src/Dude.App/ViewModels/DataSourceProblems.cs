@@ -156,8 +156,14 @@ public sealed partial class DataSourceEditorViewModel
     {
         ArgumentNullException.ThrowIfNull(url);
         var noUserInfo = UserInfoPassword().Replace(url.Trim(), "$1@");
-        return PasswordParameter().Replace(noUserInfo, match => match.Groups[2].Success ? match.Groups[1].Value : string.Empty).TrimEnd('?', '&');
+        var noParameter = PasswordParameter().Replace(noUserInfo, match => match.Groups[2].Success ? match.Groups[1].Value : string.Empty).TrimEnd('?', '&');
+
+        // libpq key/value text: password=secret or password='a secret' between spaces.
+        return KeyValuePassword().Replace(noParameter, string.Empty).Trim();
     }
+
+    [GeneratedRegex(@"(^|\s)password\s*=\s*('(\\.|[^'])*'|\S*)", RegexOptions.IgnoreCase)]
+    private static partial Regex KeyValuePassword();
 
     [GeneratedRegex(@"(://[^:/@?#]*):[^@/?#]*@")]
     private static partial Regex UserInfoPassword();
