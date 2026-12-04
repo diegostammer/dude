@@ -694,6 +694,9 @@ public class QueryConsoleUiTests(PostgresUi pg)
             u.Check(T(key), value);
         }
 
+        u.Check(T("Settings.MaskSensitive"), false);
+        u.TypeInto(u.Find<TextBox>(T("Settings.SensitiveColumns")), "pin, secret");
+        (settings.Current.Execution.MaskSensitiveColumns, settings.Current.Execution.SensitiveColumns).ShouldBe((false, "pin, secret"));
         h.Screenshot("75-settings-execution");
         var execution = settings.Current.Execution;
         (execution.MaxRows, execution.TimeoutSeconds, execution.Delimiter, execution.BatchSeparator, execution.CommandPrefix).ShouldBe((7L, 30, "$", "GO", "#"));

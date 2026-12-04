@@ -152,7 +152,6 @@ public class QueryConsoleUnitTests
         c.SelectStatement();
         c.GoToLog(null);
         c.GoToLog(new ConsoleLogRow(DateTimeOffset.Now, RunStatus.Failed, 1, 0, "x", 99));
-        c.TogglePin(null);
         c.CloseResult(null);
         c.ShowQuery(null);
         c.ShownQuery.ShouldBeNull();
@@ -255,5 +254,63 @@ public class QueryConsoleUnitTests
         new TransactionLogRow(DateTimeOffset.Now, new string('x', 200), ChangeState.Pending).Sql.Length.ShouldBe(121);
         new OutlineItem(3, 0, 1, "SELECT").Text.ShouldBe("   3  SELECT");
         new FilterChoice<int?>("All", null).ToString().ShouldBe("All");
+    }
+
+    [AvaloniaFact]
+    public void The_plan_diagram_follows_its_plan_and_selects_the_clicked_node()
+    {
+        var child = new PlanNode("Seq Scan") { Relation = "t", TotalCost = 4 };
+        var root = new PlanNode("Sort") { TotalCost = 8 };
+        root.Children.Add(child);
+        var plan = new PlanViewModel(new QueryPlan(root, "[]", "text"));
+        var other = new PlanViewModel(new QueryPlan(new PlanNode("Result"), "[]", "text"));
+        var diagram = new Dude.App.Controls.PlanDiagram();
+        diagram.Measure(Size.Infinity);
+        diagram.DesiredSize.ShouldBe(default);
+        var window = new Avalonia.Controls.Window { Content = diagram, Width = 600, Height = 400 };
+        window.Show();
+        Harness.Pump();
+        diagram.Plan = other;
+        diagram.Plan = plan;
+        plan.Threshold = 10;
+        Harness.Pump();
+        diagram.DesiredSize.Height.ShouldBeGreaterThan(100);
+
+        // The child's box is below the root's, at the left edge.
+        var point = diagram.TranslatePoint(new Point(40, 140), window)!.Value;
+        window.MouseDown(point, Avalonia.Input.MouseButton.Left);
+        window.MouseUp(point, Avalonia.Input.MouseButton.Left);
+        plan.SelectedRow!.Node.ShouldBe(child);
+        var blank = diagram.TranslatePoint(new Point(2, 2), window)!.Value;
+        window.MouseDown(blank, Avalonia.Input.MouseButton.Left);
+        window.MouseUp(blank, Avalonia.Input.MouseButton.Left);
+        plan.SelectedRow!.Node.ShouldBe(child);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Looking_up_takes_the_whole_qualified_name_at_the_caret()
+    {
+        using var h = new Harness();
+        var c = Console(h);
+        (string? Schema, string Name)? asked = null;
+        c.RevealObject = (_, schema, name) =>
+        {
+            asked = (schema, name);
+            return name == "orders";
+        };
+        c.Text = "SELECT * FROM sales.\"orders\" o";
+        c.Caret = 17;
+        c.LookUpObject();
+        asked.ShouldBe(("sales", "orders"));
+        c.Output.ShouldBeEmpty();
+        c.Caret = 30;
+        c.LookUpObject();
+        asked.ShouldBe(((string?)null, "o"));
+        c.Output.ShouldHaveSingleItem();
+        c.Text = "   ";
+        c.Caret = 1;
+        c.LookUpObject();
+        c.Output.Count.ShouldBe(2);
     }
 }

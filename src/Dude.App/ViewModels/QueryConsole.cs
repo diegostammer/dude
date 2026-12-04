@@ -1384,15 +1384,6 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     // ---- Result tabs --------------------------------------------------------------------------
 
     [RelayCommand]
-    public void TogglePin(ResultTabViewModel? result)
-    {
-        if ((result ?? SelectedResult) is { } tab)
-        {
-            tab.IsPinned = !tab.IsPinned;
-        }
-    }
-
-    [RelayCommand]
     public void CloseResult(ResultTabViewModel? result)
     {
         if ((result ?? SelectedResult) is { } tab)

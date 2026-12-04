@@ -624,8 +624,9 @@ public sealed partial class QueryConsoleView : UserControl
     {
         public static readonly MaskedText Instance = new();
 
-        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is null ? "NULL" : Dude.Core.Connections.ColumnMasking.Mask;
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => Dude.Core.Connections.ColumnMasking.Mask;
 
+        [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "The binding is one-way: Avalonia never converts back.")]
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
     }
 
