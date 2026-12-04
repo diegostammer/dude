@@ -13,11 +13,24 @@
       <Setter Property="MinHeight" Value="30" />
       <Setter Property="Padding" Value="10,4" />
     </Style>
+    <Style Selector="TextBlock.pending">
+      <Setter Property="Foreground" Value="#D29922" />
+    </Style>
+    <Style Selector="TextBlock.committed">
+      <Setter Property="Foreground" Value="#3FB950" />
+    </Style>
+    <Style Selector="WrapPanel.options > StackPanel">
+      <Setter Property="Margin" Value="0,2,14,2" />
+    </Style>
+    <Style Selector="WrapPanel.options TextBlock.label">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Margin" Value="0,0,0,2" />
+    </Style>
   </UserControl.Styles>
   <DockPanel>
-    <!-- Toolbar: run, transaction, format -->
+    <!-- Toolbar: run, explain, transaction, session, format, limits -->
     <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
-      <StackPanel Orientation="Horizontal" Spacing="2" Margin="6,3">
+      <WrapPanel Orientation="Horizontal" Margin="6,3">
         <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RunCommand}" HotKey="Ctrl+Enter"
                 ToolTip.Tip="{l:Tr Console.Run}" AutomationProperties.Name="{l:Tr Console.Run}">
           <c:Icon Kind="Play" Foreground="#3FB950" />
@@ -26,11 +39,23 @@
                 ToolTip.Tip="{l:Tr Console.RunScript}" AutomationProperties.Name="{l:Tr Console.RunScript}">
           <c:Icon Kind="ChevronsRight" />
         </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RunInNewTabCommand}"
+                ToolTip.Tip="{l:Tr Console.RunNewTab}" AutomationProperties.Name="{l:Tr Console.RunNewTab}">
+          <c:Icon Kind="CopyPlus" />
+        </Button>
         <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CancelCommand}" IsEnabled="{Binding IsRunning}"
                 ToolTip.Tip="{l:Tr Console.Cancel}" AutomationProperties.Name="{l:Tr Console.Cancel}">
           <c:Icon Kind="Square" Foreground="#F85149" />
         </Button>
-        <Border Width="1" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ExplainCommand}"
+                ToolTip.Tip="{l:Tr Console.Explain}" AutomationProperties.Name="{l:Tr Console.Explain}">
+          <c:Icon Kind="Binoculars" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ExplainAnalyzeCommand}"
+                ToolTip.Tip="{l:Tr Console.ExplainAnalyze}" AutomationProperties.Name="{l:Tr Console.ExplainAnalyze}">
+          <c:Icon Kind="Timer" />
+        </Button>
+        <Border Width="1" Height="18" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
         <ComboBox ItemsSource="{Binding TransactionModes}" SelectedItem="{Binding TransactionMode}" MinWidth="90" Height="26"
                   ToolTip.Tip="{l:Tr Console.TransactionMode}" AutomationProperties.Name="{l:Tr Console.TransactionMode}" />
         <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CommitCommand}" IsEnabled="{Binding InTransaction}"
@@ -41,21 +66,146 @@
                 ToolTip.Tip="{l:Tr Console.Rollback}" AutomationProperties.Name="{l:Tr Console.Rollback}">
           <c:Icon Kind="Undo2" />
         </Button>
+        <ComboBox ItemsSource="{Binding IsolationLevels}" SelectedItem="{Binding Isolation}" MinWidth="110" Height="26" Margin="4,0,0,0"
+                  ToolTip.Tip="{l:Tr Console.Isolation}" AutomationProperties.Name="{l:Tr Console.Isolation}" />
         <Border Classes="chip" Margin="4,0" IsVisible="{Binding InTransaction}" VerticalAlignment="Center">
           <TextBlock Text="{l:Tr Console.InTransaction}" FontSize="11" />
         </Border>
-        <Border Width="1" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
+        <Border Width="1" Height="18" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
         <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding FormatCommand}" HotKey="Ctrl+Alt+L"
                 ToolTip.Tip="{l:Tr Console.Format}" AutomationProperties.Name="{l:Tr Console.Format}">
           <c:Icon Kind="ListTree" />
         </Button>
-        <TextBlock Text="{Binding CurrentSchema}" Classes="muted" VerticalAlignment="Center" Margin="8,0" />
-      </StackPanel>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CopyOneLineCommand}"
+                ToolTip.Tip="{l:Tr Console.CopyOneLine}" AutomationProperties.Name="{l:Tr Console.CopyOneLine}">
+          <c:Icon Kind="Copy" />
+        </Button>
+        <ComboBox ItemsSource="{Binding Schemas}" SelectedItem="{Binding CurrentSchema}" MinWidth="110" Height="26" Margin="6,0,0,0"
+                  PlaceholderText="{l:Tr Console.Schema}" ToolTip.Tip="{l:Tr Console.Schema}" AutomationProperties.Name="{l:Tr Console.Schema}" />
+        <Border Width="1" Height="18" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
+        <TextBlock Text="{l:Tr Console.MaxRows}" Classes="muted" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0" />
+        <NumericUpDown Value="{Binding MaxRows}" Minimum="0" Maximum="10000000" Increment="100" FormatString="0" Width="110" Height="26"
+                       ToolTip.Tip="{l:Tr Console.MaxRows}" AutomationProperties.Name="{l:Tr Console.MaxRows}" />
+        <TextBlock Text="{l:Tr Console.Timeout}" Classes="muted" FontSize="11" VerticalAlignment="Center" Margin="8,0,4,0" />
+        <NumericUpDown Value="{Binding TimeoutSeconds}" Minimum="0" Maximum="86400" Increment="5" FormatString="0" Width="96" Height="26"
+                       ToolTip.Tip="{l:Tr Console.Timeout}" AutomationProperties.Name="{l:Tr Console.Timeout}" />
+        <ToggleButton Classes="icon" Width="26" Height="26" Padding="4" Margin="6,0,0,0" IsChecked="{Binding ShowOptions}"
+                      ToolTip.Tip="{l:Tr Console.Options}" AutomationProperties.Name="{l:Tr Console.Options}">
+          <c:Icon Kind="SlidersHorizontal" />
+        </ToggleButton>
+      </WrapPanel>
     </Border>
-    <Grid RowDefinitions="*,4,Auto,*">
+
+    <!-- Run options of this console (defaults from Settings > Execution) -->
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="10,6"
+            IsVisible="{Binding ShowOptions}" Name="OptionsPanel">
+      <WrapPanel Classes="options">
+        <StackPanel>
+          <TextBlock Classes="label" Text="{l:Tr Console.OnError}" />
+          <ComboBox ItemsSource="{Binding ErrorPolicies}" SelectedItem="{Binding OnError}" MinWidth="110" AutomationProperties.Name="{l:Tr Console.OnError}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="label" Text="{l:Tr Console.CommitMode}" />
+          <ComboBox ItemsSource="{Binding CommitModes}" SelectedItem="{Binding CommitMode}" MinWidth="150" AutomationProperties.Name="{l:Tr Console.CommitMode}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="label" Text="{l:Tr Console.CaretStatement}" />
+          <ComboBox ItemsSource="{Binding CaretModes}" SelectedItem="{Binding CaretStatement}" MinWidth="120" AutomationProperties.Name="{l:Tr Console.CaretStatement}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="label" Text="{l:Tr Console.BaseDirectory}" />
+          <TextBox Text="{Binding BaseDirectory}" Width="220" PlaceholderText="/path/to/scripts" AutomationProperties.Name="{l:Tr Console.BaseDirectory}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="label" Text="{l:Tr Console.Delimiter}" />
+          <TextBox Text="{Binding Delimiter}" Width="60" AutomationProperties.Name="{l:Tr Console.Delimiter}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="label" Text="{l:Tr Console.BatchSeparator}" />
+          <TextBox Text="{Binding BatchSeparator}" Width="80" PlaceholderText="GO" AutomationProperties.Name="{l:Tr Console.BatchSeparator}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="label" Text="{l:Tr Console.CommandPrefix}" />
+          <TextBox Text="{Binding CommandPrefix}" Width="60" AutomationProperties.Name="{l:Tr Console.CommandPrefix}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="label" Text="{l:Tr Console.Splitting}" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <CheckBox IsChecked="{Binding PsqlCommands}" Content="{l:Tr Console.PsqlCommands}" />
+            <CheckBox IsChecked="{Binding StripComments}" Content="{l:Tr Console.StripComments}" />
+            <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" />
+            <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="label" Text="{l:Tr Console.ParameterMarkers}" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <CheckBox IsChecked="{Binding QuestionMarkParameters}" Content="?" AutomationProperties.Name="{l:Tr Console.QuestionMarks}" />
+            <CheckBox IsChecked="{Binding DollarParameters}" Content="$1" AutomationProperties.Name="{l:Tr Console.DollarMarks}" />
+            <CheckBox IsChecked="{Binding ColonParameters}" Content=":name" AutomationProperties.Name="{l:Tr Console.ColonMarks}" />
+            <CheckBox IsChecked="{Binding AtParameters}" Content="@name" AutomationProperties.Name="{l:Tr Console.AtMarks}" />
+            <CheckBox IsChecked="{Binding ParametersInStrings}" Content="{l:Tr Console.InStrings}" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Classes="label" Text="{l:Tr Console.ExplainOptions}" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <CheckBox IsChecked="{Binding ExplainBuffers}" Content="BUFFERS" AutomationProperties.Name="{l:Tr Console.ExplainBuffers}" />
+            <CheckBox IsChecked="{Binding ExplainVerbose}" Content="VERBOSE" AutomationProperties.Name="{l:Tr Console.ExplainVerbose}" />
+            <CheckBox IsChecked="{Binding ExplainSettings}" Content="SETTINGS" AutomationProperties.Name="{l:Tr Console.ExplainSettings}" />
+          </StackPanel>
+        </StackPanel>
+      </WrapPanel>
+    </Border>
+
+    <Grid RowDefinitions="*,4,Auto,Auto,*">
       <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}">
-        <ae:TextEditor x:Name="Editor" ShowLineNumbers="True" FontFamily="{DynamicResource DudeEditorFontFamily}"
-                       FontSize="{DynamicResource DudeEditorFontSize}" Padding="4,2" AutomationProperties.Name="{l:Tr Console.Editor}" />
+        <Panel>
+          <ae:TextEditor x:Name="Editor" ShowLineNumbers="True" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                         FontSize="{DynamicResource DudeEditorFontSize}" Padding="4,2" AutomationProperties.Name="{l:Tr Console.Editor}">
+            <ae:TextEditor.ContextMenu>
+              <ContextMenu x:Name="EditorMenu">
+                <MenuItem Header="{l:Tr Console.RunAndAdvance}" InputGesture="Ctrl+Shift+Enter" Tag="run-advance" />
+                <MenuItem Header="{l:Tr Console.SelectStatement}" InputGesture="Ctrl+Shift+Up" Tag="select-statement" />
+                <MenuItem Header="{l:Tr Console.NextStatement}" InputGesture="Alt+Down" Tag="next-statement" />
+                <MenuItem Header="{l:Tr Console.PreviousStatement}" InputGesture="Alt+Up" Tag="previous-statement" />
+                <MenuItem Header="{l:Tr Console.PreviewChanges}" Tag="preview" />
+                <MenuItem Header="{l:Tr Console.Evaluate}" InputGesture="Ctrl+Alt+E" Tag="evaluate" />
+                <Separator />
+                <MenuItem Header="{l:Tr Console.ToggleComment}" InputGesture="Ctrl+OemQuestion" Tag="comment" />
+                <MenuItem Header="{l:Tr Console.UpperCase}" InputGesture="Ctrl+Shift+U" Tag="upper" />
+                <MenuItem Header="{l:Tr Console.LowerCase}" Tag="lower" />
+                <MenuItem Header="{l:Tr Console.TrimLines}" Tag="trim" />
+                <MenuItem Header="{l:Tr Console.InList}" Tag="in-list" />
+                <MenuItem Header="{l:Tr Console.RemoveComments}" Tag="strip-comments" />
+                <MenuItem Header="{l:Tr Console.Compact}" Tag="compact" />
+                <MenuItem Header="{l:Tr Console.InsertUuid}" InputGesture="Ctrl+Alt+G" Tag="uuid" />
+                <Separator />
+                <MenuItem Header="{l:Tr Console.CopyCSharp}" Tag="copy-csharp" />
+                <MenuItem Header="{l:Tr Console.CopyJava}" Tag="copy-java" />
+                <MenuItem Header="{l:Tr Console.CopyJavaScript}" Tag="copy-javascript" />
+                <MenuItem Header="{l:Tr Console.CopyPython}" Tag="copy-python" />
+                <Separator />
+                <MenuItem Header="{l:Tr Console.NextOccurrence}" InputGesture="Ctrl+F3" Tag="next-occurrence" />
+                <MenuItem Header="{l:Tr Console.PreviousOccurrence}" InputGesture="Ctrl+Shift+F3" Tag="previous-occurrence" />
+                <MenuItem Header="{l:Tr Console.ToggleBookmark}" InputGesture="Ctrl+F2" Tag="bookmark" />
+                <MenuItem Header="{l:Tr Console.NextBookmark}" InputGesture="F2" Tag="next-bookmark" />
+                <MenuItem Header="{l:Tr Console.HistoryPrevious}" InputGesture="Ctrl+Alt+Up" Tag="history-previous" />
+                <MenuItem Header="{l:Tr Console.HistoryNext}" InputGesture="Ctrl+Alt+Down" Tag="history-next" />
+                <MenuItem Header="{l:Tr Console.Find}" InputGesture="Ctrl+F" Tag="find" />
+              </ContextMenu>
+            </ae:TextEditor.ContextMenu>
+          </ae:TextEditor>
+          <!-- Why the statement at the caret is dangerous -->
+          <Border IsVisible="{Binding CurrentDanger, Converter={x:Static ObjectConverters.IsNotNull}}" IsHitTestVisible="False"
+                  HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="48,0,0,6" Padding="8,3" CornerRadius="4" Background="#30F85149">
+            <TextBlock Text="{Binding CurrentDanger}" Name="DangerText" FontSize="12" />
+          </Border>
+          <!-- The connection type, watermarked behind the text -->
+          <TextBlock Text="{Binding Watermark}" IsVisible="{Binding Watermark, Converter={x:Static ObjectConverters.IsNotNull}}" IsHitTestVisible="False"
+                     FontSize="44" FontWeight="Bold" Opacity="0.09" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,12"
+                     Name="EditorWatermark" />
+        </Panel>
       </Border>
       <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="{DynamicResource DudeBorderBrush}" />
       <!-- A question the script waits on (confirmation, parameters, error) -->
@@ -85,11 +235,94 @@
           </StackPanel>
         </StackPanel>
       </Border>
-      <TabControl Grid.Row="3" x:Name="ResultTabs" Padding="0">
-        <TabItem Header="{l:Tr Console.Output}">
-          <ListBox ItemsSource="{Binding Output}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Output}" />
-        </TabItem>
-      </TabControl>
+      <!-- The SQL behind a result -->
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShownQuery, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
+            <Button Content="{l:Tr Console.CopyQuery}" Command="{Binding CopyShownQueryCommand}" AutomationProperties.Name="{l:Tr Console.CopyQuery}" />
+            <Button Content="{l:Tr Common.Close}" Command="{Binding CloseShownQueryCommand}" AutomationProperties.Name="{l:Tr Console.CloseQuery}" />
+          </StackPanel>
+          <SelectableTextBlock Text="{Binding ShownQuery}" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" MaxHeight="160" />
+        </DockPanel>
+      </Border>
+      <Panel Grid.Row="4">
+        <TabControl x:Name="ResultTabs" Padding="0">
+          <TabItem Header="{l:Tr Console.Output}" Name="OutputTab">
+            <DockPanel>
+              <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="4,2" Padding="8,2" Content="{l:Tr Console.ClearOutput}"
+                      Command="{Binding ClearOutputCommand}" AutomationProperties.Name="{l:Tr Console.ClearOutput}" />
+              <ListBox ItemsSource="{Binding Output}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Output}" />
+            </DockPanel>
+          </TabItem>
+          <TabItem Header="{l:Tr Console.Log}" Name="LogTab">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="6,2">
+                <CheckBox IsChecked="{Binding FailuresOnly}" Content="{l:Tr Console.FailuresOnly}" />
+                <Button Padding="8,2" Content="{l:Tr Console.CopyLog}" Command="{Binding CopyLogCommand}" AutomationProperties.Name="{l:Tr Console.CopyLog}" />
+                <Button Padding="8,2" Content="{l:Tr Console.SaveLog}" Command="{Binding SaveLogCommand}" AutomationProperties.Name="{l:Tr Console.SaveLog}" />
+              </StackPanel>
+              <ListBox Name="LogList" ItemsSource="{Binding VisibleLog}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Log}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ConsoleLogRow">
+                    <TextBlock Text="{Binding Text}" Classes.error="{Binding Failed}" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </TabItem>
+          <TabItem Header="{l:Tr Console.Changes}" Name="ChangesTab">
+            <ListBox ItemsSource="{Binding TransactionLog}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Changes}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TransactionLogRow">
+                  <Grid ColumnDefinitions="80,110,*">
+                    <TextBlock Text="{Binding At, StringFormat='{}{0:HH:mm:ss}'}" Classes="muted" />
+                    <TextBlock Grid.Column="1" Text="{Binding StateText}" Classes.pending="{Binding State, Converter={x:Static vm:ChangeStateIs.Pending}}"
+                               Classes.committed="{Binding State, Converter={x:Static vm:ChangeStateIs.Committed}}"
+                               Classes.error="{Binding State, Converter={x:Static vm:ChangeStateIs.Bad}}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Sql}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </TabItem>
+          <TabItem Header="{l:Tr Console.Variables}" Name="VariablesTab">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6,2">
+                <TextBox Text="{Binding NewVariable}" Width="260" PlaceholderText="name = value" AutomationProperties.Name="{l:Tr Console.NewVariable}" />
+                <Button Padding="8,2" Content="{l:Tr Console.SetVariable}" Command="{Binding SetVariableCommand}" AutomationProperties.Name="{l:Tr Console.SetVariable}" />
+              </StackPanel>
+              <ListBox ItemsSource="{Binding Variables}" AutomationProperties.Name="{l:Tr Console.Variables}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:VariableRow">
+                    <Grid ColumnDefinitions="180,*,Auto">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Value}" VerticalAlignment="Center" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+                      <Button Grid.Column="2" Classes="icon" Width="22" Height="22" Padding="3"
+                              Command="{Binding $parent[UserControl].((vm:QueryConsoleViewModel)DataContext).RemoveVariableCommand}" CommandParameter="{Binding}"
+                              ToolTip.Tip="{l:Tr Console.RemoveVariable}" AutomationProperties.Name="{l:Tr Console.RemoveVariable}">
+                        <c:Icon Kind="X" />
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </TabItem>
+          <TabItem Header="{l:Tr Console.Outline}" Name="OutlineTab">
+            <ListBox ItemsSource="{Binding Outline}" SelectedItem="{Binding SelectedOutline}" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                     AutomationProperties.Name="{l:Tr Console.Outline}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:OutlineItem">
+                  <TextBlock Text="{Binding Text}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </TabItem>
+        </TabControl>
+        <TextBlock Text="{Binding Watermark}" IsVisible="{Binding Watermark, Converter={x:Static ObjectConverters.IsNotNull}}" IsHitTestVisible="False"
+                   FontSize="44" FontWeight="Bold" Opacity="0.09" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,12"
+                   Name="ResultsWatermark" />
+      </Panel>
     </Grid>
   </DockPanel>
 </UserControl>
