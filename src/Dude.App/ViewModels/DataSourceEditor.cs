@@ -198,6 +198,17 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
 
     [ObservableProperty] public partial bool SendApplicationName { get; set; } = true;
 
+    /// <summary>Format lays out SQL of this data source its own way.</summary>
+    [ObservableProperty] public partial bool HasCodeStyle { get; set; }
+
+    [ObservableProperty] public partial Dude.Sql.Formatting.WordCase KeywordCase { get; set; } = Dude.Sql.Formatting.WordCase.Upper;
+    [ObservableProperty] public partial Dude.Sql.Formatting.WordCase IdentifierCase { get; set; }
+    [ObservableProperty] public partial string IndentSize { get; set; } = "4";
+    [ObservableProperty] public partial bool LeadingCommas { get; set; }
+    [ObservableProperty] public partial bool OneItemPerLine { get; set; } = true;
+
+    public IReadOnlyList<Dude.Sql.Formatting.WordCase> WordCases { get; } = Enum.GetValues<Dude.Sql.Formatting.WordCase>();
+
     [ObservableProperty] public partial string Host { get; set; } = "localhost";
     [ObservableProperty] public partial string Port { get; set; } = string.Empty;
     [ObservableProperty] public partial string? Database { get; set; }
@@ -389,6 +400,13 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         Host = source.Transport == Transport.Socket ? source.SocketPath ?? source.Host : source.Host;
         Port = source.Port?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         Database = source.Database;
+        var style = source.CodeStyle ?? new Dude.Sql.Formatting.FormatOptions();
+        HasCodeStyle = source.CodeStyle is not null;
+        KeywordCase = style.KeywordCase;
+        IdentifierCase = style.IdentifierCase;
+        IndentSize = style.IndentSize.ToString(CultureInfo.InvariantCulture);
+        LeadingCommas = style.LeadingCommas;
+        OneItemPerLine = style.OneItemPerLine;
         UsesUrl = source.Url is not null;
         DatabaseUrl = source.Url ?? string.Empty;
         SendApplicationName = source.SendApplicationName;
@@ -471,6 +489,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             || NetworkSettingsEditor.Number(ConnectTimeout, "DataSource.ConnectTimeout", Fail) is not { } connectTimeout
             || NetworkSettingsEditor.Number(QueryTimeout, "DataSource.QueryTimeout", Fail) is not { } queryTimeout
             || (Port.Trim().Length > 0 && NetworkSettingsEditor.Number(Port, "DataSource.Port", Fail, 1) is null)
+            || NetworkSettingsEditor.Number(IndentSize, "DataSource.IndentSize", Fail) is not { } indent
             || Network.Build(Fail) is not { } network)
         {
             return null;
@@ -499,6 +518,16 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         return _original with
         {
             Url = UsesUrl ? NetworkSettingsEditor.Blank(DatabaseUrl) : null,
+            CodeStyle = HasCodeStyle
+                ? (_original.CodeStyle ?? new Dude.Sql.Formatting.FormatOptions()) with
+                {
+                    KeywordCase = KeywordCase,
+                    IdentifierCase = IdentifierCase,
+                    IndentSize = indent,
+                    LeadingCommas = LeadingCommas,
+                    OneItemPerLine = OneItemPerLine,
+                }
+                : null,
             SendApplicationName = SendApplicationName,
             Name = Name.Trim(),
             Folder = Folder,

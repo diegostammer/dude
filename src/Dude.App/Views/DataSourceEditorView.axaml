@@ -249,6 +249,19 @@
             <CheckBox IsChecked="{Binding ConfirmScriptConnections}" Content="{l:Tr DataSource.ConfirmScripts}" AutomationProperties.Name="{l:Tr DataSource.ConfirmScripts}" />
             <CheckBox IsChecked="{Binding SendApplicationName}" Content="{l:Tr DataSource.SendAppName}" AutomationProperties.Name="{l:Tr DataSource.SendAppName}" />
 
+            <TextBlock Classes="section" Text="{l:Tr DataSource.CodeStyle}" />
+            <CheckBox IsChecked="{Binding HasCodeStyle}" Content="{l:Tr DataSource.OwnCodeStyle}" AutomationProperties.Name="{l:Tr DataSource.OwnCodeStyle}" />
+            <Grid ColumnDefinitions="300,180" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" IsEnabled="{Binding HasCodeStyle}">
+              <TextBlock Classes="label" Text="{l:Tr DataSource.KeywordCase}" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding WordCases}" SelectedItem="{Binding KeywordCase}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr DataSource.KeywordCase}" />
+              <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr DataSource.IdentifierCase}" />
+              <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding WordCases}" SelectedItem="{Binding IdentifierCase}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr DataSource.IdentifierCase}" />
+              <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr DataSource.IndentSize}" />
+              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding IndentSize}" AutomationProperties.Name="{l:Tr DataSource.IndentSize}" />
+            </Grid>
+            <CheckBox IsChecked="{Binding OneItemPerLine}" IsEnabled="{Binding HasCodeStyle}" Content="{l:Tr DataSource.OneItemPerLine}" AutomationProperties.Name="{l:Tr DataSource.OneItemPerLine}" />
+            <CheckBox IsChecked="{Binding LeadingCommas}" IsEnabled="{Binding HasCodeStyle}" Content="{l:Tr DataSource.LeadingCommas}" AutomationProperties.Name="{l:Tr DataSource.LeadingCommas}" />
+
             <TextBlock Classes="section" Text="{l:Tr DataSource.ExplorerScope}" />
             <CheckBox IsChecked="{Binding SingleDatabase}" Content="{l:Tr DataSource.SingleDatabase}" AutomationProperties.Name="{l:Tr DataSource.SingleDatabase}" />
             <Grid ColumnDefinitions="300,*">

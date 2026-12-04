@@ -322,6 +322,9 @@ public sealed record DataSource
 
     public int QueryTimeoutSeconds { get; init; }
 
+    /// <summary>How Format lays out SQL in this data source's consoles; null uses the default style.</summary>
+    public Dude.Sql.Formatting.FormatOptions? CodeStyle { get; init; }
+
     /// <summary>Show a confirmation before scripts or command-line jobs connect to this data source.</summary>
     public bool ConfirmScriptConnections { get; init; }
 

@@ -257,4 +257,46 @@ public class ConnectivityUiTests
             }
         }
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0066")]
+    public void A_data_source_formats_its_sql_in_its_own_code_style()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var editor = u.NewDataSource(h);
+        u.FillField(T("DataSource.Name"), "styled");
+        u.Tab("DataSource.TabOptions");
+        u.Check(T("DataSource.OwnCodeStyle"));
+        u.Pick(T("DataSource.KeywordCase"), nameof(Dude.Sql.Formatting.WordCase.Lower));
+        u.Pick(T("DataSource.IdentifierCase"), nameof(Dude.Sql.Formatting.WordCase.Upper));
+        u.FillField(T("DataSource.IndentSize"), "2");
+        u.Check(T("DataSource.LeadingCommas"));
+        u.Check(T("DataSource.OneItemPerLine"), false);
+        u.Check(T("DataSource.OneItemPerLine"));
+        h.Screenshot("84-data-source-code-style");
+        u.Click(T("DataSource.Save"));
+        var style = h.Services.DataSources.All.Single().CodeStyle.ShouldNotBeNull();
+        style.KeywordCase.ShouldBe(Dude.Sql.Formatting.WordCase.Lower);
+        style.IndentSize.ShouldBe(2);
+
+        u.Click(u.TreeRow("styled"));
+        u.Click(u.Find<Button>(T("Explorer.Console")));
+        var console = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        u.TypeInto(u.Find<Control>(T("Console.Editor")), "SELECT a, b FROM t WHERE x = 1");
+        u.Click(u.Find<Button>(T("Console.Format")));
+        console.Text.ShouldStartWith("select");
+        console.Text.ShouldContain("  , B");
+
+        // A bad indent is refused; without its own style the default applies again.
+        h.ViewModel.Factory.Show(editor);
+        u.Tab("DataSource.TabOptions");
+        u.FillField(T("DataSource.IndentSize"), "wide");
+        u.Click(T("DataSource.Save"));
+        editor.Status!.ShouldContain(T("DataSource.IndentSize"));
+        u.FillField(T("DataSource.IndentSize"), "2");
+        u.Check(T("DataSource.OwnCodeStyle"), false);
+        u.Click(T("DataSource.Save"));
+        h.Services.DataSources.All.Single().CodeStyle.ShouldBeNull();
+    }
 }
