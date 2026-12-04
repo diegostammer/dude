@@ -120,6 +120,31 @@ public sealed class ExecutionSettings
     public bool NewResultTab { get; set; }
 
     public OutputActivation ActivateOutput { get; set; } = OutputActivation.ErrorsAndNoResults;
+
+    /// <summary>Hide the values of sensitive-looking columns in results until revealed.</summary>
+    public bool MaskSensitiveColumns { get; set; } = true;
+
+    /// <summary>Comma-separated parts of column names that count as sensitive.</summary>
+    public string SensitiveColumns { get; set; } = Connections.ColumnMasking.DefaultPatterns;
+}
+
+/// <summary>Where a data source's colour shows in its consoles.</summary>
+public sealed class ColorAreaSettings
+{
+    /// <summary>A stripe beside the SQL editor.</summary>
+    public bool EditorBorder { get; set; } = true;
+
+    /// <summary>A light tint behind the SQL editor.</summary>
+    public bool EditorBackground { get; set; }
+
+    /// <summary>A tint behind the console's toolbar.</summary>
+    public bool Toolbar { get; set; }
+
+    /// <summary>A tint behind the results.</summary>
+    public bool Results { get; set; }
+
+    /// <summary>The marker on the console's tab.</summary>
+    public bool Tabs { get; set; } = true;
 }
 
 /// <summary>Code style used by Reformat (see <see cref="FormatOptions"/>).</summary>

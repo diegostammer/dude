@@ -19,6 +19,7 @@ using AvaloniaEdit.Editing;
 using AvaloniaEdit.Folding;
 using AvaloniaEdit.Rendering;
 using AvaloniaEdit.Search;
+using Dude.App.Controls;
 using Dude.App.Localization;
 using Dude.App.ViewModels;
 using Dude.Core.Settings;
@@ -145,7 +146,11 @@ public sealed partial class QueryConsoleView : UserControl
         UpdateFoldings();
     }
 
-    private void OnSettingsChanged(object? sender, AppSettings settings) => Avalonia.Threading.Dispatcher.UIThread.Post(ApplyEditorSettings);
+    private void OnSettingsChanged(object? sender, AppSettings settings) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        ApplyEditorSettings();
+        _console?.RefreshLook();
+    });
 
     /// <summary>Whitespace, column guide and tab options from Settings > Editor.</summary>
     private void ApplyEditorSettings()
@@ -431,6 +436,14 @@ public sealed partial class QueryConsoleView : UserControl
         {
             var view = new PlanView { DataContext = plan };
             view.CopyRequested += (_, _) => _console?.CopyPlan(plan);
+            view.SaveRequested += async (_, _) =>
+            {
+                if (_console?.SaveFile is { } ask && await ask(Loc.Instance["Plan.SavePng"], "plan.png").ConfigureAwait(true) is { Length: > 0 } file)
+                {
+                    PlanDiagram.SavePng(plan, file);
+                    _console.Output.Add(Loc.Instance.Format("Plan.Saved", file));
+                }
+            };
             body = view;
         }
         else
@@ -572,11 +585,21 @@ public sealed partial class QueryConsoleView : UserControl
             grid.Columns.Add(new DataGridTextColumn
             {
                 Header = column.Name,
-                Binding = new Binding($"[{i}]") { Converter = CellText.Instance, Mode = BindingMode.OneWay },
+                Binding = new Binding($"[{i}]") { Converter = result.Masked.Contains(i) ? MaskedText.Instance : CellText.Instance, Mode = BindingMode.OneWay },
+                Tag = i,
             });
         }
 
         grid.ContextMenu = CopyMenu(result, grid, r => (object?[])r);
+        if (result.Masked.Count > 0)
+        {
+            // Sensitive columns show a mask until the user reveals them.
+            var reveal = new MenuItem { Header = Loc.Instance["Console.RevealColumn"] };
+            reveal.Click += (_, _) => result.RevealColumn(grid.CurrentColumn?.Tag as int? ?? result.Masked.Min());
+            grid.ContextMenu.Items.Add(reveal);
+            result.MaskChanged += (_, _) => _tabs.Items.OfType<TabItem>().First(t => t.Tag == result).Content = ResultContent(result);
+        }
+
         return grid;
     }
 
@@ -592,6 +615,16 @@ public sealed partial class QueryConsoleView : UserControl
             IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
             _ => value.ToString(),
         };
+
+        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+    }
+
+    /// <summary>A sensitive value, hidden.</summary>
+    private sealed class MaskedText : IValueConverter
+    {
+        public static readonly MaskedText Instance = new();
+
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is null ? "NULL" : Dude.Core.Connections.ColumnMasking.Mask;
 
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
     }

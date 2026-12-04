@@ -60,6 +60,18 @@ public static class ConsoleCommands
         Editor(Ids.NextBookmark, "Console.NextBookmark", c => c.GoToNextBookmark(), "mark");
         Editor(Ids.WordPartLeft, "Console.WordPartLeft", c => c.MoveByWordPart(forward: false), "camel", "caret");
         Editor(Ids.WordPartRight, "Console.WordPartRight", c => c.MoveByWordPart(forward: true), "camel", "caret");
+        Editor(Ids.LookUpObject, "Console.LookUp", c => c.LookUpObject(), "go to declaration", "find in explorer", "navigate");
+        Db(Ids.VisualizePlan, "Console.VisualizePlan", c => c.VisualizePlan(), "explain", "paste", "json");
+
+        // The last script of the data source selected in the explorer (or of the active tab).
+        Dude.Core.Connections.DataSource? SourceOf() =>
+            active().Factory.Explorer.SelectedSource?.Source ?? (active().Factory.ActiveDocument as IDataSourceDocument)?.Source;
+        services.Commands.Register(new CommandDefinition(Ids.OpenRecentScript, loc["Console.OpenRecentScript"], loc["Cat.Database"],
+            () => active().OpenConsole(SourceOf()!, services.RecentScripts.Latest(SourceOf()!.Id)))
+        {
+            Keywords = ["last script", "recent", "reopen"],
+            CanExecute = () => SourceOf() is { } source && services.RecentScripts.Latest(source.Id) is not null,
+        });
 
         services.Commands.Register(new CommandDefinition(Ids.ShowHistory, loc["History.Title"], loc["Cat.View"], () => active().ShowTool("history"))
         {

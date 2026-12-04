@@ -248,7 +248,7 @@ public class QueryConsoleUnitTests
         top.Descendants().Count().ShouldBe(2);
         new PlanViewModel(new QueryPlan(new PlanNode("Result"), "[{\"Plan\":{}}]", "json") { Analyzed = true }).Roots[0].Cost.ShouldBeEmpty();
         plan.SelectedRow = null;
-        plan.Details.ShouldBeEmpty();
+        plan.SelectedRow.ShouldBe(top);
         var bare = new PlanRowViewModel(new PlanNode("Result") { ActualRows = 1 }, 0, byTime: true);
         (bare.Share, bare.Rows).ShouldBe((0, "0 / 1"));
         ChangeStateIs.Bad.Convert(ChangeState.RolledBack, typeof(bool), null, System.Globalization.CultureInfo.InvariantCulture).ShouldBe(true);

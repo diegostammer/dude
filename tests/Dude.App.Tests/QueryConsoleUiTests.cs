@@ -922,5 +922,178 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Click(audit.GetVisualDescendants().OfType<ListBoxItem>().First());
     }
 
+    [AvaloniaFact]
+    [Feature("MONI-0019", "MONI-0020", "MONI-0021", "MONI-0031", "MONI-0032", "MONI-0057", "MONI-0058", "MONI-0059", "MONI-0119", "MONI-0122", "MONI-0123")]
+    public async Task Plans_show_as_tree_diagram_table_text_statistics_and_issues()
+    {
+        var table = Unique("big");
+        await ExplorerUiTests.Sql(pg, $"CREATE TABLE public.{table} (id int, v text); INSERT INTO public.{table} SELECT i, md5(i::text) FROM generate_series(1, 30000) i; ANALYZE public.{table};");
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "SET work_mem = '64kB';");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning, "the setting");
+
+        // Explain only the selected part: the query, not the comment after it.
+        var query = $"SELECT * FROM public.{table} WHERE v LIKE '%7a%' ORDER BY v";
+        u.Write(h, console, query + " -- and nothing else");
+        u.Press(PhysicalKey.Home, Ctrl);
+        for (var i = 0; i < query.Length; i++)
+        {
+            u.Press(PhysicalKey.ArrowRight, Shift);
+        }
+
+        u.Press(PhysicalKey.E, Ctrl | Shift);
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is { Plan.Analyzed: true }), "the analyzed plan");
+        var plan = console.Results.Single(r => r.Plan is not null).Plan!;
+        plan.All.Select(r => r.Node.Operation).ShouldContain("Seq Scan");
+
+        // Issues: large scan, rows thrown away by the filter, a sort on disk; one leads to its node.
+        u.Click(h.In<TabItem>(console, T("Plan.Issues")));
+        plan.Issues.Select(i => i.Message).ShouldContain(T("Plan.Issue.LargeScan"));
+        plan.Issues.ShouldContain(i => i.Message.EndsWith("an index may help.", StringComparison.Ordinal) && i.Message != T("Plan.Issue.LargeScan"));
+        plan.Issues.ShouldContain(i => i.Message == T("Plan.Issue.DiskSort"));
+        var issues = h.In<ListBox>(console, T("Plan.Issues"));
+        u.Click(issues.GetVisualDescendants().OfType<ListBoxItem>().Last());
+        plan.SelectedRow!.Issues.ShouldNotBeEmpty();
+        h.Screenshot("80-plan-issues");
+
+        // The threshold marks expensive nodes; the search finds nodes and filters the table.
+        u.SetNumber(T("Plan.Threshold"), 95);
+        plan.All.Count(r => r.IsExpensive).ShouldBeLessThan(plan.All.Count);
+        u.SetNumber(T("Plan.Threshold"), 1);
+        plan.All.Where(r => r.Share >= 0.01).ShouldAllBe(r => r.IsExpensive);
+        u.TypeInto(h.In<TextBox>(console, T("Plan.Search")), "seq");
+        plan.Visible.ShouldHaveSingleItem().Node.Operation.ShouldBe("Seq Scan");
+        plan.SelectedRow!.Node.Operation.ShouldBe("Seq Scan");
+        u.Click(h.In<TabItem>(console, T("Plan.Table")));
+        u.Click(h.In<DataGrid>(console, T("Plan.Table")).GetVisualDescendants().OfType<DataGridCell>().First());
+        u.TypeInto(h.In<TextBox>(console, T("Plan.Search")), string.Empty);
+        plan.Visible.Count().ShouldBe(plan.All.Count);
+
+        // The diagram, zoomed; the text form; statistics per operation and table.
+        u.Click(h.In<TabItem>(console, T("Plan.Diagram")));
+        u.Click(h.In<Slider>(console, T("Plan.Zoom")));
+        plan.Zoom.ShouldNotBe(1);
+        u.Click(h.ViewOf(console).GetVisualDescendants().OfType<Dude.App.Controls.PlanDiagram>().Single());
+        h.Screenshot("81-plan-diagram");
+        u.Click(h.In<TabItem>(console, T("Plan.Text")));
+        h.In<TextBox>(console, T("Plan.Text")).Text!.ShouldContain("-> Seq Scan");
+        u.Click(h.In<TextBox>(console, T("Plan.Text")));
+        u.Click(h.In<TabItem>(console, T("Plan.Statistics")));
+        plan.ByOperation.ShouldContain(s => s.Name == "Seq Scan");
+        plan.ByRelation.ShouldHaveSingleItem().Name.ShouldBe(table);
+        u.Click(h.In<ListBox>(console, T("Plan.ByOperation")).GetVisualDescendants().OfType<ListBoxItem>().First());
+        u.Click(h.In<ListBox>(console, T("Plan.ByRelation")).GetVisualDescendants().OfType<ListBoxItem>().First());
+        h.Screenshot("82-plan-statistics");
+
+        // The diagram as a picture.
+        var png = Path.Combine(h.Root, "plan.png");
+        dialogs.SaveAs.Enqueue(png);
+        u.Click(h.In<Button>(console, T("Plan.SavePng")));
+        await Until(() => File.Exists(png), "the plan picture");
+        console.Output[^1].ShouldBe(Loc("Plan.Saved", png));
+
+        // A pasted plan (EXPLAIN … FORMAT JSON output) shows the same way; other text is refused.
+        u.Write(h, console, plan.RawText);
+        u.SelectAll();
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.VisualizePlan"));
+        console.Results[^1].Title.ShouldBe(T("Plan.Pasted"));
+        console.Results[^1].Plan!.Plan.Analyzed.ShouldBeTrue();
+        u.Write(h, console, "SELECT 1");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.VisualizePlan"));
+        console.Output[^1].ShouldBe(T("Plan.NotAPlan"));
+    }
+
+    [AvaloniaFact]
+    [Feature("ADMN-0040", "ADMN-0153", "ADMN-0150", "ADMN-0017", "EXPL-0056", "EXPL-0123", "EXPL-0102")]
+    public async Task Read_only_unlocks_sensitive_columns_colours_object_lookup_and_recent_scripts()
+    {
+        var table = Unique("secrets");
+        await ExplorerUiTests.Sql(pg, $"CREATE TABLE public.{table} (id int PRIMARY KEY, login text, password_hash text); INSERT INTO public.{table} VALUES (1, 'ada', 'xyz');");
+        using var h = new Harness();
+        var u = new User(h);
+        var locked = h.Services.DataSources.Save(pg.Add(h, "Locked") with { ReadOnly = true });
+        var console = h.ViewModel.OpenConsole(locked);
+
+        // Read-only: the change is refused, then allowed for a while after confirming, then refused again.
+        u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Auto");
+        u.Write(h, console, $"UPDATE public.{table} SET login = 'ada2' WHERE id = 1");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning, "the refused update");
+        console.Log[^1].Status.ShouldBe(Dude.Core.History.RunStatus.Blocked);
+        u.Click(h.In<Button>(console, T("Console.Unlock5")));
+        await Until(() => console.Question is not null, "the unlock question");
+        u.Click(h.In<Button>(console, T("Console.Stop")));
+        console.IsReadOnly.ShouldBeTrue();
+        u.Click(h.In<Button>(console, T("Console.Unlock1")));
+        await Until(() => console.Question is not null, "the unlock question again");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !console.IsReadOnly, "the unlock");
+        h.In<TextBlock>(console, "UnlockedChip").Text!.ShouldStartWith(Loc("Console.UnlockedUntil", DateTimeOffset.Now)[..10]);
+        h.Screenshot("83-console-unlocked");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => console.Question is not null, "the confirmation of the change");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !console.IsRunning, "the allowed update");
+        console.Output.ShouldContain("UPDATE 1");
+        u.Click(h.In<Button>(console, T("Console.Lock")));
+        console.IsReadOnly.ShouldBeTrue();
+        h.Services.History.AuditLog().ShouldContain(a => a.Action == "unlock" && a.Target == "Locked");
+
+        // Sensitive columns are masked (also when copied) until the column is revealed.
+        u.Write(h, console, $"SELECT login, password_hash FROM public.{table}");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the masked result");
+        var result = console.Results[0];
+        result.Masked.ShouldBe([1]);
+        DataGridCell Cell(int column) => h.ViewOf(console).GetVisualDescendants().OfType<DataGridRow>().First(r => r.IsEffectivelyVisible).GetVisualDescendants().OfType<DataGridCell>().ElementAt(column);
+        Cell(1).GetVisualDescendants().OfType<TextBlock>().First().Text.ShouldBe(Dude.Core.Connections.ColumnMasking.Mask);
+        u.ChooseFromMenu(Cell(0), T("Table.Copy"));
+        (await h.ClipboardText()).ShouldBe($"login\tpassword_hash\nada2\t{Dude.Core.Connections.ColumnMasking.Mask}\n");
+        u.Click(Cell(1));
+        u.ChooseFromMenu(Cell(1), T("Console.RevealColumn"));
+        result.Masked.ShouldBeEmpty();
+        Cell(1).GetVisualDescendants().OfType<TextBlock>().First().Text.ShouldBe("xyz");
+
+        // The data source's colour: only where Settings > SQL editor asks for it.
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        u.Check(T("Settings.ColorBorder"), false);
+        u.Check(T("Settings.ColorBackground"), true);
+        u.Check(T("Settings.ColorToolbar"), true);
+        u.Check(T("Settings.ColorResults"), true);
+        u.Check(T("Settings.ColorTabs"), false);
+        h.ViewModel.Factory.Show(console);
+        Harness.Pump();
+        (console.ShowColorBorder, console.TabColor).ShouldBe((false, (string?)null));
+        console.EditorTint.ShouldBe("#18" + console.Color.TrimStart('#'));
+        h.Screenshot("84-console-colours");
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        u.Check(T("Settings.ColorTabs"), true);
+        u.Check(T("Settings.ColorBorder"), true);
+        h.ViewModel.Factory.Show(console);
+
+        // Look up the object at the caret in the explorer: a table opens; an unknown name is reported.
+        await u.ExpandSource(h, "Locked");
+        u.Write(h, console, "SELECT * FROM sales.customers");
+        u.Press(PhysicalKey.F12);
+        var tableTab = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>();
+        tableTab.Table.Name.ShouldBe("customers");
+        h.ViewModel.Factory.Show(console);
+        u.Write(h, console, "SELECT * FROM nowhere_at_all");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.LookUp"));
+        console.Output[^1].ShouldBe(Loc("Console.NotInExplorer", "nowhere_at_all"));
+
+        // The last script of a data source comes back from the explorer's selection.
+        u.Click(u.TreeRow("Locked"));
+        u.RunFromPalette(T("Console.OpenRecentScript"));
+        var recent = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        recent.ShouldNotBe(console);
+        recent.Text.ShouldBe($"SELECT login, password_hash FROM public.{table}");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

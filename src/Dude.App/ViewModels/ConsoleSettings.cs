@@ -450,4 +450,74 @@ public sealed class ConsoleSettingsViewModel(AppServices services) : CommunityTo
             OnPropertyChanged(nameof(Preview));
         }
     }
+
+    public bool MaskSensitiveColumns
+    {
+        get => S.Execution.MaskSensitiveColumns;
+        set
+        {
+            S.Execution.MaskSensitiveColumns = value;
+            Save();
+        }
+    }
+
+    public string SensitiveColumns
+    {
+        get => S.Execution.SensitiveColumns;
+        set
+        {
+            S.Execution.SensitiveColumns = value;
+            Save();
+        }
+    }
+
+    public bool ColorAreasEditorBorder
+    {
+        get => S.ColorAreas.EditorBorder;
+        set
+        {
+            S.ColorAreas.EditorBorder = value;
+            Save();
+        }
+    }
+
+    public bool ColorAreasEditorBackground
+    {
+        get => S.ColorAreas.EditorBackground;
+        set
+        {
+            S.ColorAreas.EditorBackground = value;
+            Save();
+        }
+    }
+
+    public bool ColorAreasToolbar
+    {
+        get => S.ColorAreas.Toolbar;
+        set
+        {
+            S.ColorAreas.Toolbar = value;
+            Save();
+        }
+    }
+
+    public bool ColorAreasResults
+    {
+        get => S.ColorAreas.Results;
+        set
+        {
+            S.ColorAreas.Results = value;
+            Save();
+        }
+    }
+
+    public bool ColorAreasTabs
+    {
+        get => S.ColorAreas.Tabs;
+        set
+        {
+            S.ColorAreas.Tabs = value;
+            Save();
+        }
+    }
 }

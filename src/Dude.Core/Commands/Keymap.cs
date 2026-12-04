@@ -178,7 +178,8 @@ public static class KeymapPresets
         (ConsoleCommandIds.ToggleBookmark, ["Ctrl+F2"]),
         (ConsoleCommandIds.NextBookmark, ["F2"]),
         (ConsoleCommandIds.WordPartLeft, ["Alt+Left"]),
-        (ConsoleCommandIds.WordPartRight, ["Alt+Right"])));
+        (ConsoleCommandIds.WordPartRight, ["Alt+Right"]),
+        (ConsoleCommandIds.LookUpObject, ["F12"])));
 
     /// <summary>Shortcuts familiar to users of JetBrains-style IDEs.</summary>
     public static readonly KeymapPreset IdeStyle = Default with

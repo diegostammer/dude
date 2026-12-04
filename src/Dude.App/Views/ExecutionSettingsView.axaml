@@ -35,5 +35,8 @@
     <CheckBox IsChecked="{Binding ColonParameters}" Content="{l:Tr Console.ColonMarks}" />
     <CheckBox IsChecked="{Binding AtParameters}" Content="{l:Tr Console.AtMarks}" />
     <CheckBox IsChecked="{Binding ParametersInStrings}" Content="{l:Tr Console.InStrings}" />
+    <CheckBox IsChecked="{Binding MaskSensitiveColumns}" Content="{l:Tr Settings.MaskSensitive}" />
+    <TextBlock Text="{l:Tr Settings.SensitiveColumns}" />
+    <TextBox Text="{Binding SensitiveColumns}" Width="520" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.SensitiveColumns}" />
   </StackPanel>
 </UserControl>

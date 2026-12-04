@@ -165,4 +165,57 @@ public class ConsoleExecutionTests : IDisposable
             BlankLineBetweenStatements = false,
         });
     }
+
+    [Fact]
+    [Feature("ADMN-0040", "ADMN-0153", "EXPL-0102")]
+    public void Unlocks_masking_and_recent_scripts()
+    {
+        var clock = new ManualClock();
+        var unlocks = new WriteUnlocks(clock);
+        var reader = new DataSource { Name = "r", ReadOnly = true };
+        var changed = new List<Guid>();
+        unlocks.Changed += (_, id) => changed.Add(id);
+        unlocks.Effective(reader).ShouldBe(SafeModeLevel.ReadOnly);
+        unlocks.Lock(reader.Id);
+        changed.ShouldBeEmpty();
+        unlocks.Unlock(reader.Id, TimeSpan.FromMinutes(1));
+        unlocks.UnlockedUntil(reader.Id).ShouldBe(DateTimeOffset.UnixEpoch.AddMinutes(1));
+        unlocks.Effective(reader).ShouldBe(SafeModeLevel.ConfirmChanges);
+        unlocks.Effective(new DataSource { Name = "w" }).ShouldBe(SafeModeLevel.Off);
+        clock.Now += TimeSpan.FromMinutes(2);
+        unlocks.UnlockedUntil(reader.Id).ShouldBeNull();
+        unlocks.Effective(reader).ShouldBe(SafeModeLevel.ReadOnly);
+        unlocks.Unlock(reader.Id, TimeSpan.FromMinutes(5));
+        unlocks.Lock(reader.Id);
+        unlocks.UnlockedUntil(reader.Id).ShouldBeNull();
+        changed.Count.ShouldBe(3);
+        Should.Throw<ArgumentNullException>(() => unlocks.Effective(null!));
+        new WriteUnlocks().UnlockedUntil(Guid.NewGuid()).ShouldBeNull();
+
+        ColumnMasking.IsSensitive("user_PASSWORD_hash", ColumnMasking.DefaultPatterns).ShouldBeTrue();
+        ColumnMasking.IsSensitive("name", ColumnMasking.DefaultPatterns).ShouldBeFalse();
+        ColumnMasking.IsSensitive("name", " , ").ShouldBeFalse();
+
+        var scripts = new RecentScripts(_dir.Combine("sub", "recent.json"));
+        var id = Guid.NewGuid();
+        scripts.Latest(id).ShouldBeNull();
+        scripts.Remember(id, "  ");
+        scripts.Remember(id, "SELECT 1");
+        new RecentScripts(_dir.Combine("sub", "recent.json")).Latest(id).ShouldBe("SELECT 1");
+        File.WriteAllText(_dir.Combine("broken.json"), "{ nope");
+        new RecentScripts(_dir.Combine("broken.json")).Latest(id).ShouldBeNull();
+        File.WriteAllText(_dir.Combine("null.json"), "null");
+        new RecentScripts(_dir.Combine("null.json")).Latest(id).ShouldBeNull();
+
+        var s = new AppSettings();
+        (s.Execution.MaskSensitiveColumns, s.Execution.SensitiveColumns).ShouldBe((true, ColumnMasking.DefaultPatterns));
+        (s.ColorAreas.EditorBorder, s.ColorAreas.EditorBackground, s.ColorAreas.Toolbar, s.ColorAreas.Results, s.ColorAreas.Tabs).ShouldBe((true, false, false, false, true));
+    }
+}
+
+internal sealed class ManualClock : TimeProvider
+{
+    public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
+
+    public override DateTimeOffset GetUtcNow() => Now;
 }

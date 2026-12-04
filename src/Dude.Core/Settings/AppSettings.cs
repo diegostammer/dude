@@ -241,6 +241,8 @@ public sealed class AppSettings
 
     public CodeStyleSettings CodeStyle { get; set; } = new();
 
+    public ColorAreaSettings ColorAreas { get; set; } = new();
+
     public ExplorerSettings Explorer { get; set; } = new();
 
     /// <summary>Name of the active keymap preset.</summary>

@@ -421,6 +421,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             MaxRows = AdvancedNumber("grid.maxRows", (int)Math.Min(int.MaxValue, _services.Settings.Current.Execution.MaxRows)),
             SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null),
+            RevealObject = RevealObject,
         };
 
     /// <summary>Opens (or brings forward) the audit log.</summary>
@@ -811,6 +812,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(source);
         Factory.Show(Factory.Explorer);
         Factory.Explorer.Selected = DataSourceNodeOf(source);
+    }
+
+    /// <summary>Selects a database object of a data source in the explorer (its schema, when given, must match); false when it is not loaded there.</summary>
+    public bool RevealObject(DataSource source, string? schema, string name)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (DataSourceNodeOf(source) is not { Model: { } model } node)
+        {
+            return false;
+        }
+
+        var found = Descendants(model).FirstOrDefault(o => !NotSearched.Contains(o.Kind) && string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)
+            && (schema is null || string.Equals(o.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, schema, StringComparison.OrdinalIgnoreCase)));
+        if (found is null)
+        {
+            return false;
+        }
+
+        OpenFound(node, found);
+        return true;
     }
 
     /// <summary>Files open in this window and files closed from it, for Search Everywhere.</summary>

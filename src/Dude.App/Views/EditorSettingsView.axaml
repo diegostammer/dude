@@ -22,5 +22,11 @@
     <TextBlock Text="{l:Tr Settings.ConsoleTitle}" />
     <TextBox Text="{Binding EditorConsoleTitle}" Width="320" HorizontalAlignment="Left" PlaceholderText="{}{datasource} ({n})" AutomationProperties.Name="{l:Tr Settings.ConsoleTitle}" />
     <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.ConsoleTitleHelp}" />
+    <TextBlock Classes="h2" Text="{l:Tr Settings.ColorAreas}" Margin="0,8,0,0" />
+    <CheckBox IsChecked="{Binding ColorAreasEditorBorder}" Content="{l:Tr Settings.ColorBorder}" />
+    <CheckBox IsChecked="{Binding ColorAreasEditorBackground}" Content="{l:Tr Settings.ColorBackground}" />
+    <CheckBox IsChecked="{Binding ColorAreasToolbar}" Content="{l:Tr Settings.ColorToolbar}" />
+    <CheckBox IsChecked="{Binding ColorAreasResults}" Content="{l:Tr Settings.ColorResults}" />
+    <CheckBox IsChecked="{Binding ColorAreasTabs}" Content="{l:Tr Settings.ColorTabs}" />
   </StackPanel>
 </UserControl>

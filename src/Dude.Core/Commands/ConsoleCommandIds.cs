@@ -37,4 +37,7 @@ public static class ConsoleCommandIds
     public const string NextBookmark = "editor.nextBookmark";
     public const string WordPartLeft = "editor.wordPartLeft";
     public const string WordPartRight = "editor.wordPartRight";
+    public const string LookUpObject = "editor.lookUpObject";
+    public const string VisualizePlan = "db.visualizePlan";
+    public const string OpenRecentScript = "db.openRecentScript";
 }

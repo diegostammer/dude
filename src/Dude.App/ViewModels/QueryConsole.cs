@@ -51,6 +51,21 @@ public sealed partial class ResultTabViewModel : ObservableObject
 
     public ObservableCollection<object?[]> Rows { get; } = [];
 
+    /// <summary>Columns whose values are hidden (sensitive names) until revealed.</summary>
+    public HashSet<int> Masked { get; } = [];
+
+    /// <summary>Raised when a masked column is revealed.</summary>
+    public event EventHandler? MaskChanged;
+
+    /// <summary>Shows the values of a masked column.</summary>
+    public void RevealColumn(int ordinal)
+    {
+        if (Masked.Remove(ordinal))
+        {
+            MaskChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     [ObservableProperty]
     public partial bool Truncated { get; set; }
 
@@ -212,11 +227,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         SingleBatch = execution.SingleBatch;
         ShowSentSql = execution.ShowSentSql;
         _variables.Changed += (_, _) => RefreshVariables();
+        services.Unlocks.Changed += OnUnlocksChanged;
     }
 
     public DataSource Source { get; private set; }
-
-    public override string? TabColor => Color;
 
     public override string? TabIcon => DataSourceLook.Icon(_services, Source);
 
@@ -254,9 +268,98 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public string? Watermark => ConnectionTypes.Find(Source.ConnectionType, _services.DataSources.ConnectionTypes) is { Watermark: true } type ? type.Name : null;
 
     /// <summary>The effective safe mode of the data source (its own, its type's, or read-only).</summary>
-    public SafeModeLevel SafeMode => ConnectionTypes.SafeModeOf(Source, _services.DataSources.ConnectionTypes);
+    public SafeModeLevel SafeMode => _services.Unlocks.Effective(Source, _services.DataSources.ConnectionTypes);
 
     public bool IsReadOnly => SafeMode == SafeModeLevel.ReadOnly;
+
+    /// <summary>The data source is read-only and may be unlocked for a while.</summary>
+    public bool CanUnlock => IsReadOnly;
+
+    /// <summary>"Unlocked until 14:05", while a read-only data source is unlocked.</summary>
+    public string? UnlockedText => _services.Unlocks.UnlockedUntil(Source.Id) is { } until
+        ? Loc.Instance.Format("Console.UnlockedUntil", until.ToLocalTime())
+        : null;
+
+    /// <summary>Asks, then lets this read-only data source take changes for a few minutes (each one confirmed).</summary>
+    [RelayCommand]
+    public async Task UnlockAsync(string? minutes)
+    {
+        var duration = TimeSpan.FromMinutes(int.Parse(minutes ?? "1", CultureInfo.InvariantCulture));
+        if (await AskAsync(new ConsoleQuestion(Question_("Console.Confirm"), [], detail: Loc.Instance.Format("Console.UnlockDetail", Source.Name, duration.TotalMinutes))).ConfigureAwait(true) is not null)
+        {
+            _services.Unlocks.Unlock(Source.Id, duration);
+            _services.History.Audit(Environment.UserName, "unlock", Source.Name, duration.ToString());
+        }
+    }
+
+    [RelayCommand]
+    public void Lock() => _services.Unlocks.Lock(Source.Id);
+
+    private void OnUnlocksChanged(object? sender, Guid id)
+    {
+        if (id == Source.Id)
+        {
+            OnPropertyChanged(nameof(IsReadOnly));
+            OnPropertyChanged(nameof(CanUnlock));
+            OnPropertyChanged(nameof(UnlockedText));
+        }
+    }
+
+    // ---- Colours: where the data source's colour shows ------------------------------------------
+
+    private ColorAreaSettings Areas => _services.Settings.Current.ColorAreas;
+
+    public override string? TabColor => Areas.Tabs ? Color : null;
+
+    public bool ShowColorBorder => Areas.EditorBorder;
+
+    /// <summary>A faint version of the colour for tinted areas, or transparent when the area is not tinted.</summary>
+    private string Tint(bool on) => on ? "#18" + Color.TrimStart('#') : "#00000000";
+
+    public string EditorTint => Tint(Areas.EditorBackground);
+
+    public string ToolbarTint => Tint(Areas.Toolbar);
+
+    public string ResultsTint => Tint(Areas.Results);
+
+    /// <summary>The colour settings changed: show the colour where they now ask for it.</summary>
+    public void RefreshLook()
+    {
+        OnPropertyChanged(nameof(ShowColorBorder));
+        OnPropertyChanged(nameof(EditorTint));
+        OnPropertyChanged(nameof(ToolbarTint));
+        OnPropertyChanged(nameof(ResultsTint));
+        NotifyTabLook();
+    }
+
+    // ---- Explorer -----------------------------------------------------------------------------
+
+    /// <summary>Selects an object (data source, schema or null, name) in the explorer; false when it is not there. Set by the window.</summary>
+    public Func<DataSource, string?, string, bool>? RevealObject { get; set; }
+
+    /// <summary>Finds the object named at the caret (schema.name or name) in the explorer.</summary>
+    public void LookUpObject()
+    {
+        var start = Math.Clamp(Caret, 0, Text.Length);
+        var end = start;
+        static bool Part(char c) => char.IsLetterOrDigit(c) || c is '_' or '$' or '.' or '"';
+        while (start > 0 && Part(Text[start - 1]))
+        {
+            start--;
+        }
+
+        while (end < Text.Length && Part(Text[end]))
+        {
+            end++;
+        }
+
+        var parts = Text[start..end].Split('.', StringSplitOptions.RemoveEmptyEntries).Select(p => Dialect.Unquote(p)).ToList();
+        if (parts.Count == 0 || RevealObject?.Invoke(Source, parts.Count > 1 ? parts[^2] : null, parts[^1]) != true)
+        {
+            Output.Add(Loc.Instance.Format("Console.NotInExplorer", Text[start..end]));
+            OutputRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     [ObservableProperty] public partial string Text { get; set; } = string.Empty;
     [ObservableProperty] public partial int Caret { get; set; }
@@ -604,6 +707,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
 
         _timings.Clear();
+        _services.RecentScripts.Remember(Source.Id, Text);
         var started = DateTimeOffset.Now;
         var failed = false;
         try
@@ -625,6 +729,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         break;
                     case StatementOutput { Event: ResultSetStarted set }:
                         current = new ResultTabViewModel(statement?.LeadingComment ?? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Result"], Results.Count + 1), set.Columns, statement?.Text ?? script);
+                        if (execution.MaskSensitiveColumns)
+                        {
+                            current.Masked.UnionWith(set.Columns.Where(c => ColumnMasking.IsSensitive(c.Name, execution.SensitiveColumns)).Select(c => c.Ordinal));
+                        }
                         Results.Add(current);
                         SelectedResult ??= current;
                         break;
@@ -637,7 +745,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         break;
                     case StatementOutput { Event: ResultSetCompleted done } when current is not null:
                         current.Truncated = done.Truncated;
-                        if (!IsReadOnly)
+                        if (!IsReadOnly && current.Masked.Count == 0)
                         {
                             current.MakeEditable();
                         }
@@ -843,6 +951,25 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             IsRunning = false;
             IsBusy = false;
+        }
+    }
+
+    /// <summary>Shows a plan the user pasted (PostgreSQL's EXPLAIN … FORMAT JSON output) as a plan tab.</summary>
+    [RelayCommand]
+    public void VisualizePlan()
+    {
+        var text = Target()?.Text ?? Text;
+        try
+        {
+            var plan = Dude.Drivers.PostgreSql.PostgresSession.ParsePlan(SelectionLength > 0 ? text : Text, Text.Contains("\"Actual Total Time\"", StringComparison.Ordinal));
+            var tab = new ResultTabViewModel(Loc.Instance["Plan.Pasted"], new PlanViewModel(plan), string.Empty);
+            Results.Add(tab);
+            SelectedResult = tab;
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or IndexOutOfRangeException)
+        {
+            Output.Add(Loc.Instance["Plan.NotAPlan"]);
+            OutputRequested?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -1295,7 +1422,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     {
         ArgumentNullException.ThrowIfNull(result);
         var options = ExportOptions.For(format) with { TableName = result.Editable?.Table.Name ?? "result" };
-        var text = await RowExporter.ToTextAsync(result.Columns, rows is { Count: > 0 } ? rows : result.Rows, options, Dialect).ConfigureAwait(true);
+        var shown = (rows is { Count: > 0 } ? rows : result.Rows)
+            .Select(r => result.Masked.Count == 0 ? r : [.. r.Select((v, i) => result.Masked.Contains(i) ? ColumnMasking.Mask : v)]);
+        var text = await RowExporter.ToTextAsync(result.Columns, shown, options, Dialect).ConfigureAwait(true);
         CopyRequested?.Invoke(this, text);
     }
 
@@ -1362,6 +1491,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     public async ValueTask CloseConnectionAsync()
     {
+        _services.RecentScripts.Remember(Source.Id, Text);
+        _services.Unlocks.Changed -= OnUnlocksChanged;
         if (_connection is { } connection)
         {
             _connection = null;
