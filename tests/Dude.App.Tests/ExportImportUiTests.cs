@@ -1,7 +1,10 @@
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
@@ -345,5 +348,43 @@ public class ExportImportUiTests(PostgresUi pg) : IAsyncDisposable
         await Until(() => !import.IsRunning, "the cancelled import");
         import.Status.ShouldBe(T("Import.Cancelled"));
         (await Scalar(h, source, "SELECT count(*) FROM ed_import_big.big")).ShouldBe(0L);
+    }
+
+    /// <summary>Drops a file from the desktop onto a control, as the platform reports it.</summary>
+    private static void DropFile(Harness h, Control target, string file)
+    {
+        var item = h.Window.StorageProvider.TryGetFileFromPathAsync(file).GetAwaiter().GetResult().ShouldNotBeNull();
+        var data = new Avalonia.Input.DataTransfer();
+        data.Add(Avalonia.Input.DataTransferItem.CreateFile(item));
+        target.BringIntoView();
+        Harness.Pump();
+        var point = target.TranslatePoint(new Avalonia.Point(target.Bounds.Width / 2, target.Bounds.Height / 2), h.Window)!.Value;
+        foreach (var step in new[] { Avalonia.Input.Raw.RawDragEventType.DragEnter, Avalonia.Input.Raw.RawDragEventType.DragOver, Avalonia.Input.Raw.RawDragEventType.Drop })
+        {
+            h.Window.DragDrop(point, step, data, DragDropEffects.Copy, RawInputModifiers.None);
+            Harness.Pump();
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("IOEX-0023")]
+    public async Task Files_dropped_on_a_table_or_its_grid_open_the_import()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var folder = Folder("drop");
+        await Setup(h, pg, "ed_drop");
+        var file = Path.Combine(folder, "parts.csv");
+        await File.WriteAllTextAsync(file, "name,price\nnew,1\n", TestContext.Current.CancellationToken);
+        var editor = await u.OpenTable(h, "ed_drop", "parts");
+        DropFile(h, h.Grid(), file);
+        await Until(() => h.ViewModel.Factory.ActiveDocument is ImportViewModel { IsLoaded: true }, "the import of the dropped file");
+        var import = (ImportViewModel)h.ViewModel.Factory.ActiveDocument!;
+        import.TableName.ShouldBe("ed_drop.parts");
+        import.Mapping.Select(m => m.Source).ShouldBe(["name", "price"]);
+
+        DropFile(h, u.TreeRow("parts"), file);
+        await Until(() => h.ViewModel.Factory.ActiveDocument is ImportViewModel { IsLoaded: true } other && other != import, "the import from the explorer");
+        editor.Table.Name.ShouldBe("parts");
     }
 }

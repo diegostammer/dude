@@ -303,6 +303,12 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Asks a yes/no question (title, message); set by the main window.</summary>
     public Func<string, string, Task<bool>>? Confirm { get; set; }
 
+    /// <summary>A data file was dropped on the grid: import it into this table.</summary>
+    public event EventHandler<string>? ImportFileRequested;
+
+    /// <summary>Imports a dropped data file (CSV, JSON, Excel) into this table.</summary>
+    public void ImportFile(string path) => ImportFileRequested?.Invoke(this, path);
+
     /// <summary>The user asked to export rows to a file.</summary>
     public event EventHandler<ExportRequest>? ExportRequested;
 

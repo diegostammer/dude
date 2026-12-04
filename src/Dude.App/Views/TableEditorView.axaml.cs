@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
 using Dude.Tools.Export;
@@ -33,6 +34,8 @@ public sealed partial class TableEditorView : UserControl
         _grid.Sorting += OnSorting;
         _grid.SelectionChanged += (_, _) => SyncSelection();
         _grid.CurrentCellChanged += (_, _) => SyncSelection();
+        DragDrop.SetAllowDrop(_grid, true);
+        _grid.AddHandler(DragDrop.DropEvent, OnFileDrop);
         _grid.ColumnReordered += (_, e) => _editor?.MoveColumn((string)e.Column.Tag!, e.Column.DisplayIndex);
         this.FindControl<TextBox>("WhereBox")!.KeyDown += OnFilterKeyDown;
         this.FindControl<TextBox>("OrderBox")!.KeyDown += OnFilterKeyDown;
@@ -239,6 +242,16 @@ public sealed partial class TableEditorView : UserControl
                 Header = (_editor.Offset + i + 1).ToString(CultureInfo.CurrentCulture),
                 Binding = new Binding($"{nameof(TransposedRow.Values)}[{i}]"),
             });
+        }
+    }
+
+    /// <summary>A CSV, JSON or Excel file dropped on the grid is imported into the table.</summary>
+    private void OnFileDrop(object? sender, DragEventArgs e)
+    {
+        if (e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath()).OfType<string>().FirstOrDefault() is { } path)
+        {
+            _editor!.ImportFile(path);
+            e.Handled = true;
         }
     }
 

@@ -14,6 +14,12 @@ public sealed partial class MainWindowViewModel
         editor.AskText = Prompt.AskAsync;
         editor.Confirm = Confirm.AskAsync;
         editor.PickFile = PickFileAsync;
+        editor.ImportFileRequested += async (_, path) =>
+        {
+            var import = OpenImport(editor.Source, editor.Table.Schema, editor.Table.Name);
+            import.FilePath = path;
+            await import.LoadAsync().ConfigureAwait(true);
+        };
         editor.ExportRequested += (_, request) => OpenExport(request);
         editor.OpenTableRequested += (_, target) => OpenTableFiltered(editor.Source, target.Table, target.Where);
         editor.CompareRequested += (_, other) => OpenCompare(editor.Source, editor.Table, other);
@@ -78,6 +84,20 @@ public sealed partial class MainWindowViewModel
                 Table = new TableRef(objectNode.Model.Ancestor(ObjectKind.Schema)?.Name, objectNode.Model.Name),
             });
         }
+    }
+
+    /// <summary>A data file dropped on a table or schema (explorer) or on a data editor's grid: the import wizard with that file read.</summary>
+    public async Task<ImportViewModel?> ImportFileAsync(ExplorerNode? node, string path)
+    {
+        ImportInto(node);
+        if (Factory.ActiveDocument is not ImportViewModel import)
+        {
+            return null;
+        }
+
+        import.FilePath = path;
+        await import.LoadAsync().ConfigureAwait(true);
+        return import;
     }
 
     /// <summary>Explorer "Import data…": into the selected table, or a new table in the selected schema.</summary>
