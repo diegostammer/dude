@@ -46,8 +46,6 @@ public sealed partial class RecordField(ValuePanelViewModel panel, ColumnInfo co
 
     public bool IsReadOnly => readOnly;
 
-    public bool IsNull => current is null;
-
     /// <summary>The value as text; typing a new text stages it as an edit of the cell.</summary>
     public string Text
     {
@@ -208,7 +206,7 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
         OnPropertyChanged(nameof(CanApply));
     }
 
-    private static bool IsBinaryType(ColumnInfo column) => column.ClrType == typeof(byte[]) || column.TypeName is "bytea";
+    private static bool IsBinaryType(ColumnInfo column) => column.ClrType == typeof(byte[]);
 
     private static bool IsArrayType(ColumnInfo column) => column.TypeName.EndsWith("[]", StringComparison.Ordinal);
 

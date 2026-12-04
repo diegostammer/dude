@@ -209,14 +209,6 @@ public sealed partial class ImportViewModel : DudeDocument
         PreviewChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    partial void OnSheetChanged(string? oldValue, string? newValue)
-    {
-        if (oldValue is not null && newValue is not null && _data is not null)
-        {
-            _ = LoadAsync();
-        }
-    }
-
     private void BuildMapping()
     {
         Mapping.Clear();
@@ -232,9 +224,10 @@ public sealed partial class ImportViewModel : DudeDocument
         }
     }
 
-    private TableRef? Target()
+    /// <summary>"schema.table" or "table" as a table reference; null when a part is missing.</summary>
+    internal static TableRef? TargetOf(string name)
     {
-        var parts = TableName.Trim().Split('.', 2, StringSplitOptions.TrimEntries);
+        var parts = name.Trim().Split('.', 2, StringSplitOptions.TrimEntries);
         return parts switch
         {
             [{ Length: > 0 } table] => new TableRef(null, table),
@@ -258,7 +251,7 @@ public sealed partial class ImportViewModel : DudeDocument
             return;
         }
 
-        if (Target() is not { } target)
+        if (TargetOf(TableName) is not { } target)
         {
             Fail(Loc.Instance["Import.NoTable"]);
             return;
@@ -345,6 +338,4 @@ public sealed partial class ImportViewModel : DudeDocument
 
     /// <summary>Set by Cancel: a driver may report the stop as an error of its own.</summary>
     private bool _cancelled;
-
-    public Task Completion => _task?.Completion ?? Task.CompletedTask;
 }

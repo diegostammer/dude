@@ -29,17 +29,21 @@ public sealed partial class CompareDataViewModel : DudeDocument
     private readonly AppServices _services;
 
     public CompareDataViewModel(AppServices services, DataSource source, TableRef left, TableRef right)
-        : base(KindName, $"{KindName}:{Guid.NewGuid():N}", Loc.Instance.Format("Compare.Title", left?.Name, right?.Name))
+        : base(KindName, $"{KindName}:{Guid.NewGuid():N}", Loc.Instance.Format("Compare.Title", Checked(left).Name, Checked(right).Name))
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(left);
-        ArgumentNullException.ThrowIfNull(right);
         _services = services;
         DataSource = source;
         var dialect = services.Drivers.Get(source.DriverId).Dialect;
         Left = dialect.Qualify(left.Schema, left.Name);
         Right = dialect.Qualify(right.Schema, right.Name);
+    }
+
+    private static TableRef Checked(TableRef table)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        return table;
     }
 
     public DataSource DataSource { get; }

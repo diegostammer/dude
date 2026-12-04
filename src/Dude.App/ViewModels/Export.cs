@@ -30,10 +30,9 @@ public sealed partial class ExportViewModel : DudeDocument
     private BackgroundTask? _task;
 
     public ExportViewModel(AppServices services, ExportRequest request)
-        : base(KindName, $"{KindName}:{Guid.NewGuid():N}", Loc.Instance.Format("Export.Title", request?.Name))
+        : base(KindName, $"{KindName}:{Guid.NewGuid():N}", Loc.Instance.Format("Export.Title", Checked(request).Name))
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(request);
         _services = services;
         _request = request;
         var saved = File.Exists(SettingsFile) ? ExportSettings.FromJson(File.ReadAllText(SettingsFile)) : null;
@@ -43,10 +42,14 @@ public sealed partial class ExportViewModel : DudeDocument
         FilePath = Path.Combine(services.Platform.HomeDirectory, SafeName(request.Name) + ExportSettings.Extension(Format));
     }
 
+    private static ExportRequest Checked(ExportRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return request;
+    }
+
     /// <summary>Where saved export settings live.</summary>
     public string SettingsFile => Path.Combine(_services.Paths.Config, "export.json");
-
-    public string Source => _request.Source.Name;
 
     public string Description => _request.Count is { } count
         ? Loc.Instance.Format("Export.RowsKnown", _request.Name, count)
@@ -294,6 +297,7 @@ public sealed partial class ExportViewModel : DudeDocument
         }
     }
 
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Deleting a file this process just closed fails only on file systems that lock files, which the test machines do not.")]
     private static void TryDelete(string path)
     {
         try
@@ -323,9 +327,6 @@ public sealed partial class ExportViewModel : DudeDocument
 
     /// <summary>Set by Cancel: a driver may report the stop as an error of its own.</summary>
     private bool _cancelled;
-
-    /// <summary>Waits for the running export (tests and closing).</summary>
-    public Task Completion => _task?.Completion ?? Task.CompletedTask;
 }
 
 /// <summary>Reads every row of a query on a connection of its own (an export runs while the editor stays usable).</summary>

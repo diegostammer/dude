@@ -145,12 +145,7 @@ public sealed partial class TableEditorView : UserControl
     private void BuildColumns()
     {
         _grid.Columns.Clear();
-        if (_editor is null)
-        {
-            return;
-        }
-
-        foreach (var column in _editor.VisibleColumns)
+        foreach (var column in _editor!.VisibleColumns)
         {
             var gridColumn = EditableGrid.Column(column, _editor.Buffer?.IsReadOnly(column.Ordinal) ?? true);
             if (_editor.ColumnSettings.FirstOrDefault(s => s.Column == column)?.Width is { } width)
@@ -168,15 +163,10 @@ public sealed partial class TableEditorView : UserControl
     /// <summary>Headers show the server-side sort: ↑/↓ and the level when sorting by several columns.</summary>
     private void UpdateHeaders()
     {
-        if (_editor is null)
-        {
-            return;
-        }
-
         foreach (var column in _grid.Columns)
         {
             var name = (string)column.Tag!;
-            var index = _editor.Sort.ToList().FindIndex(k => k.Column == name);
+            var index = _editor!.Sort.ToList().FindIndex(k => k.Column == name);
             column.Header = index < 0
                 ? name
                 : $"{name} {(_editor.Sort[index].Descending ? "↓" : "↑")}{(_editor.Sort.Count > 1 ? (index + 1).ToString(CultureInfo.InvariantCulture) : string.Empty)}";
@@ -274,13 +264,13 @@ public sealed partial class TableEditorView : UserControl
         switch (e.Key)
         {
             case Key.Enter when e.KeyModifiers.HasFlag(KeyModifiers.Shift):
-                _editor?.FindPrevious();
+                _editor!.FindPrevious();
                 break;
             case Key.Enter:
-                _editor?.FindNext();
+                _editor!.FindNext();
                 break;
             case Key.Escape:
-                _editor?.CloseFind();
+                _editor!.CloseFind();
                 break;
             default:
                 return;

@@ -9,7 +9,6 @@ using Dude.Sdk.Metadata;
 using Dude.Sdk.Sessions;
 using Dude.Tools.Editing;
 using Dude.Tools.Grid;
-using Dude.Tools.Values;
 
 namespace Dude.App.ViewModels;
 
@@ -667,7 +666,4 @@ public sealed partial class TableEditorViewModel
         var parts = text.Trim().Split('.', 2);
         CompareRequested?.Invoke(this, parts.Length == 2 ? new TableRef(parts[0], parts[1]) : new TableRef(Table.Schema, parts[0]));
     }
-
-    /// <summary>The value of a cell as full text (for the value panel and copies).</summary>
-    internal static string FullText(object? value) => CellValues.FullText(value);
 }
