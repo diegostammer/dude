@@ -27,6 +27,14 @@
     <CheckBox IsChecked="{Binding ShowHints}" Content="{l:Tr Settings.GridHints}" AutomationProperties.Name="{l:Tr Settings.GridHints}" />
     <CheckBox IsChecked="{Binding SuggestValues}" Content="{l:Tr Settings.GridSuggest}" AutomationProperties.Name="{l:Tr Settings.GridSuggest}" />
     <CheckBox IsChecked="{Binding AutoRecordMode}" Content="{l:Tr Settings.GridAutoRecord}" AutomationProperties.Name="{l:Tr Settings.GridAutoRecord}" />
+    <TextBlock Text="{l:Tr Settings.GridPager}" />
+    <ComboBox ItemsSource="{Binding PagerPlaces}" SelectedItem="{Binding Pager}" Width="220" AutomationProperties.Name="{l:Tr Settings.GridPager}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
     <TextBlock Text="{l:Tr Settings.GridDoubleClick}" />
     <ComboBox ItemsSource="{Binding DoubleClickChoices}" SelectedItem="{Binding DoubleClick}" Width="220" AutomationProperties.Name="{l:Tr Settings.GridDoubleClick}">
       <ComboBox.ItemTemplate>

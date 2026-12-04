@@ -977,7 +977,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
-    [Feature("GRID-0070", "GRID-0111", "GRID-0029", "GRID-0200", "GRID-0087", "GRID-0125", "GRID-0116", "GRID-0113", "GRID-0114", "GRID-0091", "GRID-0237", "GRID-0086")]
+    [Feature("GRID-0033", "GRID-0070", "GRID-0111", "GRID-0029", "GRID-0200", "GRID-0087", "GRID-0125", "GRID-0116", "GRID-0113", "GRID-0114", "GRID-0091", "GRID-0237", "GRID-0086")]
     public async Task Appearance_settings_hints_format_profile_stripes_and_highlights_change_how_grids_look()
     {
         using var h = new Harness();
@@ -1002,6 +1002,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.Check(T("Settings.GridHints"));
         u.Check(T("Settings.GridAutoRecord"));
         u.Pick(T("Settings.GridDoubleClick"), T("Enum.GridDoubleClick.Copy"));
+        u.Pick(T("Settings.GridPager"), T("Enum.PagerPlace.BottomCenter"));
         u.TypeInto(T("Settings.GridDecimal"), ",");
         u.TypeInto(T("Settings.GridGroup"), ".");
         u.TypeInto(T("Settings.GridDateFormat"), "dd.MM.yyyy");
@@ -1022,6 +1023,8 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         pets.Rows[0].Display[3].ShouldBe("0x0102  (2 B)");
         pets.Rows[0].Display[4].ShouldBe("04.03.2020");
         pets.Rows.Select(r => r.Odd).ShouldBe([false, true, false]);
+        var pager = u.Find<Button>(T("Table.NextPage")).FindAncestorOfType<ContentControl>()!;
+        (pager.Name, pager.HorizontalAlignment).ShouldBe(("BottomPager", Avalonia.Layout.HorizontalAlignment.Center));
         var idText = grid.Cell(0, "id").GetVisualDescendants().OfType<TextBlock>().First();
         idText.TextAlignment.ShouldBe(TextAlignment.Right);
         idText.Foreground.ShouldBe(Brushes.SteelBlue);
@@ -1042,6 +1045,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.OpenSettingsPage(T("Settings.Page.Execution"));
         u.TypeInto(T("Settings.GridDateFormat"), "Q");
         u.Pick(T("Settings.GridDoubleClick"), T("Enum.GridDoubleClick.ValuePanel"));
+        u.Pick(T("Settings.GridPager"), T("Enum.PagerPlace.BottomLeft"));
         await u.OpenTable(h, "ed_look", "pets");
         u.Button(T("Table.Reload"));
         await Until(() => pets.Rows.Count == 3 && pets.Rows[0].Display[4] != "04.03.2020" && !pets.IsBusy, "the date as read");
@@ -1051,6 +1055,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         // Rows striped by a column's value groups; highlight rules.
         var parts = await u.OpenTable(h, "ed_look", "parts");
         var partsGrid = h.Grid();
+        u.Find<Button>(T("Table.NextPage")).FindAncestorOfType<ContentControl>()!.HorizontalAlignment.ShouldBe(Avalonia.Layout.HorizontalAlignment.Left);
         u.ChooseFromCellMenu(partsGrid, 0, "qty", T("Table.ColumnTools"), T("Table.StripeColumn"));
         await Until(() => parts.Sort.Count == 1 && !parts.IsBusy, "sorted by the striped column");
         parts.Rows.Select(r => r.Band).Distinct().Count().ShouldBe(2);
@@ -1090,9 +1095,11 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
             """);
         u.OpenSettingsPage(T("Settings.Page.Execution"));
         u.SetNumber(T("Settings.DataEditorMaxValue"), 100);
+        u.Pick(T("Settings.GridPager"), T("Enum.PagerPlace.BottomRight"));
         var dialogs = new FakeFileDialogs();
         h.ViewModel.FileDialogs = dialogs;
         var docs = await u.OpenTable(h, "ed_cells", "docs");
+        u.Find<Button>(T("Table.NextPage")).FindAncestorOfType<ContentControl>()!.HorizontalAlignment.ShouldBe(Avalonia.Layout.HorizontalAlignment.Right);
         var grid = h.Grid();
 
         // Open with the system: links as they are, paths to files as they are, other values written to a file of their kind.

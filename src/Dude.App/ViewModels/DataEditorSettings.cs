@@ -168,6 +168,18 @@ public sealed class DataEditorSettingsViewModel(AppServices services) : Communit
         }
     }
 
+    public static IReadOnlyList<PagerPlace> PagerPlaces { get; } = Enum.GetValues<PagerPlace>();
+
+    public PagerPlace Pager
+    {
+        get => S.Pager;
+        set
+        {
+            S.Pager = value;
+            services.Settings.Save();
+        }
+    }
+
     /// <summary>Double-click actions in the order shown.</summary>
     public static IReadOnlyList<GridDoubleClick> DoubleClickChoices { get; } = Enum.GetValues<GridDoubleClick>();
 

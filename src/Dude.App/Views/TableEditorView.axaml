@@ -39,6 +39,7 @@
           <c:Icon Kind="ArrowRight" />
         </Button>
         <Border Width="1" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
+        <StackPanel Name="Pager" Orientation="Horizontal">
         <Button Classes="icon" Command="{Binding FirstPageCommand}" ToolTip.Tip="{l:Tr Table.FirstPage}" AutomationProperties.Name="{l:Tr Table.FirstPage}">
           <c:Icon Kind="ChevronsLeft" />
         </Button>
@@ -52,6 +53,7 @@
         <Button Classes="icon" Command="{Binding LastPageCommand}" ToolTip.Tip="{l:Tr Table.LastPage}" AutomationProperties.Name="{l:Tr Table.LastPage}">
           <c:Icon Kind="ChevronsRight" />
         </Button>
+        </StackPanel>
         <Button Classes="icon" Command="{Binding CountRowsCommand}" ToolTip.Tip="{l:Tr Table.Count}" AutomationProperties.Name="{l:Tr Table.Count}">
           <c:Icon Kind="Hash" />
         </Button>
@@ -203,6 +205,11 @@
           <c:Icon Kind="X" />
         </Button>
       </StackPanel>
+    </Border>
+
+    <!-- The pager, when the settings put it under the grid -->
+    <Border DockPanel.Dock="Bottom" Name="BottomPagerBar" IsVisible="False" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="6,2">
+      <ContentControl Name="BottomPager" />
     </Border>
 
     <!-- Status line -->

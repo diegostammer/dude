@@ -39,6 +39,9 @@ public sealed class DataEditorSettings
     /// <summary>Typing in a text cell offers the column's other loaded values.</summary>
     public bool SuggestValues { get; set; }
 
+    /// <summary>Where the page buttons sit: in the toolbar or under the grid (left, centre, right).</summary>
+    public PagerPlace Pager { get; set; }
+
     /// <summary>What double-clicking a cell does.</summary>
     public GridDoubleClick DoubleClick { get; set; }
 
@@ -53,6 +56,15 @@ public sealed class DataEditorSettings
 
     /// <summary>.NET pattern of numbers in cells, e.g. "N2" ("" = as read).</summary>
     public string NumberFormat { get; set; } = string.Empty;
+}
+
+/// <summary>Where the data editor's page buttons sit.</summary>
+public enum PagerPlace
+{
+    Toolbar,
+    BottomLeft,
+    BottomCenter,
+    BottomRight,
 }
 
 /// <summary>What double-clicking a grid cell does.</summary>

@@ -191,6 +191,7 @@ public sealed partial class TableEditorView : UserControl
         _editor.Launch = async target => TopLevel.GetTopLevel(this)?.Launcher is { } launcher
             && (TableEditorViewModel.IsLink(target) ? await launcher.LaunchUriAsync(new Uri(target)).ConfigureAwait(true) : await launcher.LaunchFileInfoAsync(new FileInfo(target)).ConfigureAwait(true));
         _editor.ReadClipboard = async () => TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
+        PlacePager(_editor.Appearance.Pager);
         _sizes = _editor.PageSizeChoices;
         _pageSizes.ItemsSource = _sizes.Select(PageSizeText).ToList();
         _pageSizes.SelectedIndex = _sizes.ToList().IndexOf(_editor.PageSize);
@@ -202,6 +203,27 @@ public sealed partial class TableEditorView : UserControl
     }
 
     private void OnColumnsChanged(object? sender, EventArgs e) => BuildColumns();
+
+    /// <summary>Moves the page buttons under the grid (left, centre or right) when the settings say so.</summary>
+    private void PlacePager(Core.Settings.PagerPlace place)
+    {
+        var pager = this.FindControl<StackPanel>("Pager")!;
+        if (place == Core.Settings.PagerPlace.Toolbar || pager.Parent is not Panel toolbar)
+        {
+            return;
+        }
+
+        toolbar.Children.Remove(pager);
+        var bottom = this.FindControl<ContentControl>("BottomPager")!;
+        bottom.Content = pager;
+        bottom.HorizontalAlignment = place switch
+        {
+            Core.Settings.PagerPlace.BottomLeft => Avalonia.Layout.HorizontalAlignment.Left,
+            Core.Settings.PagerPlace.BottomCenter => Avalonia.Layout.HorizontalAlignment.Center,
+            _ => Avalonia.Layout.HorizontalAlignment.Right,
+        };
+        this.FindControl<Border>("BottomPagerBar")!.IsVisible = true;
+    }
 
     /// <summary>Double-click opens the value panel or copies the value when the settings say so (else it edits).</summary>
     private async void OnDoubleTapped(object? sender, PointerReleasedEventArgs e)
