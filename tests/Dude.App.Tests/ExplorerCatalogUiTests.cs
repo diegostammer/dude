@@ -98,7 +98,7 @@ public class ExplorerCatalogUiTests(PostgresUi pg)
         h.Services.Settings.Current.Explorer.PsqlPath = Path.Combine(dir, "missing");
 
         // A program that is not there says so; the tab asks for the right one.
-        u.ChooseFromMenu(u.TreeRow("Shop"), T("Cli.Open"));
+        u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.More"), T("Cli.Open"));
         var cli = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<CliConsoleViewModel>();
         cli.IsRunning.ShouldBeFalse();
         cli.Output.ShouldContain(Path.Combine(dir, "missing"));

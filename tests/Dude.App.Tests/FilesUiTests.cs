@@ -232,7 +232,7 @@ public class FilesUiTests(PostgresUi pg)
         var u = new User(h);
         pg.Add(h);
         var source = await u.ExpandSource(h, "Shop");
-        u.ChooseFromMenu(u.TreeRow("Shop"), T("Files.NewQueryFile"));
+        u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.More"), T("Files.NewQueryFile"));
         u.Answer("report.sql");
         var folder = Files(h).QueryFolderOf(source.Source);
         await Until(() => h.ViewModel.Factory.ActiveDocument is FileDocumentViewModel { Path: { } p } && p == Path.Combine(folder, "report.sql"), "the query file's tab");
@@ -253,7 +253,7 @@ public class FilesUiTests(PostgresUi pg)
             launched.Add(path);
             return true;
         };
-        u.ChooseFromMenu(u.TreeRow("Local file"), T("Files.RevealDatabase"));
+        u.ChooseFromSubmenu(u.TreeRow("Local file"), T("Explorer.More"), T("Files.RevealDatabase"));
         launched.ShouldBe([Path.GetDirectoryName(file)!]);
 
         // The same folder in the Files tool window; the explorer can leave it out.
