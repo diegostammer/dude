@@ -802,4 +802,45 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.Button(T("Table.ClosePanel"));
         editor.MapText.ShouldBe(T("Table.MapNoColumn"));
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0092", "GRID-0162", "GRID-0201", "GRID-0110", "GRID-0066", "GRID-0115", "GRID-0034")]
+    public async Task Views_are_saved_per_table_and_preferences_set_how_tables_open()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_views");
+
+        // Preferences: rows per page, counting on open, long values.
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.SetNumber(T("Settings.DataEditorPageSize"), 50);
+        u.SetNumber(T("Settings.DataEditorMaxValue"), 5000);
+        u.Check(T("Settings.DataEditorCount"));
+        h.Services.Settings.Current.DataEditor.PageSize.ShouldBe(50);
+        h.Services.Settings.Current.DataEditor.MaxValueLength.ShouldBe(5000);
+        var editor = await u.OpenTable(h, "ed_views", "parts");
+        editor.PageSize.ShouldBe(50);
+        await Until(() => editor.TotalRows == 120, "the count on open");
+        editor.Rows.Count.ShouldBe(50);
+
+        // A view: filter, order and columns, saved under a name and applied again.
+        u.TypeInto(T("Table.Where"), "qty = 2");
+        u.Press(PhysicalKey.Enter);
+        await editor.Loaded();
+        u.ChooseFromCellMenu(h.Grid(), 0, "note", T("Table.HideColumn"));
+        u.Button(T("Table.SaveView"));
+        await u.AnswerPrompt(h, "twos");
+        editor.SavedViews.ShouldBe(["twos"]);
+        u.Button(T("Table.ClearFilter"));
+        await editor.Loaded();
+        u.Toggle(T("Table.Columns"));
+        u.Button(T("Table.ShowAll"));
+        editor.SavedView = null;
+        u.Pick(T("Table.SavedViews"), "twos");
+        await Until(() => editor.Where == "qty = 2" && !editor.IsBusy, "the saved view");
+        editor.VisibleColumns.Select(c => c.Name).ShouldNotContain("note");
+        h.Screenshot("86-saved-views");
+        u.Button(T("Table.DeleteView"));
+        editor.SavedViews.ShouldBeEmpty();
+    }
 }

@@ -20,6 +20,7 @@ public sealed partial class TableEditorView : UserControl
     private readonly DataGrid _transposed;
     private readonly ComboBox _pageSizes;
     private TableEditorViewModel? _editor;
+    private IReadOnlyList<int> _sizes = [];
     private bool _shiftDown;
 
     public TableEditorView()
@@ -28,7 +29,6 @@ public sealed partial class TableEditorView : UserControl
         _grid = this.FindControl<DataGrid>("Grid")!;
         _transposed = this.FindControl<DataGrid>("TransposedGrid")!;
         _pageSizes = this.FindControl<ComboBox>("PageSizes")!;
-        _pageSizes.ItemsSource = TableEditorViewModel.PageSizes.Select(PageSizeText).ToList();
         _pageSizes.SelectionChanged += OnPageSizeChanged;
         _grid.LoadingRow += (_, e) => EditableGrid.StyleRow(e.Row);
         _grid.Sorting += OnSorting;
@@ -115,7 +115,9 @@ public sealed partial class TableEditorView : UserControl
             }
         };
         _editor.ReadClipboard = async () => TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
-        _pageSizes.SelectedIndex = Math.Max(0, TableEditorViewModel.PageSizes.ToList().IndexOf(_editor.PageSize));
+        _sizes = _editor.PageSizeChoices;
+        _pageSizes.ItemsSource = _sizes.Select(PageSizeText).ToList();
+        _pageSizes.SelectedIndex = _sizes.ToList().IndexOf(_editor.PageSize);
         BuildColumns();
         if (_editor.Buffer is null)
         {
@@ -138,9 +140,9 @@ public sealed partial class TableEditorView : UserControl
 
     private void OnPageSizeChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (_editor is not null && _pageSizes.SelectedIndex >= 0 && TableEditorViewModel.PageSizes[_pageSizes.SelectedIndex] != _editor.PageSize)
+        if (_editor is not null && _pageSizes.SelectedIndex >= 0 && _sizes[_pageSizes.SelectedIndex] != _editor.PageSize)
         {
-            _editor.PageSize = TableEditorViewModel.PageSizes[_pageSizes.SelectedIndex];
+            _editor.PageSize = _sizes[_pageSizes.SelectedIndex];
             _ = _editor.FirstPageAsync();
         }
     }

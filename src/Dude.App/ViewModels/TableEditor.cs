@@ -134,11 +134,15 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Page sizes offered in the toolbar (0 = all rows).</summary>
     public static IReadOnlyList<int> PageSizes { get; } = [100, 500, 1000, 5000, 0];
 
+    /// <summary>Page sizes offered for this editor: the usual ones plus the configured one (0 = all, last).</summary>
+    public IReadOnlyList<int> PageSizeChoices => [.. PageSizes.Union([PageSize]).OrderBy(s => s == 0 ? int.MaxValue : s)];
+
     private readonly AppServices _services;
     private readonly Func<DbObject?> _metadata;
     private Connection? _connection;
     private DbObject? _model;
     private DbObject? _root;
+    private bool _countPending;
 
     public TableEditorViewModel(AppServices services, DataSource source, TableRef table, Func<DbObject?>? metadata = null, string? id = null)
         : base(KindName, id ?? NewId(source, table), table.Name)
@@ -150,7 +154,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         _metadata = metadata ?? (() => null);
         Source = source;
         Table = table;
-        PageSize = DefaultPageSize;
+        PageSize = services.Settings.Current.DataEditor.PageSize;
         Value = new ValuePanelViewModel(this);
         InitTools();
         services.Unlocks.Changed += OnUnlocksChanged;
@@ -430,7 +434,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             var rows = new List<object?[]>();
             string? error = null;
             var started = DateTimeOffset.Now;
-            await foreach (var e in connection.Session.ExecuteAsync(TableDataSql.Select(page, Dialect), new ExecutionOptions { MaxValueLength = 100_000 }).ConfigureAwait(true))
+            await foreach (var e in connection.Session.ExecuteAsync(TableDataSql.Select(page, Dialect), new ExecutionOptions { MaxValueLength = _services.Settings.Current.DataEditor.MaxValueLength }).ConfigureAwait(true))
             {
                 switch (e)
                 {
@@ -481,6 +485,10 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             }
 
             RebuildRows();
+            if (columnsChanged && TotalRows is null && _services.Settings.Current.DataEditor.CountOnOpen)
+            {
+                _countPending = true; // counted once the page is shown (the reload must finish first)
+            }
 
             // InTransaction follows submits, commits and rollbacks: in manual mode a read also opens a transaction,
             // which holds nothing to commit.
@@ -493,6 +501,12 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         finally
         {
             IsBusy = false;
+            if (_countPending)
+            {
+                _countPending = false;
+                await CountRowsAsync().ConfigureAwait(true);
+            }
+
             NotifyEditState();
             OnPropertyChanged(nameof(KeyText));
             Value.Refresh();

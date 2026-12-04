@@ -66,6 +66,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         _services = services;
         _main = main;
         Console = new ConsoleSettingsViewModel(services);
+        DataEditor = new DataEditorSettingsViewModel(services);
         SelectedPage = Pages[0];
         RefreshShortcuts();
         RefreshThemes();
@@ -117,6 +118,9 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
 
     /// <summary>The SQL editor, execution and code style pages.</summary>
     public ConsoleSettingsViewModel Console { get; }
+
+    /// <summary>The data editor section (at the end of the execution page).</summary>
+    public DataEditorSettingsViewModel DataEditor { get; }
 
     /// <summary>
     /// The page shown. A filter that hides it clears the list's selection, which keeps the page shown rather than
@@ -184,7 +188,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("diagnostics", "Settings.SupportBundle"), Entry("diagnostics", "Settings.ClearCaches"), Entry("diagnostics", "Settings.Folders"),
         Entry("diagnostics", "Settings.ExportImport"),
         Entry("editor", "Settings.DangerWarnings"), Entry("editor", "Settings.AutoCloseBrackets"), Entry("editor", "Settings.ShowWhitespace"),
-        Entry("editor", "Settings.ConsoleTitle"), Entry("execution", "Console.MaxRows"), Entry("execution", "Console.Timeout"),
+        Entry("editor", "Settings.ConsoleTitle"), Entry("execution", "Console.MaxRows"), Entry("execution", "Settings.DataEditor"), Entry("execution", "Console.Timeout"),
         Entry("execution", "Console.OnError"), Entry("execution", "Console.Delimiter"), Entry("execution", "Console.ParameterMarkers"),
         Entry("codestyle", "Settings.KeywordCase"), Entry("codestyle", "Settings.IndentSize"), Entry("codestyle", "Settings.LeadingCommas"),
     ];

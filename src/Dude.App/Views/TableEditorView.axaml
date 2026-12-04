@@ -127,6 +127,15 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
+        <ComboBox ItemsSource="{Binding SavedViews}" SelectedItem="{Binding SavedView}" Height="26" MinWidth="120" Margin="4,0"
+                  PlaceholderText="{l:Tr Table.SavedViews}" ToolTip.Tip="{l:Tr Table.SavedViews}" AutomationProperties.Name="{l:Tr Table.SavedViews}" />
+        <Button Classes="icon" Command="{Binding SaveViewCommand}" ToolTip.Tip="{l:Tr Table.SaveView}" AutomationProperties.Name="{l:Tr Table.SaveView}">
+          <c:Icon Kind="Save" />
+        </Button>
+        <Button Classes="icon" Command="{Binding DeleteViewCommand}" IsEnabled="{Binding SavedView, Converter={x:Static ObjectConverters.IsNotNull}}"
+                ToolTip.Tip="{l:Tr Table.DeleteView}" AutomationProperties.Name="{l:Tr Table.DeleteView}">
+          <c:Icon Kind="Trash" />
+        </Button>
         <Button Name="KeyButton" Height="26" Padding="6,0" Margin="4,0" ToolTip.Tip="{l:Tr Table.ChooseKey}" AutomationProperties.Name="{l:Tr Table.ChooseKey}">
           <StackPanel Orientation="Horizontal" Spacing="4">
             <c:Icon Kind="KeyRound" />

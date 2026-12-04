@@ -174,6 +174,7 @@ public sealed partial class TableEditorViewModel
         OnPropertyChanged(nameof(VisibleColumns));
         OnPropertyChanged(nameof(HiddenText));
         OnPropertyChanged(nameof(LocalFilterText));
+        LoadSavedViews();
     }
 
     private void OnColumnSettingChanged(ColumnSetting setting, bool layout)
@@ -733,6 +734,89 @@ public sealed partial class TableEditorViewModel
         }
 
         return items;
+    }
+
+    // ---- Saved views ----------------------------------------------------------------------------
+
+    private TableViewStore ViewStore => new(Path.Combine(_services.Paths.Config, "table-views.json"));
+
+    private string ViewKey => $"{Source.Id:N}:{Table.Schema}.{Table.Name}";
+
+    /// <summary>Names of this table's saved views (filter, order, page size and columns).</summary>
+    public ObservableCollection<string> SavedViews { get; } = [];
+
+    /// <summary>The saved view chosen in the list; choosing one applies it.</summary>
+    [ObservableProperty]
+    public partial string? SavedView { get; set; }
+
+    partial void OnSavedViewChanged(string? value)
+    {
+        if (value is not null && ViewStore.Views(ViewKey).FirstOrDefault(v => v.Name == value) is { } view)
+        {
+            _ = ApplyViewAsync(view);
+        }
+    }
+
+    private void LoadSavedViews()
+    {
+        SavedViews.Clear();
+        foreach (var view in ViewStore.Views(ViewKey))
+        {
+            SavedViews.Add(view.Name);
+        }
+    }
+
+    /// <summary>Asks for a name and saves how the table is shown now under it.</summary>
+    [RelayCommand]
+    public async Task SaveViewAsync()
+    {
+        if (await Ask("Table.SaveViewPrompt", SavedView ?? string.Empty).ConfigureAwait(true) is not { Length: > 0 } name)
+        {
+            return;
+        }
+
+        ViewStore.Save(ViewKey, new TableView(name.Trim(), Where, OrderBy, PageSize,
+            [.. ColumnSettings.Select(c => new ColumnView(c.Name, c.IsVisible, c.IsPinned, c.Format, c.Heatmap))]));
+        LoadSavedViews();
+        SavedView = name.Trim();
+    }
+
+    [RelayCommand]
+    public void DeleteView()
+    {
+        if (SavedView is { } name)
+        {
+            ViewStore.Delete(ViewKey, name);
+            SavedView = null;
+            LoadSavedViews();
+        }
+    }
+
+    /// <summary>Shows the table as a saved view had it: columns (order, visibility, pins, formats, heatmaps), then the filter and page.</summary>
+    private Task ApplyViewAsync(TableView view)
+    {
+        foreach (var (column, index) in view.Columns.Select((c, i) => (c, i)))
+        {
+            if (ColumnSettings.FirstOrDefault(s => s.Name == column.Name) is { } setting)
+            {
+                ColumnSettings.Move(ColumnSettings.IndexOf(setting), Math.Min(index, ColumnSettings.Count - 1));
+                setting.IsVisible = column.Visible;
+                setting.IsPinned = column.Pinned;
+                setting.Format = column.Format;
+                setting.Heatmap = column.Heatmap;
+            }
+        }
+
+        OnColumnSettingChanged(ColumnSettings[0], true);
+        PageSize = view.PageSize;
+        return GoAsync(() =>
+        {
+            Where = view.Where;
+            OrderBy = view.OrderBy;
+            Sort.Clear();
+            Offset = 0;
+            TotalRows = null;
+        });
     }
 
     // ---- Auto-refresh -------------------------------------------------------------------------

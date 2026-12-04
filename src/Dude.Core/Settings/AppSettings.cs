@@ -309,6 +309,8 @@ public sealed class AppSettings
 
     public ExecutionSettings Execution { get; set; } = new();
 
+    public DataEditorSettings DataEditor { get; set; } = new();
+
     public CodeStyleSettings CodeStyle { get; set; } = new();
 
     public ColorAreaSettings ColorAreas { get; set; } = new();
