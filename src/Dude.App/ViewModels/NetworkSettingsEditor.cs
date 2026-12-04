@@ -72,6 +72,7 @@ public sealed partial class NetworkSettingsEditor : ObservableObject
     {
         _services = services;
         EditsSecrets = editsSecrets;
+        SshClient = SshClients[0];
         TunnelTemplates =
         [
             new(TunnelCommand.Kubernetes("service/my-database", "default", 5432), Loc.Instance["Tunnel.Kubernetes"]),
@@ -105,6 +106,12 @@ public sealed partial class NetworkSettingsEditor : ObservableObject
     public bool HasHop => SelectedHop is not null;
 
     [ObservableProperty] public partial bool SshEnabled { get; set; }
+
+    /// <summary>DUDE's SSH client, OpenSSH's ssh or PuTTY's plink.</summary>
+    [ObservableProperty] public partial Option<SshClientKind> SshClient { get; set; } = null!;
+
+    public IReadOnlyList<Option<SshClientKind>> SshClients { get; } =
+        [.. Enum.GetValues<SshClientKind>().Select(k => new Option<SshClientKind>(k, Loc.Instance["Ssh.Client." + k]))];
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SshConfigHint))]
     public partial bool UseSshConfig { get; set; } = true;
@@ -274,6 +281,7 @@ public sealed partial class NetworkSettingsEditor : ObservableObject
 
         SelectedHop = Hops.FirstOrDefault();
         SshEnabled = ssh.Enabled;
+        SshClient = SshClients.First(c => c.Value == ssh.Client);
         UseSshConfig = ssh.UseSshConfig;
         KeepAlive = ssh.KeepAliveSeconds.ToString(CultureInfo.InvariantCulture);
         Timeout = ssh.TimeoutSeconds.ToString(CultureInfo.InvariantCulture);
@@ -327,6 +335,7 @@ public sealed partial class NetworkSettingsEditor : ObservableObject
         var ssh = new SshSettings
         {
             Enabled = SshEnabled,
+            Client = SshClient.Value,
             Hops = hops,
             KeepAliveSeconds = keepAlive,
             TimeoutSeconds = timeout,

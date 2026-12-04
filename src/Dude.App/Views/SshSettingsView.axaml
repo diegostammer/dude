@@ -15,6 +15,10 @@
   <StackPanel Spacing="8">
     <CheckBox IsChecked="{Binding SshEnabled}" Content="{l:Tr DataSource.SshUse}" AutomationProperties.Name="{l:Tr DataSource.SshUse}" />
     <CheckBox IsChecked="{Binding UseSshConfig}" Content="{l:Tr Ssh.UseConfig}" AutomationProperties.Name="{l:Tr Ssh.UseConfig}" />
+    <Grid ColumnDefinitions="260,*">
+      <TextBlock Classes="label" Text="{l:Tr Ssh.Client}" />
+      <ComboBox Grid.Column="1" ItemsSource="{Binding SshClients}" SelectedItem="{Binding SshClient}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Ssh.Client}" />
+    </Grid>
 
     <TextBlock Text="{l:Tr Ssh.Hops}" FontWeight="SemiBold" Margin="0,8,0,0" />
     <TextBlock Text="{l:Tr Ssh.HopsHint}" Classes="muted" TextWrapping="Wrap" />

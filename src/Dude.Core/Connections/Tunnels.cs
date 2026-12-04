@@ -270,12 +270,13 @@ public static class Tunnels
     }
 
     /// <summary>Starts a tunnel command and waits until its local port is ready.</summary>
-    public static async Task<ITunnel> StartCommandAsync(TunnelCommand tunnel, ICommandRunner runner, ConnectionVariables variables, CancellationToken cancellationToken = default)
+    /// <param name="localPort">A fixed local port (0 or null takes any free port).</param>
+    public static async Task<ITunnel> StartCommandAsync(TunnelCommand tunnel, ICommandRunner runner, ConnectionVariables variables, CancellationToken cancellationToken = default, int? localPort = null)
     {
         ArgumentNullException.ThrowIfNull(tunnel);
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(variables);
-        var port = FreePort();
+        var port = localPort is > 0 ? localPort.Value : FreePort();
         variables["localPort"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var command = variables.Expand(tunnel.Command)!;
         var output = new StringBuilder();

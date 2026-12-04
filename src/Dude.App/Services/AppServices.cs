@@ -37,6 +37,8 @@ public sealed class AppServices : IDisposable
         Search = new SearchEverywhere([]);
         Search.Add(new CommandSearchProvider(Commands, () => Keymap, () => Settings.Current.PreviewFeatures));
         DataSources = new DataSourceStore(Path.Combine(paths.Config, "data-sources.json"));
+        DataSources.Link(Settings.Current.Connectivity.SharedFolders);
+        Cloud = new Core.Connections.Cloud.CloudTokens(platform, new ShellCommandRunner(platform));
         History = new QueryHistory(Path.Combine(paths.Data, "history.db"));
         Commands_ = new ShellCommandRunner(platform);
         Vault = new PasswordVault(paths, platform, () => Settings.Current.Security.PasswordStorage);
@@ -47,6 +49,15 @@ public sealed class AppServices : IDisposable
         Settings.Changed += (_, s) =>
         {
             Logs.MinimumLevel = s.LogLevel;
+            if (!s.Connectivity.SharedFolders.Where(f => !string.IsNullOrWhiteSpace(f)).Select(Path.GetFullPath).Select(Path.TrimEndingDirectorySeparator).SequenceEqual(DataSources.LinkedFolders))
+            {
+                DataSources.Link(s.Connectivity.SharedFolders);
+            }
+
+            if (_templates is not null && _templates.Folder != TemplatesFolder)
+            {
+                _templates = null;
+            }
             if (s.Security.PasswordStorage != _storage)
             {
                 _storage = s.Security.PasswordStorage;
@@ -131,6 +142,28 @@ public sealed class AppServices : IDisposable
     /// <summary>The user's saved data sources.</summary>
     public DataSourceStore DataSources { get; }
 
+    /// <summary>Cloud sign-in tokens (AWS IAM, Microsoft Entra ID, Google Cloud); tests replace its clock, HTTP handler and Azure credential.</summary>
+    public Core.Connections.Cloud.CloudTokens Cloud { get; }
+
+    /// <summary>The folder of the data source templates (the setting, else DUDE's settings folder).</summary>
+    public string TemplatesFolder => Settings.Current.Connectivity.TemplatesFolder is { Length: > 0 } folder
+        ? Core.Platform.PathInput.Expand(folder, Platform)
+        : Paths.Config;
+
+    /// <summary>The data source templates, read from <see cref="TemplatesFolder"/>.</summary>
+    public DataSourceTemplates Templates => _templates ??= new DataSourceTemplates(TemplatesFolder);
+
+    private DataSourceTemplates? _templates;
+
+    /// <summary>The folder of a data source's own files: its setting, else one under DUDE's data folder.</summary>
+    public string FilesFolderOf(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return source.FilesFolder is { Length: > 0 } folder
+            ? Core.Platform.PathInput.Expand(folder, Platform)
+            : Path.Combine(Paths.Data, "data-sources", source.Id.ToString("N"));
+    }
+
     /// <summary>Every statement run, and the audit log.</summary>
     public QueryHistory History { get; }
 
@@ -147,7 +180,7 @@ public sealed class AppServices : IDisposable
 
     private ConnectionManager CreateConnections() => new(
         Drivers,
-        new CredentialResolver(_secrets, SessionSecrets, Platform, Commands_, (request, token) => PasswordPrompt is { } prompt ? prompt(request, token) : Task.FromResult<PasswordAnswer?>(null)),
+        new CredentialResolver(_secrets, SessionSecrets, Platform, Commands_, (request, token) => PasswordPrompt is { } prompt ? prompt(request, token) : Task.FromResult<PasswordAnswer?>(null), Cloud),
         Commands_, Platform, _secrets, DataSources.ConnectionTypes)
     {
         TrustNewHostKey = TrustNewHostKey,
@@ -156,6 +189,8 @@ public sealed class AppServices : IDisposable
         Agent = SshAgent,
         WorkspaceDirectory = Workspaces.Current?.Directory,
         TrustedCertificates = () => [.. Settings.Current.Security.TrustedCertificateFiles],
+        UseSystemCertificates = () => Settings.Current.Security.UseSystemCertificates,
+        KnownHostsFile = Path.Combine(Paths.Data, "known_hosts"),
         DefaultProxy = host => GlobalProxy.For(Settings.Current.Proxy, host) is { } proxy ? new ProxyChoice(proxy, _secrets.Get(GlobalProxy.SecretKey)) : null,
     };
 

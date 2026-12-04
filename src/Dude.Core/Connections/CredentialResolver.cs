@@ -22,7 +22,8 @@ public sealed class CredentialResolver(
     ISecretStore session,
     IPlatform platform,
     ICommandRunner commands,
-    Func<PasswordRequest, CancellationToken, Task<PasswordAnswer?>>? prompt = null)
+    Func<PasswordRequest, CancellationToken, Task<PasswordAnswer?>>? prompt = null,
+    Cloud.CloudTokens? cloud = null)
 {
     /// <summary>Seconds a password command may run.</summary>
     public TimeSpan CommandTimeout { get; init; } = TimeSpan.FromSeconds(30);
@@ -51,6 +52,9 @@ public sealed class CredentialResolver(
                     ?? await AskAsync(source, user, "pgpass has no matching line", cancellationToken).ConfigureAwait(false);
             case PasswordSource.Prompt:
                 return await AskAsync(source, user, "connect", cancellationToken).ConfigureAwait(false);
+            case PasswordSource.AwsIam or PasswordSource.AzureEntra or PasswordSource.GoogleCloud:
+                return await (cloud ?? throw new ConnectionException($"{source.Name}: cloud sign-in is not available here.")).TokenAsync(
+                    source, how, user, saved.Get, (purpose, token) => AskCodeAsync(source, user, purpose, token), cancellationToken).ConfigureAwait(false);
             default:
                 var store = source.PasswordStorage == PasswordStorage.UntilRestart ? session : saved;
                 return (source.PasswordStorage == PasswordStorage.Never ? null : store.Get(source.SecretKey))
@@ -118,6 +122,10 @@ public sealed class CredentialResolver(
         // The first line is the password; tools often print a trailing newline or notes after it.
         return result.Output.Split('\n')[0].TrimEnd('\r');
     }
+
+    /// <summary>Asks for a one-time code (never saved); null when cancelled.</summary>
+    private async Task<string?> AskCodeAsync(DataSource source, string? user, string purpose, CancellationToken cancellationToken) =>
+        prompt is null ? null : (await prompt(new PasswordRequest(source with { PasswordStorage = PasswordStorage.Never }, user, purpose), cancellationToken).ConfigureAwait(false))?.Password;
 
     private async Task<string> AskAsync(DataSource source, string? user, string purpose, CancellationToken cancellationToken)
     {

@@ -411,7 +411,7 @@ public sealed partial class ExplorerToolViewModel : Tool
         }
 
         var target = database is null ? source : source with { Database = database };
-        var connection = await Services.Connections.OpenAsync(target, Services.DataSources).ConfigureAwait(true);
+        var connection = await Services.Connections.OpenAsync(target, Services.DataSources, role: SessionRole.Introspection).ConfigureAwait(true);
         _metadata[key] = connection;
         return connection;
     }
