@@ -519,6 +519,49 @@ public sealed partial class ExplorerToolViewModel
     private void Imported(string title, IReadOnlyList<DataSource> added) =>
         Notify(title, Loc.Instance.Format("Explorer.Imported", added.Count, string.Join(", ", added.Select(s => s.Name))));
 
+    // ---- Search ------------------------------------------------------------------------------------
+
+    /// <summary>Raised to open the object search.</summary>
+    public event EventHandler? FindObjectsRequested;
+
+    /// <summary>Raised to search the data of a data source, schema or table (data source node, schema, table).</summary>
+    public event EventHandler<(DataSourceNode Source, string? Schema, string? Table)>? FindInDataRequested;
+
+    /// <summary>Raised to choose which schemas a data source shows.</summary>
+    public event EventHandler<DataSource>? SchemaScopeRequested;
+
+    [RelayCommand]
+    public void FindObjects() => FindObjectsRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Searches the data under the selected data source, schema or table.</summary>
+    [RelayCommand]
+    public void FindInData()
+    {
+        switch (Selected)
+        {
+            case ObjectNode { Model.Kind: ObjectKind.Table } table:
+                FindInDataRequested?.Invoke(this, (table.Source, table.Model.Ancestor(ObjectKind.Schema)?.Name, table.Model.Name));
+                break;
+            case ObjectNode { Model.Kind: ObjectKind.Schema } schema:
+                FindInDataRequested?.Invoke(this, (schema.Source, schema.Model.Name, null));
+                break;
+            case DataSourceNode source:
+                FindInDataRequested?.Invoke(this, (source, null, null));
+                break;
+        }
+    }
+
+    public bool CanFindInData => Selected is DataSourceNode or ObjectNode { Model.Kind: ObjectKind.Table or ObjectKind.Schema, Database: null };
+
+    [RelayCommand]
+    public void ChooseSchemas()
+    {
+        if (Selected is DataSourceNode node)
+        {
+            SchemaScopeRequested?.Invoke(this, node.Source);
+        }
+    }
+
     // ---- Monitoring -----------------------------------------------------------------------------
 
     /// <summary>Opens the sessions and locks of the selected data source's server.</summary>

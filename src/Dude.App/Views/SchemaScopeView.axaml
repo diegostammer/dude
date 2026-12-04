@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.SchemaScopeView"
+             x:DataType="vm:SchemaScopeViewModel">
+  <DockPanel Margin="8">
+    <StackPanel DockPanel.Dock="Top" Spacing="6">
+      <TextBlock Text="{l:Tr Scope.Explain}" TextWrapping="Wrap" Classes="muted" />
+      <TextBox Text="{Binding Patterns}" Watermark="{l:Tr Scope.PatternsHint}" AutomationProperties.Name="{l:Tr Scope.Patterns}" />
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="{l:Tr Scope.All}" Command="{Binding SelectAllCommand}" CommandParameter="true" AutomationProperties.Name="{l:Tr Scope.All}" />
+        <Button Content="{l:Tr Scope.None}" Command="{Binding SelectAllCommand}" CommandParameter="false" AutomationProperties.Name="{l:Tr Scope.None}" />
+        <Button Classes="accent" Content="{l:Tr Scope.Save}" Command="{Binding SaveCommand}" AutomationProperties.Name="{l:Tr Scope.Save}" />
+        <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Margin="8,0" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Status}" VerticalAlignment="Center" Classes="muted" />
+      </StackPanel>
+    </StackPanel>
+    <ListBox ItemsSource="{Binding Schemas}" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr Scope.Schemas}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:SchemaChoice">
+          <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

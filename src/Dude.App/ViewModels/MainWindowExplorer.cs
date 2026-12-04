@@ -12,6 +12,9 @@ public sealed partial class MainWindowViewModel
         explorer.DefinitionRequested += (_, request) => Factory.OpenDocument(Definition(request.Source, request.Title, request.Text));
         explorer.MonitorRequested += (_, request) => OpenMonitor(request.Source, request.Kind);
         explorer.RunInConsoleRequested += (_, request) => OpenConsole(request.Source, request.Sql, run: true);
+        explorer.FindObjectsRequested += (_, _) => Factory.OpenDocument(FindObjects());
+        explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
+        explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
         explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);
         Factory.ActiveChanged += (_, _) => MarkOpenObjects();
@@ -39,5 +42,19 @@ public sealed partial class MainWindowViewModel
         ArgumentNullException.ThrowIfNull(source);
         MonitorDocument document = kind == MonitorKind.Sessions ? Sessions(source) : new ServerDashboardViewModel(_services, source);
         return (MonitorDocument)Factory.OpenDocument(document);
+    }
+
+    private FindObjectsViewModel FindObjects(string? id = null) => new(Factory.Explorer, id);
+
+    private FindInDataViewModel FindInData(DataSource source, string? schema = null, string? table = null, string? id = null)
+    {
+        var document = new FindInDataViewModel(_services, source, () => DataSourceNodeOf(source)?.Model, schema, table, id);
+        document.OpenRequested += async (_, match) =>
+        {
+            var editor = OpenTable(document.Source, new Sdk.Editing.TableRef(match.Schema, match.Table));
+            editor.Where = match.Where;
+            await editor.ApplyFilterAsync().ConfigureAwait(true);
+        };
+        return document;
     }
 }

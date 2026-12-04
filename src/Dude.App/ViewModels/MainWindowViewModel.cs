@@ -169,6 +169,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
         SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
         ServerDashboardViewModel.KindName => DataSourceFor(id) is { } source ? new ServerDashboardViewModel(_services, source, id) : null,
+        FindObjectsViewModel.KindName => FindObjects(id),
+        FindInDataViewModel.KindName => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
+        SchemaScopeViewModel.KindName => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
         _ => null,
     };
 

@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.FindInDataView"
+             x:DataType="vm:FindInDataViewModel">
+  <DockPanel Margin="8">
+    <StackPanel DockPanel.Dock="Top" Spacing="6">
+      <TextBlock Text="{Binding Target}" FontWeight="SemiBold" />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBox Text="{Binding Text}" Watermark="{l:Tr Search.DataHint}" AutomationProperties.Name="{l:Tr Search.Value}" />
+        <Button Grid.Column="1" Classes="accent" Margin="6,0,0,0" Command="{Binding SearchCommand}" Content="{l:Tr Search.Find}"
+                AutomationProperties.Name="{l:Tr Search.FindData}" />
+      </Grid>
+      <WrapPanel ItemSpacing="10" LineSpacing="4">
+        <ComboBox ItemsSource="{x:Static vm:FindInDataViewModel.Modes}" SelectedItem="{Binding Mode}" MinWidth="110"
+                  ToolTip.Tip="{l:Tr Search.Mode}" AutomationProperties.Name="{l:Tr Search.Mode}" />
+        <ComboBox ItemsSource="{x:Static vm:FindInDataViewModel.ColumnScopes}" SelectedItem="{Binding ColumnScope}" MinWidth="140"
+                  ToolTip.Tip="{l:Tr Search.Columns}" AutomationProperties.Name="{l:Tr Search.Columns}" />
+        <CheckBox IsChecked="{Binding CaseSensitive}" Content="{l:Tr Search.CaseSensitive}" AutomationProperties.Name="{l:Tr Search.CaseSensitive}" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="{l:Tr Search.Limit}" VerticalAlignment="Center" />
+          <TextBox Text="{Binding Limit}" Width="70" AutomationProperties.Name="{l:Tr Search.Limit}" />
+        </StackPanel>
+      </WrapPanel>
+      <Expander Header="{l:Tr Search.Preview}" AutomationProperties.Name="{l:Tr Search.Preview}" HorizontalAlignment="Stretch">
+        <SelectableTextBlock Text="{Binding Preview}" FontFamily="{DynamicResource DudeEditorFontFamily}" TextWrapping="Wrap" MaxHeight="160" />
+      </Expander>
+      <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" />
+    </StackPanel>
+    <DataGrid x:Name="MatchesGrid" Margin="0,6,0,0" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" IsReadOnly="True"
+              AutoGenerateColumns="False" GridLinesVisibility="Horizontal" DoubleTapped="OnMatchDoubleTapped"
+              AutomationProperties.Name="{l:Tr Search.Results}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{l:Tr Explorer.Tables}" Binding="{Binding Qualified}" x:DataType="vm:DataMatch" />
+        <DataGridTextColumn Header="{l:Tr Explorer.Columns}" Binding="{Binding Column}" x:DataType="vm:DataMatch" />
+        <DataGridTextColumn Header="{l:Tr Search.Matches}" Binding="{Binding Count}" x:DataType="vm:DataMatch" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

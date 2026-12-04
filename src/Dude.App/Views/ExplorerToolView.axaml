@@ -49,6 +49,10 @@
                     ToolTip.Tip="{l:Tr Explorer.OnlyFavourites}" AutomationProperties.Name="{l:Tr Explorer.OnlyFavourites}">
         <c:Icon Kind="Star" />
       </ToggleButton>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding FindObjectsCommand}"
+              ToolTip.Tip="{l:Tr Search.Objects}" AutomationProperties.Name="{l:Tr Search.Objects}">
+        <c:Icon Kind="Search" />
+      </Button>
       <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CollapseAllCommand}"
               ToolTip.Tip="{l:Tr Explorer.CollapseAll}" AutomationProperties.Name="{l:Tr Explorer.CollapseAll}">
         <c:Icon Kind="ListCollapse" />
@@ -156,6 +160,8 @@
             <Separator IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Search.FindData}" Command="{Binding FindInDataCommand}" IsVisible="{Binding CanFindInData}" />
+            <MenuItem Header="{l:Tr Scope.Choose}" Command="{Binding ChooseSchemasCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.Sessions}" Command="{Binding OpenSessionsCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Dashboard}" Command="{Binding OpenDashboardCommand}" IsVisible="{Binding IsSourceSelected}" />
             <Separator IsVisible="{Binding IsSourceSelected}" />
