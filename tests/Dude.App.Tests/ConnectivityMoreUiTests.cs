@@ -50,14 +50,14 @@ public class ConnectivityMoreUiTests
         u.Pick(T("DataSource.Driver"), "Fake DB");
         u.Click(T("DataSource.Save"));
         h.Services.DataSources.Find(alpha.Id)!.DriverId.ShouldBe("fakedb");
-        h.Screenshot("82-data-sources-and-drivers");
+        h.Screenshot("92-data-sources-and-drivers");
 
         // A driver shows what it is and which data sources use it; a usage opens its data source.
         u.ClickRow(List(u, "Manager.Drivers"), "Fake DB");
         var driver = manager.Detail.ShouldBeOfType<DriverDetail>();
         driver.Usages.Select(d => d.Name).ShouldBe(["Alpha"]);
         u.Find<TextBlock>("1234").ShouldNotBeNull();
-        h.Screenshot("83-driver-usages");
+        h.Screenshot("93-driver-usages");
         u.Click(u.Find<Button>("Alpha"));
         manager.Detail.ShouldBeOfType<DataSourceEditorViewModel>().DataSourceId.ShouldBe(alpha.Id);
         u.ClickRow(List(u, "Manager.Drivers"), "PostgreSQL");
@@ -92,7 +92,7 @@ public class ConnectivityMoreUiTests
 
                 u.RunCommand("Cmd.DataSourcesManager");
                 u.ClickRow(List(u, "Manager.Templates"), "CRM replica");
-                h.Screenshot("84-template");
+                h.Screenshot("94-template");
                 u.Click(T("Manager.UseTemplate"));
                 var editor = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DataSourceEditorViewModel>();
                 editor.Host.ShouldBe("crm-replica.internal");
@@ -235,7 +235,7 @@ public class ConnectivityMoreUiTests
         File.Exists(imported).ShouldBeTrue();
         u.Find<TextBlock>("Corp root").ShouldNotBeNull();
         u.Find<SelectableTextBlock>("CN=Corp Root CA").ShouldNotBeNull();
-        h.Screenshot("85-certificates");
+        h.Screenshot("95-certificates");
 
         u.Check(T("Settings.SystemCertificates"), false);
         h.Services.Settings.Current.Security.UseSystemCertificates.ShouldBeFalse();

@@ -98,7 +98,7 @@ public class ConnectivityMoreDatabaseUiTests(PostgresUi pg)
         u.Pick(T("SessionTemplate.PasswordSource"), T("PasswordSource.Prompt"));
         u.FillField(T("SessionTemplate.Startup"), "SET application_name = 'reader-tab'");
         u.Check(T("SessionTemplate.ReadOnly"));
-        h.Screenshot("80-session-templates");
+        h.Screenshot("90-session-templates");
         u.Click(T("DataSource.Save"));
         var template = h.Services.DataSources.All.Single().SessionTemplates.Single();
         template.ShouldBe(new SessionTemplate { Name = "Reader", User = reader, PasswordSource = PasswordSource.Prompt, ReadOnly = true, StartupScript = "SET application_name = 'reader-tab'" });
@@ -189,7 +189,7 @@ public class ConnectivityMoreDatabaseUiTests(PostgresUi pg)
         u.FillField(T("Aws.AccessKeyId"), keys.AccessKeyId);
         u.FillField(T("Aws.SecretKey"), keys.SecretAccessKey);
         u.FillField(T("Aws.Region"), "eu-west-1");
-        h.Screenshot("81-aws-iam");
+        h.Screenshot("91-aws-iam");
         await TestConnection(u, editor);
         editor.StatusIsError.ShouldBeFalse(editor.Status);
         u.Click(T("DataSource.Save"));

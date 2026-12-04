@@ -61,7 +61,7 @@ public class SshTunnelsUiTests(SshUi ssh)
         item.Target.ShouldBe($"{ssh.DbAddress}:5432");
         item.IsAlive.ShouldBeTrue();
         u.Find<SelectableTextBlock>(item.Local).ShouldNotBeNull();
-        h.Screenshot("86-ssh-tunnels");
+        h.Screenshot("96-ssh-tunnels");
 
         // The tunnel closes with its last connection.
         await h.Services.Connections.DisconnectAllAsync();
