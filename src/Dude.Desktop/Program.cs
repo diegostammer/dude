@@ -43,6 +43,12 @@ internal static class Program
         var platform = new HostPlatform();
         var paths = AppPaths.Resolve(platform, options.ConfigDirectory, options.Portable, channel);
         paths.EnsureCreated();
+        if (options.DataSourcesCommand is { } command)
+        {
+            var store = new Dude.Core.Connections.DataSourceStore(Path.Combine(paths.Config, "data-sources.json"));
+            return DataSourceCommands.Run(command, store, Console.In, Console.Out);
+        }
+
         if (options.ClearCaches)
         {
             DiagnosticsTools.ClearCaches(paths);

@@ -203,4 +203,58 @@ public class ConnectivityUiTests
         u.Click(T("Explorer.Appearance")); // still the same editor
         u.Click("AppearanceOk");
     }
+
+    /// <summary>Runs the real "dude" executable with <paramref name="input"/> on standard input.</summary>
+    private static (int Code, string Output) RunDude(string input, params string[] args)
+    {
+        var configuration = new DirectoryInfo(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)).Parent!.Name;
+        var dll = Path.Combine(Harness.RepoRoot, "src", "Dude.Desktop", "bin", configuration, "net10.0", "dude.dll");
+        var start = new System.Diagnostics.ProcessStartInfo("dotnet") { RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false };
+        start.ArgumentList.Add(dll);
+        foreach (var arg in args)
+        {
+            start.ArgumentList.Add(arg);
+        }
+
+        using var process = System.Diagnostics.Process.Start(start)!;
+        process.StandardInput.Write(input);
+        process.StandardInput.Close();
+        var output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return (process.ExitCode, output);
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0088", "CONN-0089")]
+    public void Data_sources_are_scripted_from_the_command_line_and_show_up_in_the_window()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dude-ui-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var (code, output) = RunDude(
+                """[{"action":"create","dataSource":{"name":"from-cli","host":"db.example.com","port":6543,"folder":"Scripted"}},{"action":"create","dataSource":{"name":"temp"}}]""",
+                "datasources", "apply", "--config-dir", root);
+            code.ShouldBe(0, output);
+            output.ShouldContain("\"ok\": true");
+            RunDude("""[{"action":"modify","name":"from-cli","set":{"database":"orders"}},{"action":"delete","name":"temp"}]""", "datasources", "apply", "--config-dir", root).Code.ShouldBe(0);
+            (code, output) = RunDude(string.Empty, "datasources", "list", "--config-dir", root);
+            code.ShouldBe(0);
+            output.ShouldContain("\"database\": \"orders\"");
+            output.ShouldNotContain("temp");
+            RunDude("[{\"action\":\"delete\",\"name\":\"nobody\"}]", "datasources", "apply", "--config-dir", root).Code.ShouldBe(1);
+
+            // The window started on the same folder shows what the script made.
+            using var h = new Harness(root: root);
+            var u = new User(h);
+            u.TreeRow("from-cli").ShouldNotBeNull();
+            h.Services.DataSources.All.Single().ShouldSatisfyAllConditions(s => s.Folder.ShouldBe("Scripted"), s => s.Database.ShouldBe("orders"));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
 }
