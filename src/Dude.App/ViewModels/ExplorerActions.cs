@@ -140,6 +140,52 @@ public sealed partial class ExplorerToolViewModel
         }
     }
 
+    /// <summary>Raised to open the DDL generator (or the schema export) for objects.</summary>
+    public event EventHandler<DdlGeneratorViewModel>? DdlGeneratorRequested;
+
+    /// <summary>Kinds a schema's DDL is made of.</summary>
+    private static readonly HashSet<ObjectKind> SchemaContent =
+    [
+        ObjectKind.Table, ObjectKind.ForeignTable, ObjectKind.View, ObjectKind.MaterializedView, ObjectKind.Sequence, ObjectKind.Function, ObjectKind.Procedure,
+        ObjectKind.Aggregate, ObjectKind.Type, ObjectKind.Domain,
+    ];
+
+    /// <summary>A selected schema stands for everything in it.</summary>
+    private static IEnumerable<ObjectNode> Expanded(ObjectNode node) =>
+        node.Model.Kind == ObjectKind.Schema
+            ? node.Model.Children.Where(c => SchemaContent.Contains(c.Kind) && !c.Properties.ContainsKey(VirtualObjects.Marker)).Select(c => new ObjectNode(node.Source, node.Database, c))
+            : [node];
+
+    /// <summary>The DDL of an object, read from the server.</summary>
+    internal Task<string?> DdlOf(ObjectNode node) => DefinitionAsync((node.Source, node.Database, node.Model));
+
+    private void OpenDdlGenerator(string titleKey, IReadOnlyList<ObjectNode> objects, bool withData)
+    {
+        if (objects.Count == 0)
+        {
+            return;
+        }
+
+        var first = objects[0];
+        var source = first.Database is null ? first.Source.Source : first.Source.Source with { Database = first.Database };
+        var title = Loc.Instance.Format(titleKey, objects.Count == 1 ? objects[0].Model.Name : objects.Count.ToString(System.Globalization.CultureInfo.CurrentCulture));
+        DdlGeneratorRequested?.Invoke(this, new DdlGeneratorViewModel(Services, source, title, objects, DdlOf, withData));
+    }
+
+    /// <summary>The DDL generator for the selected objects (a schema stands for its objects).</summary>
+    [RelayCommand]
+    public void GenerateDdl() => OpenDdlGenerator("DdlGen.TitleFor", [.. SelectedObjects.SelectMany(Expanded)], withData: false);
+
+    /// <summary>The schema export: every object of the selected schema, DDL and data, into a folder.</summary>
+    [RelayCommand]
+    public void ExportSchema()
+    {
+        if (SelectedObjectNode is { Model.Kind: ObjectKind.Schema } schema)
+        {
+            OpenDdlGenerator("DdlGen.ExportTitle", [.. Expanded(schema)], withData: true);
+        }
+    }
+
     /// <summary>Raised to open the SQL generator for an object.</summary>
     public event EventHandler<GenerateSqlViewModel>? GenerateSqlRequested;
 

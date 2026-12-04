@@ -23,6 +23,15 @@ public sealed partial class MainWindowViewModel
         explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
         explorer.ManageFiltersRequested += (_, _) => Factory.OpenDocument(FilterSets());
         WireFiles();
+        explorer.DdlGeneratorRequested += (_, document) =>
+        {
+            document.OpenConsole = (source, sql) => OpenConsole(source, sql);
+            document.InsertIntoConsole = InsertIntoConsole;
+            document.Copy = CopyToClipboard;
+            document.PickFile = request => FileDialogs is { } dialogs ? dialogs.SaveFileAsync(request.Title, request.SuggestedName) : Task.FromResult<string?>(null);
+            document.PickFolder = title => FileDialogs is { } dialogs ? dialogs.OpenFolderAsync(title) : Task.FromResult<string?>(null);
+            Factory.OpenDocument(document);
+        };
         explorer.GenerateSqlRequested += (_, document) =>
         {
             document.OpenConsole = (source, sql) => OpenConsole(source, sql);

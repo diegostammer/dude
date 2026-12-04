@@ -191,6 +191,8 @@
             <MenuItem Header="{l:Tr Explorer.RunRoutine}" Command="{Binding RunRoutineCommand}" IsVisible="{Binding IsRoutineSelected}" />
             <MenuItem Header="{l:Tr Explorer.ShowDdl}" Command="{Binding ShowDefinitionCommand}" IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Generate.Menu}" Command="{Binding GenerateSqlCommand}" IsVisible="{Binding HasDefinition}" />
+            <MenuItem Header="{l:Tr DdlGen.Menu}" Command="{Binding GenerateDdlCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr DdlGen.ExportMenu}" Command="{Binding ExportSchemaCommand}" IsVisible="{Binding IsSchemaSelected}" />
             <MenuItem Header="{l:Tr Explorer.RefreshObject}" Command="{Binding RefreshObjectCommand}" IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.CountRows}" Command="{Binding CountRowsCommand}" IsVisible="{Binding IsTableSelected}" />
             <MenuItem Header="{l:Tr Virtual.GoToReferenced}" Command="{Binding GoToReferencedCommand}" IsVisible="{Binding CanGoToReferenced}" />
