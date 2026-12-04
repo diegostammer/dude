@@ -136,13 +136,9 @@ public sealed partial class SettingsDocumentViewModel
 
     /// <summary>No longer trusts a certificate (an imported copy is deleted).</summary>
     [RelayCommand]
-    public void RemoveCertificate(CertificateItem? item)
+    public void RemoveCertificate(CertificateItem item)
     {
-        if (item is null)
-        {
-            return;
-        }
-
+        ArgumentNullException.ThrowIfNull(item);
         S.Security.TrustedCertificateFiles.RemoveAll(f => Core.Platform.PathInput.Expand(f, _services.Platform) == item.File);
         if (Path.GetDirectoryName(item.File) == CertificatesFolder)
         {

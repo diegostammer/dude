@@ -97,6 +97,10 @@ public class ConnectivityMoreUiTests
                 var editor = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DataSourceEditorViewModel>();
                 editor.Host.ShouldBe("crm-replica.internal");
                 editor.Name.ShouldBe("CRM replica");
+                u.OpenSettingsPage(T("Settings.Page.Connections"));
+                u.FillField(T("Settings.TemplatesFolder"), string.Empty);
+                h.Services.Settings.Current.Connectivity.TemplatesFolder.ShouldBeNull();
+                h.Services.TemplatesFolder.ShouldBe(h.Services.Paths.Config);
             }
 
             // Another machine with the same templates folder (here a second start) finds the template in the catalog.
@@ -264,6 +268,7 @@ public class ConnectivityMoreUiTests
         await Until(() => h.ViewModel.Prompt.IsOpen, "the folder question");
         u.AnswerPrompt(moved);
         u.TextOf(T("DataSource.FilesFolder")).ShouldBe(moved);
+        u.FillField(T("DataSource.FilesFolder"), moved); // typed in, as well
         u.Click(T("DataSource.Save"));
         File.ReadAllText(Path.Combine(moved, "queries", "month-end.sql")).ShouldBe("SELECT 1;");
         Directory.Exists(before).ShouldBeFalse();

@@ -309,6 +309,7 @@ public class ConnectivityMoreDatabaseUiTests(PostgresUi pg)
         await Until(() => h.ViewModel.Prompt.IsOpen, "the file question");
         u.AnswerPrompt(file);
         u.TextOf(T("DataSource.GoogleFile")).ShouldBe(file);
+        u.FillField(T("DataSource.GoogleFile"), file); // typed in, as well
         await TestConnection(u, editor);
         editor.StatusIsError.ShouldBeFalse(editor.Status);
         google.Requests.Single().Body.ShouldContain("grant_type=refresh_token");

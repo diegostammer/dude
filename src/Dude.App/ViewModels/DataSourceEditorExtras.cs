@@ -78,23 +78,14 @@ public sealed partial class DataSourceEditorViewModel
 
     private IReadOnlyList<Option<PasswordSource?>>? _templateSources;
 
-    public bool HasSessionTemplates => SessionTemplates.Count > 0;
-
     [RelayCommand]
     public void AddSessionTemplate()
     {
         SessionTemplates.Add(new SessionTemplateItem(new SessionTemplate { Name = Loc.Instance.Format("SessionTemplate.NewName", SessionTemplates.Count + 1) }, TemplatePasswordSources));
-        OnPropertyChanged(nameof(HasSessionTemplates));
     }
 
     [RelayCommand]
-    public void RemoveSessionTemplate(SessionTemplateItem? item)
-    {
-        if (item is not null && SessionTemplates.Remove(item))
-        {
-            OnPropertyChanged(nameof(HasSessionTemplates));
-        }
-    }
+    public void RemoveSessionTemplate(SessionTemplateItem item) => SessionTemplates.Remove(item);
 
     // ---- Files, project and names ------------------------------------------------------------------
 
@@ -201,7 +192,7 @@ public sealed partial class DataSourceEditorViewModel
 
     private void LoadExtras(DataSource source)
     {
-        DriverChoice = Drivers.FirstOrDefault(d => d.Value == source.DriverId) ?? new Option<string>(source.DriverId, source.DriverId);
+        DriverChoice = Drivers.First(d => d.Value == source.DriverId);
         SessionModeChoice = SessionModes.First(m => m.Value == source.SessionMode);
         SessionTemplates.Clear();
         foreach (var template in source.SessionTemplates)
@@ -209,9 +200,8 @@ public sealed partial class DataSourceEditorViewModel
             SessionTemplates.Add(new SessionTemplateItem(template, TemplatePasswordSources));
         }
 
-        OnPropertyChanged(nameof(HasSessionTemplates));
         FilesFolder = source.FilesFolder ?? string.Empty;
-        Project = Projects.FirstOrDefault(p => p.Value == source.Project) ?? Projects[0];
+        Project = Projects.First(p => p.Value == source.Project);
         Qualification = Qualifications.First(q => q.Value == source.Qualification);
         QuoteAllIdentifiers = source.QuoteAllIdentifiers;
         AwsCredentials = AwsCredentialSources.First(a => a.Value == source.Cloud.AwsCredentials);
@@ -228,7 +218,7 @@ public sealed partial class DataSourceEditorViewModel
 
     private DataSource WithExtras(DataSource source) => source with
     {
-        DriverId = DriverChoice?.Value ?? source.DriverId,
+        DriverId = DriverChoice!.Value,
         SessionMode = SessionModeChoice.Value,
         SessionTemplates = [.. SessionTemplates.Where(t => t.Name.Trim().Length > 0).Select(t => t.Build())],
         FilesFolder = NetworkSettingsEditor.Blank(FilesFolder),

@@ -157,9 +157,9 @@ public sealed partial class DataSourcesManagerViewModel : DudeDocument
         // The edited data source stays selected (its editor keeps its unsaved state).
         SelectedSource = Sources.FirstOrDefault(s => s.Id == source);
         _choosing = false;
-        if (Detail is DriverDetail && SelectedDriver is { } shown)
+        if (Detail is DriverDetail)
         {
-            OnSelectedDriverChanged(shown);
+            OnSelectedDriverChanged(SelectedDriver);
         }
     }
 }

@@ -18,8 +18,14 @@ public class TemplatesAndSharedFoldersTests
         templates.Changed += (_, _) => changed++;
         var source = new DataSource
         {
-            Name = "crm", Folder = "Work", Host = "crm.internal", User = "ada", PasswordCommand = "pass crm", Starred = true,
-            CredentialProfileId = Guid.NewGuid(), NetworkProfileId = Guid.NewGuid(),
+            Name = "crm",
+            Folder = "Work",
+            Host = "crm.internal",
+            User = "ada",
+            PasswordCommand = "pass crm",
+            Starred = true,
+            CredentialProfileId = Guid.NewGuid(),
+            NetworkProfileId = Guid.NewGuid(),
             Cloud = new CloudSignIn { AwsAccessKeyId = "AKIA", AwsRegion = "eu-west-1" },
             Ssh = new SshSettings { Hops = [new SshHop { Host = "b", User = "me", HostKeyFingerprint = "SHA256:x" }] },
         };

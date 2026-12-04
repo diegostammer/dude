@@ -223,7 +223,9 @@ public class ConnectionServicesTests
     public async Task Without_a_window_nobody_can_be_asked_for_a_password()
     {
         using var s = new Services();
-        var source = s.App.DataSources.Save(new DataSource { Name = "asks", PasswordSource = PasswordSource.Prompt });
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); // a server that answers
+        listener.Start();
+        var source = s.App.DataSources.Save(new DataSource { Name = "asks", Host = "127.0.0.1", Port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port, PasswordSource = PasswordSource.Prompt });
         var e = await Should.ThrowAsync<ConnectionException>(() => s.App.Connections.OpenAsync(source, s.App.DataSources, cancellationToken: TestContext.Current.CancellationToken));
         e.Message.ShouldContain("cancelled");
     }
@@ -535,5 +537,83 @@ public class ConnectionServicesTests
         (await second).ShouldBe(1);
         choice.IsOpen.ShouldBeFalse();
         Should.Throw<ArgumentNullException>(() => choice.AskAsync("t", "m", null!));
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0043", "CONN-0064", "CONN-0079", "CONN-0155", "CONN-0193", "CONN-0259", "CONN-0138")]
+    public async Task Connectivity_round_three_view_models_handle_every_case()
+    {
+        using var s = new Services();
+        s.App.Drivers.Register(new FakeDriver());
+
+        // The editor: templates added and removed, a driver change carrying typed properties over, files moved only into an empty folder.
+        var source = s.App.DataSources.Save(new DataSource { Name = "e", SessionTemplates = [new SessionTemplate { Name = "kept" }] });
+        var editor = new DataSourceEditorViewModel(s.App, source);
+        editor.SessionTemplates.Single().Name.ShouldBe("kept");
+        editor.AddSessionTemplate();
+        editor.RemoveSessionTemplate(editor.SessionTemplates[1]);
+        editor.SessionTemplates.Count.ShouldBe(1);
+        editor.DriverProperties.First(p => p.IsText).Value = "on";
+        var typed = editor.DriverProperties.First(p => p.IsText).Name;
+        editor.DriverChoice = editor.Drivers.Single(d => d.Value == "fakedb");
+        editor.Properties.ShouldContain(typed + "=on");
+        editor.DriverChoice = editor.Drivers.Single(d => d.Value == "postgresql");
+        var from = s.App.FilesFolderOf(source);
+        Directory.CreateDirectory(from);
+        File.WriteAllText(Path.Combine(from, "a.sql"), "x");
+        var busy = Path.Combine(s.Root, "busy");
+        Directory.CreateDirectory(busy);
+        File.WriteAllText(Path.Combine(busy, "other.sql"), "y");
+        editor.FilesFolder = busy;
+        editor.Save();
+        File.Exists(Path.Combine(from, "a.sql")).ShouldBeTrue("a folder that holds files already is not filled");
+        var empty = Path.Combine(s.Root, "empty");
+        Directory.CreateDirectory(empty);
+        editor.FilesFolder = empty;
+        editor.Save();
+        File.Exists(Path.Combine(empty, "other.sql")).ShouldBeTrue("the files move from the folder used until now");
+        editor.UsesUrl = true;
+        editor.DatabaseUrl = "not a url";
+        editor.Build()!.Url.ShouldBe("not a url");
+        s.App.Workspaces.Create(Path.Combine(s.Root, "ws"), "ws");
+        new DataSourceEditorViewModel(s.App, source).Projects.Count.ShouldBe(2);
+
+        // Data sources and drivers: a template summary with and without a port, a refresh while a driver is shown.
+        new TemplateDetail(new DataSource { Name = "t", Port = 1, Database = "d" }).Summary.ShouldContain(":1/d");
+        new TemplateDetail(new DataSource { Name = "t" }).Summary.ShouldNotContain(":");
+        var manager = new DataSourcesManagerViewModel(s.App, x => new DataSourceEditorViewModel(s.App, x));
+        manager.UseTemplate();
+        manager.RemoveTemplate();
+        manager.OpenUsage(null);
+        manager.SelectedDriver = manager.Drivers[0];
+        s.App.DataSources.Save(new DataSource { Name = "new", DriverId = manager.Drivers[0].Info.Id });
+        manager.Detail.ShouldBeOfType<DriverDetail>().Usages.ShouldContain(d => d.Name == "new");
+        s.App.Templates.Save(source, "tpl");
+        manager.SelectedTemplate = manager.Templates.Single();
+        var started = new List<DataSource>();
+        manager.NewFromTemplate += (_, d) => started.Add(d);
+        manager.UseTemplate();
+        started.Single().Name.ShouldBe("tpl");
+
+        // Generated names, tunnels, certificates.
+        var dialect = s.App.Drivers.Get("postgresql").Dialect;
+        SqlNames.For(new DataSource { Qualification = SchemaQualification.Never }, dialect, "sales", "t").ShouldBe("t");
+        SqlNames.For(new DataSource { Qualification = SchemaQualification.ExceptDefault }, dialect, null, "t").ShouldBe("t");
+        SqlNames.For(new DataSource { Qualification = SchemaQualification.ExceptDefault, DefaultSchema = "sales" }, dialect, "sales", "t").ShouldBe("t");
+        SqlNames.For(new DataSource { Qualification = SchemaQualification.ExceptDefault }, dialect, "sales", "t").ShouldBe("sales.t");
+        SqlNames.For(new DataSource(), dialect, "public", "T").ShouldBe("public.\"T\"");
+        Should.Throw<ArgumentNullException>(() => SqlNames.For(null!, dialect, null, "t"));
+        Should.Throw<ArgumentNullException>(() => SqlNames.Format(null!, false, null, "t"));
+        new TunnelItem("d", "l", "t", "u", 1, false).State.ShouldBe(T("Tunnels.Down"));
+        var unreadable = Path.Combine(s.Root, "bad.crt");
+        File.WriteAllText(unreadable, "not a certificate");
+        CertificateItem.Read(unreadable).IsReadable.ShouldBeFalse();
+
+        // The explorer without a window to open.
+        var explorer = new ExplorerToolViewModel(s.App);
+        explorer.Rebuild();
+        explorer.Selected = explorer.Roots.OfType<DataSourceNode>().First();
+        explorer.OpenInNewWindow();
+        await explorer.OpenConsoleWithTemplate();
     }
 }
