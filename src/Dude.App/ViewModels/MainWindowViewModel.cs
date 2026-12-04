@@ -56,12 +56,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Factory.CloseDockable(Factory.Welcome);
         }
 
-        foreach (var tool in Factory.ToolsOf("right").Concat(Factory.ToolsOf("bottom")))
+        foreach (var tool in Factory.ToolsOf("right").Concat(Factory.ToolsOf("bottom")).Append(Factory.Files))
         {
             Factory.HideTool(tool);
         }
 
-        LeftStripe = [Stripe(Factory.Explorer, "Database", CommandIds.ToggleLeftSidebar)];
+        LeftStripe = [Stripe(Factory.Explorer, "Database", CommandIds.ToggleLeftSidebar), Stripe(Factory.Files, "FolderTree", CommandIds.ShowFiles)];
         LeftBottomStripe = [Stripe(Factory.LogTool, "ScrollText", CommandIds.ShowLog), Stripe(Factory.TasksTool, "ListChecks", CommandIds.ShowTasks)];
         RightStripe = [Stripe(Factory.Properties, "Info", CommandIds.ShowProperties), Stripe(Factory.NotificationsTool, "Bell", CommandIds.ShowNotifications)];
         Factory.ToolsChanged += (_, _) => RefreshStripes();
@@ -215,6 +215,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         PrivilegesViewModel.KindName => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
         ColumnUsagesViewModel.KindName => null, // a usage list is a snapshot; it is not reopened
         FilterSetsViewModel.KindName => FilterSets(id),
+        FindInFilesViewModel.KindName => new FindInFilesViewModel(Factory.Files, id),
+        FileScopesViewModel.KindName => new FileScopesViewModel(Factory.Files, id),
+        ImageDocumentViewModel.KindName => id[(ImageDocumentViewModel.KindName.Length + 1)..] is var image && File.Exists(image) ? new ImageDocumentViewModel(Factory.Files, image) : null,
         VirtualRulesViewModel.KindName => DataSourceFor(id) is { } source && DataSourceNodeOf(source) is { } node ? new VirtualRulesViewModel(_services, Factory.Explorer, node) : null,
         _ => null,
     };

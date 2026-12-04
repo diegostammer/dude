@@ -34,6 +34,7 @@ public static class AppCommands
         Add(CommandIds.ZoomReset, "Cmd.ZoomReset", "Cat.View", m => m.ZoomReset());
         Add(CommandIds.ShowNotifications, "Cmd.ShowNotifications", "Cat.View", m => m.ShowTool("notifications"));
         Add(CommandIds.ShowLog, "Cmd.ShowLog", "Cat.View", m => m.ShowTool("log"), "logs", "diagnostics");
+        Add(CommandIds.ShowFiles, "Cmd.ShowFiles", "Cat.View", m => m.ShowTool("files"), "scripts", "folders", "project");
         Add(CommandIds.ShowTasks, "Cmd.ShowTasks", "Cat.View", m => m.ShowTool("tasks"), "background", "jobs");
         Add(CommandIds.ShowProperties, "Cmd.ShowProperties", "Cat.View", m => m.ShowTool("properties"), "inspector", "details");
         Add(CommandIds.ShowWelcome, "Cmd.ShowWelcome", "Cat.Help", m => m.ShowWelcome(), "home", "start");

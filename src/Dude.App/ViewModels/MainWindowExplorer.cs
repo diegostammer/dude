@@ -22,6 +22,7 @@ public sealed partial class MainWindowViewModel
         explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));
         explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
         explorer.ManageFiltersRequested += (_, _) => Factory.OpenDocument(FilterSets());
+        WireFiles();
         explorer.VirtualRulesRequested += (_, node) => Factory.OpenDocument(new VirtualRulesViewModel(_services, explorer, node));
         explorer.Choose = Choice.AskAsync;
         explorer.CatalogRequested += (_, _) => OpenCatalog();
@@ -38,6 +39,27 @@ public sealed partial class MainWindowViewModel
         };
         explorer.LocateActiveRequested += (_, _) => LocateActiveTab();
         Factory.DocumentClosed += (_, _) => MarkOpenObjects();
+    }
+
+    /// <summary>The Files tool window: prompts, opening files and tabs, workspaces and windows.</summary>
+    private void WireFiles()
+    {
+        var files = Factory.Files;
+        Factory.Explorer.Files = files;
+        files.AskText = (title, text) => Prompt.AskAsync(title, text);
+        files.Confirm = Confirm.AskAsync;
+        files.OpenFileRequested += (_, path) => OpenFiles([path]);
+        files.DocumentRequested += (_, document) => Factory.OpenDocument(document);
+        files.WorkspaceRequested += (_, request) => OpenWorkspaceFolder(request.Folder, request.Create);
+        files.NewWindowRequested += (_, _) => NewWindow();
+        files.QueryFilesOptionChanged += (_, _) => Factory.Explorer.ApplyOptions();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(WorkspaceName))
+            {
+                files.Rebuild();
+            }
+        };
     }
 
     /// <summary>Selects the active table tab's table in the explorer.</summary>

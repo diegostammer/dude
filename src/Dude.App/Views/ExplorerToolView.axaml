@@ -166,6 +166,7 @@
         <TreeView.ContextMenu>
           <ContextMenu>
             <MenuItem Header="{l:Tr Explorer.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Files.Open}" Command="{Binding OpenFileCommand}" IsVisible="{Binding IsFileSelected}" />
             <MenuItem Header="{l:Tr Explorer.QueryInConsole}" Command="{Binding QueryInConsoleCommand}" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.RunRoutine}" Command="{Binding RunRoutineCommand}" IsVisible="{Binding IsRoutineSelected}" />
             <MenuItem Header="{l:Tr Explorer.ShowDdl}" Command="{Binding ShowDefinitionCommand}" IsVisible="{Binding HasDefinition}" />
@@ -230,6 +231,8 @@
             <MenuItem Header="{l:Tr Search.FindData}" Command="{Binding FindInDataCommand}" IsVisible="{Binding CanFindInData}" />
             <Separator IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Files.NewQueryFile}" Command="{Binding NewQueryFileCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Files.RevealDatabase}" Command="{Binding RevealDatabaseFileCommand}" IsVisible="{Binding HasDatabaseFile}" />
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Scope.Choose}" Command="{Binding ChooseSchemasCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.AdminMenu}" IsVisible="{Binding IsSourceSelected}">

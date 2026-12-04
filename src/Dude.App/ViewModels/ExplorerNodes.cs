@@ -119,6 +119,11 @@ public sealed partial class DataSourceNode : ExplorerNode
             }
         }
 
+        if (Owner.QueryFilesOf(this) is { } queries)
+        {
+            result.Add(queries);
+        }
+
         if (Source.SingleDatabase)
         {
             result.AddRange(ObjectNode.Groups(this, null, model, ObjectLevel.All));

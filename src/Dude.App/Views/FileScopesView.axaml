@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:settings="using:Dude.Core.Settings"
+             x:Class="Dude.App.Views.FileScopesView"
+             x:DataType="vm:FileScopesViewModel">
+  <DockPanel Margin="8">
+    <StackPanel DockPanel.Dock="Top" Spacing="6">
+      <TextBlock Text="{l:Tr Files.ScopesExplain}" TextWrapping="Wrap" Classes="muted" />
+      <WrapPanel ItemSpacing="6" LineSpacing="4">
+        <TextBox Text="{Binding Name}" Width="160" Watermark="{l:Tr Files.ScopeName}" AutomationProperties.Name="{l:Tr Files.ScopeName}" />
+        <TextBox Text="{Binding Pattern}" Width="240" Watermark="{l:Tr Files.ScopePattern}" AutomationProperties.Name="{l:Tr Files.ScopePattern}" />
+        <ComboBox ItemsSource="{x:Static vm:FileScopesViewModel.Colors}" SelectedItem="{Binding Color}" Width="130" AutomationProperties.Name="{l:Tr Files.ScopeColor}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Border Width="12" Height="12" CornerRadius="2" Background="{Binding}" />
+                <TextBlock Text="{Binding}" />
+              </StackPanel>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Content="{l:Tr Files.AddScope}" Command="{Binding AddScopeCommand}" AutomationProperties.Name="{l:Tr Files.AddScope}" />
+        <Button Content="{l:Tr Files.RemoveScope}" Command="{Binding RemoveScopeCommand}" AutomationProperties.Name="{l:Tr Files.RemoveScope}" />
+      </WrapPanel>
+    </StackPanel>
+    <ListBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding SelectedScope}" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr Files.Scopes}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="settings:FileScope">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Color}" />
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Pattern}" Classes="muted" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

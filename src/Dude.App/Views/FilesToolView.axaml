@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.FilesToolView"
+             x:DataType="vm:FilesToolViewModel">
+  <DockPanel>
+    <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" ItemSpacing="2" LineSpacing="2" Margin="6,4">
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding NewScratchCommand}"
+              ToolTip.Tip="{l:Tr Files.NewScratch}" AutomationProperties.Name="{l:Tr Files.NewScratch}">
+        <c:Icon Kind="Plus" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding AttachCommand}"
+              ToolTip.Tip="{l:Tr Files.Attach}" AutomationProperties.Name="{l:Tr Files.Attach}">
+        <c:Icon Kind="FolderInput" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding FindInFilesCommand}"
+              ToolTip.Tip="{l:Tr Files.Find}" AutomationProperties.Name="{l:Tr Files.Find}">
+        <c:Icon Kind="FileSearch" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+              ToolTip.Tip="{l:Tr Files.Refresh}" AutomationProperties.Name="{l:Tr Files.Refresh}">
+        <c:Icon Kind="RefreshCw" />
+      </Button>
+      <Menu Height="26" Padding="0" Background="Transparent">
+        <MenuItem x:Name="FilesOptions" Padding="5,4" ToolTip.Tip="{l:Tr Files.Options}" AutomationProperties.Name="{l:Tr Files.Options}">
+          <MenuItem.Header>
+            <c:Icon Kind="SlidersHorizontal" Width="16" Height="16" />
+          </MenuItem.Header>
+          <MenuItem Header="{l:Tr Files.ShowDetails}" ToggleType="CheckBox" IsChecked="{Binding ShowDetails, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Files.ShowExcluded}" ToggleType="CheckBox" IsChecked="{Binding ShowExcluded, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Files.ShowScratches}" ToggleType="CheckBox" IsChecked="{Binding ShowScratches, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Files.ShowBookmarks}" ToggleType="CheckBox" IsChecked="{Binding ShowBookmarks, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Files.ShowMonitors}" ToggleType="CheckBox" IsChecked="{Binding ShowMonitors, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Files.ShowHome}" ToggleType="CheckBox" IsChecked="{Binding ShowHome, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Files.InExplorer}" ToggleType="CheckBox" IsChecked="{Binding QueryFilesInExplorer, Mode=TwoWay}" />
+          <Separator />
+          <MenuItem Header="{l:Tr Files.Scopes}" Command="{Binding ManageScopesCommand}" />
+          <MenuItem Header="{l:Tr Files.NewWorkspace}" Command="{Binding NewWorkspaceCommand}" />
+          <MenuItem Header="{l:Tr Files.MoveWorkspace}" Command="{Binding MoveWorkspaceCommand}" />
+          <MenuItem Header="{l:Tr Files.NewWindow}" Command="{Binding NewWindowCommand}" />
+        </MenuItem>
+      </Menu>
+    </WrapPanel>
+    <Border DockPanel.Dock="Top" Classes="searchField" Margin="6,0,6,4">
+      <TextBox Text="{Binding Filter}" PlaceholderText="{l:Tr Files.Filter}" AutomationProperties.Name="{l:Tr Files.Filter}"
+               BorderThickness="0" Background="Transparent" />
+    </Border>
+    <TreeView x:Name="FileTree" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Files.Title}">
+      <TreeView.Styles>
+        <Style Selector="TreeViewItem" x:DataType="vm:ExplorerNode">
+          <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+          <Setter Property="MinHeight" Value="24" />
+          <Setter Property="Padding" Value="0" />
+        </Style>
+      </TreeView.Styles>
+      <TreeView.ContextMenu>
+        <ContextMenu>
+          <MenuItem Header="{l:Tr Files.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding IsFileSelected}" />
+          <MenuItem Header="{l:Tr Files.OpenExternally}" Command="{Binding OpenExternallyCommand}" IsVisible="{Binding IsFileSelected}" />
+          <MenuItem Header="{l:Tr Files.Reveal}" Command="{Binding RevealCommand}" />
+          <Separator />
+          <MenuItem Header="{l:Tr Files.NewFile}" Command="{Binding NewFileCommand}" IsVisible="{Binding IsFolderSelected}" />
+          <MenuItem Header="{l:Tr Files.NewFolder}" Command="{Binding NewFolderCommand}" IsVisible="{Binding IsFolderSelected}" />
+          <MenuItem Header="{l:Tr Files.Rename}" Command="{Binding RenameCommand}" IsVisible="{Binding CanChange}" />
+          <MenuItem Header="{l:Tr Files.Delete}" Command="{Binding DeleteCommand}" IsVisible="{Binding CanChange}" />
+          <Separator />
+          <MenuItem Header="{l:Tr Files.Bookmark}" Command="{Binding ToggleBookmarkCommand}" IsVisible="{Binding CanBookmark}" />
+          <MenuItem Header="{l:Tr Files.Unbookmark}" Command="{Binding ToggleBookmarkCommand}" IsVisible="{Binding IsBookmarkedSelected}" />
+          <MenuItem Header="{l:Tr Files.Exclude}" Command="{Binding ToggleExcludedCommand}" IsVisible="{Binding CanExclude}" />
+          <MenuItem Header="{l:Tr Files.Include}" Command="{Binding ToggleExcludedCommand}" IsVisible="{Binding IsExcludedSelected}" />
+          <MenuItem Header="{l:Tr Files.Detach}" Command="{Binding DetachCommand}" IsVisible="{Binding IsMountSelected}" />
+        </ContextMenu>
+      </TreeView.ContextMenu>
+      <TreeView.DataTemplates>
+        <TreeDataTemplate DataType="vm:FileNode" ItemsSource="{Binding Children}">
+          <StackPanel Orientation="Horizontal" Spacing="6" Background="Transparent" ToolTip.Tip="{Binding FullPath}">
+            <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Classes="muted" />
+            <Panel>
+              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" IsVisible="{Binding !HasColor}" Classes.muted="{Binding IsExcluded}" />
+              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" IsVisible="{Binding HasColor}" Foreground="{Binding Color}" />
+            </Panel>
+            <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
+          </StackPanel>
+        </TreeDataTemplate>
+        <TreeDataTemplate DataType="vm:ExplorerNode" ItemsSource="{Binding Children}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Classes="muted" />
+            <TextBlock Text="{Binding Label}" Classes="muted" VerticalAlignment="Center" />
+          </StackPanel>
+        </TreeDataTemplate>
+      </TreeView.DataTemplates>
+    </TreeView>
+  </DockPanel>
+</UserControl>

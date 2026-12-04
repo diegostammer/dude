@@ -248,6 +248,7 @@ public static class CommandIds
     public const string ZoomReset = "view.zoomReset";
     public const string ShowNotifications = "view.notifications";
     public const string ShowLog = "view.log";
+    public const string ShowFiles = "view.files";
     public const string ShowTasks = "view.tasks";
     public const string ShowWelcome = "view.welcome";
     public const string OpenWorkspace = "file.openWorkspace";

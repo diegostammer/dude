@@ -38,6 +38,10 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(ColumnUsagesViewModel)] = () => new ColumnUsagesView(),
         [typeof(FilterSetsViewModel)] = () => new FilterSetsView(),
         [typeof(VirtualRulesViewModel)] = () => new VirtualRulesView(),
+        [typeof(FilesToolViewModel)] = () => new FilesToolView(),
+        [typeof(FindInFilesViewModel)] = () => new FindInFilesView(),
+        [typeof(ImageDocumentViewModel)] = () => new ImageDocumentView(),
+        [typeof(FileScopesViewModel)] = () => new FileScopesView(),
     };
 
     public Control? Build(object? param) =>

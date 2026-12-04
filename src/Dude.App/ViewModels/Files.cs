@@ -273,15 +273,8 @@ public sealed partial class FilesToolViewModel : Tool
     {
         foreach (var node in nodes.OfType<FileNode>().Where(n => open.Contains(n.FullPath)))
         {
-            node.IsExpanded = true;
-            if (node.HasLazyChildren)
-            {
-                _ = node.LoadAsync().ContinueWith(_ => Reopen(node.Children, open), TaskScheduler.FromCurrentSynchronizationContext());
-            }
-            else
-            {
-                Reopen(node.Children, open);
-            }
+            node.IsExpanded = true; // folders list their files right away
+            Reopen(node.Children, open);
         }
     }
 
