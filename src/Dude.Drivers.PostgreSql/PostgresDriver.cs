@@ -52,6 +52,9 @@ public sealed class PostgresDriver : IDriver
     /// <summary>Databases, schemas, materialized views, functions, triggers, partitioned tables and partitions.</summary>
     public Sdk.Design.IObjectDesigner Designer => PostgresDesigner.Instance;
 
+    /// <summary>PL/pgSQL routines, through the pldebugger extension.</summary>
+    public Sdk.Debugging.IRoutineDebugger Debugger => PostgresDebugger.Instance;
+
     public ConnectionSettings ParseUrl(string url) => PostgresUrl.Parse(url);
 
     public string BuildUrl(ConnectionSettings settings) => PostgresUrl.Build(settings);

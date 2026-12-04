@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.DebuggerView"
+             x:DataType="vm:DebuggerDocumentViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.current">
+      <Setter Property="Background" Value="#33D29922" />
+    </Style>
+    <Style Selector="Button.tool">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" Margin="6,4">
+        <Button Classes="tool" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}" AutomationProperties.Name="{l:Tr Debugger.Start}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><c:Icon Kind="Play" Width="14" Height="14" Foreground="#3FB950" /><TextBlock Text="{l:Tr Debugger.Start}" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Command="{Binding ContinueCommand}" IsEnabled="{Binding CanStep}" AutomationProperties.Name="{l:Tr Debugger.Continue}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><c:Icon Kind="ChevronsRight" Width="14" Height="14" /><TextBlock Text="{l:Tr Debugger.Continue}" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Command="{Binding StepIntoCommand}" IsEnabled="{Binding CanStep}" Content="{l:Tr Debugger.StepInto}" AutomationProperties.Name="{l:Tr Debugger.StepInto}" />
+        <Button Classes="tool" Command="{Binding StepOverCommand}" IsEnabled="{Binding CanStep}" Content="{l:Tr Debugger.StepOver}" AutomationProperties.Name="{l:Tr Debugger.StepOver}" />
+        <Button Classes="tool" Command="{Binding StepOutCommand}" IsEnabled="{Binding CanStep}" Content="{l:Tr Debugger.StepOut}" AutomationProperties.Name="{l:Tr Debugger.StepOut}" />
+        <Button Classes="tool" Command="{Binding StopCommand}" IsEnabled="{Binding CanStep}" AutomationProperties.Name="{l:Tr Debugger.Stop}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><c:Icon Kind="Square" Width="14" Height="14" Foreground="#F85149" /><TextBlock Text="{l:Tr Debugger.Stop}" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextWrapping="Wrap" MaxWidth="520" />
+      </WrapPanel>
+    </Border>
+    <Grid ColumnDefinitions="2*,6,*">
+      <DockPanel Margin="8">
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,8">
+          <TextBlock Classes="section" Text="{l:Tr Debugger.Arguments}" Margin="0,0,0,2" />
+          <TextBlock Classes="muted" Text="{l:Tr Debugger.NoArguments}" IsVisible="{Binding !Arguments.Count}" />
+          <ItemsControl ItemsSource="{Binding Arguments}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DebugArgument">
+                <Grid ColumnDefinitions="180,*,Auto" ColumnSpacing="8" Margin="0,2">
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                  <TextBox Grid.Column="1" Text="{Binding Value}" IsEnabled="{Binding !IsNull}" AutomationProperties.Name="{Binding ValueLabel}" />
+                  <CheckBox Grid.Column="2" IsChecked="{Binding IsNull}" Content="NULL" AutomationProperties.Name="{Binding NullLabel}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <SelectableTextBlock Text="{Binding CallSql}" Classes="muted" FontFamily="{DynamicResource DudeEditorFontFamily}" TextWrapping="Wrap"
+                               AutomationProperties.Name="{l:Tr Debugger.Call}" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr Debugger.Source}" Margin="0,0,0,4" />
+        <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4">
+          <ScrollViewer HorizontalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Lines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DebugLine">
+                  <Border Classes.current="{Binding IsCurrent}">
+                    <StackPanel Orientation="Horizontal">
+                      <Button Width="22" Height="20" Padding="0" Background="Transparent" BorderThickness="0"
+                              Command="{Binding $parent[UserControl].((vm:DebuggerDocumentViewModel)DataContext).ToggleBreakpointCommand}" CommandParameter="{Binding}"
+                              AutomationProperties.Name="{Binding BreakpointLabel}" ToolTip.Tip="{Binding BreakpointLabel}">
+                        <Panel>
+                          <c:Icon Kind="Circle" Width="10" Height="10" Foreground="#F85149" IsVisible="{Binding IsBreakpoint}" />
+                        </Panel>
+                      </Button>
+                      <TextBlock Text="{Binding Number}" Width="34" TextAlignment="Right" Classes="muted" Margin="0,0,10,0"
+                                 FontFamily="{DynamicResource DudeEditorFontFamily}" VerticalAlignment="Center" />
+                      <c:Icon Kind="ChevronRight" Width="12" Height="12" Foreground="#D29922" IsVisible="{Binding IsCurrent}" Margin="0,0,4,0" />
+                      <TextBlock Text="{Binding Text}" FontFamily="{DynamicResource DudeEditorFontFamily}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </DockPanel>
+      <GridSplitter Grid.Column="1" Background="{DynamicResource DudeBorderBrush}" Width="1" />
+      <DockPanel Grid.Column="2" Margin="8">
+        <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr Debugger.Stack}" Margin="0,0,0,4" />
+        <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Stack}" SelectedItem="{Binding SelectedFrame}" MaxHeight="200" AutomationProperties.Name="{l:Tr Debugger.Stack}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:DebugFrameRow">
+              <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr Debugger.Variables}" Margin="0,12,0,4" />
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Variables}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DebugVariableRow">
+                <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6" Margin="0,3">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Grid.ColumnSpan="2" Classes="muted" VerticalAlignment="Center">
+                    <Run Text="{Binding Type}" /><Run Text=" · " /><Run Text="{Binding Kind}" />
+                  </TextBlock>
+                  <TextBox Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Value}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{Binding ValueLabel}" />
+                  <Button Grid.Row="1" Grid.Column="2" Content="{l:Tr Debugger.Set}" AutomationProperties.Name="{Binding SetLabel}"
+                          Command="{Binding $parent[UserControl].((vm:DebuggerDocumentViewModel)DataContext).SetVariableCommand}" CommandParameter="{Binding}"
+                          IsEnabled="{Binding $parent[UserControl].((vm:DebuggerDocumentViewModel)DataContext).CanStep}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>

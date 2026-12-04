@@ -133,7 +133,7 @@ public sealed partial class MainWindowViewModel
             (source.PasswordStorage == PasswordStorage.UntilRestart ? _services.SessionSecrets : _services.Secrets).Set(source.SecretKey, password);
         }
 
-        if (Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id) is { } node)
+        if (DataSourceNodeOf(source) is { } node)
         {
             Factory.Explorer.Selected = node;
             node.IsExpanded = true; // connects and loads, like opening it in the tree

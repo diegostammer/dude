@@ -40,7 +40,7 @@ public sealed class PostgresDialect : SqlDialect
         "statistics stdin stdout storage stored strict string strip subscription substring support sysid system tables tablespace " +
         "target temp template temporary text ties time timestamp transaction transform treat trigger trim truncate trusted type " +
         "types uescape unbounded uncommitted unconditional unencrypted unknown unlisten unlogged until update vacuum valid validate " +
-        "validator value values varchar varying version view views virtual volatile whitespace within without work wrapper write " +
+        "validator value values varchar varying version view views virtual volatile wait whitespace within without work wrapper write lsn " +
         "xml xmlattributes xmlconcat xmlelement xmlexists xmlforest xmlnamespaces xmlparse xmlpi xmlroot xmlserialize xmltable year yes zone";
 
     public const string Types =

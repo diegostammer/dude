@@ -1,3 +1,4 @@
+using Dude.App.Localization;
 using Dude.Core.Connections;
 using Dude.Sdk.Backup;
 using Dude.Sdk.Metadata;
@@ -15,6 +16,14 @@ public sealed partial class MainWindowViewModel
         explorer.ToolRequested += (_, request) => OpenTool(request);
         explorer.DesignRequested += (_, request) => Factory.OpenDocument(Design(request.Source, request.Designer, request.Form));
         explorer.TemplateRequested += (_, request) => OpenConsole(request.Source, request.Sql);
+        explorer.DebugRequested += (_, request) => Factory.OpenDocument(Debugger(request.Source, request.Debugger, request.Routine));
+        Factory.DocumentClosed += (_, document) =>
+        {
+            if (document is DebuggerDocumentViewModel debugger)
+            {
+                _ = debugger.CloseSessionAsync().AsTask();
+            }
+        };
     }
 
     private DesignDocumentViewModel Design(DataSource source, Sdk.Design.IObjectDesigner designer, Sdk.Design.DesignForm form, string? id = null)
@@ -94,6 +103,99 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
+    private DebuggerDocumentViewModel Debugger(DataSource source, Sdk.Debugging.IRoutineDebugger debugger, DbObject routine, IReadOnlyList<string?>? values = null, string? id = null) =>
+        new(_services, source, debugger, routine, values, id);
+
+    /// <summary>
+    /// Debugs the routine the console's current statement calls (SELECT f(…) or CALL p(…)), with the statement's
+    /// argument values; tells the user when the statement calls no routine that can be debugged.
+    /// </summary>
+    public async Task DebugFromConsoleAsync()
+    {
+        if (Factory.ActiveDocument is not QueryConsoleViewModel console)
+        {
+            return;
+        }
+
+        var title = Loc.Instance["Cmd.DebugRoutine"];
+        var text = console.CurrentStatement?.Text ?? console.Text;
+        var debugger = _services.Drivers.Get(console.Source.DriverId).Debugger;
+        if (Tools.Debugging.RoutineCall.Parse(text) is not { } call || debugger is null)
+        {
+            _services.Notifications.Post(title, Loc.Instance["Debugger.NoCall"], Core.Notifications.NotificationSeverity.Warning, "debugger");
+            return;
+        }
+
+        try
+        {
+            await using var connection = await _services.Connections.OpenAsync(console.Source, _services.DataSources).ConfigureAwait(true);
+            var inspector = (ISchemaInspector)connection.Session;
+            var scope = call.Schema is null ? InspectionScope.All : InspectionScope.Of(call.Schema);
+            var database = await inspector.InspectAsync(scope).ConfigureAwait(true);
+            var routine = database.Descendants().FirstOrDefault(r => r.Kind is ObjectKind.Function or ObjectKind.Procedure && r.Name == call.Name
+                && (call.Schema is not null || r.Ancestor(ObjectKind.Schema)?.Name == connection.Session.CurrentSchema)
+                && debugger.Parameters(r).Count == call.Arguments.Count)
+                ?? database.Descendants().FirstOrDefault(r => r.Kind is ObjectKind.Function or ObjectKind.Procedure && r.Name == call.Name);
+            if (routine is null || !debugger.CanDebug(routine))
+            {
+                _services.Notifications.Post(title, Loc.Instance.Format("Debugger.CannotDebug", call.Name), Core.Notifications.NotificationSeverity.Warning, "debugger");
+                return;
+            }
+
+            Factory.OpenDocument(Debugger(console.Source, debugger, routine, call.Arguments));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _services.Notifications.Post(title, e.Message, Core.Notifications.NotificationSeverity.Error, "debugger");
+        }
+    }
+
+    /// <summary>
+    /// Checks the active console's script against the data source's objects and reports each problem with its fix
+    /// (SELECT of a procedure: the fix uses CALL).
+    /// </summary>
+    public async Task InspectConsoleAsync()
+    {
+        if (Factory.ActiveDocument is not QueryConsoleViewModel console)
+        {
+            return;
+        }
+
+        var title = Loc.Instance["Inspect.Title"];
+        try
+        {
+            var database = DataSourceNodeOf(console.Source)?.Model;
+            if (database is null)
+            {
+                await using var connection = await _services.Connections.OpenAsync(console.Source, _services.DataSources).ConfigureAwait(true);
+                database = await ((ISchemaInspector)connection.Session).InspectAsync(new InspectionScope { Level = IntrospectionLevel.NamesOnly }).ConfigureAwait(true);
+            }
+
+            var script = console.Text;
+            var found = Sql.Analysis.SqlInspections.Inspect(script, _services.Drivers.Get(console.Source.DriverId).Dialect, database);
+            if (found.Count == 0)
+            {
+                _services.Notifications.Post(title, Loc.Instance["Inspect.None"], Core.Notifications.NotificationSeverity.Info, "inspections");
+            }
+
+            foreach (var problem in found)
+            {
+                _services.Notifications.Post(title, Loc.Instance.Format("Inspect.SelectProcedure", problem.Subject), Core.Notifications.NotificationSeverity.Warning, "inspections",
+                    [new(Loc.Instance["Inspect.UseCall"], () =>
+                    {
+                        if (console.Text == script)
+                        {
+                            console.Text = script[..problem.Start] + problem.Fix + script[(problem.Start + problem.Length)..];
+                        }
+                    })]);
+            }
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _services.Notifications.Post(title, e.Message, Core.Notifications.NotificationSeverity.Error, "inspections");
+        }
+    }
+
     private DockerDatabaseViewModel Docker(string? id = null)
     {
         var document = new DockerDatabaseViewModel(_services, id);
@@ -115,18 +217,23 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
-    /// <summary>Recreates a tool tab from the session.</summary>
-    private DudeDocument? CreateToolDocument(string kind, string id) => (kind, DataSourceFor(id)) switch
+    /// <summary>How each tool tab comes back from the session: from its data source (null when it is gone) and its id.</summary>
+    private static readonly Dictionary<string, Func<MainWindowViewModel, DataSource?, string, DudeDocument?>> ToolDocuments = new(StringComparer.Ordinal)
     {
-        (BackupDocumentViewModel.KindName, { } source) => Backup(source, id: id),
-        (RestoreDocumentViewModel.KindName, { } source) => Restore(source, id),
-        (ConnectionDiagnosticsViewModel.KindName, { } source) => Diagnostics(source, id),
-        (DockerDatabaseViewModel.KindName, _) => Docker(id),
-        (TransferDocumentViewModel.KindName, { } source) when TransferDocumentViewModel.TableOf(id) is { } table
-            => Wire(new TransferDocumentViewModel(_services, source, table, [], [], id)),
-        (DesignDocumentViewModel.KindName, { } source) when _services.Drivers.Get(source.DriverId).Designer is { } designer
-            && DesignDocumentViewModel.FormFromId(designer, id) is { } form => Design(source, designer, form, id),
-        _ => null,
+        [BackupDocumentViewModel.KindName] = (w, source, id) => source is null ? null : w.Backup(source, id: id),
+        [RestoreDocumentViewModel.KindName] = (w, source, id) => source is null ? null : w.Restore(source, id),
+        [ConnectionDiagnosticsViewModel.KindName] = (w, source, id) => source is null ? null : w.Diagnostics(source, id),
+        [DockerDatabaseViewModel.KindName] = (w, _, id) => w.Docker(id),
+        [DebuggerDocumentViewModel.KindName] = (w, source, id) => source is not null && w._services.Drivers.Get(source.DriverId).Debugger is { } debugger
+            && w.DataSourceNodeOf(source)?.Model?.Descendants().FirstOrDefault(r => r.Id is not null && r.Id == DebuggerDocumentViewModel.RoutineIdOf(id)
+                && r.Kind is ObjectKind.Function or ObjectKind.Procedure) is { } routine ? w.Debugger(source, debugger, routine, id: id) : null,
+        [TransferDocumentViewModel.KindName] = (w, source, id) => source is not null && TransferDocumentViewModel.TableOf(id) is { } table
+            ? w.Wire(new TransferDocumentViewModel(w._services, source, table, [], [], id)) : null,
+        [DesignDocumentViewModel.KindName] = (w, source, id) => source is not null && w._services.Drivers.Get(source.DriverId).Designer is { } designer
+            && DesignDocumentViewModel.FormFromId(designer, id) is { } form ? w.Design(source, designer, form, id) : null,
     };
+
+    /// <summary>Recreates a tool tab from the session.</summary>
+    private DudeDocument? CreateToolDocument(string kind, string id) => ToolDocuments.TryGetValue(kind, out var create) ? create(this, DataSourceFor(id), id) : null;
 
 }

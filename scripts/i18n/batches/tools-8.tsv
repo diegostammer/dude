@@ -1,0 +1,60 @@
+@keys Cmd.InspectScript,Inspect.Title,Inspect.None,Inspect.SelectProcedure,Inspect.UseCall
+en	Inspect the script	Inspections	No problems found.	{0} is a procedure: SELECT cannot call it. Use CALL.	Use CALL
+de	Skript prüfen	Prüfungen	Keine Probleme gefunden.	{0} ist eine Prozedur: SELECT kann sie nicht aufrufen. Verwenden Sie CALL.	CALL verwenden
+fr	Inspecter le script	Inspections	Aucun problème trouvé.	{0} est une procédure : SELECT ne peut pas l'appeler. Utilisez CALL.	Utiliser CALL
+es	Inspeccionar el script	Inspecciones	No se encontraron problemas.	{0} es un procedimiento: SELECT no puede llamarlo. Use CALL.	Usar CALL
+it	Ispeziona lo script	Ispezioni	Nessun problema trovato.	{0} è una procedura: SELECT non può chiamarla. Usa CALL.	Usa CALL
+pt-BR	Inspecionar o script	Inspeções	Nenhum problema encontrado.	{0} é um procedimento: SELECT não pode chamá-lo. Use CALL.	Usar CALL
+pt-PT	Inspecionar o script	Inspeções	Não foram encontrados problemas.	{0} é um procedimento: SELECT não o pode chamar. Use CALL.	Usar CALL
+nl	Script inspecteren	Inspecties	Geen problemen gevonden.	{0} is een procedure: SELECT kan die niet aanroepen. Gebruik CALL.	CALL gebruiken
+sv	Granska skriptet	Granskningar	Inga problem hittades.	{0} är en procedur: SELECT kan inte anropa den. Använd CALL.	Använd CALL
+da	Gennemgå scriptet	Gennemgange	Ingen problemer fundet.	{0} er en procedure: SELECT kan ikke kalde den. Brug CALL.	Brug CALL
+nb	Gå gjennom skriptet	Gjennomganger	Fant ingen problemer.	{0} er en prosedyre: SELECT kan ikke kalle den. Bruk CALL.	Bruk CALL
+fi	Tarkasta komentosarja	Tarkastukset	Ongelmia ei löytynyt.	{0} on proseduuri: SELECT ei voi kutsua sitä. Käytä CALL-lausetta.	Käytä CALL
+is	Skoða skriftuna	Skoðanir	Engin vandamál fundust.	{0} er ferli: SELECT getur ekki kallað á það. Notaðu CALL.	Nota CALL
+fo	Kanna skriptið	Kanningar	Eingir trupulleikar funnir.	{0} er ein mannagongd: SELECT kann ikki kalla hana. Brúka CALL.	Brúka CALL
+pl	Sprawdź skrypt	Inspekcje	Nie znaleziono problemów.	{0} to procedura: SELECT nie może jej wywołać. Użyj CALL.	Użyj CALL
+cs	Zkontrolovat skript	Kontroly	Nebyly nalezeny žádné problémy.	{0} je procedura: SELECT ji nemůže volat. Použijte CALL.	Použít CALL
+sk	Skontrolovať skript	Kontroly	Nenašli sa žiadne problémy.	{0} je procedúra: SELECT ju nemôže volať. Použite CALL.	Použiť CALL
+sl	Preglej skript	Pregledi	Ni najdenih težav.	{0} je postopek: SELECT ga ne more klicati. Uporabite CALL.	Uporabi CALL
+hr	Pregledaj skriptu	Pregledi	Nisu pronađeni problemi.	{0} je procedura: SELECT je ne može pozvati. Koristite CALL.	Koristi CALL
+bs	Pregledaj skriptu	Pregledi	Nisu pronađeni problemi.	{0} je procedura: SELECT je ne može pozvati. Koristite CALL.	Koristi CALL
+sr-Cyrl	Прегледај скрипту	Прегледи	Нису пронађени проблеми.	{0} је процедура: SELECT не може да је позове. Користите CALL.	Користи CALL
+mk	Прегледај ја скриптата	Прегледи	Не се пронајдени проблеми.	{0} е процедура: SELECT не може да ја повика. Користете CALL.	Користи CALL
+bg	Провери скрипта	Проверки	Не са открити проблеми.	{0} е процедура: SELECT не може да я извика. Използвайте CALL.	Използвай CALL
+ru	Проверить скрипт	Проверки	Проблем не найдено.	{0} — процедура: SELECT не может её вызвать. Используйте CALL.	Использовать CALL
+uk	Перевірити скрипт	Перевірки	Проблем не знайдено.	{0} — процедура: SELECT не може її викликати. Використовуйте CALL.	Використати CALL
+be	Праверыць скрыпт	Праверкі	Праблем не знойдзена.	{0} — працэдура: SELECT не можа яе выклікаць. Выкарыстоўвайце CALL.	Выкарыстаць CALL
+et	Kontrolli skripti	Kontrollid	Probleeme ei leitud.	{0} on protseduur: SELECT ei saa seda kutsuda. Kasuta CALL-i.	Kasuta CALL
+lv	Pārbaudīt skriptu	Pārbaudes	Problēmas netika atrastas.	{0} ir procedūra: SELECT to nevar izsaukt. Izmantojiet CALL.	Izmantot CALL
+lt	Tikrinti scenarijų	Patikros	Problemų nerasta.	{0} yra procedūra: SELECT jos negali iškviesti. Naudokite CALL.	Naudoti CALL
+hu	Szkript ellenőrzése	Ellenőrzések	Nem található probléma.	{0} egy eljárás: SELECT nem hívhatja. Használja a CALL utasítást.	CALL használata
+ro	Inspectează scriptul	Inspecții	Nu s-au găsit probleme.	{0} este o procedură: SELECT nu o poate apela. Folosiți CALL.	Folosește CALL
+sq	Inspekto skriptin	Inspektime	Nuk u gjetën probleme.	{0} është procedurë: SELECT nuk mund ta thërrasë. Përdorni CALL.	Përdor CALL
+el	Έλεγχος σεναρίου	Έλεγχοι	Δεν βρέθηκαν προβλήματα.	Η {0} είναι διαδικασία: το SELECT δεν μπορεί να την καλέσει. Χρησιμοποιήστε CALL.	Χρήση CALL
+tr	Betiği incele	İncelemeler	Sorun bulunamadı.	{0} bir yordamdır: SELECT onu çağıramaz. CALL kullanın.	CALL kullan
+az	Skripti yoxla	Yoxlamalar	Problem tapılmadı.	{0} prosedurdur: SELECT onu çağıra bilməz. CALL istifadə edin.	CALL istifadə et
+hy	Ստուգել սկրիպտը	Ստուգումներ	Խնդիրներ չեն գտնվել։	{0}-ը ընթացակարգ է՝ SELECT-ը չի կարող այն կանչել։ Օգտագործեք CALL։	Օգտագործել CALL
+ka	სკრიპტის შემოწმება	შემოწმებები	პრობლემები ვერ მოიძებნა.	{0} პროცედურაა: SELECT მას ვერ გამოიძახებს. გამოიყენეთ CALL.	CALL-ის გამოყენება
+ar	فحص البرنامج النصي	الفحوص	لم يُعثر على مشكلات.	{0} إجراء: لا يمكن لـ SELECT استدعاؤه. استخدم CALL.	استخدام CALL
+ur	اسکرپٹ جانچیں	جانچ	کوئی مسئلہ نہیں ملا۔	{0} ایک پروسیجر ہے: SELECT اسے نہیں بلا سکتا۔ CALL استعمال کریں۔	CALL استعمال کریں
+hi	स्क्रिप्ट जाँचें	जाँच	कोई समस्या नहीं मिली।	{0} एक प्रोसीजर है: SELECT इसे नहीं बुला सकता। CALL इस्तेमाल करें।	CALL इस्तेमाल करें
+mr	स्क्रिप्ट तपासा	तपासण्या	कोणतीही समस्या आढळली नाही.	{0} ही प्रक्रिया आहे: SELECT तिला बोलावू शकत नाही. CALL वापरा.	CALL वापरा
+bn	স্ক্রিপ্ট পরীক্ষা করুন	পরীক্ষা	কোনো সমস্যা পাওয়া যায়নি।	{0} একটি প্রসিডিওর: SELECT এটিকে ডাকতে পারে না। CALL ব্যবহার করুন।	CALL ব্যবহার করুন
+ta	ஸ்கிரிப்டைச் சரிபார்	சரிபார்ப்புகள்	சிக்கல்கள் எதுவும் இல்லை.	{0} ஒரு செயல்முறை: SELECT அதை அழைக்க முடியாது. CALL ஐப் பயன்படுத்தவும்.	CALL பயன்படுத்து
+te	స్క్రిప్ట్‌ను తనిఖీ చేయి	తనిఖీలు	సమస్యలు ఏవీ లేవు.	{0} ఒక ప్రొసీజర్: SELECT దాన్ని పిలవలేదు. CALL వాడండి.	CALL వాడు
+vi	Kiểm tra script	Kiểm tra	Không tìm thấy vấn đề.	{0} là thủ tục: SELECT không thể gọi nó. Hãy dùng CALL.	Dùng CALL
+id	Periksa skrip	Pemeriksaan	Tidak ada masalah.	{0} adalah prosedur: SELECT tidak dapat memanggilnya. Gunakan CALL.	Gunakan CALL
+ja	スクリプトを検査	検査	問題は見つかりませんでした。	{0} はプロシージャです: SELECT では呼び出せません。CALL を使ってください。	CALL を使う
+ko	스크립트 검사	검사	문제가 없습니다.	{0}은(는) 프로시저입니다: SELECT로 호출할 수 없습니다. CALL을 사용하세요.	CALL 사용
+zh-Hans	检查脚本	检查	未发现问题。	{0} 是过程：SELECT 不能调用它。请使用 CALL。	使用 CALL
+zh-Hant	檢查指令碼	檢查	未發現問題。	{0} 是程序：SELECT 無法呼叫它。請使用 CALL。	使用 CALL
+ca	Inspecciona l'script	Inspeccions	No s'ha trobat cap problema.	{0} és un procediment: SELECT no el pot cridar. Feu servir CALL.	Fes servir CALL
+eu	Ikuskatu scripta	Ikuskapenak	Ez da arazorik aurkitu.	{0} prozedura bat da: SELECTek ezin du deitu. Erabili CALL.	Erabili CALL
+gl	Inspeccionar o script	Inspeccións	Non se atoparon problemas.	{0} é un procedemento: SELECT non o pode chamar. Use CALL.	Usar CALL
+cy	Archwilio’r sgript	Archwiliadau	Dim problemau wedi’u canfod.	Mae {0} yn weithdrefn: ni all SELECT ei galw. Defnyddiwch CALL.	Defnyddio CALL
+ga	Iniúch an script	Iniúchtaí	Níor aimsíodh aon fhadhb.	Is nós imeachta é {0}: ní féidir le SELECT glaoch air. Úsáid CALL.	Úsáid CALL
+mt	Ispezzjona l-iskrittura	Spezzjonijiet	Ma nstabet l-ebda problema.	{0} hija proċedura: SELECT ma jistax isejħilha. Uża CALL.	Uża CALL
+lb	Skript iwwerpréiwen	Iwwerpréiwungen	Keng Problemer fonnt.	{0} ass eng Prozedur: SELECT kann se net opruffen. Benotzt CALL.	CALL benotzen
+rm	Examinar il script	Examinaziuns	Chattà nagins problems.	{0} è ina procedura: SELECT na po betg la clamar. Dovra CALL.	Duvrar CALL
+pcm	Check di script	Checks	We no see any problem.	{0} na procedure: SELECT no fit call am. Use CALL.	Use CALL

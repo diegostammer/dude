@@ -130,6 +130,7 @@ public class BackupCommandTests
         tablespaces.Arguments[2].ShouldBe("--tablespaces-only");
         tablespaces.Environment.ContainsKey("PGDATABASE").ShouldBeFalse();
         Should.Throw<ArgumentNullException>(() => Tools.DumpGlobals(Settings, null!));
+        Should.Throw<ArgumentNullException>(() => Tools.DumpGlobals(null!, new GlobalsOptions { File = "g" }));
     }
 
     [Fact]

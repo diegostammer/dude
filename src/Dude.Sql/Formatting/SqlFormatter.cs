@@ -289,7 +289,7 @@ public static class SqlFormatter
                 var conflict = word == "on" && next.Is("conflict");
                 var secondOfPair = word is "by" or "all" or "into" or "conflict"
                     || (word == "from" && previousWord == "delete")
-                    || (word is "update" or "set" && clause == "conflict")
+                    || (word is "update" or "set" or "select" && clause == "conflict")
                     || (word == "values" && previousWord == "default");
                 if ((ClauseWords.Contains(word) || join || conflict) && !secondOfPair && previous.Text is not null)
                 {

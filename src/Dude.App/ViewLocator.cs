@@ -52,6 +52,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(ConnectionDiagnosticsViewModel)] = () => new ConnectionDiagnosticsView(),
         [typeof(DockerDatabaseViewModel)] = () => new DockerDatabaseView(),
         [typeof(TransferDocumentViewModel)] = () => new TransferView(),
+        [typeof(DebuggerDocumentViewModel)] = () => new DebuggerView(),
     };
 
     public Control? Build(object? param) =>

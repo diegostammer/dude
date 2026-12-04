@@ -38,6 +38,39 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>A data source, database, schema or table is selected.</summary>
     public bool CanBackUp => Selected is DataSourceNode or DatabaseNode || Selected is ObjectNode { Model.Kind: ObjectKind.Schema or ObjectKind.Table };
 
+    /// <summary>Raised to open the debugger on a routine (whose source is loaded).</summary>
+    public event EventHandler<(DataSource Source, Sdk.Debugging.IRoutineDebugger Debugger, DbObject Routine)>? DebugRequested;
+
+    /// <summary>A routine the driver can debug is selected.</summary>
+    public bool CanDebug => Selected is ObjectNode node && Services.Drivers.Get(node.Source.Source.DriverId).Debugger?.CanDebug(node.Model) == true;
+
+    /// <summary>Opens the debugger on the selected routine, loading its source first when the tree has none.</summary>
+    [RelayCommand]
+    public async Task DebugRoutine()
+    {
+        if (!CanDebug || Selected is not ObjectNode node || DesignSource is not { } source)
+        {
+            return;
+        }
+
+        var model = node.Model;
+        if (model.Source is null)
+        {
+            try
+            {
+                var inspector = (ISchemaInspector)(await MetadataConnectionAsync(node.Source.Source, node.Database).ConfigureAwait(true)).Session;
+                model.Source = (await inspector.InspectObjectAsync(model).ConfigureAwait(true))?.Source;
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                Notify(Loc.Instance["Explorer.Debug"], e.Message, NotificationSeverity.Error);
+                return;
+            }
+        }
+
+        DebugRequested?.Invoke(this, (source, Services.Drivers.Get(source.DriverId).Debugger!, model));
+    }
+
     /// <summary>A table is selected (its rows can be copied elsewhere).</summary>
     public bool CanCopyRows => Selected is ObjectNode { Model.Kind: ObjectKind.Table };
 
@@ -53,7 +86,7 @@ public sealed partial class ExplorerToolViewModel
     {
         foreach (var name in new[]
         {
-            nameof(CanBackUp), nameof(CanRestore), nameof(CanCopyRows), nameof(NewObjectChoices), nameof(CanCreateObject), nameof(CanEditObject), nameof(ObjectActionChoices),
+            nameof(CanBackUp), nameof(CanRestore), nameof(CanCopyRows), nameof(CanDebug), nameof(NewObjectChoices), nameof(CanCreateObject), nameof(CanEditObject), nameof(ObjectActionChoices),
             nameof(HasObjectActions), nameof(TemplateChoices), nameof(HasTemplates),
         })
         {
@@ -111,7 +144,7 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public void NewObject(string? kind)
     {
-        if (kind is not null && SelectedDesigner is { } designer && DesignSource is { } source)
+        if (kind is not null && DesignSource is { } source && SelectedDesigner is { } designer)
         {
             DesignRequested?.Invoke(this, new DesignRequest(source, designer, designer.NewForm(kind, DesignContext)));
         }
@@ -163,7 +196,7 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public async Task RunObjectAction(string? id)
     {
-        if (SelectedDesigner is not { } designer || DesignContext is not { } model || designer.Actions(model).FirstOrDefault(a => a.Id == id) is not { } action
+        if (DesignContext is not { } model || SelectedDesigner is not { } designer || designer.Actions(model).FirstOrDefault(a => a.Id == id) is not { } action
             || SelectedSource is not { } node)
         {
             return;

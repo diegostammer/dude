@@ -500,6 +500,7 @@ public class DriverContractTests
         driver.Dialect.RowIdSelect.ShouldBeNull();
         driver.BackupTools.ShouldBeNull("drivers without native dump tools have none");
         driver.Designer.ShouldBeNull("drivers without an object designer have none");
+        driver.Debugger.ShouldBeNull("drivers without a routine debugger have none");
     }
 }
 
@@ -546,5 +547,26 @@ public class DesignContractTests
         (form with { Target = new DbObject(ObjectKind.Schema, "sales") }).IsEdit.ShouldBeTrue();
         form.Context.ShouldBeNull();
         new Design.DesignAction("drop", "DROP SCHEMA x;").Destructive.ShouldBeFalse();
+    }
+}
+
+public class DebuggingContractTests
+{
+    [Fact]
+    [Feature("DBUG-0012")]
+    public void A_state_shows_its_selected_frame_and_nothing_once_finished()
+    {
+        var frames = new[] { new Debugging.DebugFrame(0, "inner()", "2", 5, string.Empty), new Debugging.DebugFrame(1, "outer(int)", "1", 8, "n=3") };
+        var paused = new Debugging.DebugState
+        {
+            Stack = frames,
+            SelectedFrame = 1,
+            Variables = [new Debugging.DebugVariable("n", true, "integer", "3", 0)],
+            Source = "BEGIN",
+        };
+        paused.Frame.ShouldBe(frames[1]);
+        (paused.Finished, paused.Result, paused.Error, paused.Variables[0].IsArgument).ShouldBe((false, (string?)null, (string?)null, true));
+        var finished = new Debugging.DebugState { Finished = true, Result = "6" };
+        (finished.Frame, finished.Stack.Count, finished.Variables.Count, finished.Source).ShouldBe(((Debugging.DebugFrame?)null, 0, 0, string.Empty));
     }
 }

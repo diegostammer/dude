@@ -213,6 +213,7 @@
             <MenuItem Header="{l:Tr Explorer.BackUp}" Command="{Binding BackUpCommand}" IsVisible="{Binding CanBackUp}" />
             <MenuItem Header="{l:Tr Explorer.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" />
             <MenuItem Header="{l:Tr Explorer.CopyRows}" Command="{Binding CopyRowsCommand}" IsVisible="{Binding CanCopyRows}" />
+            <MenuItem Header="{l:Tr Explorer.Debug}" Command="{Binding DebugRoutineCommand}" IsVisible="{Binding CanDebug}" />
             <MenuItem Header="{l:Tr Explorer.Diagnose}" Command="{Binding DiagnoseCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem x:Name="NewObjectMenu" Header="{l:Tr Explorer.NewObject}" ItemsSource="{Binding NewObjectChoices}" IsVisible="{Binding CanCreateObject}" />
             <MenuItem Header="{l:Tr Explorer.EditObject}" Command="{Binding EditObjectCommand}" IsVisible="{Binding CanEditObject}" />
