@@ -1,0 +1,157 @@
+using System.Text.Json.Serialization;
+using Dude.Core.Execution;
+using Dude.Sql.Formatting;
+using Dude.Sql.Scripts;
+
+namespace Dude.Core.Settings;
+
+/// <summary>When the console brings its Output tab to the front.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<OutputActivation>))]
+public enum OutputActivation
+{
+    /// <summary>On every message, error and result.</summary>
+    Always,
+
+    /// <summary>When a statement fails or a run has no result set to show.</summary>
+    ErrorsAndNoResults,
+
+    /// <summary>Only when a statement fails.</summary>
+    Errors,
+
+    /// <summary>Never: the user picks the tab.</summary>
+    Never,
+}
+
+/// <summary>Editor behaviour of SQL consoles.</summary>
+public sealed class EditorSettings
+{
+    /// <summary>Mark UPDATE/DELETE without WHERE, DROP and TRUNCATE while typing.</summary>
+    public bool DangerWarnings { get; set; } = true;
+
+    /// <summary>Typing a quote or an opening bracket inserts the closing one.</summary>
+    public bool AutoCloseBrackets { get; set; } = true;
+
+    /// <summary>Highlight the other occurrences of the word at the caret or the selected text.</summary>
+    public bool HighlightOccurrences { get; set; } = true;
+
+    /// <summary>Enter inside a string literal splits it into two concatenated literals.</summary>
+    public bool SplitStringsOnEnter { get; set; } = true;
+
+    /// <summary>Enter after BEGIN, LOOP, CASE, … inserts the matching END.</summary>
+    public bool CloseBlocksOnEnter { get; set; } = true;
+
+    /// <summary>Enter re-cases the keywords of the finished line to the code style's keyword case.</summary>
+    public bool KeywordCaseOnEnter { get; set; }
+
+    /// <summary>Pasting text copied from program code removes the string quotes and concatenation around it.</summary>
+    public bool StripCodeOnPaste { get; set; } = true;
+
+    /// <summary>Show spaces, tabs and line ends.</summary>
+    public bool ShowWhitespace { get; set; }
+
+    /// <summary>Column of the vertical guide line; 0 hides it.</summary>
+    public int ColumnGuide { get; set; }
+
+    /// <summary>Tab inserts spaces instead of a tab character.</summary>
+    public bool TabInsertsSpaces { get; set; } = true;
+
+    public int TabSize { get; set; } = 4;
+
+    /// <summary>Toggle comment uses block comments (/* */) instead of line comments (--).</summary>
+    public bool BlockComments { get; set; }
+
+    /// <summary>Title of console tabs: {datasource}, {database} and {n} (the console number) are replaced.</summary>
+    public string ConsoleTitle { get; set; } = "{datasource}";
+}
+
+/// <summary>Defaults of how consoles run SQL; each console can change them for itself.</summary>
+public sealed class ExecutionSettings
+{
+    /// <summary>Rows read per result set (the rest are counted, not kept); 0 reads all.</summary>
+    public long MaxRows { get; set; } = 500;
+
+    /// <summary>Seconds before a statement is cancelled; 0 waits for ever.</summary>
+    public int TimeoutSeconds { get; set; }
+
+    public ErrorPolicy OnError { get; set; } = ErrorPolicy.Ask;
+
+    public ScriptCommitMode CommitMode { get; set; } = ScriptCommitMode.Session;
+
+    /// <summary>Statement delimiter.</summary>
+    public string Delimiter { get; set; } = ";";
+
+    /// <summary>A line holding only this word ends a batch (e.g. GO); empty for none.</summary>
+    public string BatchSeparator { get; set; } = string.Empty;
+
+    /// <summary>Prefix of DUDE's client commands (@set, @include, …).</summary>
+    public string CommandPrefix { get; set; } = "@";
+
+    /// <summary>Also accept psql backslash commands (\set, \i, \echo).</summary>
+    public bool PsqlCommands { get; set; } = true;
+
+    /// <summary>Remove comments from the SQL sent to the server.</summary>
+    public bool StripComments { get; set; }
+
+    [JsonConverter(typeof(JsonStringEnumConverter<CaretStatementMode>))]
+    public CaretStatementMode CaretStatement { get; set; } = CaretStatementMode.Delimiters;
+
+    /// <summary>Parameter markers recognised: ?, $1, :name and @name.</summary>
+    public bool QuestionMarkParameters { get; set; } = true;
+
+    public bool DollarParameters { get; set; } = true;
+
+    public bool ColonParameters { get; set; } = true;
+
+    public bool AtParameters { get; set; }
+
+    /// <summary>Also look for parameter markers inside string literals.</summary>
+    public bool ParametersInStrings { get; set; }
+
+    /// <summary>Send the whole script to the server in one request instead of statement by statement.</summary>
+    public bool SingleBatch { get; set; }
+
+    /// <summary>Echo the SQL actually sent (variables expanded, parameters bound) to the Output tab.</summary>
+    public bool ShowSentSql { get; set; }
+
+    /// <summary>Clear the Output tab before each run.</summary>
+    public bool ClearOutput { get; set; }
+
+    /// <summary>Open a new result tab for every run instead of replacing the unpinned ones.</summary>
+    public bool NewResultTab { get; set; }
+
+    public OutputActivation ActivateOutput { get; set; } = OutputActivation.ErrorsAndNoResults;
+}
+
+/// <summary>Code style used by Reformat (see <see cref="FormatOptions"/>).</summary>
+public sealed class CodeStyleSettings
+{
+    [JsonConverter(typeof(JsonStringEnumConverter<WordCase>))]
+    public WordCase KeywordCase { get; set; } = WordCase.Upper;
+
+    [JsonConverter(typeof(JsonStringEnumConverter<WordCase>))]
+    public WordCase IdentifierCase { get; set; } = WordCase.AsIs;
+
+    public int IndentSize { get; set; } = 4;
+
+    public bool UseTabs { get; set; }
+
+    public bool OneItemPerLine { get; set; } = true;
+
+    public bool LeadingCommas { get; set; }
+
+    public bool BreakBeforeLogicalOperators { get; set; } = true;
+
+    public bool BlankLineBetweenStatements { get; set; } = true;
+
+    public FormatOptions ToFormatOptions() => new()
+    {
+        KeywordCase = KeywordCase,
+        IdentifierCase = IdentifierCase,
+        IndentSize = IndentSize,
+        UseTabs = UseTabs,
+        OneItemPerLine = OneItemPerLine,
+        LeadingCommas = LeadingCommas,
+        BreakBeforeLogicalOperators = BreakBeforeLogicalOperators,
+        BlankLineBetweenStatements = BlankLineBetweenStatements,
+    };
+}
