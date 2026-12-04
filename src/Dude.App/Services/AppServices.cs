@@ -211,6 +211,17 @@ public sealed class AppServices : IDisposable
     /// <summary>Read-only data sources unlocked for a while.</summary>
     public WriteUnlocks Unlocks { get; } = new();
 
+    /// <summary>Which data source each SQL file is attached to.</summary>
+    public Core.Files.ScriptAttachments ScriptAttachments => _attachments ??= new Core.Files.ScriptAttachments(Path.Combine(Paths.Data, "file-attachments.json"));
+
+    private Core.Files.ScriptAttachments? _attachments;
+
+    /// <summary>Where SQL bookmarks (scripts kept with their data source, database and schema) are saved.</summary>
+    public string SqlBookmarksFolder => Path.Combine(Paths.Data, "sql-bookmarks");
+
+    /// <summary>The SQL dialect of files that are not attached to a data source (Settings → Editor).</summary>
+    public Sdk.Dialects.SqlDialect OfflineDialect => Settings.Current.Text.OfflineDialect == StandardSql.Name ? StandardSql.Dialect : Drivers.Get("postgresql").Dialect;
+
     /// <summary>The last console script of each data source.</summary>
     public RecentScripts RecentScripts => _recentScripts ??= new RecentScripts(Path.Combine(Paths.Data, "recent-scripts.json"));
 

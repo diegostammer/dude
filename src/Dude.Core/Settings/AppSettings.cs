@@ -172,6 +172,41 @@ public sealed class TextSettings
 
     /// <summary>Seconds between copies of unsaved texts kept for recovery after a crash; 0 turns recovery off.</summary>
     public int RecoverySeconds { get; set; } = 30;
+
+    /// <summary>Save changed files this many seconds after the last edit; 0 turns autosave off.</summary>
+    public int AutoSaveSeconds { get; set; }
+
+    /// <summary>Files bigger than this (MB) open only their beginning, read-only; running them still uses the whole file.</summary>
+    public int LargeFileMegabytes { get; set; } = 20;
+
+    /// <summary>Follow .editorconfig files (indent, line ends, trailing spaces, final new line) when saving.</summary>
+    public bool UseEditorConfig { get; set; } = true;
+
+    /// <summary>Format SQL files when saving them.</summary>
+    public bool FormatSqlOnSave { get; set; }
+
+    /// <summary>The SQL dialect of files not attached to a data source ("postgresql" or "sql").</summary>
+    public string OfflineDialect { get; set; } = "postgresql";
+}
+
+/// <summary>A shell the terminal can start.</summary>
+public sealed class TerminalProfile
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string Command { get; set; } = string.Empty;
+
+    /// <summary>Arguments, separated by spaces.</summary>
+    public string Arguments { get; set; } = string.Empty;
+}
+
+/// <summary>The terminal tool window: which shell it starts and the user's own shells.</summary>
+public sealed class TerminalSettings
+{
+    /// <summary>Name of the profile the terminal starts with (empty: the system's shell).</summary>
+    public string DefaultProfile { get; set; } = string.Empty;
+
+    public List<TerminalProfile> Profiles { get; set; } = [];
 }
 
 /// <summary>.NET runtime options applied at launch (DUDE's counterpart of JVM options).</summary>
@@ -326,6 +361,8 @@ public sealed class AppSettings
     public AccessibilitySettings Accessibility { get; set; } = new();
 
     public TextSettings Text { get; set; } = new();
+
+    public TerminalSettings Terminal { get; set; } = new();
 
     public RuntimeSettings Runtime { get; set; } = new();
 

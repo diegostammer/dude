@@ -141,6 +141,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _watchedFile?.PropertyChanged -= OnWatchedFileChanged;
         _watchedFile = Factory.ActiveDocument as FileDocumentViewModel;
         _watchedFile?.PropertyChanged += OnWatchedFileChanged;
+        _watchedFile?.CheckDisk(); // a file changed by another program while its tab was in the background
+        OnPropertyChanged(nameof(LightEditFile));
         OnPropertyChanged(nameof(ActiveEncoding));
     }
 
@@ -825,7 +827,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
             else if (File.Exists(path))
             {
-                TargetFor(null).Factory.OpenDocument(WithTarget(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text)));
+                var file = WithTarget(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text));
+                if (TargetFor(null).Factory.OpenDocument(file) == file && file.FrontMatter.Run && file.Target.IsAttached)
+                {
+                    file.Target.Run(); // the file's header asks to run it when it opens
+                }
             }
             else
             {
@@ -907,8 +913,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 _ = console.RunScriptAsync();
             }
-        }, () => (file.Text, file.Path));
+        }, () => (file.FullText, file.Path));
         _services.DataSources.Changed += (_, _) => file.Target.Refresh();
+        PrepareFile(file);
         return file;
     }
 

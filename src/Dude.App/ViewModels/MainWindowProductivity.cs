@@ -329,7 +329,7 @@ public sealed partial class MainWindowViewModel
         ArgumentNullException.ThrowIfNull(texts);
         foreach (var text in texts)
         {
-            var file = new FileDocumentViewModel(text.Id, text.Path is { } path && File.Exists(path) ? path : null, _services.Settings.Current.Text);
+            var file = WithTarget(new FileDocumentViewModel(text.Id, text.Path is { } path && File.Exists(path) ? path : null, _services.Settings.Current.Text));
             file.Text = text.Text;
             file.EncodingName = text.Encoding;
             Factory.OpenDocument(file);
