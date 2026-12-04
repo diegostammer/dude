@@ -488,3 +488,90 @@ public class ShellCoverageMoreTests
         u.Press(PhysicalKey.Escape);
     }
 }
+
+public class ShellCoverageLastTests
+{
+    [AvaloniaFact]
+    public void Every_remaining_tab_kind_object_preview_and_found_object_edge()
+    {
+        using var h = new Harness();
+        var vm = h.ViewModel;
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Last", Host = "l" });
+        var id = source.Id.ToString("N");
+        foreach (var kind in new[] { FindInDataViewModel.KindName, SchemaScopeViewModel.KindName, RolesViewModel.KindName, HealthViewModel.KindName, PrivilegesViewModel.KindName })
+        {
+            vm.CreateDocument(kind, $"{kind}:{id}:x").ShouldNotBeNull(kind);
+            vm.CreateDocument(kind, $"{kind}:{Guid.NewGuid():N}:x").ShouldBeNull(kind);
+        }
+
+        vm.CreateDocument(FindObjectsViewModel.KindName, "find").ShouldNotBeNull();
+        vm.CreateDocument(ColumnUsagesViewModel.KindName, "usages").ShouldBeNull();
+        var health = vm.CreateDocument(HealthViewModel.KindName, $"{HealthViewModel.KindName}:{id}:y")!;
+        vm.Factory.OpenDocument(health);
+        vm.Factory.CloseTab(health);
+
+        // Previews of objects with and without a comment and a row estimate.
+        var table = new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.Table, "orders") { Comment = "all orders", RowEstimate = 12 };
+        table.Add(new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.Column, "id") { Column = new Sdk.Metadata.ColumnDetails("int", false, 1) });
+        table.Add(new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.Index, "orders_pkey"));
+        MainWindowViewModel.ObjectPreview(table, "Table").ShouldBe(string.Join(Environment.NewLine, "orders (Table)", "all orders", Loc.Instance.Format("Explorer.Rows", 12L), "  id  int"));
+        MainWindowViewModel.ObjectPreview(new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.Function, "f"), "Function").ShouldBe("f (Function)");
+
+        // Found objects: a table outside any schema opens; anything not in the tree selects its data source.
+        vm.Factory.Explorer.Rebuild();
+        var node = vm.Factory.Explorer.Roots.OfType<DataSourceNode>().Single();
+        vm.OpenFound(node, new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.Table, "loose"));
+        vm.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>().Table.Schema.ShouldBeNull();
+        vm.OpenFound(node, new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.Sequence, "seq"));
+        vm.Factory.Explorer.Selected.ShouldBe(node);
+
+        // Explorer objects outside a schema, and objects that are not tables.
+        var loose = new ObjectNode(node, null, new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.View, "v"));
+        vm.OpenObject(loose);
+        vm.QueryObject(loose);
+        var function = new ObjectNode(node, null, new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.Function, "fn"));
+        var before = vm.Factory.OpenDocuments.Count;
+        vm.OpenObject(function);
+        vm.QueryObject(function);
+        vm.Factory.OpenDocuments.Count.ShouldBe(before);
+
+        // A console of a data source that is not in the explorer has no metadata to complete from.
+        var hidden = h.Services.DataSources.Save(new DataSource { Name = "Hidden", Host = "h" });
+        vm.OpenConsole(hidden).Complete().ShouldNotBeNull();
+
+        // Settings: an SSH secret without a hop number; languages fall back to English, then to the key.
+        h.Services.Secrets.Set($"datasource:{id}:ssh", "x");
+        vm.Settings.RefreshSavedSecrets();
+        vm.Settings.SavedSecrets.Select(s => s.Label).ShouldContain(Loc.Instance.Format("Settings.SecretSsh", "Last", 1));
+        var tables = new Dictionary<string, Dictionary<string, string>> { ["en"] = new() { ["a"] = "A" }, ["xx"] = new() { ["b"] = "B" } };
+        Loc.Lookup(tables, "xx", "b").ShouldBe("B");
+        Loc.Lookup(tables, "xx", "a").ShouldBe("A");
+        Loc.Lookup(tables, "xx", "c").ShouldBe("c");
+
+        // Performance before any window was shown; a window saved with a width only.
+        var fresh = new PerformanceMonitor();
+        fresh.Summary().ShouldContain("?");
+        fresh.Report("v").ShouldContain("not shown yet");
+        vm.Windows!.Open(new WindowSession { Width = 800 }, show: false).Close();
+        foreach (var key in new[] { Key.Tab, Key.Down, Key.Up, Key.A })
+        {
+            vm.Switcher.OpenOrNext();
+            MainWindow.HandleSwitcherKey(vm.Switcher, key, KeyModifiers.None);
+            MainWindow.HandleSwitcherKey(vm.Switcher, key, KeyModifiers.Shift);
+            vm.Switcher.Cancel();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Palette_keys_outside_the_digits()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        h.Services.Settings.Current.QuickLists = [new QuickList { Name = "One", CommandIds = [CommandIds.ZoomIn] }];
+        u.Press(PhysicalKey.Q, RawInputModifiers.Control);
+        u.Press(PhysicalKey.Space);
+        u.Press(PhysicalKey.A);
+        h.ViewModel.Palette.IsOpen.ShouldBeTrue();
+        u.Press(PhysicalKey.Escape);
+    }
+}

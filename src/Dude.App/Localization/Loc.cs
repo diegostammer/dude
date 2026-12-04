@@ -64,9 +64,12 @@ public sealed class Loc : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public string this[string key] =>
-        _tables[Language].TryGetValue(key, out var text) ? text
-        : _tables["en"].TryGetValue(key, out var fallback) ? fallback
+    public string this[string key] => Lookup(_tables, Language, key);
+
+    /// <summary>A key's text in a language, else in English, else the key itself.</summary>
+    internal static string Lookup(IReadOnlyDictionary<string, Dictionary<string, string>> tables, string language, string key) =>
+        tables[language].TryGetValue(key, out var text) ? text
+        : tables["en"].TryGetValue(key, out var fallback) ? fallback
         : key;
 
     /// <summary>Formats a string that contains {0}-style placeholders.</summary>

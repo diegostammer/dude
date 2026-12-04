@@ -145,6 +145,9 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
             u.Press(PhysicalKey.F4);
             f.ActiveDocument.ShouldBeOfType<TableEditorViewModel>().Table.Name.ShouldBe(table);
             u.Click(u.TreeRow(table));
+            u.RunFromPalette(T("Cmd.CopyLinkNoHost"));
+            (await h.ClipboardText()).ShouldBe($"dude://open?kind=table&source=Cmds&database=shop&schema=public&name={table}");
+            u.Click(u.TreeRow(table));
             u.RunFromPalette(T("Explorer.QueryInConsole"));
             var query = f.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
             query.Text.ShouldContain(table);

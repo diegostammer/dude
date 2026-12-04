@@ -891,7 +891,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>What a database object preview shows: kind and place, comment, size, and its columns with their types.</summary>
-    private static string ObjectPreview(Sdk.Metadata.DbObject model, string detail) =>
+    internal static string ObjectPreview(Sdk.Metadata.DbObject model, string detail) =>
         string.Join(Environment.NewLine, new[]
         {
             $"{model.Name} ({detail})", model.Comment, model.RowEstimate is { } rows ? Loc.Instance.Format("Explorer.Rows", rows) : null,
@@ -900,7 +900,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private static IEnumerable<Sdk.Metadata.DbObject> Descendants(Sdk.Metadata.DbObject model) => model.Children.SelectMany(c => Descendants(c).Prepend(c));
 
     /// <summary>A found table or view opens in the data editor; anything else is selected in the explorer.</summary>
-    private void OpenFound(DataSourceNode source, Sdk.Metadata.DbObject model)
+    internal void OpenFound(DataSourceNode source, Sdk.Metadata.DbObject model)
     {
         if (model.Kind is Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable)
         {
