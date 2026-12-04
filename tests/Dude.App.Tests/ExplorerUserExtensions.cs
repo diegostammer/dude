@@ -54,6 +54,9 @@ internal static class ExplorerUserExtensions
         var item = u.TreeRow(label).FindAncestorOfType<TreeViewItem>()!;
         if (!item.IsExpanded)
         {
+            // Scroll so the row stands clear of the bottom edge, where the scroll bar would cover its arrow.
+            item.BringIntoView(new Avalonia.Rect(0, 0, 1, item.Bounds.Height + 40));
+            Harness.Pump();
             u.ToggleExpanded(label);
         }
     }
