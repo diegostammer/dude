@@ -53,11 +53,17 @@ internal sealed class EditorSession : IDbSession
 
     public Task<bool> PingAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
 
-    public Task SetTransactionModeAsync(TransactionMode mode, CancellationToken cancellationToken = default)
+    /// <summary>Mode changes finish later (as on a real server), not at once.</summary>
+    public bool SlowModeChanges { get; set; }
+
+    public async Task SetTransactionModeAsync(TransactionMode mode, CancellationToken cancellationToken = default)
     {
         Log.Add("mode " + mode);
         TransactionMode = mode;
-        return Task.CompletedTask;
+        if (SlowModeChanges)
+        {
+            await Task.Yield();
+        }
     }
 
     public Task SetIsolationLevelAsync(IsolationLevel level, CancellationToken cancellationToken = default) => Task.CompletedTask;

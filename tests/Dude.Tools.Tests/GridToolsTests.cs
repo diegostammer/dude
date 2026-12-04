@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Dude.Sdk.Dialects;
 using Dude.Sdk.Editing;
+using Dude.Sdk.Sessions;
 using Dude.Tools.Editing;
 using Dude.Tools.Export;
 using Dude.Tools.Grid;
@@ -261,6 +262,25 @@ public class GridToolsTests
         await ChangeSubmitter.SubmitAsync(session, new DmlBuilder(pg), changes, executed: runs.Add, cancellationToken: TestContext.Current.CancellationToken);
         runs.Select(r => (r.Sql, r.RowsAffected, r.Error)).ShouldBe([("UPDATE t SET a = 2 WHERE id = 1", 1L, (string?)null), ("INSERT INTO t (a) VALUES (3)", 0L, "boom")]);
         runs[0].Duration.ShouldBeGreaterThanOrEqualTo(TimeSpan.Zero);
+    }
+
+    [Fact]
+    public async Task A_failing_session_restores_the_transaction_mode_and_passes_the_error_on()
+    {
+        var table = new TableRef(null, "t");
+        var pg = new SqlDialect { Name = "pg", IdentifierCase = IdentifierCase.Lower };
+        RowChange[] changes = [new(ChangeKind.Insert, table) { Values = [new CellAssignment("a", 3)] }];
+        foreach (var mode in (TransactionMode[])[TransactionMode.Auto, TransactionMode.Manual])
+        {
+            foreach (var slow in (bool[])[false, true])
+            {
+                var session = new EditorSession { TransactionMode = mode, SlowModeChanges = slow, Respond = _ => throw new InvalidOperationException("connection lost") };
+                await Should.ThrowAsync<InvalidOperationException>(() => ChangeSubmitter.SubmitAsync(session, new DmlBuilder(pg), changes, cancellationToken: TestContext.Current.CancellationToken));
+                session.TransactionMode.ShouldBe(mode);
+                session.Respond = _ => (1, null);
+                (await ChangeSubmitter.SubmitAsync(session, new DmlBuilder(pg), changes, cancellationToken: TestContext.Current.CancellationToken)).Succeeded.ShouldBeTrue();
+            }
+        }
     }
 }
 
