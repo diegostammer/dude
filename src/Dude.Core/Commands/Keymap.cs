@@ -202,6 +202,10 @@ public static class KeymapPresets
         (ConsoleCommandIds.CountRows, ["Ctrl+Alt+D2"]),
 
         (CommandIds.ToggleZenMode, ["Ctrl+Alt+Z"]),
+        (CommandIds.ShowTerminal, ["Alt+F12"]),
+        (CommandIds.NewQueryFile, ["Ctrl+Alt+Shift+N"]),
+        (CommandIds.QuickLoad, ["Ctrl+Alt+O"]),
+        (CommandIds.Highlight, ["Ctrl+Alt+K"]),
         (CommandIds.GoToLine, ["Ctrl+G"]),
         (CommandIds.AddFavorite, ["Ctrl+Alt+F"]),
         (CommandIds.QueryLog, ["Ctrl+Alt+Shift+H"]),
@@ -374,6 +378,15 @@ public static class CommandIds
     public const string AddFavorite = "favorite.add";
     public const string QueryLog = "view.queryLog";
     public const string SaveStartupTabs = "app.saveStartupTabs";
+    public const string ShowTerminal = "view.terminal";
+    public const string NewQueryFile = "file.newQuery";
+    public const string QuickLoad = "editor.quickLoad";
+    public const string BookmarkSql = "editor.bookmarkSql";
+    public const string Highlight = "editor.highlight";
+    public const string LightEdit = "view.lightEdit";
+    public const string RevertFile = "file.revert";
+    public const string RenameFile = "file.rename";
+    public const string ReaderMode = "view.readerMode";
 
     /// <summary>Command id that opens the n-th favourite (1–9).</summary>
     public static string Favorite(int number) => "favorite." + number.ToString(System.Globalization.CultureInfo.InvariantCulture);

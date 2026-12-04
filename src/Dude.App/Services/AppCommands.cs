@@ -138,6 +138,7 @@ public static class AppCommands
         Add(CommandIds.QueryLog, "Cmd.QueryLog", "Cat.Database", m => m.OpenQueryLog(), "history", "statements", "sql log");
         AddDb(CommandIds.SwitchDataSource, "Cmd.SwitchDataSource", _ => services.DataSources.All.Count > 0, m => m.OpenDataSourceSwitcher(), "connection", "numbered");
         Add(CommandIds.SaveStartupTabs, "Cmd.SaveStartupTabs", "Cat.Window", m => m.Windows?.SaveStartupSet(), "session", "start");
+        RegisterFileCommands(services, active);
         DataEditorCommands.Register(services, active);
 
         services.Search.Add(new SettingsSearchProvider(() => active().Settings.SearchEntries));
@@ -170,5 +171,24 @@ public static class AppCommands
                 Loc.Instance["Cat.View"],
                 () => active().RunQuickList(name)));
         }
+    }
+
+    /// <summary>Terminal, query files, Quick Load, SQL bookmarks, Markdown highlight, LightEdit and the file tab's own actions.</summary>
+    private static void RegisterFileCommands(AppServices services, Func<MainWindowViewModel> active)
+    {
+        var loc = Localization.Loc.Instance;
+        FileDocumentViewModel? File() => active().Factory.ActiveDocument as FileDocumentViewModel;
+        void Add(string id, string titleKey, string categoryKey, Action run, Func<bool> can, params string[] keywords) =>
+            services.Commands.Register(new CommandDefinition(id, loc[titleKey], loc[categoryKey], run) { Keywords = keywords, CanExecute = can });
+
+        Add(CommandIds.ShowTerminal, "Terminal.Title", "Cat.View", () => active().ShowTool("terminal"), () => true, "shell", "console", "powershell", "bash", "command line");
+        Add(CommandIds.NewQueryFile, "Cmd.NewQueryFile", "Cat.File", () => _ = active().NewQueryFileAsync(), () => true, "script", "sql file", "scratch");
+        Add(CommandIds.QuickLoad, "Cmd.QuickLoad", "Cat.File", () => active().QuickLoad(), () => true, "load", "history", "bookmark", "insert");
+        Add(CommandIds.BookmarkSql, "Cmd.BookmarkSql", "Cat.File", () => _ = active().BookmarkSqlAsync(), () => active().Factory.ActiveDocument is QueryConsoleViewModel, "save query", "favourite sql");
+        Add(CommandIds.Highlight, "Cmd.Highlight", "Cat.File", () => File()!.ToggleHighlight(), () => File() is { IsMarkdown: true, IsEditing: true }, "markdown", "mark", "highlighter");
+        Add(CommandIds.LightEdit, "Cmd.LightEdit", "Cat.View", () => active().ToggleLightEdit(), () => File() is not null || active().IsLightEdit, "single file", "lightweight");
+        Add(CommandIds.RevertFile, "File.Revert", "Cat.File", () => File()!.RevertCommand.Execute(null), () => File() is { IsModified: true, Path: not null }, "discard", "reload");
+        Add(CommandIds.RenameFile, "File.Rename", "Cat.File", () => File()!.RenameCommand.Execute(null), () => File() is { Path: not null }, "move");
+        Add(CommandIds.ReaderMode, "File.ReaderMode", "Cat.View", () => File()!.ToggleReaderMode(), () => File() is not null, "read", "rendered");
     }
 }

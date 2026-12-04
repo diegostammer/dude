@@ -68,6 +68,10 @@ public sealed class App : Application
 
         // What the command line names (workspace, files, links, connections), and later launches' command lines.
         manager.Active.AttachCommandLine(StartupOptions, Instance);
+        if (StartupOptions?.LightEdit is { } light)
+        {
+            manager.Active.OpenLightEdit(Path.GetFullPath(light));
+        }
 
         if (ScreenshotFile is { } file)
         {

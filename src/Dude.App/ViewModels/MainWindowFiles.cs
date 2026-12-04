@@ -54,6 +54,13 @@ public partial class MainWindowViewModel
         }
     }
 
+    /// <summary>Stops watching files (the window closes).</summary>
+    public void StopFileTimer()
+    {
+        _fileTimer?.Stop();
+        _fileTimer = null;
+    }
+
     /// <summary>Checks every open file tab against its file on disk and autosaves those idle long enough.</summary>
     public void CheckFiles()
     {
