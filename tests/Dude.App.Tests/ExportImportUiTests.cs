@@ -387,4 +387,38 @@ public class ExportImportUiTests(PostgresUi pg) : IAsyncDisposable
         await Until(() => h.ViewModel.Factory.ActiveDocument is ImportViewModel { IsLoaded: true } other && other != import, "the import from the explorer");
         editor.Table.Name.ShouldBe("parts");
     }
+
+    [AvaloniaFact]
+    [Feature("DATA-0023", "DATA-0028", "GRID-0076", "GRID-0077")]
+    public async Task A_CSV_file_opens_as_a_table_and_is_saved_back()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var folder = Folder("csv");
+        var file = Path.Combine(folder, "people.csv");
+        await File.WriteAllTextAsync(file, "name;age\nAda;36\nBob;41\n", TestContext.Current.CancellationToken);
+        DropFile(h, h.Window, file);
+        var csv = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<CsvTableViewModel>();
+        csv.Columns.ShouldBe(["name", "age"]);
+        csv.Delimiter.ShouldBe(';');
+        var grid = h.Window.GetVisualDescendants().OfType<Avalonia.Controls.DataGrid>().First(g => g.IsEffectivelyVisible && g.ItemsSource == csv.Rows);
+        u.EditCell(grid, 0, "age", "37");
+        csv.IsDirty.ShouldBeTrue();
+        u.Button(T("Csv.AddRow"));
+        u.EditCell(grid, 2, "name", "Cy");
+        u.ClickCell(grid, 1, "name");
+        u.Button(T("Csv.DeleteRows"));
+        h.Screenshot("84-csv-table");
+        u.Button(T("Csv.Save"));
+        await Until(() => !csv.IsDirty, "the save");
+        (await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken)).ShouldBe("name;age\nAda;37\nCy;\n");
+        await File.WriteAllTextAsync(file, "name;age\nZed;1\n", TestContext.Current.CancellationToken);
+        u.Button(T("Csv.Reload"));
+        csv.Rows.ShouldHaveSingleItem()[0].ShouldBe("Zed");
+        h.ViewModel.CreateDocument(CsvTableViewModel.KindName, csv.Id).ShouldBeOfType<CsvTableViewModel>().Path.ShouldBe(file);
+        h.ViewModel.CreateDocument(CsvTableViewModel.KindName, "csv:x").ShouldBeNull();
+        File.Delete(file);
+        u.Button(T("Csv.Reload"));
+        csv.StatusIsError.ShouldBeTrue();
+    }
 }

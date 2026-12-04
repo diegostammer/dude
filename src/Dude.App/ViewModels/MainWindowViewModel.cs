@@ -226,6 +226,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
         ServerDashboardViewModel.KindName => DataSourceFor(id) is { } source ? new ServerDashboardViewModel(_services, source, id) : null,
         ExportViewModel.KindName or ImportViewModel.KindName or CompareDataViewModel.KindName => null, // a finished task, nothing to reopen
+        CsvTableViewModel.KindName => CsvTableViewModel.PathOf(id) is { } csv && File.Exists(csv) ? new CsvTableViewModel(csv, id) : null,
         FindObjectsViewModel.KindName => FindObjects(id),
         FindInDataViewModel.KindName => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
         SchemaScopeViewModel.KindName => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
@@ -720,6 +721,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 Settings.ImportTheme(path);
                 Settings.Open("appearance");
+            }
+            else if (File.Exists(path) && CsvTableViewModel.Handles(path))
+            {
+                TargetFor(null).Factory.OpenDocument(new CsvTableViewModel(Path.GetFullPath(path)));
             }
             else if (File.Exists(path))
             {
