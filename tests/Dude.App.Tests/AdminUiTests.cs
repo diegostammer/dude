@@ -227,7 +227,7 @@ public class AdminUiTests(PostgresUi pg)
             u.Answer("new-pass");
             await Until(() => h.ViewModel.Prompt.IsOpen, "the repeated password");
             u.Answer("new-pass");
-            await Until(() => h.Services.Notifications.History.Any(n => n.Message == T("Explorer.PasswordChanged")), "the change");
+            await Until(() => h.Services.Notifications.History.Any(n => n.Message == Dude.App.Localization.Loc.Instance.Format("Explorer.PasswordChanged", "Mine")), "the change");
             h.Services.Secrets.Get(mine.SecretKey).ShouldBe("new-pass");
             await using (var check = new NpgsqlConnection($"Host={pg.Host};Port={pg.Port};Username={login};Password=new-pass;Database=shop;Pooling=false"))
             {

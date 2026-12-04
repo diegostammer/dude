@@ -511,4 +511,59 @@ public class ConnectionServicesTests
         profiles.SelectedCredential = null;
         await profiles.DeleteCredential();
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0119", "CONN-0083", "CONN-0045", "CONN-0315", "CONN-0126")]
+    public async Task Connectivity_view_models_without_listeners_or_selection()
+    {
+        using var s = new Services();
+
+        // The catalog and the explorer with nobody listening, nothing selected.
+        new ConnectionCatalogViewModel(s.App).Choose(ConnectionCatalogViewModel.Presets[0]);
+        Should.Throw<ArgumentNullException>(() => new ConnectionCatalogViewModel(s.App).Choose(null!));
+        var explorer = new ExplorerToolViewModel(s.App);
+        explorer.OpenCatalog();
+        explorer.OpenInNewWindow();
+        await explorer.Connect();
+        await explorer.Disconnect();
+        await explorer.Reconnect();
+        await explorer.ChangePassword();
+        new ProblemItem("text").ShouldSatisfyAllConditions(p => p.HasFix.ShouldBeFalse(), p => p.FixLabel.ShouldBeNull());
+        new ProblemItem("text").Fix();
+        new MainWindowViewModel(s.App).OpenInNewWindow(new DataSource { Name = "nowhere" });
+
+        // The editor: no choice resets to the fields; a libpq string is read by the data source's own driver; a bad URL keeps its text.
+        var editor = new DataSourceEditorViewModel(s.App, null);
+        editor.ConnectBy = null!;
+        editor.UsesUrl.ShouldBeFalse();
+        editor.UsesUrl = true;
+        editor.DatabaseUrl = "host=db dbname=shop";
+        editor.HasProblems.ShouldBeFalse();
+        editor.DatabaseUrl = "postgresql://h:bad/x";
+        editor.Build()!.Url.ShouldBe("postgresql://h:bad/x");
+
+        // Found databases: details without user or port; reopened from a file.
+        var item = new FoundDatabaseItem(new FoundDatabase(new DataSource { Name = "x", Host = "h", Database = "d" }, "here"));
+        item.Detail.ShouldBe("h/d · here");
+        var file = Path.Combine(s.Root, ".env");
+        await File.WriteAllTextAsync(file, "DATABASE_URL=postgresql://u@h:5433/d\n", TestContext.Current.CancellationToken);
+        var found = new FoundDatabasesViewModel(s.App, string.Empty, []);
+        found.RestoreState(new Dictionary<string, string>());
+        found.Items.ShouldBeEmpty();
+        found.RestoreState(new Dictionary<string, string> { ["where"] = file });
+        found.Items.Single().Detail.ShouldBe("u@h:5433/d · .env");
+        found.ObjectKey.ShouldBe(found.Id);
+        Should.Throw<ArgumentNullException>(() => found.RestoreState(null!));
+
+        // The multiple-choice question: a second question answers the first with "cancel"; Escape cancels.
+        var choice = new ChoiceViewModel();
+        choice.Choose("nothing asked");
+        var first = choice.AskAsync("t", "m", ["A", "B", "Cancel"]);
+        var second = choice.AskAsync("t", "m", ["C", "Stop"]);
+        (await first).ShouldBe(2);
+        choice.Cancel();
+        (await second).ShouldBe(1);
+        choice.IsOpen.ShouldBeFalse();
+        Should.Throw<ArgumentNullException>(() => choice.AskAsync("t", "m", null!));
+    }
 }

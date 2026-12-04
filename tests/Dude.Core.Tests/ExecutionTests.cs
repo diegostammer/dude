@@ -344,6 +344,17 @@ public class ScriptRunnerTests : IDisposable
         var changes = await With(SafeModeLevel.ConfirmChanges, "SELECT 1; INSERT INTO t VALUES (1); DELETE FROM t;");
         changes.Host.Confirmations.Select(c => c.Reason).ShouldBe(["This statement changes data or structure.", "DELETE without WHERE changes every row of t."]);
 
+        var protect = await With(SafeModeLevel.ProtectData, "SELECT 1; INSERT INTO t VALUES (1); UPDATE t SET a = 2 WHERE id = 1; DELETE FROM t WHERE id = 1; TRUNCATE t; MERGE INTO t USING s ON true WHEN MATCHED THEN DELETE; VACUUM;");
+        protect.Session.Executed.Select(e => e.Sql).ShouldBe(["SELECT 1", "INSERT INTO t VALUES (1)", "VACUUM"]);
+        protect.Host.Confirmations.Select(c => c.Reason).ShouldBe(["This statement changes data or structure.", "This statement changes data or structure."]);
+        protect.Events.OfType<StatementFinished>().Where(f => f.Status == RunStatus.Blocked).Select(f => f.Error!.Text).ShouldBe(
+        [
+            "Production protection: UPDATE is not run on this connection.",
+            "Production protection: DELETE is not run on this connection.",
+            "Production protection: TRUNCATE is not run on this connection.",
+            "Production protection: MERGE is not run on this connection.",
+        ]);
+
         var destructive = await With(SafeModeLevel.ConfirmDestructive, "INSERT INTO t VALUES (1); DROP TABLE t; TRUNCATE t; ALTER TABLE t DROP COLUMN c; UPDATE t SET a = 1 WHERE true;", confirm: false);
         destructive.Session.Executed.Select(e => e.Sql).ShouldBe(["INSERT INTO t VALUES (1)"]);
         destructive.Host.Confirmations.Select(c => c.Reason).ShouldBe(

@@ -66,7 +66,14 @@ public sealed class WindowManager
             }
         }
 
-        window.Activated += (_, _) => _active = viewModel;
+        window.Activated += (_, _) =>
+        {
+            // An activation that arrives after the window closed (it was shown and closed at once) is stale.
+            if (_windows.Contains(window))
+            {
+                _active = viewModel;
+            }
+        };
         window.Closing += (_, _) => OnClosing(window);
         _windows.Add(window);
         _active = viewModel;
@@ -163,9 +170,11 @@ public sealed class WindowManager
         }
 
         _windows.Remove(window);
-        if (_active == window.DataContext)
+        if (_active == window.DataContext && _windows.Count > 0)
         {
-            _active = _windows.Count > 0 ? (MainWindowViewModel)_windows[^1].DataContext! : _active;
+            // The keyboard goes back to the window the user returns to.
+            _active = (MainWindowViewModel)_windows[^1].DataContext!;
+            _windows[^1].Activate();
         }
     }
 

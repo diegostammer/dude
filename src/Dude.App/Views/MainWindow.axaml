@@ -295,6 +295,28 @@
     </Panel>
 
     <!-- Yes/no question: delete a data source, trust an SSH host key -->
+    <Panel Name="ChoiceOverlay" IsVisible="{Binding Choice.IsOpen}" Background="{DynamicResource DudeOverlayBrush}">
+      <Border Classes="popup" Width="520" Padding="16" VerticalAlignment="Top" Margin="0,80,0,0">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="{Binding Choice.Title}" />
+          <SelectableTextBlock Text="{Binding Choice.Message}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding Choice.Options}" HorizontalAlignment="Right">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Button Content="{Binding}" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Choice.ChooseCommand}" CommandParameter="{Binding}"
+                        AutomationProperties.Name="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </Panel>
+
     <Panel Name="ConfirmOverlay" IsVisible="{Binding Confirm.IsOpen}" Background="{DynamicResource DudeOverlayBrush}">
       <Border Classes="popup" Width="520" Padding="16" VerticalAlignment="Top" Margin="0,80,0,0">
         <StackPanel Spacing="10">

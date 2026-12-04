@@ -36,6 +36,10 @@ internal static class ServerProbe
         ("Redshift", "Amazon Redshift"),
         ("Greenplum", "Greenplum"),
         ("EnterpriseDB", "EDB Postgres Advanced Server"),
+        ("openGauss", "openGauss"),
+        ("GaussDB", "GaussDB"),
+        ("PolarDB", "PolarDB for PostgreSQL"),
+        ("Fujitsu Enterprise Postgres", "Fujitsu Enterprise Postgres"),
     ];
 
     public static async Task<ServerProfile> ReadAsync(NpgsqlConnection connection, CancellationToken cancellationToken)

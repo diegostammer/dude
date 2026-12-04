@@ -62,6 +62,25 @@ internal static class ConnectionUserExtensions
         u.TypeInto(box, text);
     }
 
+    /// <summary>Clicks an answer of the open multiple-choice question.</summary>
+    public static void Answer(this User u, Harness h, string answer)
+    {
+        Harness.Pump();
+        var overlay = h.Window.FindControl<Panel>("ChoiceOverlay") ?? throw new InvalidOperationException("No choice overlay.");
+        u.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(overlay).OfType<Button>().First(b => b.Content as string == answer));
+    }
+
+    /// <summary>Types SQL into the active console and runs it all; waits until it finished.</summary>
+    public static async Task<QueryConsoleViewModel> RunInConsole(this User u, Harness h, string sql)
+    {
+        var console = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        var before = console.Output.Count;
+        u.TypeInto(u.Find<Control>(T("Console.Editor")), sql);
+        u.Click(u.Find<Button>(T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Output.Count > before, "the script to run");
+        return console;
+    }
+
     /// <summary>The text of a visible text box, found by its accessible name.</summary>
     public static string? TextOf(this User u, string name) => u.Find<TextBox>(name).Text;
 }

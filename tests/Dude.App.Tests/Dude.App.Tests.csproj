@@ -17,6 +17,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Dude.App/Dude.App.csproj" />
+    <!-- Built so the end-to-end tests can run the real "dude" command line. -->
+    <ProjectReference Include="../../src/Dude.Desktop/Dude.Desktop.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Dude.Testing/Dude.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>

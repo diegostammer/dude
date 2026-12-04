@@ -22,7 +22,9 @@ public class ConnectionDefaultsTests
 
         public SqlDialect Dialect { get; } = new() { Name = "rec" };
 
-        public ConnectionSettings ParseUrl(string url) => new() { DriverId = "rec" };
+        public Func<string, ConnectionSettings> Parse { get; set; } = _ => new() { DriverId = "rec" };
+
+        public ConnectionSettings ParseUrl(string url) => Parse(url);
 
         public string BuildUrl(ConnectionSettings settings) => "rec://";
 
@@ -218,5 +220,65 @@ public class ConnectionDefaultsTests
             """);
         config.Hosts.ShouldBe(["prod-db", "bastion"]);
         new SshConfig(string.Empty).Hosts.ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Feature("CONN-0045", "CONN-0168", "CONN-0080")]
+    public async Task A_url_only_data_source_connects_with_its_url_and_the_application_name_is_optional()
+    {
+        var (manager, driver, _) = Manager();
+        await using (manager)
+        {
+            var parsed = new List<string>();
+            driver.Parse = url =>
+            {
+                parsed.Add(url);
+                return url.Contains("bad", StringComparison.Ordinal)
+                    ? throw new FormatException("no host")
+                    : new ConnectionSettings
+                    {
+                        DriverId = "rec",
+                        Host = "url-host",
+                        Port = 6543,
+                        Database = "url-db",
+                        User = "url-user",
+                        Tls = new TlsSettings { Mode = TlsMode.Require },
+                        ConnectTimeoutSeconds = 4,
+                        Properties = new Dictionary<string, string> { ["a"] = "1", ["b"] = "2" },
+                    };
+            };
+            var source = Source() with
+            {
+                Url = " rec://somewhere/${datasource.name} ",
+                Properties = new(StringComparer.OrdinalIgnoreCase) { ["b"] = "own" },
+                SendApplicationName = false,
+            };
+            await using (await manager.OpenAsync(source, cancellationToken: TestContext.Current.CancellationToken))
+            {
+                var settings = driver.Opened[^1];
+                parsed[^1].ShouldBe("rec://somewhere/s");
+                settings.Host.ShouldBe("url-host");
+                settings.Port.ShouldBe(6543);
+                settings.Database.ShouldBe("url-db");
+                settings.User.ShouldBe("url-user");
+                settings.Tls.Mode.ShouldBe(TlsMode.Require);
+                settings.ConnectTimeoutSeconds.ShouldBe(4);
+                settings.Properties.ShouldBe(new Dictionary<string, string> { ["a"] = "1", ["b"] = "own" }, ignoreOrder: true);
+                settings.ApplicationName.ShouldBeNull();
+            }
+
+            // The data source's own user wins; the application name is sent by default.
+            await using (await manager.OpenAsync(source with { User = "own-user", SendApplicationName = true }, cancellationToken: TestContext.Current.CancellationToken))
+            {
+                driver.Opened[^1].User.ShouldBe("own-user");
+                driver.Opened[^1].ApplicationName.ShouldBe("DUDE");
+            }
+
+            (await Should.ThrowAsync<ConnectionException>(() => manager.OpenAsync(source with { Url = "rec://bad" }, cancellationToken: TestContext.Current.CancellationToken)))
+                .Message.ShouldContain("no host");
+            ConnectionManager.FromUrl(Source() with { Url = " " }, driver, new FakePlatform()).Url.ShouldBe(" ");
+            Should.Throw<ArgumentNullException>(() => ConnectionManager.FromUrl(null!, driver, new FakePlatform()));
+            Should.Throw<ArgumentNullException>(() => ConnectionManager.FromUrl(Source(), null!, new FakePlatform()));
+        }
     }
 }

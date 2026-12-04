@@ -96,6 +96,17 @@ public sealed partial class MainWindow : Window
             return; // popups handle their own keys
         }
 
+        if (vm.Choice.IsOpen)
+        {
+            if (e.Key == Key.Escape)
+            {
+                vm.Choice.Cancel();
+                e.Handled = true;
+            }
+
+            return;
+        }
+
         if (vm.Confirm.IsOpen)
         {
             if (e.Key == Key.Escape)

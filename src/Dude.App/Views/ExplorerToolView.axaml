@@ -27,6 +27,10 @@
               ToolTip.Tip="{l:Tr Explorer.NewConnection}" AutomationProperties.Name="{l:Tr Explorer.NewConnection}">
         <c:Icon Kind="Plus" />
       </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding OpenCatalogCommand}"
+              ToolTip.Tip="{l:Tr Cmd.ConnectionCatalog}" AutomationProperties.Name="{l:Tr Cmd.ConnectionCatalog}">
+        <c:Icon Kind="Package" />
+      </Button>
       <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding NewFolderCommand}"
               ToolTip.Tip="{l:Tr Explorer.NewFolder}" AutomationProperties.Name="{l:Tr Explorer.NewFolder}">
         <c:Icon Kind="FolderPlus" />
@@ -242,6 +246,7 @@
             </MenuItem>
             <Separator IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.NewConnection}" Command="{Binding NewDataSourceCommand}" />
+            <MenuItem Header="{l:Tr Cmd.ConnectionCatalog}" Command="{Binding OpenCatalogCommand}" />
             <MenuItem Header="{l:Tr Explorer.NewFolder}" Command="{Binding NewFolderCommand}" />
             <MenuItem Header="{l:Tr Explorer.RenameFolder}" Command="{Binding RenameFolderCommand}" IsVisible="{Binding IsFolderSelected}" />
             <MenuItem Header="{l:Tr Explorer.Appearance}" Command="{Binding ChangeAppearanceCommand}" IsVisible="{Binding CanChangeAppearance}" />
@@ -260,7 +265,10 @@
               <MenuItem Header="{l:Tr Explorer.Unhide}" Command="{Binding ToggleHiddenCommand}" IsVisible="{Binding IsHiddenSelected}" />
               <MenuItem Header="{l:Tr Explorer.ForgetPassword}" Command="{Binding ForgetPasswordCommand}" />
             </MenuItem>
+            <MenuItem Header="{l:Tr Explorer.Connect}" Command="{Binding ConnectCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Reconnect}" Command="{Binding ReconnectCommand}" IsVisible="{Binding IsSingleDataSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Disconnect}" Command="{Binding DisconnectCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.OpenInNewWindow}" Command="{Binding OpenInNewWindowCommand}" IsVisible="{Binding IsSingleDataSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Delete}" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <Separator />
             <MenuItem Header="{l:Tr Explorer.ImportExport}">

@@ -715,7 +715,7 @@ public sealed partial class ExplorerToolViewModel
                 Services.Secrets.Set(node.Source.SecretKey, password);
             }
 
-            Notify(title, Loc.Instance["Explorer.PasswordChanged"]);
+            Notify(title, Loc.Instance.Format("Explorer.PasswordChanged", node.Source.Name));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

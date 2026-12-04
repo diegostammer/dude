@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.ConnectionCatalogView"
+             x:DataType="vm:ConnectionCatalogViewModel">
+  <DockPanel Margin="24,16">
+    <StackPanel DockPanel.Dock="Top" Spacing="6" MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Text="{l:Tr Catalog.Title}" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Text="{l:Tr Catalog.Intro}" Classes="muted" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="*,Auto,180" Margin="0,6,0,10">
+        <TextBox Text="{Binding Search}" PlaceholderText="{l:Tr Catalog.SearchHint}" AutomationProperties.Name="{l:Tr Catalog.Search}" />
+        <TextBlock Grid.Column="1" Text="{l:Tr Catalog.SortBy}" VerticalAlignment="Center" Margin="16,0,8,0" />
+        <ComboBox Grid.Column="2" ItemsSource="{Binding Sorts}" SelectedItem="{Binding Sort}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Catalog.SortBy}" />
+      </Grid>
+    </StackPanel>
+    <ScrollViewer>
+      <StackPanel Spacing="14" MaxWidth="820" HorizontalAlignment="Left">
+        <TextBlock Text="{l:Tr Catalog.NothingFound}" Classes="muted" IsVisible="{Binding NothingFound}" />
+        <ItemsControl ItemsSource="{Binding Groups}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PresetGroup">
+              <StackPanel Spacing="6" Margin="0,0,0,12">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding Presets}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ConnectionPreset">
+                      <Button Width="250" Margin="0,0,8,8" HorizontalContentAlignment="Left" Padding="10,8"
+                              Command="{Binding $parent[UserControl].((vm:ConnectionCatalogViewModel)DataContext).ChooseCommand}" CommandParameter="{Binding}"
+                              AutomationProperties.Name="{Binding Name}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <c:Icon Kind="Database" />
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
