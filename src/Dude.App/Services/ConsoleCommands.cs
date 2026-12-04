@@ -132,6 +132,14 @@ public static class ConsoleCommands
         {
             Keywords = ["sessions", "connections", "clients"],
         });
+        services.Commands.Register(new CommandDefinition(Ids.ShowTodo, loc["Todo.Title"], loc["Cat.View"], () =>
+        {
+            active().ShowTool("todo");
+            active().Factory.TodoTool.Refresh();
+        })
+        {
+            Keywords = ["fixme", "comments", "tasks"],
+        });
         services.Commands.Register(new CommandDefinition(Ids.ShowAuditLog, loc["Audit.Title"], loc["Cat.Database"], () => active().OpenAuditLog())
         {
             Keywords = ["audit", "tamper", "security"],

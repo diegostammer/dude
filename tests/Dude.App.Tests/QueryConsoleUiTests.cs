@@ -1985,5 +1985,40 @@ public class QueryConsoleUiTests(PostgresUi pg)
         h.Screenshot("98-console-flame-graph");
     }
 
+
+    [AvaloniaFact]
+    [Feature("EDIT-0062")]
+    public void The_todo_window_lists_todo_comments_of_open_tabs()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "SELECT 1; -- TODO: add an index\n/* NOTE: later\n   FIXME: check the totals */");
+        var file = h.ViewModel.NewFile();
+        file.Text = "-- TODO: a file task";
+
+        u.RunFromPalette(T("Todo.Title"));
+        var todo = h.ViewModel.Factory.TodoTool;
+        todo.Rows.Select(r => r.Text).ShouldBe(["TODO: add an index", "FIXME: check the totals", "TODO: a file task"]);
+        var view = h.Window.GetVisualDescendants().OfType<TodoToolView>().Single();
+        Control Of(string name) => view.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name);
+        u.TypeInto(Of(T("Todo.Filter")), "totals");
+        todo.Rows.Single().Where.ShouldEndWith(":3");
+        u.Click(((ListBox)Of(T("Todo.Title"))).ContainerFromIndex(0)!);
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(console);
+        u.TypeInto(Of(T("Todo.Filter")), "file");
+        u.Click(((ListBox)Of(T("Todo.Title"))).ContainerFromIndex(0)!);
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(file);
+
+        // Own words from Settings.
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        u.TypeInto(u.Find<TextBox>(T("Settings.TodoPatterns")), "NOTE");
+        h.Services.Settings.Current.Editor.TodoPatterns.ShouldBe("NOTE");
+        u.TypeInto(Of(T("Todo.Filter")), string.Empty);
+        u.Click(Of(T("Todo.Refresh")));
+        todo.Rows.Single().Text.ShouldBe("NOTE: later");
+        h.Screenshot("99-todo-window");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

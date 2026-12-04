@@ -533,6 +533,16 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public string EditorTodoPatterns
+    {
+        get => S.Editor.TodoPatterns;
+        set
+        {
+            S.Editor.TodoPatterns = value ?? string.Empty;
+            Save();
+        }
+    }
+
     public bool EditorSpellCheck
     {
         get => S.Editor.SpellCheck;

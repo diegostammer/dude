@@ -60,6 +60,9 @@ public sealed class EditorSettings
     /// <summary>Toggle comment uses block comments (/* */) instead of line comments (--).</summary>
     public bool BlockComments { get; set; }
 
+    /// <summary>Words that mark a comment for the TODO window (comma-separated).</summary>
+    public string TodoPatterns { get; set; } = "TODO, FIXME";
+
     /// <summary>Underline misspelled words in comments and strings.</summary>
     public bool SpellCheck { get; set; } = true;
 

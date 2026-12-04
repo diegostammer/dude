@@ -17,6 +17,7 @@ public static class ConsoleCommandIds
     public const string HistoryNext = "db.historyNext";
     public const string ShowHistory = "view.history";
     public const string ShowServices = "view.services";
+    public const string ShowTodo = "view.todo";
     public const string ShowAuditLog = "db.auditLog";
     public const string Complete = "editor.complete";
     public const string Find = "editor.find";
