@@ -457,5 +457,12 @@ public class ExportImportUiTests(PostgresUi pg) : IAsyncDisposable
         entry.FullName.ShouldBe(Path.GetFileNameWithoutExtension(zip));
         using var reader = new StreamReader(entry.Open());
         (await reader.ReadToEndAsync(TestContext.Current.CancellationToken)).ShouldStartWith("id,name,price,note\n1,part 1,");
+
+        // A file that cannot be written (here: a folder's name) ends the export with the system's message.
+        u.Check(T("Export.Zip"), false);
+        u.TypeInto(Box(u, "Export.File"), folder);
+        u.Button(T("Export.Start"));
+        await Until(() => !export.IsRunning && export.StatusIsError, "the failed export");
+        export.Status.ShouldNotBeNullOrEmpty();
     }
 }

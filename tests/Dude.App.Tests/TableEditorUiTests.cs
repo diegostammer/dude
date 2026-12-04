@@ -1388,6 +1388,10 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.Check(string.Format(T("Table.GroupToggle"), "Price"), false);
         await Until(() => !editor.IsBusy && editor.Rows.Count == 18, "the price group off");
         editor.RulesText.ShouldBe(string.Format(T("Table.RulesOn"), 1, 3));
+        u.Check(string.Format(T("Table.GroupToggle"), "Price"));
+        await Until(() => !editor.IsBusy && editor.Rows.Count == 7, "the price group on again");
+        u.Check(string.Format(T("Table.GroupToggle"), "Price"), false);
+        await Until(() => !editor.IsBusy && editor.Rows.Count == 18, "the price group off again");
         u.Check(string.Format(T("Table.RuleToggle"), "price > 100"));
         await Until(() => !editor.IsBusy && editor.Rows.Count == 10, "one price rule on");
         editor.FilterGroups[1].IsEnabled.ShouldBeNull();
@@ -1415,7 +1419,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
             CREATE TABLE ed_expand.pets (id int PRIMARY KEY, owner_id int REFERENCES ed_expand.owners, tags int[], info jsonb, home text);
             INSERT INTO ed_expand.owners VALUES (1, 'Ada', 'Paris'), (2, 'Grace', 'Rome');
             INSERT INTO ed_expand.pets VALUES (1, 1, '{1,2}', '{"color": "red", "age": 3}', '(Paris,75000)'), (2, 2, '{5}', '{"color": "blue"}', NULL),
-              (3, 1, NULL, NULL, '(Rome,100)');
+              (3, 1, NULL, NULL, '(Rome,100)'), (4, NULL, NULL, NULL, NULL);
             """);
         var pets = await u.OpenTable(h, "ed_expand", "pets");
         object? Value(int row, string column) => pets.Rows[row].Row.Values[pets.Columns.Single(c => c.Name == column).Ordinal];
@@ -1449,7 +1453,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         pets.Status.ShouldBe(T("Table.FilteredLocally"));
         u.Button(T("Table.ClearLocalFilters"));
         u.ChooseFromCellMenu(h.Grid(), 1, "owner_id→city", T("Table.MoreFilters"), T("Table.FilterNull"));
-        pets.Rows.ShouldBeEmpty();
+        pets.Rows.ShouldHaveSingleItem()[0].ShouldBe(4); // the pet without an owner
         u.Button(T("Table.ClearLocalFilters"));
         u.ChooseFromCellMenu(h.Grid(), 0, "info.age", T("Table.MoreFilters"), T("Table.FilterGreater"));
         pets.Rows.ShouldBeEmpty();

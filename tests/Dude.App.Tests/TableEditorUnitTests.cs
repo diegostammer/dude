@@ -675,4 +675,108 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
             (Views.ValuePanelView.BrushOf(kind) is null).ShouldBe(kind == Tools.Values.TokenKind.Text);
         }
     }
+
+    [AvaloniaFact]
+    public async Task Editor_paths_without_listeners_rights_or_rows_stay_safe()
+    {
+        var (h, _, editor) = await Loaded("ed_unit_paths", """
+            INSERT INTO ed_unit_paths.t (id, name) VALUES (4, 'a');
+            CREATE MATERIALIZED VIEW ed_unit_paths.v AS SELECT * FROM ed_unit_paths.t;
+            CREATE TABLE ed_unit_paths.owners (id int PRIMARY KEY, name text);
+            CREATE TABLE ed_unit_paths.pets (id int PRIMARY KEY, owner_id int REFERENCES ed_unit_paths.owners);
+            INSERT INTO ed_unit_paths.pets VALUES (1, NULL);
+            """);
+        using var _h = h;
+
+        // Grid rows without a look, and edits that change nothing.
+        var row = new GridRow(editor.Buffer!, editor.Buffer!.Rows[2]);
+        row.Display[1].ShouldBe("NULL");
+        row.Backgrounds.ShouldAllBe(b => b == null);
+        row[0] = row[0];
+        row[1] = "";
+        editor.HasChanges.ShouldBeFalse();
+
+        // Nothing selected, no prompts, no listeners.
+        editor.SelectedCells = [];
+        await editor.FilterByCurrentValueAsync(exclude: false);
+        await editor.AskExpressionAsync();
+        await editor.ExpandCurrentColumnAsync();
+        await editor.SubmitAsync(); // nothing to submit
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        await editor.AskExpressionAsync(); // no prompt
+        await editor.ExpandReferenceAsync(); // not a foreign key
+        editor.AskText = (_, _, _) => Task.FromResult<string?>(null);
+        await editor.SetSelectedCellsAsync();
+        editor.AskText = (_, _, _) => Task.FromResult<string?>("name");
+        await editor.JumpToColumnAsync(); // no view listens for the cell
+        editor.HasExpansions.ShouldBeFalse();
+
+        // Counting with a broken filter, the last page without paging, a second sort level on the same column.
+        editor.Where = "nonsense = 1";
+        await editor.CountRowsAsync();
+        editor.StatusIsError.ShouldBeTrue();
+        editor.Where = string.Empty;
+        editor.PageSize = 0;
+        await editor.LastPageAsync();
+        await editor.ToggleSortAsync("name");
+        await editor.ToggleSortAsync("name", add: true);
+        editor.Sort.ShouldBe([new Tools.Editing.SortKey("name", Descending: true)]); // the level is replaced, not added twice
+        await editor.ToggleSortAsync("name");
+        await editor.ToggleSortAsync("name");
+
+        // A key that is not unique: an update touching two rows is refused.
+        await editor.ReloadAsync();
+        editor.AskText = (_, _, _) => Task.FromResult<string?>("name");
+        await editor.ChooseKeyAsync();
+        await editor.Loaded();
+        editor.SetCell(editor.Rows.First(r => (int)r[0]! == 1), 2, "9");
+        editor.Confirm = (_, _) => Task.FromResult(true);
+        await editor.SubmitAsync();
+        editor.Status.ShouldBe(string.Format(T("Table.TooManyRows"), "UPDATE ed_unit_paths.t SET n = '9' WHERE name = 'a'"));
+
+        // A view cannot be edited: batch edits say so.
+        var view = new TableEditorViewModel(h.Services, editor.Source, new TableRef("ed_unit_paths", "v"));
+        await view.ReloadAsync();
+        view.CanEdit.ShouldBeFalse();
+        view.SelectedCells = [(view.Rows[0], 1)];
+        await view.SetSelectedCellsAsync();
+        view.TransformCells(t => t);
+        view.StatusIsError.ShouldBeTrue();
+
+        // Text view before anything was read; hints and expansion when every foreign key is NULL.
+        var empty = new TableEditorViewModel(h.Services, Nowhere, new TableRef(null, "t")) { IsTextView = true };
+        empty.TextView.Trim().ShouldBeEmpty();
+        h.Services.Settings.Current.DataEditor.ShowHints = true;
+        var pets = new TableEditorViewModel(h.Services, editor.Source, new TableRef("ed_unit_paths", "pets"));
+        await pets.ReloadAsync();
+        pets.SelectedCells = [(pets.Rows[0], 1)];
+        await pets.ExpandReferenceAsync();
+        pets.Columns.Select(c => c.Name).ShouldContain("owner_id→name");
+        pets.Rows[0].Row.Values[^1].ShouldBeNull();
+        pets.SelectedCells = [(pets.Rows[0], pets.Columns.Single(c => c.Name == "owner_id→name").Ordinal)];
+        await pets.ExpandCurrentColumnAsync(); // an expanded column does not expand again
+        await pets.CollapseAsync();
+        await pets.CollapseAsync(); // nothing left
+        pets.HasExpansions.ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task Export_and_import_dialogs_without_a_file_picker_or_twice_started()
+    {
+        using var h = new Harness();
+        var request = new ExportRequest(Nowhere, "t", [new ColumnInfo { Ordinal = 0, Name = "a", TypeName = "text" }], _ => AsyncEnumerable.Empty<object?[]>());
+        var export = new ExportViewModel(h.Services, request);
+        var path = export.FilePath;
+        await export.BrowseAsync();
+        export.PickFile = _ => Task.FromResult<string?>(null);
+        await export.BrowseAsync();
+        export.FilePath.ShouldBe(path);
+        var import = new ImportViewModel(h.Services, Nowhere, null, "t");
+        await import.BrowseAsync();
+        import.PickFile = _ => Task.FromResult<string?>(null);
+        await import.BrowseAsync();
+        import.FilePath.ShouldBeEmpty();
+        ImportViewModel.TargetOf("a.").ShouldBeNull();
+        ImportViewModel.TargetOf("").ShouldBeNull();
+    }
 }

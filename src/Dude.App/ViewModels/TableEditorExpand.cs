@@ -17,7 +17,7 @@ namespace Dude.App.ViewModels;
 public sealed partial class TableEditorViewModel
 {
     /// <summary>An expanded column: the nested parts of a column, or the referenced row's columns through a foreign key.</summary>
-    private sealed record Expansion(string Column, bool Reference);
+    private sealed record Expansion(string Column, KeyDetails? Reference);
 
     private readonly List<Expansion> _expansions = [];
 
@@ -25,7 +25,7 @@ public sealed partial class TableEditorViewModel
     private readonly HashSet<string> _virtualNames = [];
 
     /// <summary>True for an expanded column (not stored in the table).</summary>
-    public bool IsVirtual(int ordinal) => Buffer is { } buffer && ordinal < buffer.Columns.Count && _virtualNames.Contains(buffer.Columns[ordinal].Name);
+    public bool IsVirtual(int ordinal) => _virtualNames.Contains(Buffer!.Columns[ordinal].Name);
 
     public bool HasExpansions => _expansions.Count > 0;
 
@@ -42,7 +42,7 @@ public sealed partial class TableEditorViewModel
             return;
         }
 
-        var expansion = new Expansion(Buffer!.Columns[ordinal].Name, reference);
+        var expansion = new Expansion(Buffer!.Columns[ordinal].Name, reference ? ForeignKeyOf(ordinal) : null);
         if (!_expansions.Contains(expansion))
         {
             _expansions.Add(expansion);
@@ -73,17 +73,16 @@ public sealed partial class TableEditorViewModel
         foreach (var expansion in _expansions)
         {
             var source = columns.First(c => c.Name == expansion.Column).Ordinal;
-            if (!expansion.Reference)
+            if (expansion.Reference is not { } key)
             {
-                foreach (var key in Tools.Values.Expansion.Keys(rows.Select(r => r[source])))
+                foreach (var part in Tools.Values.Expansion.Keys(rows.Select(r => r[source])))
                 {
-                    added.Add((new ColumnInfo { Ordinal = 0, Name = expansion.Column + key, TypeName = "text", IsGenerated = true }, r => Tools.Values.Expansion.Part(r[source], key)));
+                    added.Add((new ColumnInfo { Ordinal = 0, Name = expansion.Column + part, TypeName = "text", IsGenerated = true }, r => Tools.Values.Expansion.Part(r[source], part)));
                 }
             }
-            else if (_model?.ChildrenOf(ObjectKind.ForeignKey).Select(k => k.Key).OfType<KeyDetails>()
-                .FirstOrDefault(k => k.Columns is [var only] && only == expansion.Column && k.ReferencedColumns.Count == 1) is { ReferencedTable: { } table } key)
+            else
             {
-                var (referencedColumns, referenced) = await ReferencedRowsAsync(connection, new TableRef(key.ReferencedSchema, table), key.ReferencedColumns[0], rows.Select(r => r[source])).ConfigureAwait(true);
+                var (referencedColumns, referenced) = await ReferencedRowsAsync(connection, new TableRef(key.ReferencedSchema, key.ReferencedTable ?? Table.Name), key.ReferencedColumns[0], rows.Select(r => r[source])).ConfigureAwait(true);
                 foreach (var column in referencedColumns.Where(c => c.Name != key.ReferencedColumns[0]))
                 {
                     added.Add((new ColumnInfo { Ordinal = 0, Name = $"{expansion.Column}→{column.Name}", TypeName = column.TypeName, ClrType = column.ClrType, IsGenerated = true },
@@ -104,14 +103,9 @@ public sealed partial class TableEditorViewModel
     /// <summary>The referenced table's rows with the given keys, by the key's text.</summary>
     private async Task<(IReadOnlyList<ColumnInfo> Columns, Dictionary<string, object?[]> Rows)> ReferencedRowsAsync(Connection connection, TableRef table, string keyColumn, IEnumerable<object?> keys)
     {
-        var values = keys.Where(k => k is not null).Distinct().ToList();
+        var values = keys.Where(k => k is not null).Distinct().ToList(); // none: "WHERE 1 = 0" still names the columns
         IReadOnlyList<ColumnInfo> columns = [];
         var rows = new Dictionary<string, object?[]>(StringComparer.Ordinal);
-        if (values.Count == 0)
-        {
-            return (columns, rows);
-        }
-
         await foreach (var e in connection.Session.ExecuteAsync($"SELECT * FROM {table.ToSql(Dialect)} WHERE {TableDataSql.In(keyColumn, values, Dialect)}").ConfigureAwait(true))
         {
             switch (e)
