@@ -217,5 +217,6 @@ public sealed class DataEditorCoverageTests(PostgresUi pg) : IAsyncDisposable
         h.ViewModel.Creators[GeoMapViewModel.KindName](opened.Id).ShouldBeNull();
         Should.Throw<ArgumentNullException>(() => new GeoMapViewModel("t", "d", null!));
         ShapeMap.HitTest([], new Avalonia.Size(10, 10), default).ShouldBeNull();
+        new ShapeMap { SelectedIndex = 2 }.SelectedIndex.ShouldBe(2);
     }
 }
