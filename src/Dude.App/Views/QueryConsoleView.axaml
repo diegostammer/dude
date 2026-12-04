@@ -56,7 +56,7 @@
           <c:Icon Kind="Timer" />
         </Button>
         <Border Width="1" Height="18" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
-        <ComboBox ItemsSource="{Binding TransactionModes}" SelectedItem="{Binding TransactionMode}" MinWidth="90" Height="26"
+        <ComboBox ItemsSource="{Binding TransactionModes}" SelectedItem="{Binding TransactionMode}" MinWidth="80" Height="26"
                   ToolTip.Tip="{l:Tr Console.TransactionMode}" AutomationProperties.Name="{l:Tr Console.TransactionMode}" />
         <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CommitCommand}" IsEnabled="{Binding InTransaction}"
                 ToolTip.Tip="{l:Tr Console.Commit}" AutomationProperties.Name="{l:Tr Console.Commit}">
@@ -66,7 +66,7 @@
                 ToolTip.Tip="{l:Tr Console.Rollback}" AutomationProperties.Name="{l:Tr Console.Rollback}">
           <c:Icon Kind="Undo2" />
         </Button>
-        <ComboBox ItemsSource="{Binding IsolationLevels}" SelectedItem="{Binding Isolation}" MinWidth="110" Height="26" Margin="4,0,0,0"
+        <ComboBox ItemsSource="{Binding IsolationLevels}" SelectedItem="{Binding Isolation}" MinWidth="96" Height="26" Margin="4,0,0,0"
                   ToolTip.Tip="{l:Tr Console.Isolation}" AutomationProperties.Name="{l:Tr Console.Isolation}" />
         <Border Classes="chip" Margin="4,0" IsVisible="{Binding InTransaction}" VerticalAlignment="Center">
           <TextBlock Text="{l:Tr Console.InTransaction}" FontSize="11" />
@@ -80,7 +80,7 @@
                 ToolTip.Tip="{l:Tr Console.CopyOneLine}" AutomationProperties.Name="{l:Tr Console.CopyOneLine}">
           <c:Icon Kind="Copy" />
         </Button>
-        <ComboBox ItemsSource="{Binding Schemas}" SelectedItem="{Binding CurrentSchema}" MinWidth="110" Height="26" Margin="6,0,0,0"
+        <ComboBox ItemsSource="{Binding Schemas}" SelectedItem="{Binding CurrentSchema}" MinWidth="96" Height="26" Margin="6,0,0,0"
                   PlaceholderText="{l:Tr Console.Schema}" ToolTip.Tip="{l:Tr Console.Schema}" AutomationProperties.Name="{l:Tr Console.Schema}" />
         <Border Width="1" Height="18" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
         <TextBlock Text="{l:Tr Console.MaxRows}" Classes="muted" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0" />

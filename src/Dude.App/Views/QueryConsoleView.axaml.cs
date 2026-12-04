@@ -87,7 +87,16 @@ public sealed partial class QueryConsoleView : UserControl
         };
         foreach (var item in this.FindControl<ContextMenu>("EditorMenu")!.Items.OfType<MenuItem>())
         {
-            item.Click += (_, _) => _console?.Services.Commands.TryExecute((string)item.Tag!);
+            item.Click += (_, _) =>
+            {
+                // The menu took the focus from the editor it belongs to: its editor commands still apply there.
+                if (_console is { } console)
+                {
+                    console.IsEditorFocused = true;
+                    console.Services.Commands.TryExecute((string)item.Tag!);
+                    _editor.TextArea.Focus();
+                }
+            };
         }
     }
 
@@ -378,6 +387,9 @@ public sealed partial class QueryConsoleView : UserControl
         }
 
         _completion.Show();
+
+        // Pre-select the best match of what is typed already, so Enter takes it.
+        _completion.CompletionList.SelectItem(_editor.Document.GetText(result.ReplaceStart, Math.Max(0, _editor.CaretOffset - result.ReplaceStart)));
     }
 
     // ---- Result tabs ----------------------------------------------------------------------------
@@ -414,7 +426,7 @@ public sealed partial class QueryConsoleView : UserControl
         _tabs.SelectedItem = _tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Tag is not null && t.Tag == _console?.SelectedResult) ?? _tabs.Items[0];
     }
 
-    private static string Header(ResultTabViewModel result) => (result.IsPinned ? "📌 " : string.Empty) + result.Title;
+    private static string Header(ResultTabViewModel result) => (result.IsPinned ? "• " : string.Empty) + result.Title;
 
     private Control ResultContent(ResultTabViewModel result)
     {
