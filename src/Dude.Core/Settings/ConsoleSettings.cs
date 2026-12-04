@@ -123,6 +123,12 @@ public sealed class ExecutionSettings
     /// <summary>Results to the right of the script instead of below it.</summary>
     public bool ResultsBeside { get; set; }
 
+    /// <summary>Result tabs a console keeps; past it the oldest unpinned one closes (0 keeps all).</summary>
+    public int MaxResultTabs { get; set; } = 20;
+
+    /// <summary>After a run with several result sets, write them all as one text into the output.</summary>
+    public bool MergeResults { get; set; }
+
     /// <summary>Rows read per result set (the rest are counted, not kept); 0 reads all.</summary>
     public long MaxRows { get; set; } = 500;
 

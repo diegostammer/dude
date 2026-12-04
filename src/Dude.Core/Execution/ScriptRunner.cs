@@ -81,6 +81,74 @@ public sealed record RunOptions
 
     /// <summary>Recorded in the history ("console", "file", "run configuration", …).</summary>
     public string Origin { get; init; } = "console";
+
+    /// <summary>Client commands the runner does not know itself (@export, @import, @copy from the tools).</summary>
+    public IClientCommands? Commands { get; init; }
+}
+
+/// <summary>Client commands implemented outside the runner, e.g. by the export and import tools.</summary>
+public interface IClientCommands
+{
+    bool Handles(string command);
+
+    /// <summary>Runs <c>@command arguments</c> (variables already expanded).</summary>
+    Task<ClientCommandResult> RunAsync(string command, string arguments, ClientCommandContext context, CancellationToken cancellationToken);
+
+    /// <summary>Where the result sets of the statement about to run go instead of the results (an export in progress); null shows them.</summary>
+    IResultCapture? Capture(string sql);
+}
+
+/// <summary>What a client command can use: the runner's session and dialect, the script's folder and data source.</summary>
+public sealed record ClientCommandContext(IDbSession Session, SqlDialect Dialect, string Directory, DataSource? Source);
+
+/// <summary>The outcome of a client command: text for the output and whether it failed.</summary>
+public sealed record ClientCommandResult(string? Message, bool Failed = false);
+
+/// <summary>Takes the result sets of a statement (e.g. into a file).</summary>
+public interface IResultCapture
+{
+    void Start(IReadOnlyList<ColumnInfo> columns);
+
+    void Add(IReadOnlyList<object?[]> rows);
+
+    /// <summary>Ends the current result set; returns text for the output.</summary>
+    Task<string> FinishAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>The arguments of a client command: positional words and <c>Name="value"</c> pairs.</summary>
+public sealed record ClientCommandArguments(IReadOnlyList<string> Words, IReadOnlyDictionary<string, string> Named)
+{
+    /// <summary>Splits at spaces (quoted parts stay together, without their quotes); <c>Name=value</c> words become named values.</summary>
+    public static ClientCommandArguments Parse(string arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        var words = new List<string>();
+        var named = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var word in ScriptRunner.Words(arguments.Trim().TrimEnd(';')))
+        {
+            var equals = word.IndexOf('=', StringComparison.Ordinal);
+            if (equals > 0 && word[..equals].All(c => char.IsLetterOrDigit(c) || c == '_'))
+            {
+                named[word[..equals]] = word[(equals + 1)..];
+            }
+            else
+            {
+                words.Add(word);
+            }
+        }
+
+        return new ClientCommandArguments(words, named);
+    }
+
+    public string? this[string name] => Named.TryGetValue(name, out var value) ? value : null;
+
+    /// <summary>A yes/no value ("true", "yes", "on", "1" are yes); <paramref name="fallback"/> when absent.</summary>
+    public bool Flag(string name, bool fallback = false) =>
+        this[name] is { } value ? value.ToLowerInvariant() is "true" or "yes" or "on" or "1" : fallback;
+
+    /// <summary>A whole number; <paramref name="fallback"/> when absent or not a number.</summary>
+    public int Number(string name, int fallback) =>
+        int.TryParse(this[name], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : fallback;
 }
 
 /// <summary>Why a statement needs the user's confirmation.</summary>
@@ -218,7 +286,9 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 var started = Stopwatch.StartNew();
                 long rows = 0;
                 RequestCompleted? done = null;
-                await foreach (var e in session.ExecuteAsync(sql, execution, cancellationToken).ConfigureAwait(false))
+                var capture = options.Commands?.Capture(sql);
+                var capturing = false;
+                await foreach (var e in session.ExecuteAsync(sql, capture is null ? execution : execution with { MaxRows = 0 }, cancellationToken).ConfigureAwait(false))
                 {
                     rows += e switch
                     {
@@ -227,7 +297,29 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                         _ => 0,
                     };
                     done = e as RequestCompleted ?? done;
-                    yield return new StatementOutput(current, e);
+                    switch (e)
+                    {
+                        // An export in progress takes the rows instead of the results.
+                        case ResultSetStarted set when capture is not null:
+                            capture.Start(set.Columns);
+                            capturing = true;
+                            break;
+                        case RowsChunk chunk when capturing:
+                            capture!.Add(chunk.Rows);
+                            break;
+                        case ResultSetCompleted when capturing:
+                            capturing = false;
+                            yield return new ScriptMessage(await capture!.FinishAsync(cancellationToken).ConfigureAwait(false));
+                            break;
+                        default:
+                            yield return new StatementOutput(current, e);
+                            break;
+                    }
+                }
+
+                if (capturing)
+                {
+                    yield return new ScriptMessage(await capture!.FinishAsync(cancellationToken).ConfigureAwait(false));
                 }
 
                 var status = done!.Cancelled ? RunStatus.Cancelled : done.Error is null ? RunStatus.Succeeded : RunStatus.Failed;
@@ -401,6 +493,9 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
 
                 Variables[parts[0]] = answer;
                 return new CommandOutcome(null, false);
+            case { } command when options.Commands is { } commands && commands.Handles(command):
+                var result = await commands.RunAsync(command, Variables.Expand(statement.Arguments, dialect), new ClientCommandContext(session, dialect, _directory, source), cancellationToken).ConfigureAwait(false);
+                return new CommandOutcome(result.Message, result.Failed && options.OnError != ErrorPolicy.Continue);
             default:
                 return new CommandOutcome($"Unknown client command @{statement.ClientCommand}; skipped.", false);
         }
@@ -427,7 +522,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
     }
 
     /// <summary>Splits arguments at spaces, keeping quoted parts ('a b' or "a b") together without their quotes.</summary>
-    private static List<string> Words(string arguments)
+    internal static List<string> Words(string arguments)
     {
         var words = new List<string>();
         var current = new System.Text.StringBuilder();

@@ -19,6 +19,9 @@
       </ComboBox.ItemTemplate>
     </ComboBox>
     <CheckBox IsChecked="{Binding ResultsBeside}" Content="{l:Tr Settings.ResultsBeside}" />
+    <TextBlock Text="{l:Tr Settings.MaxResultTabs}" />
+    <NumericUpDown Value="{Binding MaxResultTabs}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.MaxResultTabs}" />
+    <CheckBox IsChecked="{Binding MergeResults}" Content="{l:Tr Settings.MergeResults}" />
     <TextBlock Text="{l:Tr Console.ResultLayout}" />
     <ComboBox ItemsSource="{Binding ResultLayouts}" SelectedItem="{Binding ResultLayout}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.ResultLayout}">
       <ComboBox.ItemTemplate>

@@ -46,6 +46,26 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public int MaxResultTabs
+    {
+        get => S.Execution.MaxResultTabs;
+        set
+        {
+            S.Execution.MaxResultTabs = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public bool MergeResults
+    {
+        get => S.Execution.MergeResults;
+        set
+        {
+            S.Execution.MergeResults = value;
+            Save();
+        }
+    }
+
     public ResultLayout ResultLayout
     {
         get => S.Execution.ResultLayout;

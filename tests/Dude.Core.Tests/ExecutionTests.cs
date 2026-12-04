@@ -304,6 +304,80 @@ public class ScriptRunnerTests : IDisposable
         await Run(new ScriptRunner(new FakeSession(), Dialect), "@include part.sql", new ScriptedHost(), new RunOptions());
     }
 
+    /// <summary>Client commands of the tools: run with expanded arguments, and an active export takes the next results.</summary>
+    private sealed class FakeCommands : IClientCommands
+    {
+        public List<string> Ran { get; } = [];
+
+        public List<object?[]> Captured { get; } = [];
+
+        public bool Exporting { get; set; }
+
+        public bool Fail { get; set; }
+
+        public bool Handles(string command) => command is "export" or "copy";
+
+        public Task<ClientCommandResult> RunAsync(string command, string arguments, ClientCommandContext context, CancellationToken cancellationToken)
+        {
+            Ran.Add($"{command} {arguments} {context.Dialect.Name} {context.Source?.Name}");
+            Exporting = command == "export";
+            return Task.FromResult(new ClientCommandResult(Fail ? "failed" : null, Fail));
+        }
+
+        public IResultCapture? Capture(string sql) => Exporting ? new Sink(this) : null;
+
+        private sealed class Sink(FakeCommands owner) : IResultCapture
+        {
+            public void Start(IReadOnlyList<ColumnInfo> columns) => owner.Ran.Add("start " + columns.Count);
+
+            public void Add(IReadOnlyList<object?[]> rows) => owner.Captured.AddRange(rows);
+
+            public Task<string> FinishAsync(CancellationToken cancellationToken) => Task.FromResult($"exported {owner.Captured.Count}");
+        }
+    }
+
+    [Fact]
+    [Feature("IOEX-0058")]
+    public async Task Client_commands_of_the_tools_run_and_an_export_takes_the_results()
+    {
+        var commands = new FakeCommands();
+        var session = new FakeSession { Respond = sql => sql.Contains("broken", StringComparison.Ordinal) ? [new ResultSetStarted(0, [new ColumnInfo { Ordinal = 0, Name = "x", TypeName = "int" }]), new RowsChunk(0, [[1]]), new RequestCompleted(TimeSpan.Zero, null, false)] : FakeSession.Ok(2) };
+        var runner = new ScriptRunner(session, Dialect, source: new DataSource { Name = "Shop", DriverId = "postgresql" });
+        runner.Variables["who"] = "ann";
+        var events = await Run(runner, "@export to ${who}\nSELECT 1;\n@copy x\nSELECT 2;\n@unknown", new ScriptedHost(), new RunOptions { Commands = commands, Execution = new ExecutionOptions { MaxRows = 1 } });
+        commands.Ran.ShouldBe(["export to ann test Shop", "start 1", "copy x test Shop"]);
+        commands.Captured.Count.ShouldBe(2);
+        session.Executed[0].Options.MaxRows.ShouldBe(0, "an export reads every row");
+        session.Executed[1].Options.MaxRows.ShouldBe(1);
+        events.OfType<ScriptMessage>().Select(m => m.Text).ShouldBe(["exported 2", "Unknown client command @unknown; skipped."]);
+        events.OfType<StatementOutput>().Count(o => o.Event is ResultSetStarted).ShouldBe(1, "only the second query's rows show");
+
+        // A result set that never completes is still finished; a failing command stops the script unless errors continue.
+        commands.Exporting = true;
+        var unfinished = await Run(new ScriptRunner(session, Dialect), "SELECT broken;", new ScriptedHost(), new RunOptions { Commands = commands });
+        unfinished.OfType<ScriptMessage>().Single().Text.ShouldBe("exported 3");
+        commands.Fail = true;
+        (await Run(new ScriptRunner(session, Dialect), "@copy y\nSELECT 3;", new ScriptedHost(), new RunOptions { Commands = commands })).OfType<ScriptFinished>().Single().Stopped.ShouldBeTrue();
+        (await Run(new ScriptRunner(session, Dialect), "@copy y\nSELECT 3;", new ScriptedHost(), new RunOptions { Commands = commands, OnError = ErrorPolicy.Continue })).OfType<ScriptFinished>().Single().Stopped.ShouldBeFalse();
+    }
+
+    [Fact]
+    [Feature("IOEX-0058")]
+    public void Client_command_arguments_are_words_and_named_values()
+    {
+        var args = ClientCommandArguments.Parse("set Filename=\"/tmp/a b.csv\" Format=csv on 'two words' BatchSize=50 Bad=x Flag=yes =x a-b=1;");
+        args.Words.ShouldBe(["set", "on", "two words", "=x", "a-b=1"]);
+        args["filename"].ShouldBe("/tmp/a b.csv");
+        args["missing"].ShouldBeNull();
+        args.Number("BatchSize", 1).ShouldBe(50);
+        args.Number("Bad", 7).ShouldBe(7);
+        args.Number("missing", 3).ShouldBe(3);
+        args.Flag("Flag").ShouldBeTrue();
+        args.Flag("Format").ShouldBeFalse();
+        args.Flag("missing", true).ShouldBeTrue();
+        Should.Throw<ArgumentNullException>(() => ClientCommandArguments.Parse(null!));
+    }
+
     [Fact]
     [Feature("EXEC-0007", "EXEC-0022", "EXEC-0121")]
     public async Task Prompts_for_parameters_and_binds_them()

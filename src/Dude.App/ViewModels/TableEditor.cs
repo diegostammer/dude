@@ -432,6 +432,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         TableKinds.Contains(o.Kind)
         && o.Name == Table.Name && o.Ancestor(ObjectKind.Schema)?.Name == Table.Schema;
 
+    private (object? Value, bool Set) _keyFilter;
+
+    /// <summary>Shows only the row whose key has <paramref name="value"/> (the first key column), once the next read knows the key.</summary>
+    public void FilterByKey(object? value) => _keyFilter = (value, true);
+
     /// <summary>Reads the current page (asks first when there are unsaved changes).</summary>
     [RelayCommand]
     public async Task ReloadAsync()
@@ -448,6 +453,12 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             var connection = await ConnectionAsync().ConfigureAwait(true);
             var model = await ModelAsync(connection).ConfigureAwait(true);
             var identity = model is null ? new RowIdentity([], false) { CanEdit = false } : RowIdentity.Choose(model, Dialect, VirtualKey);
+            if (_keyFilter.Set && identity.Columns.Count > 0)
+            {
+                Where = $"{Dialect.QuoteIfNeeded(identity.Columns[0])} = {Dialect.Literal(_keyFilter.Value)}";
+                _keyFilter = default;
+            }
+
             var page = Request(identity) with { PageSize = PageSize == 0 ? 0 : PageSize + 1 }; // one extra row tells whether there is a next page
             IReadOnlyList<ColumnInfo> columns = [];
             var rows = new List<object?[]>();
