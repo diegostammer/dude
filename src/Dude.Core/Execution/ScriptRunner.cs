@@ -73,6 +73,9 @@ public sealed record RunOptions
     /// <summary>Refuse scripts of more than one statement (the connection's restriction).</summary>
     public bool BlockScripts { get; init; }
 
+    /// <summary>The permission mode of the data source (see <see cref="ExecutionPermissions"/>); null lets everything run.</summary>
+    public Func<StatementInfo, PermissionAction>? Permission { get; init; }
+
     /// <summary>Who runs the script, as the audit log records it.</summary>
     public string Actor { get; init; } = Environment.UserName;
 
@@ -295,6 +298,14 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         }
 
         var changes = info.Modifies || (info.Kind == StatementKind.Other && !HarmlessOther.Contains(info.Verb ?? string.Empty));
+        switch (options.Permission?.Invoke(info))
+        {
+            case PermissionAction.Deny:
+                return $"The execution permissions do not allow {ExecutionPermissions.VerbOf(info)} on this connection.";
+            case PermissionAction.Confirm when !await host.ConfirmAsync(new ConfirmationRequest(statement, info, $"The execution permissions ask before {ExecutionPermissions.VerbOf(info)} runs."), cancellationToken).ConfigureAwait(false):
+                return "Not run: the confirmation was declined.";
+        }
+
         if (options.SafeMode == SafeModeLevel.ReadOnly && changes)
         {
             return "The connection is read-only: statements that change data or structure are not run.";

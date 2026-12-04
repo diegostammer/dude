@@ -191,7 +191,7 @@ public sealed partial class DebuggerDocumentViewModel : SourceDocument
     [RelayCommand]
     public async Task Start()
     {
-        if (!CanStart)
+        if (!CanStart || !await Services.ConfirmCodeObjectAsync(Loc.Instance["Permissions.Run"], Routine.Name).ConfigureAwait(true))
         {
             return;
         }

@@ -123,6 +123,8 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         new("codestyle", "Settings.Page.CodeStyle"),
         new("templates", "Settings.Page.Templates"),
         new("runconfigs", "Settings.Page.RunConfigurations"),
+        new("terminal", "Settings.Page.Terminal"),
+        new("permissions", "Settings.Page.Permissions"),
     ];
 
     /// <summary>The SQL editor, execution and code style pages.</summary>
@@ -188,6 +190,8 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("privacy", "Settings.Privacy"),
         Entry("keymap", "Settings.KeymapPreset"), Entry("keymap", "Settings.Shortcuts"), Entry("keymap", "Settings.QuickLists"),
         Entry("notifications", "Settings.AutoClose"), Entry("notifications", "Settings.ShowToasts"), Entry("notifications", "Settings.MutedGroups"),
+        Entry("language", "Settings.AutoSave"), Entry("language", "Settings.LargeFiles"), Entry("language", "Settings.UseEditorConfig"),
+        Entry("language", "Settings.OfflineDialect"), Entry("terminal", "Settings.TerminalProfiles"), Entry("permissions", "Settings.Page.Permissions"),
         Entry("passwords", "Settings.PasswordStorage"), Entry("passwords", "Settings.ConfirmShellCommands"), Entry("passwords", "Settings.EncryptDataSources"),
         Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"), Entry("network", "Settings.SystemCertificates"),
         Entry("connections", "Settings.TemplatesFolder"), Entry("connections", "Settings.SharedFolders"), Entry("tabs", "Settings.FullDataSourceNames"),
@@ -577,6 +581,164 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         set { S.Text.RecoverySeconds = Math.Clamp(value, 0, 3600); Save(); OnPropertyChanged(); }
     }
 
+    /// <summary>Seconds after the last edit before a changed file saves itself; 0 turns autosave off.</summary>
+    public int AutoSaveSeconds
+    {
+        get => S.Text.AutoSaveSeconds;
+        set { S.Text.AutoSaveSeconds = Math.Clamp(value, 0, 3600); Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>Files bigger than this many MB open only their beginning.</summary>
+    public int LargeFileMegabytes
+    {
+        get => S.Text.LargeFileMegabytes;
+        set { S.Text.LargeFileMegabytes = Math.Clamp(value, 1, 2048); Save(); OnPropertyChanged(); }
+    }
+
+    public bool UseEditorConfig
+    {
+        get => S.Text.UseEditorConfig;
+        set { S.Text.UseEditorConfig = value; Save(); OnPropertyChanged(); }
+    }
+
+    public bool FormatSqlOnSave
+    {
+        get => S.Text.FormatSqlOnSave;
+        set { S.Text.FormatSqlOnSave = value; Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>The dialects a file without a data source can use.</summary>
+    public IReadOnlyList<FilterChoice<string>> OfflineDialects { get; } =
+    [
+        new("PostgreSQL", "postgresql"),
+        new(Loc.Instance["Settings.StandardSql"], StandardSql.Name),
+    ];
+
+    public FilterChoice<string>? OfflineDialect
+    {
+        get => OfflineDialects.FirstOrDefault(d => d.Value == S.Text.OfflineDialect) ?? OfflineDialects[0];
+        set
+        {
+            if (value is not null)
+            {
+                S.Text.OfflineDialect = value.Value!;
+                Save();
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    // ---- Terminal ------------------------------------------------------------------------------
+
+    /// <summary>The shells the terminal can start (found ones and the user's own).</summary>
+    public IReadOnlyList<string> TerminalProfiles => [.. _main.Factory.Terminal.Profiles.Select(p => p.Name)];
+
+    public string? TerminalDefault
+    {
+        get => TerminalProfiles.FirstOrDefault(p => p == S.Terminal.DefaultProfile);
+        set
+        {
+            S.Terminal.DefaultProfile = value ?? string.Empty;
+            Save();
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>The user's own shells, one per line: "name = command arguments".</summary>
+    public string TerminalCustomProfiles
+    {
+        get => string.Join(Environment.NewLine, S.Terminal.Profiles.Select(p => $"{p.Name} = {(p.Command + " " + p.Arguments).Trim()}"));
+        set
+        {
+            S.Terminal.Profiles = [.. value.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(ParseProfile).OfType<TerminalProfile>()];
+            Save();
+            _main.Factory.Terminal.LoadProfiles();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(TerminalProfiles));
+            OnPropertyChanged(nameof(TerminalDefault));
+        }
+    }
+
+    /// <summary>"name = command arguments" as a shell profile, or null when the line is not one.</summary>
+    internal static TerminalProfile? ParseProfile(string line)
+    {
+        var parts = line.Split('=', 2, StringSplitOptions.TrimEntries);
+        if (parts.Length < 2 || parts[0].Length == 0 || parts[1].Length == 0)
+        {
+            return null;
+        }
+
+        var command = parts[1].Split(' ', 2, StringSplitOptions.TrimEntries);
+        return new TerminalProfile { Name = parts[0], Command = command[0], Arguments = command.Length > 1 ? command[1] : string.Empty };
+    }
+
+    // ---- Permissions ---------------------------------------------------------------------------
+
+    /// <summary>The connection types whose permission mode can be set.</summary>
+    public IReadOnlyList<string> PermissionTypes => [.. _services.DataSources.AllConnectionTypes.Select(t => t.Name)];
+
+    /// <summary>Run, ask first or refuse, in the user's language.</summary>
+    public IReadOnlyList<FilterChoice<Core.Execution.PermissionAction>> PermissionActions { get; } =
+        [.. Enum.GetValues<Core.Execution.PermissionAction>().Select(a => new FilterChoice<Core.Execution.PermissionAction>(Loc.Instance["Permission." + a], a))];
+
+    private FilterChoice<Core.Execution.PermissionAction> Choice(Core.Execution.PermissionAction? action) => PermissionActions[(int)(action ?? default)];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(QueryPermission), nameof(DataChangePermission), nameof(StructurePermission), nameof(OtherPermission))]
+    public partial string? PermissionType { get; set; }
+
+    private Core.Execution.PermissionRule? Rule => S.Permissions.Rules.FirstOrDefault(r => r.ConnectionType == PermissionType);
+
+    /// <summary>Changes the rule of the chosen connection type (creating it on the first change).</summary>
+    private void SetPermission(Action<Core.Execution.PermissionRule> change, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
+    {
+        if (PermissionType is null)
+        {
+            return;
+        }
+
+        if (Rule is not { } rule)
+        {
+            rule = new Core.Execution.PermissionRule { ConnectionType = PermissionType };
+            S.Permissions.Rules.Add(rule);
+        }
+
+        change(rule);
+        Save();
+        OnPropertyChanged(property);
+    }
+
+    public FilterChoice<Core.Execution.PermissionAction> QueryPermission
+    {
+        get => Choice(Rule?.Query);
+        set => SetPermission(r => r.Query = value?.Value ?? r.Query);
+    }
+
+    public FilterChoice<Core.Execution.PermissionAction> DataChangePermission
+    {
+        get => Choice(Rule?.DataChange);
+        set => SetPermission(r => r.DataChange = value?.Value ?? r.DataChange);
+    }
+
+    public FilterChoice<Core.Execution.PermissionAction> StructurePermission
+    {
+        get => Choice(Rule?.Structure);
+        set => SetPermission(r => r.Structure = value?.Value ?? r.Structure);
+    }
+
+    public FilterChoice<Core.Execution.PermissionAction> OtherPermission
+    {
+        get => Choice(Rule?.Other);
+        set => SetPermission(r => r.Other = value?.Value ?? r.Other);
+    }
+
+    /// <summary>Ask before saving, compiling or running functions, procedures and triggers.</summary>
+    public bool ConfirmCodeObjects
+    {
+        get => S.Permissions.ConfirmCodeObjects;
+        set { S.Permissions.ConfirmCodeObjects = value; Save(); OnPropertyChanged(); }
+    }
+
     public bool WriteBom
     {
         get => S.Text.WriteBom;
@@ -726,7 +888,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         QuickLists.Clear();
         foreach (var list in S.QuickLists)
         {
-            QuickLists.Add(new QuickListRowViewModel(list.Name, string.Join(", ", list.CommandIds), list.Shortcut ?? string.Empty));
+            QuickLists.Add(new QuickListRowViewModel(list.Name, string.Join(", ", list.CommandIds), list.Shortcut ?? string.Empty, QuickListConflict));
         }
     }
 
@@ -734,7 +896,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     public void AddQuickList()
     {
         var name = Loc.Instance.Format("Settings.QuickListName", S.QuickLists.Count + 1);
-        QuickLists.Add(new QuickListRowViewModel(name, string.Empty, string.Empty));
+        QuickLists.Add(new QuickListRowViewModel(name, string.Empty, string.Empty, QuickListConflict));
         SelectedQuickList = QuickLists[^1];
         SaveQuickLists();
     }
@@ -747,6 +909,26 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
             QuickLists.Remove(row);
             SaveQuickLists();
         }
+    }
+
+    /// <summary>
+    /// What a quick list's shortcut collides with: commands bound to the same keys in the keymap, or another quick
+    /// list (a default binding would otherwise shadow it silently).
+    /// </summary>
+    private string? QuickListConflict(QuickListRowViewModel row)
+    {
+        if (string.IsNullOrWhiteSpace(row.Shortcut))
+        {
+            return null;
+        }
+
+        var shortcut = Keymap.Normalize(row.Shortcut);
+        var titles = _services.Keymap.CommandsFor(shortcut)
+            .Where(id => !id.StartsWith(CommandIds.QuickListNamed(string.Empty), StringComparison.Ordinal)) // quick lists are listed below, by name
+            .Select(id => _services.Commands.Find(id)?.Title ?? id)
+            .Concat(QuickLists.Where(q => q != row && !string.IsNullOrWhiteSpace(q.Shortcut) && Keymap.Normalize(q.Shortcut) == shortcut).Select(q => q.Name))
+            .ToList();
+        return titles.Count == 0 ? null : Loc.Instance.Format("Settings.QuickListConflict", string.Join(", ", titles));
     }
 
     /// <summary>Stores the edited quick lists and registers a command (with its shortcut) for each.</summary>
@@ -762,6 +944,10 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Save();
         QuickListsChanged?.Invoke(this, EventArgs.Empty);
         RefreshShortcuts();
+        foreach (var row in QuickLists)
+        {
+            row.Recheck();
+        }
     }
 
     /// <summary>Raised after the quick lists change so their commands are registered again.</summary>
@@ -1387,7 +1573,7 @@ public sealed partial class ThemeColorRowViewModel(string key, string hex, Actio
 public sealed record ThemeChoice(string? File, string Name);
 
 /// <summary>An editable quick list: a name, command ids and an optional shortcut.</summary>
-public sealed partial class QuickListRowViewModel(string name, string commands, string shortcut) : ObservableObject
+public sealed partial class QuickListRowViewModel(string name, string commands, string shortcut, Func<QuickListRowViewModel, string?>? conflictOf = null) : ObservableObject
 {
     [ObservableProperty]
     public partial string Name { get; set; } = name;
@@ -1396,7 +1582,16 @@ public sealed partial class QuickListRowViewModel(string name, string commands, 
     public partial string Commands { get; set; } = commands;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Conflict), nameof(HasConflict))]
     public partial string Shortcut { get; set; } = shortcut;
+
+    /// <summary>What else the shortcut runs (a command's binding or another quick list), as the keymap editor flags it; null when nothing.</summary>
+    public string? Conflict => conflictOf?.Invoke(this);
+
+    public bool HasConflict => Conflict is not null;
+
+    /// <summary>Shows the conflict again (after another row changed).</summary>
+    public void Recheck() => OnPropertyChanged(nameof(Conflict));
 }
 
 /// <summary>Shows a settings page when its id equals the converter parameter.</summary>

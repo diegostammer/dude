@@ -89,6 +89,7 @@ public static class ScriptCommand
             {
                 OnError = ErrorPolicy.Ask, // the host answers Stop
                 SafeMode = request.AllowWrites || request.AllowDdl ? safeMode : SafeModeLevel.ReadOnly,
+                Permission = ExecutionPermissions.For(services.Settings.Current.Permissions, source.ConnectionType),
                 BaseDirectory = request.File == "-" ? null : Path.GetDirectoryName(Path.GetFullPath(request.File)),
                 Origin = "command line",
             };

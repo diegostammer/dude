@@ -36,6 +36,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         services.PasswordPrompt ??= AskPasswordAsync;
         services.PinPrompt ??= AskPinAsync;
         services.ConfirmCommand ??= ConfirmCommandAsync;
+        services.ConfirmAction ??= Confirm.AskAsync;
         services.TrustHostKey = TrustHostKey;
         Factory.Explorer.ConfirmDelete = source => Confirm.AskAsync(
             Loc.Instance["Explorer.Delete"],
@@ -79,7 +80,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         LeftBottomStripe = [Stripe(Factory.LogTool, "ScrollText", CommandIds.ShowLog), Stripe(Factory.TasksTool, "ListChecks", CommandIds.ShowTasks),
             Stripe(Factory.HistoryTool, "FileClock", ConsoleCommandIds.ShowHistory),
             Stripe(Factory.ServicesTool, "Server", ConsoleCommandIds.ShowServices),
-            Stripe(Factory.TodoTool, "ListChecks", ConsoleCommandIds.ShowTodo)];
+            Stripe(Factory.TodoTool, "ListChecks", ConsoleCommandIds.ShowTodo),
+            Stripe(Factory.Terminal, "SquareTerminal", CommandIds.ShowTerminal)];
         Factory.TodoTool.Tabs = () => Factory.OpenDocuments.Select<DudeDocument, (Dock.Model.Core.IDockable, string, string)?>(d => d switch
         {
             QueryConsoleViewModel console => (console, console.Title ?? console.Id, console.Text),
@@ -141,6 +143,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _watchedFile?.PropertyChanged -= OnWatchedFileChanged;
         _watchedFile = Factory.ActiveDocument as FileDocumentViewModel;
         _watchedFile?.PropertyChanged += OnWatchedFileChanged;
+        _watchedFile?.CheckDisk(); // a file changed by another program while its tab was in the background
+        OnPropertyChanged(nameof(LightEditFile));
         OnPropertyChanged(nameof(ActiveEncoding));
     }
 
@@ -825,7 +829,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
             else if (File.Exists(path))
             {
-                TargetFor(null).Factory.OpenDocument(WithTarget(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text)));
+                var file = WithTarget(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text));
+                if (TargetFor(null).Factory.OpenDocument(file) == file && file.FrontMatter.Run && file.Target.IsAttached)
+                {
+                    file.Target.Run(); // the file's header asks to run it when it opens
+                }
             }
             else
             {
@@ -907,8 +915,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 _ = console.RunScriptAsync();
             }
-        }, () => (file.Text, file.Path));
+        }, () => (file.FullText, file.Path));
         _services.DataSources.Changed += (_, _) => file.Target.Refresh();
+        PrepareFile(file);
         return file;
     }
 

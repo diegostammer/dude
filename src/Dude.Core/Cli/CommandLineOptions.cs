@@ -56,6 +56,9 @@ public sealed record CommandLineOptions
     /// <summary>With <see cref="FormatFiles"/>: rewrite the files instead of printing them.</summary>
     public bool FormatWrite { get; init; }
 
+    /// <summary>A file to edit alone in LightEdit (no tool windows, no workspace).</summary>
+    public string? LightEdit { get; init; }
+
     /// <summary><c>dude run …</c>: run a script without opening a window.</summary>
     public RunRequest? Run { get; init; }
 
@@ -140,6 +143,7 @@ public sealed record CommandLineOptions
           --clear-caches          Delete cached data before starting.
           --reset-layout          Start with the default window layout.
           --screenshot <file>     Save a PNG of the main window once it has rendered, then exit.
+          --light-edit <file>     Edit one file alone in LightEdit.
 
         Connections (also sent to a DUDE that is already running):
           --connect <spec>        Connect ad hoc: "host=h|port=5432|database=db|user=u|password=p|name=n|folder=f|save=true|console=true"
@@ -259,6 +263,9 @@ public static class CommandLineParser
                     break;
                 case "--screenshot":
                     options = options with { Screenshot = Value() };
+                    break;
+                case "--light-edit":
+                    options = options with { LightEdit = Value() };
                     break;
                 case "--reset-layout":
                     options = options with { ResetLayout = true };

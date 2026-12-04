@@ -178,6 +178,12 @@ public static class ShellUserExtensions
         u.Press(PhysicalKey.Comma, RawInputModifiers.Control);
         var list = u.Find<ListBox>(Localization.Loc.Instance["Settings.Tab"]);
         var index = list.Items.Cast<ViewModels.SettingsPage>().ToList().FindIndex(p => p.Title == page);
+        if (index >= 0)
+        {
+            list.ScrollIntoView(index); // a user scrolls the page list to a page further down
+            Harness.Pump();
+        }
+
         u.Click(list.ContainerFromIndex(index) ?? throw new InvalidOperationException($"No settings page \"{page}\"."));
     }
 }

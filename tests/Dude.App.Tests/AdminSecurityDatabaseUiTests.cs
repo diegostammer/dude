@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.App.ViewModels;
@@ -108,6 +109,65 @@ public class AdminSecurityDatabaseUiTests(PostgresUi pg) : IAsyncDisposable
         var import = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ImportViewModel>();
         u.Button(T("Import.Start"));
         import.Status.ShouldBe(Loc.Instance.Format("Policy.SourceBlocked", "Shop", T("Policy.Restriction.Import")));
+    }
+
+    [AvaloniaFact]
+    [Feature("EXEC-0110", "EXEC-0111")]
+    public async Task Permission_modes_run_ask_or_refuse_statements_and_code_objects_ask_first()
+    {
+        var schema = "ed_perm_" + Guid.NewGuid().ToString("N")[..6];
+        using var h = new Harness();
+        var u = new User(h);
+        var development = pg.Add(h);
+        await h.RunSql(development, $"create schema {schema}; create table {schema}.t (n int); insert into {schema}.t values (1);");
+        h.Services.DataSources.Save(development with { ConnectionType = ConnectionTypes.Production });
+
+        // Production: data changes ask first, structure changes are refused.
+        u.OpenSettingsPage(T("Settings.Page.Permissions"));
+        u.Pick(T("Settings.PermissionType"), ConnectionTypes.Production);
+        u.Pick(T("Settings.PermissionDataChange"), T("Permission.Confirm"));
+        u.Pick(T("Settings.PermissionStructure"), T("Permission.Deny"));
+        u.Pick(T("Settings.PermissionOther"), T("Permission.Allow"));
+        u.Pick(T("Settings.PermissionQuery"), T("Permission.Allow"));
+        h.Screenshot("106-permissions");
+        h.Services.Settings.Current.Permissions.Rules.Single().ShouldSatisfyAllConditions(
+            r => r.ConnectionType.ShouldBe(ConnectionTypes.Production),
+            r => r.DataChange.ShouldBe(Dude.Core.Execution.PermissionAction.Confirm),
+            r => r.Structure.ShouldBe(Dude.Core.Execution.PermissionAction.Deny));
+
+        await u.ExpandSource(h, "Shop");
+        u.Click(u.TreeRow("Shop"));
+        u.Press(Avalonia.Input.PhysicalKey.Q, Avalonia.Input.RawInputModifiers.Control | Avalonia.Input.RawInputModifiers.Shift);
+        var console = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        u.Click(h.Window.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().Single(e => e.IsEffectivelyVisible && e.DataContext == console));
+        u.SelectAllAndType($"drop table {schema}.t");
+        u.Press(Avalonia.Input.PhysicalKey.Enter, Avalonia.Input.RawInputModifiers.Control);
+        await Until(() => !console.IsRunning && console.Output.Any(o => o.Contains("do not allow DROP", StringComparison.Ordinal)), "the refused statement");
+        u.SelectAllAndType($"update {schema}.t set n = 2 where n = 1");
+        u.Press(Avalonia.Input.PhysicalKey.Enter, Avalonia.Input.RawInputModifiers.Control);
+        await Until(() => console.Question is not null, "the question before the data change");
+        console.Question!.Detail!.ShouldContain("ask before UPDATE");
+        u.Click(h.In<Avalonia.Controls.Button>(console, T("Console.Stop")));
+        await Until(() => !console.IsRunning, "the declined statement");
+        console.Log[^1].Status.ShouldBe(Dude.Core.History.RunStatus.Blocked);
+
+        // Code objects ask before they are saved.
+        u.OpenSettingsPage(T("Settings.Page.Permissions"));
+        u.Check(T("Settings.ConfirmCodeObjects"));
+        await u.ExpandSource(h, "Shop");
+        u.ChooseFromSubmenu(u.TreeRow(schema), T("Explorer.NewObject"), T("Design.Kind.function"));
+        var form = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DesignDocumentViewModel>();
+        u.Fill(T("Design.Field.name"), "answer");
+        u.Fill(T("Design.Field.returns"), "int");
+        u.Pick(T("Design.Field.language"), "sql");
+        u.TypeInto(u.Find<Avalonia.Controls.TextBox>(T("Design.Field.body")), "SELECT 42");
+        u.Click(u.Find<Avalonia.Controls.Button>(T("Design.Run")));
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the code object question");
+        h.ViewModel.Confirm.Title.ShouldBe(T("Permissions.CodeObjectTitle"));
+        u.Click(u.Find<Avalonia.Controls.Button>(T("Common.No")));
+        form.IsRunning.ShouldBeFalse();
+        form.Status.ShouldBeEmpty();
+        await h.RunSql(h.Services.DataSources.Save(development), $"drop schema {schema} cascade");
     }
 
     [AvaloniaFact]

@@ -129,7 +129,8 @@ public sealed partial class DesignDocumentViewModel : SourceDocument
     [RelayCommand]
     public async Task Run()
     {
-        if (!CanRun)
+        if (!CanRun
+            || (Form.Kind is "function" or "trigger" && !await Services.ConfirmCodeObjectAsync(Loc.Instance["Permissions.Save"], Form.Target?.Name ?? Loc.Instance["Design.Kind." + Form.Kind]).ConfigureAwait(true)))
         {
             return;
         }

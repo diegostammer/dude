@@ -1105,6 +1105,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     private RunOptions Options() => new()
     {
+        Permission = Core.Execution.ExecutionPermissions.For(_services.Settings.Current.Permissions, Source.ConnectionType),
         SafeMode = SafeMode,
         OnError = OnError,
         CommitMode = CommitMode,

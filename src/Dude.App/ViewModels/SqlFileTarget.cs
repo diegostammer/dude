@@ -53,6 +53,9 @@ public sealed partial class SqlFileTarget : ObservableObject
         Selected = Choices.FirstOrDefault(c => c.Value == keep) ?? Choices[0];
     }
 
+    /// <summary>Attaches the file to a data source by id (nothing changes when it is not in the list).</summary>
+    public void Select(Guid id) => Selected = Choices.FirstOrDefault(c => c.Value == id) ?? Selected;
+
     private DataSource? Source => Selected?.Value is { } id ? _sources?.Invoke().FirstOrDefault(s => s.Id == id) : null;
 
     /// <summary>Runs the whole file on the attached data source, in a new console.</summary>

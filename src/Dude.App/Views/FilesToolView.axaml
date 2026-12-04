@@ -71,6 +71,8 @@
           <MenuItem Header="{l:Tr Files.Exclude}" Command="{Binding ToggleExcludedCommand}" IsVisible="{Binding CanExclude}" />
           <MenuItem Header="{l:Tr Files.Include}" Command="{Binding ToggleExcludedCommand}" IsVisible="{Binding IsExcludedSelected}" />
           <MenuItem Header="{l:Tr Files.Detach}" Command="{Binding DetachCommand}" IsVisible="{Binding IsMountSelected}" />
+          <MenuItem Header="{l:Tr Files.ImportFiles}" Command="{Binding ImportSqlFilesCommand}" IsVisible="{Binding IsQueryFolderSelected}" />
+          <MenuItem Header="{l:Tr Files.ImportFolder}" Command="{Binding ImportSqlFolderCommand}" IsVisible="{Binding IsQueryFolderSelected}" />
         </ContextMenu>
       </TreeView.ContextMenu>
       <TreeView.DataTemplates>
@@ -81,6 +83,8 @@
               <TextBlock Text="{Binding Label}" VerticalAlignment="Center" IsVisible="{Binding !HasColor}" Classes.muted="{Binding IsExcluded}" />
               <TextBlock Text="{Binding Label}" VerticalAlignment="Center" IsVisible="{Binding HasColor}" Foreground="{Binding Color}" />
             </Panel>
+            <TextBlock Text="{Binding GitMark}" Classes="muted" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding GitMark, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       ToolTip.Tip="Git" />
             <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
           </StackPanel>
         </TreeDataTemplate>

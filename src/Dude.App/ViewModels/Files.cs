@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dock.Model.Mvvm.Controls;
@@ -22,6 +23,9 @@ public enum FileRootKind
     DataSourceQueries,
     Scratches,
     Bookmarks,
+
+    /// <summary>SQL bookmarks: scripts kept with their data source, database and schema.</summary>
+    SqlBookmarks,
     Monitors,
     Home,
 }
@@ -34,10 +38,11 @@ public sealed class FileNode : ExplorerNode
     private readonly FilesToolViewModel _owner;
     private readonly string? _label;
 
-    public FileNode(FilesToolViewModel owner, string path, bool isDirectory, string root, FileRootKind kind = FileRootKind.None, string? label = null)
+    public FileNode(FilesToolViewModel owner, string path, bool isDirectory, string root, FileRootKind kind = FileRootKind.None, string? label = null, DataSource? source = null)
     {
         _owner = owner;
         _label = label;
+        Source = source;
         FullPath = path;
         IsDirectory = isDirectory;
         RootFolder = root;
@@ -58,6 +63,9 @@ public sealed class FileNode : ExplorerNode
 
     public FileRootKind Kind { get; }
 
+    /// <summary>The data source whose files this row shows (a data source's query files folder).</summary>
+    public DataSource? Source { get; }
+
     public bool IsRoot => Kind != FileRootKind.None;
 
     public override string Label => _label ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(FullPath));
@@ -69,7 +77,8 @@ public sealed class FileNode : ExplorerNode
         FileRootKind.Workspace => "Briefcase",
         FileRootKind.Attached => "FolderInput",
         FileRootKind.QueryFiles => "FileCode",
-        FileRootKind.DataSourceQueries => "Database",
+        FileRootKind.DataSourceQueries => Source is { } source ? DataSourceLook.Icon(_owner.Services, source) : "Database",
+        FileRootKind.SqlBookmarks => "Star",
         FileRootKind.Scratches => "Pencil",
         FileRootKind.Bookmarks => "Star",
         FileRootKind.Monitors => "Activity",
@@ -100,7 +109,19 @@ public sealed class FileNode : ExplorerNode
     }
 
     /// <summary>The colour of the first scope the file is in, if any.</summary>
-    public string? Color => IsRoot ? null : _owner.ScopeColor(this);
+    public string? Color => Source is { } source ? DataSourceLook.Color(_owner.Services, source) : IsRoot ? null : _owner.ScopeColor(this);
+
+    /// <summary>The file's Git state in a workspace or linked folder ("M" changed, "A" added, "?" untracked, …), or null.</summary>
+    public string? GitMark => _owner.GitStateOf(FullPath) switch
+    {
+        Core.Files.GitState.Modified => "M",
+        Core.Files.GitState.Added => "A",
+        Core.Files.GitState.Untracked => "?",
+        Core.Files.GitState.Deleted => "D",
+        Core.Files.GitState.Renamed => "R",
+        Core.Files.GitState.Conflicted => "!",
+        _ => null,
+    };
 
     public bool HasColor => Color is not null;
 
@@ -136,7 +157,7 @@ public sealed partial class FilesToolViewModel : Tool
     public ObservableCollection<FileNode> Roots { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFileSelected), nameof(IsFolderSelected), nameof(IsMountSelected), nameof(CanChange), nameof(IsBookmarkedSelected), nameof(CanBookmark),
+    [NotifyPropertyChangedFor(nameof(IsFileSelected), nameof(IsQueryFolderSelected), nameof(IsFolderSelected), nameof(IsMountSelected), nameof(CanChange), nameof(IsBookmarkedSelected), nameof(CanBookmark),
         nameof(IsExcludedSelected), nameof(CanExclude), nameof(IsImageSelected))]
     public partial FileNode? Selected { get; set; }
 
@@ -227,10 +248,10 @@ public sealed partial class FilesToolViewModel : Tool
         }
 
         var queries = new FileNode(this, Path.Combine(Services.Paths.Data, "data-sources"), true, string.Empty, FileRootKind.QueryFiles, Loc.Instance["Files.QueryFiles"]);
-        foreach (var source in Services.DataSources.All)
+        foreach (var source in Services.DataSources.All.Where(s => Filter.Length == 0 || SourceMatches(s) || HasMatchingFile(QueryFolderOf(s))))
         {
             var folder = QueryFolderOf(source);
-            queries.Children.Add(new FileNode(this, folder, true, folder, FileRootKind.DataSourceQueries, source.Name));
+            queries.Children.Add(new FileNode(this, folder, true, folder, FileRootKind.DataSourceQueries, source.Name, source));
         }
 
         Roots.Add(queries);
@@ -250,6 +271,11 @@ public sealed partial class FilesToolViewModel : Tool
             Roots.Add(bookmarks);
         }
 
+        if (Directory.Exists(Services.SqlBookmarksFolder))
+        {
+            Roots.Add(new FileNode(this, Services.SqlBookmarksFolder, true, Services.SqlBookmarksFolder, FileRootKind.SqlBookmarks, Loc.Instance["Files.SqlBookmarks"]));
+        }
+
         if (Options.ShowMonitors)
         {
             Roots.Add(new FileNode(this, MonitorsFolder, true, MonitorsFolder, FileRootKind.Monitors, Loc.Instance["Files.Monitors"]));
@@ -260,6 +286,8 @@ public sealed partial class FilesToolViewModel : Tool
             Roots.Add(new FileNode(this, HomeFolder, true, HomeFolder, FileRootKind.Home, Loc.Instance["Files.Home"]));
         }
 
+        ReadGitStates();
+        Watch();
         Reopen(Roots, open);
         Selected = selected is null ? null : Roots.SelectMany(r => r.SelfAndDescendants()).OfType<FileNode>().FirstOrDefault(n => n.FullPath == selected);
     }
@@ -275,6 +303,32 @@ public sealed partial class FilesToolViewModel : Tool
 
     private bool Matches(string file) => Filter.Length == 0 || Path.GetFileName(file).Contains(Filter, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The quick filter names the data source (or its database): all its query files show.</summary>
+    private bool SourceMatches(DataSource source) =>
+        source.Name.Contains(Filter, StringComparison.OrdinalIgnoreCase) || source.Database?.Contains(Filter, StringComparison.OrdinalIgnoreCase) == true;
+
+    private bool HasMatchingFile(string folder) => Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Any(Matches);
+
+    // Git states of the workspace and linked folders, read when the tree is built.
+    private Dictionary<string, Core.Files.GitState> _git = new(StringComparer.Ordinal);
+
+    internal Core.Files.GitState? GitStateOf(string path) => _git.TryGetValue(path, out var state) ? state : null;
+
+    /// <summary>Runs git (status) in a folder; tests may replace it.</summary>
+    public Core.Secrets.IProcessRunner Git { get; set; } = new Core.Secrets.ProcessRunner();
+
+    private void ReadGitStates()
+    {
+        _git = new(StringComparer.Ordinal);
+        foreach (var root in Roots.Where(r => r.Kind is FileRootKind.Workspace or FileRootKind.Attached && Directory.Exists(r.FullPath)))
+        {
+            foreach (var (path, state) in Core.Files.GitStatus.Read(root.FullPath, Git))
+            {
+                _git[path] = state;
+            }
+        }
+    }
+
     /// <summary>A folder's folders then files, by name; excluded folders only when asked for; files by the quick filter.</summary>
     internal IReadOnlyList<ExplorerNode> ListFolder(FileNode folder)
     {
@@ -285,7 +339,8 @@ public sealed partial class FilesToolViewModel : Tool
 
         var folders = Directory.EnumerateDirectories(folder.FullPath).Where(d => Options.ShowExcluded || !Options.Excluded.Contains(d))
             .Order(NaturalComparer.Instance).Select(d => (ExplorerNode)new FileNode(this, d, true, folder.RootFolder));
-        var files = Directory.EnumerateFiles(folder.FullPath).Where(Matches).Order(NaturalComparer.Instance)
+        var all = folder.Source is { } source && SourceMatches(source);
+        var files = Directory.EnumerateFiles(folder.FullPath).Where(f => all || Matches(f)).Order(NaturalComparer.Instance)
             .Select(f => (ExplorerNode)new FileNode(this, f, false, folder.RootFolder));
         List<ExplorerNode> result = [.. folders, .. files];
         return result.Count == 0 ? [new MessageNode(Loc.Instance["Files.Empty"], "Info")] : result;
@@ -653,6 +708,88 @@ public sealed partial class FilesToolViewModel : Tool
         }
     }
 
+    // ---- Linked folders follow changes on disk -----------------------------------------------------
+
+    private readonly List<FileSystemWatcher> _watchers = [];
+    private DispatcherTimer? _refresh;
+
+    /// <summary>Watches the workspace and linked folders: files added, removed or renamed by other programs show up.</summary>
+    private void Watch()
+    {
+        var folders = Roots.Where(r => r.Kind is FileRootKind.Workspace or FileRootKind.Attached && Directory.Exists(r.FullPath)).Select(r => r.FullPath).ToHashSet(StringComparer.Ordinal);
+        if (folders.SetEquals(_watchers.Select(w => w.Path)))
+        {
+            return;
+        }
+
+        foreach (var watcher in _watchers)
+        {
+            watcher.Dispose();
+        }
+
+        _watchers.Clear();
+        foreach (var folder in folders)
+        {
+            var watcher = new FileSystemWatcher(folder) { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName };
+            watcher.Created += (_, _) => Changed();
+            watcher.Deleted += (_, _) => Changed();
+            watcher.Renamed += (_, _) => Changed();
+            watcher.EnableRaisingEvents = true;
+            _watchers.Add(watcher);
+        }
+    }
+
+    /// <summary>Stops watching folders (the window closes).</summary>
+    public void StopWatching()
+    {
+        foreach (var watcher in _watchers)
+        {
+            watcher.Dispose();
+        }
+
+        _watchers.Clear();
+        _refresh?.Stop();
+    }
+
+    /// <summary>Rebuilds the tree shortly after a change on disk (many changes at once rebuild it once).</summary>
+    private void Changed() => Dispatcher.UIThread.Post(() =>
+    {
+        _refresh ??= new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background, (_, _) =>
+        {
+            _refresh!.Stop();
+            Rebuild();
+        });
+        _refresh.Stop();
+        _refresh.Start();
+    });
+
+    // ---- Importing SQL files into a data source's folder --------------------------------------------
+
+    /// <summary>A data source's query files row is selected: SQL files can be imported into it.</summary>
+    public bool IsQueryFolderSelected => Selected is { Kind: FileRootKind.DataSourceQueries, Source: not null };
+
+    /// <summary>Asks for files (false) or a folder (true) to import; set by the window.</summary>
+    public Func<bool, Task<IReadOnlyList<string>>>? PickImport { get; set; }
+
+    /// <summary>Copies the chosen files into the data source's folder; set by the window.</summary>
+    public Action<DataSource, IReadOnlyList<string>>? Import { get; set; }
+
+    /// <summary>Imports .sql files into the selected data source's query files.</summary>
+    [RelayCommand]
+    public Task ImportSqlFiles() => ImportAsync(folder: false);
+
+    /// <summary>Imports a folder of .sql files (with its subfolders) into the selected data source's query files.</summary>
+    [RelayCommand]
+    public Task ImportSqlFolder() => ImportAsync(folder: true);
+
+    private async Task ImportAsync(bool folder)
+    {
+        if (Selected?.Source is { } source && PickImport is { } pick && await pick(folder).ConfigureAwait(true) is { Count: > 0 } paths)
+        {
+            Import?.Invoke(source, paths);
+        }
+    }
+
     [RelayCommand]
     public void FindInFiles() => DocumentRequested?.Invoke(this, new FindInFilesViewModel(this));
 
@@ -753,6 +890,60 @@ public sealed partial class FindInFilesViewModel : DudeDocument
 
     [ObservableProperty]
     public partial string? Status { get; set; }
+
+    // ---- Editing the matched file in place ---------------------------------------------------------
+
+    /// <summary>The selected match's file, editable here and saved with Save (unless another program changed it meanwhile).</summary>
+    [ObservableProperty]
+    public partial string PreviewText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasPreview { get; private set; }
+
+    [ObservableProperty]
+    public partial bool PreviewModified { get; private set; }
+
+    private string? _previewPath;
+    private DateTime _previewStamp;
+    private bool _loadingPreview;
+
+    partial void OnSelectedMatchChanged(FileMatch? value)
+    {
+        _loadingPreview = true;
+        _previewPath = value?.Path;
+        HasPreview = value is not null && File.Exists(value.Path);
+        PreviewText = HasPreview ? File.ReadAllText(value!.Path) : string.Empty;
+        _previewStamp = HasPreview ? File.GetLastWriteTimeUtc(value!.Path) : default;
+        PreviewModified = false;
+        _loadingPreview = false;
+    }
+
+    partial void OnPreviewTextChanged(string value) => PreviewModified |= !_loadingPreview;
+
+    /// <summary>Saves the edited file; refused (with a message) when another program changed it since it was shown.</summary>
+    [RelayCommand]
+    public void SavePreview()
+    {
+        if (_previewPath is null || !PreviewModified)
+        {
+            return;
+        }
+
+        if (File.GetLastWriteTimeUtc(_previewPath) != _previewStamp)
+        {
+            Status = Loc.Instance.Format("Files.ChangedSince", Path.GetFileName(_previewPath));
+            return;
+        }
+
+        File.WriteAllText(_previewPath, PreviewText);
+        _previewStamp = File.GetLastWriteTimeUtc(_previewPath);
+        PreviewModified = false;
+        Status = Loc.Instance.Format("File.Saved", _previewPath);
+    }
+
+    /// <summary>Shows the file as it is on disk again.</summary>
+    [RelayCommand]
+    public void ReloadPreview() => OnSelectedMatchChanged(SelectedMatch);
 
     [RelayCommand]
     public async Task SearchAsync()

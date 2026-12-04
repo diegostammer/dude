@@ -369,7 +369,10 @@ public class AppStartTests
         var platform = new Dude.Core.Platform.HostPlatform();
         using var services = new AppServices(Dude.Core.Platform.AppPaths.Resolve(platform, root), platform, "0.1.0-test");
         var shot = Path.Combine(root, "shot.png");
-        App.StartupOptions = new Dude.Core.Cli.CommandLineOptions { Workspace = Path.Combine(root, "ws") };
+        Directory.CreateDirectory(root);
+        var light = Path.Combine(root, "light.sql");
+        File.WriteAllText(light, "select 1;");
+        App.StartupOptions = new Dude.Core.Cli.CommandLineOptions { Workspace = Path.Combine(root, "ws"), LightEdit = light };
         App.ScreenshotFile = shot;
         try
         {
@@ -379,6 +382,7 @@ public class AppStartTests
             main.ShouldBe(window);
             App.Windows.ShouldNotBeNull().Windows.ShouldContain(window);
             services.Workspaces.Current.ShouldNotBeNull().Name.ShouldBe("ws");
+            ((MainWindowViewModel)window.DataContext!).IsLightEdit.ShouldBeTrue(); // "dude --light-edit light.sql"
             window.Show();
             await ExplorerUserExtensions.Until(() => stopped, "the screenshot", seconds: 10);
             File.Exists(shot).ShouldBeTrue();

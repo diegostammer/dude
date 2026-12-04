@@ -139,6 +139,16 @@
         </MenuItem>
       </Menu>
 
+      <!-- LightEdit: one file alone; a button goes back to the full window -->
+      <Border Grid.Row="1" Name="LightEditBar" Height="34" Padding="10,0" IsVisible="{Binding IsLightEdit}" Background="{DynamicResource DudeToolbarBrush}"
+              BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="{l:Tr Cmd.LightEdit}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding LightEditFile}" Classes="muted" VerticalAlignment="Center" />
+          <Button Content="{l:Tr LightEdit.Leave}" Command="{Binding LeaveLightEditCommand}" AutomationProperties.Name="{l:Tr LightEdit.Leave}" />
+        </StackPanel>
+      </Border>
+
       <!-- Header: main menu, workspace, search, global actions -->
       <Border Grid.Row="1" Height="40" Padding="6,0" Background="{DynamicResource DudeToolbarBrush}" Name="Header" IsVisible="{Binding !IsZenMode}"
               BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1">
