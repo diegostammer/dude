@@ -759,11 +759,10 @@ public sealed partial class QueryConsoleView : UserControl
     }
 
     /// <summary>Moves the keyboard focus to the selected results tab.</summary>
-    private void OnFocusResults(object? sender, EventArgs e)
-    {
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        (_tabs.ContainerFromIndex(Math.Max(0, _tabs.SelectedIndex)) as InputElement)?.Focus(NavigationMethod.Tab);
-    }
+    private void OnFocusResults(object? sender, EventArgs e) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(
+            () => (_tabs.ContainerFromIndex(Math.Max(0, _tabs.SelectedIndex)) as InputElement)?.Focus(NavigationMethod.Tab),
+            Avalonia.Threading.DispatcherPriority.Loaded);
 
     /// <summary>
     /// Places script and results: results below or beside the script, hidden, or filling the console. The question

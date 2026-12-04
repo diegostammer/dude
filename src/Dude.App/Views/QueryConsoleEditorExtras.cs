@@ -237,9 +237,15 @@ public sealed partial class QueryConsoleView
         // The block hangs under its line, from the text's left edge.
         block.LayoutUpdated += (_, _) =>
         {
-            if (block.TranslatePoint(default, _editor.TextArea.TextView) is { } at && block.RenderTransform is not TranslateTransform { X: < 0 })
+            if (block.TranslatePoint(default, _editor.TextArea.TextView) is { } at)
             {
-                block.RenderTransform = new TranslateTransform(-at.X + 4, 0);
+                // The position includes the current shift: undo it to find where the line puts the block.
+                var shift = block.RenderTransform is TranslateTransform current ? current.X : 0;
+                var wanted = -(at.X - shift) + 4;
+                if (Math.Abs(wanted - shift) > 0.5)
+                {
+                    block.RenderTransform = new TranslateTransform(wanted, 0);
+                }
             }
         };
         return block;

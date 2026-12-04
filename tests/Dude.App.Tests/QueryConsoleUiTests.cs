@@ -2086,9 +2086,10 @@ public class QueryConsoleUiTests(PostgresUi pg)
         console.Text.TrimEnd().ShouldBe("DO $$\nBEGIN\n    IF TRUE THEN\n        PERFORM 1;\n    END IF;\nEND\n$$;");
 
         // SQL templates of the explorer name their keys and indexes from the templates.
-        await ExplorerUiTests.Sql(pg, "CREATE SCHEMA IF NOT EXISTS sales; CREATE TABLE IF NOT EXISTS sales.orders (id serial PRIMARY KEY, total numeric)");
+        var schema = "cs" + Guid.NewGuid().ToString("N")[..8];
+        await ExplorerUiTests.Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.orders (id serial PRIMARY KEY, total numeric)");
         await u.ExpandSource(h, source.Name);
-        u.Open("sales");
+        u.Open(schema);
         u.Open(T("Explorer.Tables"));
         u.ChooseFromSubmenu(u.TreeRow("orders"), T("Explorer.Templates"), T("Design.Template.index"));
         var opened = (QueryConsoleViewModel)h.ViewModel.Factory.ActiveDocument!;
@@ -2098,6 +2099,8 @@ public class QueryConsoleUiTests(PostgresUi pg)
             u.ChooseFromSubmenu(u.TreeRow("orders"), T("Explorer.Templates"), T("Design.Template." + template));
             ((QueryConsoleViewModel)h.ViewModel.Factory.ActiveDocument!).Text.ShouldContain("ADD CONSTRAINT " + name);
         }
+
+        await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
     }
 
 
@@ -2108,7 +2111,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         using var h = new Harness();
         var u = new User(h);
         var schema = "cmd" + Guid.NewGuid().ToString("N")[..8];
-        await ExplorerUiTests.Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.orders (id serial PRIMARY KEY); CREATE TABLE {schema}.order_items (id int)");
+        await ExplorerUiTests.Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.cmd_orders (id serial PRIMARY KEY); CREATE TABLE {schema}.cmd_order_items (id int)");
         var shop = pg.Add(h);
         var other = pg.Add(h, "Other");
         u.OpenSettingsPage(T("Settings.Page.Execution"));
@@ -2134,9 +2137,9 @@ public class QueryConsoleUiTests(PostgresUi pg)
         await Until(() => console.CurrentSchema == schema, "the schema");
 
         // Script mode: a SET search_path earlier in the script decides how names resolve.
-        u.Write(h, console, $"SET search_path TO public;\nSET search_path TO {schema};\nSELECT * FROM order");
+        u.Write(h, console, $"SET search_path TO public;\nSET search_path TO {schema};\nSELECT * FROM cmd_order");
         console.EffectiveSchema.ShouldBe(schema);
-        console.Complete().Items.Select(i => i.Label).ShouldContain("order_items");
+        console.Complete().Items.Select(i => i.Label).ShouldContain("cmd_order_items");
         u.Click(h.In<ToggleButton>(console, T("Console.Options")));
         u.Pick(h.In<ComboBox>(console, T("Console.ResolveMode")), T("Enum.ResolveMode.Playground"));
         u.Write(h, console, "SET search_path TO public;\nSELECT 1");
@@ -2169,6 +2172,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Pick(h.In<ComboBox>(console, T("Console.DataSource")), "Other");
         await Until(() => console.Source.Id == other.Id, "the other data source");
         console.SelectedDataSource.ShouldBe(other);
+        await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
     }
 
 
@@ -2294,7 +2298,8 @@ public class QueryConsoleUiTests(PostgresUi pg)
         var headers = sticky.GetVisualDescendants().OfType<Button>().ToList();
         headers.Select(b => b.Content).ShouldBe(["DO $$", "BEGIN", "    IF true THEN"]);
         h.Screenshot("105-console-sticky-lines");
-        u.Click(headers[2]);
+        Harness.Pump();
+        u.Click(sticky.GetVisualDescendants().OfType<Button>().Last());
         console.Caret.ShouldBe(console.Text.IndexOf("    IF", StringComparison.Ordinal));
 
         // The lens: hovering the scrollbar shows the lines there.
