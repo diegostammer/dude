@@ -271,6 +271,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [FilterSetsViewModel.KindName] = id => FilterSets(id),
         [FindInFilesViewModel.KindName] = id => new FindInFilesViewModel(Factory.Files, id),
         [GenerateSqlViewModel.KindName] = id => null, // a generated statement is not kept between sessions
+        [DdlGeneratorViewModel.KindName] = id => null, // nor generated DDL
         [CliConsoleViewModel.KindName] = id => null, // a client that ended is not started again by itself
         [FileScopesViewModel.KindName] = id => new FileScopesViewModel(Factory.Files, id),
         [ImageDocumentViewModel.KindName] = id => id[(ImageDocumentViewModel.KindName.Length + 1)..] is var image && File.Exists(image) ? new ImageDocumentViewModel(Factory.Files, image) : null,
