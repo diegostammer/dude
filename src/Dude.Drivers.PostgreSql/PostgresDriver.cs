@@ -46,6 +46,12 @@ public sealed class PostgresDriver : IDriver
 
     public Sdk.Editing.DmlBuilder CreateDmlBuilder() => new PostgresDmlBuilder();
 
+    /// <summary>pg_dump, pg_restore, psql and pg_dumpall.</summary>
+    public Sdk.Backup.INativeBackupTools BackupTools => PostgresBackupTools.Instance;
+
+    /// <summary>Databases, schemas, materialized views, functions, triggers, partitioned tables and partitions.</summary>
+    public Sdk.Design.IObjectDesigner Designer => PostgresDesigner.Instance;
+
     public ConnectionSettings ParseUrl(string url) => PostgresUrl.Parse(url);
 
     public string BuildUrl(ConnectionSettings settings) => PostgresUrl.Build(settings);

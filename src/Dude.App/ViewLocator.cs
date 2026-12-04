@@ -44,6 +44,12 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(ColumnUsagesViewModel)] = () => new ColumnUsagesView(),
         [typeof(HistoryToolViewModel)] = () => new HistoryToolView(),
         [typeof(AuditLogViewModel)] = () => new AuditLogView(),
+        [typeof(BackupDocumentViewModel)] = () => new BackupView(),
+        [typeof(RestoreDocumentViewModel)] = () => new RestoreView(),
+        [typeof(DesignDocumentViewModel)] = () => new DesignView(),
+        [typeof(ConnectionDiagnosticsViewModel)] = () => new ConnectionDiagnosticsView(),
+        [typeof(DockerDatabaseViewModel)] = () => new DockerDatabaseView(),
+        [typeof(TransferDocumentViewModel)] = () => new TransferView(),
     };
 
     public Control? Build(object? param) =>
