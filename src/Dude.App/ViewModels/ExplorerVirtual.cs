@@ -60,7 +60,7 @@ public sealed partial class ExplorerToolViewModel
     public bool HasVirtualColumns => SelectedTableLike?.Model.ChildrenOf(ObjectKind.Column).Any(c => c.Properties.ContainsKey(VirtualObjects.Marker)) == true;
 
     /// <summary>The "Virtual objects" submenu has something for the selected row.</summary>
-    public bool HasVirtualMenu => CanAddVirtual || CanAddVirtualView || IsVirtualSelected || Selected is DataSourceNode;
+    public bool HasVirtualMenu => (CanAddVirtual || CanAddVirtualView || IsVirtualSelected) && Selected is not DataSourceNode;
 
     public bool CanGoToReferenced => Selected is ObjectNode { Model.Key.ReferencedTable: not null };
 
