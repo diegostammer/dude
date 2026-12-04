@@ -55,7 +55,7 @@ public static partial class DdlScript
     [GeneratedRegex(@"^(COMMENT ON )", RegexOptions.Multiline)]
     private static partial Regex CommentLine();
 
-    [GeneratedRegex(@"^(ALTER [A-Z ]+ OWNER TO |GRANT |REVOKE )", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^(ALTER .* OWNER TO |GRANT |REVOKE )", RegexOptions.Multiline)]
     private static partial Regex OwnerLine();
 
     [GeneratedRegex(@"^(CREATE (UNIQUE )?INDEX |CREATE (CONSTRAINT )?TRIGGER )", RegexOptions.Multiline)]
