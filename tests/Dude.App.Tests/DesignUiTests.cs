@@ -321,3 +321,43 @@ public class DesignUiTests(PostgresUi pg)
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Text.ShouldStartWith("CREATE OR REPLACE FUNCTION public.function_name");
     }
 }
+
+[Collection(PostgresUiCollection.Name)]
+public class NewSyntaxUiTests(PostgresUi pg)
+{
+    [AvaloniaFact]
+    [Feature("CODE-0129")]
+    public async Task PostgreSQL_18_virtual_columns_and_temporal_keys_show_in_the_DDL()
+    {
+        var schema = $"pg18_{Guid.NewGuid():N}"[..13];
+        await ExplorerUiTests.Sql(pg, $"""
+            CREATE EXTENSION IF NOT EXISTS btree_gist;
+            CREATE SCHEMA {schema};
+            CREATE TABLE {schema}.rooms (
+                id int,
+                during daterange,
+                price numeric NOT NULL,
+                price_with_tax numeric GENERATED ALWAYS AS (price * 1.2) VIRTUAL,
+                PRIMARY KEY (id, during WITHOUT OVERLAPS)
+            );
+            """);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            pg.Add(h);
+            await u.ExpandSource(h, "Shop");
+            u.Open(schema);
+            u.Open(ExplorerUserExtensions.T("Explorer.Tables"));
+            u.ChooseFromMenu(u.TreeRow("rooms"), ExplorerUserExtensions.T("Explorer.ShowDdl"));
+            await Until(() => h.ViewModel.Factory.ActiveDocument is DefinitionDocumentViewModel, "the DDL");
+            var ddl = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DefinitionDocumentViewModel>().Text;
+            ddl.ShouldContain("price_with_tax numeric GENERATED ALWAYS AS ((price * 1.2)) VIRTUAL");
+            ddl.ShouldContain("WITHOUT OVERLAPS");
+        }
+        finally
+        {
+            await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
+        }
+    }
+}
