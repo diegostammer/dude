@@ -194,7 +194,7 @@ public sealed record CellStatistics(int Count, int Nulls, int Distinct, decimal?
             list.Count - present.Count,
             present.Distinct().Count(),
             sum,
-            numeric ? sum / present.Count : null,
+            numeric ? sum!.Value / present.Count : null,
             comparable ? ordered[0] : null,
             comparable ? ordered[^1] : null);
     }

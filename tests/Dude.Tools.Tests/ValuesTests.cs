@@ -92,6 +92,9 @@ public class CellValuesTests
         CellValues.DetectImage([0x49, 0x49, 0x2A, 0]).ShouldBe(ImageFormat.Tiff);
         CellValues.DetectImage([0x4D, 0x4D, 0, 0x2A]).ShouldBe(ImageFormat.Tiff);
         CellValues.DetectImage("BM"u8).ShouldBeNull();
+        CellValues.DetectImage("RIFF____WAVEfmt "u8).ShouldBeNull();
+        CellValues.DetectImage("RIFF"u8).ShouldBeNull();
+        CellValues.DetectImage("plain text, long enough"u8).ShouldBeNull();
         CellValues.DetectImage([]).ShouldBeNull();
     }
 

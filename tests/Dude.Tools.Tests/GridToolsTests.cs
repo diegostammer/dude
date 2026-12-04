@@ -26,6 +26,8 @@ public class GridToolsTests
         ValueDisplay.Format(double.NaN, DisplayFormat.Decimals2, En).ShouldBeNull();
         ValueDisplay.Format(float.PositiveInfinity, DisplayFormat.Decimals2, En).ShouldBeNull();
         ValueDisplay.Format("text", DisplayFormat.Thousands, En).ShouldBeNull();
+        ValueDisplay.Format("text", DisplayFormat.Percent, En).ShouldBeNull();
+        ValueDisplay.Format("text", DisplayFormat.DateTime, En).ShouldBeNull();
         ValueDisplay.Format(new DateTime(2026, 3, 4, 5, 6, 7), DisplayFormat.Date, En).ShouldBe("03/04/2026");
         ValueDisplay.Format(new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero), DisplayFormat.DateTime, En).ShouldBe("03/04/2026 05:06:07");
         ValueDisplay.Format(new DateOnly(2026, 3, 4), DisplayFormat.Date, En).ShouldBe("03/04/2026");

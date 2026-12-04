@@ -111,7 +111,7 @@ public static class CellValues
         }
         catch (JsonException e)
         {
-            return new DocumentCheck(false, null, e.Message, (int?)e.LineNumber + 1, (int?)e.BytePositionInLine + 1);
+            return new DocumentCheck(false, null, e.Message, (int)e.LineNumber.GetValueOrDefault() + 1, (int)e.BytePositionInLine.GetValueOrDefault() + 1);
         }
     }
 
@@ -131,17 +131,31 @@ public static class CellValues
     }
 
     /// <summary>The image format of <paramref name="bytes"/> from its signature, or null.</summary>
-    public static ImageFormat? DetectImage(ReadOnlySpan<byte> bytes) => bytes switch
+    public static ImageFormat? DetectImage(ReadOnlySpan<byte> bytes)
     {
-        [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, ..] => ImageFormat.Png,
-        [0xFF, 0xD8, 0xFF, ..] => ImageFormat.Jpeg,
-        [0x47, 0x49, 0x46, 0x38, 0x37 or 0x39, 0x61, ..] => ImageFormat.Gif,
-        [0x42, 0x4D, _, _, _, _, _, _, _, _, _, _, _, _, ..] => ImageFormat.Bmp,
-        [0x52, 0x49, 0x46, 0x46, _, _, _, _, 0x57, 0x45, 0x42, 0x50, ..] => ImageFormat.Webp,
-        [0x00, 0x00, 0x01, 0x00, _, _, ..] => ImageFormat.Ico,
-        [0x49, 0x49, 0x2A, 0x00, ..] or [0x4D, 0x4D, 0x00, 0x2A, ..] => ImageFormat.Tiff,
-        _ => null,
-    };
+        foreach (var (signature, minimum, format) in Signatures)
+        {
+            if (bytes.Length >= minimum && bytes.StartsWith(signature))
+            {
+                return format;
+            }
+        }
+
+        return bytes.Length >= 12 && bytes.StartsWith("RIFF"u8) && bytes.Slice(8, 4).SequenceEqual("WEBP"u8) ? ImageFormat.Webp : null;
+    }
+
+    /// <summary>Leading bytes of image formats, with the shortest length a file of that format can have.</summary>
+    private static readonly (byte[] Signature, int Minimum, ImageFormat Format)[] Signatures =
+    [
+        ([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], 8, ImageFormat.Png),
+        ([0xFF, 0xD8, 0xFF], 3, ImageFormat.Jpeg),
+        ("GIF87a"u8.ToArray(), 6, ImageFormat.Gif),
+        ("GIF89a"u8.ToArray(), 6, ImageFormat.Gif),
+        ([0x42, 0x4D], 14, ImageFormat.Bmp),
+        ([0x00, 0x00, 0x01, 0x00], 6, ImageFormat.Ico),
+        ([0x49, 0x49, 0x2A, 0x00], 4, ImageFormat.Tiff),
+        ([0x4D, 0x4D, 0x00, 0x2A], 4, ImageFormat.Tiff),
+    ];
 
     /// <summary>
     /// A classic hex dump: offset, <paramref name="width"/> bytes in hex, and their printable ASCII. Stops after

@@ -258,6 +258,28 @@ public class EditBufferTests
     }
 
     [Fact]
+    public void Changes_are_announced_to_listeners_and_work_without_any()
+    {
+        foreach (var listen in new[] { false, true })
+        {
+            var buffer = new EditBuffer(Orders, Columns, new RowIdentity(["id"], true));
+            var changed = 0;
+            if (listen)
+            {
+                buffer.Changed += (_, _) => changed++;
+            }
+
+            buffer.Load([[1, "a", 10m, "t1"]]);
+            buffer.SetValue(buffer.Rows[0], 1, "b");
+            buffer.Undo();
+            buffer.Redo();
+            buffer.AcceptChanges();
+            buffer.Rows[0].Values[1].ShouldBe("b");
+            changed.ShouldBe(listen ? 5 : 0);
+        }
+    }
+
+    [Fact]
     [Feature("DATA-0003", "DATA-0007", "DATA-0011", "DATA-0012", "DATA-0052", "DATA-0086", "DATA-0022")]
     public void Edits_are_staged_per_cell_and_can_set_null_default_or_sql()
     {
