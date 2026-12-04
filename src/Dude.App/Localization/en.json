@@ -1059,5 +1059,16 @@
   "Files.ShowScratches": "Show scratches",
   "Files.Title": "Files",
   "Files.Unbookmark": "Remove bookmark",
-  "Files.Where": "File"
+  "Files.Where": "File",
+  "Cli.Clear": "Clear",
+  "Cli.Exited": "The program ended (exit code {0}).",
+  "Cli.Input": "Command or SQL to send (Enter)",
+  "Cli.Open": "Open psql",
+  "Cli.Output": "Output of psql",
+  "Cli.Program": "psql program…",
+  "Cli.Start": "Start",
+  "Cli.StartFailed": "Could not start {0}: {1}",
+  "Cli.Stop": "Stop",
+  "Explorer.Bundled": "Bundled catalog metadata",
+  "Explorer.BundledFrom": "From DUDE's bundled metadata (PostgreSQL {0})"
 }

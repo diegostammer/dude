@@ -189,6 +189,12 @@ public sealed class ExplorerSettings
     /// <summary>Show the members of virtual folders without the folders.</summary>
     public bool FlattenVirtualFolders { get; set; }
 
+    /// <summary>System catalogs (pg_catalog, information_schema) taken from DUDE's bundled metadata instead of the server.</summary>
+    public List<string> BundledCatalogs { get; set; } = [];
+
+    /// <summary>The command-line client opened by "Open psql" (a name on the PATH or a full path).</summary>
+    public string PsqlPath { get; set; } = "psql";
+
     /// <summary>Virtual object files kept somewhere else than the default place.</summary>
     public List<VirtualObjectsFile> VirtualObjectFiles { get; set; } = [];
 }

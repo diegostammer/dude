@@ -216,6 +216,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ColumnUsagesViewModel.KindName => null, // a usage list is a snapshot; it is not reopened
         FilterSetsViewModel.KindName => FilterSets(id),
         FindInFilesViewModel.KindName => new FindInFilesViewModel(Factory.Files, id),
+        CliConsoleViewModel.KindName => null, // a client that ended is not started again by itself
         FileScopesViewModel.KindName => new FileScopesViewModel(Factory.Files, id),
         ImageDocumentViewModel.KindName => id[(ImageDocumentViewModel.KindName.Length + 1)..] is var image && File.Exists(image) ? new ImageDocumentViewModel(Factory.Files, image) : null,
         VirtualRulesViewModel.KindName => DataSourceFor(id) is { } source && DataSourceNodeOf(source) is { } node ? new VirtualRulesViewModel(_services, Factory.Explorer, node) : null,

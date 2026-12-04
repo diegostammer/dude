@@ -52,6 +52,8 @@ public class ExplorerSettingsTests
             Labels = [new ObjectLabel(id, null, ["db", "s", "t"], "Table", "Orders")],
             VirtualFolders = [new VirtualFolder(id, "db.s", "a/b", ["t"]) { Hidden = true }],
             FlattenVirtualFolders = true,
+            BundledCatalogs = ["pg_catalog"],
+            PsqlPath = "/opt/pg/bin/psql",
             VirtualObjectFiles = [new VirtualObjectsFile(id, "/tmp/v.xml")],
             HiddenObjects = [new ObjectBookmark(id, null, ["db", "x"], "Table")],
             OnlyObjects = [new ObjectBookmark(id, null, ["db", "y"], "Schema")],
@@ -67,6 +69,8 @@ public class ExplorerSettingsTests
         (filter.Kind, filter.Include, filter.Exclude, filter.DataSourceId, filter.Container).ShouldBe(("Table", "a%", "b_", (Guid?)id, "db.s"));
         back.Labels.Single().Label.ShouldBe("Orders");
         back.VirtualObjectFiles.Single().Path.ShouldBe("/tmp/v.xml");
+        (back.BundledCatalogs.Single(), back.PsqlPath).ShouldBe(("pg_catalog", "/opt/pg/bin/psql"));
+        (e.BundledCatalogs.Count, e.PsqlPath).ShouldBe((0, "psql"));
         e.VirtualObjectFiles.ShouldBeEmpty();
         var folder = back.VirtualFolders.Single();
         (folder.Name, folder.Container, folder.Hidden, folder.Members.Single()).ShouldBe(("a/b", "db.s", true, "t"));

@@ -42,9 +42,10 @@ public sealed partial class ExplorerToolViewModel
     {
         var scope = ScopeFor(source);
         var overrides = Options.SchemaLevels.Where(l => l.DataSourceId == source.Id).ToList();
-        if (!Options.AutoLevel && overrides.Count == 0)
+        var bundled = Options.BundledCatalogs.Where(BundledCatalogs.Names.Contains).ToHashSet(StringComparer.Ordinal);
+        if (!Options.AutoLevel && overrides.Count == 0 && (bundled.Count == 0 || !scope.IncludeSystem))
         {
-            return await inspector.InspectAsync(scope).ConfigureAwait(true);
+            return WithBundled(await inspector.InspectAsync(scope).ConfigureAwait(true), bundled);
         }
 
         var model = await inspector.InspectAsync(scope with { Level = IntrospectionLevel.NamesOnly }).ConfigureAwait(true);
@@ -53,17 +54,57 @@ public sealed partial class ExplorerToolViewModel
             overrides.FirstOrDefault(o => o.Schema == s.Name) is { } chosen ? ToSdk(chosen.Level)
             : Options.AutoLevel ? AutoLevel(s, defaultSchema)
             : scope.Level, s => s.Name);
-        foreach (var group in levels.Where(g => g.Key != IntrospectionLevel.NamesOnly))
+        foreach (var group in levels.Where(g => g.Key != IntrospectionLevel.NamesOnly && g.Any(s => !bundled.Contains(s))))
         {
-            var loaded = await inspector.InspectAsync(scope with { Schemas = [.. group], Level = group.Key }).ConfigureAwait(true);
+            var loaded = await inspector.InspectAsync(scope with { Schemas = [.. group.Where(s => !bundled.Contains(s))], Level = group.Key }).ConfigureAwait(true);
             foreach (var schema in loaded.ChildrenOf(ObjectKind.Schema).ToList())
             {
                 model.Replace(schema);
             }
         }
 
+        return WithBundled(model, bundled);
+    }
+
+    /// <summary>Puts the bundled metadata of the chosen catalogs in place of what was read (or next to it, hidden, when system objects are not shown).</summary>
+    private static DbObject WithBundled(DbObject model, HashSet<string> bundled)
+    {
+        foreach (var name in bundled)
+        {
+            model.Replace(BundledCatalogs.Schema(name)!);
+        }
+
         return model;
     }
+
+    /// <summary>The bundled catalogs for the View options menu, each checked when used.</summary>
+    public IReadOnlyList<ToggleChoice> BundledChoices
+    {
+        get
+        {
+            _bundledChoices ??= [.. BundledCatalogs.Names.Select(n => new ToggleChoice(n, ToggleBundledCatalogCommand, n, translate: false))];
+            foreach (var choice in _bundledChoices)
+            {
+                choice.IsChecked = Options.BundledCatalogs.Contains(choice.Parameter);
+            }
+
+            return _bundledChoices;
+        }
+    }
+
+    private List<ToggleChoice>? _bundledChoices;
+
+    /// <summary>Takes a catalog from the bundled metadata, or from the server again; the data sources load again.</summary>
+    [RelayCommand]
+    public void ToggleBundledCatalog(string name) => SetOption(
+        o =>
+        {
+            if (!o.BundledCatalogs.Remove(name))
+            {
+                o.BundledCatalogs.Add(name);
+            }
+        },
+        reload: true);
 
     /// <summary>The level set directly on a schema, if any.</summary>
     internal ExplorerLevel? SchemaLevelOf(DataSource source, string schema) =>

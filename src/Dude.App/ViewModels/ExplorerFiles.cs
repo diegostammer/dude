@@ -73,4 +73,29 @@ public sealed partial class ExplorerToolViewModel
             files.Launch(Path.GetDirectoryName(Path.GetFullPath(((DataSourceNode)Selected!).Source.Database!))!);
         }
     }
+
+    /// <summary>The selected data source can open its engine's command-line client (psql for PostgreSQL).</summary>
+    public bool CanOpenCli => Selected is DataSourceNode { Source.DriverId: "postgresql" };
+
+    /// <summary>Raised to open the command-line client of a data source in a tab.</summary>
+    public event EventHandler<Core.Connections.DataSource>? CliRequested;
+
+    [RelayCommand]
+    public void OpenCli()
+    {
+        if (CanOpenCli)
+        {
+            CliRequested?.Invoke(this, ((DataSourceNode)Selected!).Source);
+        }
+    }
+
+    /// <summary>Asks which psql program to run (a name on the PATH or a full path).</summary>
+    [RelayCommand]
+    public async Task ChoosePsql()
+    {
+        if (await Ask(Loc.Instance["Cli.Program"], Options.PsqlPath).ConfigureAwait(true) is { Length: > 0 } path)
+        {
+            SetOption(o => o.PsqlPath = path.Trim());
+        }
+    }
 }

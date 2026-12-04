@@ -422,7 +422,8 @@ public sealed partial class ObjectNode : ExplorerNode
     }
 
     /// <summary>Quick documentation: kind, qualified name, comment and details.</summary>
-    public string ToolTip => string.Join('\n', new[] { $"{(IsVirtual ? Loc.Instance["Virtual.Prefix"] + " " : string.Empty)}{Model.Kind} {string.Join('.', Model.Path)}", Model.Comment, Model.Column?.DataType ?? Model.Routine?.Arguments }
+    public string ToolTip => string.Join('\n', new[] { $"{(IsVirtual ? Loc.Instance["Virtual.Prefix"] + " " : string.Empty)}{Model.Kind} {string.Join('.', Model.Path)}", Model.Comment, Model.Column?.DataType ?? Model.Routine?.Arguments,
+        Model.Properties.TryGetValue(BundledCatalogs.Marker, out var version) ? Loc.Instance.Format("Explorer.BundledFrom", version) : null }
         .Where(s => !string.IsNullOrEmpty(s)));
 
     /// <summary>Children of a database, schema, table or other object, laid out by the explorer's view options.</summary>
@@ -441,7 +442,7 @@ public sealed partial class ObjectNode : ExplorerNode
         {
             var defaultSchema = source.Source.DefaultSchema is { Length: > 0 } named ? named : "public";
             result.AddRange(Sort(model.ChildrenOf(ObjectKind.Schema)
-                .Where(s => (!options.DefaultSchemaOnly || s.Name == defaultSchema) && source.Owner.SchemaVisible(source.Source, s.Name) && ExplorerToolViewModel.Matches(s, filter)
+                .Where(s => (!options.DefaultSchemaOnly || s.Name == defaultSchema) && (options.ShowSystemObjects || !s.IsSystem) && source.Owner.SchemaVisible(source.Source, s.Name) && ExplorerToolViewModel.Matches(s, filter)
                     && source.Owner.ObjectShown(source, database, s) && source.Owner.FiltersPass(source, s)), options)
                 .Select(s => new ObjectNode(source, database, s)));
         }

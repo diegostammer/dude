@@ -42,6 +42,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(FindInFilesViewModel)] = () => new FindInFilesView(),
         [typeof(ImageDocumentViewModel)] = () => new ImageDocumentView(),
         [typeof(FileScopesViewModel)] = () => new FileScopesView(),
+        [typeof(CliConsoleViewModel)] = () => new CliConsoleView(),
     };
 
     public Control? Build(object? param) =>

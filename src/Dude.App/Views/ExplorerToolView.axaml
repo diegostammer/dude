@@ -13,6 +13,13 @@
       <Setter Property="Command" Value="{Binding Command}" />
       <Setter Property="CommandParameter" Value="{Binding Parameter}" />
     </Style>
+    <Style Selector="MenuItem#BundledMenu > MenuItem" x:DataType="vm:ToggleChoice">
+      <Setter Property="Header" Value="{Binding Title}" />
+      <Setter Property="ToggleType" Value="CheckBox" />
+      <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
+      <Setter Property="Command" Value="{Binding Command}" />
+      <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+    </Style>
     <Style Selector="MenuItem#KindMenu > MenuItem" x:DataType="vm:ToggleChoice">
       <Setter Property="Header" Value="{Binding Title}" />
       <Setter Property="ToggleType" Value="CheckBox" />
@@ -118,6 +125,8 @@
           <MenuItem Header="{l:Tr Explorer.AutoLevels}" ToggleType="CheckBox" IsChecked="{Binding AutoLevels, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.ShowLevels}" ToggleType="CheckBox" IsChecked="{Binding ShowLevels, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.FullReloads}" ToggleType="CheckBox" IsChecked="{Binding FullReloads, Mode=TwoWay}" />
+          <MenuItem x:Name="BundledMenu" Header="{l:Tr Explorer.Bundled}" ItemsSource="{Binding BundledChoices}" />
+          <MenuItem Header="{l:Tr Cli.Program}" Command="{Binding ChoosePsqlCommand}" />
           <MenuItem Header="{l:Tr Explorer.SyncAfterDdl}" ToggleType="CheckBox" IsChecked="{Binding SyncAfterDdl, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.FollowTab}" ToggleType="CheckBox" IsChecked="{Binding FollowActiveTab, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.AutoReload}">
@@ -231,6 +240,7 @@
             <MenuItem Header="{l:Tr Search.FindData}" Command="{Binding FindInDataCommand}" IsVisible="{Binding CanFindInData}" />
             <Separator IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Cli.Open}" Command="{Binding OpenCliCommand}" IsVisible="{Binding CanOpenCli}" />
             <MenuItem Header="{l:Tr Files.NewQueryFile}" Command="{Binding NewQueryFileCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Files.RevealDatabase}" Command="{Binding RevealDatabaseFileCommand}" IsVisible="{Binding HasDatabaseFile}" />
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
