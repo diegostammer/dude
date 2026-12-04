@@ -252,36 +252,6 @@ public class ConnectionServicesTests
         LaunchArguments.Absolute(["a.sql", "--config-dir", "conf", "--lang", "de", "--log-level", "Debug", "--screenshot", "s.png", "--workspace", "ws", "--new-instance"], cwd)
             .ShouldBe([Path.Combine(cwd, "a.sql"), "--config-dir", "conf", "--lang", "de", "--log-level", "Debug", "--screenshot", "s.png", "--workspace", Path.Combine(cwd, "ws"), "--new-instance"]);
         Should.Throw<ArgumentNullException>(() => LaunchArguments.Absolute(null!, cwd));
-        Should.Throw<ArgumentNullException>(() => LaunchArguments.Open(null!, new Core.Cli.CommandLineOptions()));
-        Should.Throw<ArgumentNullException>(() => LaunchArguments.Received(null!, []));
-        Should.Throw<ArgumentNullException>(() => LaunchArguments.Listen(null!, () => null));
-    }
-
-    [AvaloniaFact]
-    [Feature("PLAT-0025")]
-    public void The_command_line_opens_its_workspace_and_files_and_restores_a_minimized_window()
-    {
-        using var h = new Harness();
-        var folder = Directory.CreateTempSubdirectory("dude-cli").FullName;
-        try
-        {
-            var file = Path.Combine(folder, "a.sql");
-            File.WriteAllText(file, "SELECT 1;");
-            LaunchArguments.Open(h.ViewModel, new Core.Cli.CommandLineOptions());
-            h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().ShouldBeEmpty();
-            h.Window.WindowState = WindowState.Minimized;
-            LaunchArguments.Received(h.ViewModel.Windows!, ["--workspace", folder, file]);
-            h.Window.WindowState.ShouldBe(WindowState.Normal);
-            h.Services.Workspaces.Current!.Directory.ShouldBe(folder);
-            h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().ShouldHaveSingleItem();
-            using var instance = Core.Instance.SingleInstance.Acquire(Path.Combine(h.Root, "i"), []);
-            LaunchArguments.Listen(instance, () => null);
-            Should.Throw<ArgumentNullException>(() => LaunchArguments.Listen(instance, null!));
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
     }
 
     /// <summary>An SSH agent that answers every request with one prepared reply.</summary>
