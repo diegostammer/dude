@@ -65,13 +65,15 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     private readonly AppServices _services;
     private DataSource _original;
 
-    public DataSourceEditorViewModel(AppServices services, DataSource? source)
-        : base(KindName, KindName + ":" + (source?.Id ?? Guid.NewGuid()).ToString("N"), source?.Name ?? Loc.Instance["DataSource.New"])
+    /// <param name="services">The application's services.</param>
+    /// <param name="source">The data source to edit, or null for a new one.</param>
+    /// <param name="template">For a new data source: the settings to start from (a product of the catalog).</param>
+    public DataSourceEditorViewModel(AppServices services, DataSource? source, DataSource? template = null)
+        : base(KindName, KindName + ":" + (source?.Id ?? template?.Id ?? Guid.NewGuid()).ToString("N"), source?.Name ?? Loc.Instance["DataSource.New"])
     {
         _services = services;
-        _original = source ?? new DataSource
+        _original = source ?? (template ?? new DataSource { Name = services.DataSources.UniqueName("postgres@localhost") }) with
         {
-            Name = services.DataSources.UniqueName("postgres@localhost"),
             ConnectionType = ConnectionTypes.Find(null, services.DataSources.ConnectionTypes).Name,
         };
         IsNew = source is null;
@@ -182,6 +184,15 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     }
 
     partial void OnUsesUrlChanged(bool value) => OnPropertyChanged(nameof(ConnectBy));
+
+    /// <summary>Azure's managed PostgreSQL only accepts encrypted connections: its hosts get TLS at once.</summary>
+    partial void OnHostChanged(string value)
+    {
+        if (value.Trim().EndsWith(".database.azure.com", StringComparison.OrdinalIgnoreCase) && Tls < TlsMode.Require)
+        {
+            Tls = TlsMode.Require;
+        }
+    }
 
     public bool UsesFields => !UsesUrl;
 

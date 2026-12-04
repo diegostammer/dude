@@ -156,4 +156,51 @@ public class ConnectivityUiTests
         DataSourceEditorViewModel.WithoutPassword("postgresql://h/db?password=x&a=1").ShouldBe("postgresql://h/db?a=1");
         DataSourceEditorViewModel.WithoutPassword("postgresql://h/db?a=1&password=x&b=2").ShouldBe("postgresql://h/db?a=1&b=2");
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0119", "CONN-0167", "CONN-0246", "CONN-0247", "CONN-0166")]
+    public void The_catalog_finds_products_and_presets_new_connections()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        u.RunCommand("Cmd.ConnectionCatalog");
+        var catalog = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ConnectionCatalogViewModel>();
+        catalog.Groups.Select(g => g.Title).ShouldBe([T("Catalog.Databases"), T("Catalog.Compatible"), T("Catalog.Cloud")]);
+        catalog.Groups[2].Presets[0].Name.ShouldBe("Amazon RDS for PostgreSQL", "most popular first");
+        h.Screenshot("83-connection-catalog");
+
+        // Sorted by name; searched by name or section.
+        u.Pick(T("Catalog.SortBy"), T("Catalog.ByName"));
+        catalog.Groups[2].Presets[0].Name.ShouldBe("AlloyDB");
+        u.FillField(T("Catalog.Search"), "gauss");
+        catalog.Groups.Single().Presets.Single().Name.ShouldBe("openGauss");
+        u.FillField(T("Catalog.Search"), "cloud aurora");
+        catalog.Groups.Single().Presets.Single().Name.ShouldBe("Amazon Aurora PostgreSQL");
+        u.FillField(T("Catalog.Search"), "mainframe");
+        u.Find<TextBlock>(T("Catalog.NothingFound")).ShouldNotBeNull();
+        u.FillField(T("Catalog.Search"), string.Empty);
+
+        // A cloud service: its endpoint, port and encryption are filled in.
+        u.Click(u.Find<Button>("Amazon Redshift"));
+        var editor = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DataSourceEditorViewModel>();
+        editor.IsNew.ShouldBeTrue();
+        u.TextOf(T("DataSource.Host")).ShouldBe("cluster.abcdefghijkl.eu-west-1.redshift.amazonaws.com");
+        u.TextOf(T("DataSource.Port")).ShouldBe("5439");
+        u.TextOf(T("DataSource.User")).ShouldBe("awsuser");
+        u.Tab("DataSource.TabTls");
+        u.Find<ComboBox>(T("DataSource.Ssl")).SelectedItem.ShouldBe(TlsMode.Require);
+        u.Tab("DataSource.TabGeneral");
+        u.Click(T("DataSource.Save"));
+        h.Services.DataSources.All.Single().ShouldSatisfyAllConditions(s => s.Port.ShouldBe(5439), s => s.Tls.Mode.ShouldBe(TlsMode.Require));
+
+        // Azure hosts only take encrypted connections: typing one turns TLS on.
+        u.Click(u.Find<Button>(T("Cmd.ConnectionCatalog")));
+        u.Click(u.Find<Button>("PostgreSQL"));
+        var plain = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DataSourceEditorViewModel>();
+        plain.Tls.ShouldBe(TlsMode.Prefer);
+        u.FillField(T("DataSource.Host"), "orders.postgres.database.azure.com");
+        plain.Tls.ShouldBe(TlsMode.Require);
+        u.Click(T("Explorer.Appearance")); // still the same editor
+        u.Click("AppearanceOk");
+    }
 }

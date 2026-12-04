@@ -17,6 +17,7 @@ public static class ConnectionCommands
     public const string ResetVault = "connections.resetVault";
     public const string ForgetSessionPasswords = "connections.forgetSessionPasswords";
     public const string Profiles = "connections.profiles";
+    public const string Catalog = "connections.catalog";
 
     /// <summary>Notification group of the password vault.</summary>
     public const string Group = "vault";
@@ -33,6 +34,7 @@ public static class ConnectionCommands
         Add(LockVault, "Cmd.LockVault", m => Lock(m), "master password", "secrets");
         Add(ResetVault, "Cmd.ResetVault", m => _ = ResetAsync(m), "master password", "forgot", "secrets", "delete passwords");
         Add(ForgetSessionPasswords, "Cmd.ForgetSessionPasswords", m => Forget(m), "clear passwords", "until restart");
+        Add(Catalog, "Cmd.ConnectionCatalog", m => m.OpenCatalog(), "new connection", "driver", "product", "cloud", "wizard");
         Add(Profiles, "Cmd.ConnectionProfiles", m => m.OpenConnectionProfiles(), "network profile", "credential profile", "ssh", "proxy", "shared");
         services.Vault.MasterPasswordNeeded += (_, _) => Dispatcher.UIThread.Post(() => _ = UnlockAsync(active()));
     }

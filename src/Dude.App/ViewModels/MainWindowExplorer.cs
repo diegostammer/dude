@@ -12,6 +12,7 @@ public sealed partial class MainWindowViewModel
         explorer.DefinitionRequested += (_, request) => Factory.OpenDocument(Definition(request.Source, request.Title, request.Text));
         explorer.MonitorRequested += (_, request) => OpenMonitor(request.Source, request.Kind);
         explorer.Choose = Choice.AskAsync;
+        explorer.CatalogRequested += (_, _) => OpenCatalog();
         explorer.NewWindowRequested += (_, source) => OpenInNewWindow(source);
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
         explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);

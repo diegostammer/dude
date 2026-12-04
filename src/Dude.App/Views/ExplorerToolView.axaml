@@ -11,6 +11,10 @@
               ToolTip.Tip="{l:Tr Explorer.NewConnection}" AutomationProperties.Name="{l:Tr Explorer.NewConnection}">
         <c:Icon Kind="Plus" />
       </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding OpenCatalogCommand}"
+              ToolTip.Tip="{l:Tr Cmd.ConnectionCatalog}" AutomationProperties.Name="{l:Tr Cmd.ConnectionCatalog}">
+        <c:Icon Kind="Package" />
+      </Button>
       <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding NewFolderCommand}"
               ToolTip.Tip="{l:Tr Explorer.NewFolder}" AutomationProperties.Name="{l:Tr Explorer.NewFolder}">
         <c:Icon Kind="FolderPlus" />
@@ -85,6 +89,7 @@
             <MenuItem Header="{l:Tr Explorer.Dashboard}" Command="{Binding OpenDashboardCommand}" IsVisible="{Binding IsSourceSelected}" />
             <Separator IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.NewConnection}" Command="{Binding NewDataSourceCommand}" />
+            <MenuItem Header="{l:Tr Cmd.ConnectionCatalog}" Command="{Binding OpenCatalogCommand}" />
             <MenuItem Header="{l:Tr Explorer.NewFolder}" Command="{Binding NewFolderCommand}" />
             <MenuItem Header="{l:Tr Explorer.RenameFolder}" Command="{Binding RenameFolderCommand}" IsVisible="{Binding IsFolderSelected}" />
             <MenuItem Header="{l:Tr Explorer.Appearance}" Command="{Binding ChangeAppearanceCommand}" IsVisible="{Binding CanChangeAppearance}" />

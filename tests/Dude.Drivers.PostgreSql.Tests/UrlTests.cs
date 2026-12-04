@@ -313,6 +313,10 @@ public class UrlTests
         ServerProbe.DetectFlavor("PostgreSQL 11.2-YB-2.20.0.0-b0").ShouldBe("YugabyteDB");
         ServerProbe.DetectFlavor("PostgreSQL 8.0.2 on i686-pc-linux-gnu, Redshift 1.0.77467").ShouldBe("Amazon Redshift");
         ServerProbe.DetectFlavor("PostgreSQL 17.2").ShouldBeNull();
+        ServerProbe.DetectFlavor("(openGauss 5.0.1 build 33b035fd) compiled at 2023-12-15").ShouldBe("openGauss");
+        ServerProbe.DetectFlavor("PostgreSQL 9.2.4 (GaussDB Kernel 505.1.0 build)").ShouldBe("GaussDB");
+        ServerProbe.DetectFlavor("PostgreSQL 14.9 (PolarDB 14.9.13.0 build)").ShouldBe("PolarDB for PostgreSQL");
+        ServerProbe.DetectFlavor("PostgreSQL 15.5 on x86_64, Fujitsu Enterprise Postgres 15").ShouldBe("Fujitsu Enterprise Postgres");
         ValueReaderTruncates();
     }
 

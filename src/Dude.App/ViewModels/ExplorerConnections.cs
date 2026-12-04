@@ -15,6 +15,12 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>Raised to open a data source in a window of its own.</summary>
     public event EventHandler<DataSource>? NewWindowRequested;
 
+    /// <summary>Raised to open the catalog of products a new connection can start from.</summary>
+    public event EventHandler? CatalogRequested;
+
+    [RelayCommand]
+    public void OpenCatalog() => CatalogRequested?.Invoke(this, EventArgs.Empty);
+
     /// <summary>The selected data source nodes, or the one the selection is in.</summary>
     private IReadOnlyList<DataSourceNode> TargetSources => SelectedSourceNodes is { Count: > 0 } many ? many : SelectedSource is { } one ? [one] : [];
 
