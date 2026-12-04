@@ -6,7 +6,7 @@
   "Audit.Broken": "The audit log was tampered with: entry {0} was changed, removed or inserted.",
   "Audit.Help": "Connections and every change of data or structure, each entry chained to the previous one by a hash.",
   "Audit.Intact": "The audit log is intact ({0} entries).",
-  "Audit.Refresh": "Refresh",
+  "Audit.Refresh": "Reload log",
   "Audit.Title": "Audit log",
   "Audit.Verify": "Verify",
   "Cat.App": "Application",

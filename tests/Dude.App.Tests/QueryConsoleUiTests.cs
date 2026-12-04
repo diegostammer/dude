@@ -545,5 +545,95 @@ public class QueryConsoleUiTests(PostgresUi pg)
         await Until(() => h.Services.Connections.Open.Count == open - 1, "the console's connection to close");
     }
 
+    [AvaloniaFact]
+    [Feature("EXEC-0093", "EXEC-0094", "ADMN-0034")]
+    public async Task Query_history_finds_reruns_and_clears_statements_and_the_audit_log_detects_tampering()
+    {
+        var marker = Unique("hist");
+        using var h = new Harness();
+        var u = new User(h);
+        var alpha = pg.Add(h, "Alpha");
+        pg.Add(h, "Beta");
+        var console = h.ViewModel.OpenConsole(alpha);
+        u.Write(h, console, $"SELECT '{marker}' AS m;\nSELECT 1/0;\nCREATE TEMP TABLE {marker} (id int);");
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Pick(h.In<ComboBox>(console, T("Console.OnError")), "Continue");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning, "the script");
+
+        // The history tool window: search by text, data source, status and time.
+        u.Press(PhysicalKey.H, Ctrl | Alt);
+        var history = h.ViewModel.Factory.HistoryTool;
+        h.ViewModel.Factory.IsToolVisible(history).ShouldBeTrue();
+        var view = h.Window.GetVisualDescendants().OfType<HistoryToolView>().Single();
+        Control Of(string name) => view.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name);
+        u.TypeInto(Of(T("History.Search")), marker);
+        await Until(() => history.Entries.Count == 2, "the matching statements");
+        u.Pick((ComboBox)Of(T("History.DataSource")), "Beta");
+        history.Entries.ShouldBeEmpty();
+        u.Pick((ComboBox)Of(T("History.DataSource")), "Alpha");
+        u.Pick((ComboBox)Of(T("History.Status")), "Succeeded");
+        u.Pick((ComboBox)Of(T("History.Period")), T("History.Today"));
+        history.Entries.Count.ShouldBe(2);
+        u.TypeInto(Of(T("History.Search")), string.Empty);
+        u.Pick((ComboBox)Of(T("History.Status")), "Failed");
+        history.Entries.ShouldHaveSingleItem().Entry.Sql.ShouldBe("SELECT 1/0");
+        u.Pick((ComboBox)Of(T("History.Status")), T("History.AnyStatus"));
+        u.Pick((ComboBox)Of(T("History.Period")), T("History.Week"));
+        u.Pick((ComboBox)Of(T("History.Period")), T("History.Month"));
+        u.Pick((ComboBox)Of(T("History.Period")), T("History.AnyTime"));
+        h.Screenshot("72-query-history");
+
+        // Run an entry again, or open it in a console.
+        u.TypeInto(Of(T("History.Search")), $"SELECT '{marker}'");
+        var list = (ListBox)Of(T("History.Title"));
+        u.Click(list.GetVisualDescendants().OfType<ListBoxItem>().First());
+        u.Click(Of(T("History.Rerun")));
+        var rerun = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        rerun.ShouldNotBe(console);
+        await Until(() => !rerun.IsRunning && rerun.Results.Count == 1, "the re-run");
+        u.Click(list.GetVisualDescendants().OfType<ListBoxItem>().First());
+        u.Click(Of(T("History.OpenInConsole")));
+        var opened = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        opened.Text.ShouldBe($"SELECT '{marker}' AS m");
+        opened.Results.ShouldBeEmpty();
+        u.DoubleClick(list.GetVisualDescendants().OfType<ListBoxItem>().First());
+        h.ViewModel.Factory.ActiveDocument.ShouldNotBe(opened);
+
+        // The audit log: connections and changes, chained by hashes; tampering is found.
+        u.Click(Of(T("Audit.Title")));
+        var audit = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<AuditLogViewModel>();
+        audit.Entries.ShouldContain(e => e.Action == "connect" && e.Target == "Alpha");
+        audit.Entries.ShouldContain(e => e.Action == "ddl" && e.Details!.Contains(marker));
+        u.Click(u.Find<Button>(T("Audit.Verify")));
+        audit.IsIntact.ShouldBeTrue();
+        audit.Verdict.ShouldBe(Loc("Audit.Intact", audit.Entries.Count));
+        h.Screenshot("73-audit-log");
+        await using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(h.Services.Paths.Data, "history.db")};Pooling=false"))
+        {
+            await db.OpenAsync(TestContext.Current.CancellationToken);
+            await using var command = db.CreateCommand();
+            command.CommandText = "UPDATE audit SET details = 'nothing to see' WHERE action = 'ddl'";
+            (await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken)).ShouldBe(1);
+        }
+
+        u.Click(h.Window.GetVisualDescendants().OfType<AuditLogView>().Single().GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == T("Audit.Refresh")));
+        audit.Entries.ShouldContain(e => e.Details == "nothing to see");
+        u.Click(u.Find<Button>(T("Audit.Verify")));
+        audit.IsIntact.ShouldBeFalse();
+        audit.Verdict!.ShouldStartWith(Loc("Audit.Broken", string.Empty)[..20]);
+        u.RunFromPalette(T("Audit.Title"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(audit);
+
+        // Clearing the history asks first; the audit log stays.
+        u.Click(Of(T("History.Clear")));
+        u.Click(u.Find<Button>("ConfirmNo"));
+        history.Entries.ShouldNotBeEmpty();
+        u.Click(Of(T("History.Clear")));
+        u.Click(u.Find<Button>("ConfirmYes"));
+        history.Entries.ShouldBeEmpty();
+        h.Services.History.AuditLog().ShouldNotBeEmpty();
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }
