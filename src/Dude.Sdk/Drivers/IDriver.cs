@@ -98,4 +98,7 @@ public interface IDriver
 
     /// <summary>The engine's native dump and restore clients, or null when it has none.</summary>
     Backup.INativeBackupTools? BackupTools => null;
+
+    /// <summary>Forms and statements that create and change objects, or null when the engine has none.</summary>
+    Design.IObjectDesigner? Designer => null;
 }
