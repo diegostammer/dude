@@ -37,6 +37,15 @@ public sealed partial class MainWindow : Window
         _keys = new KeyRouter(() => vm.Services.Keymap, vm.Services.Commands);
         vm.FullScreenRequested += (_, _) => WindowState = WindowState == WindowState.FullScreen ? WindowState.Normal : WindowState.FullScreen;
         vm.ExitRequested += (_, _) => Close();
+        vm.FocusRequested += (_, _) =>
+        {
+            if (WindowState == Avalonia.Controls.WindowState.Minimized)
+            {
+                WindowState = Avalonia.Controls.WindowState.Normal;
+            }
+
+            Activate();
+        };
         vm.ClipboardRequested += async (_, text) =>
         {
             if (Clipboard is { } clipboard)

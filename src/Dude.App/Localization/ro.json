@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Mărește",
   "Cmd.ZoomOut": "Micșorează",
   "Cmd.ZoomReset": "Resetează zoomul",
+  "CommandLine.Title": "Linie de comandă",
   "Common.Cancel": "Anulează",
   "Common.Close": "Închide",
   "Common.Dismiss": "Respinge",

@@ -37,7 +37,7 @@ public class CommandLineTests
     {
         var result = CommandLineParser.Parse([]);
         result.Success.ShouldBeTrue();
-        result.Options.ShouldBe(new CommandLineOptions { Files = result.Options.Files });
+        result.Options.ShouldBe(new CommandLineOptions { Files = result.Options.Files, Urls = result.Options.Urls });
         result.Options.Files.ShouldBeEmpty();
     }
 

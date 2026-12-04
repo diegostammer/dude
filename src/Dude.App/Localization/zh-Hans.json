@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "放大",
   "Cmd.ZoomOut": "缩小",
   "Cmd.ZoomReset": "重置缩放",
+  "CommandLine.Title": "命令行",
   "Common.Cancel": "取消",
   "Common.Close": "关闭",
   "Common.Dismiss": "忽略",

@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Увеличаване",
   "Cmd.ZoomOut": "Намаляване",
   "Cmd.ZoomReset": "Нулиране на мащаба",
+  "CommandLine.Title": "Команден ред",
   "Common.Cancel": "Отказ",
   "Common.Close": "Затваряне",
   "Common.Dismiss": "Отхвърляне",

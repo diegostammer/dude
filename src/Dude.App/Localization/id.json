@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Perbesar",
   "Cmd.ZoomOut": "Perkecil",
   "Cmd.ZoomReset": "Atur ulang zoom",
+  "CommandLine.Title": "Baris perintah",
   "Common.Cancel": "Batal",
   "Common.Close": "Tutup",
   "Common.Dismiss": "Abaikan",

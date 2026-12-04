@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Inzoomen",
   "Cmd.ZoomOut": "Uitzoomen",
   "Cmd.ZoomReset": "Zoom herstellen",
+  "CommandLine.Title": "Opdrachtregel",
   "Common.Cancel": "Annuleren",
   "Common.Close": "Sluiten",
   "Common.Dismiss": "Negeren",

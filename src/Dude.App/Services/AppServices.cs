@@ -82,6 +82,9 @@ public sealed class AppServices : IDisposable
 
     public BackgroundTaskManager Tasks { get; } = new();
 
+    /// <summary>Set once the data sources an earlier command line left behind were removed (the first window does it).</summary>
+    public bool CommandLineSourcesForgotten { get; set; }
+
     /// <summary>Saved backup and restore tasks, and the options each tool used last.</summary>
     public SavedTaskStore SavedTasks { get; }
 

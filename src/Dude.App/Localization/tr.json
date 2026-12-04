@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Yakınlaştır",
   "Cmd.ZoomOut": "Uzaklaştır",
   "Cmd.ZoomReset": "Yakınlaştırmayı sıfırla",
+  "CommandLine.Title": "Komut satırı",
   "Common.Cancel": "İptal",
   "Common.Close": "Kapat",
   "Common.Dismiss": "Yoksay",

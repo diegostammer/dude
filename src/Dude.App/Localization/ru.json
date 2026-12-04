@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Увеличить",
   "Cmd.ZoomOut": "Уменьшить",
   "Cmd.ZoomReset": "Сбросить масштаб",
+  "CommandLine.Title": "Командная строка",
   "Common.Cancel": "Отмена",
   "Common.Close": "Закрыть",
   "Common.Dismiss": "Скрыть",

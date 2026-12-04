@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "გადიდება",
   "Cmd.ZoomOut": "დაპატარავება",
   "Cmd.ZoomReset": "მასშტაბის აღდგენა",
+  "CommandLine.Title": "ბრძანების სტრიქონი",
   "Common.Cancel": "გაუქმება",
   "Common.Close": "დახურვა",
   "Common.Dismiss": "უარყოფა",

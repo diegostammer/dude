@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "拡大",
   "Cmd.ZoomOut": "縮小",
   "Cmd.ZoomReset": "ズームをリセット",
+  "CommandLine.Title": "コマンドライン",
   "Common.Cancel": "キャンセル",
   "Common.Close": "閉じる",
   "Common.Dismiss": "閉じる",

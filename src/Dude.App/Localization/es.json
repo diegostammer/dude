@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Acercar",
   "Cmd.ZoomOut": "Alejar",
   "Cmd.ZoomReset": "Restablecer zoom",
+  "CommandLine.Title": "Línea de comandos",
   "Common.Cancel": "Cancelar",
   "Common.Close": "Cerrar",
   "Common.Dismiss": "Descartar",

@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Lähennä",
   "Cmd.ZoomOut": "Loitonna",
   "Cmd.ZoomReset": "Palauta zoomaus",
+  "CommandLine.Title": "Komentorivi",
   "Common.Cancel": "Peruuta",
   "Common.Close": "Sulje",
   "Common.Dismiss": "Hylkää",

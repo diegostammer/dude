@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Povećaj",
   "Cmd.ZoomOut": "Smanji",
   "Cmd.ZoomReset": "Vrati zumiranje",
+  "CommandLine.Title": "Naredbeni redak",
   "Common.Cancel": "Odustani",
   "Common.Close": "Zatvori",
   "Common.Dismiss": "Odbaci",

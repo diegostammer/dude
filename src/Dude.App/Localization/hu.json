@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Nagyítás",
   "Cmd.ZoomOut": "Kicsinyítés",
   "Cmd.ZoomReset": "Nagyítás visszaállítása",
+  "CommandLine.Title": "Parancssor",
   "Common.Cancel": "Mégse",
   "Common.Close": "Bezárás",
   "Common.Dismiss": "Elvetés",

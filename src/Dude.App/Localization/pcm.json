@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Zoom in",
   "Cmd.ZoomOut": "Zoom out",
   "Cmd.ZoomReset": "Reset zoom",
+  "CommandLine.Title": "Command line",
   "Common.Cancel": "Cancel",
   "Common.Close": "Close",
   "Common.Dismiss": "Leave am",

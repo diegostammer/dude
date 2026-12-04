@@ -262,6 +262,11 @@ public static class CommandLineParser
                     {
                         urls.Add(arg);
                     }
+                    else if (arg.StartsWith("file://", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(arg, UriKind.Absolute, out var file))
+                    {
+                        // Desktops that pass links (%U) hand over local files as file:// links.
+                        files.Add(file.LocalPath);
+                    }
                     else
                     {
                         files.Add(arg);

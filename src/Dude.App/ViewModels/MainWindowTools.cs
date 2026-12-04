@@ -9,6 +9,7 @@ public sealed partial class MainWindowViewModel
 {
     private void WireTools()
     {
+        ForgetCommandLineDataSources();
         var explorer = Factory.Explorer;
         explorer.SelectedNodeChanged += (_, _) => explorer.ToolSelectionChanged();
         explorer.ToolRequested += (_, request) => OpenTool(request);

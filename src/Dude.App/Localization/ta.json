@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "பெரிதாக்கு",
   "Cmd.ZoomOut": "சிறிதாக்கு",
   "Cmd.ZoomReset": "அளவை மீட்டமை",
+  "CommandLine.Title": "கட்டளை வரி",
   "Common.Cancel": "ரத்துசெய்",
   "Common.Close": "மூடு",
   "Common.Dismiss": "நிராகரி",

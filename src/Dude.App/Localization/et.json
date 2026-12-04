@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Suurenda",
   "Cmd.ZoomOut": "Vähenda",
   "Cmd.ZoomReset": "Lähtesta suum",
+  "CommandLine.Title": "Käsurida",
   "Common.Cancel": "Loobu",
   "Common.Close": "Sulge",
   "Common.Dismiss": "Loobu teavitusest",

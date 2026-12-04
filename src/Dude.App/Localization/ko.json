@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "확대",
   "Cmd.ZoomOut": "축소",
   "Cmd.ZoomReset": "확대/축소 초기화",
+  "CommandLine.Title": "명령줄",
   "Common.Cancel": "취소",
   "Common.Close": "닫기",
   "Common.Dismiss": "무시",

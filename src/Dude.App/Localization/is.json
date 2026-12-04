@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Auka aðdrátt",
   "Cmd.ZoomOut": "Minnka aðdrátt",
   "Cmd.ZoomReset": "Endurstilla aðdrátt",
+  "CommandLine.Title": "Skipanalína",
   "Common.Cancel": "Hætta við",
   "Common.Close": "Loka",
   "Common.Dismiss": "Hunsa",

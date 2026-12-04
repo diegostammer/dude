@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Увећај",
   "Cmd.ZoomOut": "Умањи",
   "Cmd.ZoomReset": "Врати увећање",
+  "CommandLine.Title": "Командна линија",
   "Common.Cancel": "Откажи",
   "Common.Close": "Затвори",
   "Common.Dismiss": "Одбаци",

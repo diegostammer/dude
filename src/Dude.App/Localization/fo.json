@@ -146,6 +146,7 @@
   "Cmd.ZoomIn": "Forstørra",
   "Cmd.ZoomOut": "Minka",
   "Cmd.ZoomReset": "Nullstilla forstørring",
+  "CommandLine.Title": "Boðlinja",
   "Common.Cancel": "Ógilda",
   "Common.Close": "Lat aftur",
   "Common.Dismiss": "Vraka",
