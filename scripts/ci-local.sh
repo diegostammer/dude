@@ -27,14 +27,15 @@ step "Build (analysers, warnings are errors)"
 dotnet build Dude.slnx -v q -nologo
 record "Build" pass
 
-step "Tests with coverage (100% gate on the core libraries)"
+step "Tests with coverage (100% line and branch gate on every assembly)"
 rm -rf artifacts/e2e   # the end-to-end coverage record is rebuilt by this run
-scripts/coverage.sh
-record "Tests + coverage gate" pass
+export MSBUILDDISABLENODEREUSE=1 DOTNET_gcServer=0   # keep memory low on 16 GB machines
+scripts/coverage.sh --all
+record "Tests + coverage gate (all assemblies)" pass
 
 step "End-to-end coverage (every control, command and setting operated by a user-level test)"
-python3 scripts/e2e_coverage.py ${E2E_ENFORCE:+--enforce}
-record "E2E coverage report" pass
+python3 scripts/e2e_coverage.py --enforce
+record "E2E coverage gate" pass
 
 step "PostgreSQL version matrix"
 if [[ $FULL_MATRIX == 1 ]]; then scripts/pg-matrix.sh; else scripts/pg-matrix.sh 9.1 13 18; fi
@@ -69,9 +70,10 @@ record "Package checks" pass
 record "Launch + screenshot (AppImage)" pass
 fi
 
-step "Feature traceability gate (M1)"
+step "Feature traceability gate (M1, M2)"
 python3 scripts/catalog/feature_report.py --milestone M1 --enforce
-record "Feature gate M1" pass
+python3 scripts/catalog/feature_report.py --milestone M2 --enforce
+record "Feature gates M1 + M2" pass
 
 printf '\n| Check | Result |\n|---|---|\n'
 for r in "${results[@]}"; do printf '| %s | %s |\n' "${r%%|*}" "${r##*|}"; done
