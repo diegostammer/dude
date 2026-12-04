@@ -32,6 +32,10 @@ NAMES = [
     "factory", "landmark", "hard-drive", "container", "cpu", "tag", "flag", "archive", "circle", "shield-check",
     "test-tube", "construction", "gauge", "brain", "wallet", "truck", "mail", "smartphone", "gamepad-2", "school",
     "camera", "map-pin", "coffee", "anchor", "sprout", "ban",
+    # explorer objects, data source actions and monitoring
+    "arrow-down-a-z", "send", "inbox", "arrow-right-left", "text-search", "package", "clock", "user-check",
+    "activity", "layout-dashboard", "file-text", "clipboard-paste", "eraser", "star-off", "octagon-x",
+    "circle-stop", "diff", "folder-cog", "lock-keyhole",
 ]
 
 

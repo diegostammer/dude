@@ -267,50 +267,6 @@ public sealed partial class FileDocumentViewModel : DudeDocument
     }
 }
 
-/// <summary>One name/value row of the properties sidebar.</summary>
-public sealed record PropertyRow(string Name, string Value);
-
-/// <summary>
-/// Secondary (right) sidebar: properties of the active tab. Later milestones show the selected
-/// database object here.
-/// </summary>
-public sealed partial class PropertiesToolViewModel : Tool
-{
-    public PropertiesToolViewModel()
-    {
-        Id = "properties";
-        Title = Loc.Instance["Properties.Title"];
-        CanClose = false;
-    }
-
-    public ObservableCollection<PropertyRow> Rows { get; } = [];
-
-    public void Show(Dock.Model.Core.IDockable? dockable)
-    {
-        Rows.Clear();
-        if (dockable is null)
-        {
-            return;
-        }
-
-        var loc = Loc.Instance;
-        Rows.Add(new PropertyRow(loc["Properties.Name"], dockable.Title ?? string.Empty));
-        Rows.Add(new PropertyRow(loc["Properties.Id"], dockable.Id ?? string.Empty));
-        if (dockable is DudeDocument doc)
-        {
-            Rows.Add(new PropertyRow(loc["Properties.Kind"], doc.Kind));
-            Rows.Add(new PropertyRow(loc["Properties.Pinned"], doc.IsPinned ? loc["Common.Yes"] : loc["Common.No"]));
-            foreach (var (name, value) in doc.CaptureState())
-            {
-                Rows.Add(new PropertyRow(name, value));
-            }
-        }
-    }
-
-    [RelayCommand]
-    private void Clear() => Rows.Clear();
-}
-
 /// <summary>A tab working on one data source (console, table editor): it shows the data source's colour and icon.</summary>
 public interface IDataSourceDocument
 {

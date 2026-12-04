@@ -22,6 +22,9 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(QueryConsoleViewModel)] = () => new QueryConsoleView(),
         [typeof(TableEditorViewModel)] = () => new TableEditorView(),
         [typeof(ConnectionTypesViewModel)] = () => new ConnectionTypesView(),
+        [typeof(DefinitionDocumentViewModel)] = () => new DefinitionView(),
+        [typeof(SessionsDocumentViewModel)] = () => new SessionsView(),
+        [typeof(ServerDashboardViewModel)] = () => new ServerDashboardView(),
     };
 
     public Control? Build(object? param) =>
