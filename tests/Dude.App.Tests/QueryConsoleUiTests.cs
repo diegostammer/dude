@@ -2200,11 +2200,13 @@ public class QueryConsoleUiTests(PostgresUi pg)
         Control Of(string name) => view.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name);
         u.Click(view.GetVisualDescendants().OfType<TabItem>().First(t => Equals(t.Header, T("DbOutput.Log"))));
         Of(T("DbOutput.Log")).ShouldBeOfType<ListBox>().ItemCount.ShouldBe(2);
+        u.Click(((ListBox)Of(T("DbOutput.Log"))).ContainerFromIndex(0)!);
         u.Click(view.GetVisualDescendants().OfType<TabItem>().First(t => Equals(t.Header, T("DbOutput.Results"))));
         var results = (ListBox)Of(T("DbOutput.Results"));
         u.DoubleClick(results.ContainerFromIndex(0)!);
         h.ViewModel.Factory.OpenDocuments.OfType<ResultDocumentViewModel>().Single().Result.ShouldBe(console.Results[0]);
         u.Click(view.GetVisualDescendants().OfType<TabItem>().First(t => Equals(t.Header, T("DbOutput.Messages"))));
+        u.Click(((ListBox)Of(T("DbOutput.Messages"))).ContainerFromIndex(0)!);
         u.Click(Of(T("DbOutput.Clear")));
         output.Messages.ShouldBeEmpty();
         var second = h.ViewModel.OpenConsole(source);
