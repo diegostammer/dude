@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -54,9 +55,13 @@ internal static class ExplorerUserExtensions
         var item = u.TreeRow(label).FindAncestorOfType<TreeViewItem>()!;
         if (!item.IsExpanded)
         {
-            // Scroll so the row stands clear of the bottom edge, where the scroll bar would cover its arrow.
-            item.BringIntoView(new Avalonia.Rect(0, 0, 1, item.Bounds.Height + 40));
-            Harness.Pump();
+            // Scroll (as a user would) so the row stands clear of the bottom edge, where the scroll bar would cover its arrow.
+            if (item.FindAncestorOfType<ScrollViewer>() is { } viewer && item.TranslatePoint(default, viewer) is { } at && at.Y + 60 > viewer.Viewport.Height)
+            {
+                viewer.Offset = viewer.Offset.WithY(viewer.Offset.Y + at.Y - (viewer.Viewport.Height / 2));
+                Harness.Pump();
+            }
+
             u.ToggleExpanded(label);
         }
     }
