@@ -212,8 +212,10 @@ public sealed class CloudDiscovery(CloudTokens tokens)
                 if ((string?)instance["ipAddress"] is { Length: > 0 } ip)
                 {
                     // projects/<p>/locations/<region>/clusters/<c>/instances/<i>
-                    var parts = ((string)instance["name"]!).Split('/');
-                    found.Add(new DiscoveredDatabase(account, parts.Length > 3 ? parts[3] : string.Empty, "AlloyDB", $"{parts[^3]}/{parts[^1]}", ip, 5432) { CloudSignIn = true });
+                    var name = (string)instance["name"]!;
+                    var parts = name.Split('/');
+                    var full = parts.Length == 8;
+                    found.Add(new DiscoveredDatabase(account, full ? parts[3] : string.Empty, "AlloyDB", full ? $"{parts[5]}/{parts[7]}" : name, ip, 5432) { CloudSignIn = true });
                 }
             }
         }
