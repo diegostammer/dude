@@ -222,4 +222,29 @@ public class ConnectivityDatabaseUiTests(PostgresUi pg)
             await ScalarAsync($"DROP TABLE sales.{table}");
         }
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0153")]
+    public async Task Browsing_and_each_console_use_their_own_server_sessions()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        pg.Add(h, "Sessions");
+        u.ChooseFromMenu(u.TreeRow("Sessions"), T("Explorer.Connect"));
+        await Until(() => Node(h, "Sessions").IsConnected, "the explorer to connect");
+
+        async Task<int> Pid()
+        {
+            u.Click(u.TreeRow("Sessions"));
+            u.Click(u.Find<Button>(T("Explorer.Console")));
+            return (int)(await u.RunInConsole(h, "SELECT pg_backend_pid();")).Results.Single().Rows.Single()[0]!;
+        }
+
+        var first = await Pid();
+        var second = await Pid();
+        first.ShouldNotBe(second, "each console has its own session");
+        var sessions = h.Services.Connections.Open.Where(c => c.Source.Name == "Sessions").Select(c => c.Session.SessionId).Distinct().ToList();
+        sessions.Count.ShouldBeGreaterThanOrEqualTo(3, "the explorer reads metadata on sessions of its own");
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }
