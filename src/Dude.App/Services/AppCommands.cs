@@ -90,6 +90,7 @@ public static class AppCommands
         AddDb(CommandIds.CancelQuery, "Console.Cancel", m => Console(m) is not null, m => Console(m)!.CancelCommand.Execute(null), "stop", "abort");
         AddDb(CommandIds.NewConsole, "Explorer.Console", m => SourceOf(m) is not null, m => m.OpenConsole(SourceOf(m)!), "query", "editor", "sql");
         AddDb(CommandIds.FormatSql, "Console.Format", m => Console(m) is not null, m => Console(m)!.Format(), "beautify", "reformat");
+        AddDb(CommandIds.DebugRoutine, "Cmd.DebugRoutine", m => Console(m) is not null, m => _ = m.DebugFromConsoleAsync(), "pl/pgsql", "breakpoint", "step");
         AddDb(CommandIds.Commit, "Console.Commit", m => Console(m) is not null || Table(m) is not null,
             m => (Console(m)?.CommitCommand ?? Table(m)!.CommitCommand).Execute(null), "transaction");
         AddDb(CommandIds.Rollback, "Console.Rollback", m => Console(m) is not null || Table(m) is not null,

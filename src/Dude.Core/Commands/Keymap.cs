@@ -342,6 +342,8 @@ public static class CommandIds
     public const string CancelQuery = "db.cancelQuery";
     public const string NewConsole = "db.newConsole";
     public const string FormatSql = "db.format";
+
+    public const string DebugRoutine = "db.debugRoutine";
     public const string Commit = "db.commit";
     public const string Rollback = "db.rollback";
     public const string SubmitChanges = "db.submitChanges";
