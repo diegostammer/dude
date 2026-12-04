@@ -95,4 +95,7 @@ public interface IDriver
 
     /// <summary>Builds INSERT/UPDATE/DELETE for edited grid rows, with this engine's parameter markers.</summary>
     Editing.DmlBuilder CreateDmlBuilder() => new(Dialect);
+
+    /// <summary>The engine's native dump and restore clients, or null when it has none.</summary>
+    Backup.INativeBackupTools? BackupTools => null;
 }
