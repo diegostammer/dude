@@ -191,6 +191,11 @@ public class ConsoleExecutionTests : IDisposable
         changed.Count.ShouldBe(3);
         Should.Throw<ArgumentNullException>(() => unlocks.Effective(null!));
         new WriteUnlocks().UnlockedUntil(Guid.NewGuid()).ShouldBeNull();
+        var quiet = new WriteUnlocks();
+        var other = Guid.NewGuid();
+        quiet.Unlock(other, TimeSpan.FromMinutes(1));
+        quiet.Lock(other);
+        quiet.UnlockedUntil(other).ShouldBeNull();
 
         ColumnMasking.IsSensitive("user_PASSWORD_hash", ColumnMasking.DefaultPatterns).ShouldBeTrue();
         ColumnMasking.IsSensitive("name", ColumnMasking.DefaultPatterns).ShouldBeFalse();
