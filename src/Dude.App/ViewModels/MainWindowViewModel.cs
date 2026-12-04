@@ -36,6 +36,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         services.PasswordPrompt ??= AskPasswordAsync;
         services.PinPrompt ??= AskPinAsync;
         services.ConfirmCommand ??= ConfirmCommandAsync;
+        services.ConfirmAction ??= Confirm.AskAsync;
         services.TrustHostKey = TrustHostKey;
         Factory.Explorer.ConfirmDelete = source => Confirm.AskAsync(
             Loc.Instance["Explorer.Delete"],

@@ -167,6 +167,9 @@ public sealed class AppServices : IDisposable
     /// <summary>Runs shell commands, asking before one that is not trusted yet.</summary>
     public TrustingCommandRunner CommandRunner { get; }
 
+    /// <summary>Asks a yes/no question (title, message); set by the main window.</summary>
+    public Func<string, string, Task<bool>>? ConfirmAction { get; set; }
+
     /// <summary>Asks whether to run (and trust) a shell command; null refuses every untrusted command (set by the main window).</summary>
     public Func<string, CancellationToken, Task<bool>>? ConfirmCommand
     {

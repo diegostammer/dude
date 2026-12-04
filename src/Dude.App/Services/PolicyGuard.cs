@@ -38,6 +38,17 @@ public static class PolicyGuard
             : null;
     }
 
+    /// <summary>
+    /// Code objects (functions, procedures, triggers) are saved, compiled or run only after a confirmation when the
+    /// permissions ask for one (Settings → Permissions); true when the action may go ahead.
+    /// </summary>
+    public static async Task<bool> ConfirmCodeObjectAsync(this AppServices services, string action, string name)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        return !services.Settings.Current.Permissions.ConfirmCodeObjects
+            || (services.ConfirmAction is { } ask && await ask(Loc.Instance["Permissions.CodeObjectTitle"], Loc.Instance.Format("Permissions.CodeObject", action, name)).ConfigureAwait(true));
+    }
+
     /// <summary>"Your administrator does not allow …" for <paramref name="restriction"/>.</summary>
     public static string Blocked(Restriction restriction) => Loc.Instance.Format("Policy.Blocked", Loc.Instance["Policy.Restriction." + restriction]);
 }

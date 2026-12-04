@@ -891,6 +891,60 @@ public sealed partial class FindInFilesViewModel : DudeDocument
     [ObservableProperty]
     public partial string? Status { get; set; }
 
+    // ---- Editing the matched file in place ---------------------------------------------------------
+
+    /// <summary>The selected match's file, editable here and saved with Save (unless another program changed it meanwhile).</summary>
+    [ObservableProperty]
+    public partial string PreviewText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasPreview { get; private set; }
+
+    [ObservableProperty]
+    public partial bool PreviewModified { get; private set; }
+
+    private string? _previewPath;
+    private DateTime _previewStamp;
+    private bool _loadingPreview;
+
+    partial void OnSelectedMatchChanged(FileMatch? value)
+    {
+        _loadingPreview = true;
+        _previewPath = value?.Path;
+        HasPreview = value is not null && File.Exists(value.Path);
+        PreviewText = HasPreview ? File.ReadAllText(value!.Path) : string.Empty;
+        _previewStamp = HasPreview ? File.GetLastWriteTimeUtc(value!.Path) : default;
+        PreviewModified = false;
+        _loadingPreview = false;
+    }
+
+    partial void OnPreviewTextChanged(string value) => PreviewModified |= !_loadingPreview;
+
+    /// <summary>Saves the edited file; refused (with a message) when another program changed it since it was shown.</summary>
+    [RelayCommand]
+    public void SavePreview()
+    {
+        if (_previewPath is null || !PreviewModified)
+        {
+            return;
+        }
+
+        if (File.GetLastWriteTimeUtc(_previewPath) != _previewStamp)
+        {
+            Status = Loc.Instance.Format("Files.ChangedSince", Path.GetFileName(_previewPath));
+            return;
+        }
+
+        File.WriteAllText(_previewPath, PreviewText);
+        _previewStamp = File.GetLastWriteTimeUtc(_previewPath);
+        PreviewModified = false;
+        Status = Loc.Instance.Format("File.Saved", _previewPath);
+    }
+
+    /// <summary>Shows the file as it is on disk again.</summary>
+    [RelayCommand]
+    public void ReloadPreview() => OnSelectedMatchChanged(SelectedMatch);
+
     [RelayCommand]
     public async Task SearchAsync()
     {

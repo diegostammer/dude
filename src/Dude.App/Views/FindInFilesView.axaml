@@ -18,6 +18,15 @@
       <Button Content="{l:Tr Files.Open}" Command="{Binding OpenMatchCommand}" AutomationProperties.Name="{l:Tr Files.Open}" />
       <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" />
     </WrapPanel>
+    <!-- The selected match's file, edited in place -->
+    <DockPanel DockPanel.Dock="Bottom" Height="220" Margin="0,6,0,0" IsVisible="{Binding HasPreview}">
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,4">
+        <Button Content="{l:Tr Files.SavePreview}" Command="{Binding SavePreviewCommand}" IsEnabled="{Binding PreviewModified}" AutomationProperties.Name="{l:Tr Files.SavePreview}" />
+        <Button Content="{l:Tr Files.ReloadPreview}" Command="{Binding ReloadPreviewCommand}" AutomationProperties.Name="{l:Tr Files.ReloadPreview}" />
+      </StackPanel>
+      <TextBox Text="{Binding PreviewText}" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="{DynamicResource DudeEditorFontFamily}"
+               AutomationProperties.Name="{l:Tr Files.Preview}" />
+    </DockPanel>
     <DataGrid ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedMatch}" Margin="0,6,0,0" IsReadOnly="True" AutoGenerateColumns="False"
               GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Files.Results}">
       <DataGrid.Columns>

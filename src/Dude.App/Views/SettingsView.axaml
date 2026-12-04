@@ -143,6 +143,45 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
+                  <TextBlock Classes="h2" Text="{l:Tr Settings.FilesSection}" Margin="0,8,0,0" />
+          <TextBlock Text="{l:Tr Settings.AutoSave}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.AutoSave}" c:SettingLock.Path="text.autoSaveSeconds" Value="{Binding AutoSaveSeconds}" Minimum="0" Maximum="3600"
+                         Width="160" HorizontalAlignment="Left" />
+          <TextBlock Text="{l:Tr Settings.LargeFiles}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.LargeFiles}" c:SettingLock.Path="text.largeFileMegabytes" Value="{Binding LargeFileMegabytes}" Minimum="1" Maximum="2048"
+                         Width="160" HorizontalAlignment="Left" />
+          <CheckBox IsChecked="{Binding UseEditorConfig}" Content="{l:Tr Settings.UseEditorConfig}" c:SettingLock.Path="text.useEditorConfig" />
+          <CheckBox IsChecked="{Binding FormatSqlOnSave}" Content="{l:Tr Settings.FormatSqlOnSave}" c:SettingLock.Path="text.formatSqlOnSave" />
+          <TextBlock Text="{l:Tr Settings.OfflineDialect}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.OfflineDialect}" c:SettingLock.Path="text.offlineDialect" ItemsSource="{Binding OfflineDialects}" SelectedItem="{Binding OfflineDialect}" MinWidth="240" />
+        </StackPanel>
+
+        <!-- Terminal -->
+        <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=terminal}">
+          <TextBlock Text="{l:Tr Settings.TerminalDefault}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.TerminalDefault}" c:SettingLock.Path="terminal.defaultProfile" ItemsSource="{Binding TerminalProfiles}" SelectedItem="{Binding TerminalDefault}" MinWidth="240" />
+          <TextBlock Text="{l:Tr Settings.TerminalProfiles}" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.TerminalProfilesHelp}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.TerminalProfiles}" c:SettingLock.Path="terminal.profiles" Text="{Binding TerminalCustomProfiles}" AcceptsReturn="True" Height="90" Width="520"
+                   HorizontalAlignment="Left" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="pwsh = pwsh -NoLogo -NoProfile -Command -" />
+        </StackPanel>
+
+        <!-- Permissions -->
+        <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=permissions}">
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.PermissionsHelp}" />
+          <TextBlock Text="{l:Tr Settings.PermissionType}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.PermissionType}" ItemsSource="{Binding PermissionTypes}" SelectedItem="{Binding PermissionType}" MinWidth="240" />
+          <Grid ColumnDefinitions="200,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" IsVisible="{Binding PermissionType, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{l:Tr Settings.PermissionQuery}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionQuery}" c:SettingLock.Path="permissions.rules" ItemsSource="{x:Static vm:SettingsDocumentViewModel.PermissionActions}" SelectedItem="{Binding QueryPermission}" MinWidth="160" />
+            <TextBlock Grid.Row="1" Text="{l:Tr Settings.PermissionDataChange}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionDataChange}" c:SettingLock.Path="permissions.rules" ItemsSource="{x:Static vm:SettingsDocumentViewModel.PermissionActions}" SelectedItem="{Binding DataChangePermission}" MinWidth="160" />
+            <TextBlock Grid.Row="2" Text="{l:Tr Settings.PermissionStructure}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionStructure}" c:SettingLock.Path="permissions.rules" ItemsSource="{x:Static vm:SettingsDocumentViewModel.PermissionActions}" SelectedItem="{Binding StructurePermission}" MinWidth="160" />
+            <TextBlock Grid.Row="3" Text="{l:Tr Settings.PermissionOther}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="3" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionOther}" c:SettingLock.Path="permissions.rules" ItemsSource="{x:Static vm:SettingsDocumentViewModel.PermissionActions}" SelectedItem="{Binding OtherPermission}" MinWidth="160" />
+          </Grid>
+          <CheckBox IsChecked="{Binding ConfirmCodeObjects}" Content="{l:Tr Settings.ConfirmCodeObjects}" c:SettingLock.Path="permissions.confirmCodeObjects" />
         </StackPanel>
 
         <!-- Keymap -->
@@ -174,10 +213,12 @@
           <ListBox AutomationProperties.Name="{l:Tr Settings.QuickLists}" Name="QuickListBox" c:SettingLock.Path="quickLists" ItemsSource="{Binding QuickLists}" SelectedItem="{Binding SelectedQuickList}" MaxHeight="220">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:QuickListRowViewModel">
-                <Grid ColumnDefinitions="160,*,140" ColumnSpacing="6">
+                <Grid ColumnDefinitions="160,*,140" RowDefinitions="Auto,Auto" ColumnSpacing="6">
                   <TextBox Text="{Binding Name}" AutomationProperties.Name="{l:Tr Settings.QuickListNameLabel}" />
                   <TextBox Grid.Column="1" Text="{Binding Commands}" PlaceholderText="view.log, view.tasks" AutomationProperties.Name="{l:Tr Settings.QuickListCommands}" />
-                  <TextBox Grid.Column="2" Text="{Binding Shortcut}" PlaceholderText="Ctrl+Alt+1" AutomationProperties.Name="{l:Tr Settings.QuickListShortcut}" />
+                  <TextBox Grid.Column="2" Text="{Binding Shortcut}" PlaceholderText="Ctrl+Alt+1" AutomationProperties.Name="{l:Tr Settings.QuickListShortcut}"
+                           Classes.error="{Binding HasConflict}" ToolTip.Tip="{Binding Conflict}" />
+                  <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Name="QuickListConflict" Text="{Binding Conflict}" Foreground="OrangeRed" TextWrapping="Wrap" IsVisible="{Binding HasConflict}" />
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
