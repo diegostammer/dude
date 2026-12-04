@@ -50,6 +50,12 @@ public sealed record CommandLineOptions
     /// <summary>"list" or "apply" for <c>dude datasources …</c>: manage data sources without opening a window.</summary>
     public string? DataSourcesCommand { get; init; }
 
+    /// <summary><c>dude format [--write] files…</c>: SQL files to format without opening a window.</summary>
+    public IReadOnlyList<string>? FormatFiles { get; init; }
+
+    /// <summary>With <see cref="FormatFiles"/>: rewrite the files instead of printing them.</summary>
+    public bool FormatWrite { get; init; }
+
     /// <summary><c>dude run …</c>: run a script without opening a window.</summary>
     public RunRequest? Run { get; init; }
 
@@ -108,6 +114,7 @@ public sealed record CommandLineOptions
     public const string HelpText = """
         Usage: dude [options] [files...]
                dude datasources list|apply [options]
+               dude format [--write] <file.sql>...
                dude run --datasource <name> --file <script.sql|-> [--output csv|json] [--allow-writes] [--allow-ddl] [options]
 
         Data sources:
@@ -115,6 +122,7 @@ public sealed record CommandLineOptions
           datasources apply       Read a JSON array of create, modify and delete actions from standard input.
 
         Scripts:
+          format                  Print SQL files formatted with the code style from Settings (--write rewrites them).
           run                     Run a script on a data source and print its results (read-only unless allowed).
           --datasource <name>     The data source (its name or folder/name).
           --file <path>           The script; - reads it from standard input.
@@ -170,6 +178,14 @@ public static class CommandLineParser
         var errors = new List<string>();
         var files = new List<string>();
         var start = 0;
+        if (args.Count > 0 && args[0] == "format")
+        {
+            var write = args.Contains("--write");
+            var targets = args.Skip(1).Where(a => a != "--write").ToList();
+            return new CommandLineParseResult(new CommandLineOptions { FormatFiles = targets, FormatWrite = write },
+                targets.Count == 0 ? ["Give the SQL files to format: dude format [--write] <file.sql>..."] : []);
+        }
+
         var run = args.Count > 0 && args[0] == "run";
         string? dataSource = null, script = null, output = null;
         bool allowWrites = false, allowDdl = false;
