@@ -46,7 +46,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
-    [Feature("GRID-0031", "GRID-0143", "GRID-0097", "GRID-0037", "GRID-0246", "GRID-0022")]
+    [Feature("GRID-0117", "GRID-0031", "GRID-0143", "GRID-0097", "GRID-0037", "GRID-0246", "GRID-0022")]
     public async Task Paging_sorting_filtering_and_history_from_the_toolbar_and_keys()
     {
         using var h = new Harness();
@@ -154,7 +154,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
-    [Feature("DATA-0003", "DATA-0011", "DATA-0012", "DATA-0016", "DATA-0052", "DATA-0060", "DATA-0084", "DATA-0045", "GRID-0099", "GRID-0146", "GRID-0196", "IOEX-0013")]
+    [Feature("DATA-0070", "DATA-0003", "DATA-0011", "DATA-0012", "DATA-0016", "DATA-0052", "DATA-0060", "DATA-0084", "DATA-0045", "GRID-0099", "GRID-0146", "GRID-0196", "IOEX-0013")]
     public async Task Cells_are_edited_by_typing_menus_and_shortcuts_then_submitted()
     {
         using var h = new Harness();
@@ -450,7 +450,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
-    [Feature("GRID-0041", "GRID-0042", "GRID-0043", "GRID-0044", "GRID-0094", "GRID-0118", "GRID-0144", "GRID-0159", "GRID-0068", "GRID-0164", "GRID-0039", "GRID-0244", "GRID-0147", "GRID-0245", "GRID-0098", "GRID-0168")]
+    [Feature("GRID-0023", "GRID-0088", "GRID-0093", "GRID-0158", "GRID-0041", "GRID-0042", "GRID-0043", "GRID-0044", "GRID-0094", "GRID-0118", "GRID-0144", "GRID-0159", "GRID-0068", "GRID-0164", "GRID-0039", "GRID-0244", "GRID-0147", "GRID-0245", "GRID-0098", "GRID-0168")]
     public async Task Columns_are_managed_rows_transposed_and_cells_found()
     {
         using var h = new Harness();
@@ -804,7 +804,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
-    [Feature("GRID-0092", "GRID-0162", "GRID-0201", "GRID-0110", "GRID-0066", "GRID-0115", "GRID-0034")]
+    [Feature("GRID-0236", "GRID-0092", "GRID-0162", "GRID-0201", "GRID-0110", "GRID-0066", "GRID-0115", "GRID-0034")]
     public async Task Views_are_saved_per_table_and_preferences_set_how_tables_open()
     {
         using var h = new Harness();
@@ -884,5 +884,81 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.Toggle(T("Table.Detail"));
         editor.IsDetailOpen.ShouldBeFalse();
         await editor.CloseConnectionAsync();
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0038", "GRID-0085", "GRID-0249", "GRID-0248", "GRID-0112", "GRID-0198", "GRID-0122", "DATA-0041", "DATA-0040", "DATA-0027", "DATA-0017")]
+    public async Task Text_view_jumps_statistics_occurrences_copies_and_batch_edits()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_more", """
+            CREATE TABLE ed_more.ids (id int PRIMARY KEY, token uuid, tag text);
+            INSERT INTO ed_more.ids VALUES (1, NULL, ' a '), (2, NULL, 'b'), (3, NULL, 'b');
+            """);
+        var editor = await u.OpenTable(h, "ed_more", "parts");
+        var grid = h.Grid();
+
+        // The rows as aligned text.
+        u.Toggle(T("Table.TextView"));
+        editor.TextView.ShouldContain("part 001");
+        h.Screenshot("88-text-view");
+        u.Toggle(T("Table.TextView"));
+        editor.TextView.ShouldBeEmpty();
+
+        // Jump to a column of the current row.
+        u.ClickCell(grid, 3, "id");
+        u.Button(T("Table.JumpColumn"));
+        await u.AnswerPrompt(h, "qty");
+        editor.CurrentColumn.ShouldBe(3);
+
+        // Statistics of a column; other cells with the current value are highlighted.
+        u.ChooseFromCellMenu(grid, 0, "qty", T("Table.ColumnStats"));
+        editor.Status.ShouldNotBeNull().ShouldStartWith("qty: 120 values · 7 distinct · 0 NULL");
+        editor.Rows[7].Backgrounds[3].ShouldBe(TableEditorViewModel.Occurrence); // qty 1 again
+        editor.Rows[1].Backgrounds[3].ShouldBeNull();
+
+        // Copies of the column names alone and with the rows.
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.CopyNames"));
+        await Until(() => h.ClipboardText().Result == "id\tname\tprice\tqty\tnote", "the names");
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.CopyWithNames"));
+        await Until(() => h.ClipboardText().Result?.StartsWith("id\tname", StringComparison.Ordinal) == true && h.ClipboardText().Result!.Contains("part 001", StringComparison.Ordinal), "names and rows");
+
+        // The WHERE box shows whether the filter worked.
+        u.TypeInto(T("Table.Where"), "nonsense = 1");
+        u.Press(PhysicalKey.Enter);
+        await editor.Loaded();
+        editor.WhereIsValid.ShouldBe(false);
+        u.TypeInto(T("Table.Where"), "qty = 1");
+        u.Press(PhysicalKey.Enter);
+        await editor.Loaded();
+        editor.WhereIsValid.ShouldBe(true);
+
+        // Batch edits: one value for every selected cell, text transformations, new UUIDs; each change sent at once.
+        var ids = await u.OpenTable(h, "ed_more", "ids");
+        var idsGrid = h.Grid();
+        u.ClickCell(idsGrid, 0, "tag");
+        u.ClickCell(idsGrid, 2, "tag", RawInputModifiers.Shift);
+        u.ChooseFromMenu(idsGrid.Cell(2, "tag"), T("Table.Upper"));
+        ids.Rows.Select(r => r[2]).ShouldBe([" A ", "B", "B"]);
+        u.ChooseFromMenu(idsGrid.Cell(2, "tag"), T("Table.Trim"));
+        ids.Rows[0][2].ShouldBe("A");
+        u.ChooseFromMenu(idsGrid.Cell(2, "tag"), T("Table.Lower"));
+        ids.Rows[0][2].ShouldBe("a");
+        u.ChooseFromMenu(idsGrid.Cell(2, "tag"), T("Table.SetValue"));
+        await u.AnswerPrompt(h, "same");
+        ids.Rows.Select(r => r[2]).ShouldBe(["same", "same", "same"]);
+        u.ClickCell(idsGrid, 0, "token");
+        u.ClickCell(idsGrid, 2, "token", RawInputModifiers.Shift);
+        u.ChooseFromMenu(idsGrid.Cell(2, "token"), T("Table.NewUuid"));
+        ids.Rows.Select(r => r[1]).Distinct().Count().ShouldBe(3);
+        u.Button(T("Table.Submit"));
+        await Until(() => !ids.HasChanges && !ids.IsBusy, "the batch submit");
+        (await Scalar(h, source, "SELECT count(DISTINCT token) || ' ' || min(tag) FROM ed_more.ids")).ShouldBe("3 same");
+
+        u.Toggle(T("Table.SubmitAtOnce"));
+        u.EditCell(h.Grid(), 0, "tag", "now");
+        await Until(() => !ids.HasChanges && !ids.IsBusy, "the change sent at once");
+        (await Scalar(h, source, "SELECT tag FROM ed_more.ids WHERE id = 1")).ShouldBe("now");
     }
 }

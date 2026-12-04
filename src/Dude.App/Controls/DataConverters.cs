@@ -31,6 +31,12 @@ public static class DataConverters
         }
     });
 
+    /// <summary>True only for true (a nullable flag as a style class).</summary>
+    public static readonly IValueConverter IsTrue = new FuncValueConverter<bool?, bool>(v => v == true);
+
+    /// <summary>True only for false.</summary>
+    public static readonly IValueConverter IsFalse = new FuncValueConverter<bool?, bool>(v => v == false);
+
     /// <summary>Auto-refresh seconds → "Off" or "10 s".</summary>
     public static readonly IValueConverter IntervalText = new FuncValueConverter<int, string>(TableEditorViewModel.IntervalText);
 

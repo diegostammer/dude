@@ -456,10 +456,12 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             if (error is not null)
             {
                 Status = error;
+                WhereIsValid = false;
                 StatusIsError = true;
                 return;
             }
 
+            WhereIsValid = Where.Trim().Length > 0 ? true : null;
             HasMore = PageSize > 0 && rows.Count > PageSize;
             if (HasMore)
             {
@@ -573,7 +575,15 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         NotifyEditState();
         Value.Refresh();
         RefreshTools();
+        if (SubmitAtOnce && buffer.HasChanges && !IsBusy)
+        {
+            _ = SubmitAsync(); // each change goes to the database as soon as it is made
+        }
     }
+
+    /// <summary>Sends every change at once instead of collecting changes for Submit.</summary>
+    [ObservableProperty]
+    public partial bool SubmitAtOnce { get; set; }
 
     // ---- Paging, sorting, filtering --------------------------------------------------------------
 
@@ -788,6 +798,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Updates the status-bar statistics and the side panels for the selected cells.</summary>
     public void SelectionChanged()
     {
+        foreach (var row in Rows)
+        {
+            row.Refresh(); // occurrences of the current value follow the selection
+        }
+
         Value.Refresh();
         RefreshReferences();
         RefreshMap();
@@ -965,6 +980,16 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         if (WriteClipboard is not null && _services.Allows(Restriction.Copy))
         {
             await WriteClipboard(await CopyAsync(format, header: format != ExportFormat.Tsv).ConfigureAwait(true)).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Copies the shown column names (tab-separated); with <paramref name="rows"/>, the names and the selected rows.</summary>
+    public async Task CopyNamesAsync(bool rows)
+    {
+        var text = rows ? await CopyAsync(ExportFormat.Tsv, header: true).ConfigureAwait(true) : string.Join("\t", VisibleColumns.Select(c => c.Name));
+        if (WriteClipboard is not null)
+        {
+            await WriteClipboard(text).ConfigureAwait(true);
         }
     }
 

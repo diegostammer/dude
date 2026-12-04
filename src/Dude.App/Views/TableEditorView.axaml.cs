@@ -54,6 +54,14 @@ public sealed partial class TableEditorView : UserControl
         Hook("HideColumn", e => Run(e.HideCurrentColumn));
         Hook("OpenReferenced", e => Run(e.OpenReferencedRow));
         Hook("RevealColumn", e => Run(e.RevealCurrentColumn));
+        Hook("CopyNames", e => e.CopyNamesAsync(rows: false));
+        Hook("CopyWithNames", e => e.CopyNamesAsync(rows: true));
+        Hook("ColumnStats", e => Run(e.ShowColumnStatistics));
+        Hook("SetSelected", e => e.SetSelectedCellsAsync());
+        Hook("NewUuid", e => Run(e.SetNewUuids));
+        Hook("UpperCase", e => Run(() => e.TransformCells(t => t.ToUpper(CultureInfo.CurrentCulture))));
+        Hook("LowerCase", e => Run(() => e.TransformCells(t => t.ToLower(CultureInfo.CurrentCulture))));
+        Hook("TrimText", e => Run(() => e.TransformCells(t => t.Trim())));
         Hook("CopyTsv", e => e.CopyToClipboardAsync(ExportFormat.Tsv));
         Hook("CopyInsert", e => e.CopyToClipboardAsync(ExportFormat.SqlInsert));
         Hook("CopyJson", e => e.CopyToClipboardAsync(ExportFormat.Json));

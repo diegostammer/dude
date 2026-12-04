@@ -8,6 +8,7 @@ using Dude.Sdk.Editing;
 using Dude.Sdk.Metadata;
 using Dude.Sdk.Sessions;
 using Dude.Tools.Editing;
+using Dude.Tools.Export;
 using Dude.Tools.Grid;
 
 namespace Dude.App.ViewModels;
@@ -136,7 +137,8 @@ public sealed partial class TableEditorViewModel
         {
             Format = (ordinal, value) => _masked.Contains(ordinal) ? Core.Connections.ColumnMasking.Mask
                 : SettingOf(ordinal) is { Format: not DisplayFormat.Default } s ? ValueDisplay.Format(value, s.Format, culture) : null,
-            Background = (ordinal, value) => _heat.TryGetValue(ordinal, out var scale) && scale(value) is { } position ? Heatmap.Color(position) : null,
+            Background = (ordinal, value) => _heat.TryGetValue(ordinal, out var scale) && scale(value) is { } position ? Heatmap.Color(position)
+                : value is not null && CurrentColumn == ordinal && Equals(value, CurrentRow?.Row.Values[ordinal]) ? Occurrence : null,
         };
     }
 
@@ -158,6 +160,9 @@ public sealed partial class TableEditorViewModel
             Value.Refresh();
         }
     }
+
+    /// <summary>Background of cells holding the same value as the current cell (in its column).</summary>
+    public const string Occurrence = "#40E3B341";
 
     private ColumnSetting? SettingOf(int ordinal) => ColumnSettings.FirstOrDefault(s => s.Column.Ordinal == ordinal);
 
@@ -903,6 +908,83 @@ public sealed partial class TableEditorViewModel
             Offset = 0;
             TotalRows = null;
         });
+    }
+
+    // ---- Text view, columns, statistics, batch edits ---------------------------------------------
+
+    /// <summary>Shows the loaded rows as aligned plain text instead of the grid.</summary>
+    [ObservableProperty]
+    public partial bool IsTextView { get; set; }
+
+    [ObservableProperty]
+    public partial string TextView { get; private set; } = string.Empty;
+
+    async partial void OnIsTextViewChanged(bool value) =>
+        TextView = value ? await RowExporter.ToTextAsync(Buffer?.Columns ?? [], Rows.Select(r => Masked(r.Row.Values)),
+            new ExportOptions { Format = ExportFormat.Text, Columns = [.. VisibleColumns.Select(c => c.Ordinal)] }).ConfigureAwait(true) : string.Empty;
+
+    /// <summary>The WHERE text worked (true), failed (false) or is empty (null): the box is tinted accordingly.</summary>
+    [ObservableProperty]
+    public partial bool? WhereIsValid { get; private set; }
+
+    /// <summary>Asks for a column name and moves to it in the current row.</summary>
+    [RelayCommand]
+    public async Task JumpToColumnAsync()
+    {
+        var names = VisibleColumns.Select(c => c.Name).ToList();
+        if (await Ask("Table.JumpPrompt", string.Empty, text => names.Where(n => n.Contains(text, StringComparison.OrdinalIgnoreCase))).ConfigureAwait(true) is { } name
+            && VisibleColumns.FirstOrDefault(c => c.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)) is { } column && (CurrentRow ?? Rows.FirstOrDefault()) is { } row)
+        {
+            CellRequested?.Invoke(this, (row, column.Ordinal));
+        }
+    }
+
+    /// <summary>Counts, distinct values, NULLs, extremes and the most frequent values of the current column (loaded rows).</summary>
+    public void ShowColumnStatistics()
+    {
+        if (CurrentColumn is not { } ordinal)
+        {
+            return;
+        }
+
+        var values = Rows.Select(r => r.Row.Values[ordinal]).ToList();
+        var stats = CellStatistics.Of(values);
+        var top = string.Join(", ", values.Where(v => v is not null).GroupBy(v => GridRow.Text(v, CultureInfo.CurrentCulture)).OrderByDescending(g => g.Count()).Take(3).Select(g => $"{g.Key} ×{g.Count()}"));
+        Status = Loc.Instance.Format("Table.StatsText", Columns.First(c => c.Ordinal == ordinal).Name, stats.Count, stats.Distinct, stats.Nulls, stats.Min, stats.Max, top);
+        StatusIsError = false;
+    }
+
+    /// <summary>Asks for a value and sets every selected cell to it.</summary>
+    public async Task SetSelectedCellsAsync()
+    {
+        if (Guard() && SelectedCells.Count > 0 && await Ask("Table.SetValuePrompt", string.Empty).ConfigureAwait(true) is { } value)
+        {
+            SetCells(new CellAssignment(string.Empty, value));
+        }
+    }
+
+    /// <summary>Changes the text of the selected cells (upper or lower case, trimmed); other values stay.</summary>
+    public void TransformCells(Func<string, string> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        if (!Guard())
+        {
+            return;
+        }
+
+        foreach (var (row, column) in SelectedCells.Where(c => c.Row[c.Column] is string).ToList())
+        {
+            SetCell(row, column, change((string)row[column]!));
+        }
+    }
+
+    /// <summary>Gives the selected cells new random UUIDs.</summary>
+    public void SetNewUuids()
+    {
+        foreach (var (row, column) in SelectedCells.ToList())
+        {
+            SetCell(row, column, Guid.NewGuid().ToString());
+        }
     }
 
     // ---- Auto-refresh -------------------------------------------------------------------------
