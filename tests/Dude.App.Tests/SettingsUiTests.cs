@@ -322,6 +322,14 @@ public class SettingsUiTests
         u.Fill(T("Settings.ProxyUser"), " ");
         S(h).Proxy.User.ShouldBeNull();
 
+        // The proxy password goes to the secret store, never to settings.json.
+        u.Fill(T("Settings.ProxyPassword"), "s3cret");
+        h.Services.Secrets.Get(Dude.Core.Connections.GlobalProxy.SecretKey).ShouldBe("s3cret");
+        File.ReadAllText(h.Services.Paths.SettingsFile).ShouldNotContain("s3cret");
+        u.Find<TextBox>(T("Settings.ProxyPassword")).PasswordChar.ShouldBe('•');
+        u.Fill(T("Settings.ProxyPassword"), string.Empty);
+        h.Services.Secrets.Get(Dude.Core.Connections.GlobalProxy.SecretKey).ShouldBeNull();
+
         u.OpenSettingsPage(T("Settings.Page.Startup"));
         u.Check(T("Settings.MultipleInstances"));
         S(h).Startup.AllowMultipleInstances.ShouldBeTrue();

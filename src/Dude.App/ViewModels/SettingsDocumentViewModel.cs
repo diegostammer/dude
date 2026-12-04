@@ -802,6 +802,25 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         set { S.Proxy.User = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); Save(); OnPropertyChanged(); }
     }
 
+    /// <summary>The manual proxy's password: kept in the secret store, never in settings.json. Empty removes it.</summary>
+    public string ProxyPassword
+    {
+        get => _services.Secrets.Get(Dude.Core.Connections.GlobalProxy.SecretKey) ?? string.Empty;
+        set
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                _services.Secrets.Delete(Dude.Core.Connections.GlobalProxy.SecretKey);
+            }
+            else
+            {
+                _services.Secrets.Set(Dude.Core.Connections.GlobalProxy.SecretKey, value);
+            }
+
+            OnPropertyChanged();
+        }
+    }
+
     public string ProxyBypass
     {
         get => string.Join(", ", S.Proxy.Bypass);
