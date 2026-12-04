@@ -83,6 +83,14 @@ public static class ConsoleCommands
         {
             Keywords = ["queries", "recent", "sql log"],
         });
+        services.Commands.Register(new CommandDefinition(Ids.ShowServices, loc["Services.Title"], loc["Cat.View"], () =>
+        {
+            active().ShowTool("services");
+            active().Factory.ServicesTool.Refresh();
+        })
+        {
+            Keywords = ["sessions", "connections", "clients"],
+        });
         services.Commands.Register(new CommandDefinition(Ids.ShowAuditLog, loc["Audit.Title"], loc["Cat.Database"], () => active().OpenAuditLog())
         {
             Keywords = ["audit", "tamper", "security"],

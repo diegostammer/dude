@@ -1514,5 +1514,53 @@ public class QueryConsoleUiTests(PostgresUi pg)
         await Until(() => console.Output[^1].Contains("missing", StringComparison.Ordinal), "the failure");
     }
 
+
+    [AvaloniaFact]
+    [Feature("EXEC-0042", "EXEC-0043", "EXEC-0044", "EXEC-0045")]
+    public async Task The_services_window_shows_sessions_and_moves_consoles_between_data_sources()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var alpha = pg.Add(h, "Alpha");
+        pg.Add(h, "Beta");
+        var console = h.ViewModel.OpenConsole(alpha);
+        u.Write(h, console, "SELECT pg_backend_pid()");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the first run");
+        var pid = console.Results[0].Rows[0][0];
+
+        u.RunFromPalette(T("Services.Title"));
+        var services = h.ViewModel.Factory.ServicesTool;
+        h.ViewModel.Factory.IsToolVisible(services).ShouldBeTrue();
+        var view = h.Window.GetVisualDescendants().OfType<ServicesToolView>().Single();
+        Control Of(string name) => view.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name);
+        Control Row(int index) => ((ListBox)Of(T("Services.Title"))).ContainerFromIndex(index)!;
+        services.Rows.Select(r => (r.Label, r.IsConnected)).ShouldBe([("Alpha", true), (console.Title!, true)]);
+        h.Screenshot("92-console-services");
+
+        // A new session for the console.
+        u.Click(Row(1));
+        u.Click(Of(T("Services.NewSession")));
+        await Until(() => console.IsConnected && !console.IsRunning, "the new session");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && !Equals(console.Results[0].Rows[0][0], pid), "a run on the new session");
+
+        // Close every session of Alpha.
+        u.Click(Row(0));
+        u.Click(Of(T("Services.DisconnectAll")));
+        await Until(() => services.Rows.Count == 2 && !services.Rows[0].IsConnected, "the closed sessions");
+        services.Rows[1].Detail.ShouldBe(T("Services.NotConnected"));
+
+        // Move the console to Beta.
+        u.Click(Row(1));
+        u.Pick((ComboBox)Of(T("Services.Target")), "Beta");
+        u.Click(Of(T("Services.Attach")));
+        await Until(() => console.Source.Name == "Beta", "the move");
+        console.Text.ShouldBe("SELECT pg_backend_pid()");
+        console.Output[^1].ShouldBe(Loc("Console.MovedTo", "Beta"));
+        u.Click(Of(T("Services.Refresh")));
+        services.Rows.Select(r => r.Label).ShouldContain("Beta");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

@@ -1896,6 +1896,27 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         await DropConnectionAsync().ConfigureAwait(true);
     }
 
+    /// <summary>The console's own session is open.</summary>
+    public bool IsConnected => _connection is { Session.IsOpen: true };
+
+    /// <summary>Closes the console's session and opens a new one.</summary>
+    public Task NewSessionAsync() => GuardedAsync(async () =>
+    {
+        await DropConnectionAsync().ConfigureAwait(true);
+        await ConnectionAsync().ConfigureAwait(true);
+    });
+
+    /// <summary>Moves the console to another data source; its text stays, its session is closed.</summary>
+    public async Task SwitchSourceAsync(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        await DropConnectionAsync().ConfigureAwait(true);
+        Schemas.Clear();
+        SourceChanged(source);
+        TransactionMode = ConnectionTypes.TransactionModeOf(source, _services.DataSources.ConnectionTypes);
+        Output.Add(Loc.Instance.Format("Console.MovedTo", source.Name));
+    }
+
     /// <summary>Closes the console's own connection (the next run opens a new one).</summary>
     private async Task DropConnectionAsync()
     {

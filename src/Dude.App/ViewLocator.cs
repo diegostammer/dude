@@ -42,6 +42,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(ColumnUsagesViewModel)] = () => new ColumnUsagesView(),
         [typeof(HistoryToolViewModel)] = () => new HistoryToolView(),
         [typeof(AuditLogViewModel)] = () => new AuditLogView(),
+        [typeof(ServicesToolViewModel)] = () => new ServicesToolView(),
     };
 
     public Control? Build(object? param) =>
