@@ -237,6 +237,8 @@ public sealed class AppSettings
 
     public ExplorerSettings Explorer { get; set; } = new();
 
+    public FilesSettings Files { get; set; } = new();
+
     /// <summary>Name of the active keymap preset.</summary>
     public string Keymap { get; set; } = "Default";
 
