@@ -337,6 +337,7 @@ public sealed partial class ExplorerToolViewModel : Tool
         var sources = (Filter.Length == 0 ? store.All : store.Search(Filter).Concat(store.All.Where(s => loaded.Contains(s.Id))).Distinct())
             .Where(s => !ShowOnlyFavourites || s.Starred || options.Bookmarks.Any(b => b.DataSourceId == s.Id))
             .Where(s => options.ShowHidden || !options.HiddenDataSources.Contains(s.Id))
+            .Where(s => s.Project is null || s.Project == Services.Workspaces.Current?.Directory)
             .Where(s => !options.ShowConnectedOnly || Services.Connections.IsConnected(s.Id))
             .OrderBy(s => s.Starred ? 0 : 1) // starred first, each part in the user's order
             .ToList();

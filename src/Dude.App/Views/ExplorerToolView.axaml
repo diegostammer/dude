@@ -188,6 +188,7 @@
             <MenuItem Header="{l:Tr Search.FindData}" Command="{Binding FindInDataCommand}" IsVisible="{Binding CanFindInData}" />
             <Separator IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ConsoleWithTemplate}" Command="{Binding OpenConsoleWithTemplateCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Scope.Choose}" Command="{Binding ChooseSchemasCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.AdminMenu}" IsVisible="{Binding IsSourceSelected}">

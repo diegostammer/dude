@@ -30,6 +30,7 @@
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Classes="accent" Command="{Binding SaveCommand}" Content="{l:Tr DataSource.Save}" AutomationProperties.Name="{l:Tr DataSource.Save}" />
         <Button Command="{Binding TestCommand}" Content="{l:Tr DataSource.Test}" AutomationProperties.Name="{l:Tr DataSource.Test}" />
+        <Button Command="{Binding SaveAsTemplateCommand}" Content="{l:Tr DataSource.SaveAsTemplate}" AutomationProperties.Name="{l:Tr DataSource.SaveAsTemplate}" />
         <Button Command="{Binding CopyUrlCommand}" AutomationProperties.Name="{l:Tr DataSource.CopyUrl}" ToolTip.Tip="{l:Tr DataSource.CopyUrlHint}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <c:Icon Kind="Copy" />
@@ -73,7 +74,7 @@
                         AutomationProperties.Name="{l:Tr DataSource.ConnectBy}" />
             </Grid>
             <TextBox Text="{Binding Url}" PlaceholderText="{l:Tr DataSource.UrlHint}" IsVisible="{Binding UsesFields}" AutomationProperties.Name="{l:Tr DataSource.Url}" />
-            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
               <TextBlock Classes="label" Text="{l:Tr DataSource.Name}" />
               <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
                 <TextBox Text="{Binding Name}" AutomationProperties.Name="{l:Tr DataSource.Name}" />
@@ -97,7 +98,12 @@
               </Grid>
               <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr DataSource.Tags}" />
               <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Tags}" PlaceholderText="{l:Tr DataSource.TagsHint}" AutomationProperties.Name="{l:Tr DataSource.Tags}" />
+              <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr DataSource.Driver}" />
+              <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding Drivers}" SelectedItem="{Binding DriverChoice}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr DataSource.Driver}" />
+              <TextBlock Grid.Row="6" Classes="label" Text="{l:Tr DataSource.Project}" />
+              <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding Projects}" SelectedItem="{Binding Project}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr DataSource.Project}" />
             </Grid>
+            <TextBlock Text="{l:Tr DataSource.NameVariables}" Classes="muted" TextWrapping="Wrap" />
 
             <TextBlock Classes="section" Text="{l:Tr DataSource.Server}" />
             <Grid ColumnDefinitions="170,*" IsVisible="{Binding UsesUrl}">
@@ -137,6 +143,35 @@
               <TextBox Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding PasswordCommand}" IsVisible="{Binding UsesEnvironment}" PlaceholderText="PGPASSWORD"
                        AutomationProperties.Name="{l:Tr DataSource.PasswordVariable}" />
               <TextBlock Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Text="{l:Tr DataSource.PgPassHint}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding UsesPgPass}" />
+            </Grid>
+
+            <!-- Cloud sign-in -->
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" IsVisible="{Binding UsesAws}">
+              <TextBlock Classes="label" Text="{l:Tr Aws.Credentials}" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding AwsCredentialSources}" SelectedItem="{Binding AwsCredentials}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Aws.Credentials}" />
+              <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Aws.Profile}" IsVisible="{Binding UsesAwsProfile}" />
+              <AutoCompleteBox Grid.Row="1" Grid.Column="1" Text="{Binding AwsProfile}" ItemsSource="{Binding AwsProfiles}" FilterMode="StartsWith" MinimumPrefixLength="0"
+                               PlaceholderText="default" IsVisible="{Binding UsesAwsProfile}" AutomationProperties.Name="{l:Tr Aws.Profile}" />
+              <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Aws.AccessKeyId}" IsVisible="{Binding UsesAwsKeys}" />
+              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding AwsAccessKeyId}" IsVisible="{Binding UsesAwsKeys}" AutomationProperties.Name="{l:Tr Aws.AccessKeyId}" />
+              <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Aws.SecretKey}" IsVisible="{Binding UsesAwsKeys}" />
+              <TextBox Grid.Row="3" Grid.Column="1" PasswordChar="•" Text="{Binding AwsSecretAccessKey}" IsVisible="{Binding UsesAwsKeys}" AutomationProperties.Name="{l:Tr Aws.SecretKey}" />
+              <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Aws.Region}" />
+              <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding AwsRegion}" PlaceholderText="{l:Tr Aws.RegionHint}" AutomationProperties.Name="{l:Tr Aws.Region}" />
+              <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr Aws.Role}" />
+              <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding AwsRoleArn}" PlaceholderText="arn:aws:iam::123456789012:role/db-reader" AutomationProperties.Name="{l:Tr Aws.Role}" />
+            </Grid>
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" IsVisible="{Binding UsesAzure}">
+              <TextBlock Classes="label" Text="{l:Tr Azure.Tenant}" />
+              <TextBox Grid.Column="1" Text="{Binding AzureTenantId}" PlaceholderText="{l:Tr Azure.TenantHint}" AutomationProperties.Name="{l:Tr Azure.Tenant}" />
+              <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Azure.Client}" />
+              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AzureClientId}" PlaceholderText="{l:Tr Azure.ClientHint}" AutomationProperties.Name="{l:Tr Azure.Client}" />
+              <CheckBox Grid.Row="2" Grid.Column="1" IsChecked="{Binding AzureBrowser}" Content="{l:Tr Azure.Browser}" AutomationProperties.Name="{l:Tr Azure.Browser}" />
+            </Grid>
+            <Grid ColumnDefinitions="170,*,Auto" IsVisible="{Binding UsesGoogle}">
+              <TextBlock Classes="label" Text="{l:Tr DataSource.GoogleFile}" />
+              <TextBox Grid.Column="1" Text="{Binding GoogleCredentialsFile}" PlaceholderText="{l:Tr DataSource.GoogleFileHint}" AutomationProperties.Name="{l:Tr DataSource.GoogleFile}" />
+              <Button Grid.Column="2" Margin="8,0,0,0" Content="{l:Tr Common.Browse}" Command="{Binding BrowseGoogleCredentialsCommand}" AutomationProperties.Name="{l:Tr DataSource.BrowseGoogle}" />
             </Grid>
 
             <TextBlock Classes="section" Text="{l:Tr DataSource.About}" />
@@ -232,6 +267,53 @@
               <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding StartupScript}" AcceptsReturn="True" MinHeight="54" FontFamily="{DynamicResource DudeEditorFontFamily}"
                        AutomationProperties.Name="{l:Tr DataSource.Startup}" />
             </Grid>
+
+            <TextBlock Classes="section" Text="{l:Tr DataSource.Sessions}" />
+            <Grid ColumnDefinitions="300,*">
+              <TextBlock Classes="label" Text="{l:Tr DataSource.SessionMode}" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding SessionModes}" SelectedItem="{Binding SessionModeChoice}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr DataSource.SessionMode}" />
+            </Grid>
+            <TextBlock Text="{l:Tr DataSource.SessionTemplatesHint}" Classes="muted" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding SessionTemplates}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SessionTemplateItem">
+                  <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4" Padding="8" Margin="0,0,0,6">
+                    <Grid ColumnDefinitions="140,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                      <TextBlock Classes="label" Text="{l:Tr SessionTemplate.Name}" />
+                      <TextBox Grid.Column="1" Text="{Binding Name}" AutomationProperties.Name="{l:Tr SessionTemplate.Name}" />
+                      <Button Grid.Column="2" Margin="8,0,0,0" Content="{l:Tr SessionTemplate.Remove}" AutomationProperties.Name="{l:Tr SessionTemplate.Remove}"
+                              Command="{Binding $parent[ItemsControl].((vm:DataSourceEditorViewModel)DataContext).RemoveSessionTemplateCommand}" CommandParameter="{Binding}" />
+                      <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr DataSource.User}" />
+                      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding User}" PlaceholderText="{l:Tr DataSource.KeepDataSource}" AutomationProperties.Name="{l:Tr SessionTemplate.User}" />
+                      <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr DataSource.PasswordSource}" />
+                      <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Sources}" SelectedItem="{Binding PasswordSource}" HorizontalAlignment="Stretch"
+                                AutomationProperties.Name="{l:Tr SessionTemplate.PasswordSource}" />
+                      <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr DataSource.Startup}" />
+                      <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding StartupScript}" PlaceholderText="{l:Tr DataSource.KeepDataSource}" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                               AutomationProperties.Name="{l:Tr SessionTemplate.Startup}" />
+                      <CheckBox Grid.Row="3" Grid.Column="2" Margin="8,0,0,0" IsChecked="{Binding ReadOnly}" Content="{l:Tr DataSource.ReadOnly}" AutomationProperties.Name="{l:Tr SessionTemplate.ReadOnly}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Command="{Binding AddSessionTemplateCommand}" Content="{l:Tr SessionTemplate.Add}" AutomationProperties.Name="{l:Tr SessionTemplate.Add}" HorizontalAlignment="Left" />
+
+            <TextBlock Classes="section" Text="{l:Tr DataSource.GeneratedNames}" />
+            <CheckBox IsChecked="{Binding QuoteAllIdentifiers}" Content="{l:Tr DataSource.QuoteAll}" AutomationProperties.Name="{l:Tr DataSource.QuoteAll}" />
+            <Grid ColumnDefinitions="300,*">
+              <TextBlock Classes="label" Text="{l:Tr DataSource.Qualification}" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Qualifications}" SelectedItem="{Binding Qualification}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr DataSource.Qualification}" />
+            </Grid>
+            <TextBlock Text="{Binding NamePreview}" Classes="muted" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+
+            <TextBlock Classes="section" Text="{l:Tr DataSource.Files}" />
+            <Grid ColumnDefinitions="300,*,Auto">
+              <TextBlock Classes="label" Text="{l:Tr DataSource.FilesFolder}" />
+              <TextBox Grid.Column="1" Text="{Binding FilesFolder}" PlaceholderText="{Binding DefaultFilesFolder}" AutomationProperties.Name="{l:Tr DataSource.FilesFolder}" />
+              <Button Grid.Column="2" Margin="8,0,0,0" Content="{l:Tr Common.Browse}" Command="{Binding BrowseFilesFolderCommand}" AutomationProperties.Name="{l:Tr DataSource.BrowseFiles}" />
+            </Grid>
+            <TextBlock Text="{l:Tr DataSource.FilesHint}" Classes="muted" TextWrapping="Wrap" />
 
             <TextBlock Classes="section" Text="{l:Tr DataSource.Timing}" />
             <Grid ColumnDefinitions="300,110" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">

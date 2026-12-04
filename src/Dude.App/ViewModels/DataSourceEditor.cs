@@ -120,7 +120,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
 
     public Guid DataSourceId => _original.Id;
 
-    private IDriver Driver => _services.Drivers.Get(_original.DriverId);
+    private IDriver Driver => _services.Drivers.Get(DriverChoice?.Value ?? _original.DriverId);
 
     // ---- Choices ----------------------------------------------------------------------------
 
@@ -444,6 +444,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         BeforeDisconnect = source.Hooks.BeforeDisconnect;
         AfterDisconnect = source.Hooks.AfterDisconnect;
         Network.Load(source.Ssh, source.Proxy, source.Tunnel, i => _services.Secrets.Get(source.SshSecretKey(i)), _services.Secrets.Get(ConnectionManager.ProxySecretKey(source)));
+        LoadExtras(source);
     }
 
     /// <summary>Splits properties into the driver's typed ones (the grid) and the rest (free text).</summary>
@@ -515,7 +516,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             DatabaseUrl = WithoutPassword(DatabaseUrl);
         }
 
-        return _original with
+        return WithExtras(_original) with
         {
             Url = UsesUrl ? NetworkSettingsEditor.Blank(DatabaseUrl) : null,
             CodeStyle = HasCodeStyle
@@ -601,6 +602,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
 
         NetworkSettingsEditor.Store(_services.Secrets, ConnectionManager.TlsKeySecretKey(source), ClientKeyPassword);
         Network.StoreSecrets(source);
+        StoreExtraSecrets(source);
     }
 
     /// <summary>The connection URL of the form, never with the password.</summary>
@@ -671,6 +673,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         }
 
         StoreSecrets(source);
+        RelocateFiles(_original, source);
         _original = _services.DataSources.Save(source);
         IsNew = false;
         SetDefaultTitle(_original.Name);

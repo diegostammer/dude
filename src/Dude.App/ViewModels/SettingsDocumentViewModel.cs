@@ -70,6 +70,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         RefreshThemes();
         RefreshQuickLists();
         RefreshWorkspaces();
+        RefreshCertificates();
         services.Settings.Changed += (_, _) => RefreshWorkspaces();
     }
 
@@ -104,6 +105,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         new("notifications", "Settings.Page.Notifications"),
         new("passwords", "Settings.Page.Passwords"),
         new("network", "Settings.Page.Network"),
+        new("connections", "Settings.Page.Connections"),
         new("startup", "Settings.Page.Startup"),
         new("presentation", "Settings.Page.Presentation"),
         new("advanced", "Settings.Page.Advanced"),
@@ -156,7 +158,8 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("keymap", "Settings.KeymapPreset"), Entry("keymap", "Settings.Shortcuts"), Entry("keymap", "Settings.QuickLists"),
         Entry("notifications", "Settings.AutoClose"), Entry("notifications", "Settings.ShowToasts"), Entry("notifications", "Settings.MutedGroups"),
         Entry("passwords", "Settings.PasswordStorage"),
-        Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"),
+        Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"), Entry("network", "Settings.SystemCertificates"),
+        Entry("connections", "Settings.TemplatesFolder"), Entry("connections", "Settings.SharedFolders"), Entry("tabs", "Settings.FullDataSourceNames"),
         Entry("startup", "Settings.ShowWelcome"), Entry("startup", "Settings.RestoreLayout"), Entry("startup", "Settings.MultipleInstances"),
         Entry("startup", "Settings.ReopenWorkspace"), Entry("startup", "Settings.TrustedWorkspaces"), Entry("startup", "Settings.ClearRecentWorkspaces"),
         Entry("network", "Settings.ProxyUser"), Entry("advanced", "Settings.RuntimeExtra"),
@@ -743,7 +746,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     public string TrustedCertificates
     {
         get => string.Join(Environment.NewLine, S.Security.TrustedCertificateFiles);
-        set { S.Security.TrustedCertificateFiles = [.. value.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)]; Save(); OnPropertyChanged(); }
+        set { S.Security.TrustedCertificateFiles = [.. value.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)]; Save(); RefreshCertificates(); }
     }
 
     // ---- Startup ----------------------------------------------------------------------------

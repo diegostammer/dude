@@ -203,6 +203,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ConnectionTypesViewModel.KindName => ConnectionTypesTab(),
         ConnectionCatalogViewModel.KindName => Catalog(),
         FoundDatabasesViewModel.KindName => new FoundDatabasesViewModel(_services, string.Empty, [], id),
+        TunnelsViewModel.KindName => new TunnelsViewModel(_services),
+        DataSourcesManagerViewModel.KindName => Manager(),
         ConnectionProfilesViewModel.KindName => new ConnectionProfilesViewModel(_services) { Confirm = Confirm.AskAsync, AskPath = AskPathAsync },
         DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
         SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
@@ -407,7 +409,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private DataSourceEditorViewModel Editor(DataSource? source, DataSource? template = null)
     {
-        var editor = new DataSourceEditorViewModel(_services, source, template) { AskAppearance = Appearance.AskAsync, AskPath = AskPathAsync };
+        var editor = new DataSourceEditorViewModel(_services, source, template)
+        {
+            AskAppearance = Appearance.AskAsync,
+            AskPath = AskPathAsync,
+            AskText = (title, value) => Prompt.AskAsync(title, value),
+        };
         editor.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         editor.ManageProfilesRequested += (_, _) => OpenConnectionProfiles();
         editor.CopyRequested += (_, text) => CopyToClipboard(text);
@@ -430,6 +437,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Lists databases found in <paramref name="where"/>, to add as data sources.</summary>
     public FoundDatabasesViewModel ShowFound(string where, IReadOnlyList<FoundDatabase> found) =>
         (FoundDatabasesViewModel)Factory.OpenDocument(new FoundDatabasesViewModel(_services, where, found));
+
+    /// <summary>Opens (or brings forward) the tunnel explorer.</summary>
+    public TunnelsViewModel OpenTunnels() => (TunnelsViewModel)Factory.OpenDocument(new TunnelsViewModel(_services));
+
+    /// <summary>Opens (or brings forward) "Data sources and drivers".</summary>
+    public DataSourcesManagerViewModel OpenDataSourcesManager() => (DataSourcesManagerViewModel)Factory.OpenDocument(Manager());
+
+    private DataSourcesManagerViewModel Manager()
+    {
+        var manager = new DataSourcesManagerViewModel(_services, source => Editor(source));
+        manager.NewFromTemplate += (_, source) => OpenNewDataSource(source);
+        return manager;
+    }
 
     /// <summary>Opens (or brings forward) the catalog of products to start a new connection from.</summary>
     public ConnectionCatalogViewModel OpenCatalog() => (ConnectionCatalogViewModel)Factory.OpenDocument(Catalog());
@@ -490,7 +510,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (IsTableLike(node))
         {
             var dialect = _services.Drivers.Get(node.Source.Source.DriverId).Dialect;
-            OpenConsole(node.EffectiveSource, $"SELECT * FROM {dialect.Qualify([.. node.Model.Path.Skip(1)])};", run: true);
+            var name = SqlNames.For(node.Source.Source, dialect, node.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, node.Model.Name);
+            OpenConsole(node.EffectiveSource, $"SELECT * FROM {name};", run: true);
         }
     }
 

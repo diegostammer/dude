@@ -148,7 +148,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     private CancellationTokenSource? _running;
 
     public QueryConsoleViewModel(AppServices services, DataSource source, Func<DbObject?>? metadata = null, string? id = null)
-        : base(KindName, id ?? $"{KindName}:{Guid.NewGuid():N}", source.Name)
+        : base(KindName, id ?? $"{KindName}:{Guid.NewGuid():N}", DataSourceLook.Title(services, source))
     {
         _services = services;
         _metadata = metadata ?? (() => null);
@@ -166,12 +166,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public void SourceChanged(DataSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        var renamed = source.Name != Source.Name;
+        // An edited data source keeps the session template this console was opened with.
+        source = Source.SessionTemplateName is { } template && source.SessionTemplates.FirstOrDefault(t => t.Name == template) is { } kept ? kept.ApplyTo(source) : source;
         Source = source;
-        if (renamed)
-        {
-            SetDefaultTitle(source.Name);
-        }
+        SetDefaultTitle(DataSourceLook.Title(_services, source));
 
         OnPropertyChanged(nameof(Source));
         OnPropertyChanged(nameof(Color));
@@ -433,7 +431,16 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
-    public override Dictionary<string, string> CaptureState() => new() { ["dataSource"] = Source.Id.ToString("N"), ["text"] = Text };
+    public override Dictionary<string, string> CaptureState()
+    {
+        var state = new Dictionary<string, string> { ["dataSource"] = Source.Id.ToString("N"), ["text"] = Text };
+        if (Source.SessionTemplateName is { } template)
+        {
+            state["template"] = template;
+        }
+
+        return state;
+    }
 
     public override void RestoreState(IReadOnlyDictionary<string, string> state)
     {
@@ -441,6 +448,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         if (state.TryGetValue("text", out var text))
         {
             Text = text;
+        }
+
+        if (state.TryGetValue("template", out var template) && Source.SessionTemplates.FirstOrDefault(t => t.Name == template) is { } found)
+        {
+            Source = found.ApplyTo(Source);
+            SetDefaultTitle(DataSourceLook.Title(_services, Source));
         }
     }
 

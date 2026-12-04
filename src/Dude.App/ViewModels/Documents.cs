@@ -279,6 +279,26 @@ public interface IDataSourceDocument
 /// <summary>How a data source looks everywhere: its colour and icon, falling back to its connection type's.</summary>
 public static class DataSourceLook
 {
+    /// <summary>Names longer than this are shortened in tab titles (unless the user wants full names).</summary>
+    public const int ShortTitleLength = 24;
+
+    /// <summary>
+    /// A data source's name in a tab title: variables filled in, the session template added, and shortened in the
+    /// middle when long (the beginning and the end tell connections apart best) unless full names are on.
+    /// </summary>
+    public static string Title(AppServices services, DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(source);
+        var name = source.DisplayName;
+        if (!services.Settings.Current.Tabs.FullDataSourceNames && name.Length > ShortTitleLength)
+        {
+            name = name[..((ShortTitleLength / 2) - 1)] + "…" + name[^((ShortTitleLength / 2) - 1)..];
+        }
+
+        return source.SessionTemplateName is { } template ? $"{name} ({template})" : name;
+    }
+
     public static string Color(AppServices services, DataSource source) =>
         ConnectionTypes.ColorOf(source, services.DataSources.ConnectionTypes);
 

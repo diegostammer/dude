@@ -61,6 +61,26 @@ public sealed partial class ExplorerToolViewModel
         }
     }
 
+    /// <summary>Opens a console with one of the selected data source's session templates (another user, read-only, …).</summary>
+    [RelayCommand]
+    public async Task OpenConsoleWithTemplate()
+    {
+        if (SelectedSource is not { } node || Choose is null)
+        {
+            return;
+        }
+
+        var templates = node.Source.SessionTemplates;
+        var loc = Loc.Instance;
+        var answer = await Choose(loc["Explorer.ConsoleWithTemplate"],
+            templates.Count == 0 ? loc["Explorer.NoSessionTemplates"] : loc.Format("Explorer.ChooseTemplate", node.Source.DisplayName),
+            [.. templates.Select(t => t.Name), loc["Common.Cancel"]]).ConfigureAwait(true);
+        if (answer < templates.Count)
+        {
+            ConsoleRequested?.Invoke(this, templates[answer].ApplyTo(node.Source));
+        }
+    }
+
     [RelayCommand]
     public void OpenInNewWindow()
     {
