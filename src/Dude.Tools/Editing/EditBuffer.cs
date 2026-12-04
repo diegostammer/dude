@@ -86,6 +86,23 @@ public sealed class EditBuffer
 
     public TableRef Table { get; }
 
+    /// <summary>
+    /// For a result joined from several tables: each table, its key and the result columns that come from it. Edits
+    /// become one UPDATE per table and row; rows cannot be added or deleted. Empty for a single table.
+    /// </summary>
+    public IReadOnlyList<SourceTable> Sources { get; init; } = [];
+
+    /// <summary>Rows can be added, duplicated and deleted (not in a result joined from several tables).</summary>
+    public bool CanAddRows => Sources.Count == 0;
+
+    private void RequireRows()
+    {
+        if (!CanAddRows)
+        {
+            throw new InvalidOperationException("Rows of a result joined from several tables cannot be added or deleted; edit their values instead.");
+        }
+    }
+
     public IReadOnlyList<ColumnInfo> Columns { get; }
 
     public RowIdentity Identity { get; }
@@ -194,6 +211,7 @@ public sealed class EditBuffer
     /// <summary>Adds an empty new row (columns left unset get their defaults on insert).</summary>
     public EditRow AddRow(int? index = null)
     {
+        RequireRows();
         var row = new EditRow(new object?[Columns.Count], RowState.Inserted);
         Record([row], () => _rows.Insert(index ?? _rows.Count, row));
         return row;
@@ -203,6 +221,7 @@ public sealed class EditBuffer
     public EditRow DuplicateRow(EditRow source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        RequireRows();
         var row = new EditRow(new object?[Columns.Count], RowState.Inserted);
         Record([row], () =>
         {
@@ -223,6 +242,7 @@ public sealed class EditBuffer
     public void Delete(IEnumerable<EditRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
+        RequireRows();
         var targets = rows.ToList();
         if (!Identity.CanEdit)
         {
@@ -371,6 +391,11 @@ public sealed class EditBuffer
     /// <summary>The pending changes: deletes first (they free unique values), then updates, then inserts.</summary>
     public IReadOnlyList<(EditRow Row, RowChange Change)> Changes()
     {
+        if (!CanAddRows)
+        {
+            return JoinedChanges();
+        }
+
         var result = new List<(EditRow, RowChange)>();
         foreach (var kind in new[] { RowState.Deleted, RowState.Modified, RowState.Inserted })
         {
@@ -383,6 +408,30 @@ public sealed class EditBuffer
                     KeyIsUnique = Identity.IsUnique,
                 };
                 result.Add((row, change));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>A joined result's edits: per modified row, one UPDATE for each table whose columns changed, found by that table's key.</summary>
+    private List<(EditRow Row, RowChange Change)> JoinedChanges()
+    {
+        var result = new List<(EditRow, RowChange)>();
+        foreach (var row in _rows.Where(r => r.State == RowState.Modified))
+        {
+            foreach (var source in Sources)
+            {
+                var edits = source.Ordinals.Select(i => row.Edits[i]).OfType<CellAssignment>().ToList();
+                if (edits.Count > 0)
+                {
+                    result.Add((row, new RowChange(ChangeKind.Update, source.Table)
+                    {
+                        Values = edits,
+                        Key = [.. source.KeyOrdinals.Select(i => new KeyValuePair<string, object?>(Columns[i].Name, row.Original[i]))],
+                        KeyIsUnique = true,
+                    }));
+                }
             }
         }
 

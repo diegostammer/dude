@@ -740,4 +740,27 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         editor.StatusIsError.ShouldBeFalse(editor.Status);
         (await Scalar(h, source, "SELECT kind || ' ' || coalesce(ok::text, 'null') || ' ' || born || ' ' || qty || ' ' || owner_id || ' ' || encode(data, 'hex') FROM ed_typed.t")).ShouldBe("sad null 2026-05-06 42 2 090807");
     }
+
+    [AvaloniaFact]
+    [Feature("DATA-0019")]
+    public async Task A_joined_query_result_is_edited_table_by_table()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_join", """
+            CREATE TABLE ed_join.owners (id int PRIMARY KEY, name text);
+            CREATE TABLE ed_join.pets (id int PRIMARY KEY, owner_id int REFERENCES ed_join.owners, pet text);
+            INSERT INTO ed_join.owners VALUES (1, 'Ada');
+            INSERT INTO ed_join.pets VALUES (10, 1, 'Rex');
+            """);
+        var console = h.ViewModel.OpenConsole(source, "SELECT p.id, p.pet, o.id AS owner, o.name FROM ed_join.pets p JOIN ed_join.owners o ON o.id = p.owner_id;", run: true);
+        await Until(() => console.Results.Count == 1 && console.Results[0].Buffer is not null, "the joined result");
+        console.Results[0].Buffer!.Sources.Count.ShouldBe(2);
+        var grid = h.Window.GetVisualDescendants().OfType<DataGrid>().First(g => g.IsEffectivelyVisible && g.ItemsSource == console.Results[0].GridRows);
+        u.EditCell(grid, 0, "pet", "Max");
+        u.EditCell(grid, 0, "name", "Ada L.");
+        u.Click(h.Window.GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && b.Content as string == T("Table.Submit")));
+        await Until(() => console.Results[0].Buffer?.HasChanges == false, "the submit");
+        (await Scalar(h, source, "SELECT pet || ' ' || name FROM ed_join.pets JOIN ed_join.owners ON owners.id = owner_id")).ShouldBe("Max Ada L.");
+    }
 }

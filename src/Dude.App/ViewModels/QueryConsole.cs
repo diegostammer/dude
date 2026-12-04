@@ -98,7 +98,7 @@ public sealed partial class ResultTabViewModel : ObservableObject
         }
 
         Editable = editable;
-        var buffer = new Dude.Tools.Editing.EditBuffer(editable.Table, editable.Columns, editable.Identity);
+        var buffer = new Dude.Tools.Editing.EditBuffer(editable.Table, editable.Columns, editable.Identity) { Sources = editable.Sources };
         buffer.Load(Rows);
         buffer.Changed += (_, _) => Sync();
         Buffer = buffer;

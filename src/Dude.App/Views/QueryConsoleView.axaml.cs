@@ -541,7 +541,7 @@ public sealed partial class QueryConsoleView : UserControl
                 return;
             }
 
-            if (e.Key == Key.Delete)
+            if (e.Key == Key.Delete && buffer.CanAddRows) // rows of a joined result cannot be deleted
             {
                 buffer.Delete(grid.SelectedItems.OfType<GridRow>().Select(r => r.Row).ToList());
                 e.Handled = true;
