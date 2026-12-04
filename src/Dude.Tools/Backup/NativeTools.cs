@@ -111,59 +111,59 @@ public static partial class NativeTools
         switch (where.Host)
         {
             case ToolHost.Docker:
-            {
-                var exec = new List<string> { "exec", "-i" };
-                foreach (var (key, value) in command.Environment)
                 {
-                    exec.AddRange(["-e", $"{key}={value}"]);
-                }
+                    var exec = new List<string> { "exec", "-i" };
+                    foreach (var (key, value) in command.Environment)
+                    {
+                        exec.AddRange(["-e", $"{key}={value}"]);
+                    }
 
-                // A bare "-e NAME" passes the variable's value from docker's own environment: the password stays off the command line.
-                foreach (var key in command.Secrets.Keys)
-                {
-                    exec.AddRange(["-e", key]);
-                }
+                    // A bare "-e NAME" passes the variable's value from docker's own environment: the password stays off the command line.
+                    foreach (var key in command.Secrets.Keys)
+                    {
+                        exec.AddRange(["-e", key]);
+                    }
 
-                exec.Add(Required(where.Container, "container"));
-                exec.Add(ToolPath(command.Tool, where.Folder, windows: false));
-                exec.AddRange(args);
-                return new ProcessPlan("docker", exec) { Environment = command.Secrets };
-            }
+                    exec.Add(Required(where.Container, "container"));
+                    exec.Add(ToolPath(command.Tool, where.Folder, windows: false));
+                    exec.AddRange(args);
+                    return new ProcessPlan("docker", exec) { Environment = command.Secrets };
+                }
 
             case ToolHost.Wsl:
-            {
-                var wsl = new List<string>();
-                if (!string.IsNullOrWhiteSpace(where.Distribution))
                 {
-                    wsl.AddRange(["-d", where.Distribution.Trim()]);
+                    var wsl = new List<string>();
+                    if (!string.IsNullOrWhiteSpace(where.Distribution))
+                    {
+                        wsl.AddRange(["-d", where.Distribution.Trim()]);
+                    }
+
+                    wsl.AddRange(["--exec", "env"]);
+                    wsl.AddRange(command.Environment.Select(p => $"{p.Key}={ToWslValue(p.Key, p.Value)}"));
+                    wsl.Add(ToolPath(command.Tool, where.Folder, windows: false));
+                    var paths = arguments is null ? command.PathArguments : [];
+                    wsl.AddRange(args.Select((a, i) => paths.Contains(i) ? TranslatePath(a) : a));
+
+                    // WSLENV forwards the secret variables from Windows into the distribution.
+                    var environment = new Dictionary<string, string>(command.Secrets, StringComparer.Ordinal);
+                    if (command.Secrets.Count > 0)
+                    {
+                        environment["WSLENV"] = string.Join(':', command.Secrets.Keys.Select(k => k + "/u"));
+                    }
+
+                    return new ProcessPlan("wsl.exe", wsl) { Environment = environment };
                 }
-
-                wsl.AddRange(["--exec", "env"]);
-                wsl.AddRange(command.Environment.Select(p => $"{p.Key}={ToWslValue(p.Key, p.Value)}"));
-                wsl.Add(ToolPath(command.Tool, where.Folder, windows: false));
-                var paths = arguments is null ? command.PathArguments : [];
-                wsl.AddRange(args.Select((a, i) => paths.Contains(i) ? TranslatePath(a) : a));
-
-                // WSLENV forwards the secret variables from Windows into the distribution.
-                var environment = new Dictionary<string, string>(command.Secrets, StringComparer.Ordinal);
-                if (command.Secrets.Count > 0)
-                {
-                    environment["WSLENV"] = string.Join(':', command.Secrets.Keys.Select(k => k + "/u"));
-                }
-
-                return new ProcessPlan("wsl.exe", wsl) { Environment = environment };
-            }
 
             default:
-            {
-                var environment = new Dictionary<string, string>(command.Environment, StringComparer.Ordinal);
-                foreach (var (key, value) in command.Secrets)
                 {
-                    environment[key] = value;
-                }
+                    var environment = new Dictionary<string, string>(command.Environment, StringComparer.Ordinal);
+                    foreach (var (key, value) in command.Secrets)
+                    {
+                        environment[key] = value;
+                    }
 
-                return new ProcessPlan(ToolPath(command.Tool, where.Folder, windows), args) { Environment = environment };
-            }
+                    return new ProcessPlan(ToolPath(command.Tool, where.Folder, windows), args) { Environment = environment };
+                }
         }
     }
 

@@ -72,7 +72,7 @@ public sealed partial class PostgresSession : ISqlDumper
             foreach (var routine in plan.Routines)
             {
                 say($"function {PostgresDdl.Name(routine)}");
-                await output.WriteLineAsync((await GetDefinitionAsync(routine, cancellationToken).ConfigureAwait(false))!.AsMemory(), cancellationToken).ConfigureAwait(false);
+                await output.WriteLineAsync((routine.Source!.TrimEnd() + ";\n").AsMemory(), cancellationToken).ConfigureAwait(false);
             }
 
             foreach (var table in plan.Tables)
@@ -197,7 +197,7 @@ public sealed partial class PostgresSession : ISqlDumper
                 {
                     plan.Types.AddRange(schema.Children.Where(c => c.Kind is ObjectKind.Type or ObjectKind.Domain));
                     plan.Sequences.AddRange(schema.ChildrenOf(ObjectKind.Sequence));
-                    plan.Routines.AddRange(schema.Children.Where(c => c.Kind is ObjectKind.Function or ObjectKind.Procedure && c.Id is not null));
+                    plan.Routines.AddRange(schema.Children.Where(c => c.Kind is ObjectKind.Function or ObjectKind.Procedure && c.Source is not null && !c.Properties.ContainsKey("extension_member")));
                     plan.Views.AddRange(schema.Children.Where(c => c.Kind is ObjectKind.View or ObjectKind.MaterializedView));
                 }
                 else
