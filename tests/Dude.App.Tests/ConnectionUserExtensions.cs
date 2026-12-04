@@ -40,7 +40,7 @@ internal static class ConnectionUserExtensions
     public static void Tab(this User u, string key) => u.Click(u.Find<TabItem>(T(key)));
 
     /// <summary>Types the answer into the open prompt and presses Enter.</summary>
-    public static void Answer(this User u, string text)
+    public static void AnswerPrompt(this User u, string text)
     {
         Harness.Pump();
         u.SelectAllAndType(text);

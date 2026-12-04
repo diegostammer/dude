@@ -186,11 +186,11 @@ public class DataSourceEditorFormUiTests
         u.Tab("DataSource.TabTls");
         u.Pick(T("DataSource.Ssl"), nameof(TlsMode.VerifyCa));
         u.Click(T("DataSource.BrowseRoot"));
-        u.Answer("~/ca.pem");
+        u.AnswerPrompt("~/ca.pem");
         u.Click(T("DataSource.BrowseCertificate"));
-        u.Answer("~/me.crt");
+        u.AnswerPrompt("~/me.crt");
         u.Click(T("DataSource.BrowseKey"));
-        u.Answer("~/me.key");
+        u.AnswerPrompt("~/me.key");
         u.TextOf(T("DataSource.ClientKey")).ShouldBe("~/me.key");
         u.Fill(T("DataSource.RootCertificate"), "~/ca.pem");
         u.Fill(T("DataSource.ClientCertificate"), "~/me.crt");
@@ -273,7 +273,7 @@ public class DataSourceEditorFormUiTests
         u.Pick(T("DataSource.SshAuth"), nameof(SshAuth.KeyFile));
         u.Fill(T("DataSource.SshKey"), "~/.ssh/typo");
         u.Click(T("Ssh.BrowseKey"));
-        u.Answer("~/.ssh/id_inner");
+        u.AnswerPrompt("~/.ssh/id_inner");
         u.TextOf(T("DataSource.SshKey")).ShouldBe("~/.ssh/id_inner");
         u.Fill(T("DataSource.SshSecret"), "key-pass");
         u.Pick(T("DataSource.SshAuth"), nameof(SshAuth.Agent));
@@ -659,12 +659,12 @@ public class ConnectionServicesUiTests
                 // The first saved password asks for a new master password, typed twice.
                 h.ViewModel.Prompt.Title.ShouldBe(T("Vault.Choose"));
                 h.Screenshot("67-master-password");
-                u.Answer("master-1");
+                u.AnswerPrompt("master-1");
                 h.ViewModel.Prompt.Title.ShouldBe(T("Vault.Repeat"));
-                u.Answer("typo");
+                u.AnswerPrompt("typo");
                 h.ViewModel.Prompt.Title.ShouldBe(T("Vault.Mismatch"));
-                u.Answer("master-1");
-                u.Answer("master-1");
+                u.AnswerPrompt("master-1");
+                u.AnswerPrompt("master-1");
                 h.Services.Vault.State.ShouldBe(Services.VaultState.Open);
             }
 
@@ -675,9 +675,9 @@ public class ConnectionServicesUiTests
 
                 // At start-up the vault asks for its password; a wrong one is asked again.
                 h.ViewModel.Prompt.Title.ShouldBe(T("Vault.Enter"));
-                u.Answer("wrong");
+                u.AnswerPrompt("wrong");
                 h.ViewModel.Prompt.Title.ShouldBe(T("Vault.Wrong"));
-                u.Answer("master-1");
+                u.AnswerPrompt("master-1");
                 var source = h.Services.DataSources.Find(id)!;
                 h.Services.Secrets.Get(source.SecretKey).ShouldBe("db-pw");
 
@@ -688,7 +688,7 @@ public class ConnectionServicesUiTests
                 h.Services.Secrets.Get(source.SecretKey).ShouldBeNull();
                 h.ViewModel.Toasts.ShouldContain(t => t.Message == T("Vault.StillLocked"));
                 u.RunCommand("Cmd.UnlockVault");
-                u.Answer("master-1");
+                u.AnswerPrompt("master-1");
                 h.Services.Secrets.Get(source.SecretKey).ShouldBe("db-pw");
             }
         }
@@ -773,7 +773,7 @@ public class DataSourceEditorUiTests(PostgresUi pg)
         u.Click(T("DataSource.Test"));
         await Until(() => h.ViewModel.Prompt.IsOpen, "the password question");
         h.ViewModel.Prompt.IsSecret.ShouldBeTrue();
-        u.Answer(PostgresUi.Password);
+        u.AnswerPrompt(PostgresUi.Password);
         await Until(() => !editor.IsBusy, "the connection test");
         editor.StatusIsError.ShouldBeFalse(editor.Status);
         editor.Diagnostics.ShouldNotBeNull().ShouldContain("PostgreSQL");
