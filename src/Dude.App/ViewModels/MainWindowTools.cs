@@ -41,6 +41,7 @@ public sealed partial class MainWindowViewModel
             ExplorerToolViewModel.BackupTool => Backup(source, request.Database is null ? () => DataSourceNodeOf(request.Source)?.Model : null, Preselect(request.Model)),
             ExplorerToolViewModel.RestoreTool => Restore(source),
             ExplorerToolViewModel.DiagnoseTool => Diagnostics(request.Source),
+            ExplorerToolViewModel.DockerTool => Docker(),
             _ => null,
         };
         return document is null ? null : Factory.OpenDocument(document);
@@ -74,6 +75,20 @@ public sealed partial class MainWindowViewModel
 
     private RestoreDocumentViewModel Restore(DataSource source, string? id = null) => Wire(new RestoreDocumentViewModel(_services, source, id));
 
+    private DockerDatabaseViewModel Docker(string? id = null)
+    {
+        var document = new DockerDatabaseViewModel(_services, id);
+        document.Started += (_, source) =>
+        {
+            if (DataSourceNodeOf(source) is { } node)
+            {
+                Factory.Explorer.Selected = node;
+                node.IsExpanded = true;
+            }
+        };
+        return document;
+    }
+
     private ConnectionDiagnosticsViewModel Diagnostics(DataSource source, string? id = null)
     {
         var document = new ConnectionDiagnosticsViewModel(_services, source, id);
@@ -87,6 +102,7 @@ public sealed partial class MainWindowViewModel
         (BackupDocumentViewModel.KindName, { } source) => Backup(source, id: id),
         (RestoreDocumentViewModel.KindName, { } source) => Restore(source, id),
         (ConnectionDiagnosticsViewModel.KindName, { } source) => Diagnostics(source, id),
+        (DockerDatabaseViewModel.KindName, _) => Docker(id),
         (DesignDocumentViewModel.KindName, { } source) when _services.Drivers.Get(source.DriverId).Designer is { } designer
             && DesignDocumentViewModel.FormFromId(designer, id) is { } form => Design(source, designer, form, id),
         _ => null,

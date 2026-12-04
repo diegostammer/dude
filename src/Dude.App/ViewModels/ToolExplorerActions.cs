@@ -20,6 +20,7 @@ public sealed partial class ExplorerToolViewModel
     public const string BackupTool = "backup";
     public const string RestoreTool = "restore";
     public const string DiagnoseTool = "diagnose";
+    public const string DockerTool = "docker";
 
     /// <summary>Raised to open a tool on the selection.</summary>
     public event EventHandler<ToolRequest>? ToolRequested;
@@ -204,6 +205,10 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>Opens the restore tab for the selected data source or database.</summary>
     [RelayCommand]
     public void Restore() => RequestTool(RestoreTool);
+
+    /// <summary>Opens the tab that starts a PostgreSQL server in a Docker container.</summary>
+    [RelayCommand]
+    public void RunInDocker() => ToolRequested?.Invoke(this, new ToolRequest(DockerTool, new DataSource(), null, null));
 
     /// <summary>Tests the selected data source's connection and says what to check when it fails.</summary>
     [RelayCommand]

@@ -317,3 +317,22 @@ public class BuiltInDumpTests(PostgresFixture pg) : IAsyncLifetime
         public void Report(double value) => values.Add(value);
     }
 }
+
+public class DockerCommandTests
+{
+    [Fact]
+    [Feature("EXTN-0035")]
+    public void A_server_starts_in_a_container_with_the_password_kept_off_the_command_line()
+    {
+        var run = PostgresDocker.Run(" dude-pg ", "postgres:17", 6543, "app", "s3cret", "shop");
+        run.Tool.ShouldBe("docker");
+        run.Arguments.ShouldBe(["run", "--detach", "--name", "dude-pg", "--publish", "6543:5432", "--env", "POSTGRES_USER=app", "--env", "POSTGRES_DB=shop", "--env", "POSTGRES_PASSWORD", "postgres:17"]);
+        run.Secrets["POSTGRES_PASSWORD"].ShouldBe("s3cret");
+        PostgresDocker.Remove("dude-pg").Arguments.ShouldBe(["rm", "--force", "dude-pg"]);
+        PostgresDocker.DefaultImage.ShouldStartWith("postgres:");
+        Should.Throw<ArgumentException>(() => PostgresDocker.Run(" ", "i", 1, "u", "p", "d"));
+        Should.Throw<ArgumentException>(() => PostgresDocker.Run("c", " ", 1, "u", "p", "d"));
+        Should.Throw<ArgumentNullException>(() => PostgresDocker.Run("c", "i", 1, "u", null!, "d"));
+        Should.Throw<ArgumentException>(() => PostgresDocker.Remove(""));
+    }
+}

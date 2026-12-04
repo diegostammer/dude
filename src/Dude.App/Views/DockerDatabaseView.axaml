@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.DockerDatabaseView"
+             x:DataType="vm:DockerDatabaseViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="24,16" MaxWidth="720" HorizontalAlignment="Left" Spacing="6">
+      <TextBlock Text="{l:Tr Docker.Title}" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Text="{l:Tr Docker.Intro}" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,8" />
+      <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Text="{l:Tr Docker.Image}" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" Text="{Binding Image}" AutomationProperties.Name="{l:Tr Docker.Image}" />
+        <TextBlock Grid.Row="1" Text="{l:Tr Docker.Name}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ContainerName}" AutomationProperties.Name="{l:Tr Docker.Name}" />
+        <TextBlock Grid.Row="2" Text="{l:Tr Docker.Port}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Port}" AutomationProperties.Name="{l:Tr Docker.Port}" />
+        <TextBlock Grid.Row="3" Text="{l:Tr DataSource.User}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding User}" AutomationProperties.Name="{l:Tr DataSource.User}" />
+        <TextBlock Grid.Row="4" Text="{l:Tr DataSource.Password}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Password}" PasswordChar="•" AutomationProperties.Name="{l:Tr DataSource.Password}" />
+        <TextBlock Grid.Row="5" Text="{l:Tr DataSource.Database}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Database}" AutomationProperties.Name="{l:Tr DataSource.Database}" />
+      </Grid>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+        <Button Classes="accent" Content="{l:Tr Docker.Start}" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}" AutomationProperties.Name="{l:Tr Docker.Start}" />
+        <Button Content="{l:Tr Docker.Remove}" Command="{Binding RemoveCommand}" AutomationProperties.Name="{l:Tr Docker.Remove}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="440" />
+      </StackPanel>
+      <TextBlock Classes="section" Text="{l:Tr Backup.Log}" />
+      <TextBox Text="{Binding Log}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120"
+               FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Backup.Log}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
