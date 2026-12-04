@@ -18,6 +18,8 @@ public static class ConnectionCommands
     public const string ForgetSessionPasswords = "connections.forgetSessionPasswords";
     public const string Profiles = "connections.profiles";
     public const string Catalog = "connections.catalog";
+    public const string FindInWorkspace = "connections.findInWorkspace";
+    public const string ImportFromTool = "connections.importFromTool";
 
     /// <summary>Notification group of the password vault.</summary>
     public const string Group = "vault";
@@ -35,6 +37,8 @@ public static class ConnectionCommands
         Add(ResetVault, "Cmd.ResetVault", m => _ = ResetAsync(m), "master password", "forgot", "secrets", "delete passwords");
         Add(ForgetSessionPasswords, "Cmd.ForgetSessionPasswords", m => Forget(m), "clear passwords", "until restart");
         Add(Catalog, "Cmd.ConnectionCatalog", m => m.OpenCatalog(), "new connection", "driver", "product", "cloud", "wizard");
+        Add(FindInWorkspace, "Cmd.FindDatabases", m => _ = FindInFolderAsync(m), "scan", "docker compose", ".env", "appsettings", "project");
+        Add(ImportFromTool, "Cmd.ImportConnections", m => _ = ImportFromToolAsync(m), "pgadmin", "dbeaver", "servers.json", "migrate");
         Add(Profiles, "Cmd.ConnectionProfiles", m => m.OpenConnectionProfiles(), "network profile", "credential profile", "ssh", "proxy", "shared");
         services.Vault.MasterPasswordNeeded += (_, _) => Dispatcher.UIThread.Post(() => _ = UnlockAsync(active()));
     }
@@ -124,6 +128,40 @@ public static class ConnectionCommands
         {
             vault.Asking = false;
         }
+    }
+
+    /// <summary>Scans the workspace folder (or a folder the user names) for databases and lists them.</summary>
+    public static async Task FindInFolderAsync(MainWindowViewModel window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        var folder = window.Services.Workspaces.Current?.Directory
+            ?? await window.AskPathAsync(Loc.Instance["Cmd.FindDatabases"], null).ConfigureAwait(true);
+        if (folder is null)
+        {
+            return;
+        }
+
+        folder = Core.Platform.PathInput.Expand(folder, window.Services.Platform);
+        if (!Directory.Exists(folder))
+        {
+            window.Services.Notifications.Post(Loc.Instance["Cmd.FindDatabases"], Loc.Instance.Format("File.NotFound", folder), NotificationSeverity.Warning, "connections");
+            return;
+        }
+
+        window.ShowFound(folder, Core.Connections.DatabaseFinder.Scan(folder, window.Services.Drivers));
+    }
+
+    /// <summary>Reads another tool's connection list (pgAdmin servers.json, DBeaver data-sources.json) and lists its databases.</summary>
+    public static async Task ImportFromToolAsync(MainWindowViewModel window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        if (await window.AskPathAsync(Loc.Instance["Cmd.ImportConnections"], null).ConfigureAwait(true) is not { } path)
+        {
+            return;
+        }
+
+        var file = Core.Platform.PathInput.Expand(path, window.Services.Platform);
+        window.ShowFound(file, Core.Connections.DatabaseFinder.Read(file, window.Services.Drivers));
     }
 
     private static void Lock(MainWindowViewModel window)

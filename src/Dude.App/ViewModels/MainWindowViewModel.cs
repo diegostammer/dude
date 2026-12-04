@@ -202,6 +202,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         TableEditorViewModel.KindName => DataSourceFor(id) is { } source && TableEditorViewModel.TableOf(id) is { } table ? TableEditor(source, table, id) : null,
         ConnectionTypesViewModel.KindName => ConnectionTypesTab(),
         ConnectionCatalogViewModel.KindName => Catalog(),
+        FoundDatabasesViewModel.KindName => new FoundDatabasesViewModel(_services, string.Empty, [], id),
         ConnectionProfilesViewModel.KindName => new ConnectionProfilesViewModel(_services) { Confirm = Confirm.AskAsync, AskPath = AskPathAsync },
         DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
         SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
@@ -418,6 +419,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Opens the editor of a new data source that starts from <paramref name="template"/>.</summary>
     public DataSourceEditorViewModel OpenNewDataSource(DataSource template) => (DataSourceEditorViewModel)Factory.OpenDocument(Editor(null, template));
+
+    /// <summary>Lists databases found in <paramref name="where"/>, to add as data sources.</summary>
+    public FoundDatabasesViewModel ShowFound(string where, IReadOnlyList<FoundDatabase> found) =>
+        (FoundDatabasesViewModel)Factory.OpenDocument(new FoundDatabasesViewModel(_services, where, found));
 
     /// <summary>Opens (or brings forward) the catalog of products to start a new connection from.</summary>
     public ConnectionCatalogViewModel OpenCatalog() => (ConnectionCatalogViewModel)Factory.OpenDocument(Catalog());

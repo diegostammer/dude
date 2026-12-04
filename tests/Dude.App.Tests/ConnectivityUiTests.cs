@@ -299,4 +299,53 @@ public class ConnectivityUiTests
         u.Click(T("DataSource.Save"));
         h.Services.DataSources.All.Single().CodeStyle.ShouldBeNull();
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0315", "CONN-0160")]
+    public void Databases_found_in_a_project_and_in_other_tools_become_data_sources()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var project = Path.Combine(h.Root, "project");
+        Directory.CreateDirectory(project);
+        File.WriteAllText(Path.Combine(project, "docker-compose.yml"), "services:\n  db:\n    image: postgres:17\n    ports:\n      - \"5544:5432\"\n    environment:\n      POSTGRES_PASSWORD: compose-pw\n");
+        File.WriteAllText(Path.Combine(project, ".env"), "DATABASE_URL=postgresql://app@db.example.com/orders\n");
+
+        // No workspace open: the folder is asked for.
+        u.RunCommand("Cmd.FindDatabases");
+        u.AnswerPrompt(project);
+        var found = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FoundDatabasesViewModel>();
+        found.Items.Select(i => i.Name).ShouldBe(["DATABASE_URL", "db"]);
+        h.Screenshot("85-found-databases");
+        u.Click(u.Find<CheckBox>("DATABASE_URL"));
+        u.Click(T("Found.Add"));
+        found.Status.ShouldBe(Dude.App.Localization.Loc.Instance.Format("Found.Added", 1));
+        var added = h.Services.DataSources.All.Single();
+        added.ShouldSatisfyAllConditions(s => s.Name.ShouldBe("db"), s => s.Port.ShouldBe(5544));
+        h.Services.Secrets.Get(added.SecretKey).ShouldBe("compose-pw");
+
+        // The list reopens with the session, searched again.
+        h.ViewModel.Windows!.SaveSession();
+        var restored = h.ViewModel.Windows.Open(h.Services.Session.Load().Windows.Single(), show: true);
+        ((MainWindowViewModel)restored.DataContext!).Factory.OpenDocuments.OfType<FoundDatabasesViewModel>().Single().Items.Count.ShouldBe(2);
+        restored.Close();
+
+        // pgAdmin's servers.json.
+        var servers = Path.Combine(h.Root, "servers.json");
+        File.WriteAllText(servers, """{"Servers": {"1": {"Name": "Billing", "Group": "Imported", "Host": "billing.example.com", "Port": 5433, "MaintenanceDB": "billing", "Username": "ops"}}}""");
+        u.RunCommand("Cmd.ImportConnections");
+        u.AnswerPrompt(servers);
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FoundDatabasesViewModel>().Items.Single().Name.ShouldBe("Billing");
+        u.Click(T("Found.Add"));
+        h.Services.DataSources.FindByName("Billing")!.Folder.ShouldBe("Imported");
+
+        // A folder that does not exist is reported; an empty one shows that nothing was found.
+        u.RunCommand("Cmd.FindDatabases");
+        u.AnswerPrompt(Path.Combine(h.Root, "nowhere"));
+        h.ViewModel.Toasts.ShouldContain(t => t.Title == T("Cmd.FindDatabases"));
+        var empty = Directory.CreateDirectory(Path.Combine(h.Root, "empty")).FullName;
+        u.RunCommand("Cmd.FindDatabases");
+        u.AnswerPrompt(empty);
+        u.Find<TextBlock>(T("Found.None")).ShouldNotBeNull();
+    }
 }
