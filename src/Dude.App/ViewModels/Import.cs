@@ -295,6 +295,7 @@ public sealed partial class ImportViewModel : DudeDocument
         }
 
         Errors.Clear();
+        _cancelled = false;
         IsRunning = true;
         Progress = 0;
         StatusIsError = false;
@@ -326,6 +327,7 @@ public sealed partial class ImportViewModel : DudeDocument
                 CreateTable = CreateTable && !result.Completed;
                 break;
             case BackgroundTaskState.Cancelled:
+            case BackgroundTaskState.Failed when _cancelled:
                 Fail(Loc.Instance["Import.Cancelled"]);
                 break;
             default:
@@ -335,7 +337,14 @@ public sealed partial class ImportViewModel : DudeDocument
     }
 
     [RelayCommand]
-    public void Cancel() => _task?.Cancel();
+    public void Cancel()
+    {
+        _cancelled = true;
+        _task?.Cancel();
+    }
+
+    /// <summary>Set by Cancel: a driver may report the stop as an error of its own.</summary>
+    private bool _cancelled;
 
     public Task Completion => _task?.Completion ?? Task.CompletedTask;
 }

@@ -246,6 +246,7 @@ public sealed partial class ExportViewModel : DudeDocument
         var selection = SelectionOnly && HasSelection ? _request.Selection : null;
         var total = selection?.Count ?? _request.Count;
         IsRunning = true;
+        _cancelled = false;
         Progress = 0;
         StatusIsError = false;
         Status = Loc.Instance["Export.Running"];
@@ -283,6 +284,7 @@ public sealed partial class ExportViewModel : DudeDocument
         switch (task.State)
         {
             case BackgroundTaskState.Cancelled:
+            case BackgroundTaskState.Failed when _cancelled:
                 Finish(Loc.Instance["Export.Cancelled"], true);
                 TryDelete(path);
                 break;
@@ -313,7 +315,14 @@ public sealed partial class ExportViewModel : DudeDocument
     }
 
     [RelayCommand]
-    public void Cancel() => _task?.Cancel();
+    public void Cancel()
+    {
+        _cancelled = true;
+        _task?.Cancel();
+    }
+
+    /// <summary>Set by Cancel: a driver may report the stop as an error of its own.</summary>
+    private bool _cancelled;
 
     /// <summary>Waits for the running export (tests and closing).</summary>
     public Task Completion => _task?.Completion ?? Task.CompletedTask;
