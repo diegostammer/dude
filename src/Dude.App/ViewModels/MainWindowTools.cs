@@ -42,6 +42,7 @@ public sealed partial class MainWindowViewModel
             ExplorerToolViewModel.RestoreTool => Restore(source),
             ExplorerToolViewModel.DiagnoseTool => Diagnostics(request.Source),
             ExplorerToolViewModel.DockerTool => Docker(),
+            ExplorerToolViewModel.TransferTool when request.Model is { } table => Transfer(source, table),
             _ => null,
         };
         return document is null ? null : Factory.OpenDocument(document);
@@ -75,6 +76,24 @@ public sealed partial class MainWindowViewModel
 
     private RestoreDocumentViewModel Restore(DataSource source, string? id = null) => Wire(new RestoreDocumentViewModel(_services, source, id));
 
+    private TransferDocumentViewModel Transfer(DataSource source, DbObject table)
+    {
+        var (columns, keys) = TransferDocumentViewModel.Shape(table);
+        return Wire(new TransferDocumentViewModel(_services, source, new Sdk.Editing.TableRef(table.Ancestor(ObjectKind.Schema)?.Name, table.Name), columns, keys));
+    }
+
+    private TransferDocumentViewModel Wire(TransferDocumentViewModel document)
+    {
+        document.Finished += async (_, target) =>
+        {
+            if (DataSourceNodeOf(target) is { IsExpanded: true } node)
+            {
+                await node.RefreshAsync().ConfigureAwait(true);
+            }
+        };
+        return document;
+    }
+
     private DockerDatabaseViewModel Docker(string? id = null)
     {
         var document = new DockerDatabaseViewModel(_services, id);
@@ -103,6 +122,8 @@ public sealed partial class MainWindowViewModel
         (RestoreDocumentViewModel.KindName, { } source) => Restore(source, id),
         (ConnectionDiagnosticsViewModel.KindName, { } source) => Diagnostics(source, id),
         (DockerDatabaseViewModel.KindName, _) => Docker(id),
+        (TransferDocumentViewModel.KindName, { } source) when TransferDocumentViewModel.TableOf(id) is { } table
+            => Wire(new TransferDocumentViewModel(_services, source, table, [], [], id)),
         (DesignDocumentViewModel.KindName, { } source) when _services.Drivers.Get(source.DriverId).Designer is { } designer
             && DesignDocumentViewModel.FormFromId(designer, id) is { } form => Design(source, designer, form, id),
         _ => null,

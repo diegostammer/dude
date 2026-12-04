@@ -21,6 +21,7 @@ public sealed partial class ExplorerToolViewModel
     public const string RestoreTool = "restore";
     public const string DiagnoseTool = "diagnose";
     public const string DockerTool = "docker";
+    public const string TransferTool = "transfer";
 
     /// <summary>Raised to open a tool on the selection.</summary>
     public event EventHandler<ToolRequest>? ToolRequested;
@@ -37,6 +38,13 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>A data source, database, schema or table is selected.</summary>
     public bool CanBackUp => Selected is DataSourceNode or DatabaseNode || Selected is ObjectNode { Model.Kind: ObjectKind.Schema or ObjectKind.Table };
 
+    /// <summary>A table is selected (its rows can be copied elsewhere).</summary>
+    public bool CanCopyRows => Selected is ObjectNode { Model.Kind: ObjectKind.Table };
+
+    /// <summary>Opens the tab that copies the selected table's rows into another table.</summary>
+    [RelayCommand]
+    public void CopyRows() => RequestTool(TransferTool);
+
     /// <summary>A data source or database is selected.</summary>
     public bool CanRestore => Selected is DataSourceNode or DatabaseNode;
 
@@ -45,7 +53,7 @@ public sealed partial class ExplorerToolViewModel
     {
         foreach (var name in new[]
         {
-            nameof(CanBackUp), nameof(CanRestore), nameof(NewObjectChoices), nameof(CanCreateObject), nameof(CanEditObject), nameof(ObjectActionChoices),
+            nameof(CanBackUp), nameof(CanRestore), nameof(CanCopyRows), nameof(NewObjectChoices), nameof(CanCreateObject), nameof(CanEditObject), nameof(ObjectActionChoices),
             nameof(HasObjectActions), nameof(TemplateChoices), nameof(HasTemplates),
         })
         {
