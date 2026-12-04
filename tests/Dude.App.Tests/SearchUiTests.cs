@@ -45,7 +45,9 @@ public class SearchUiTests(PostgresUi pg)
             u.Click(u.Find<Button>(T("Search.Objects")));
             var search = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FindObjectsViewModel>();
 
-            Search(u, "order_total");
+            u.TypeInto(T("Search.Text"), "order_total");
+            u.Click(u.Find<Button>(T("Search.Find")));
+            await Until(() => search.Results.Count > 0, "the results");
             search.Results.ShouldContain(r => r.Name == "order_total" && r.Kind == "Column" && r.Location == $"shop.{schema}.customer_orders");
             h.Screenshot("search-objects");
 

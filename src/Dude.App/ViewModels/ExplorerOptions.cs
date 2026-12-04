@@ -357,7 +357,7 @@ public sealed partial class ExplorerToolViewModel
     // ---- Pinned objects --------------------------------------------------------------------------
 
     /// <summary>The selected object or database is pinned.</summary>
-    public bool IsPinnedSelected => SelectedBookmark is { } b && Options.Bookmarks.Contains(b, BookmarkComparer.Instance);
+    public bool IsPinnedSelected => SelectedBookmark is { } b && Options.Bookmarks.Any(x => Same(x, b));
 
     /// <summary>The selected row can be pinned (an object or database not pinned yet).</summary>
     public bool CanPinObject => SelectedBookmark is not null && !IsPinnedSelected;
@@ -388,7 +388,7 @@ public sealed partial class ExplorerToolViewModel
     {
         if (SelectedBookmark is { } bookmark && Selected is ObjectNode node)
         {
-            Options.Bookmarks.RemoveAll(b => BookmarkComparer.Instance.Equals(b, bookmark));
+            Options.Bookmarks.RemoveAll(b => Same(b, bookmark));
             Services.Settings.Save();
             Selected = null;
             node.Source.Regroup();
@@ -456,15 +456,8 @@ public sealed partial class ExplorerToolViewModel
     }
 
     /// <summary>Bookmarks are the same object when they point at the same place.</summary>
-    private sealed class BookmarkComparer : IEqualityComparer<ObjectBookmark>
-    {
-        public static BookmarkComparer Instance { get; } = new();
-
-        public bool Equals(ObjectBookmark? x, ObjectBookmark? y) =>
-            x!.DataSourceId == y!.DataSourceId && x.Database == y.Database && x.Kind == y.Kind && x.Path.SequenceEqual(y.Path);
-
-        public int GetHashCode(ObjectBookmark obj) => obj.DataSourceId.GetHashCode();
-    }
+    private static bool Same(ObjectBookmark x, ObjectBookmark y) =>
+        x.DataSourceId == y.DataSourceId && x.Database == y.Database && x.Kind == y.Kind && x.Path.SequenceEqual(y.Path);
 
     /// <summary>
     /// Selects the next row shown in the tree (after the selected one, wrapping around) whose name starts with

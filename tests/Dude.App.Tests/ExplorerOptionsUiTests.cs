@@ -129,6 +129,12 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
             ViewOption(u, T("Explorer.Mode"), T("Explorer.ModeAdvanced"));
             Options(h).ViewMode.ShouldBe(ExplorerViewMode.Advanced);
 
+            // System objects from the menu too (the toolbar has the same switch).
+            ViewOption(u, T("Explorer.ShowSystem"));
+            await Until(() => h.SourceNode("Shop") is { IsLoading: false, Model: not null } && h.Nodes().Any(n => n.Label == "pg_catalog"), "system schemas");
+            ViewOption(u, T("Explorer.ShowSystem"));
+            await Until(() => h.SourceNode("Shop") is { IsLoading: false, Model: not null } && !h.Nodes().Any(n => n.Label == "pg_catalog"), "system schemas to go");
+
             // Privacy mode hides where data sources connect.
             ViewOption(u, T("Explorer.HideHosts"));
             h.SourceNode("Shop").Detail.ShouldBeNull();
@@ -200,7 +206,11 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
             // Connected only; collapse all.
             ViewOption(u, T("Explorer.ConnectedOnly"));
             explorer.Roots.Select(r => r.Label).ShouldBe(["Shop"]);
+            u.Click(u.TreeRow("Shop"));
+            u.Click(u.Find<Button>(T("Explorer.Disconnect")));
+            await Until(() => explorer.Roots.Count == 0, "the disconnected data source to leave the tree");
             ViewOption(u, T("Explorer.ConnectedOnly"));
+            await u.ExpandSource(h, "Shop");
             explorer.Roots.Count.ShouldBe(2);
             u.Click(u.Find<Button>(T("Explorer.CollapseAll")));
             h.Nodes().Any(n => n.IsExpanded).ShouldBeFalse();

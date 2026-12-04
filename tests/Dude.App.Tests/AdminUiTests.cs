@@ -319,6 +319,7 @@ public class AdminUiTests(PostgresUi pg)
             usages.Usages.ShouldContain(x => x.Kind == T("Explorer.ForeignKeys") && x.Where == $"{schema}.child");
             usages.Usages.ShouldContain(x => x.Kind == T("Explorer.Views") && x.Where == $"{schema}.parents");
             usages.Usages.ShouldContain(x => x.Kind == T("Usages.History") && x.Detail.Contains($"{schema}.parent", StringComparison.Ordinal));
+            u.Click(h.Window.GetVisualDescendants().OfType<DataGrid>().Single(g => g.Name == "UsagesGrid").GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == $"{schema}.parents"));
         }
         finally
         {

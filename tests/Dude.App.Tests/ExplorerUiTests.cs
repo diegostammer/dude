@@ -97,6 +97,9 @@ public class ExplorerUiTests(PostgresUi pg)
             u.Open("public");
             u.Open(T("Explorer.Tables"));
             u.TreeRow("elsewhere").ShouldNotBeNull();
+            await Sql(pg, "CREATE TABLE later_one (id int);", database);
+            u.ChooseFromMenu(u.TreeRow(database), T("Explorer.RefreshObject"));
+            await Until(() => !other.IsLoading && h.Nodes().Any(n => n.Label == "later_one"), "the reloaded database");
             h.Services.Connections.Open.Count(c => c.Source.Id == node.Source.Id).ShouldBe(2);
 
             // System objects on demand: catalog schemas, template databases and built-in tablespaces.
