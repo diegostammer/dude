@@ -649,4 +649,29 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         editor.Rows[0].Display[2].ShouldBe("s3cret");
         editor.Value.Text.ShouldBe("s3cret");
     }
+
+    [AvaloniaFact]
+    [Feature("DATA-0018")]
+    public async Task A_data_source_that_cannot_be_reached_is_reported_not_thrown()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        using (var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0))
+        {
+            probe.Start();
+            source = h.Services.DataSources.Save(source with { Host = "127.0.0.1", Port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port });
+            probe.Stop(); // nothing listens there any more
+        }
+
+        var editor = h.ViewModel.OpenTable(source, new Sdk.Editing.TableRef("sales", "items"));
+        await Until(() => editor.StatusIsError && !editor.IsBusy, "the failed load");
+        var before = h.Services.Notifications.History.Count;
+        u.Button(T("Table.Reload"));
+        await Until(() => !editor.IsBusy && h.Services.Notifications.History.Count > before, "the notification");
+        editor.StatusIsError.ShouldBeTrue();
+        u.Button(T("Table.Count"));
+        await Until(() => h.Services.Notifications.History.Count > before + 1, "the failed count");
+        h.Screenshot("77-table-editor-unreachable");
+    }
 }

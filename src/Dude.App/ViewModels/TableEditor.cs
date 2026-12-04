@@ -309,6 +309,46 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     private Task<string?> Ask(string titleKey, string text, Func<string, IEnumerable<string>>? suggest = null) =>
         AskText is null ? Task.FromResult<string?>(null) : AskText(Loc.Instance[titleKey], text, suggest);
 
+    /// <summary>Failures worth showing to the user rather than ending the program (a lost or refused connection, a server error…).</summary>
+    internal static bool Recoverable(Exception e) => e is not (OutOfMemoryException or StackOverflowException or AccessViolationException);
+
+    /// <summary>Shows a failure in the status line and as a notification.</summary>
+    private void Fail(Exception e)
+    {
+        Status = e.Message;
+        StatusIsError = true;
+        _services.Notifications.Post(Title ?? Table.Name, e.Message, Core.Notifications.NotificationSeverity.Error, "data-editor");
+    }
+
+    /// <summary>The connection, or null after showing why it could not be opened.</summary>
+    private async Task<Connection?> TryConnectAsync()
+    {
+        try
+        {
+            return await ConnectionAsync().ConfigureAwait(true);
+        }
+        catch (Exception e) when (Recoverable(e))
+        {
+            Fail(e);
+            return null;
+        }
+    }
+
+    /// <summary>Runs a statement-level action; a failure is shown instead of thrown. True when it worked.</summary>
+    private async Task<bool> GuardedAsync(Func<Task> action)
+    {
+        try
+        {
+            await action().ConfigureAwait(true);
+            return true;
+        }
+        catch (Exception e) when (Recoverable(e))
+        {
+            Fail(e);
+            return false;
+        }
+    }
+
     private async Task<Connection> ConnectionAsync()
     {
         if (_connection is { IsStale: false } open && open.Session.IsOpen)
@@ -437,10 +477,9 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             // which holds nothing to commit.
             Status = string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.Loaded"], rows.Count, (DateTimeOffset.Now - started).TotalMilliseconds);
         }
-        catch (Exception e) when (e is InvalidOperationException or IOException or TimeoutException or System.Data.Common.DbException or OperationCanceledException)
+        catch (Exception e) when (Recoverable(e))
         {
-            Status = e.Message;
-            StatusIsError = true;
+            Fail(e);
         }
         finally
         {
@@ -535,7 +574,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     [RelayCommand]
     public async Task CountRowsAsync()
     {
-        var connection = await ConnectionAsync().ConfigureAwait(true);
+        if (await TryConnectAsync().ConfigureAwait(true) is not { } connection)
+        {
+            return;
+        }
+
         await foreach (var e in connection.Session.ExecuteAsync(TableDataSql.Count(Request(null), Dialect)).ConfigureAwait(true))
         {
             switch (e)
@@ -973,7 +1016,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         string message;
         try
         {
-            var connection = await ConnectionAsync().ConfigureAwait(true);
+            if (await TryConnectAsync().ConfigureAwait(true) is not { } connection)
+            {
+                return;
+            }
+
             var changes = buffer.Changes();
             var result = await ChangeSubmitter.SubmitAsync(connection.Session, _services.Drivers.Get(Source.DriverId).CreateDmlBuilder(), [.. changes.Select(c => c.Change)], commit, Record).ConfigureAwait(true);
             InTransaction = connection.Session.TransactionStatus != TransactionStatus.Idle;
@@ -990,6 +1037,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             }
 
             message = string.Format(CultureInfo.CurrentCulture, Loc.Instance[InTransaction ? "Table.SubmittedPending" : "Table.Submitted"], result.RowsAffected);
+        }
+        catch (Exception e) when (Recoverable(e))
+        {
+            Fail(e); // the connection was lost while submitting: the changes stay pending
+            return;
         }
         finally
         {
@@ -1021,9 +1073,8 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     [RelayCommand]
     public async Task CommitAsync()
     {
-        if (_connection is { } connection)
+        if (_connection is { } connection && await GuardedAsync(() => connection.Session.CommitAsync()).ConfigureAwait(true))
         {
-            await connection.Session.CommitAsync().ConfigureAwait(true);
             InTransaction = false;
             Status = Loc.Instance["Console.Committed"];
         }
@@ -1032,9 +1083,8 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     [RelayCommand]
     public async Task RollbackAsync()
     {
-        if (_connection is { } connection)
+        if (_connection is { } connection && await GuardedAsync(() => connection.Session.RollbackAsync()).ConfigureAwait(true))
         {
-            await connection.Session.RollbackAsync().ConfigureAwait(true);
             InTransaction = false;
             Status = Loc.Instance["Console.RolledBack"];
             await ReloadAsync().ConfigureAwait(true);

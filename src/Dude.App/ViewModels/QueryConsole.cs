@@ -1454,7 +1454,17 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             return;
         }
 
-        var connection = await ConnectionAsync().ConfigureAwait(true);
+        Connection connection;
+        try
+        {
+            connection = await ConnectionAsync().ConfigureAwait(true);
+        }
+        catch (Exception e) when (TableEditorViewModel.Recoverable(e))
+        {
+            Output.Add(e.Message); // a refused or lost connection is reported, not thrown at the window
+            return;
+        }
+
         var outcome = await Dude.Tools.Editing.ChangeSubmitter.SubmitAsync(
             connection.Session, _services.Drivers.Get(Source.DriverId).CreateDmlBuilder(), changes).ConfigureAwait(true);
         TransactionStatus = connection.Session.TransactionStatus;
