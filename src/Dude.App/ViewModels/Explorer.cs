@@ -474,9 +474,22 @@ public sealed partial class ExplorerToolViewModel : Tool
     [RelayCommand]
     public async Task Refresh()
     {
-        if (SelectedSource is { } node)
+        if (SelectedSource is not { } node)
+        {
+            return;
+        }
+
+        try
         {
             await RefreshDataSourceAsync(node).ConfigureAwait(true);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The connection closed while refreshing (the window or the data source is closing): nothing to show.
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Services.Notifications.Post(Loc.Instance["Explorer.Refresh"], e.Message, Core.Notifications.NotificationSeverity.Error, "explorer");
         }
     }
 
