@@ -767,7 +767,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
-    [Feature("GRID-0151", "GRID-0060", "GRID-0071", "GRID-0080", "GRID-0150", "GRID-0235", "GRID-0138")]
+    [Feature("GRID-0108", "GRID-0151", "GRID-0060", "GRID-0071", "GRID-0080", "GRID-0150", "GRID-0235", "GRID-0138")]
     public async Task Spatial_values_show_on_a_map_and_as_WKT_or_hex()
     {
         using var h = new Harness();
@@ -779,15 +779,17 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
               (1, 'POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))', decode('0101000020E610000000000000000014400000000000001840', 'hex')),
               (2, 'LINESTRING (1 1, 9 9)', NULL),
               (3, '{"type":"Point","coordinates":[5,5]}', NULL),
-              (4, 'not a shape', NULL);
+              (4, 'not a shape', NULL),
+              (5, 'CURVEPOLYGON (CIRCULARSTRING (0 0, 4 0, 4 4, 0 4, 0 0))', NULL);
             """);
         var editor = await u.OpenTable(h, "ed_geo", "places");
         var grid = h.Grid();
         u.ClickCell(grid, 0, "shape");
         u.Toggle(T("Table.Map"));
-        editor.MapShapes.Count.ShouldBe(3);
+        editor.MapShapes.Count.ShouldBe(4);
         editor.MapShapes.Count(s => s.IsCurrent).ShouldBe(1);
-        editor.MapText.ShouldBe(string.Format(T("Table.MapCount"), "shape", 3));
+        editor.MapText.ShouldBe(string.Format(T("Table.MapCount"), "shape", 4));
+        editor.MapShapes[^1].Shape.Parts[0].Count.ShouldBe(65); // the curve polygon, drawn in short segments
         h.Screenshot("85-map");
         var dialogs = new FakeFileDialogs();
         h.ViewModel.FileDialogs = dialogs;
@@ -1250,5 +1252,37 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         await Until(() => !copy.HasChanges && !copy.IsBusy, "the submit");
         (await Scalar(h, source, "SELECT id || ' ' || name || ' ' || price || ' ' || qty FROM ed_lang.copy")).ShouldBe("1 part 001 2.00 1");
         parts.Rows.Count.ShouldBe(120);
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0038", "GRID-0239")]
+    public async Task Json_and_php_serialized_values_show_as_trees()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_tree", """
+            CREATE TABLE ed_tree.docs (id int PRIMARY KEY, data text);
+            INSERT INTO ed_tree.docs VALUES (1, '{"a": [1, 2], "b": {"c": "x"}}'), (2, 'a:1:{s:1:"k";i:5;}'), (3, 'plain');
+            """);
+        var docs = await u.OpenTable(h, "ed_tree", "docs");
+        var grid = h.Grid();
+        u.ClickCell(grid, 0, "data");
+        u.Toggle(T("Table.ValuePanel"));
+        u.Pick(T("Value.ViewAs"), T("Enum.ValueView.Tree"));
+        docs.Value.Tree.ShouldHaveSingleItem().Label.ShouldBe("$ {2}");
+        u.ToggleExpanded("$ {2}");
+        u.ToggleExpanded("a [2]");
+        u.TreeRow("1: 2").IsEffectivelyVisible.ShouldBeTrue();
+        h.Screenshot("94-value-tree");
+
+        u.ClickCell(grid, 1, "data");
+        u.Pick(T("Value.ViewAs"), T("Enum.ValueView.Tree"));
+        u.ToggleExpanded("$ [1]");
+        u.TreeRow("k: 5").IsEffectivelyVisible.ShouldBeTrue();
+
+        u.ClickCell(grid, 2, "data");
+        u.Pick(T("Value.ViewAs"), T("Enum.ValueView.Tree"));
+        docs.Value.Tree.ShouldBeEmpty();
+        docs.Value.Problem.ShouldBe(T("Value.NoTree"));
     }
 }

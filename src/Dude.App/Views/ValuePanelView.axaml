@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
+             xmlns:tv="using:Dude.Tools.Values"
              xmlns:c="using:Dude.App.Controls"
              x:Class="Dude.App.Views.ValuePanelView"
              x:DataType="vm:ValuePanelViewModel">
@@ -58,6 +59,14 @@
       <!-- Text, JSON, XML and binary decoded as text -->
       <TextBox Text="{Binding Text}" IsVisible="{Binding IsTextView}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
                FontFamily="{DynamicResource DudeEditorFontFamily}" VerticalContentAlignment="Top" AutomationProperties.Name="{l:Tr Value.Text}" />
+      <!-- Nested data as a tree -->
+      <TreeView IsVisible="{Binding IsTreeView}" ItemsSource="{Binding Tree}" AutomationProperties.Name="{l:Tr Value.Tree}">
+        <TreeView.ItemTemplate>
+          <TreeDataTemplate x:DataType="tv:TreeNode" ItemsSource="{Binding Children}">
+            <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+          </TreeDataTemplate>
+        </TreeView.ItemTemplate>
+      </TreeView>
       <!-- Text coloured as a language -->
       <DockPanel IsVisible="{Binding IsHighlightView}">
         <ComboBox DockPanel.Dock="Top" ItemsSource="{x:Static vm:ValuePanelViewModel.Languages}" SelectedItem="{Binding Language}" Margin="0,0,0,6"

@@ -189,6 +189,38 @@ public static class Geometry
             return rings;
         }
 
+        /// <summary>A piece of a compound curve or a ring of a curve polygon: plain points, a circular string or a compound curve.</summary>
+        private List<(double, double)> Curve()
+        {
+            Skip();
+            if (_at < text.Length && text[_at] == '(')
+            {
+                return Points();
+            }
+
+            return Word() switch
+            {
+                "CIRCULARSTRING" => Arcs(Points()),
+                "COMPOUNDCURVE" => Compound(),
+                var other => throw new FormatException($"Unexpected {other}."),
+            };
+        }
+
+        /// <summary>Pieces joined end to start (each piece starts where the last one ended).</summary>
+        private List<(double, double)> Compound()
+        {
+            Expect('(');
+            var line = new List<(double, double)>();
+            do
+            {
+                var piece = Curve();
+                line.AddRange(line.Count > 0 ? piece.Skip(1) : piece);
+            }
+            while (Take(','));
+            Expect(')');
+            return line;
+        }
+
         public List<Shape> Geometry()
         {
             var kind = Word();
@@ -209,6 +241,20 @@ public static class Geometry
                     return [new Shape(ShapeKind.Point, [Points()])];
                 case "LINESTRING":
                     return [new Shape(ShapeKind.Line, [Points()])];
+                case "CIRCULARSTRING":
+                    return [new Shape(ShapeKind.Line, [Arcs(Points())])];
+                case "COMPOUNDCURVE":
+                    return [new Shape(ShapeKind.Line, [Compound()])];
+                case "CURVEPOLYGON":
+                    Expect('(');
+                    var rings = new List<IReadOnlyList<(double, double)>>();
+                    do
+                    {
+                        rings.Add(Curve());
+                    }
+                    while (Take(','));
+                    Expect(')');
+                    return [new Shape(ShapeKind.Polygon, rings)];
                 case "POLYGON":
                     return [new Shape(ShapeKind.Polygon, Rings())];
                 case "MULTIPOINT":
@@ -239,6 +285,43 @@ public static class Geometry
                     throw new FormatException($"Unknown geometry {kind}.");
             }
         }
+    }
+
+    /// <summary>A circular string drawn as short straight segments: each arc runs through three points.</summary>
+    internal static List<(double X, double Y)> Arcs(IReadOnlyList<(double X, double Y)> points)
+    {
+        var line = new List<(double X, double Y)> { points[0] };
+        for (var i = 0; i + 2 < points.Count; i += 2)
+        {
+            line.AddRange(Arc(points[i], points[i + 1], points[i + 2]).Skip(1));
+        }
+
+        return line;
+    }
+
+    private static IEnumerable<(double X, double Y)> Arc((double X, double Y) a, (double X, double Y) b, (double X, double Y) c)
+    {
+        var d = 2 * ((a.X * (b.Y - c.Y)) + (b.X * (c.Y - a.Y)) + (c.X * (a.Y - b.Y)));
+        if (Math.Abs(d) < 1e-12)
+        {
+            return [a, b, c]; // on one line: no arc
+        }
+
+        double Square((double X, double Y) p) => (p.X * p.X) + (p.Y * p.Y);
+        var x = ((Square(a) * (b.Y - c.Y)) + (Square(b) * (c.Y - a.Y)) + (Square(c) * (a.Y - b.Y))) / d;
+        var y = ((Square(a) * (c.X - b.X)) + (Square(b) * (a.X - c.X)) + (Square(c) * (b.X - a.X))) / d;
+        var radius = Math.Sqrt(Square((a.X - x, a.Y - y)));
+        double AngleOf((double X, double Y) p) => Math.Atan2(p.Y - y, p.X - x);
+        static double Ccw(double from, double to) => to - from < 0 ? to - from + (2 * Math.PI) : to - from;
+        var start = AngleOf(a);
+        var sweep = Ccw(start, AngleOf(c));
+        if (Ccw(start, AngleOf(b)) > sweep)
+        {
+            sweep -= 2 * Math.PI; // the arc runs clockwise through b
+        }
+
+        const int Steps = 32;
+        return Enumerable.Range(0, Steps + 1).Select(i => (x + (radius * Math.Cos(start + (sweep * i / Steps))), y + (radius * Math.Sin(start + (sweep * i / Steps)))));
     }
 
     // ---- GeoJSON ----------------------------------------------------------------------------------

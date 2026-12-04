@@ -262,16 +262,17 @@ public class GridToolsTests
         runs.Select(r => (r.Sql, r.RowsAffected, r.Error)).ShouldBe([("UPDATE t SET a = 2 WHERE id = 1", 1L, (string?)null), ("INSERT INTO t (a) VALUES (3)", 0L, "boom")]);
         runs[0].Duration.ShouldBeGreaterThanOrEqualTo(TimeSpan.Zero);
     }
+}
 
-    public sealed class ExportVariableTests
+public sealed class ExportVariableTests
+{
+    [Fact]
+    public void Variables_in_file_names_are_replaced_and_unknown_ones_kept()
     {
-        [Fact]
-        public void Variables_in_file_names_are_replaced_and_unknown_ones_kept()
-        {
-            var values = new Dictionary<string, string> { ["table"] = "parts", ["date"] = "2026-12-04" };
-            ExportSettings.ExpandVariables("/x/${table}-${DATE}-${nope}.csv", values).ShouldBe("/x/parts-2026-12-04-${nope}.csv");
-            ExportSettings.ExpandVariables("plain", values).ShouldBe("plain");
-            Should.Throw<ArgumentNullException>(() => ExportSettings.ExpandVariables(null!, values));
-            Should.Throw<ArgumentNullException>(() => ExportSettings.ExpandVariables("x", null!));
-        }
+        var values = new Dictionary<string, string> { ["table"] = "parts", ["date"] = "2026-12-04" };
+        ExportSettings.ExpandVariables("/x/${table}-${DATE}-${nope}.csv", values).ShouldBe("/x/parts-2026-12-04-${nope}.csv");
+        ExportSettings.ExpandVariables("plain", values).ShouldBe("plain");
+        Should.Throw<ArgumentNullException>(() => ExportSettings.ExpandVariables(null!, values));
+        Should.Throw<ArgumentNullException>(() => ExportSettings.ExpandVariables("x", null!));
     }
+}
