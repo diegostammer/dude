@@ -27,10 +27,12 @@ public sealed class Harness : IDisposable
 
     private static readonly string ScreenshotDir = Path.Combine(RepoRoot, "artifacts", "screenshots");
 
-    public Harness(Action<AppServices>? configure = null)
+    /// <param name="paths">Changes the folders before the services start (an administrator's folder, for example).</param>
+    public Harness(Action<AppServices>? configure = null, Func<AppPaths, AppPaths>? paths = null)
     {
         Root = Path.Combine(Path.GetTempPath(), "dude-ui-tests", Guid.NewGuid().ToString("N"));
-        Services = new AppServices(AppPaths.Resolve(new HostPlatform(), Root), new HostPlatform(), "0.1.0-test");
+        var resolved = AppPaths.Resolve(new HostPlatform(), Root);
+        Services = new AppServices(paths?.Invoke(resolved) ?? resolved, new HostPlatform(), "0.1.0-test");
         configure?.Invoke(Services);
         Localization.Loc.Instance.SetLanguage("en");
         Window = ((App)Application.Current!).CreateMainWindow(Services);

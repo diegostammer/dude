@@ -5,7 +5,8 @@
              x:Class="Dude.App.Views.TasksToolView"
              x:DataType="vm:TasksToolViewModel">
   <DockPanel Margin="8">
-    <Button DockPanel.Dock="Top" Content="{l:Tr Tasks.ClearFinished}" Command="{Binding ClearFinishedCommand}" Margin="0,0,0,6" />
+    <Button DockPanel.Dock="Top" Content="{l:Tr Tasks.ClearFinished}" Command="{Binding ClearFinishedCommand}" Margin="0,0,0,6"
+            AutomationProperties.Name="{l:Tr Tasks.ClearFinished}" />
     <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{l:Tr Tasks.Empty}" IsVisible="{Binding !Items.Count}" />
     <ItemsControl ItemsSource="{Binding Items}">
       <ItemsControl.ItemTemplate>
@@ -14,7 +15,8 @@
             <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
             <TextBlock Grid.Column="1" Text="{Binding State}" Classes="muted" VerticalAlignment="Center" />
             <ProgressBar Grid.Column="2" Value="{Binding Percent}" IsIndeterminate="{Binding IsIndeterminate}" Margin="8,0" />
-            <Button Grid.Column="3" Content="{l:Tr Tasks.Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}" />
+            <Button Grid.Column="3" Content="{l:Tr Tasks.Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}"
+                    AutomationProperties.Name="{Binding CancelName}" />
           </Grid>
         </DataTemplate>
       </ItemsControl.ItemTemplate>
