@@ -37,6 +37,7 @@ public class DockerDatabaseUiTests
             var tab = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DockerDatabaseViewModel>();
             u.Fill(T("Docker.Image"), "postgres:18-alpine");
             u.Fill(T("Docker.Name"), container);
+            u.Fill(T("Docker.Port"), tab.Port); // the suggested free port, typed again
             u.Fill(T("DataSource.Password"), string.Empty);
             u.Click(u.Find<Button>(T("Docker.Start")));
             tab.Status.ShouldBe(T("Docker.Missing"));
@@ -48,7 +49,9 @@ public class DockerDatabaseUiTests
             await Until(() => !tab.IsRunning, "the server to start", 180);
             tab.StatusIsError.ShouldBeFalse(tab.Log);
             tab.Status.ShouldBe(T("Docker.Ready").Replace("{0}", container, StringComparison.Ordinal));
-            u.Find<TextBox>(T("Backup.Log")).Text.ShouldNotBeNull().ShouldContain("docker run --detach --name " + container);
+            var log = u.Find<TextBox>(T("Backup.Log"));
+            u.Click(log);
+            log.Text.ShouldNotBeNull().ShouldContain("docker run --detach --name " + container);
 
             // The new data source is in the explorer, connected, with its password saved.
             var source = h.Services.DataSources.FindByName(container).ShouldNotBeNull();

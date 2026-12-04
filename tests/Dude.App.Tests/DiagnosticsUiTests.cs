@@ -36,7 +36,9 @@ public class DiagnosticsUiTests(PostgresUi pg)
         ok.Failed.ShouldBeFalse();
         ok.Summary.ShouldBe(T("Diagnostics.Ok"));
         ok.HasAdvice.ShouldBeFalse();
-        u.Find<TextBox>(T("Diagnostics.Log")).Text.ShouldNotBeNull().ShouldContain("Connected in");
+        var details = u.Find<TextBox>(T("Diagnostics.Log"));
+        u.Click(details); // the user clicks into the details to read or select them
+        details.Text.ShouldNotBeNull().ShouldContain("Connected in");
 
         var password = await Diagnose(u, h, "Wrong password");
         password.Failed.ShouldBeTrue();
