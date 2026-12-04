@@ -176,4 +176,50 @@ public class ConnectivityDatabaseUiTests(PostgresUi pg)
         (await u.RunInConsole(h, "SELECT current_setting('application_name');")).Results.Single().Rows.Single()[0].ShouldBe("DUDE");
         await h.Services.Connections.DisconnectAllAsync();
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0194", "ADMN-0041", "ADMN-0145")]
+    public async Task Production_protection_reads_asks_before_changes_and_refuses_updates_and_deletes()
+    {
+        var table = "conn_e2e_prod_" + Guid.NewGuid().ToString("N")[..8];
+        await ScalarAsync($"CREATE TABLE sales.{table} (id int)");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var source = pg.Add(h, "Live");
+            h.Services.DataSources.Save(h.Services.DataSources.Find(source.Id)! with { ConnectionType = ConnectionTypes.Production });
+
+            // The Production type gets production protection.
+            h.ViewModel.OpenConnectionTypes();
+            u.Click(u.Find<TextBlock>(ConnectionTypes.Production));
+            u.Pick(T("Types.SafeMode"), nameof(SafeModeLevel.ProtectData));
+            u.Click(T("Types.Save"));
+            ConnectionTypes.SafeModeOf(h.Services.DataSources.Find(source.Id)!, h.Services.DataSources.ConnectionTypes).ShouldBe(SafeModeLevel.ProtectData);
+
+            u.Click(u.TreeRow("Live"));
+            u.Click(u.Find<Button>(T("Explorer.Console")));
+            var console = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+            u.Pick(T("Console.TransactionMode"), nameof(Sdk.Sessions.TransactionMode.Auto));
+            (await u.RunInConsole(h, "SELECT 7;")).Results.Single().Rows.Single()[0].ShouldBe(7);
+
+            // An insert is confirmed first.
+            u.TypeInto(u.Find<Control>(T("Console.Editor")), $"INSERT INTO sales.{table} VALUES (1);");
+            u.Click(u.Find<Button>(T("Console.RunScript")));
+            await Until(() => console.Question is not null, "the confirmation");
+            u.Click(u.Find<Button>(T("Common.Ok")));
+            await Until(() => !console.IsRunning, "the insert");
+            (await ScalarAsync($"SELECT count(*) FROM sales.{table}")).ShouldBe(1L);
+
+            // Updates and deletes are refused.
+            var refused = await u.RunInConsole(h, $"DELETE FROM sales.{table} WHERE id = 1;");
+            refused.Output.ShouldContain(line => line.Contains("Production protection", StringComparison.Ordinal));
+            (await ScalarAsync($"SELECT count(*) FROM sales.{table}")).ShouldBe(1L);
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await ScalarAsync($"DROP TABLE sales.{table}");
+        }
+    }
 }

@@ -253,6 +253,9 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         yield return new ScriptFinished(executed, failed, blocked, clock.Elapsed, stopped);
     }
 
+    /// <summary>Statements production protection refuses: they change or remove existing rows.</summary>
+    private static readonly HashSet<string> ProtectedVerbs = new(StringComparer.OrdinalIgnoreCase) { "update", "delete", "merge", "truncate" };
+
     /// <summary>Returns why the statement may not run, or null when it may.</summary>
     private static async Task<string?> GuardAsync(ScriptStatement statement, StatementInfo info, RunOptions options, IScriptHost host, CancellationToken cancellationToken)
     {
@@ -262,8 +265,13 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             return "The connection is read-only: statements that change data or structure are not run.";
         }
 
+        if (options.SafeMode == SafeModeLevel.ProtectData && ProtectedVerbs.Contains(info.Verb ?? string.Empty))
+        {
+            return $"Production protection: {info.Verb!.ToUpperInvariant()} is not run on this connection.";
+        }
+
         string? reason = null;
-        if (options.SafeMode == SafeModeLevel.ConfirmChanges && changes)
+        if (options.SafeMode is SafeModeLevel.ConfirmChanges or SafeModeLevel.ProtectData && changes)
         {
             reason = info.IsDangerous ? Describe(info) : "This statement changes data or structure.";
         }

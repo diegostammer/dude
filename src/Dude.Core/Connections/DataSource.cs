@@ -54,6 +54,11 @@ public enum SafeModeLevel
     /// <summary>Confirm every statement that changes data or structure.</summary>
     ConfirmChanges,
 
+    /// <summary>
+    /// Production protection: reads run, UPDATE, DELETE, MERGE and TRUNCATE are refused, every other change is confirmed.
+    /// </summary>
+    ProtectData,
+
     /// <summary>Only reading statements may run; edits in grids are disabled.</summary>
     ReadOnly,
 }
