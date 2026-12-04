@@ -246,6 +246,9 @@ public sealed class SecuritySettings
 
     /// <summary>The shortest PIN accepted (an administrator can raise it).</summary>
     public int PinMinLength { get; set; } = 4;
+
+    /// <summary>Ask before running a shell command (password command, hook, tunnel) that is not in the trusted list yet.</summary>
+    public bool ConfirmShellCommands { get; set; } = true;
 }
 
 public sealed class PresentationSettings

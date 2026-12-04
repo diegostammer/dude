@@ -46,7 +46,19 @@ internal static class Program
         if (options.DataSourcesCommand is { } command)
         {
             var store = new Dude.Core.Connections.DataSourceStore(Path.Combine(paths.Config, "data-sources.json"));
+            if (store.IsLocked && !store.Unlock(Environment.GetEnvironmentVariable(RunRequest.PasswordVariable) ?? "-"))
+            {
+                Console.Error.WriteLine($"The data sources are encrypted: set {RunRequest.PasswordVariable} to their password.");
+                return 2;
+            }
+
             return DataSourceCommands.Run(command, store, Console.In, Console.Out);
+        }
+
+        if (options.Run is { } run)
+        {
+            using var cli = new AppServices(paths, platform, version);
+            return ScriptCommand.RunAsync(cli, run, Console.In, Console.Out, Console.Error).GetAwaiter().GetResult();
         }
 
         if (options.ClearCaches)

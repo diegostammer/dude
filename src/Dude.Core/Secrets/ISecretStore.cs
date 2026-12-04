@@ -30,3 +30,28 @@ public sealed class SessionSecretStore : ISecretStore
 
     public bool Delete(string key) => _secrets.Remove(key);
 }
+
+/// <summary>
+/// A secret store that keeps nothing new while <paramref name="allowed"/> says no (the administrator forbids saving
+/// passwords): Set does nothing and <see cref="Persists"/> is false. Reading and deleting still work.
+/// </summary>
+public sealed class RestrictedSecretStore(ISecretStore inner, Func<bool> allowed) : ISecretStore
+{
+    public ISecretStore Inner { get; } = inner;
+
+    public bool Persists => allowed() && Inner.Persists;
+
+    public IReadOnlyCollection<string> Keys => Inner.Keys;
+
+    public string? Get(string key) => Inner.Get(key);
+
+    public void Set(string key, string secret)
+    {
+        if (allowed())
+        {
+            Inner.Set(key, secret);
+        }
+    }
+
+    public bool Delete(string key) => Inner.Delete(key);
+}

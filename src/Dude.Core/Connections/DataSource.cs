@@ -25,6 +25,9 @@ public enum PasswordSource
 
     /// <summary>No password (trust, peer, certificate or Kerberos authentication).</summary>
     None,
+
+    /// <summary>Read from a secret manager (AWS, Azure, Google Cloud, HashiCorp Vault): see <see cref="DataSource.Secret"/>.</summary>
+    SecretManager,
 }
 
 /// <summary>How long a typed password is kept.</summary>
@@ -262,6 +265,9 @@ public sealed record DataSource
     /// <summary>Command for <see cref="PasswordSource.Command"/>, or variable name for <see cref="PasswordSource.Environment"/>.</summary>
     public string? PasswordCommand { get; init; }
 
+    /// <summary>The secret for <see cref="PasswordSource.SecretManager"/>.</summary>
+    public SecretReference Secret { get; init; } = new();
+
     public TlsSettings Tls { get; init; } = new();
 
     /// <summary>
@@ -330,6 +336,13 @@ public sealed record DataSource
 
     public DateTimeOffset Created { get; init; } = DateTimeOffset.UtcNow;
 
+    /// <summary>
+    /// Supplied by the administrator (a file in the provisioning folder, see <see cref="DataSourceStore.LoadProvisioned"/>):
+    /// the user can connect with it but not change, move or delete it.
+    /// </summary>
+    [JsonIgnore]
+    public bool Managed { get; init; }
+
     /// <summary>Key of the saved password in the secret store.</summary>
     [JsonIgnore]
     public string SecretKey => $"datasource:{Id:N}:password";
@@ -346,6 +359,7 @@ public sealed record DataSource
     {
         Id = Guid.NewGuid(),
         Name = name ?? $"{Name} (copy)",
+        Managed = false,
         Created = DateTimeOffset.UtcNow,
         Properties = new Dictionary<string, string>(Properties, StringComparer.OrdinalIgnoreCase),
     };

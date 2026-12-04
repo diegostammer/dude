@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dude.App.Localization;
 using Dude.App.Services;
+using Dude.Core.Settings;
 using Dude.Core.Tasks;
 using Dude.Tools.Export;
 
@@ -39,7 +40,7 @@ public sealed partial class ExportViewModel : DudeDocument
         Load(saved ?? new ExportOptions());
         TableName = request.Name;
         SelectionOnly = request.Selection.Count > 0;
-        FilePath = Path.Combine(services.Platform.HomeDirectory, SafeName(request.Name) + ExportSettings.Extension(Format));
+        FilePath = Path.Combine(services.Settings.Policy.ExportDirectories.FirstOrDefault() ?? services.Platform.HomeDirectory, SafeName(request.Name) + ExportSettings.Extension(Format));
     }
 
     private static ExportRequest Checked(ExportRequest request)
@@ -234,9 +235,22 @@ public sealed partial class ExportViewModel : DudeDocument
             return;
         }
 
+        if (!_services.Allows(Restriction.Export))
+        {
+            Fail(PolicyGuard.Blocked(Restriction.Export));
+            return;
+        }
+
         if (FilePath.Trim().Length == 0 || Path.GetDirectoryName(Path.GetFullPath(FilePath)) is not { } folder || !Directory.Exists(folder))
         {
             Fail(Loc.Instance["Export.BadFile"]);
+            return;
+        }
+
+        // Exports go only where the administrator allows, and never through a link or onto a device.
+        if (_services.Settings.Policy.CheckExport(FilePath) is { } refusal)
+        {
+            Fail(Loc.Instance.Format("Export.Refused." + refusal, string.Join(", ", _services.Settings.Policy.ExportDirectories)));
             return;
         }
 

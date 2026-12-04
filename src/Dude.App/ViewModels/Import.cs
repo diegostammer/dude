@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.Core.Connections;
+using Dude.Core.Settings;
 using Dude.Core.Tasks;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Sessions;
@@ -242,6 +243,12 @@ public sealed partial class ImportViewModel : DudeDocument
     {
         if (IsRunning)
         {
+            return;
+        }
+
+        if (!_services.Allows(Restriction.Import))
+        {
+            Fail(PolicyGuard.Blocked(Restriction.Import));
             return;
         }
 

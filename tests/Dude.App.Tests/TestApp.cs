@@ -37,6 +37,9 @@ public sealed class Harness : IDisposable
         var resolved = AppPaths.Resolve(new HostPlatform(), Root);
         Services = new AppServices(paths?.Invoke(resolved) ?? resolved, new HostPlatform(), "0.1.0-test");
         Services.Vault.Protectors = TestKeychain.Protectors(Services.Paths); // never the real OS keychain
+
+        // Tests that are not about trusted commands run their shell commands unasked (the user turns the question on).
+        Services.Settings.Current.Security.ConfirmShellCommands = false;
         configure?.Invoke(Services);
         Localization.Loc.Instance.SetLanguage("en");
         Window = ((App)Application.Current!).CreateMainWindow(Services);

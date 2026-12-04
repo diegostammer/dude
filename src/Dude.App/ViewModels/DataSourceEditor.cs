@@ -80,6 +80,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         Network = new NetworkSettingsEditor(services, editsSecrets: true);
         PasswordSources = [.. Enum.GetValues<PasswordSource>().Select(p => new Option<PasswordSource>(p, Loc.Instance["PasswordSource." + p]))];
         StorageOptions = [.. Enum.GetValues<PasswordStorage>().Select(p => new Option<PasswordStorage>(p, Loc.Instance["PasswordStorage." + p]))];
+        SecretProviders = [.. Enum.GetValues<SecretProvider>().Select(p => new Option<SecretProvider>(p, Loc.Instance["SecretProvider." + p]))];
         Load(_original);
         WatchProblems();
         services.DataSources.Changed += (_, _) => OnStoreChanged();
@@ -222,8 +223,22 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     public PasswordStorage Storage => StorageChoice.Value;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UsesSavedPassword), nameof(UsesCommand), nameof(UsesEnvironment), nameof(UsesPgPass))]
+    [NotifyPropertyChangedFor(nameof(UsesSavedPassword), nameof(UsesCommand), nameof(UsesEnvironment), nameof(UsesPgPass), nameof(UsesSecretManager))]
     public partial Option<PasswordSource> PasswordSourceChoice { get; set; } = null!;
+
+    /// <summary>The secret managers a password can come from.</summary>
+    public IReadOnlyList<Option<SecretProvider>> SecretProviders { get; }
+
+    [ObservableProperty] public partial Option<SecretProvider> SecretProviderChoice { get; set; } = null!;
+
+    /// <summary>The secret's name, ARN or Vault path.</summary>
+    [ObservableProperty] public partial string? SecretName { get; set; }
+
+    /// <summary>The JSON field holding the password (empty: "password" or the only field).</summary>
+    [ObservableProperty] public partial string? SecretField { get; set; }
+
+    /// <summary>Region, vault name, project or Vault address.</summary>
+    [ObservableProperty] public partial string? SecretLocation { get; set; }
 
     /// <summary>Command for the Command source, or variable name for the Environment source.</summary>
     [ObservableProperty] public partial string? PasswordCommand { get; set; }
@@ -284,6 +299,8 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     public bool UsesEnvironment => PasswordSourceChoice.Value == PasswordSource.Environment;
 
     public bool UsesPgPass => PasswordSourceChoice.Value == PasswordSource.PgPass;
+
+    public bool UsesSecretManager => PasswordSourceChoice.Value == PasswordSource.SecretManager;
 
     public bool OwnsCredentials => CredentialProfile.Value is null;
 
@@ -415,6 +432,10 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         StorageChoice = StorageOptions.First(o => o.Value == source.PasswordStorage);
         PasswordSourceChoice = PasswordSources.First(p => p.Value == source.PasswordSource);
         PasswordCommand = source.PasswordCommand;
+        SecretProviderChoice = SecretProviders.First(p => p.Value == source.Secret.Provider);
+        SecretName = source.Secret.Name;
+        SecretField = source.Secret.Field;
+        SecretLocation = source.Secret.Location;
         CredentialProfile = CredentialProfiles.FirstOrDefault(p => p.Value == source.CredentialProfileId) ?? CredentialProfiles[0];
         NetworkProfile = NetworkProfiles.FirstOrDefault(p => p.Value == source.NetworkProfileId) ?? NetworkProfiles[0];
         Tls = source.Tls.Mode;
@@ -547,6 +568,13 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             PasswordStorage = Storage,
             PasswordSource = PasswordSourceChoice.Value,
             PasswordCommand = NetworkSettingsEditor.Blank(PasswordCommand),
+            Secret = new SecretReference
+            {
+                Provider = SecretProviderChoice.Value,
+                Name = SecretName?.Trim() ?? string.Empty,
+                Field = NetworkSettingsEditor.Blank(SecretField),
+                Location = NetworkSettingsEditor.Blank(SecretLocation),
+            },
             CredentialProfileId = CredentialProfile.Value,
             NetworkProfileId = NetworkProfile.Value,
             Tls = _original.Tls with
@@ -656,9 +684,24 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         }
     }
 
+    /// <summary>
+    /// The data source cannot be saved: the administrator supplied it, or the policy forbids editing data sources
+    /// (it can still be tested and connected).
+    /// </summary>
+    public bool IsReadOnly => _services.DataSources.IsReadOnly(_original);
+
+    /// <summary>Why the data source is read-only, shown above the form.</summary>
+    public string ReadOnlyReason => Loc.Instance[_original.Managed ? "DataSource.Managed" : "Policy.DataSourceEditing"];
+
     [RelayCommand]
     public void Save()
     {
+        if (IsReadOnly)
+        {
+            Fail(ReadOnlyReason);
+            return;
+        }
+
         if (Name.Trim().Length == 0)
         {
             Fail(Loc.Instance["DataSource.NameRequired"]);

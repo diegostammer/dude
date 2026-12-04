@@ -48,6 +48,9 @@ public sealed class SettingsStore
     /// <summary>Setting paths (such as <c>appearance.theme</c>) fixed by the administrator's policy.</summary>
     public IReadOnlySet<string> LockedPaths { get; private set; } = new HashSet<string>(StringComparer.Ordinal);
 
+    /// <summary>The administrator's restrictions (forbidden actions, export folders) from <c>policy.json</c>.</summary>
+    public AdminPolicy Policy { get; private set; } = AdminPolicy.None;
+
     /// <summary>Raised after <see cref="Save"/>, <see cref="Import"/> or <see cref="Reset"/>.</summary>
     public event EventHandler<AppSettings>? Changed;
 
@@ -65,6 +68,9 @@ public sealed class SettingsStore
         var messages = new List<string>();
         _baseline = Baseline(ReadLayer(_defaultsFile, messages));
         _policy = ReadLayer(_policyFile, messages);
+        Policy = AdminPolicy.From(_policy, messages);
+        _policy?.Remove("restrictions");
+        _policy?.Remove("exportDirectories");
         LockedPaths = _policy is null ? new HashSet<string>(StringComparer.Ordinal) : LeafPaths(_policy, string.Empty).ToHashSet(StringComparer.Ordinal);
 
         JsonObject? user = null;

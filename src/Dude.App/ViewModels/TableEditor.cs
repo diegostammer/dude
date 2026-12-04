@@ -7,6 +7,7 @@ using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.Core.Connections;
 using Dude.Core.History;
+using Dude.Core.Settings;
 using Dude.Sdk.Dialects;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Metadata;
@@ -265,7 +266,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Key columns chosen by the user for a table without a primary key (empty: the table's own key).</summary>
     public IReadOnlyList<string> VirtualKey { get; private set; } = [];
 
-    public bool CanEdit => Buffer?.Identity.CanEdit == true && SafeMode != SafeModeLevel.ReadOnly;
+    public bool CanEdit => Buffer?.Identity.CanEdit == true && SafeMode != SafeModeLevel.ReadOnly && _services.Settings.Policy.Allows(Restriction.DataEditing);
 
     public bool HasChanges => Buffer?.HasChanges == true;
 
@@ -736,7 +737,9 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             return true;
         }
 
-        Status = Loc.Instance[SafeMode == SafeModeLevel.ReadOnly ? "Table.ReadOnlySource" : "Table.ReadOnly"];
+        Status = _services.Settings.Policy.Allows(Restriction.DataEditing)
+            ? Loc.Instance[SafeMode == SafeModeLevel.ReadOnly ? "Table.ReadOnlySource" : "Table.ReadOnly"]
+            : PolicyGuard.Blocked(Restriction.DataEditing);
         StatusIsError = true;
         return false;
     }
@@ -886,7 +889,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Copies the selected rows (or all) to the clipboard, in a format.</summary>
     public async Task CopyToClipboardAsync(ExportFormat format = ExportFormat.Tsv)
     {
-        if (WriteClipboard is not null)
+        if (WriteClipboard is not null && _services.Allows(Restriction.Copy))
         {
             await WriteClipboard(await CopyAsync(format, header: format != ExportFormat.Tsv).ConfigureAwait(true)).ConfigureAwait(true);
         }

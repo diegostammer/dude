@@ -24,11 +24,17 @@
   </UserControl.Styles>
   <DockPanel Margin="24,12,24,12">
     <TextBlock DockPanel.Dock="Top" Text="{l:Tr DataSource.Title}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,4" />
+    <Border DockPanel.Dock="Top" Name="ReadOnlyBanner" Classes="card" IsVisible="{Binding IsReadOnly}" Margin="0,0,0,8" HorizontalAlignment="Left">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <c:Icon Kind="Lock" Classes="muted" />
+        <TextBlock Text="{Binding ReadOnlyReason}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
 
     <!-- Always at hand: save, test, copy URL, and what happened. -->
     <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,10,0,0" MaxWidth="820" HorizontalAlignment="Left">
       <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Classes="accent" Command="{Binding SaveCommand}" Content="{l:Tr DataSource.Save}" AutomationProperties.Name="{l:Tr DataSource.Save}" />
+        <Button Classes="accent" Command="{Binding SaveCommand}" Content="{l:Tr DataSource.Save}" AutomationProperties.Name="{l:Tr DataSource.Save}" IsEnabled="{Binding !IsReadOnly}" />
         <Button Command="{Binding TestCommand}" Content="{l:Tr DataSource.Test}" AutomationProperties.Name="{l:Tr DataSource.Test}" />
         <Button Command="{Binding CopyUrlCommand}" AutomationProperties.Name="{l:Tr DataSource.CopyUrl}" ToolTip.Tip="{l:Tr DataSource.CopyUrlHint}">
           <StackPanel Orientation="Horizontal" Spacing="6">
@@ -115,7 +121,7 @@
             </Grid>
 
             <TextBlock Classes="section" Text="{l:Tr DataSource.Credentials}" />
-            <Grid ColumnDefinitions="170,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+            <Grid ColumnDefinitions="170,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
               <TextBlock Classes="label" Text="{l:Tr DataSource.CredentialProfile}" />
               <Grid Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
                 <ComboBox ItemsSource="{Binding CredentialProfiles}" SelectedItem="{Binding CredentialProfile}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr DataSource.CredentialProfile}" />
@@ -137,6 +143,14 @@
               <TextBox Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding PasswordCommand}" IsVisible="{Binding UsesEnvironment}" PlaceholderText="PGPASSWORD"
                        AutomationProperties.Name="{l:Tr DataSource.PasswordVariable}" />
               <TextBlock Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Text="{l:Tr DataSource.PgPassHint}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding UsesPgPass}" />
+              <TextBlock Grid.Row="7" Classes="label" Text="{l:Tr PasswordSource.SecretManager}" VerticalAlignment="Top" Margin="0,6,0,0" IsVisible="{Binding UsesSecretManager}" />
+              <StackPanel Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2" Spacing="6" IsVisible="{Binding UsesSecretManager}">
+                <ComboBox ItemsSource="{Binding SecretProviders}" SelectedItem="{Binding SecretProviderChoice}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr PasswordSource.SecretManager}" />
+                <TextBox Text="{Binding SecretName}" PlaceholderText="prod/orders/db" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr DataSource.SecretName}" />
+                <TextBox Text="{Binding SecretField}" PlaceholderText="password" AutomationProperties.Name="{l:Tr DataSource.SecretField}" />
+                <TextBox Text="{Binding SecretLocation}" PlaceholderText="eu-west-1" AutomationProperties.Name="{l:Tr DataSource.SecretLocation}" />
+                <TextBlock Text="{l:Tr DataSource.SecretHint}" Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
             </Grid>
 
             <TextBlock Classes="section" Text="{l:Tr DataSource.About}" />
