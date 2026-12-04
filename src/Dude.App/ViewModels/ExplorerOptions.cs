@@ -486,6 +486,65 @@ public sealed partial class ExplorerToolViewModel
         return true;
     }
 
+    // ---- Hiding objects and narrowing to one ----------------------------------------------------
+
+    /// <summary>Hides the selected object from the tree.</summary>
+    [RelayCommand]
+    public void HideObject()
+    {
+        if (SelectedBookmark is { } bookmark)
+        {
+            SetOption(o => o.HiddenObjects.Add(bookmark));
+        }
+    }
+
+    /// <summary>Narrows the data source's tree to the selected object (and what is above and below it).</summary>
+    [RelayCommand]
+    public void ShowOnlyObject()
+    {
+        if (SelectedBookmark is { } bookmark)
+        {
+            SetOption(o =>
+            {
+                o.OnlyObjects.RemoveAll(b => b.DataSourceId == bookmark.DataSourceId);
+                o.OnlyObjects.Add(bookmark);
+            });
+        }
+    }
+
+    /// <summary>Shows every object of the selected data source again (hidden ones and those outside "show only").</summary>
+    [RelayCommand]
+    public void ShowAllObjects()
+    {
+        if (SelectedSource is { } node)
+        {
+            var id = node.Source.Id;
+            SetOption(o =>
+            {
+                o.HiddenObjects.RemoveAll(b => b.DataSourceId == id);
+                o.OnlyObjects.RemoveAll(b => b.DataSourceId == id);
+            });
+        }
+    }
+
+    /// <summary>The data source has hidden objects or is narrowed to one.</summary>
+    public bool HasObjectFilters => SelectedSource is { } node && Options.HiddenObjects.Concat(Options.OnlyObjects).Any(b => b.DataSourceId == node.Source.Id);
+
+    /// <summary>Whether an object stays in the tree: not hidden, and on the way to (or under) the object the tree is narrowed to.</summary>
+    internal bool ObjectShown(DataSourceNode source, string? database, DbObject model)
+    {
+        var id = source.Source.Id;
+        var path = model.Path;
+        if (Options.HiddenObjects.Any(b => b.DataSourceId == id && b.Database == database && b.Kind == model.Kind.ToString() && b.Path.SequenceEqual(path)))
+        {
+            return false;
+        }
+
+        var only = Options.OnlyObjects.FirstOrDefault(b => b.DataSourceId == id);
+        return only is null || only.Database != database
+            || path.Take(only.Path.Count).SequenceEqual(only.Path.Take(path.Count));
+    }
+
     // ---- Open objects in bold --------------------------------------------------------------------
 
     /// <summary>Takes the tables open in tabs (data source, schema, table); their rows are shown in bold.</summary>

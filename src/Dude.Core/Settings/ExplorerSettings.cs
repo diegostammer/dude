@@ -109,6 +109,12 @@ public sealed class ExplorerSettings
 
     public List<ObjectBookmark> Bookmarks { get; set; } = [];
 
+    /// <summary>Objects the user hid from the tree.</summary>
+    public List<ObjectBookmark> HiddenObjects { get; set; } = [];
+
+    /// <summary>Objects the tree is narrowed to ("show only this"), per data source.</summary>
+    public List<ObjectBookmark> OnlyObjects { get; set; } = [];
+
     /// <summary>Select the object of the active tab in the tree when switching tabs.</summary>
     public bool FollowActiveTab { get; set; }
 }

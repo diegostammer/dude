@@ -43,12 +43,17 @@ public class ExplorerSettingsTests
             RefreshMinutes = 5,
             SyncAfterDdl = false,
             FollowActiveTab = true,
+            HiddenObjects = [new ObjectBookmark(id, null, ["db", "x"], "Table")],
+            OnlyObjects = [new ObjectBookmark(id, null, ["db", "y"], "Schema")],
             Bookmarks = [new ObjectBookmark(id, "db", ["db", "public", "t"], "Table")],
         };
         var back = SettingsStore.Deserialize(SettingsStore.Serialize(s)).Explorer;
         back.HiddenDataSources.ShouldBe([id]);
         back.HiddenKinds.ShouldBe(["Sequence"]);
         back.FollowActiveTab.ShouldBeTrue();
+        back.HiddenObjects.Single().Path.ShouldBe(["db", "x"]);
+        back.OnlyObjects.Single().Kind.ShouldBe("Schema");
+        (e.HiddenObjects.Count, e.OnlyObjects.Count).ShouldBe((0, 0));
         e.FollowActiveTab.ShouldBeFalse();
         back.Bookmarks.Single().Path.ShouldBe(["db", "public", "t"]);
         (back.Bookmarks.Single() with { Path = [] }).ShouldBe(new ObjectBookmark(id, "db", [], "Table"));

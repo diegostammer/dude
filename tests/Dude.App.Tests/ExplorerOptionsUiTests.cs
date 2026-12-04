@@ -425,4 +425,38 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
             await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
         }
     }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0096")]
+    public async Task Objects_are_hidden_or_shown_alone_and_everything_comes_back()
+    {
+        var schema = Unique("only");
+        await ExplorerUiTests.Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.keep (id int); CREATE TABLE {schema}.drop_me (id int);");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            pg.Add(h);
+            await u.ExpandSource(h, "Shop");
+            u.Open(schema);
+            u.Open(T("Explorer.Tables"));
+            u.ChooseFromMenu(u.TreeRow("drop_me"), T("Explorer.HideObject"));
+            h.Nodes().Any(n => n.Label == "drop_me").ShouldBeFalse();
+            Options(h).HiddenObjects.ShouldHaveSingleItem();
+
+            u.ChooseFromMenu(u.TreeRow(schema), T("Explorer.ShowOnly"));
+            h.Nodes().OfType<ObjectNode>().Where(n => n.Model.Kind == Sdk.Metadata.ObjectKind.Schema).Select(n => n.Label).ShouldBe([schema]);
+            h.Nodes().Any(n => n.Label == "keep").ShouldBeTrue();
+            h.Screenshot("explorer-show-only");
+
+            u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.ShowAllObjects"));
+            h.Nodes().Any(n => n.Label == "drop_me").ShouldBeTrue();
+            h.Nodes().Any(n => n.Label == "sales").ShouldBeTrue();
+            (Options(h).HiddenObjects.Count + Options(h).OnlyObjects.Count).ShouldBe(0);
+        }
+        finally
+        {
+            await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
+        }
+    }
 }

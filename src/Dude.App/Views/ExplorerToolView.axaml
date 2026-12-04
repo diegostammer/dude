@@ -155,6 +155,9 @@
             <MenuItem Header="{l:Tr Explorer.Pin}" Command="{Binding PinCommand}" IsVisible="{Binding CanPinObject}" />
             <MenuItem Header="{l:Tr Explorer.Unpin}" Command="{Binding UnpinCommand}" IsVisible="{Binding IsPinnedSelected}" />
             <MenuItem Header="{l:Tr Explorer.Locate}" Command="{Binding LocateCommand}" IsVisible="{Binding CanLocate}" />
+            <MenuItem Header="{l:Tr Explorer.HideObject}" Command="{Binding HideObjectCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ShowOnly}" Command="{Binding ShowOnlyObjectCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ShowAllObjects}" Command="{Binding ShowAllObjectsCommand}" IsVisible="{Binding HasObjectFilters}" />
             <MenuItem Header="{l:Tr Explorer.RunRoutine}" Command="{Binding RunRoutineCommand}" IsVisible="{Binding IsRoutineSelected}" />
             <MenuItem Header="{l:Tr Explorer.Rename}" Command="{Binding RenameObjectCommand}" IsVisible="{Binding CanRenameObject}" />
             <MenuItem Header="{l:Tr Explorer.EditComment}" Command="{Binding EditCommentCommand}" IsVisible="{Binding CanEditComment}" />

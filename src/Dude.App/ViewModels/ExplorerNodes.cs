@@ -418,7 +418,8 @@ public sealed partial class ObjectNode : ExplorerNode
         {
             var defaultSchema = source.Source.DefaultSchema is { Length: > 0 } named ? named : "public";
             result.AddRange(Sort(model.ChildrenOf(ObjectKind.Schema)
-                .Where(s => (!options.DefaultSchemaOnly || s.Name == defaultSchema) && source.Owner.SchemaVisible(source.Source, s.Name) && ExplorerToolViewModel.Matches(s, filter)), options)
+                .Where(s => (!options.DefaultSchemaOnly || s.Name == defaultSchema) && source.Owner.SchemaVisible(source.Source, s.Name) && ExplorerToolViewModel.Matches(s, filter)
+                    && source.Owner.ObjectShown(source, database, s)), options)
                 .Select(s => new ObjectNode(source, database, s)));
         }
 
@@ -429,7 +430,8 @@ public sealed partial class ObjectNode : ExplorerNode
             _ => true,
         }) && Shown(child.Kind, options) && (options.ShowSystemObjects || !child.IsSystem)
             && !(options.NonEmptyTablesOnly && child.Kind == ObjectKind.Table && child.RowEstimate == 0)
-            && (tableLike || ExplorerToolViewModel.Matches(child, filter));
+            && (tableLike || ExplorerToolViewModel.Matches(child, filter))
+            && source.Owner.ObjectShown(source, database, child);
 
         // An index that backs a key is shown as the key.
         var keys = model.Children.Where(c => c.Kind is ObjectKind.PrimaryKey or ObjectKind.UniqueKey or ObjectKind.ExclusionConstraint).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
