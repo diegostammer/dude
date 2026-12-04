@@ -100,7 +100,11 @@
             <MenuItem Header="{l:Tr Explorer.MakeWritable}" Command="{Binding SetReadOnlyCommand}" CommandParameter="false" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.ForgetPassword}" Command="{Binding ForgetPasswordCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.ExportClipboard}" Command="{Binding ExportToClipboardCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Connect}" Command="{Binding ConnectCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Reconnect}" Command="{Binding ReconnectCommand}" IsVisible="{Binding IsSingleDataSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Disconnect}" Command="{Binding DisconnectCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.OpenInNewWindow}" Command="{Binding OpenInNewWindowCommand}" IsVisible="{Binding IsSingleDataSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ChangePassword}" Command="{Binding ChangePasswordCommand}" IsVisible="{Binding IsSingleDataSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Delete}" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <Separator />
             <MenuItem Header="{l:Tr Explorer.ExportFile}" Command="{Binding ExportToFileCommand}" />

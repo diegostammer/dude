@@ -1,0 +1,148 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Dude.App.ViewModels;
+using Dude.Core.Connections;
+using Dude.Sdk.Connections;
+using Npgsql;
+using static Dude.App.Tests.ConnectionUserExtensions;
+
+namespace Dude.App.Tests;
+
+/// <summary>Connectivity features end to end against the PostgreSQL test server.</summary>
+[Collection(PostgresUiCollection.Name)]
+public class ConnectivityDatabaseUiTests(PostgresUi pg)
+{
+    private string AdminConnection => $"Host={pg.Host};Port={pg.Port};Database=shop;Username=dude;Password={PostgresUi.Password};Pooling=false";
+
+    private async Task<object?> ScalarAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(AdminConnection);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection);
+        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+    }
+
+    private static DataSourceNode Node(Harness h, string name) => h.ViewModel.Factory.Explorer.Roots.OfType<DataSourceNode>().Single(n => n.Label == name);
+
+    [AvaloniaFact]
+    [Feature("CONN-0171", "CONN-0220", "CONN-0209", "CONN-0126", "CONN-0125")]
+    public async Task Several_connections_connect_together_and_open_transactions_are_settled_on_disconnect()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        pg.Add(h, "Alpha");
+        pg.Add(h, "Beta");
+        var table = "conn_e2e_tx_" + Guid.NewGuid().ToString("N")[..8];
+        await ScalarAsync($"CREATE TABLE sales.{table} (id int)");
+
+        // Both saved sessions selected and connected at once.
+        u.Click(u.TreeRow("Alpha"));
+        u.Click(u.TreeRow("Beta"), MouseButton.Left, RawInputModifiers.Control);
+        u.ChooseFromMenu(u.TreeRow("Beta"), T("Explorer.Connect"));
+        await Until(() => Node(h, "Alpha").IsConnected && Node(h, "Beta").IsConnected, "both data sources to connect");
+
+        // One window, a console on each, both running.
+        u.Click(u.TreeRow("Beta"));
+        u.Click(u.Find<Button>(T("Explorer.Console")));
+        (await u.RunInConsole(h, "SELECT 'beta';")).Results.Single().Rows.Single()[0].ShouldBe("beta");
+        u.Click(u.TreeRow("Alpha"));
+        u.Click(u.Find<Button>(T("Explorer.Console")));
+        (await u.RunInConsole(h, "SELECT 'alpha';")).Results.Single().Rows.Single()[0].ShouldBe("alpha");
+        h.Services.Connections.Open.Select(c => c.Source.Name).Distinct().Order().ShouldBe(["Alpha", "Beta"]);
+
+        // A transaction left open: disconnecting asks; cancel keeps it, roll back undoes it.
+        u.Pick(T("Console.TransactionMode"), nameof(Sdk.Sessions.TransactionMode.Manual));
+        await u.RunInConsole(h, $"INSERT INTO sales.{table} VALUES (1);");
+        u.ChooseFromMenu(u.TreeRow("Alpha"), T("Explorer.Disconnect"));
+        await Until(() => h.ViewModel.Choice.IsOpen, "the question");
+        h.ViewModel.Choice.Message.ShouldContain("Alpha");
+        h.Screenshot("80-open-transaction");
+        u.Answer(h, T("Common.Cancel"));
+        Node(h, "Alpha").IsConnected.ShouldBeTrue();
+        u.ChooseFromMenu(u.TreeRow("Alpha"), T("Explorer.Disconnect"));
+        await Until(() => h.ViewModel.Choice.IsOpen, "the question");
+        u.Answer(h, T("Console.Rollback"));
+        await Until(() => !Node(h, "Alpha").IsConnected, "the disconnect");
+        (await ScalarAsync($"SELECT count(*) FROM sales.{table}")).ShouldBe(0L);
+
+        // Reconnecting with an open transaction: commit keeps the row.
+        h.ViewModel.Factory.Show(h.ViewModel.Factory.OpenDocuments.OfType<QueryConsoleViewModel>().First(c => c.Source.Name == "Alpha"));
+        await u.RunInConsole(h, $"INSERT INTO sales.{table} VALUES (2);");
+        u.ChooseFromMenu(u.TreeRow("Alpha"), T("Explorer.Reconnect"));
+        await Until(() => h.ViewModel.Choice.IsOpen, "the question");
+        u.Answer(h, T("Console.Commit"));
+        await Until(() => Node(h, "Alpha").IsConnected, "the reconnect");
+        (await ScalarAsync($"SELECT count(*) FROM sales.{table}")).ShouldBe(1L);
+
+        // Without a transaction nobody is asked.
+        u.ChooseFromMenu(u.TreeRow("Beta"), T("Explorer.Disconnect"));
+        await Until(() => !Node(h, "Beta").IsConnected, "the disconnect");
+        h.ViewModel.Choice.IsOpen.ShouldBeFalse();
+        await h.Services.Connections.DisconnectAllAsync();
+        await ScalarAsync($"DROP TABLE sales.{table}");
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0325", "UIUX-0127")]
+    public void A_data_source_opens_in_a_window_of_its_own()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        pg.Add(h, "Solo");
+        u.ChooseFromMenu(u.TreeRow("Solo"), T("Explorer.OpenInNewWindow"));
+        var windows = h.ViewModel.Windows!.Windows;
+        windows.Count.ShouldBe(2);
+        var other = (MainWindowViewModel)windows[1].DataContext!;
+        other.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Source.Name.ShouldBe("Solo");
+        windows[1].Close();
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0187", "ADMN-0025")]
+    public async Task The_database_password_is_changed_from_the_explorer()
+    {
+        var role = "e2e_pw_" + Guid.NewGuid().ToString("N")[..8];
+        await ScalarAsync($"CREATE ROLE {role} LOGIN PASSWORD 'old-pw'");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var source = h.Services.DataSources.Save(new DataSource
+            {
+                Name = "Rotating",
+                Host = pg.Host,
+                Port = pg.Port,
+                Database = "shop",
+                User = role,
+                Tls = new TlsSettings { Mode = TlsMode.Disable },
+            });
+            h.Services.Secrets.Set(source.SecretKey, "old-pw");
+
+            // Typed twice; a mismatch changes nothing.
+            u.ChooseFromMenu(u.TreeRow("Rotating"), T("Explorer.ChangePassword"));
+            u.AnswerPrompt("new-pw");
+            u.AnswerPrompt("other");
+            await Until(() => h.ViewModel.Toasts.Any(t => t.Message == T("Explorer.PasswordsDiffer")), "the warning");
+            u.ChooseFromMenu(u.TreeRow("Rotating"), T("Explorer.ChangePassword"));
+            u.AnswerPrompt("new-pw");
+            u.AnswerPrompt("new-pw");
+            await Until(() => h.ViewModel.Toasts.Any(t => t.Message == Dude.App.Localization.Loc.Instance.Format("Explorer.PasswordChanged", "Rotating")), "the change");
+            h.Services.Secrets.Get(source.SecretKey).ShouldBe("new-pw");
+            await using var check = new NpgsqlConnection($"Host={pg.Host};Port={pg.Port};Database=shop;Username={role};Password=new-pw;Pooling=false");
+            await check.OpenAsync(TestContext.Current.CancellationToken);
+
+            // A refused change says why.
+            await ScalarAsync($"ALTER ROLE {role} NOLOGIN");
+            await h.Services.Connections.DisconnectAllAsync();
+            u.ChooseFromMenu(u.TreeRow("Rotating"), T("Explorer.ChangePassword"));
+            u.AnswerPrompt("third-pw");
+            u.AnswerPrompt("third-pw");
+            await Until(() => h.ViewModel.Toasts.Any(t => t.Title == T("Explorer.ChangePassword") && t.Notification.Severity == Core.Notifications.NotificationSeverity.Error), "the error");
+        }
+        finally
+        {
+            await ScalarAsync($"DROP ROLE IF EXISTS {role}");
+        }
+    }
+}

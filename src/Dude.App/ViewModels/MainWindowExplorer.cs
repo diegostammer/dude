@@ -11,8 +11,19 @@ public sealed partial class MainWindowViewModel
         explorer.CopyRequested += (_, text) => CopyToClipboard(text);
         explorer.DefinitionRequested += (_, request) => Factory.OpenDocument(Definition(request.Source, request.Title, request.Text));
         explorer.MonitorRequested += (_, request) => OpenMonitor(request.Source, request.Kind);
+        explorer.Choose = Choice.AskAsync;
+        explorer.NewWindowRequested += (_, source) => OpenInNewWindow(source);
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
         explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);
+    }
+
+    /// <summary>Opens a new main window with a console on <paramref name="source"/>.</summary>
+    public void OpenInNewWindow(DataSource source)
+    {
+        if (Windows?.Open() is { DataContext: MainWindowViewModel window })
+        {
+            window.OpenConsole(source);
+        }
     }
 
     private DefinitionDocumentViewModel Definition(DataSource source, string name, string text, string? id = null)

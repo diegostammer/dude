@@ -140,6 +140,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public ConfirmViewModel Confirm { get; }
 
+    /// <summary>A question with several answers (commit, roll back or cancel).</summary>
+    public ChoiceViewModel Choice { get; } = new();
+
     /// <summary>The operating system's file pickers (set by the window; tests answer them themselves).</summary>
     public IFileDialogs? FileDialogs { get; set; }
 
