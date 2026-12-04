@@ -394,6 +394,11 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
             _ = table.CloseConnectionAsync().AsTask();
         }
 
+        if (dockable is MonitorDocument monitor)
+        {
+            _ = monitor.CloseConnectionAsync().AsTask();
+        }
+
         if (dockable is DudeDocument document)
         {
             _closed.Remove(document);

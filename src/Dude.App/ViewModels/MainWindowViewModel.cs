@@ -41,6 +41,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.AskText = Prompt.AskAsync;
         Factory.Explorer.AskAppearance = Appearance.AskAsync;
         Factory.Explorer.ManageTypesRequested += (_, _) => OpenConnectionTypes();
+        WireExplorer();
         services.DataSources.Changed += (_, _) => RefreshDataSourceTabs();
         Palette = new CommandPaletteViewModel(services.Search);
         Switcher = new SwitcherViewModel(() => Factory.RecentlyUsed, Factory.Show);
@@ -174,6 +175,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         TableEditorViewModel.KindName => DataSourceFor(id) is { } source && TableEditorViewModel.TableOf(id) is { } table ? TableEditor(source, table, id) : null,
         ConnectionTypesViewModel.KindName => ConnectionTypesTab(),
         ConnectionProfilesViewModel.KindName => new ConnectionProfilesViewModel(_services) { Confirm = Confirm.AskAsync, AskPath = AskPathAsync },
+        DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
+        SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
+        ServerDashboardViewModel.KindName => DataSourceFor(id) is { } source ? new ServerDashboardViewModel(_services, source, id) : null,
         _ => null,
     };
 
@@ -415,7 +419,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(node);
         if (IsTableLike(node))
         {
-            OpenTable(node.Source.Source, new Sdk.Editing.TableRef(node.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, node.Model.Name));
+            OpenTable(node.EffectiveSource, new Sdk.Editing.TableRef(node.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, node.Model.Name));
         }
     }
 
@@ -426,7 +430,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (IsTableLike(node))
         {
             var dialect = _services.Drivers.Get(node.Source.Source.DriverId).Dialect;
-            OpenConsole(node.Source.Source, $"SELECT * FROM {dialect.Qualify([.. node.Model.Path.Skip(1)])};", run: true);
+            OpenConsole(node.EffectiveSource, $"SELECT * FROM {dialect.Qualify([.. node.Model.Path.Skip(1)])};", run: true);
         }
     }
 

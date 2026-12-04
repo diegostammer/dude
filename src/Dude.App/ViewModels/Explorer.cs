@@ -6,13 +6,25 @@ using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.Core.Connections;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Servers;
 
 namespace Dude.App.ViewModels;
 
 /// <summary>A node of the database explorer tree.</summary>
 public abstract partial class ExplorerNode : ObservableObject
 {
+    protected ExplorerNode() => Children.CollectionChanged += (_, e) =>
+    {
+        foreach (var child in e.NewItems?.OfType<ExplorerNode>() ?? [])
+        {
+            child.Parent = this;
+        }
+    };
+
     public ObservableCollection<ExplorerNode> Children { get; } = [];
+
+    /// <summary>The node this one is shown under (null for a root).</summary>
+    public ExplorerNode? Parent { get; private set; }
 
     /// <summary>Text shown in the tree.</summary>
     public abstract string Label { get; }
@@ -63,6 +75,7 @@ public abstract partial class ExplorerNode : ObservableObject
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
+            _loaded = false; // opening the node again tries again
             Children.Clear();
             Error = e.Message;
             Children.Add(new MessageNode(e.Message, "CircleX"));
@@ -85,6 +98,22 @@ public abstract partial class ExplorerNode : ObservableObject
     }
 
     protected virtual Task<IReadOnlyList<ExplorerNode>> LoadChildrenAsync() => Task.FromResult<IReadOnlyList<ExplorerNode>>([]);
+
+    /// <summary>This node and every node below it, depth first.</summary>
+    public IEnumerable<ExplorerNode> SelfAndDescendants() => Children.SelectMany(c => c.SelfAndDescendants()).Prepend(this);
+
+    /// <summary>Labels from just below <paramref name="top"/> down to this node, e.g. "Tables/orders".</summary>
+    internal string PathBelow(ExplorerNode top)
+    {
+        var labels = new List<string>();
+        for (var node = this; node is not null && node != top; node = node.Parent)
+        {
+            labels.Add(node.Label);
+        }
+
+        labels.Reverse();
+        return string.Join('/', labels);
+    }
 }
 
 /// <summary>A message in the tree: "Loading…", an error, "No objects".</summary>
@@ -110,17 +139,30 @@ public sealed class FolderNode(string path, string? color = null, string? icon =
     public bool HasColor => color is not null;
 }
 
+/// <summary>Which object groups a database's children show (one database per data source, or server and database levels apart).</summary>
+public enum ObjectLevel
+{
+    /// <summary>Schemas, database objects and server objects together (single-database data sources).</summary>
+    All,
+
+    /// <summary>Only server-wide objects: roles and tablespaces (next to the "Databases" group).</summary>
+    Server,
+
+    /// <summary>Schemas and database objects, without the server-wide ones.</summary>
+    Database,
+}
+
 /// <summary>A data source: connects on expansion and shows its databases or schemas.</summary>
 public sealed partial class DataSourceNode : ExplorerNode
 {
-    private readonly ExplorerToolViewModel _owner;
-
     public DataSourceNode(ExplorerToolViewModel owner, DataSource source)
     {
-        _owner = owner;
+        Owner = owner;
         Source = source;
         Invalidate();
     }
+
+    internal ExplorerToolViewModel Owner { get; }
 
     public DataSource Source { get; private set; }
 
@@ -132,19 +174,25 @@ public sealed partial class DataSourceNode : ExplorerNode
     public override string? Detail => Source.Database is null ? Source.Host : $"{Source.Database}@{Source.Host}";
 
     /// <summary>The connection type (Development, Production, a custom one…).</summary>
-    public ConnectionType Type => ConnectionTypes.Find(Source.ConnectionType, _owner.Services.DataSources.ConnectionTypes);
+    public ConnectionType Type => ConnectionTypes.Find(Source.ConnectionType, Owner.Services.DataSources.ConnectionTypes);
 
     /// <summary>Tooltip: where it connects and its connection type.</summary>
     public string ToolTip => $"{Detail}\n{Loc.Instance["DataSource.Type"]}: {Type.Name}";
 
     /// <summary>Accent colour of the data source (its own or its connection type's).</summary>
-    public string Color => ConnectionTypes.ColorOf(Source, _owner.Services.DataSources.ConnectionTypes);
+    public string Color => ConnectionTypes.ColorOf(Source, Owner.Services.DataSources.ConnectionTypes);
+
+    /// <summary>Starred data sources show a star and come first in their folder.</summary>
+    public bool IsStarred => Source.Starred;
 
     [ObservableProperty]
     public partial bool IsConnected { get; set; }
 
     /// <summary>The loaded metadata (database node with schemas), cached until refreshed.</summary>
     public DbObject? Model { get; private set; }
+
+    /// <summary>What the server told about itself when the explorer connected.</summary>
+    public ServerProfile? Server { get; private set; }
 
     public override bool HasLazyChildren => true;
 
@@ -157,16 +205,29 @@ public sealed partial class DataSourceNode : ExplorerNode
         OnPropertyChanged(nameof(Icon));
         OnPropertyChanged(nameof(Type));
         OnPropertyChanged(nameof(ToolTip));
+        OnPropertyChanged(nameof(IsStarred));
     }
 
     protected override async Task<IReadOnlyList<ExplorerNode>> LoadChildrenAsync()
     {
-        var connection = await _owner.MetadataConnectionAsync(Source).ConfigureAwait(true);
+        var connection = await Owner.MetadataConnectionAsync(Source).ConfigureAwait(true);
         IsConnected = true;
+        Server = connection.Session.Server;
         var inspector = (ISchemaInspector)connection.Session;
-        var scope = new InspectionScope { Schemas = Source.VisibleSchemas, Level = IntrospectionLevel.NoSources };
-        Model = await inspector.InspectAsync(scope).ConfigureAwait(true);
-        return ObjectNode.Groups(this, Model);
+        Model = await inspector.InspectAsync(Owner.ScopeFor(Source)).ConfigureAwait(true);
+        Owner.NodeLoaded(this);
+        if (Source.SingleDatabase)
+        {
+            return ObjectNode.Groups(this, null, Model, ObjectLevel.All);
+        }
+
+        // Every database of the server, the connected one already loaded and open; server-wide objects beside them.
+        var current = Model;
+        var databases = (await inspector.ListDatabasesAsync().ConfigureAwait(true))
+            .Where(d => Owner.ShowSystemObjects || !d.IsSystem || d.Name == current.Name)
+            .Select(d => new DatabaseNode(this, d, d.Name == current.Name ? current : null));
+        var group = new GroupNode(Loc.Instance["Explorer.Databases"], "Database", databases) { IsExpanded = true }.Fill();
+        return [group, .. ObjectNode.Groups(this, null, Model, ObjectLevel.Server)];
     }
 
     /// <summary>Reloads the metadata (after DDL, or the Refresh button).</summary>
@@ -181,8 +242,65 @@ public sealed partial class DataSourceNode : ExplorerNode
     {
         IsConnected = false;
         Model = null;
+        Server = null;
         IsExpanded = false;
         Invalidate();
+    }
+}
+
+/// <summary>A database of a server that shows all its databases: loads its schemas on its own connection when expanded.</summary>
+public sealed class DatabaseNode : ExplorerNode
+{
+    private readonly DbObject? _preloaded;
+
+    public DatabaseNode(DataSourceNode source, DbObject info, DbObject? loaded = null)
+    {
+        Source = source;
+        Info = info;
+        _preloaded = loaded;
+        Model = loaded;
+        if (loaded is null)
+        {
+            Invalidate();
+        }
+        else
+        {
+            foreach (var child in ObjectNode.Groups(source, null, loaded, ObjectLevel.Database))
+            {
+                Children.Add(child);
+            }
+
+            IsExpanded = true;
+        }
+    }
+
+    public DataSourceNode Source { get; }
+
+    /// <summary>The database as the server lists it (owner, encoding, collation, comment).</summary>
+    public DbObject Info { get; }
+
+    /// <summary>Its schemas and objects, once loaded.</summary>
+    public DbObject? Model { get; private set; }
+
+    /// <summary>The database the data source connects to (loaded with it, on the explorer's main connection).</summary>
+    public bool IsCurrent => _preloaded is not null;
+
+    /// <summary>The database to connect to for this node's objects: null for the data source's own.</summary>
+    public string? Database => IsCurrent ? null : Info.Name;
+
+    public override string Label => Info.Name;
+
+    public override string Icon => "Database";
+
+    public override string? Detail => IsCurrent ? Loc.Instance["Explorer.CurrentDatabase"] : Info.Comment;
+
+    public override bool HasLazyChildren => !IsCurrent;
+
+    protected override async Task<IReadOnlyList<ExplorerNode>> LoadChildrenAsync()
+    {
+        var connection = await Source.Owner.MetadataConnectionAsync(Source.Source, Info.Name).ConfigureAwait(true);
+        Model = await ((ISchemaInspector)connection.Session).InspectAsync(Source.Owner.ScopeFor(Source.Source)).ConfigureAwait(true);
+        return ObjectNode.Groups(Source, Info.Name, Model, ObjectLevel.Database);
     }
 }
 
@@ -209,6 +327,9 @@ public sealed class GroupNode(string label, string icon, IEnumerable<ExplorerNod
 /// <summary>A database object (schema, table, column, …).</summary>
 public sealed class ObjectNode : ExplorerNode
 {
+    /// <summary>Objects of the whole server, shown once beside the databases.</summary>
+    private static readonly HashSet<ObjectKind> ServerKinds = [ObjectKind.Role, ObjectKind.Tablespace];
+
     private static readonly (ObjectKind Kind, string Key, string Icon)[] GroupOrder =
     [
         (ObjectKind.Table, "Explorer.Tables", "Table"),
@@ -221,8 +342,25 @@ public sealed class ObjectNode : ExplorerNode
         (ObjectKind.Aggregate, "Explorer.Aggregates", "SquareFunction"),
         (ObjectKind.Type, "Explorer.Types", "Shapes"),
         (ObjectKind.Domain, "Explorer.Types", "Shapes"),
+        (ObjectKind.Collation, "Explorer.Collations", "ArrowDownAZ"),
+        (ObjectKind.Operator, "Explorer.Operators", "Diff"),
+        (ObjectKind.TextSearchConfiguration, "Explorer.TextSearch", "TextSearch"),
+        (ObjectKind.Statistics, "Explorer.Statistics", "ChartColumn"),
+        (ObjectKind.Synonym, "Explorer.Synonyms", "Link"),
+        (ObjectKind.Package, "Explorer.Packages", "Package"),
         (ObjectKind.Extension, "Explorer.Extensions", "Puzzle"),
+        (ObjectKind.Language, "Explorer.Languages", "Languages"),
+        (ObjectKind.Cast, "Explorer.Casts", "ArrowRightLeft"),
+        (ObjectKind.ForeignDataWrapper, "Explorer.ForeignDataWrappers", "Plug"),
+        (ObjectKind.ForeignServer, "Explorer.ForeignServers", "Server"),
+        (ObjectKind.UserMapping, "Explorer.UserMappings", "UserCheck"),
+        (ObjectKind.Publication, "Explorer.Publications", "Send"),
+        (ObjectKind.Subscription, "Explorer.Subscriptions", "Inbox"),
+        (ObjectKind.EventTrigger, "Explorer.EventTriggers", "Zap"),
+        (ObjectKind.Job, "Explorer.Jobs", "Clock"),
         (ObjectKind.Role, "Explorer.Roles", "User"),
+        (ObjectKind.Tablespace, "Explorer.Tablespaces", "HardDrive"),
+        (ObjectKind.Other, "Explorer.Other", "Shapes"),
     ];
 
     /// <summary>Groups under a table or view (a primary key shows once, under Keys, not again as its index).</summary>
@@ -240,17 +378,24 @@ public sealed class ObjectNode : ExplorerNode
         (ObjectKind.Policy, "Explorer.Policies", "Shield"),
     ];
 
-    public ObjectNode(DataSourceNode source, DbObject model)
+    public ObjectNode(DataSourceNode source, string? database, DbObject model)
     {
         Source = source;
+        Database = database;
         Model = model;
-        foreach (var child in Groups(source, model))
+        foreach (var child in Groups(source, database, model, ObjectLevel.All))
         {
             Children.Add(child);
         }
     }
 
     public DataSourceNode Source { get; }
+
+    /// <summary>The database the object lives in when it is not the data source's own (null: the data source's).</summary>
+    public string? Database { get; }
+
+    /// <summary>The data source to open the object with: the data source, pointed at the object's database.</summary>
+    public DataSource EffectiveSource => Database is null ? Source.Source : Source.Source with { Database = Database };
 
     public DbObject Model { get; }
 
@@ -264,10 +409,10 @@ public sealed class ObjectNode : ExplorerNode
         ObjectKind.Column => Model.Properties.ContainsKey("identity") ? "KeyRound" : "Columns3",
         ObjectKind.PrimaryKey or ObjectKind.UniqueKey => "KeyRound",
         ObjectKind.ForeignKey => "Link",
-        ObjectKind.Index => "ListOrdered",
+        ObjectKind.Index or ObjectKind.Sequence => "ListOrdered",
         ObjectKind.Function or ObjectKind.Procedure or ObjectKind.Aggregate => "SquareFunction",
-        ObjectKind.Trigger => "Zap",
-        _ => "Shapes",
+        ObjectKind.Trigger or ObjectKind.EventTrigger => "Zap",
+        _ => GroupOrder.FirstOrDefault(g => g.Kind == Model.Kind).Icon ?? "Shapes",
     };
 
     public override string? Detail => Model.Column?.DataType
@@ -275,15 +420,23 @@ public sealed class ObjectNode : ExplorerNode
         ?? Model.Routine?.Arguments
         ?? Model.Comment;
 
-    /// <summary>Children of a database, schema or table grouped by kind.</summary>
-    internal static IReadOnlyList<ExplorerNode> Groups(DataSourceNode source, DbObject model)
+    /// <summary>Children of a database, schema, table or other object, grouped by kind.</summary>
+    internal static IReadOnlyList<ExplorerNode> Groups(DataSourceNode source, string? database, DbObject model, ObjectLevel level)
     {
         var tableLike = model.Kind is ObjectKind.Table or ObjectKind.View or ObjectKind.MaterializedView or ObjectKind.ForeignTable;
+        var system = source.Owner.ShowSystemObjects;
         var result = new List<ExplorerNode>();
-        if (model.Kind == ObjectKind.Database)
+        if (model.Kind == ObjectKind.Database && level != ObjectLevel.Server)
         {
-            result.AddRange(model.ChildrenOf(ObjectKind.Schema).Select(s => new ObjectNode(source, s)));
+            result.AddRange(model.ChildrenOf(ObjectKind.Schema).Select(s => new ObjectNode(source, database, s)));
         }
+
+        bool Wanted(DbObject child) => model.Kind != ObjectKind.Database || level switch
+        {
+            ObjectLevel.Server => ServerKinds.Contains(child.Kind),
+            ObjectLevel.Database => !ServerKinds.Contains(child.Kind),
+            _ => true,
+        };
 
         // An index that backs a key is shown as the key.
         var keys = model.Children.Where(c => c.Kind is ObjectKind.PrimaryKey or ObjectKind.UniqueKey or ObjectKind.ExclusionConstraint).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
@@ -291,11 +444,12 @@ public sealed class ObjectNode : ExplorerNode
         {
             var kinds = group.Select(g => g.Kind).ToHashSet();
             var items = model.Children.Where(c => kinds.Contains(c.Kind)
-                && !(c.Kind == ObjectKind.Role && c.IsSystem)
+                && Wanted(c)
+                && (system || !c.IsSystem)
                 && !(c.Kind == ObjectKind.Index && keys.Contains(c.Name))).ToList();
             if (items.Count > 0)
             {
-                result.Add(new GroupNode(Loc.Instance[group.Key], group.First().Icon, items.Select(i => new ObjectNode(source, i))).Fill());
+                result.Add(new GroupNode(Loc.Instance[group.Key], group.First().Icon, items.Select(i => new ObjectNode(source, database, i))).Fill());
             }
         }
 
@@ -306,7 +460,8 @@ public sealed class ObjectNode : ExplorerNode
 /// <summary>The database explorer tool window: data sources by folder, their objects, and actions on them.</summary>
 public sealed partial class ExplorerToolViewModel : Tool
 {
-    private readonly Dictionary<Guid, Connection> _metadata = [];
+    /// <summary>The explorer's metadata connections, by data source and database ("" for the data source's own).</summary>
+    private readonly Dictionary<(Guid Source, string Database), Connection> _metadata = [];
 
     public ExplorerToolViewModel(AppServices services)
     {
@@ -328,7 +483,7 @@ public sealed partial class ExplorerToolViewModel : Tool
     [ObservableProperty]
     public partial string Filter { get; set; } = string.Empty;
 
-    public bool HasNoDataSources => Roots.Count == 0 && Filter.Length == 0;
+    public bool HasNoDataSources => Roots.Count == 0 && Filter.Length == 0 && !ShowOnlyFavourites;
 
     /// <summary>Raised to open the data-source editor (null: a new data source).</summary>
     public event EventHandler<DataSource?>? EditRequested;
@@ -357,48 +512,115 @@ public sealed partial class ExplorerToolViewModel : Tool
     /// <summary>Raised to query a table or view in a new console.</summary>
     public event EventHandler<ObjectNode>? QueryRequested;
 
+    /// <summary>Show system schemas, system roles, template databases and other built-in objects.</summary>
+    [ObservableProperty]
+    public partial bool ShowSystemObjects { get; set; }
+
+    /// <summary>Show only starred data sources.</summary>
+    [ObservableProperty]
+    public partial bool ShowOnlyFavourites { get; set; }
+
     partial void OnFilterChanged(string value) => Rebuild();
 
-    partial void OnSelectedChanged(ExplorerNode? value)
+    partial void OnShowOnlyFavouritesChanged(bool value) => Rebuild();
+
+    /// <summary>Loads connected data sources again, with or without the system objects.</summary>
+    partial void OnShowSystemObjectsChanged(bool value)
     {
-        OnPropertyChanged(nameof(IsFolderSelected));
-        OnPropertyChanged(nameof(IsDataSourceNodeSelected));
-        OnPropertyChanged(nameof(IsSourceSelected));
-        OnPropertyChanged(nameof(IsObjectSelected));
-        OnPropertyChanged(nameof(CanChangeAppearance));
-        OnPropertyChanged(nameof(CanMove));
+        foreach (var node in Roots.SelectMany(Flatten).OfType<DataSourceNode>().Where(n => n.IsConnected).ToList())
+        {
+            _ = node.RefreshAsync();
+        }
     }
+
+    partial void OnSelectedChanged(ExplorerNode? value) => SelectionChanged();
+
+    /// <summary>A data source finished connecting: the properties panel shows its server when it is selected.</summary>
+    internal void NodeLoaded(ExplorerNode node)
+    {
+        if (Selected == node)
+        {
+            SelectionChanged();
+        }
+    }
+
+    private IReadOnlyList<ExplorerNode> _selection = [];
+
+    /// <summary>Takes the tree's selection (several rows with Ctrl or Shift).</summary>
+    public void SetSelection(IEnumerable<ExplorerNode> nodes)
+    {
+        _selection = [.. nodes];
+        SelectionChanged();
+    }
+
+    private void SelectionChanged()
+    {
+        foreach (var name in new[]
+        {
+            nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(IsSourceSelected), nameof(IsObjectSelected),
+            nameof(CanChangeAppearance), nameof(CanMove), nameof(IsSingleDataSourceSelected), nameof(HasDefinition), nameof(IsStarredSelected),
+            nameof(SelectedSourceNodes), nameof(CanCopyName), nameof(CanStar),
+        })
+        {
+            OnPropertyChanged(name);
+        }
+
+        SelectedNodeChanged?.Invoke(this, Selected);
+    }
+
+    /// <summary>Raised when the selected node changes (the properties panel follows it).</summary>
+    public event EventHandler<ExplorerNode?>? SelectedNodeChanged;
+
+    /// <summary>Data sources selected in the tree: every selected data source row, or the single selected one.</summary>
+    public IReadOnlyList<DataSourceNode> SelectedSourceNodes =>
+        Selected is null ? []
+        : _selection.Contains(Selected) ? [.. _selection.OfType<DataSourceNode>()]
+        : Selected is DataSourceNode single ? [single] : [];
 
     public bool IsFolderSelected => Selected is FolderNode;
 
     /// <summary>The data source node itself is selected (not an object under it).</summary>
     public bool IsDataSourceNodeSelected => Selected is DataSourceNode;
 
+    /// <summary>Exactly one data source is selected (edit, duplicate, colour).</summary>
+    public bool IsSingleDataSourceSelected => Selected is DataSourceNode && SelectedSourceNodes.Count <= 1;
+
     /// <summary>A data source or an object under it is selected.</summary>
     public bool IsSourceSelected => SelectedSource is not null;
 
     public bool IsObjectSelected => Selected is ObjectNode;
 
-    public bool CanChangeAppearance => Selected is FolderNode or DataSourceNode;
+    /// <summary>An object or a database: it may have DDL.</summary>
+    public bool HasDefinition => Selected is ObjectNode or DatabaseNode;
+
+    public bool CanCopyName => Selected is ObjectNode or DatabaseNode or DataSourceNode;
+
+    /// <summary>Every selected data source is starred (the menu offers to unstar them).</summary>
+    public bool IsStarredSelected => SelectedSourceNodes is { Count: > 0 } nodes && nodes.All(n => n.IsStarred);
+
+    public bool CanChangeAppearance => Selected is FolderNode || IsSingleDataSourceSelected;
 
     public bool CanMove => Selected is FolderNode or DataSourceNode;
 
-    /// <summary>The selected data source (the node or the one above the selected object).</summary>
-    public DataSourceNode? SelectedSource => Selected switch
+    /// <summary>The selected data source (the node or the one above the selected object, database or group).</summary>
+    public DataSourceNode? SelectedSource
     {
-        DataSourceNode d => d,
-        ObjectNode o => o.Source,
-        _ => null,
-    };
+        get
+        {
+            for (var node = Selected; node is not null; node = node.Parent)
+            {
+                if (node is DataSourceNode source)
+                {
+                    return source;
+                }
+            }
+
+            return null;
+        }
+    }
 
     /// <summary>The selected folder: the folder node, or the folder of the selected data source ("" for the top level).</summary>
-    public string SelectedFolder => Selected switch
-    {
-        FolderNode f => f.Path,
-        DataSourceNode d => d.Source.Folder,
-        ObjectNode o => o.Source.Source.Folder,
-        _ => string.Empty,
-    };
+    public string SelectedFolder => Selected is FolderNode f ? f.Path : SelectedSource?.Source.Folder ?? string.Empty;
 
     /// <summary>Rebuilds folders and data sources from the store, keeping loaded nodes and collapsed folders.</summary>
     public void Rebuild()
@@ -408,7 +630,10 @@ public sealed partial class ExplorerToolViewModel : Tool
         var collapsed = flat.OfType<FolderNode>().Where(f => !f.IsExpanded).Select(f => f.Path).ToHashSet(StringComparer.Ordinal);
         Roots.Clear();
         var store = Services.DataSources;
-        var sources = (Filter.Length == 0 ? store.All : store.Search(Filter)).ToList();
+        var sources = (Filter.Length == 0 ? store.All : store.Search(Filter))
+            .Where(s => !ShowOnlyFavourites || s.Starred)
+            .OrderBy(s => s.Starred ? 0 : 1) // starred first, each part in the user's order
+            .ToList();
         var folders = new Dictionary<string, FolderNode>(StringComparer.Ordinal);
         FolderNode FolderFor(string path)
         {
@@ -424,7 +649,7 @@ public sealed partial class ExplorerToolViewModel : Tool
             return folder;
         }
 
-        if (Filter.Length == 0)
+        if (Filter.Length == 0 && !ShowOnlyFavourites)
         {
             foreach (var folder in store.Folders)
             {
@@ -441,6 +666,8 @@ public sealed partial class ExplorerToolViewModel : Tool
 
         FoldersFirst(Roots);
         OnPropertyChanged(nameof(HasNoDataSources));
+        OnPropertyChanged(nameof(ConnectionTypeChoices));
+        SelectionChanged(); // starred and read-only state of the selection may have changed
     }
 
     /// <summary>Folders above data sources, each kept in its order (folders by name, data sources as the user ordered them).</summary>
@@ -465,17 +692,27 @@ public sealed partial class ExplorerToolViewModel : Tool
     private static IEnumerable<ExplorerNode> Flatten(ExplorerNode node) => node.Children.SelectMany(Flatten).Prepend(node);
 
     /// <summary>The explorer's own connection to a data source (separate from consoles), opened on demand.</summary>
-    internal async Task<Connection> MetadataConnectionAsync(DataSource source)
+    /// <summary>
+    /// The explorer's own connection to a data source (separate from consoles), opened on demand; with
+    /// <paramref name="database"/>, one to another database of the same server.
+    /// </summary>
+    internal async Task<Connection> MetadataConnectionAsync(DataSource source, string? database = null)
     {
-        if (_metadata.TryGetValue(source.Id, out var open) && !open.IsStale && open.Session.IsOpen)
+        var key = (source.Id, database ?? string.Empty);
+        if (_metadata.TryGetValue(key, out var open) && !open.IsStale && open.Session.IsOpen)
         {
             return open;
         }
 
-        var connection = await Services.Connections.OpenAsync(source, Services.DataSources).ConfigureAwait(true);
-        _metadata[source.Id] = connection;
+        var target = database is null ? source : source with { Database = database };
+        var connection = await Services.Connections.OpenAsync(target, Services.DataSources).ConfigureAwait(true);
+        _metadata[key] = connection;
         return connection;
     }
+
+    /// <summary>What the explorer loads of a data source: its visible schemas, with system ones when shown.</summary>
+    internal InspectionScope ScopeFor(DataSource source) =>
+        new() { Schemas = source.VisibleSchemas, Level = IntrospectionLevel.NoSources, IncludeSystem = ShowSystemObjects };
 
     [RelayCommand]
     public void NewDataSource() => EditRequested?.Invoke(this, null);
@@ -510,14 +747,18 @@ public sealed partial class ExplorerToolViewModel : Tool
     [RelayCommand]
     public async Task Disconnect()
     {
-        if (SelectedSource is not { } node)
+        if (SelectedSource is { } node)
         {
-            return;
+            await DisconnectAsync(node).ConfigureAwait(true);
         }
+    }
 
-        if (_metadata.Remove(node.Source.Id, out var connection))
+    private async Task DisconnectAsync(DataSourceNode node)
+    {
+        foreach (var key in _metadata.Keys.Where(k => k.Source == node.Source.Id).ToList())
         {
-            await connection.DisposeAsync().ConfigureAwait(true);
+            _metadata.Remove(key, out var connection);
+            await connection!.DisposeAsync().ConfigureAwait(true);
         }
 
         await Services.Connections.DisconnectAsync(node.Source.Id).ConfigureAwait(true);
@@ -533,16 +774,38 @@ public sealed partial class ExplorerToolViewModel : Tool
         }
     }
 
+    /// <summary>Deletes the selected data sources after asking once (one name, or how many).</summary>
     [RelayCommand]
     public async Task Delete()
     {
-        if (SelectedSource is not { } node || (ConfirmDelete is { } confirm && !await confirm(node.Source).ConfigureAwait(true)))
+        var nodes = SelectedSourceNodes;
+        if (nodes.Count == 0 && SelectedSource is { } single)
+        {
+            nodes = [single];
+        }
+
+        if (nodes.Count == 0)
         {
             return;
         }
 
-        await Disconnect().ConfigureAwait(true);
-        Services.DataSources.Remove(node.Source.Id, Services.Secrets);
+        if (nodes.Count > 1)
+        {
+            if (Confirm is { } ask && !await ask(Loc.Instance["Explorer.Delete"], Loc.Instance.Format("Explorer.DeleteManyConfirm", nodes.Count)).ConfigureAwait(true))
+            {
+                return;
+            }
+        }
+        else if (ConfirmDelete is { } confirm && !await confirm(nodes[0].Source).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        foreach (var node in nodes)
+        {
+            await DisconnectAsync(node).ConfigureAwait(true);
+            Services.DataSources.Remove(node.Source.Id, Services.Secrets);
+        }
     }
 
     [RelayCommand]
@@ -649,7 +912,11 @@ public sealed partial class ExplorerToolViewModel : Tool
                 MoveFolder(folder.Path, target);
                 break;
             case DataSourceNode node when await Ask(Loc.Instance["Explorer.MoveTo"], node.Source.Folder, Suggest).ConfigureAwait(true) is { } target:
-                MoveDataSource(node.Source.Id, target);
+                foreach (var each in SelectedSourceNodes.DefaultIfEmpty(node).ToList())
+                {
+                    MoveDataSource(each.Source.Id, target);
+                }
+
                 break;
         }
     }
@@ -686,7 +953,10 @@ public sealed partial class ExplorerToolViewModel : Tool
     }
 
     /// <summary>The qualified name of the selected object, for "Copy reference".</summary>
-    public string? SelectedReference => Selected is ObjectNode node
-        ? Services.Drivers.Get(node.Source.Source.DriverId).Dialect.Qualify([.. node.Model.Path.Skip(1)])
-        : null;
+    public string? SelectedReference => Selected switch
+    {
+        ObjectNode node => Services.Drivers.Get(node.Source.Source.DriverId).Dialect.Qualify([.. node.Model.Path.Skip(1)]),
+        DatabaseNode database => Services.Drivers.Get(database.Source.Source.DriverId).Dialect.Qualify([database.Info.Name]),
+        _ => null,
+    };
 }
