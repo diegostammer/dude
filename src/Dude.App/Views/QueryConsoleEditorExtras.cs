@@ -258,8 +258,6 @@ public sealed partial class QueryConsoleView
     {
         private Dictionary<int, Control> _blocks = [];
 
-        public IReadOnlyDictionary<int, Control> Blocks => _blocks;
-
         public void Set(Dictionary<int, Control> blocks) => _blocks = blocks;
 
         /// <summary>Forgets every block (the text changed under them); true when there were some.</summary>
