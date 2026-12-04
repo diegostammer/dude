@@ -131,6 +131,11 @@ public class CommandLineConnectionTests
         CommandLineConnections.ParseTls(" Allow ").ShouldBe(TlsMode.Allow);
         CommandLineConnections.ParseTls("prefer").ShouldBe(TlsMode.Prefer);
         CommandLineConnections.ParseTls("verify-ca").ShouldBe(TlsMode.VerifyCa);
+        CommandLineConnections.ParseTls("require").ShouldBe(TlsMode.Require);
+        CommandLineParser.Parse(["--port", "0"]).Errors.ShouldBe(["Invalid port '0'."]);
+        var flags = CommandLineConnections.Resolve(Parse("--connect", "host=h|save=1|console=no", "--console"), [], Drivers)!;
+        (flags.Save, flags.OpenConsole).ShouldBe((true, true));
+        CommandLineConnections.Resolve(Parse("--connect", "host=h|save=no"), [], Drivers)!.Save.ShouldBeFalse();
     }
 
     [Fact]
@@ -149,6 +154,8 @@ public class CommandLineConnectionTests
         CommandLineConnections.ParseSpec(connect).ShouldBe(new Dictionary<string, string> { ["host"] = "db", ["database"] = "shop two", ["name"] = "A B" });
         CommandLineConnections.ApplyUrls(new CommandLineOptions { Urls = ["http://example.com"] }, errors).Focus.ShouldBeFalse();
         errors[^1].ShouldBe("Not a DUDE link: http://example.com");
+        CommandLineConnections.ApplyUrls(new CommandLineOptions { Urls = ["dude://["] }, errors).Urls.ShouldBeEmpty();
+        errors[^1].ShouldBe("Not a DUDE link: dude://[");
         Should.Throw<ArgumentNullException>(() => CommandLineConnections.ApplyUrls(null!, errors));
         Should.Throw<ArgumentNullException>(() => CommandLineConnections.ApplyUrls(new CommandLineOptions(), null!));
     }

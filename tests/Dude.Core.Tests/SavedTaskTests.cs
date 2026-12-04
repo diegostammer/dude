@@ -37,6 +37,10 @@ public class SavedTaskTests
         again.Delete("backup", "nightly").ShouldBeFalse();
         again.For("backup").ShouldHaveSingleItem().Name.ShouldBe("Archive");
         new SavedTaskStore(file).For("restore").ShouldHaveSingleItem();
+        var quiet = new SavedTaskStore(file);
+        quiet.Save(new SavedTask { Kind = "restore", Name = "unwatched" });
+        quiet.Delete("restore", "unwatched").ShouldBeTrue();
+        store.Delete("restore", "nightly").ShouldBeTrue();
 
         Should.Throw<ArgumentException>(() => store.Save(new SavedTask { Kind = "backup", Name = " " }));
         Should.Throw<ArgumentNullException>(() => store.Save(null!));

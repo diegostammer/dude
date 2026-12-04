@@ -29,6 +29,7 @@ public class CommandLineTests
         CommandLine.Split("\"a\\b\" c\\").ShouldBe(["a\\b", "c\\"]);
         CommandLine.Split(@"--file=C:\dumps\a.sql", windows: true).ShouldBe([@"--file=C:\dumps\a.sql"]);
         CommandLine.Split("''").ShouldBe([string.Empty]);
+        CommandLine.Split("a\r\nb").ShouldBe(["a", "b"]);
         CommandLine.Split(string.Empty).ShouldBeEmpty();
         Should.Throw<FormatException>(() => CommandLine.Split("'open"));
         Should.Throw<FormatException>(() => CommandLine.Split("\"open"));

@@ -15,6 +15,7 @@ public class ConnectionAdviceTests
     [InlineData("The operation has timed out.", ConnectionAdvice.Timeout)]
     [InlineData("Received unexpected backend message; protocol violation", ConnectionAdvice.Compatibility)]
     [InlineData("Something odd", ConnectionAdvice.General)]
+    [InlineData("the database is locked", ConnectionAdvice.General)]
     public void Errors_map_to_what_to_check(string error, string advice) => ConnectionAdvice.For(error)[0].ShouldBe(advice);
 
     [Fact]
