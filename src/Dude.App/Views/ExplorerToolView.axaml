@@ -5,6 +5,15 @@
              xmlns:c="using:Dude.App.Controls"
              x:Class="Dude.App.Views.ExplorerToolView"
              x:DataType="vm:ExplorerToolViewModel">
+  <UserControl.Styles>
+    <Style Selector="MenuItem#KindMenu > MenuItem" x:DataType="vm:ToggleChoice">
+      <Setter Property="Header" Value="{Binding Title}" />
+      <Setter Property="ToggleType" Value="CheckBox" />
+      <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
+      <Setter Property="Command" Value="{Binding Command}" />
+      <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+    </Style>
+  </UserControl.Styles>
   <DockPanel>
     <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" ItemSpacing="2" LineSpacing="2" Margin="6,4">
       <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding NewDataSourceCommand}"
@@ -40,6 +49,59 @@
                     ToolTip.Tip="{l:Tr Explorer.OnlyFavourites}" AutomationProperties.Name="{l:Tr Explorer.OnlyFavourites}">
         <c:Icon Kind="Star" />
       </ToggleButton>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CollapseAllCommand}"
+              ToolTip.Tip="{l:Tr Explorer.CollapseAll}" AutomationProperties.Name="{l:Tr Explorer.CollapseAll}">
+        <c:Icon Kind="ListCollapse" />
+      </Button>
+      <Menu Height="26" Padding="0" Background="Transparent">
+        <MenuItem x:Name="ViewOptions" Padding="5,4" ToolTip.Tip="{l:Tr Explorer.ViewOptions}" AutomationProperties.Name="{l:Tr Explorer.ViewOptions}">
+          <MenuItem.Header>
+            <c:Icon Kind="SlidersHorizontal" Width="16" Height="16" />
+          </MenuItem.Header>
+          <MenuItem Header="{l:Tr Explorer.ShowSystem}" ToggleType="CheckBox" IsChecked="{Binding ShowSystemObjects, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.ConnectedOnly}" ToggleType="CheckBox" IsChecked="{Binding ShowConnectedOnly, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.ShowHidden}" ToggleType="CheckBox" IsChecked="{Binding ShowHidden, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.HideHosts}" ToggleType="CheckBox" IsChecked="{Binding HideHosts, Mode=TwoWay}" />
+          <Separator />
+          <MenuItem Header="{l:Tr Explorer.ShowComments}" ToggleType="CheckBox" IsChecked="{Binding ShowComments, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.ShowSizes}" ToggleType="CheckBox" IsChecked="{Binding ShowSizes, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.ShowRefreshTime}" ToggleType="CheckBox" IsChecked="{Binding ShowRefreshTime, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.BoldOpen}" ToggleType="CheckBox" IsChecked="{Binding BoldOpenObjects, Mode=TwoWay}" />
+          <Separator />
+          <MenuItem Header="{l:Tr Explorer.GroupByKind}" ToggleType="CheckBox" IsChecked="{Binding GroupByKind, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.GroupByPrefix}" ToggleType="CheckBox" IsChecked="{Binding GroupByPrefix, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.CompactFolders}" ToggleType="CheckBox" IsChecked="{Binding CompactFolders, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.TableChildren}" ToggleType="CheckBox" IsChecked="{Binding ShowTableChildren, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.KeysUnderSchema}" ToggleType="CheckBox" IsChecked="{Binding ConstraintsUnderSchema, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.NonEmptyTables}" ToggleType="CheckBox" IsChecked="{Binding NonEmptyTablesOnly, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.DefaultSchemaOnly}" ToggleType="CheckBox" IsChecked="{Binding DefaultSchemaOnly, Mode=TwoWay}" />
+          <Separator />
+          <MenuItem Header="{l:Tr Explorer.Mode}">
+            <MenuItem Header="{l:Tr Explorer.ModeAdvanced}" ToggleType="Radio" IsChecked="{Binding IsModeAdvanced, Mode=OneWay}" Command="{Binding SetViewModeCommand}" CommandParameter="Advanced" />
+            <MenuItem Header="{l:Tr Explorer.ModeSimple}" ToggleType="Radio" IsChecked="{Binding IsModeSimple, Mode=OneWay}" Command="{Binding SetViewModeCommand}" CommandParameter="Simple" />
+            <MenuItem Header="{l:Tr Explorer.ModeCustom}" ToggleType="Radio" IsChecked="{Binding IsModeCustom, Mode=OneWay}" Command="{Binding SetViewModeCommand}" CommandParameter="Custom" />
+          </MenuItem>
+          <MenuItem x:Name="KindMenu" Header="{l:Tr Explorer.Kinds}" ItemsSource="{Binding KindChoices}" />
+          <MenuItem Header="{l:Tr Explorer.Sort}">
+            <MenuItem Header="{l:Tr Explorer.SortAlphabetical}" ToggleType="Radio" IsChecked="{Binding IsSortAlphabetical, Mode=OneWay}" Command="{Binding SetSortOrderCommand}" CommandParameter="Alphabetical" />
+            <MenuItem Header="{l:Tr Explorer.SortNatural}" ToggleType="Radio" IsChecked="{Binding IsSortNatural, Mode=OneWay}" Command="{Binding SetSortOrderCommand}" CommandParameter="Natural" />
+          </MenuItem>
+          <MenuItem Header="{l:Tr Explorer.DoubleClick}">
+            <MenuItem Header="{l:Tr Explorer.DoubleClickOpen}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickOpen, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="OpenData" />
+            <MenuItem Header="{l:Tr Explorer.DoubleClickDdl}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickDefinition, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="ShowDefinition" />
+            <MenuItem Header="{l:Tr Explorer.DoubleClickExpand}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickExpand, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="Expand" />
+          </MenuItem>
+          <Separator />
+          <MenuItem Header="{l:Tr Explorer.LoadSources}" ToggleType="CheckBox" IsChecked="{Binding LoadSources, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.SyncAfterDdl}" ToggleType="CheckBox" IsChecked="{Binding SyncAfterDdl, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.AutoReload}">
+            <MenuItem Header="{l:Tr Explorer.ReloadNever}" ToggleType="Radio" IsChecked="{Binding IsRefreshOff, Mode=OneWay}" Command="{Binding SetRefreshMinutesCommand}" CommandParameter="0" />
+            <MenuItem Header="{l:Tr Explorer.Reload1}" ToggleType="Radio" IsChecked="{Binding IsRefresh1, Mode=OneWay}" Command="{Binding SetRefreshMinutesCommand}" CommandParameter="1" />
+            <MenuItem Header="{l:Tr Explorer.Reload5}" ToggleType="Radio" IsChecked="{Binding IsRefresh5, Mode=OneWay}" Command="{Binding SetRefreshMinutesCommand}" CommandParameter="5" />
+            <MenuItem Header="{l:Tr Explorer.Reload15}" ToggleType="Radio" IsChecked="{Binding IsRefresh15, Mode=OneWay}" Command="{Binding SetRefreshMinutesCommand}" CommandParameter="15" />
+          </MenuItem>
+        </MenuItem>
+      </Menu>
     </WrapPanel>
     <Border DockPanel.Dock="Top" Classes="searchField" Margin="6,0,6,4">
       <TextBox Text="{Binding Filter}" PlaceholderText="{l:Tr Explorer.Filter}" AutomationProperties.Name="{l:Tr Explorer.Filter}"
@@ -63,6 +125,9 @@
             <Setter Property="MinHeight" Value="24" />
             <Setter Property="Padding" Value="0" />
           </Style>
+          <Style Selector="TextBlock.open">
+            <Setter Property="FontWeight" Value="Bold" />
+          </Style>
           <Style Selector="MenuItem#TypeMenu > MenuItem" x:DataType="vm:MenuChoice">
             <Setter Property="Header" Value="{Binding Title}" />
             <Setter Property="Command" Value="{Binding Command}" />
@@ -78,6 +143,16 @@
             <MenuItem Header="{l:Tr Explorer.CopyReference}" Command="{Binding CopyReferenceCommand}" IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.CopyName}" Command="{Binding CopyNameCommand}" IsVisible="{Binding CanCopyName}" />
             <MenuItem Header="{l:Tr Explorer.RefreshObject}" Command="{Binding RefreshObjectCommand}" IsVisible="{Binding HasDefinition}" />
+            <MenuItem Header="{l:Tr Explorer.Pin}" Command="{Binding PinCommand}" IsVisible="{Binding CanPinObject}" />
+            <MenuItem Header="{l:Tr Explorer.Unpin}" Command="{Binding UnpinCommand}" IsVisible="{Binding IsPinnedSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Locate}" Command="{Binding LocateCommand}" IsVisible="{Binding CanLocate}" />
+            <MenuItem Header="{l:Tr Explorer.RunRoutine}" Command="{Binding RunRoutineCommand}" IsVisible="{Binding IsRoutineSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Rename}" Command="{Binding RenameObjectCommand}" IsVisible="{Binding CanRenameObject}" />
+            <MenuItem Header="{l:Tr Explorer.EditComment}" Command="{Binding EditCommentCommand}" IsVisible="{Binding CanEditComment}" />
+            <MenuItem Header="{l:Tr Explorer.Truncate}" Command="{Binding TruncateCommand}" IsVisible="{Binding IsTableSelected}" />
+            <MenuItem Header="{l:Tr Explorer.DeleteAllRows}" Command="{Binding DeleteAllRowsCommand}" IsVisible="{Binding IsTableSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Drop}" Command="{Binding DropObjectCommand}" IsVisible="{Binding CanDropObject}" />
+            <MenuItem Header="{l:Tr Explorer.DefaultSchema}" Command="{Binding UseAsDefaultSchemaCommand}" IsVisible="{Binding IsSchemaSelected}" />
             <Separator IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
@@ -98,6 +173,8 @@
             <MenuItem x:Name="TypeMenu" Header="{l:Tr Explorer.SetType}" ItemsSource="{Binding ConnectionTypeChoices}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.MakeReadOnly}" Command="{Binding SetReadOnlyCommand}" CommandParameter="true" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.MakeWritable}" Command="{Binding SetReadOnlyCommand}" CommandParameter="false" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.Hide}" Command="{Binding ToggleHiddenCommand}" IsVisible="{Binding CanHide}" />
+            <MenuItem Header="{l:Tr Explorer.Unhide}" Command="{Binding ToggleHiddenCommand}" IsVisible="{Binding IsHiddenSelected}" />
             <MenuItem Header="{l:Tr Explorer.ForgetPassword}" Command="{Binding ForgetPasswordCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.ExportClipboard}" Command="{Binding ExportToClipboardCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.Disconnect}" Command="{Binding DisconnectCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
@@ -123,11 +200,18 @@
             <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
               <Border Width="3" Height="14" CornerRadius="1" Background="{Binding Color}" />
               <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Foreground="{Binding Color}" />
-              <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" Classes.muted="{Binding IsHidden}" />
               <c:Icon Kind="Star" Width="12" Height="12" Foreground="#D29922" IsVisible="{Binding IsStarred}"
                       ToolTip.Tip="{l:Tr Properties.Starred}" />
               <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
               <Ellipse Width="6" Height="6" Fill="#3FB950" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+            </StackPanel>
+          </TreeDataTemplate>
+          <TreeDataTemplate DataType="vm:ObjectNode" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
+              <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Classes="muted" />
+              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Classes.open="{Binding IsOpen}" />
+              <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
             </StackPanel>
           </TreeDataTemplate>
           <TreeDataTemplate DataType="vm:ExplorerNode" ItemsSource="{Binding Children}">

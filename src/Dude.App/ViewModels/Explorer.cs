@@ -152,311 +152,6 @@ public enum ObjectLevel
     Database,
 }
 
-/// <summary>A data source: connects on expansion and shows its databases or schemas.</summary>
-public sealed partial class DataSourceNode : ExplorerNode
-{
-    public DataSourceNode(ExplorerToolViewModel owner, DataSource source)
-    {
-        Owner = owner;
-        Source = source;
-        Invalidate();
-    }
-
-    internal ExplorerToolViewModel Owner { get; }
-
-    public DataSource Source { get; private set; }
-
-    public override string Label => Source.Name;
-
-    /// <summary>The data source's own icon, else its connection type's, else a database.</summary>
-    public override string Icon => Source.Icon ?? Type.Icon ?? "Database";
-
-    public override string? Detail => Source.Database is null ? Source.Host : $"{Source.Database}@{Source.Host}";
-
-    /// <summary>The connection type (Development, Production, a custom one…).</summary>
-    public ConnectionType Type => ConnectionTypes.Find(Source.ConnectionType, Owner.Services.DataSources.ConnectionTypes);
-
-    /// <summary>Tooltip: where it connects and its connection type.</summary>
-    public string ToolTip => $"{Detail}\n{Loc.Instance["DataSource.Type"]}: {Type.Name}";
-
-    /// <summary>Accent colour of the data source (its own or its connection type's).</summary>
-    public string Color => ConnectionTypes.ColorOf(Source, Owner.Services.DataSources.ConnectionTypes);
-
-    /// <summary>Starred data sources show a star and come first in their folder.</summary>
-    public bool IsStarred => Source.Starred;
-
-    [ObservableProperty]
-    public partial bool IsConnected { get; set; }
-
-    /// <summary>The loaded metadata (database node with schemas), cached until refreshed.</summary>
-    public DbObject? Model { get; private set; }
-
-    /// <summary>What the server told about itself when the explorer connected.</summary>
-    public ServerProfile? Server { get; private set; }
-
-    public override bool HasLazyChildren => true;
-
-    public void Update(DataSource source)
-    {
-        Source = source;
-        OnPropertyChanged(nameof(Label));
-        OnPropertyChanged(nameof(Detail));
-        OnPropertyChanged(nameof(Color));
-        OnPropertyChanged(nameof(Icon));
-        OnPropertyChanged(nameof(Type));
-        OnPropertyChanged(nameof(ToolTip));
-        OnPropertyChanged(nameof(IsStarred));
-    }
-
-    protected override async Task<IReadOnlyList<ExplorerNode>> LoadChildrenAsync()
-    {
-        var connection = await Owner.MetadataConnectionAsync(Source).ConfigureAwait(true);
-        IsConnected = true;
-        Server = connection.Session.Server;
-        var inspector = (ISchemaInspector)connection.Session;
-        Model = await inspector.InspectAsync(Owner.ScopeFor(Source)).ConfigureAwait(true);
-        Owner.NodeLoaded(this);
-        if (Source.SingleDatabase)
-        {
-            return ObjectNode.Groups(this, null, Model, ObjectLevel.All);
-        }
-
-        // Every database of the server, the connected one already loaded and open; server-wide objects beside them.
-        var current = Model;
-        var databases = (await inspector.ListDatabasesAsync().ConfigureAwait(true))
-            .Where(d => Owner.ShowSystemObjects || !d.IsSystem || d.Name == current.Name)
-            .Select(d => new DatabaseNode(this, d, d.Name == current.Name ? current : null));
-        var group = new GroupNode(Loc.Instance["Explorer.Databases"], "Database", databases) { IsExpanded = true }.Fill();
-        return [group, .. ObjectNode.Groups(this, null, Model, ObjectLevel.Server)];
-    }
-
-    /// <summary>Reloads the metadata (after DDL, or the Refresh button).</summary>
-    public Task RefreshAsync()
-    {
-        Invalidate();
-        IsExpanded = true;
-        return LoadAsync();
-    }
-
-    public void MarkDisconnected()
-    {
-        IsConnected = false;
-        Model = null;
-        Server = null;
-        IsExpanded = false;
-        Invalidate();
-    }
-}
-
-/// <summary>A database of a server that shows all its databases: loads its schemas on its own connection when expanded.</summary>
-public sealed class DatabaseNode : ExplorerNode
-{
-    private readonly DbObject? _preloaded;
-
-    public DatabaseNode(DataSourceNode source, DbObject info, DbObject? loaded = null)
-    {
-        Source = source;
-        Info = info;
-        _preloaded = loaded;
-        Model = loaded;
-        if (loaded is null)
-        {
-            Invalidate();
-        }
-        else
-        {
-            foreach (var child in ObjectNode.Groups(source, null, loaded, ObjectLevel.Database))
-            {
-                Children.Add(child);
-            }
-
-            IsExpanded = true;
-        }
-    }
-
-    public DataSourceNode Source { get; }
-
-    /// <summary>The database as the server lists it (owner, encoding, collation, comment).</summary>
-    public DbObject Info { get; }
-
-    /// <summary>Its schemas and objects, once loaded.</summary>
-    public DbObject? Model { get; private set; }
-
-    /// <summary>The database the data source connects to (loaded with it, on the explorer's main connection).</summary>
-    public bool IsCurrent => _preloaded is not null;
-
-    /// <summary>The database to connect to for this node's objects: null for the data source's own.</summary>
-    public string? Database => IsCurrent ? null : Info.Name;
-
-    public override string Label => Info.Name;
-
-    public override string Icon => "Database";
-
-    public override string? Detail => IsCurrent ? Loc.Instance["Explorer.CurrentDatabase"] : Info.Comment;
-
-    public override bool HasLazyChildren => !IsCurrent;
-
-    protected override async Task<IReadOnlyList<ExplorerNode>> LoadChildrenAsync()
-    {
-        var connection = await Source.Owner.MetadataConnectionAsync(Source.Source, Info.Name).ConfigureAwait(true);
-        Model = await ((ISchemaInspector)connection.Session).InspectAsync(Source.Owner.ScopeFor(Source.Source)).ConfigureAwait(true);
-        return ObjectNode.Groups(Source, Info.Name, Model, ObjectLevel.Database);
-    }
-}
-
-/// <summary>A group of objects of one kind ("Tables", "Views", …).</summary>
-public sealed class GroupNode(string label, string icon, IEnumerable<ExplorerNode> items) : ExplorerNode
-{
-    public override string Label => label;
-
-    public override string Icon => icon;
-
-    public override string? Detail => Children.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-    public GroupNode Fill()
-    {
-        foreach (var item in items)
-        {
-            Children.Add(item);
-        }
-
-        return this;
-    }
-}
-
-/// <summary>A database object (schema, table, column, …).</summary>
-public sealed class ObjectNode : ExplorerNode
-{
-    /// <summary>Objects of the whole server, shown once beside the databases.</summary>
-    private static readonly HashSet<ObjectKind> ServerKinds = [ObjectKind.Role, ObjectKind.Tablespace];
-
-    private static readonly (ObjectKind Kind, string Key, string Icon)[] GroupOrder =
-    [
-        (ObjectKind.Table, "Explorer.Tables", "Table"),
-        (ObjectKind.View, "Explorer.Views", "Eye"),
-        (ObjectKind.MaterializedView, "Explorer.MaterializedViews", "Eye"),
-        (ObjectKind.ForeignTable, "Explorer.ForeignTables", "Table"),
-        (ObjectKind.Sequence, "Explorer.Sequences", "ListOrdered"),
-        (ObjectKind.Function, "Explorer.Functions", "SquareFunction"),
-        (ObjectKind.Procedure, "Explorer.Procedures", "SquareFunction"),
-        (ObjectKind.Aggregate, "Explorer.Aggregates", "SquareFunction"),
-        (ObjectKind.Type, "Explorer.Types", "Shapes"),
-        (ObjectKind.Domain, "Explorer.Types", "Shapes"),
-        (ObjectKind.Collation, "Explorer.Collations", "ArrowDownAZ"),
-        (ObjectKind.Operator, "Explorer.Operators", "Diff"),
-        (ObjectKind.TextSearchConfiguration, "Explorer.TextSearch", "TextSearch"),
-        (ObjectKind.Statistics, "Explorer.Statistics", "ChartColumn"),
-        (ObjectKind.Synonym, "Explorer.Synonyms", "Link"),
-        (ObjectKind.Package, "Explorer.Packages", "Package"),
-        (ObjectKind.Extension, "Explorer.Extensions", "Puzzle"),
-        (ObjectKind.Language, "Explorer.Languages", "Languages"),
-        (ObjectKind.Cast, "Explorer.Casts", "ArrowRightLeft"),
-        (ObjectKind.ForeignDataWrapper, "Explorer.ForeignDataWrappers", "Plug"),
-        (ObjectKind.ForeignServer, "Explorer.ForeignServers", "Server"),
-        (ObjectKind.UserMapping, "Explorer.UserMappings", "UserCheck"),
-        (ObjectKind.Publication, "Explorer.Publications", "Send"),
-        (ObjectKind.Subscription, "Explorer.Subscriptions", "Inbox"),
-        (ObjectKind.EventTrigger, "Explorer.EventTriggers", "Zap"),
-        (ObjectKind.Job, "Explorer.Jobs", "Clock"),
-        (ObjectKind.Role, "Explorer.Roles", "User"),
-        (ObjectKind.Tablespace, "Explorer.Tablespaces", "HardDrive"),
-        (ObjectKind.Other, "Explorer.Other", "Shapes"),
-    ];
-
-    /// <summary>Groups under a table or view (a primary key shows once, under Keys, not again as its index).</summary>
-    private static readonly (ObjectKind Kind, string Key, string Icon)[] TableGroupOrder =
-    [
-        (ObjectKind.Column, "Explorer.Columns", "Columns3"),
-        (ObjectKind.PrimaryKey, "Explorer.Keys", "KeyRound"),
-        (ObjectKind.UniqueKey, "Explorer.Keys", "KeyRound"),
-        (ObjectKind.ExclusionConstraint, "Explorer.Keys", "KeyRound"),
-        (ObjectKind.ForeignKey, "Explorer.ForeignKeys", "Link"),
-        (ObjectKind.CheckConstraint, "Explorer.Checks", "Check"),
-        (ObjectKind.Index, "Explorer.Indexes", "ListOrdered"),
-        (ObjectKind.Trigger, "Explorer.Triggers", "Zap"),
-        (ObjectKind.Rule, "Explorer.Rules", "Shapes"),
-        (ObjectKind.Policy, "Explorer.Policies", "Shield"),
-    ];
-
-    public ObjectNode(DataSourceNode source, string? database, DbObject model)
-    {
-        Source = source;
-        Database = database;
-        Model = model;
-        foreach (var child in Groups(source, database, model, ObjectLevel.All))
-        {
-            Children.Add(child);
-        }
-    }
-
-    public DataSourceNode Source { get; }
-
-    /// <summary>The database the object lives in when it is not the data source's own (null: the data source's).</summary>
-    public string? Database { get; }
-
-    /// <summary>The data source to open the object with: the data source, pointed at the object's database.</summary>
-    public DataSource EffectiveSource => Database is null ? Source.Source : Source.Source with { Database = Database };
-
-    public DbObject Model { get; }
-
-    public override string Label => Model.Name;
-
-    public override string Icon => Model.Kind switch
-    {
-        ObjectKind.Schema => "FolderTree",
-        ObjectKind.Table or ObjectKind.ForeignTable => "Table",
-        ObjectKind.View or ObjectKind.MaterializedView => "Eye",
-        ObjectKind.Column => Model.Properties.ContainsKey("identity") ? "KeyRound" : "Columns3",
-        ObjectKind.PrimaryKey or ObjectKind.UniqueKey => "KeyRound",
-        ObjectKind.ForeignKey => "Link",
-        ObjectKind.Index or ObjectKind.Sequence => "ListOrdered",
-        ObjectKind.Function or ObjectKind.Procedure or ObjectKind.Aggregate => "SquareFunction",
-        ObjectKind.Trigger or ObjectKind.EventTrigger => "Zap",
-        _ => GroupOrder.FirstOrDefault(g => g.Kind == Model.Kind).Icon ?? "Shapes",
-    };
-
-    public override string? Detail => Model.Column?.DataType
-        ?? (Model.RowEstimate is { } rows and >= 0 ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Loc.Instance["Explorer.Rows"], rows) : null)
-        ?? Model.Routine?.Arguments
-        ?? Model.Comment;
-
-    /// <summary>Children of a database, schema, table or other object, grouped by kind.</summary>
-    internal static IReadOnlyList<ExplorerNode> Groups(DataSourceNode source, string? database, DbObject model, ObjectLevel level)
-    {
-        var tableLike = model.Kind is ObjectKind.Table or ObjectKind.View or ObjectKind.MaterializedView or ObjectKind.ForeignTable;
-        var system = source.Owner.ShowSystemObjects;
-        var result = new List<ExplorerNode>();
-        if (model.Kind == ObjectKind.Database && level != ObjectLevel.Server)
-        {
-            result.AddRange(model.ChildrenOf(ObjectKind.Schema).Select(s => new ObjectNode(source, database, s)));
-        }
-
-        bool Wanted(DbObject child) => model.Kind != ObjectKind.Database || level switch
-        {
-            ObjectLevel.Server => ServerKinds.Contains(child.Kind),
-            ObjectLevel.Database => !ServerKinds.Contains(child.Kind),
-            _ => true,
-        };
-
-        // An index that backs a key is shown as the key.
-        var keys = model.Children.Where(c => c.Kind is ObjectKind.PrimaryKey or ObjectKind.UniqueKey or ObjectKind.ExclusionConstraint).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
-        foreach (var group in (tableLike ? TableGroupOrder : GroupOrder).GroupBy(g => g.Key))
-        {
-            var kinds = group.Select(g => g.Kind).ToHashSet();
-            var items = model.Children.Where(c => kinds.Contains(c.Kind)
-                && Wanted(c)
-                && (system || !c.IsSystem)
-                && !(c.Kind == ObjectKind.Index && keys.Contains(c.Name))).ToList();
-            if (items.Count > 0)
-            {
-                result.Add(new GroupNode(Loc.Instance[group.Key], group.First().Icon, items.Select(i => new ObjectNode(source, database, i))).Fill());
-            }
-        }
-
-        return result;
-    }
-}
-
 /// <summary>The database explorer tool window: data sources by folder, their objects, and actions on them.</summary>
 public sealed partial class ExplorerToolViewModel : Tool
 {
@@ -470,7 +165,10 @@ public sealed partial class ExplorerToolViewModel : Tool
         Title = Loc.Instance["Explorer.Title"];
         CanClose = false;
         services.DataSources.Changed += (_, _) => Rebuild();
+        services.Connections.OpenChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(ConnectionsChanged);
+        services.History.Added += (_, entry) => Avalonia.Threading.Dispatcher.UIThread.Post(() => StatementRan(entry));
         Rebuild();
+        StartRefreshTimer();
     }
 
     public AppServices Services { get; }
@@ -483,7 +181,8 @@ public sealed partial class ExplorerToolViewModel : Tool
     [ObservableProperty]
     public partial string Filter { get; set; } = string.Empty;
 
-    public bool HasNoDataSources => Roots.Count == 0 && Filter.Length == 0 && !ShowOnlyFavourites;
+    /// <summary>There is nothing at all to show yet: no data source and no folder.</summary>
+    public bool HasNoDataSources => Services.DataSources.All.Count == 0 && Services.DataSources.Folders.Count == 0;
 
     /// <summary>Raised to open the data-source editor (null: a new data source).</summary>
     public event EventHandler<DataSource?>? EditRequested;
@@ -512,26 +211,7 @@ public sealed partial class ExplorerToolViewModel : Tool
     /// <summary>Raised to query a table or view in a new console.</summary>
     public event EventHandler<ObjectNode>? QueryRequested;
 
-    /// <summary>Show system schemas, system roles, template databases and other built-in objects.</summary>
-    [ObservableProperty]
-    public partial bool ShowSystemObjects { get; set; }
-
-    /// <summary>Show only starred data sources.</summary>
-    [ObservableProperty]
-    public partial bool ShowOnlyFavourites { get; set; }
-
     partial void OnFilterChanged(string value) => Rebuild();
-
-    partial void OnShowOnlyFavouritesChanged(bool value) => Rebuild();
-
-    /// <summary>Loads connected data sources again, with or without the system objects.</summary>
-    partial void OnShowSystemObjectsChanged(bool value)
-    {
-        foreach (var node in Roots.SelectMany(Flatten).OfType<DataSourceNode>().Where(n => n.IsConnected).ToList())
-        {
-            _ = node.RefreshAsync();
-        }
-    }
 
     partial void OnSelectedChanged(ExplorerNode? value) => SelectionChanged();
 
@@ -560,6 +240,8 @@ public sealed partial class ExplorerToolViewModel : Tool
             nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(IsSourceSelected), nameof(IsObjectSelected),
             nameof(CanChangeAppearance), nameof(CanMove), nameof(IsSingleDataSourceSelected), nameof(HasDefinition), nameof(IsStarredSelected),
             nameof(SelectedSourceNodes), nameof(CanCopyName), nameof(CanStar),
+            nameof(IsPinnedSelected), nameof(CanPinObject), nameof(CanLocate), nameof(IsHiddenSelected), nameof(CanHide),
+            nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment),
         })
         {
             OnPropertyChanged(name);
@@ -630,8 +312,11 @@ public sealed partial class ExplorerToolViewModel : Tool
         var collapsed = flat.OfType<FolderNode>().Where(f => !f.IsExpanded).Select(f => f.Path).ToHashSet(StringComparer.Ordinal);
         Roots.Clear();
         var store = Services.DataSources;
+        var options = Options;
         var sources = (Filter.Length == 0 ? store.All : store.Search(Filter))
-            .Where(s => !ShowOnlyFavourites || s.Starred)
+            .Where(s => !ShowOnlyFavourites || s.Starred || options.Bookmarks.Any(b => b.DataSourceId == s.Id))
+            .Where(s => options.ShowHidden || !options.HiddenDataSources.Contains(s.Id))
+            .Where(s => !options.ShowConnectedOnly || Services.Connections.IsConnected(s.Id))
             .OrderBy(s => s.Starred ? 0 : 1) // starred first, each part in the user's order
             .ToList();
         var folders = new Dictionary<string, FolderNode>(StringComparer.Ordinal);
@@ -649,7 +334,7 @@ public sealed partial class ExplorerToolViewModel : Tool
             return folder;
         }
 
-        if (Filter.Length == 0 && !ShowOnlyFavourites)
+        if (Filter.Length == 0 && !ShowOnlyFavourites && !options.ShowConnectedOnly)
         {
             foreach (var folder in store.Folders)
             {
@@ -711,8 +396,15 @@ public sealed partial class ExplorerToolViewModel : Tool
     }
 
     /// <summary>What the explorer loads of a data source: its visible schemas, with system ones when shown.</summary>
-    internal InspectionScope ScopeFor(DataSource source) =>
-        new() { Schemas = source.VisibleSchemas, Level = IntrospectionLevel.NoSources, IncludeSystem = ShowSystemObjects };
+    internal InspectionScope ScopeFor(DataSource source) => new()
+    {
+        Schemas = SchemaScope.IsPlain(source.VisibleSchemas) ? source.VisibleSchemas : [],
+        Level = Options.LoadSources ? IntrospectionLevel.Full : IntrospectionLevel.NoSources,
+        IncludeSystem = ShowSystemObjects,
+    };
+
+    /// <summary>Whether a schema is in the data source's visible schemas (names, "sales_*" patterns or "/regex/"; none means all).</summary>
+    internal bool SchemaVisible(DataSource source, string schema) => SchemaScope.Matches(source.VisibleSchemas, schema);
 
     [RelayCommand]
     public void NewDataSource() => EditRequested?.Invoke(this, null);

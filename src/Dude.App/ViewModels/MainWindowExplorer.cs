@@ -11,9 +11,16 @@ public sealed partial class MainWindowViewModel
         explorer.CopyRequested += (_, text) => CopyToClipboard(text);
         explorer.DefinitionRequested += (_, request) => Factory.OpenDocument(Definition(request.Source, request.Title, request.Text));
         explorer.MonitorRequested += (_, request) => OpenMonitor(request.Source, request.Kind);
+        explorer.RunInConsoleRequested += (_, request) => OpenConsole(request.Source, request.Sql, run: true);
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
         explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);
+        Factory.ActiveChanged += (_, _) => MarkOpenObjects();
+        Factory.DocumentClosed += (_, _) => MarkOpenObjects();
     }
+
+    /// <summary>Tells the explorer which tables are open in tabs (shown in bold).</summary>
+    private void MarkOpenObjects() =>
+        Factory.Explorer.SetOpenObjects(Factory.OpenDocuments.OfType<TableEditorViewModel>().Select(t => (t.Source.Id, t.Table.Schema, t.Table.Name)));
 
     private DefinitionDocumentViewModel Definition(DataSource source, string name, string text, string? id = null)
     {
