@@ -29,6 +29,7 @@ public sealed partial class ExplorerToolView : UserControl
         tree.AddHandler(DragDrop.DragOverEvent, OnDragOver);
         tree.AddHandler(DragDrop.DropEvent, OnDrop);
         tree.AddHandler(DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
+        tree.AddHandler(TextInputEvent, OnTextInput, RoutingStrategies.Bubble);
         tree.SelectionChanged += (_, _) => (DataContext as ExplorerToolViewModel)?.SetSelection(tree.SelectedItems?.OfType<ExplorerNode>() ?? []);
     }
 
@@ -135,6 +136,26 @@ public sealed partial class ExplorerToolView : UserControl
         }
     }
 
+    private string _typed = string.Empty;
+    private DateTime _typedAt;
+
+    /// <summary>Typing in the tree jumps to the next shown row whose name starts with what was typed (type-to-jump).</summary>
+    private void OnTextInput(object? sender, TextInputEventArgs e)
+    {
+        if (DataContext is not ExplorerToolViewModel explorer || string.IsNullOrEmpty(e.Text))
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        _typed = (now - _typedAt).TotalSeconds > 1 ? e.Text : _typed + e.Text;
+        _typedAt = now;
+        if (explorer.JumpTo(_typed))
+        {
+            e.Handled = true;
+        }
+    }
+
     /// <summary>The data source a node belongs to (itself, or the one above an object, database or group).</summary>
     private static DataSourceNode? SourceOf(ExplorerNode? node)
     {
@@ -157,14 +178,23 @@ public sealed partial class ExplorerToolView : UserControl
             return;
         }
 
-        if (node is ObjectNode { Children.Count: 0 } or ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable })
+        var action = explorer.Options.DoubleClick;
+        if (action != Core.Settings.ExplorerDoubleClick.Expand
+            && (node is ObjectNode { Children.Count: 0 } or ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable }))
         {
             if (e.Handled)
             {
                 node.IsExpanded = !node.IsExpanded;
             }
 
-            explorer.OpenCommand.Execute(null);
+            if (action == Core.Settings.ExplorerDoubleClick.ShowDefinition)
+            {
+                explorer.ShowDefinitionCommand.Execute(null);
+            }
+            else
+            {
+                explorer.OpenCommand.Execute(null);
+            }
         }
         else if (!e.Handled)
         {

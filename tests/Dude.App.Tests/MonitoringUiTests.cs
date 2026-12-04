@@ -51,7 +51,7 @@ public class MonitoringUiTests(PostgresUi pg)
 
     private static async Task<SessionsDocumentViewModel> OpenSessions(Harness h, User u)
     {
-        u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.Sessions"));
+        u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.AdminMenu"), T("Explorer.Sessions"));
         var sessions = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SessionsDocumentViewModel>();
         await Until(() => sessions.Refreshes > 0 || sessions.StatusIsError, "the sessions");
         sessions.StatusIsError.ShouldBeFalse(sessions.Status);
@@ -165,13 +165,13 @@ public class MonitoringUiTests(PostgresUi pg)
     }
 
     [AvaloniaFact]
-    [Feature("MONI-0024", "MONI-0060", "MONI-0028", "MONI-0029")]
+    [Feature("MONI-0024", "MONI-0060", "MONI-0028", "MONI-0029", "MONI-0030")]
     public async Task Dashboard_shows_the_servers_numbers_with_charts_and_refreshes_itself()
     {
         using var h = new Harness();
         var u = new User(h);
         pg.Add(h);
-        u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.Dashboard"));
+        u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.AdminMenu"), T("Explorer.Dashboard"));
         var dashboard = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ServerDashboardViewModel>();
         await Until(() => dashboard.Refreshes > 0 || dashboard.StatusIsError, "the dashboard");
         dashboard.StatusIsError.ShouldBeFalse(dashboard.Status);
@@ -198,10 +198,19 @@ public class MonitoringUiTests(PostgresUi pg)
         h.Screenshot("monitor-dashboard");
         u.Click(u.Find<TextBlock>("Connections to this database"));
 
-        // It reopens with the session.
+        // It reopens with the session; with auto refresh on, it starts refreshing by itself.
         h.ViewModel.Windows!.SaveSession();
         var restored = h.ViewModel.Windows.Open(h.Services.Session.Load().Windows.Single(), show: true);
         ((MainWindowViewModel)restored.DataContext!).Factory.OpenDocuments.OfType<ServerDashboardViewModel>().ShouldHaveSingleItem().Interval.Seconds.ShouldBe(1);
         restored.Close();
+        u.Check(T("Monitor.AutoRefresh"));
+        h.ViewModel.Windows.SaveSession();
+        restored = h.ViewModel.Windows.Open(h.Services.Session.Load().Windows.Single(), show: true);
+        var started = ((MainWindowViewModel)restored.DataContext!).Factory.OpenDocuments.OfType<ServerDashboardViewModel>().Single();
+        started.AutoRefresh.ShouldBeTrue();
+        await Until(() => started.Refreshes >= 2, "the restored dashboard to refresh by itself", 20);
+        await started.CloseConnectionAsync();
+        restored.Close();
+        u.Check(T("Monitor.AutoRefresh"), false);
     }
 }

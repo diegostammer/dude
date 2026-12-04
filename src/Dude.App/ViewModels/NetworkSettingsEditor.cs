@@ -132,6 +132,23 @@ public sealed partial class NetworkSettingsEditor : ObservableObject
     /// <summary>The template last picked (it fills the command fields).</summary>
     [ObservableProperty] public partial Option<TunnelCommand>? TunnelTemplate { get; set; }
 
+    // An SSH tunnel and a tunnel command are alternatives: turning one on turns the other off.
+    partial void OnSshEnabledChanged(bool value)
+    {
+        if (value)
+        {
+            TunnelEnabled = false;
+        }
+    }
+
+    partial void OnTunnelEnabledChanged(bool value)
+    {
+        if (value)
+        {
+            SshEnabled = false;
+        }
+    }
+
     partial void OnTunnelTemplateChanged(Option<TunnelCommand>? value)
     {
         if (value is null)

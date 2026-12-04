@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:h="using:Dude.Core.History"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.AuditLogView"
+             x:DataType="vm:AuditLogViewModel">
+  <DockPanel Margin="10">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+      <Button Classes="accent" Content="{l:Tr Audit.Verify}" Command="{Binding VerifyCommand}" AutomationProperties.Name="{l:Tr Audit.Verify}" />
+      <Button Content="{l:Tr Audit.Refresh}" Command="{Binding RefreshCommand}" AutomationProperties.Name="{l:Tr Audit.Refresh}" />
+      <TextBlock Name="Verdict" Text="{Binding Verdict}" VerticalAlignment="Center" Classes.error="{Binding !IsIntact}" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Audit.Help}" Margin="0,0,0,6" />
+    <ListBox ItemsSource="{Binding Entries}" AutomationProperties.Name="{l:Tr Audit.Title}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="h:AuditEntry">
+          <Grid ColumnDefinitions="60,170,110,70,150,*">
+            <TextBlock Text="{Binding Id}" Classes="muted" />
+            <TextBlock Grid.Column="1" Text="{Binding At, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" />
+            <TextBlock Grid.Column="2" Text="{Binding Actor}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="3" Text="{Binding Action}" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="4" Text="{Binding Target}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="5" Text="{Binding Details}" TextTrimming="CharacterEllipsis" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

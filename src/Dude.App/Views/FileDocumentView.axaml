@@ -7,7 +7,7 @@
              x:DataType="vm:FileDocumentViewModel">
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="8,4" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1">
-      <Grid ColumnDefinitions="*,Auto,Auto">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto">
         <TextBlock Text="{Binding Path}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         <TextBlock Grid.Column="1" Text="{l:Tr File.Encoding}" Classes="muted" VerticalAlignment="Center" Margin="12,0,6,0" />
         <ComboBox Grid.Column="2" Name="EncodingBox" ItemsSource="{Binding Encodings}" SelectedItem="{Binding SelectedEncoding}" MinWidth="220"
@@ -18,6 +18,13 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
+        <!-- The data source the file runs on -->
+        <ComboBox Grid.Column="3" ItemsSource="{Binding Target.Choices}" SelectedItem="{Binding Target.Selected}" MinWidth="160" Margin="12,0,0,0"
+                  ToolTip.Tip="{l:Tr File.DataSource}" AutomationProperties.Name="{l:Tr File.DataSource}" />
+        <Button Grid.Column="4" Margin="6,0,0,0" Padding="8,3" Content="{l:Tr File.Run}" Command="{Binding Target.RunCommand}" IsEnabled="{Binding Target.IsAttached}"
+                AutomationProperties.Name="{l:Tr File.Run}" />
+        <Button Grid.Column="5" Margin="6,0,0,0" Padding="8,3" Content="{l:Tr File.OpenInConsole}" Command="{Binding Target.OpenInConsoleCommand}" IsEnabled="{Binding Target.IsAttached}"
+                AutomationProperties.Name="{l:Tr File.OpenInConsole}" />
       </Grid>
     </Border>
     <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Foreground="OrangeRed" Margin="8" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />

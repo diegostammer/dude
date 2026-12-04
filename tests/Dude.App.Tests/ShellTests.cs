@@ -26,7 +26,7 @@ public class ShellTests
         h.ViewModel.Factory.IsSidebarVisible("right").ShouldBeFalse();
         h.ViewModel.Factory.IsSidebarVisible("bottom").ShouldBeFalse();
         h.ViewModel.LeftStripe.Single().IsVisible.ShouldBeTrue();
-        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks"]);
+        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks", "history"]);
         h.ViewModel.RightStripe.Select(s => s.Tool.Id).ShouldBe(["properties", "notifications"]);
         File.Exists(h.Screenshot("01-welcome-light")).ShouldBeTrue();
     }
@@ -240,7 +240,7 @@ public class ShellTests
         h.ViewModel.Factory.IsSidebarVisible("right").ShouldBeFalse();
         h.ViewModel.Factory.IsSidebarVisible("bottom").ShouldBeFalse();
         h.ViewModel.LeftStripe.Single().IsVisible.ShouldBeTrue();
-        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks"]);
+        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks", "history"]);
         h.ViewModel.RightStripe.Select(s => s.Tool.Id).ShouldBe(["properties", "notifications"]);
     }
 

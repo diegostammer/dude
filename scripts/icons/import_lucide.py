@@ -38,6 +38,10 @@ NAMES = [
     "circle-stop", "diff", "folder-cog", "lock-keyhole",
     # data editor
     "arrow-left", "arrow-right",
+    "sliders-horizontal", "list-collapse", "pin-off", "locate", "eye-off", "text-cursor-input", "message-square-text",
+    "heart-pulse", "file-search", "list", "key", "users-round", "brush-cleaning", "scissors", "shield-user",
+    # query console
+    "file-clock", "binoculars", "timer", "copy-plus",
 ]
 
 

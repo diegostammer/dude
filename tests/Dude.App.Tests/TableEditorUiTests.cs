@@ -104,7 +104,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         await editor.Loaded();
         editor.Rows[0][0].ShouldBe(115);
 
-        // Back and Forward return to earlier filters, by button and by Alt+Left / Alt+Right.
+        // Back and Forward return to earlier filters, by button and by Alt+Shift+Left / Alt+Shift+Right.
         u.Button(T("Table.Back"));
         await editor.Loaded();
         editor.OrderBy.ShouldBe(string.Empty);
@@ -113,10 +113,10 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         await editor.Loaded();
         editor.OrderBy.ShouldBe("id DESC");
         u.Click(h.Grid().Cell(0, "id"));
-        u.Press(PhysicalKey.ArrowLeft, RawInputModifiers.Alt);
+        u.Press(PhysicalKey.ArrowLeft, RawInputModifiers.Alt | RawInputModifiers.Shift);
         await editor.Loaded();
         editor.OrderBy.ShouldBe(string.Empty);
-        u.Press(PhysicalKey.ArrowRight, RawInputModifiers.Alt);
+        u.Press(PhysicalKey.ArrowRight, RawInputModifiers.Alt | RawInputModifiers.Shift);
         await editor.Loaded();
         editor.OrderBy.ShouldBe("id DESC");
 
@@ -496,9 +496,9 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         h.Screenshot("68-table-editor-transposed");
         u.Toggle(T("Table.Transpose"));
 
-        // Find in the loaded cells: Ctrl+F, Enter and Shift+Enter, the buttons, Escape.
+        // Find in the loaded cells: Ctrl+Shift+F, Enter and Shift+Enter, the buttons, Escape.
         u.ClickCell(h.Grid(), 0, "name");
-        u.Press(PhysicalKey.F, RawInputModifiers.Control);
+        u.Press(PhysicalKey.F, RawInputModifiers.Control | RawInputModifiers.Shift);
         editor.IsFindOpen.ShouldBeTrue();
         u.Type("part 05");
         u.Press(PhysicalKey.Enter);

@@ -235,6 +235,16 @@ public sealed class AppSettings
 
     public RuntimeSettings Runtime { get; set; } = new();
 
+    public EditorSettings Editor { get; set; } = new();
+
+    public ExecutionSettings Execution { get; set; } = new();
+
+    public CodeStyleSettings CodeStyle { get; set; } = new();
+
+    public ColorAreaSettings ColorAreas { get; set; } = new();
+
+    public ExplorerSettings Explorer { get; set; } = new();
+
     /// <summary>Name of the active keymap preset.</summary>
     public string Keymap { get; set; } = "Default";
 

@@ -1,0 +1,1102 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Dude.App.ViewModels;
+using Dude.App.Views;
+using Dude.Core.Connections;
+using Dude.Sdk.Sessions;
+using static Dude.App.Tests.ExplorerUserExtensions;
+
+namespace Dude.App.Tests;
+
+/// <summary>The query console end to end on a real server, operated as a user does: toolbar, editor, result tabs, plans and panels.</summary>
+[Collection(PostgresUiCollection.Name)]
+public class QueryConsoleUiTests(PostgresUi pg)
+{
+    private const RawInputModifiers Ctrl = RawInputModifiers.Control;
+    private const RawInputModifiers Shift = RawInputModifiers.Shift;
+    private const RawInputModifiers Alt = RawInputModifiers.Alt;
+
+    private static string Unique(string prefix) => $"{prefix}_{Guid.NewGuid():N}"[..(prefix.Length + 9)];
+
+    [AvaloniaFact]
+    [Feature("EXEC-0059", "EXEC-0060", "EXEC-0061", "EXEC-0070", "EXEC-0040", "EDIT-0026", "GRID-0142")]
+    public async Task Toolbar_explains_plans_limits_rows_and_sets_isolation_and_schema()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "SELECT c.name, count(o.id) FROM sales.customers c JOIN sales.orders o ON o.customer_id = c.id GROUP BY c.name");
+
+        // Explain: the estimated plan as a tree with costs, the selected node's details and the raw JSON.
+        u.Click(h.In<Button>(console, T("Console.Explain")));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is not null), "the plan");
+        var plan = console.Results.Single(r => r.Plan is not null).Plan!;
+        plan.Plan.Analyzed.ShouldBeFalse();
+        var tree = h.In<TreeView>(console, T("Plan.Tree"));
+        var rows = tree.GetVisualDescendants().OfType<TreeViewItem>().Where(i => i.IsEffectivelyVisible).ToList();
+        rows.Count.ShouldBeGreaterThan(1);
+        u.Click(rows[^1]);
+        plan.SelectedRow.ShouldNotBe(plan.Roots[0]);
+        plan.Details.ShouldContain(d => d.Name == T("Plan.Cost"));
+        h.Screenshot("60-console-plan");
+        u.Click(h.In<TabItem>(console, T("Plan.Raw")));
+        h.In<TextBox>(console, T("Plan.Raw")).Text!.ShouldContain("\"Node Type\"");
+        u.Click(h.In<Button>(console, T("Plan.CopyRaw")));
+        (await h.ClipboardText())!.ShouldContain("\"Plan\"");
+        u.Click(h.In<TabItem>(console, T("Plan.Tree")));
+
+        // Explain analyze with buffers: measured times, and the statement's changes are rolled back.
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Click(h.In<CheckBox>(console, T("Console.ExplainBuffers")));
+        u.Click(h.In<CheckBox>(console, T("Console.ExplainVerbose")));
+        u.Click(h.In<CheckBox>(console, T("Console.ExplainSettings")));
+        (console.ExplainBuffers, console.ExplainVerbose, console.ExplainSettings).ShouldBe((true, true, true));
+        u.Click(h.In<Button>(console, T("Console.ExplainAnalyze")));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is { Plan.Analyzed: true }), "the analyzed plan");
+        var analyzed = console.Results.Single(r => r.Plan is not null).Plan!;
+        analyzed.Roots[0].Time.ShouldNotBeEmpty();
+        analyzed.RawText.ShouldContain("Shared Hit Blocks");
+        console.Output.Last().ShouldStartWith("Cost");
+        h.Screenshot("61-console-plan-analyzed");
+
+        // Max rows: only the first rows are read.
+        u.SetNumber(T("Console.MaxRows"), 3);
+        console.MaxRows.ShouldBe(3);
+        u.Write(h, console, "SELECT g FROM generate_series(1, 10) g");
+        u.Click(h.In<Button>(console, T("Console.Run")));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is null), "the rows");
+        var limited = console.Results.Single(r => r.Plan is null);
+        limited.Rows.Count.ShouldBe(3);
+        limited.Truncated.ShouldBeTrue();
+
+        // Timeout: a statement running longer is cancelled by the server.
+        u.SetNumber(T("Console.Timeout"), 1);
+        u.Write(h, console, "SELECT pg_sleep(5)");
+        u.Click(h.In<Button>(console, T("Console.Run")));
+        await Until(() => console.Question is not null, "the error question", seconds: 20);
+        console.Question!.IsError.ShouldBeTrue();
+        u.Click(h.In<Button>(console, T("Console.Stop")));
+        await Until(() => !console.IsRunning, "the stop");
+        console.Log[^1].Status.ShouldNotBe(Dude.Core.History.RunStatus.Succeeded);
+
+        // Isolation level and current schema from the toolbar.
+        u.SetNumber(T("Console.Timeout"), 0);
+        u.Pick(h.In<ComboBox>(console, T("Console.Isolation")), nameof(IsolationLevel.Serializable));
+        await Until(() => console.Output.Contains(Loc("Console.IsolationSet", "Serializable")), "the isolation level");
+        u.Pick(h.In<ComboBox>(console, T("Console.Schema")), "sales");
+        await Until(() => console.Output.Contains(Loc("Console.SchemaSet", "sales")), "the schema");
+        u.Write(h, console, "SELECT count(*) FROM customers");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the unqualified query");
+        console.Results[0].Rows[0][0].ShouldBe(3L);
+        h.Screenshot("62-console-toolbar");
+    }
+
+    [AvaloniaFact]
+    [Feature("EXEC-0051", "EXEC-0052", "EXEC-0055", "EXEC-0074", "EXEC-0104", "EXEC-0106", "EXEC-0073", "EXEC-0082", "EXEC-0084", "GRID-0157", "GRID-0027")]
+    public async Task Results_pin_copy_and_show_their_query_and_the_panels_log_every_run()
+    {
+        var table = Unique("pins");
+        await ExplorerUiTests.Sql(pg, $"CREATE TABLE public.{table} (id int PRIMARY KEY, note text NOT NULL)");
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+
+        // Run all: one tab per result; the summary and the SQL actually sent go to the output.
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Click(h.In<CheckBox>(console, T("Console.ShowSentSql")));
+        u.Write(h, console, "@set who = 'Ada'\n-- Firsts\nSELECT 1 AS a, '${who}' AS who;\nSELECT 2 AS b;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "both results");
+        console.Results[0].Title.ShouldBe("Firsts");
+        console.Results[0].Rows[0][1].ShouldBe("Ada");
+        console.Output.ShouldContain("> SELECT 1 AS a, 'Ada' AS who");
+        console.Output.ShouldContain(o => o.StartsWith("2 statements, 0 failed, 0 blocked", StringComparison.Ordinal));
+
+        // Pin the first result: the next run keeps it and replaces the rest.
+        u.ResultTab(h, console, "Firsts");
+        u.Click(h.In<ToggleButton>(console, T("Console.Pin")));
+        console.Results[0].IsPinned.ShouldBeTrue();
+        u.Click(h.In<Button>(console, T("Console.Run")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2 && console.Results[1].Columns[0].Name == "b", "the statement at the caret");
+        console.Results[0].Title.ShouldBe("Firsts");
+
+        // Run in a new tab keeps every earlier result.
+        u.Click(h.In<Button>(console, T("Console.RunNewTab")));
+        await Until(() => !console.IsRunning && console.Results.Count == 3, "a new result tab");
+
+        // The query behind a result, shown and copied; a result tab closes.
+        u.ResultTab(h, console, "Firsts");
+        u.Click(h.In<Button>(console, T("Console.ShowQuery")));
+        console.ShownQuery.ShouldBe("SELECT 1 AS a, '${who}' AS who");
+        h.Screenshot("63-console-result-query");
+        u.Click(h.In<Button>(console, T("Console.CopyQuery")));
+        (await h.ClipboardText()).ShouldBe(console.ShownQuery);
+        u.Click(h.In<Button>(console, T("Console.CloseQuery")));
+        console.ShownQuery.ShouldBeNull();
+        u.ResultTab(h, console, "Result 3");
+        u.Click(h.In<Button>(console, T("Console.CloseResult")));
+        console.Results.Count.ShouldBe(2);
+
+        // Copy a read-only result as TSV, CSV, JSON and INSERT statements.
+        u.ResultTab(h, console, "Firsts");
+        var grid = h.In<DataGrid>(console, "Firsts").GetVisualDescendants().OfType<DataGridCell>().First();
+        u.ChooseFromMenu(grid, T("Table.Copy"));
+        (await h.ClipboardText()).ShouldBe("a\twho\n1\tAda\n");
+        u.ChooseFromMenu(grid, T("Console.CopyCsv"));
+        (await h.ClipboardText()).ShouldBe("a,who\n1,Ada\n");
+        u.ChooseFromMenu(grid, T("Table.CopyJson"));
+        (await h.ClipboardText())!.ShouldContain("\"who\": \"Ada\"");
+        u.ChooseFromMenu(grid, T("Table.CopyInsert"));
+        (await h.ClipboardText())!.ShouldContain("INSERT INTO");
+
+        // Script variables: from @set, typed in the Variables tab, and removed there.
+        u.ResultTab(h, console, T("Console.Variables"));
+        console.Variables.ShouldContain(new VariableRow("who", "Ada"));
+        u.TypeInto(h.In<TextBox>(console, T("Console.NewVariable")), "limit = 2");
+        u.Click(h.In<Button>(console, T("Console.SetVariable")));
+        await Until(() => console.Variables.Any(v => v.Name == "limit"), "the new variable");
+        u.TypeInto(h.In<TextBox>(console, T("Console.NewVariable")), "no equals sign");
+        u.Click(h.In<Button>(console, T("Console.SetVariable")));
+        console.Output[^1].ShouldContain("@set name = value");
+        u.ResultTab(h, console, T("Console.Variables"));
+        u.Click(h.In<Button>(console, T("Console.RemoveVariable")));
+        await Until(() => console.Variables.Count == 1, "the removed variable");
+        h.Screenshot("64-console-variables");
+
+        // Errors: Detail and Hint go to the output and the caret moves to the error.
+        u.Pick(h.In<ComboBox>(console, T("Console.OnError")), "Continue");
+        u.Write(h, console, $"SELECT nam FROM sales.customers;\nINSERT INTO public.{table} VALUES (1, NULL);");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning, "the failing script");
+        console.Output.ShouldContain(o => o.StartsWith(Loc("Console.Hint", string.Empty), StringComparison.Ordinal));
+        console.Output.ShouldContain(o => o.StartsWith(Loc("Console.Detail", string.Empty), StringComparison.Ordinal));
+        console.Caret.ShouldBe("SELECT ".Length, "the caret moves to the unknown column");
+
+        // The log: every statement with its status; failures only; copy and save; a row leads to its statement.
+        u.ResultTab(h, console, T("Console.Log"));
+        console.Log.Count.ShouldBe(6);
+        u.Click(h.In<CheckBox>(console, T("Console.FailuresOnly")));
+        console.VisibleLog.Count().ShouldBe(2);
+        h.Screenshot("65-console-log");
+        u.Click(h.In<Button>(console, T("Console.CopyLog")));
+        (await h.ClipboardText())!.Split('\n').Length.ShouldBe(2);
+        var logFile = Path.Combine(h.Root, "log.txt");
+        dialogs.SaveAs.Enqueue(logFile);
+        u.Click(h.In<Button>(console, T("Console.SaveLog")));
+        await Until(() => File.Exists(logFile), "the saved log");
+        File.ReadAllText(logFile).ShouldContain("Failed");
+        var list = h.In<ListBox>(console, T("Console.Log"));
+        u.Click(list.GetVisualDescendants().OfType<ListBoxItem>().First());
+        console.Caret.ShouldBe(0);
+
+        // The output can be cleared.
+        u.ResultTab(h, console, T("Console.Output"));
+        u.Click(h.In<Button>(console, T("Console.ClearOutput")));
+        console.Output.ShouldBeEmpty();
+
+        // The transaction log: pending until commit or roll back; failures marked.
+        u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Manual");
+        u.Write(h, console, $"INSERT INTO public.{table} VALUES (2, 'kept');");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.InTransaction, "the pending insert");
+        console.TransactionLog[^1].State.ShouldBe(ChangeState.Pending);
+        u.Click(h.In<Button>(console, T("Console.Commit")));
+        await Until(() => console.TransactionLog[^1].State == ChangeState.Committed, "the commit");
+        u.Write(h, console, $"INSERT INTO public.{table} VALUES (3, 'gone');");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.InTransaction, "the second insert");
+        u.Click(h.In<Button>(console, T("Console.Rollback")));
+        await Until(() => console.TransactionLog[^1].State == ChangeState.RolledBack, "the roll back");
+        console.TransactionLog.ShouldContain(r => r.State == ChangeState.Failed);
+        u.ResultTab(h, console, T("Console.Changes"));
+        h.Screenshot("66-console-changes");
+
+        // LISTEN/NOTIFY: a notification that arrives between requests is shown.
+        u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Auto");
+        u.Write(h, console, "LISTEN dude_console;");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning, "the listen");
+        await ExplorerUiTests.Sql(pg, "NOTIFY dude_console, 'hello'");
+        u.Write(h, console, "SELECT 1;");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => console.Output.Contains(Loc("Console.Notification", "dude_console", "hello")), "the notification");
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0155", "EDIT-0094", "EDIT-0244", "EDIT-0131", "EDIT-0103", "EDIT-0158", "EDIT-0061", "EDIT-0086", "EDIT-0240", "EXEC-0078", "EXEC-0115",
+        "EXEC-0107", "EXEC-0020", "EDIT-0087", "EDIT-0047", "EDIT-0048", "EDIT-0089", "EDIT-0076", "EDIT-0085", "EDIT-0157", "EDIT-0084", "EDIT-0055")]
+    public async Task The_sql_editor_transforms_text_navigates_statements_and_helps_while_typing()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h, "Edits");
+        await u.ExpandSource(h, "Edits");
+        var console = h.ViewModel.OpenConsole(source);
+        var editor = h.EditorOf(console);
+        var view = h.ViewOf(console);
+
+        // Case, comments and whitespace from the editor's menu and shortcuts.
+        u.Write(h, console, "select id from t");
+        u.SelectAll();
+        u.ChooseFromMenu(editor, T("Console.UpperCase"));
+        console.Text.ShouldBe("SELECT ID FROM T");
+        u.ChooseFromMenu(editor, T("Console.LowerCase"));
+        console.Text.ShouldBe("select id from t");
+        u.Press(PhysicalKey.U, Ctrl | Shift);
+        console.Text.ShouldBe("SELECT ID FROM T");
+        u.Press(PhysicalKey.Slash, Ctrl);
+        console.Text.ShouldBe("-- SELECT ID FROM T");
+        u.ChooseFromMenu(editor, T("Console.ToggleComment"));
+        console.Text.ShouldBe("SELECT ID FROM T");
+        u.Write(h, console, "  a  \n  b  ");
+        u.SelectAll();
+        u.ChooseFromMenu(editor, T("Console.TrimLines"));
+        console.Text.ShouldBe("a\nb");
+        u.Write(h, console, "1\n2\nAda");
+        u.SelectAll();
+        u.ChooseFromMenu(editor, T("Console.InList"));
+        console.Text.ShouldBe("(1, 2, 'Ada')");
+        u.Write(h, console, "SELECT 1 -- one\n/* two */ + 1");
+        u.ChooseFromMenu(editor, T("Console.RemoveComments"));
+        console.Text.ShouldBe("SELECT 1\n + 1");
+        u.Write(h, console, "SELECT a,\n    b\nFROM t");
+        u.ChooseFromMenu(editor, T("Console.Compact"));
+        console.Text.ShouldBe("SELECT a,b FROM t");
+        u.Click(h.In<Button>(console, T("Console.CopyOneLine")));
+        (await h.ClipboardText()).ShouldBe("SELECT a,b FROM t");
+        u.Write(h, console, "SELECT ");
+        u.Press(PhysicalKey.U, Ctrl | Alt);
+        console.Text.ShouldMatch("^SELECT [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
+        u.ChooseFromMenu(editor, T("Console.InsertUuid"));
+        console.Text.Length.ShouldBe("SELECT ".Length + 72);
+
+        // Copy as a string literal of a programming language.
+        u.Write(h, console, "SELECT \"a\"\nFROM t");
+        u.ChooseFromMenu(editor, T("Console.CopyJava"));
+        (await h.ClipboardText()).ShouldBe("\"SELECT \\\"a\\\"\\n\" +\n\"FROM t\";");
+        u.ChooseFromMenu(editor, T("Console.CopyCSharp"));
+        (await h.ClipboardText())!.ShouldStartWith("\"SELECT");
+        u.ChooseFromMenu(editor, T("Console.CopyJavaScript"));
+        (await h.ClipboardText())!.ShouldEndWith("\";");
+        u.ChooseFromMenu(editor, T("Console.CopyPython"));
+        (await h.ClipboardText())!.ShouldStartWith("(\"SELECT");
+
+        // Pasting code strings keeps only the SQL.
+        await h.SetClipboardText("\"SELECT name \" +\n    \"FROM sales.customers\";");
+        u.Write(h, console, string.Empty);
+        u.Press(PhysicalKey.V, Ctrl);
+        await Until(() => console.Text == "SELECT name FROM sales.customers", "the stripped paste");
+
+        // Occurrences of the word at the caret: highlighted, and the next and previous one selected.
+        u.Write(h, console, "SELECT id, name FROM sales.customers WHERE id > 0");
+        u.CaretTo(8);
+        h.Screenshot("67-console-occurrences");
+        u.Press(PhysicalKey.F3, Ctrl);
+        (console.SelectionStart, console.SelectionLength).ShouldBe((43, 2));
+        u.ChooseFromMenu(editor, T("Console.PreviousOccurrence"));
+        (console.SelectionStart, console.SelectionLength).ShouldBe((7, 2));
+        u.ChooseFromMenu(editor, T("Console.NextOccurrence"));
+        console.SelectionStart.ShouldBe(43);
+        u.Press(PhysicalKey.F3, Ctrl | Shift);
+        console.SelectionStart.ShouldBe(7);
+
+        // Identifier parts.
+        u.Write(h, console, "order_lineTotal");
+        u.CaretTo(0);
+        u.Press(PhysicalKey.ArrowRight, Alt);
+        console.Caret.ShouldBe(6);
+        u.Press(PhysicalKey.ArrowRight, Alt);
+        console.Caret.ShouldBe(10);
+        u.Press(PhysicalKey.ArrowLeft, Alt);
+        console.Caret.ShouldBe(6);
+        u.Press(PhysicalKey.ArrowLeft, Alt);
+        console.Caret.ShouldBe(0);
+
+        // Statements: next, previous, select, run and advance; the outline follows and jumps.
+        u.Write(h, console, "SELECT 1 AS one;\nSELECT 2 AS two;\nSELECT 3 AS three;");
+        u.CaretTo(0);
+        u.Press(PhysicalKey.ArrowDown, Alt);
+        console.Caret.ShouldBe(17);
+        u.ChooseFromMenu(editor, T("Console.NextStatement"));
+        console.Caret.ShouldBe(34);
+        u.Press(PhysicalKey.ArrowUp, Alt);
+        console.Caret.ShouldBe(17);
+        u.ChooseFromMenu(editor, T("Console.PreviousStatement"));
+        console.Caret.ShouldBe(0);
+        u.Press(PhysicalKey.ArrowUp, Ctrl | Shift);
+        (console.SelectionStart, console.SelectionLength).ShouldBe((0, 15));
+        u.ChooseFromMenu(editor, T("Console.SelectStatement"));
+        console.SelectionLength.ShouldBe(15);
+        u.CaretTo(0);
+        u.Press(PhysicalKey.ArrowDown, Ctrl | Shift);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "run and advance");
+        console.Results[0].Columns[0].Name.ShouldBe("one");
+        console.Caret.ShouldBe(17);
+        u.ChooseFromMenu(editor, T("Console.RunAndAdvance"));
+        await Until(() => !console.IsRunning && console.Results[0].Columns[0].Name == "two", "run and advance from the menu");
+        console.Timings.ShouldContainKey(17);
+        h.Screenshot("68-console-timings");
+        u.ResultTab(h, console, T("Console.Outline"));
+        console.SelectedOutline!.Line.ShouldBe(3);
+        var outline = h.In<ListBox>(console, T("Console.Outline"));
+        u.Click(outline.GetVisualDescendants().OfType<ListBoxItem>().First());
+        console.Caret.ShouldBe(0);
+
+        // Bookmarks.
+        u.Click(editor);
+        u.CaretTo(0);
+        u.Press(PhysicalKey.F2, Ctrl);
+        console.Bookmarks.ShouldBe([1]);
+        u.Press(PhysicalKey.ArrowDown);
+        u.Press(PhysicalKey.ArrowDown);
+        u.ChooseFromMenu(editor, T("Console.ToggleBookmark"));
+        console.Bookmarks.Count.ShouldBe(2);
+        u.Press(PhysicalKey.F2);
+        console.Caret.ShouldBe(0);
+        u.ChooseFromMenu(editor, T("Console.NextBookmark"));
+        console.Caret.ShouldBeGreaterThan(30);
+
+        // Evaluate an expression; preview the rows a change would touch.
+        u.Write(h, console, "6 * 7");
+        u.SelectAll();
+        u.Press(PhysicalKey.E, Ctrl | Alt);
+        await Until(() => console.Output.Contains("6 * 7 = 42"), "the value");
+        u.SelectAll();
+        u.ChooseFromMenu(editor, T("Console.Evaluate"));
+        await Until(() => console.Output.Count(o => o == "6 * 7 = 42") == 2, "the value again");
+        u.Write(h, console, "UPDATE sales.orders SET total = total WHERE total > 100");
+        u.ChooseFromMenu(editor, T("Console.PreviewChanges"));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Sql.StartsWith("SELECT * FROM sales.orders", StringComparison.Ordinal)), "the preview");
+        console.Results.Last().Rows.Count.ShouldBe(2);
+        u.Write(h, console, "SELECT 1");
+        u.ChooseFromMenu(editor, T("Console.PreviewChanges"));
+        console.Output[^1].ShouldBe(T("Console.NoPreview"));
+
+        // History: earlier statements of this data source come back into the editor.
+        u.Write(h, console, string.Empty);
+        u.Press(PhysicalKey.ArrowUp, Ctrl | Alt);
+        console.Text.ShouldStartWith("SELECT * FROM sales.orders");
+        u.ChooseFromMenu(editor, T("Console.HistoryPrevious"));
+        console.Text.ShouldBe("SELECT 2 AS two");
+        u.Press(PhysicalKey.ArrowDown, Ctrl | Alt);
+        console.Text.ShouldStartWith("SELECT * FROM sales.orders");
+        u.ChooseFromMenu(editor, T("Console.HistoryNext"));
+        console.Text.ShouldBeEmpty();
+
+        // Find and replace; completion.
+        u.Write(h, console, "SELECT * FROM sales.custo");
+        u.Press(PhysicalKey.F, Ctrl);
+        view.GetVisualDescendants().OfType<AvaloniaEdit.Search.SearchPanel>().Single().IsClosed.ShouldBeFalse();
+        u.Press(PhysicalKey.Escape);
+        u.ChooseFromMenu(editor, T("Console.Find"));
+        view.GetVisualDescendants().OfType<AvaloniaEdit.Search.SearchPanel>().Single().IsClosed.ShouldBeFalse();
+        u.Press(PhysicalKey.Escape);
+        u.Click(editor);
+        u.Press(PhysicalKey.End, Ctrl);
+        u.Press(PhysicalKey.Space, Ctrl);
+        u.Press(PhysicalKey.Enter);
+        console.Text.ShouldBe("SELECT * FROM sales.customers");
+
+        // Typing: brackets and quotes close themselves, Enter splits a string and closes a block.
+        u.Write(h, console, "SELECT count");
+        u.Type("(");
+        console.Text.ShouldBe("SELECT count()");
+        u.Type("*");
+        u.Type(")");
+        console.Text.ShouldBe("SELECT count(*)");
+        u.Write(h, console, "SELECT ");
+        u.Type("'");
+        u.Type("hello world");
+        u.Type("'");
+        console.Text.ShouldBe("SELECT 'hello world'");
+        for (var i = 0; i < 7; i++)
+        {
+            u.Press(PhysicalKey.ArrowLeft);
+        }
+
+        u.Press(PhysicalKey.Enter);
+        console.Text.ShouldBe("SELECT 'hello' ||\n' world'");
+        u.Write(h, console, "DO $$ BEGIN");
+        u.Press(PhysicalKey.Enter);
+        console.Text.ShouldBe("DO $$ BEGIN\n\nEND;");
+
+        // Matching brackets and dangerous statements are marked; the reason shows under the editor.
+        u.Write(h, console, "SELECT (1 + 2)");
+        h.Screenshot("69-console-brackets");
+        u.Write(h, console, "DELETE FROM sales.notes");
+        console.Dangers.ShouldHaveSingleItem();
+        h.In<TextBlock>(console, "DangerText").Text.ShouldBe(Loc("Console.Danger.NoWhere", "sales.notes"));
+        h.Screenshot("70-console-danger");
+
+        // A click on a statement's marker in the gutter runs it.
+        u.Write(h, console, string.Join("\n", Enumerable.Range(1, 30).Select(i => $"SELECT {i} AS n{i};")));
+        u.Press(PhysicalKey.Home, Ctrl);
+        var margin = editor.TextArea.LeftMargins.OfType<Avalonia.Controls.Control>().First();
+        u.Click(margin);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name.StartsWith('n'), "the statement of the gutter marker");
+
+        // The run time of the first statement is drawn on its line, which scrolls away at the end.
+        u.Click(editor);
+        u.Press(PhysicalKey.Home, Ctrl);
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Timings.ContainsKey(0), "the first statement");
+        u.Press(PhysicalKey.End, Ctrl);
+        h.Screenshot("79-console-end-of-script");
+    }
+
+    [AvaloniaFact]
+    [Feature("ADMN-0043", "ADMN-0145", "ADMN-0042", "EXEC-0007", "EXEC-0084", "DATA-0047")]
+    public async Task Safe_mode_watermark_questions_and_editable_results_work_from_the_console()
+    {
+        var table = Unique("safe");
+        await ExplorerUiTests.Sql(pg, $"CREATE TABLE public.{table} (id int PRIMARY KEY, note text); INSERT INTO public.{table} VALUES (1, 'one'), (2, 'two'), (3, 'three');");
+        using var h = new Harness();
+        var u = new User(h);
+        var prod = h.Services.DataSources.Save(pg.Add(h, "Prod") with { ConnectionType = ConnectionTypes.Production });
+        var console = h.ViewModel.OpenConsole(prod);
+
+        // Production: the type's name is watermarked behind the editor and the results; changes need confirming.
+        h.In<TextBlock>(console, "EditorWatermark").Text.ShouldBe("Production");
+        h.In<TextBlock>(console, "ResultsWatermark").IsEffectivelyVisible.ShouldBeTrue();
+        console.TransactionMode.ShouldBe(TransactionMode.Manual);
+        u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Auto");
+        u.Write(h, console, $"UPDATE public.{table} SET note = 'uno' WHERE id = 1");
+        u.Click(h.In<Button>(console, T("Console.Run")));
+        await Until(() => console.Question is not null, "the confirmation");
+        console.Question!.Detail!.ShouldContain("UPDATE public.");
+        h.Screenshot("71-console-safe-mode");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !console.IsRunning, "the confirmed update");
+        console.Output.ShouldContain("UPDATE 1");
+        u.Click(h.In<Button>(console, T("Console.Run")));
+        await Until(() => console.Question is not null, "the second confirmation");
+        u.Click(h.In<Button>(console, T("Console.Stop")));
+        await Until(() => !console.IsRunning, "the declined update");
+        console.Log[^1].Status.ShouldBe(Dude.Core.History.RunStatus.Blocked);
+
+        // Parameters are asked for, then bound.
+        u.Write(h, console, "SELECT CAST(:n AS int) + 1 AS v");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => console.Question is { HasFields: true }, "the parameter question");
+        u.TypeInto(h.In<TextBox>(console, "n"), "41");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the bound query");
+        console.Results[0].Rows[0][0].ShouldBe(42);
+
+        // Errors: retry, continue or stop.
+        u.Write(h, console, "SELECT 1/0;\nSELECT 2 AS two;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => console.Question is { IsError: true }, "the error question");
+        u.Click(h.In<Button>(console, T("Console.Retry")));
+        await Until(() => console.Question is { IsError: true } && console.Log.Count(l => l.Sql == "SELECT 1/0") == 2, "the retried statement");
+        u.Click(h.In<Button>(console, T("Console.Continue")));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the next statement");
+        console.Results[0].Columns[0].Name.ShouldBe("two");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => console.Question is { IsError: true }, "the error question again");
+        u.Click(h.In<Button>(console, T("Console.Stop")));
+        await Until(() => !console.IsRunning, "the stopped script");
+        console.Results.ShouldBeEmpty();
+
+        // An editable result: change a cell, revert, delete and undo, then submit after confirming.
+        u.Write(h, console, $"SELECT id, note FROM public.{table} ORDER BY id");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Buffer is not null, "the editable rows");
+        var result = console.Results[0];
+        DataGridCell Cell(int row, int column) => h.ViewOf(console).GetVisualDescendants().OfType<DataGridRow>().Where(r => r.IsEffectivelyVisible).ElementAt(row)
+            .GetVisualDescendants().OfType<DataGridCell>().ElementAt(column);
+        u.DoubleClick(Cell(1, 1));
+        u.SelectAllAndType("dos");
+        u.Press(PhysicalKey.Enter);
+        result.HasChanges.ShouldBeTrue();
+        u.Click(h.In<Button>(console, T("Table.RevertAll")));
+        result.HasChanges.ShouldBeFalse();
+        u.Click(Cell(2, 0));
+        u.Press(PhysicalKey.Delete);
+        result.HasChanges.ShouldBeTrue();
+        u.Press(PhysicalKey.Z, Ctrl);
+        result.HasChanges.ShouldBeFalse();
+        u.Click(Cell(2, 0));
+        u.Press(PhysicalKey.Delete);
+        u.Click(h.In<Button>(console, T("Table.Submit")));
+        await Until(() => console.Question is not null, "the submit confirmation");
+        console.Question!.Detail.ShouldBe(Loc("Console.SubmitDetail", 1, 1));
+        u.Click(h.In<Button>(console, T("Console.Stop")));
+        await Until(() => console.Output[^1] == T("Console.NotSubmitted"), "the declined submit");
+        u.Click(h.In<Button>(console, T("Table.Submit")));
+        await Until(() => console.Question is not null, "the submit confirmation again");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !result.HasChanges, "the deleted row");
+
+        // A read-only data source refuses changes and its results cannot be edited.
+        var readOnly = h.Services.DataSources.Save(pg.Add(h, "Reader") with { ReadOnly = true });
+        var reader = h.ViewModel.OpenConsole(readOnly);
+        u.Write(h, reader, $"DELETE FROM public.{table} WHERE id = 1;\nSELECT id FROM public.{table};");
+        u.Pick(h.In<ComboBox>(reader, T("Console.TransactionMode")), "Auto");
+        u.Click(h.In<ToggleButton>(reader, T("Console.Options")));
+        u.Pick(h.In<ComboBox>(reader, T("Console.OnError")), "Continue");
+        u.Click(h.In<Button>(reader, T("Console.RunScript")));
+        await Until(() => !reader.IsRunning && reader.Results.Count == 1, "the read-only run");
+        reader.Log[0].Status.ShouldBe(Dude.Core.History.RunStatus.Blocked);
+        reader.Results[0].Buffer.ShouldBeNull();
+        reader.Results[0].Rows.Count.ShouldBe(2);
+
+        // Closing the console's tab closes its connection.
+        var open = h.Services.Connections.Open.Count;
+        u.Press(PhysicalKey.W, Ctrl);
+        await Until(() => h.Services.Connections.Open.Count == open - 1, "the console's connection to close");
+    }
+
+    [AvaloniaFact]
+    [Feature("EXEC-0093", "EXEC-0094", "ADMN-0034")]
+    public async Task Query_history_finds_reruns_and_clears_statements_and_the_audit_log_detects_tampering()
+    {
+        var marker = Unique("hist");
+        using var h = new Harness();
+        var u = new User(h);
+        var alpha = pg.Add(h, "Alpha");
+        pg.Add(h, "Beta");
+        var console = h.ViewModel.OpenConsole(alpha);
+        u.Write(h, console, $"SELECT '{marker}' AS m;\nSELECT 1/0;\nCREATE TEMP TABLE {marker} (id int);");
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Pick(h.In<ComboBox>(console, T("Console.OnError")), "Continue");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning, "the script");
+
+        // The history tool window: search by text, data source, status and time.
+        u.Press(PhysicalKey.H, Ctrl | Alt);
+        var history = h.ViewModel.Factory.HistoryTool;
+        h.ViewModel.Factory.IsToolVisible(history).ShouldBeTrue();
+        var view = h.Window.GetVisualDescendants().OfType<HistoryToolView>().Single();
+        Control Of(string name) => view.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name);
+        u.TypeInto(Of(T("History.Search")), marker);
+        await Until(() => history.Entries.Count == 2, "the matching statements");
+        u.Pick((ComboBox)Of(T("History.DataSource")), "Beta");
+        history.Entries.ShouldBeEmpty();
+        u.Pick((ComboBox)Of(T("History.DataSource")), "Alpha");
+        u.Pick((ComboBox)Of(T("History.Status")), "Succeeded");
+        u.Pick((ComboBox)Of(T("History.Period")), T("History.Today"));
+        history.Entries.Count.ShouldBe(2);
+        u.TypeInto(Of(T("History.Search")), string.Empty);
+        u.Pick((ComboBox)Of(T("History.Status")), "Failed");
+        history.Entries.ShouldHaveSingleItem().Entry.Sql.ShouldBe("SELECT 1/0");
+        u.Pick((ComboBox)Of(T("History.Status")), T("History.AnyStatus"));
+        u.Pick((ComboBox)Of(T("History.Period")), T("History.Week"));
+        u.Pick((ComboBox)Of(T("History.Period")), T("History.Month"));
+        u.Pick((ComboBox)Of(T("History.Period")), T("History.AnyTime"));
+        h.Screenshot("72-query-history");
+
+        // Run an entry again, or open it in a console.
+        u.TypeInto(Of(T("History.Search")), $"SELECT '{marker}'");
+        var list = (ListBox)Of(T("History.Title"));
+        u.Click(list.GetVisualDescendants().OfType<ListBoxItem>().First());
+        u.Click(Of(T("History.Rerun")));
+        var rerun = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        rerun.ShouldNotBe(console);
+        await Until(() => !rerun.IsRunning && rerun.Results.Count == 1, "the re-run");
+        u.Click(list.GetVisualDescendants().OfType<ListBoxItem>().First());
+        u.Click(Of(T("History.OpenInConsole")));
+        var opened = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        opened.Text.ShouldBe($"SELECT '{marker}' AS m");
+        opened.Results.ShouldBeEmpty();
+        u.DoubleClick(list.GetVisualDescendants().OfType<ListBoxItem>().First());
+        h.ViewModel.Factory.ActiveDocument.ShouldNotBe(opened);
+
+        // The audit log: connections and changes, chained by hashes; tampering is found.
+        u.Click(Of(T("Audit.Title")));
+        var audit = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<AuditLogViewModel>();
+        audit.Entries.ShouldContain(e => e.Action == "connect" && e.Target == "Alpha");
+        audit.Entries.ShouldContain(e => e.Action == "ddl" && e.Details!.Contains(marker));
+        u.Click(u.Find<Button>(T("Audit.Verify")));
+        audit.IsIntact.ShouldBeTrue();
+        audit.Verdict.ShouldBe(Loc("Audit.Intact", audit.Entries.Count));
+        h.Screenshot("73-audit-log");
+        await using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(h.Services.Paths.Data, "history.db")};Pooling=false"))
+        {
+            await db.OpenAsync(TestContext.Current.CancellationToken);
+            await using var command = db.CreateCommand();
+            command.CommandText = "UPDATE audit SET details = 'nothing to see' WHERE action = 'ddl'";
+            (await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken)).ShouldBe(1);
+        }
+
+        u.Click(h.Window.GetVisualDescendants().OfType<AuditLogView>().Single().GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == T("Audit.Refresh")));
+        audit.Entries.ShouldContain(e => e.Details == "nothing to see");
+        u.Click(u.Find<Button>(T("Audit.Verify")));
+        audit.IsIntact.ShouldBeFalse();
+        audit.Verdict!.ShouldStartWith(Loc("Audit.Broken", string.Empty)[..20]);
+        u.RunFromPalette(T("Audit.Title"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(audit);
+
+        // Clearing the history asks first; the audit log stays.
+        u.Click(Of(T("History.Clear")));
+        u.Click(u.Find<Button>("ConfirmNo"));
+        history.Entries.ShouldNotBeEmpty();
+        u.Click(Of(T("History.Clear")));
+        u.Click(u.Find<Button>("ConfirmYes"));
+        history.Entries.ShouldBeEmpty();
+        h.Services.History.AuditLog().ShouldNotBeEmpty();
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0027", "EDIT-0120", "EDIT-0121", "EDIT-0088", "EXEC-0056", "EXEC-0086", "EXEC-0087", "EXEC-0119", "EDIT-0036", "EDIT-0154")]
+    public async Task Settings_pages_set_the_editor_execution_and_code_style_of_consoles()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        var settings = h.Services.Settings;
+
+        // SQL editor page.
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        foreach (var (key, value) in new[]
+        {
+            ("Settings.DangerWarnings", false), ("Settings.AutoCloseBrackets", false), ("Settings.HighlightOccurrences", false),
+            ("Settings.SplitStrings", false), ("Settings.CloseBlocks", false), ("Settings.KeywordCaseOnEnter", true),
+            ("Settings.StripCodeOnPaste", false), ("Settings.ShowWhitespace", true), ("Settings.TabSpaces", false), ("Settings.BlockComments", true),
+        })
+        {
+            u.Check(T(key), value);
+        }
+
+        u.SetNumber(T("Settings.TabSize"), 2);
+        u.SetNumber(T("Settings.ColumnGuide"), 80);
+        u.TypeInto(u.Find<TextBox>(T("Settings.ConsoleTitle")), "{datasource} #{n}");
+        h.Screenshot("74-settings-editor");
+        var editor = settings.Current.Editor;
+        (editor.DangerWarnings, editor.AutoCloseBrackets, editor.HighlightOccurrences, editor.SplitStringsOnEnter, editor.CloseBlocksOnEnter).ShouldBe((false, false, false, false, false));
+        (editor.KeywordCaseOnEnter, editor.StripCodeOnPaste, editor.ShowWhitespace, editor.TabInsertsSpaces, editor.BlockComments).ShouldBe((true, false, true, false, true));
+        (editor.TabSize, editor.ColumnGuide, editor.ConsoleTitle).ShouldBe((2, 80, "{datasource} #{n}"));
+
+        // Execution page.
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.SetNumber(T("Console.MaxRows"), 7);
+        u.SetNumber(T("Console.Timeout"), 30);
+        u.Pick(T("Console.OnError"), "Continue");
+        u.Pick(T("Console.CommitMode"), "CommitAtEnd");
+        u.Pick(T("Console.CaretStatement"), "BlankLines");
+        u.Pick(T("Settings.ActivateOutput"), "Always");
+        u.TypeInto(u.Find<TextBox>(T("Console.Delimiter")), "$");
+        u.TypeInto(u.Find<TextBox>(T("Console.BatchSeparator")), "GO");
+        u.TypeInto(u.Find<TextBox>(T("Console.CommandPrefix")), "#");
+        foreach (var (key, value) in new[]
+        {
+            ("Console.PsqlCommands", false), ("Console.StripComments", true), ("Console.SingleBatch", true), ("Console.ShowSentSql", true),
+            ("Settings.ClearOutput", true), ("Settings.NewResultTab", true), ("Console.QuestionMarks", false), ("Console.DollarMarks", false),
+            ("Console.ColonMarks", false), ("Console.AtMarks", true), ("Console.InStrings", true),
+        })
+        {
+            u.Check(T(key), value);
+        }
+
+        u.Check(T("Settings.MaskSensitive"), false);
+        u.TypeInto(u.Find<TextBox>(T("Settings.SensitiveColumns")), "pin, secret");
+        (settings.Current.Execution.MaskSensitiveColumns, settings.Current.Execution.SensitiveColumns).ShouldBe((false, "pin, secret"));
+        h.Screenshot("75-settings-execution");
+        var execution = settings.Current.Execution;
+        (execution.MaxRows, execution.TimeoutSeconds, execution.Delimiter, execution.BatchSeparator, execution.CommandPrefix).ShouldBe((7L, 30, "$", "GO", "#"));
+        (execution.OnError, execution.CommitMode, execution.CaretStatement, execution.ActivateOutput).ShouldBe(
+            (Dude.Core.Execution.ErrorPolicy.Continue, Dude.Core.Execution.ScriptCommitMode.CommitAtEnd, Dude.Sql.Scripts.CaretStatementMode.BlankLines, Dude.Core.Settings.OutputActivation.Always));
+        (execution.PsqlCommands, execution.StripComments, execution.SingleBatch, execution.ShowSentSql, execution.ClearOutput, execution.NewResultTab).ShouldBe((false, true, true, true, true, true));
+        (execution.QuestionMarkParameters, execution.DollarParameters, execution.ColonParameters, execution.AtParameters, execution.ParametersInStrings).ShouldBe((false, false, false, true, true));
+
+        // Code style page, with a live preview.
+        u.OpenSettingsPage(T("Settings.Page.CodeStyle"));
+        u.Pick(T("Settings.KeywordCase"), "Lower");
+        u.Pick(T("Settings.IdentifierCase"), "Upper");
+        u.SetNumber(T("Settings.IndentSize"), 2);
+        foreach (var (key, value) in new[]
+        {
+            ("Settings.UseTabs", true), ("Settings.OneItemPerLine", false), ("Settings.LeadingCommas", true),
+            ("Settings.BreakBeforeAndOr", false), ("Settings.BlankLines", false),
+        })
+        {
+            u.Check(T(key), value);
+        }
+
+        u.Find<SelectableTextBlock>("StylePreview").Text!.ShouldStartWith("select O.ID");
+        h.Screenshot("76-settings-code-style");
+        u.Check(T("Settings.UseTabs"), false);
+
+        // A new console takes the defaults: title, limits, splitting and parameters.
+        var console = h.ViewModel.OpenConsole(source);
+        console.Title.ShouldStartWith("Shop #");
+        (console.MaxRows, console.TimeoutSeconds, console.Delimiter, console.SingleBatch, console.AtParameters).ShouldBe((7L, 30, "$", true, true));
+        var view = h.EditorOf(console);
+        (view.Options.ShowSpaces, view.Options.ShowColumnRulers, view.Options.ConvertTabsToSpaces, view.Options.IndentationSize).ShouldBe((true, true, false, 2));
+
+        // Reformat follows the code style; comments are block comments; keywords are re-cased on Enter; nothing closes itself.
+        u.Write(h, console, "SELECT a, b FROM t WHERE x = 1 AND y = 2");
+        u.Click(h.In<Button>(console, T("Console.Format")));
+        console.Text.ShouldStartWith("select A, B\nfrom T");
+        u.Write(h, console, "a");
+        u.SelectAll();
+        u.Press(PhysicalKey.Slash, Ctrl);
+        console.Text.ShouldBe("/* a */");
+        u.Write(h, console, "SELECT 1");
+        u.Press(PhysicalKey.Enter);
+        console.Text.ShouldBe("select 1\n");
+        u.Write(h, console, "SELECT f");
+        u.Type("(");
+        console.Text.ShouldBe("SELECT f(");
+        u.Write(h, console, "DELETE FROM t");
+        console.Dangers.ShouldBeEmpty();
+
+        // One batch, sent SQL echoed, output cleared and shown, results kept in new tabs.
+        u.Write(h, console, "SELECT 1 AS a; SELECT 2 AS b");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the batch");
+        console.Log.ShouldHaveSingleItem();
+        console.Output[0].ShouldBe("> SELECT 1 AS a; SELECT 2 AS b");
+        h.ViewOf(console).GetVisualDescendants().OfType<TabControl>().First(t => t.Name == "ResultTabs").SelectedItem.ShouldBeOfType<TabItem>().Name.ShouldBe("OutputTab");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 4, "the second batch in new tabs");
+        console.Output[0].ShouldBe("> SELECT 1 AS a; SELECT 2 AS b");
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0025", "EDIT-0082", "EXEC-0030", "EXEC-0103")]
+    public async Task A_sql_file_attaches_to_a_data_source_and_runs_there()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        pg.Add(h, "Shop");
+        pg.Add(h, "Other");
+        var folder = Path.Combine(h.Root, "scripts");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "part.sql"), "SELECT 'included' AS part;");
+        var file = Path.Combine(folder, "report.sql");
+        File.WriteAllText(file, "@include part.sql\nSELECT 2 AS b;");
+        h.ViewModel.OpenFiles([file]);
+        var tab = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();
+        Harness.Pump();
+        var view = h.Window.GetVisualDescendants().OfType<FileDocumentView>().Single();
+        Control Of(string name) => view.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name);
+
+        // Not attached: nothing to run on.
+        Of(T("File.Run")).IsEnabled.ShouldBeFalse();
+        u.Pick((ComboBox)Of(T("File.DataSource")), "Other");
+        u.Pick((ComboBox)Of(T("File.DataSource")), "Shop");
+        tab.CaptureState()["dataSource"].ShouldBe(h.Services.DataSources.All.Single(s => s.Name == "Shop").Id.ToString("N"));
+        h.Screenshot("77-sql-file-attached");
+
+        // Run the file on its data source: a console runs it from the file's folder.
+        u.Click(Of(T("File.Run")));
+        var console = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        console.Source.Name.ShouldBe("Shop");
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the file's statements");
+        console.Results[0].Rows[0][0].ShouldBe("included");
+        console.BaseDirectory.ShouldBe(folder);
+
+        // Open it in a console without running; detach again.
+        h.ViewModel.Factory.Show(tab);
+        u.Click(Of(T("File.OpenInConsole")));
+        var opened = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        opened.Text.ShouldBe("@include part.sql\nSELECT 2 AS b;");
+        opened.Results.ShouldBeEmpty();
+        h.ViewModel.Factory.Show(tab);
+        u.Pick((ComboBox)Of(T("File.DataSource")), T("File.NoDataSource"));
+        tab.CaptureState().ShouldNotContainKey("dataSource");
+
+        // The attachment comes back with the session.
+        var restored = new FileDocumentViewModel("again", file);
+        restored.Target.Attach(() => h.Services.DataSources.All, (_, _, _, _) => { }, () => (restored.Text, restored.Path));
+        restored.RestoreState(new Dictionary<string, string> { ["dataSource"] = h.Services.DataSources.All[0].Id.ToString("N") });
+        restored.Target.IsAttached.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    [Feature("EXEC-0087", "EXEC-0083", "EXEC-0024", "EXEC-0113", "EXEC-0161", "EXEC-0098", "EXEC-0074")]
+    public async Task Run_options_change_how_a_console_splits_binds_and_commits_scripts()
+    {
+        var table = Unique("opts");
+        await ExplorerUiTests.Sql(pg, $"CREATE TABLE public.{table} (id int PRIMARY KEY)");
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        var folder = Path.Combine(h.Root, "inc");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "one.sql"), "SELECT 'one' AS file;");
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        h.Screenshot("78-console-run-options");
+
+        // Delimiter, batch separator, command prefix and the folder of @include.
+        u.TypeInto(h.In<TextBox>(console, T("Console.Delimiter")), "/");
+        u.Write(h, console, "SELECT 1 AS a /\nSELECT 2 AS b /");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "statements split at /");
+        u.TypeInto(h.In<TextBox>(console, T("Console.Delimiter")), ";");
+        u.TypeInto(h.In<TextBox>(console, T("Console.BatchSeparator")), "GO");
+        u.Write(h, console, "SELECT 1 AS a\nGO\nSELECT 2 AS b\nGO");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2 && console.Results[1].Columns[0].Name == "b", "batches split at GO");
+        u.TypeInto(h.In<TextBox>(console, T("Console.BatchSeparator")), string.Empty);
+        u.TypeInto(h.In<TextBox>(console, T("Console.CommandPrefix")), "#");
+        u.TypeInto(h.In<TextBox>(console, T("Console.BaseDirectory")), folder);
+        u.Write(h, console, "#set n = 5\n#include one.sql\nSELECT ${n} AS n;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the client commands");
+        console.Results[0].Rows[0][0].ShouldBe("one");
+        console.Results[1].Rows[0][0].ShouldBe(5);
+        u.TypeInto(h.In<TextBox>(console, T("Console.CommandPrefix")), "@");
+
+        // psql commands, comment stripping, one batch and parameter markers.
+        u.Click(h.In<CheckBox>(console, T("Console.PsqlCommands")));
+        console.Split.PsqlCommands.ShouldBeFalse();
+        u.Click(h.In<CheckBox>(console, T("Console.StripComments")));
+        u.Click(h.In<CheckBox>(console, T("Console.ShowSentSql")));
+        u.Write(h, console, "SELECT 1 /* note */ AS a;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the stripped statement");
+        console.Output.ShouldContain("> SELECT 1   AS a");
+        u.Click(h.In<CheckBox>(console, T("Console.SingleBatch")));
+        u.Write(h, console, "SELECT 1 AS a; SELECT 2 AS b;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the single batch");
+        console.Log[^1].Sql.ShouldBe("SELECT 1 AS a; SELECT 2 AS b;");
+        u.Click(h.In<CheckBox>(console, T("Console.SingleBatch")));
+        foreach (var marks in new[] { "Console.QuestionMarks", "Console.DollarMarks", "Console.ColonMarks", "Console.AtMarks", "Console.InStrings" })
+        {
+            u.Click(h.In<CheckBox>(console, T(marks)));
+        }
+
+        console.Parameters.ShouldBe(new Dude.Sql.Scripts.ParameterStyle { QuestionMark = false, Dollar = false, Colon = false, At = true, InsideStrings = true });
+        u.Write(h, console, "SELECT ':not_a_parameter' AS t, @x::int AS x;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => console.Question is { HasFields: true }, "the @ parameter");
+        console.Question!.Fields.Select(f => f.Name).ShouldBe(["x"]);
+        u.TypeInto(h.In<TextBox>(console, "x"), "3");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the bound @ parameter");
+
+        // Commit at the end of a script in a manual transaction.
+        u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Manual");
+        u.Pick(h.In<ComboBox>(console, T("Console.CommitMode")), "CommitAtEnd");
+        u.Write(h, console, $"INSERT INTO public.{table} VALUES (1);\nINSERT INTO public.{table} VALUES (2);");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning, "the committed script");
+        console.InTransaction.ShouldBeFalse();
+        console.TransactionLog.Count(r => r.State == ChangeState.Committed).ShouldBe(2);
+        u.ResultTab(h, console, T("Console.Changes"));
+        u.Click(h.In<ListBox>(console, T("Console.Changes")).GetVisualDescendants().OfType<ListBoxItem>().First());
+
+        // The statement at the caret: by delimiters, or by blank lines in scripts without them.
+        u.Pick(h.In<ComboBox>(console, T("Console.CaretStatement")), "BlankLines");
+        u.Write(h, console, "SELECT 1 AS first\n\nSELECT 2 AS second");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name == "second", "the block at the caret");
+
+        // Shortcuts of the console's commands: explain, analyze, run in a new tab, copy as one line.
+        u.Press(PhysicalKey.E, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is not null), "the plan from its shortcut");
+        u.Press(PhysicalKey.E, Ctrl | Shift);
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is { Plan.Analyzed: true }), "the analyzed plan from its shortcut");
+        u.Click(h.In<ListBox>(console, T("Plan.Details")).GetVisualDescendants().OfType<ListBoxItem>().First());
+        u.Click(h.In<TabItem>(console, T("Plan.Raw")));
+        u.Click(h.In<TextBox>(console, T("Plan.Raw")));
+        var before = console.Results.Count;
+        u.Click(h.EditorOf(console));
+        u.Press(PhysicalKey.Enter, Ctrl | Alt);
+        await Until(() => !console.IsRunning && console.Results.Count == before + 1, "the run in a new tab");
+        u.RunFromPalette(T("Console.CopyOneLine"));
+        (await h.ClipboardText()).ShouldBe("SELECT 2 AS second");
+
+        // Output and variables lists; cancelling a long statement.
+        u.Write(h, console, "@set who = 'me'\nSELECT pg_sleep(30);");
+        u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Auto");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => console.IsRunning && console.Log.Count > 0, "the sleep to start");
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        u.Click(h.In<Button>(console, T("Console.Cancel")));
+        await Until(() => !console.IsRunning, "the cancel", seconds: 20);
+        u.ResultTab(h, console, T("Console.Output"));
+        u.Click(h.In<ListBox>(console, T("Console.Output")).GetVisualDescendants().OfType<ListBoxItem>().First());
+        u.ResultTab(h, console, T("Console.Variables"));
+        u.Click(h.In<ListBox>(console, T("Console.Variables")).GetVisualDescendants().OfType<ListBoxItem>().First());
+
+        // The audit log's entries.
+        u.RunFromPalette(T("Audit.Title"));
+        var audit = h.Window.GetVisualDescendants().OfType<AuditLogView>().Single();
+        u.Click(audit.GetVisualDescendants().OfType<ListBoxItem>().First());
+    }
+
+    [AvaloniaFact]
+    [Feature("MONI-0019", "MONI-0020", "MONI-0021", "MONI-0031", "MONI-0032", "MONI-0057", "MONI-0058", "MONI-0059", "MONI-0119", "MONI-0122", "MONI-0123")]
+    public async Task Plans_show_as_tree_diagram_table_text_statistics_and_issues()
+    {
+        var table = Unique("big");
+        await ExplorerUiTests.Sql(pg, $"CREATE TABLE public.{table} (id int, v text); INSERT INTO public.{table} SELECT i, md5(i::text) FROM generate_series(1, 30000) i; ANALYZE public.{table};");
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "SET work_mem = '64kB';");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning, "the setting");
+
+        // Explain only the selected part: the query, not the comment after it.
+        var query = $"SELECT * FROM public.{table} WHERE v LIKE '%7a%' ORDER BY v";
+        u.Write(h, console, query + " -- and nothing else");
+        u.Press(PhysicalKey.Home, Ctrl);
+        for (var i = 0; i < query.Length; i++)
+        {
+            u.Press(PhysicalKey.ArrowRight, Shift);
+        }
+
+        u.Press(PhysicalKey.E, Ctrl | Shift);
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is { Plan.Analyzed: true }), "the analyzed plan");
+        var plan = console.Results.Single(r => r.Plan is not null).Plan!;
+        plan.All.Select(r => r.Node.Operation).ShouldContain("Seq Scan");
+
+        // Issues: large scan, rows thrown away by the filter, a sort on disk; one leads to its node.
+        u.Click(h.In<TabItem>(console, T("Plan.Issues")));
+        plan.Issues.Select(i => i.Message).ShouldContain(T("Plan.Issue.LargeScan"));
+        plan.Issues.ShouldContain(i => i.Message.EndsWith("an index may help.", StringComparison.Ordinal) && i.Message != T("Plan.Issue.LargeScan"));
+        plan.Issues.ShouldContain(i => i.Message == T("Plan.Issue.DiskSort"));
+        var issues = h.In<ListBox>(console, T("Plan.Issues"));
+        u.Click(issues.GetVisualDescendants().OfType<ListBoxItem>().Last());
+        plan.SelectedRow!.Issues.ShouldNotBeEmpty();
+        h.Screenshot("80-plan-issues");
+
+        // The threshold marks expensive nodes; the search finds nodes and filters the table.
+        u.SetNumber(T("Plan.Threshold"), 95);
+        plan.All.Count(r => r.IsExpensive).ShouldBeLessThan(plan.All.Count);
+        u.SetNumber(T("Plan.Threshold"), 1);
+        plan.All.Where(r => r.Share >= 0.01).ShouldAllBe(r => r.IsExpensive);
+        u.TypeInto(h.In<TextBox>(console, T("Plan.Search")), "seq");
+        plan.Visible.ShouldHaveSingleItem().Node.Operation.ShouldBe("Seq Scan");
+        plan.SelectedRow!.Node.Operation.ShouldBe("Seq Scan");
+        u.Click(h.In<TabItem>(console, T("Plan.Table")));
+        u.Click(h.In<DataGrid>(console, T("Plan.Table")).GetVisualDescendants().OfType<DataGridCell>().First());
+        u.TypeInto(h.In<TextBox>(console, T("Plan.Search")), string.Empty);
+        plan.Visible.Count().ShouldBe(plan.All.Count);
+
+        // The diagram, zoomed; the text form; statistics per operation and table.
+        u.Click(h.In<TabItem>(console, T("Plan.Diagram")));
+        u.Click(h.In<Slider>(console, T("Plan.Zoom")));
+        plan.Zoom.ShouldNotBe(1);
+        u.Click(h.ViewOf(console).GetVisualDescendants().OfType<Dude.App.Controls.PlanDiagram>().Single());
+        h.Screenshot("81-plan-diagram");
+        u.Click(h.In<TabItem>(console, T("Plan.Text")));
+        h.In<TextBox>(console, T("Plan.Text")).Text!.ShouldContain("-> Seq Scan");
+        u.Click(h.In<TextBox>(console, T("Plan.Text")));
+        u.Click(h.In<TabItem>(console, T("Plan.Statistics")));
+        plan.ByOperation.ShouldContain(s => s.Name == "Seq Scan");
+        plan.ByRelation.ShouldHaveSingleItem().Name.ShouldBe(table);
+        u.Click(h.In<ListBox>(console, T("Plan.ByOperation")).GetVisualDescendants().OfType<ListBoxItem>().First());
+        u.Click(h.In<ListBox>(console, T("Plan.ByRelation")).GetVisualDescendants().OfType<ListBoxItem>().First());
+        h.Screenshot("82-plan-statistics");
+
+        // The diagram as a picture.
+        var png = Path.Combine(h.Root, "plan.png");
+        dialogs.SaveAs.Enqueue(png);
+        u.Click(h.In<Button>(console, T("Plan.SavePng")));
+        await Until(() => File.Exists(png), "the plan picture");
+        console.Output[^1].ShouldBe(Loc("Plan.Saved", png));
+
+        // A pasted plan (EXPLAIN … FORMAT JSON output) shows the same way; other text is refused.
+        u.Write(h, console, plan.RawText);
+        u.SelectAll();
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.VisualizePlan"));
+        console.Results[^1].Title.ShouldBe(T("Plan.Pasted"));
+        console.Results[^1].Plan!.Plan.Analyzed.ShouldBeTrue();
+        u.Write(h, console, "SELECT 1");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.VisualizePlan"));
+        console.Output[^1].ShouldBe(T("Plan.NotAPlan"));
+    }
+
+    [AvaloniaFact]
+    [Feature("ADMN-0040", "ADMN-0153", "ADMN-0150", "ADMN-0017", "EXPL-0056", "EXPL-0123", "EXPL-0102")]
+    public async Task Read_only_unlocks_sensitive_columns_colours_object_lookup_and_recent_scripts()
+    {
+        var table = Unique("secrets");
+        await ExplorerUiTests.Sql(pg, $"CREATE TABLE public.{table} (id int PRIMARY KEY, login text, password_hash text); INSERT INTO public.{table} VALUES (1, 'ada', 'xyz');");
+        using var h = new Harness();
+        var u = new User(h);
+        var locked = h.Services.DataSources.Save(pg.Add(h, "Locked") with { ReadOnly = true });
+        var console = h.ViewModel.OpenConsole(locked);
+
+        // Read-only: the change is refused, then allowed for a while after confirming, then refused again.
+        u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Auto");
+        u.Write(h, console, $"UPDATE public.{table} SET login = 'ada2' WHERE id = 1");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning, "the refused update");
+        console.Log[^1].Status.ShouldBe(Dude.Core.History.RunStatus.Blocked);
+        u.Click(h.In<Button>(console, T("Console.Unlock5")));
+        await Until(() => console.Question is not null, "the unlock question");
+        u.Click(h.In<Button>(console, T("Console.Stop")));
+        console.IsReadOnly.ShouldBeTrue();
+        u.Click(h.In<Button>(console, T("Console.Unlock1")));
+        await Until(() => console.Question is not null, "the unlock question again");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !console.IsReadOnly, "the unlock");
+        h.In<TextBlock>(console, "UnlockedChip").Text!.ShouldStartWith(Loc("Console.UnlockedUntil", DateTimeOffset.Now)[..10]);
+        h.Screenshot("83-console-unlocked");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => console.Question is not null, "the confirmation of the change");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !console.IsRunning, "the allowed update");
+        console.Output.ShouldContain("UPDATE 1");
+        u.Click(h.In<Button>(console, T("Console.Lock")));
+        console.IsReadOnly.ShouldBeTrue();
+        h.Services.History.AuditLog().ShouldContain(a => a.Action == "unlock" && a.Target == "Locked");
+
+        // Sensitive columns are masked (also when copied) until the column is revealed.
+        u.Write(h, console, $"SELECT login, password_hash FROM public.{table}");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the masked result");
+        var result = console.Results[0];
+        result.Masked.ShouldBe([1]);
+        DataGridCell Cell(int column) => h.ViewOf(console).GetVisualDescendants().OfType<DataGridRow>().First(r => r.IsEffectivelyVisible).GetVisualDescendants().OfType<DataGridCell>().ElementAt(column);
+        Cell(1).GetVisualDescendants().OfType<TextBlock>().First().Text.ShouldBe(Dude.Core.Connections.ColumnMasking.Mask);
+        u.ChooseFromMenu(Cell(0), T("Table.Copy"));
+        (await h.ClipboardText()).ShouldBe($"login\tpassword_hash\nada2\t{Dude.Core.Connections.ColumnMasking.Mask}\n");
+        u.Click(Cell(1));
+        u.ChooseFromMenu(Cell(1), T("Console.RevealColumn"));
+        result.Masked.ShouldBeEmpty();
+        Cell(1).GetVisualDescendants().OfType<TextBlock>().First().Text.ShouldBe("xyz");
+
+        // The data source's colour: only where Settings > SQL editor asks for it.
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        u.Check(T("Settings.ColorBorder"), false);
+        u.Check(T("Settings.ColorBackground"), true);
+        u.Check(T("Settings.ColorToolbar"), true);
+        u.Check(T("Settings.ColorResults"), true);
+        u.Check(T("Settings.ColorTabs"), false);
+        h.ViewModel.Factory.Show(console);
+        Harness.Pump();
+        (console.ShowColorBorder, console.TabColor).ShouldBe((false, (string?)null));
+        console.EditorTint.ShouldBe("#18" + console.Color.TrimStart('#'));
+        h.Screenshot("84-console-colours");
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        u.Check(T("Settings.ColorTabs"), true);
+        u.Check(T("Settings.ColorBorder"), true);
+        h.ViewModel.Factory.Show(console);
+
+        // Look up the object at the caret in the explorer: a table opens; an unknown name is reported.
+        await u.ExpandSource(h, "Locked");
+        u.Write(h, console, "SELECT * FROM sales.customers");
+        u.Press(PhysicalKey.F12);
+        var tableTab = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>();
+        tableTab.Table.Name.ShouldBe("customers");
+        h.ViewModel.Factory.Show(console);
+        u.Write(h, console, "SELECT * FROM nowhere_at_all");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.LookUp"));
+        console.Output[^1].ShouldBe(Loc("Console.NotInExplorer", "nowhere_at_all"));
+
+        // The last script of a data source comes back from the explorer's selection.
+        u.Click(u.TreeRow("Locked"));
+        u.RunFromPalette(T("Console.OpenRecentScript"));
+        var recent = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+        recent.ShouldNotBe(console);
+        recent.Text.ShouldBe($"SELECT login, password_hash FROM public.{table}");
+    }
+
+    private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
+}

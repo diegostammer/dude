@@ -54,6 +54,11 @@ public enum SafeModeLevel
     /// <summary>Confirm every statement that changes data or structure.</summary>
     ConfirmChanges,
 
+    /// <summary>
+    /// Production protection: reads run, UPDATE, DELETE, MERGE and TRUNCATE are refused, every other change is confirmed.
+    /// </summary>
+    ProtectData,
+
     /// <summary>Only reading statements may run; edits in grids are disabled.</summary>
     ReadOnly,
 }
@@ -259,6 +264,15 @@ public sealed record DataSource
 
     public TlsSettings Tls { get; init; } = new();
 
+    /// <summary>
+    /// Connect with this URL instead of the host, port, database and TLS fields ("URL only"); the user and password
+    /// still come from the data source. Supports ${variables}.
+    /// </summary>
+    public string? Url { get; init; }
+
+    /// <summary>Tell the server the client is DUDE (PostgreSQL's application_name); off sends no name.</summary>
+    public bool SendApplicationName { get; init; } = true;
+
     public SshSettings Ssh { get; init; } = new();
 
     public ProxySettings Proxy { get; init; } = new();
@@ -307,6 +321,9 @@ public sealed record DataSource
     public int ConnectTimeoutSeconds { get; init; } = 15;
 
     public int QueryTimeoutSeconds { get; init; }
+
+    /// <summary>How Format lays out SQL in this data source's consoles; null uses the default style.</summary>
+    public Dude.Sql.Formatting.FormatOptions? CodeStyle { get; init; }
 
     /// <summary>Show a confirmation before scripts or command-line jobs connect to this data source.</summary>
     public bool ConfirmScriptConnections { get; init; }

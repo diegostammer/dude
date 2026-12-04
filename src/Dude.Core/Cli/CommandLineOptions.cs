@@ -28,11 +28,19 @@ public sealed record CommandLineOptions
     /// <summary>Saves a PNG of the main window to this file once it has rendered, then exits (CI smoke tests).</summary>
     public string? Screenshot { get; init; }
 
+    /// <summary>"list" or "apply" for <c>dude datasources …</c>: manage data sources without opening a window.</summary>
+    public string? DataSourcesCommand { get; init; }
+
     /// <summary>Files to open (SQL scripts, workspaces).</summary>
     public IReadOnlyList<string> Files { get; init; } = [];
 
     public const string HelpText = """
         Usage: dude [options] [files...]
+               dude datasources list|apply [options]
+
+        Data sources:
+          datasources list        Print the data sources as JSON.
+          datasources apply       Read a JSON array of create, modify and delete actions from standard input.
 
         Options:
           --portable              Keep settings, data, caches and logs next to the executable.
@@ -63,8 +71,21 @@ public static class CommandLineParser
         var options = new CommandLineOptions();
         var errors = new List<string>();
         var files = new List<string>();
+        var start = 0;
+        if (args.Count > 0 && args[0] == "datasources")
+        {
+            start = 2;
+            if (args.Count > 1 && args[1] is DataSourceCommands.List or DataSourceCommands.Apply)
+            {
+                options = options with { DataSourcesCommand = args[1] };
+            }
+            else
+            {
+                errors.Add("Use \"dude datasources list\" or \"dude datasources apply\".");
+            }
+        }
 
-        for (var i = 0; i < args.Count; i++)
+        for (var i = start; i < args.Count; i++)
         {
             var arg = args[i];
             string? Value()

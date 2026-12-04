@@ -10,6 +10,7 @@ using Dude.Sql.Scripts;
 namespace Dude.Core.Execution;
 
 /// <summary>What to do when a statement of a script fails.</summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ErrorPolicy>))]
 public enum ErrorPolicy
 {
     Stop,
@@ -28,6 +29,7 @@ public enum ErrorDecision
 }
 
 /// <summary>How a script ends its transaction (in manual mode).</summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ScriptCommitMode>))]
 public enum ScriptCommitMode
 {
     /// <summary>Leave the transaction as the session's mode leaves it.</summary>
@@ -59,8 +61,14 @@ public sealed record RunOptions
     /// <summary>Warn before UPDATE/DELETE without a WHERE (or with an always-true one) even when safe mode is off.</summary>
     public bool WarnUnsafeChanges { get; init; } = true;
 
-    /// <summary>Folder for relative @include paths.</summary>
+    /// <summary>Folder for relative @include and @run paths (until @cd changes it).</summary>
     public string? BaseDirectory { get; init; }
+
+    /// <summary>Send the whole script as one request (client commands and splitting are skipped).</summary>
+    public bool SingleBatch { get; init; }
+
+    /// <summary>Who runs the script, as the audit log records it.</summary>
+    public string Actor { get; init; } = Environment.UserName;
 
     /// <summary>Recorded in the history ("console", "file", "run configuration", …).</summary>
     public string Origin { get; init; } = "console";
@@ -94,7 +102,11 @@ public sealed record StatementStarted(int Index, ScriptStatement Statement, stri
 /// <summary>An event of the statement's execution (result sets, rows, messages, …).</summary>
 public sealed record StatementOutput(int Index, ExecutionEvent Event) : ScriptEvent;
 
-public sealed record StatementFinished(int Index, RunStatus Status, TimeSpan Elapsed, long Rows, ServerMessage? Error) : ScriptEvent;
+public sealed record StatementFinished(int Index, RunStatus Status, TimeSpan Elapsed, long Rows, ServerMessage? Error) : ScriptEvent
+{
+    /// <summary>The statement (also for one that was blocked and never started).</summary>
+    public ScriptStatement? Statement { get; init; }
+}
 
 /// <summary>Text for the output pane (@echo, skipped statements, …).</summary>
 public sealed record ScriptMessage(string Text) : ScriptEvent;
@@ -117,13 +129,18 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
     /// <summary>Parameter values given earlier in this runner's life, offered again on the next prompt.</summary>
     public Dictionary<string, object?> RememberedParameters { get; } = new(StringComparer.Ordinal);
 
+    private string _directory = Environment.CurrentDirectory;
+
     public async IAsyncEnumerable<ScriptEvent> RunAsync(string script, RunOptions options, IScriptHost host, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(script);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(host);
         var clock = Stopwatch.StartNew();
-        var queue = new Queue<ScriptStatement>(ScriptSplitter.Split(script, dialect, options.Split));
+        var queue = new Queue<ScriptStatement>(options.SingleBatch
+            ? [new ScriptStatement(script.Trim(), script.Length - script.TrimStart().Length, script.TrimEnd().Length)]
+            : ScriptSplitter.Split(script, dialect, options.Split));
+        _directory = options.BaseDirectory ?? Environment.CurrentDirectory;
         int index = 0, executed = 0, failed = 0, blocked = 0;
         var stopped = false;
         while (queue.Count > 0 && !stopped)
@@ -148,8 +165,8 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             if (refusal is not null)
             {
                 blocked++;
-                Record(sql, TimeSpan.Zero, 0, RunStatus.Blocked, refusal, options);
-                yield return new StatementFinished(index++, RunStatus.Blocked, TimeSpan.Zero, 0, new ServerMessage(MessageSeverity.Warning, refusal));
+                Record(sql, TimeSpan.Zero, 0, RunStatus.Blocked, refusal, options, info);
+                yield return new StatementFinished(index++, RunStatus.Blocked, TimeSpan.Zero, 0, new ServerMessage(MessageSeverity.Warning, refusal)) { Statement = statement };
                 stopped = options.OnError != ErrorPolicy.Continue;
                 continue;
             }
@@ -198,8 +215,8 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 }
 
                 var status = done!.Cancelled ? RunStatus.Cancelled : done.Error is null ? RunStatus.Succeeded : RunStatus.Failed;
-                Record(sql, started.Elapsed, rows, status, done.Error?.Text, options);
-                yield return new StatementFinished(current, status, started.Elapsed, rows, done.Error);
+                Record(sql, started.Elapsed, rows, status, done.Error?.Text, options, info);
+                yield return new StatementFinished(current, status, started.Elapsed, rows, done.Error) { Statement = statement };
                 index++;
                 executed++;
                 if (status == RunStatus.Succeeded)
@@ -253,6 +270,9 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         yield return new ScriptFinished(executed, failed, blocked, clock.Elapsed, stopped);
     }
 
+    /// <summary>Statements production protection refuses: they change or remove existing rows.</summary>
+    private static readonly HashSet<string> ProtectedVerbs = new(StringComparer.OrdinalIgnoreCase) { "update", "delete", "merge", "truncate" };
+
     /// <summary>Returns why the statement may not run, or null when it may.</summary>
     private static async Task<string?> GuardAsync(ScriptStatement statement, StatementInfo info, RunOptions options, IScriptHost host, CancellationToken cancellationToken)
     {
@@ -262,8 +282,13 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             return "The connection is read-only: statements that change data or structure are not run.";
         }
 
+        if (options.SafeMode == SafeModeLevel.ProtectData && ProtectedVerbs.Contains(info.Verb ?? string.Empty))
+        {
+            return $"Production protection: {info.Verb!.ToUpperInvariant()} is not run on this connection.";
+        }
+
         string? reason = null;
-        if (options.SafeMode == SafeModeLevel.ConfirmChanges && changes)
+        if (options.SafeMode is SafeModeLevel.ConfirmChanges or SafeModeLevel.ProtectData && changes)
         {
             reason = info.IsDangerous ? Describe(info) : "This statement changes data or structure.";
         }
@@ -311,22 +336,30 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             case "echo":
                 return new CommandOutcome(Variables.Expand(statement.Arguments, dialect), false);
             case "include" or "i":
-                var path = Path.Combine(options.BaseDirectory ?? Environment.CurrentDirectory, statement.Arguments.Trim('\'', '"'));
-                if (!File.Exists(path))
+                return await IncludeAsync(statement.ClientCommand, statement.Arguments.Trim('\'', '"'), options, queue, cancellationToken).ConfigureAwait(false);
+            case "run":
+                // @run file [name=value …]: the values become variables, then the file runs like @include.
+                var words = Words(statement.Arguments);
+                if (words.Count == 0)
                 {
-                    return new CommandOutcome($"@include: {path} not found.", options.OnError != ErrorPolicy.Continue);
+                    return new CommandOutcome("@run: no file given.", options.OnError != ErrorPolicy.Continue);
                 }
 
-                // The included statements run next, before the rest of this script.
-                var included = ScriptSplitter.Split(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false), dialect, options.Split);
-                var rest = queue.ToList();
-                queue.Clear();
-                foreach (var item in included.Concat(rest))
+                foreach (var assignment in words.Skip(1))
                 {
-                    queue.Enqueue(item);
+                    Variables.Set(assignment);
                 }
 
-                return new CommandOutcome($"Including {path} ({included.Count} statements).", false);
+                return await IncludeAsync("run", words[0], options, queue, cancellationToken).ConfigureAwait(false);
+            case "cd":
+                var folder = Path.GetFullPath(Path.Combine(_directory, statement.Arguments.Trim().Trim('\'', '"')));
+                if (!Directory.Exists(folder))
+                {
+                    return new CommandOutcome($"@cd: {folder} not found.", options.OnError != ErrorPolicy.Continue);
+                }
+
+                _directory = folder;
+                return new CommandOutcome($"Folder: {folder}", false);
             case "pause":
                 return new CommandOutcome(null, !await host.PauseAsync(statement.Arguments, cancellationToken).ConfigureAwait(false));
             case "accept":
@@ -344,7 +377,75 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         }
     }
 
-    private void Record(string sql, TimeSpan duration, long rows, RunStatus status, string? error, RunOptions options) => history?.Add(new HistoryEntry
+    /// <summary>Queues the statements of a file to run next, before the rest of the script.</summary>
+    private async Task<CommandOutcome> IncludeAsync(string command, string file, RunOptions options, Queue<ScriptStatement> queue, CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(_directory, file);
+        if (!File.Exists(path))
+        {
+            return new CommandOutcome($"@{command}: {path} not found.", options.OnError != ErrorPolicy.Continue);
+        }
+
+        var included = ScriptSplitter.Split(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false), dialect, options.Split);
+        var rest = queue.ToList();
+        queue.Clear();
+        foreach (var item in included.Concat(rest))
+        {
+            queue.Enqueue(item);
+        }
+
+        return new CommandOutcome($"Including {path} ({included.Count} statements).", false);
+    }
+
+    /// <summary>Splits arguments at spaces, keeping quoted parts ('a b' or "a b") together without their quotes.</summary>
+    private static List<string> Words(string arguments)
+    {
+        var words = new List<string>();
+        var current = new System.Text.StringBuilder();
+        char? quote = null;
+        foreach (var c in arguments)
+        {
+            if (quote is null && c is '\'' or '"')
+            {
+                quote = c;
+            }
+            else if (c == quote)
+            {
+                quote = null;
+            }
+            else if (quote is null && char.IsWhiteSpace(c))
+            {
+                if (current.Length > 0)
+                {
+                    words.Add(current.ToString());
+                    current.Clear();
+                }
+            }
+            else
+            {
+                current.Append(c);
+            }
+        }
+
+        if (current.Length > 0)
+        {
+            words.Add(current.ToString());
+        }
+
+        return words;
+    }
+
+    private void Record(string sql, TimeSpan duration, long rows, RunStatus status, string? error, RunOptions options, StatementInfo info)
+    {
+        Remember(sql, duration, rows, status, error, options);
+        if (status == RunStatus.Succeeded && info.Modifies && history is not null)
+        {
+            // Data and structure changes also go to the tamper-evident audit log.
+            history.Audit(options.Actor, info.Kind == StatementKind.Structure ? "ddl" : "dml", source?.Name ?? session.CurrentDatabase, sql);
+        }
+    }
+
+    private void Remember(string sql, TimeSpan duration, long rows, RunStatus status, string? error, RunOptions options) => history?.Add(new HistoryEntry
     {
         DataSourceId = source?.Id,
         DataSourceName = source?.Name,

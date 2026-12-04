@@ -62,7 +62,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         LeftStripe = [Stripe(Factory.Explorer, "Database", CommandIds.ToggleLeftSidebar)];
-        LeftBottomStripe = [Stripe(Factory.LogTool, "ScrollText", CommandIds.ShowLog), Stripe(Factory.TasksTool, "ListChecks", CommandIds.ShowTasks)];
+        LeftBottomStripe = [Stripe(Factory.LogTool, "ScrollText", CommandIds.ShowLog), Stripe(Factory.TasksTool, "ListChecks", CommandIds.ShowTasks),
+            Stripe(Factory.HistoryTool, "FileClock", ConsoleCommandIds.ShowHistory)];
+        Factory.HistoryTool.OpenConsole = (source, sql, run) => OpenConsole(source, sql, run);
+        Factory.HistoryTool.Confirm = Confirm.AskAsync;
+        Factory.HistoryTool.ShowAudit = () => OpenAuditLog();
         RightStripe = [Stripe(Factory.Properties, "Info", CommandIds.ShowProperties), Stripe(Factory.NotificationsTool, "Bell", CommandIds.ShowNotifications)];
         Factory.ToolsChanged += (_, _) => RefreshStripes();
         Loc.Instance.PropertyChanged += (_, e) =>
@@ -140,6 +144,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public ConfirmViewModel Confirm { get; }
 
+    /// <summary>A question with several answers (commit, roll back or cancel).</summary>
+    public ChoiceViewModel Choice { get; } = new();
+
     /// <summary>The operating system's file pickers (set by the window; tests answer them themselves).</summary>
     public IFileDialogs? FileDialogs { get; set; }
 
@@ -198,11 +205,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
         QueryConsoleViewModel.KindName => DataSourceFor(id) is { } source ? Console(source, id) : null,
         TableEditorViewModel.KindName => DataSourceFor(id) is { } source && TableEditorViewModel.TableOf(id) is { } table ? TableEditor(source, table, id) : null,
         ConnectionTypesViewModel.KindName => ConnectionTypesTab(),
+        ConnectionCatalogViewModel.KindName => Catalog(),
+        FoundDatabasesViewModel.KindName => new FoundDatabasesViewModel(_services, string.Empty, [], id),
+        AuditLogViewModel.KindName => new AuditLogViewModel(_services, id),
         ConnectionProfilesViewModel.KindName => new ConnectionProfilesViewModel(_services) { Confirm = Confirm.AskAsync, AskPath = AskPathAsync },
         DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
         SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
         ServerDashboardViewModel.KindName => DataSourceFor(id) is { } source ? new ServerDashboardViewModel(_services, source, id) : null,
         ExportViewModel.KindName or ImportViewModel.KindName or CompareDataViewModel.KindName => null, // a finished task, nothing to reopen
+        FindObjectsViewModel.KindName => FindObjects(id),
+        FindInDataViewModel.KindName => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
+        SchemaScopeViewModel.KindName => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
+        RolesViewModel.KindName => DataSourceFor(id) is { } source ? Roles(source, id) : null,
+        HealthViewModel.KindName => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
+        PrivilegesViewModel.KindName => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
+        ColumnUsagesViewModel.KindName => null, // a usage list is a snapshot; it is not reopened
         _ => null,
     };
 
@@ -394,9 +411,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private DataSource? DataSourceFor(string id) =>
         id.Split(':') is [_, var guid, ..] && Guid.TryParseExact(guid, "N", out var dataSourceId) ? _services.DataSources.Find(dataSourceId) : null;
 
-    private DataSourceEditorViewModel Editor(DataSource? source)
+    private DataSourceEditorViewModel Editor(DataSource? source, DataSource? template = null)
     {
-        var editor = new DataSourceEditorViewModel(_services, source) { AskAppearance = Appearance.AskAsync, AskPath = AskPathAsync };
+        var editor = new DataSourceEditorViewModel(_services, source, template) { AskAppearance = Appearance.AskAsync, AskPath = AskPathAsync };
         editor.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         editor.ManageProfilesRequested += (_, _) => OpenConnectionProfiles();
         editor.CopyRequested += (_, text) => CopyToClipboard(text);
@@ -408,10 +425,32 @@ public sealed partial class MainWindowViewModel : ObservableObject
         new(_services, source, () => Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id)?.Model,
             id ?? $"{QueryConsoleViewModel.KindName}:{source.Id:N}:{Guid.NewGuid():N}")
         {
-            MaxRows = AdvancedNumber("grid.maxRows", 500),
+            MaxRows = AdvancedNumber("grid.maxRows", (int)Math.Min(int.MaxValue, _services.Settings.Current.Execution.MaxRows)),
+            SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null),
+            RevealObject = RevealObject,
         };
 
+    /// <summary>Opens (or brings forward) the audit log.</summary>
+    public AuditLogViewModel OpenAuditLog() => (AuditLogViewModel)Factory.OpenDocument(new AuditLogViewModel(_services));
+
     private static IEnumerable<ExplorerNode> Flatten(ExplorerNode node) => node.Children.SelectMany(Flatten).Prepend(node);
+
+    /// <summary>Opens the editor of a new data source that starts from <paramref name="template"/>.</summary>
+    public DataSourceEditorViewModel OpenNewDataSource(DataSource template) => (DataSourceEditorViewModel)Factory.OpenDocument(Editor(null, template));
+
+    /// <summary>Lists databases found in <paramref name="where"/>, to add as data sources.</summary>
+    public FoundDatabasesViewModel ShowFound(string where, IReadOnlyList<FoundDatabase> found) =>
+        (FoundDatabasesViewModel)Factory.OpenDocument(new FoundDatabasesViewModel(_services, where, found));
+
+    /// <summary>Opens (or brings forward) the catalog of products to start a new connection from.</summary>
+    public ConnectionCatalogViewModel OpenCatalog() => (ConnectionCatalogViewModel)Factory.OpenDocument(Catalog());
+
+    private ConnectionCatalogViewModel Catalog()
+    {
+        var catalog = new ConnectionCatalogViewModel(_services);
+        catalog.Chosen += (_, template) => OpenNewDataSource(template);
+        return catalog;
+    }
 
     /// <summary>Opens the editor of a data source (a new one when null).</summary>
     public DataSourceEditorViewModel OpenDataSourceEditor(DataSource? source) => (DataSourceEditorViewModel)Factory.OpenDocument(Editor(source));
@@ -660,7 +699,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
             else if (File.Exists(path))
             {
-                Factory.OpenDocument(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text));
+                Factory.OpenDocument(WithTarget(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text)));
             }
             else
             {
@@ -687,7 +726,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var creator = Factory.DocumentCreator;
         Factory.DocumentCreator = (kind, id) => kind == FileDocumentViewModel.KindName
             && session.Documents.FirstOrDefault(d => d.Id == id)?.State.GetValueOrDefault("path") is { } path && File.Exists(path)
-                ? new FileDocumentViewModel(id, path, _services.Settings.Current.Text)
+                ? WithTarget(new FileDocumentViewModel(id, path, _services.Settings.Current.Text))
                 : creator?.Invoke(kind, id);
         Factory.RestoreSession(session);
         Factory.DocumentCreator = creator;
@@ -728,7 +767,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Opens a new, empty file tab (written in the default encoding when saved).</summary>
     public FileDocumentViewModel NewFile() =>
-        (FileDocumentViewModel)Factory.OpenDocument(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", null, _services.Settings.Current.Text));
+        (FileDocumentViewModel)Factory.OpenDocument(WithTarget(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", null, _services.Settings.Current.Text)));
+
+    /// <summary>Lets a file tab attach to a data source and run there.</summary>
+    private FileDocumentViewModel WithTarget(FileDocumentViewModel file)
+    {
+        file.Target.Attach(() => _services.DataSources.All, (source, text, run, folder) =>
+        {
+            var console = OpenConsole(source);
+            console.BaseDirectory = folder ?? string.Empty;
+            console.Text = text;
+            if (run)
+            {
+                _ = console.RunScriptAsync();
+            }
+        }, () => (file.Text, file.Path));
+        _services.DataSources.Changed += (_, _) => file.Target.Refresh();
+        return file;
+    }
 
     /// <summary>Saves the active file tab; a new file asks where to save it.</summary>
     public async Task SaveFileAsync()
@@ -779,6 +835,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(source);
         Factory.Show(Factory.Explorer);
         Factory.Explorer.Selected = DataSourceNodeOf(source);
+    }
+
+    /// <summary>Selects a database object of a data source in the explorer (its schema, when given, must match); false when it is not loaded there.</summary>
+    public bool RevealObject(DataSource source, string? schema, string name)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (DataSourceNodeOf(source) is not { Model: { } model } node)
+        {
+            return false;
+        }
+
+        var found = Descendants(model).FirstOrDefault(o => !NotSearched.Contains(o.Kind) && string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)
+            && (schema is null || string.Equals(o.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, schema, StringComparison.OrdinalIgnoreCase)));
+        if (found is null)
+        {
+            return false;
+        }
+
+        OpenFound(node, found);
+        return true;
     }
 
     /// <summary>Files open in this window and files closed from it, for Search Everywhere.</summary>
