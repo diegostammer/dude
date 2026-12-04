@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
 using Dude.Tools.Export;
@@ -19,6 +20,7 @@ public sealed partial class TableEditorView : UserControl
     private readonly DataGrid _transposed;
     private readonly ComboBox _pageSizes;
     private TableEditorViewModel? _editor;
+    private IReadOnlyList<int> _sizes = [];
     private bool _shiftDown;
 
     public TableEditorView()
@@ -27,12 +29,13 @@ public sealed partial class TableEditorView : UserControl
         _grid = this.FindControl<DataGrid>("Grid")!;
         _transposed = this.FindControl<DataGrid>("TransposedGrid")!;
         _pageSizes = this.FindControl<ComboBox>("PageSizes")!;
-        _pageSizes.ItemsSource = TableEditorViewModel.PageSizes.Select(PageSizeText).ToList();
         _pageSizes.SelectionChanged += OnPageSizeChanged;
         _grid.LoadingRow += (_, e) => EditableGrid.StyleRow(e.Row);
         _grid.Sorting += OnSorting;
         _grid.SelectionChanged += (_, _) => SyncSelection();
         _grid.CurrentCellChanged += (_, _) => SyncSelection();
+        DragDrop.SetAllowDrop(_grid, true);
+        _grid.AddHandler(DragDrop.DropEvent, OnFileDrop);
         _grid.ColumnReordered += (_, e) => _editor?.MoveColumn((string)e.Column.Tag!, e.Column.DisplayIndex);
         this.FindControl<TextBox>("WhereBox")!.KeyDown += OnFilterKeyDown;
         this.FindControl<TextBox>("OrderBox")!.KeyDown += OnFilterKeyDown;
@@ -112,7 +115,9 @@ public sealed partial class TableEditorView : UserControl
             }
         };
         _editor.ReadClipboard = async () => TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
-        _pageSizes.SelectedIndex = Math.Max(0, TableEditorViewModel.PageSizes.ToList().IndexOf(_editor.PageSize));
+        _sizes = _editor.PageSizeChoices;
+        _pageSizes.ItemsSource = _sizes.Select(PageSizeText).ToList();
+        _pageSizes.SelectedIndex = _sizes.ToList().IndexOf(_editor.PageSize);
         BuildColumns();
         if (_editor.Buffer is null)
         {
@@ -135,9 +140,9 @@ public sealed partial class TableEditorView : UserControl
 
     private void OnPageSizeChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (_editor is not null && _pageSizes.SelectedIndex >= 0 && TableEditorViewModel.PageSizes[_pageSizes.SelectedIndex] != _editor.PageSize)
+        if (_editor is not null && _pageSizes.SelectedIndex >= 0 && _sizes[_pageSizes.SelectedIndex] != _editor.PageSize)
         {
-            _editor.PageSize = TableEditorViewModel.PageSizes[_pageSizes.SelectedIndex];
+            _editor.PageSize = _sizes[_pageSizes.SelectedIndex];
             _ = _editor.FirstPageAsync();
         }
     }
@@ -148,7 +153,7 @@ public sealed partial class TableEditorView : UserControl
         _grid.Columns.Clear();
         foreach (var column in _editor!.VisibleColumns)
         {
-            _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer!.IsReadOnly(column.Ordinal))); // columns exist once rows were read
+            _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer!.IsReadOnly(column.Ordinal), choices: _editor.ChoicesFor(column))); // columns exist once rows were read
         }
 
         _grid.FrozenColumnCount = _editor.PinnedCount;
@@ -239,6 +244,16 @@ public sealed partial class TableEditorView : UserControl
                 Header = (_editor.Offset + i + 1).ToString(CultureInfo.CurrentCulture),
                 Binding = new Binding($"{nameof(TransposedRow.Values)}[{i}]"),
             });
+        }
+    }
+
+    /// <summary>A CSV, JSON or Excel file dropped on the grid is imported into the table.</summary>
+    private void OnFileDrop(object? sender, DragEventArgs e)
+    {
+        if (e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath()).OfType<string>().FirstOrDefault() is { } path)
+        {
+            _editor!.ImportFile(path);
+            e.Handled = true;
         }
     }
 

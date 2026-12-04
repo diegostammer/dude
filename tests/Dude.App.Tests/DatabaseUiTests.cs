@@ -697,6 +697,6 @@ public class DatabaseUiTests(PostgresUi pg)
 
         console.Text = "UPDATE sales.items SET name = 'item 002' WHERE id = 2; SELECT i.id, o.id FROM sales.items i JOIN sales.orders o ON o.id = i.id;";
         await console.RunScriptAsync();
-        console.Results.Single().Buffer.ShouldBeNull(); // rows from two tables stay read-only
+        console.Results.Single().Buffer.ShouldNotBeNull().Sources.Count.ShouldBe(2); // rows from two tables are edited table by table
     }
 }

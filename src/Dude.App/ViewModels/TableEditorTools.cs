@@ -21,6 +21,7 @@ public enum EditorPanel
     Columns,
     Groups,
     References,
+    Map,
 }
 
 /// <summary>How the user set up one column: shown or hidden, pinned to the left, its display format and heatmap.</summary>
@@ -33,7 +34,7 @@ public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSettin
     public string TypeName => column.TypeName;
 
     /// <summary>The display formats that fit the column's type.</summary>
-    public IReadOnlyList<DisplayFormat> Formats { get; } = ValueDisplay.FormatsFor(column.ClrType);
+    public IReadOnlyList<DisplayFormat> Formats { get; } = ValueDisplay.FormatsFor(column.ClrType, column.TypeName);
 
     public bool HasFormats => Formats.Count > 1;
 
@@ -77,6 +78,15 @@ public sealed record GroupLine(object? Key, string Value, int Count, string Sum,
 
     public string RangeText => Loc.Instance.Format("Table.GroupRange", Min, Max);
 }
+
+/// <summary>A value a foreign-key column may take, with the referenced row's label.</summary>
+public sealed record LookupItem(object? Value, string Label)
+{
+    public string UseLabel => Loc.Instance.Format("Value.UseValue", Label);
+}
+
+/// <summary>A shape on the map, and whether it belongs to the current row.</summary>
+public sealed record MapShape(Dude.Tools.Values.Shape Shape, bool IsCurrent);
 
 /// <summary>A row of the transposed view: a column and its values in the loaded rows.</summary>
 public sealed record TransposedRow(string Column, IReadOnlyList<string> Values);
@@ -164,6 +174,7 @@ public sealed partial class TableEditorViewModel
         OnPropertyChanged(nameof(VisibleColumns));
         OnPropertyChanged(nameof(HiddenText));
         OnPropertyChanged(nameof(LocalFilterText));
+        LoadSavedViews();
     }
 
     private void OnColumnSettingChanged(ColumnSetting setting, bool layout)
@@ -280,7 +291,7 @@ public sealed partial class TableEditorViewModel
     // ---- Side panel ------------------------------------------------------------------------------
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsValuePanelOpen), nameof(IsRecordOpen), nameof(IsColumnsOpen), nameof(IsGroupsOpen), nameof(IsReferencesOpen), nameof(IsPanelOpen))]
+    [NotifyPropertyChangedFor(nameof(IsValuePanelOpen), nameof(IsRecordOpen), nameof(IsColumnsOpen), nameof(IsGroupsOpen), nameof(IsReferencesOpen), nameof(IsMapOpen), nameof(IsPanelOpen))]
     public partial EditorPanel Panel { get; set; }
 
     public bool IsPanelOpen => Panel != EditorPanel.None;
@@ -309,6 +320,12 @@ public sealed partial class TableEditorViewModel
         set => TogglePanel(EditorPanel.Groups, value);
     }
 
+    public bool IsMapOpen
+    {
+        get => Panel == EditorPanel.Map;
+        set => TogglePanel(EditorPanel.Map, value);
+    }
+
     public bool IsReferencesOpen
     {
         get => Panel == EditorPanel.References;
@@ -335,6 +352,33 @@ public sealed partial class TableEditorViewModel
         Value.Refresh();
         RefreshGroups();
         RefreshReferences();
+        RefreshMap();
+    }
+
+    // ---- Map -------------------------------------------------------------------------------------
+
+    /// <summary>The spatial values of the current column in the loaded rows; the current row's are marked.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<MapShape> MapShapes { get; private set; } = [];
+
+    /// <summary>What the map shows: "column · n shapes", or that the column holds no spatial values.</summary>
+    [ObservableProperty]
+    public partial string? MapText { get; private set; }
+
+    private void RefreshMap()
+    {
+        if (Panel != EditorPanel.Map || CurrentColumn is not { } ordinal)
+        {
+            MapShapes = [];
+            MapText = Loc.Instance["Table.MapNoColumn"];
+            return;
+        }
+
+        var current = CurrentRow;
+        MapShapes = [.. Rows.SelectMany(r => (Dude.Tools.Values.Geometry.Parse(r.Row.Values[ordinal]) ?? []).Select(s => new MapShape(s, r == current)))];
+        MapText = MapShapes.Count == 0
+            ? Loc.Instance["Table.MapNone"]
+            : Loc.Instance.Format("Table.MapCount", Columns.First(c => c.Ordinal == ordinal).Name, MapShapes.Count);
     }
 
     // ---- Local filters -------------------------------------------------------------------------
@@ -634,6 +678,144 @@ public sealed partial class TableEditorViewModel
             Status = Loc.Instance["Table.NoReference"];
             StatusIsError = true;
         }
+    }
+
+    /// <summary>The values a column can take, for a drop-down editor: true/false, or an enum's labels; null for other columns.</summary>
+    public IReadOnlyList<string>? ChoicesFor(ColumnInfo column)
+    {
+        ArgumentNullException.ThrowIfNull(column);
+        if (column.ClrType == typeof(bool))
+        {
+            return ["true", "false"];
+        }
+
+        var name = column.TypeName.Split('.')[^1].Trim('"');
+        var type = _root?.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Type && o.Subtype == "enum" && o.Name == name);
+        return type is null ? null : type.Properties["labels"].Split(", ");
+    }
+
+    // ---- Foreign key values -------------------------------------------------------------------
+
+    /// <summary>The foreign key (one column) a column refers through, or null.</summary>
+    internal KeyDetails? ForeignKeyOf(int ordinal) =>
+        Buffer is { } buffer && _model?.ChildrenOf(ObjectKind.ForeignKey).Select(k => k.Key).OfType<KeyDetails>()
+            .FirstOrDefault(k => k.Columns is [var only] && only == buffer.Columns[ordinal].Name && k.ReferencedColumns.Count == 1) is { } key
+            ? key
+            : null;
+
+    /// <summary>
+    /// Values the referenced table offers for a foreign-key column (its key and, when it has one, its first text
+    /// column as a label), at most 200, narrowed by text either contains.
+    /// </summary>
+    public async Task<IReadOnlyList<LookupItem>> LookupAsync(int ordinal, string filter)
+    {
+        if (ForeignKeyOf(ordinal) is not { ReferencedTable: { } table } key || await TryConnectAsync().ConfigureAwait(true) is not { } connection)
+        {
+            return [];
+        }
+
+        var target = new TableRef(key.ReferencedSchema, table);
+        var label = _root?.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Table && o.Name == table && o.Ancestor(ObjectKind.Schema)?.Name == key.ReferencedSchema)?
+            .ChildrenOf(ObjectKind.Column).OrderBy(c => c.Column!.Position).FirstOrDefault(c => c.Column!.DataType is "text" || c.Column.DataType.StartsWith("character", StringComparison.Ordinal))?.Name;
+        var keyColumn = key.ReferencedColumns[0];
+        var columns = label is null ? Dialect.QuoteIfNeeded(keyColumn) : Dialect.ColumnList([keyColumn, label]);
+        var where = filter.Trim().Length == 0 ? null : label is null
+            ? TableDataSql.Contains(keyColumn, filter.Trim(), Dialect)
+            : $"({TableDataSql.Contains(keyColumn, filter.Trim(), Dialect)} OR {TableDataSql.Contains(label, filter.Trim(), Dialect)})";
+        var sql = $"SELECT {columns} FROM {target.ToSql(Dialect)}{(where is null ? string.Empty : " WHERE " + where)} ORDER BY 1 LIMIT 200";
+        var items = new List<LookupItem>();
+        await foreach (var e in connection.Session.ExecuteAsync(sql).ConfigureAwait(true))
+        {
+            if (e is RowsChunk chunk)
+            {
+                items.AddRange(chunk.Rows.Select(r => new LookupItem(r[0], GridRow.Text(r[0], CultureInfo.CurrentCulture) + (label is null ? string.Empty : " · " + GridRow.Text(r[1], CultureInfo.CurrentCulture)))));
+            }
+        }
+
+        return items;
+    }
+
+    // ---- Saved views ----------------------------------------------------------------------------
+
+    private TableViewStore ViewStore => new(Path.Combine(_services.Paths.Config, "table-views.json"));
+
+    private string ViewKey => $"{Source.Id:N}:{Table.Schema}.{Table.Name}";
+
+    /// <summary>Names of this table's saved views (filter, order, page size and columns).</summary>
+    public ObservableCollection<string> SavedViews { get; } = [];
+
+    /// <summary>The saved view chosen in the list; choosing one applies it.</summary>
+    [ObservableProperty]
+    public partial string? SavedView { get; set; }
+
+    partial void OnSavedViewChanged(string? value)
+    {
+        if (value is not null && ViewStore.Views(ViewKey).FirstOrDefault(v => v.Name == value) is { } view)
+        {
+            _ = ApplyViewAsync(view);
+        }
+    }
+
+    private void LoadSavedViews()
+    {
+        SavedViews.Clear();
+        foreach (var view in ViewStore.Views(ViewKey))
+        {
+            SavedViews.Add(view.Name);
+        }
+    }
+
+    /// <summary>Asks for a name and saves how the table is shown now under it.</summary>
+    [RelayCommand]
+    public async Task SaveViewAsync()
+    {
+        if (await Ask("Table.SaveViewPrompt", SavedView ?? string.Empty).ConfigureAwait(true) is not { Length: > 0 } name)
+        {
+            return;
+        }
+
+        ViewStore.Save(ViewKey, new TableView(name.Trim(), Where, OrderBy, PageSize,
+            [.. ColumnSettings.Select(c => new ColumnView(c.Name, c.IsVisible, c.IsPinned, c.Format, c.Heatmap))]));
+        LoadSavedViews();
+        SavedView = name.Trim();
+    }
+
+    [RelayCommand]
+    public void DeleteView()
+    {
+        if (SavedView is { } name)
+        {
+            ViewStore.Delete(ViewKey, name);
+            SavedView = null;
+            LoadSavedViews();
+        }
+    }
+
+    /// <summary>Shows the table as a saved view had it: columns (order, visibility, pins, formats, heatmaps), then the filter and page.</summary>
+    private Task ApplyViewAsync(TableView view)
+    {
+        foreach (var (column, index) in view.Columns.Select((c, i) => (c, i)))
+        {
+            if (ColumnSettings.FirstOrDefault(s => s.Name == column.Name) is { } setting)
+            {
+                ColumnSettings.Move(ColumnSettings.IndexOf(setting), Math.Min(index, ColumnSettings.Count - 1));
+                setting.IsVisible = column.Visible;
+                setting.IsPinned = column.Pinned;
+                setting.Format = column.Format;
+                setting.Heatmap = column.Heatmap;
+            }
+        }
+
+        OnColumnSettingChanged(ColumnSettings[0], true);
+        PageSize = view.PageSize;
+        return GoAsync(() =>
+        {
+            Where = view.Where;
+            OrderBy = view.OrderBy;
+            Sort.Clear();
+            Offset = 0;
+            TotalRows = null;
+        });
     }
 
     // ---- Auto-refresh -------------------------------------------------------------------------

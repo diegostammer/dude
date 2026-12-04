@@ -343,4 +343,90 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
     {
         public override string? ToString() => null;
     }
+
+    [AvaloniaFact]
+    public async Task More_edge_cases_of_the_editor_panels_files_and_views()
+    {
+        TableEditorViewModel.Recoverable(new IOException()).ShouldBeTrue();
+        TableEditorViewModel.Recoverable(new OutOfMemoryException()).ShouldBeFalse();
+        TableEditorViewModel.Recoverable(new StackOverflowException()).ShouldBeFalse();
+        TableEditorViewModel.Recoverable(new AccessViolationException()).ShouldBeFalse();
+
+        var (h, _, editor) = await Loaded("ed_unit_more");
+        using var _ = h;
+
+        // Edits through the grid row: a value cleared to empty text is an edit; tab-separated pastes.
+        editor.Rows[0][1] = string.Empty;
+        editor.Rows[0][1].ShouldBe(string.Empty);
+        editor.SelectedCells = [(editor.Rows[1], 1)];
+        editor.Paste("x\ty");
+        editor.Rows[1][1].ShouldBe("x");
+        editor.SelectedCells = [];
+        editor.SetNull(); // nothing selected: nothing set
+        editor.RevertAll();
+        editor.ImportFile("nowhere.csv"); // nobody listening
+
+        // A page that does not reach the end does not know the total.
+        editor.PageSize = 1;
+        editor.Where = "id > 0";
+        await editor.ApplyFilterAsync();
+        editor.PageText.ShouldEndWith("?");
+
+        // Reveal on a column that is not hidden, the map without a current cell, choices without a model.
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        editor.RevealCurrentColumn();
+        editor.SelectedCells = [];
+        editor.Panel = EditorPanel.Map;
+        editor.MapText.ShouldBe(T("Table.MapNoColumn"));
+        using (var h2 = new Harness())
+        {
+            new TableEditorViewModel(h2.Services, Nowhere, new TableRef(null, "t")).ChoicesFor(editor.Columns[1]).ShouldBeNull();
+            var bare = new TableEditorViewModel(h2.Services, Nowhere, new TableRef(null, "t"));
+            bare.SetCell(editor.Rows[0], 1, "x");
+            bare.Status.ShouldBe(T("Table.ReadOnly"));
+        }
+
+        // The value panel: a referenced value without a row, a read-only record field, a NULL UNIX time.
+        editor.Panel = EditorPanel.Value;
+        editor.Value.UseValue(null);
+        editor.Value.UseValue(new LookupItem(1, "1"));
+        editor.SelectedCells = [(editor.Rows[0], 0)];
+        editor.SelectionChanged();
+        editor.Value.View = ValueView.Encoded;
+        editor.Value.Encoding = Tools.Values.BinaryEncoding.Ascii; // not binary: nothing to decode
+        editor.Value.View = ValueView.Array;
+        await editor.Value.SaveToFileAsync(); // no file chooser
+        await editor.Value.LoadFromFileAsync();
+        await editor.CloseConnectionAsync();
+    }
+
+    [AvaloniaFact]
+    public void Saved_views_survive_a_damaged_file_and_CSV_rows_go_where_asked()
+    {
+        using var h = new Harness();
+        var file = Path.Combine(h.Root, "views.json");
+        File.WriteAllText(file, "{ damaged");
+        var store = new TableViewStore(file);
+        store.Views("k").ShouldBeEmpty();
+        store.Delete("k", "none");
+        store.Save("k", new ViewModels.TableView("a", "", "", 10, []));
+        store.Save("k", new ViewModels.TableView("a", "x", "", 10, []));
+        store.Views("k").ShouldHaveSingleItem().Where.ShouldBe("x");
+        store.Delete("k", "missing");
+        store.Delete("k", "a");
+        store.Views("k").ShouldBeEmpty();
+        File.WriteAllText(file, "null");
+        store.Views("k").ShouldBeEmpty();
+
+        var tsv = Path.Combine(h.Root, "t.tsv");
+        File.WriteAllText(tsv, "a\tb\n1\t2\n3\t4\n");
+        var csv = new CsvTableViewModel(tsv);
+        csv.Delimiter.ShouldBe('\t');
+        csv.SelectedRows = [csv.Rows[0]];
+        csv.AddRow();
+        csv.Rows[1][0].ShouldBeNull();
+        csv.Rows[1][0] = null; // unchanged
+        csv.Rows[1][0] = "x";
+        csv.IsDirty.ShouldBeTrue();
+    }
 }

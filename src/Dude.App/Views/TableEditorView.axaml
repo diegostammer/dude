@@ -112,6 +112,9 @@
         <ToggleButton Classes="icon" IsChecked="{Binding IsGroupsOpen}" ToolTip.Tip="{l:Tr Table.Groups}" AutomationProperties.Name="{l:Tr Table.Groups}">
           <c:Icon Kind="Layers" />
         </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsMapOpen}" ToolTip.Tip="{l:Tr Table.Map}" AutomationProperties.Name="{l:Tr Table.Map}">
+          <c:Icon Kind="MapPin" />
+        </ToggleButton>
         <ToggleButton Classes="icon" IsChecked="{Binding IsReferencesOpen}" ToolTip.Tip="{l:Tr Table.References}" AutomationProperties.Name="{l:Tr Table.References}">
           <c:Icon Kind="Link" />
         </ToggleButton>
@@ -124,6 +127,15 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
+        <ComboBox ItemsSource="{Binding SavedViews}" SelectedItem="{Binding SavedView}" Height="26" MinWidth="120" Margin="4,0"
+                  PlaceholderText="{l:Tr Table.SavedViews}" ToolTip.Tip="{l:Tr Table.SavedViews}" AutomationProperties.Name="{l:Tr Table.SavedViews}" />
+        <Button Classes="icon" Command="{Binding SaveViewCommand}" ToolTip.Tip="{l:Tr Table.SaveView}" AutomationProperties.Name="{l:Tr Table.SaveView}">
+          <c:Icon Kind="Save" />
+        </Button>
+        <Button Classes="icon" Command="{Binding DeleteViewCommand}" IsEnabled="{Binding SavedView, Converter={x:Static ObjectConverters.IsNotNull}}"
+                ToolTip.Tip="{l:Tr Table.DeleteView}" AutomationProperties.Name="{l:Tr Table.DeleteView}">
+          <c:Icon Kind="Trash" />
+        </Button>
         <Button Name="KeyButton" Height="26" Padding="6,0" Margin="4,0" ToolTip.Tip="{l:Tr Table.ChooseKey}" AutomationProperties.Name="{l:Tr Table.ChooseKey}">
           <StackPanel Orientation="Horizontal" Spacing="4">
             <c:Icon Kind="KeyRound" />
@@ -304,6 +316,15 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </ScrollViewer>
+          </DockPanel>
+
+          <!-- Spatial values of the current column -->
+          <DockPanel IsVisible="{Binding IsMapOpen}">
+            <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="{l:Tr Table.Map}" Margin="0,0,0,6" />
+            <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding MapText}" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4">
+              <c:ShapeMap Shapes="{Binding MapShapes}" MinHeight="240" />
+            </Border>
           </DockPanel>
 
           <!-- Parent and child rows of the current row -->
