@@ -1,0 +1,117 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Dude.App.ViewModels;
+using Dude.App.Views;
+using static Dude.App.Tests.ExplorerUserExtensions;
+
+namespace Dude.App.Tests;
+
+/// <summary>User steps on data grids: clicking cells and headers, editing cells, cell menus, and opening tables.</summary>
+internal static class GridUserExtensions
+{
+    /// <summary>Runs SQL on the data source through a console (test set-up, not a user step).</summary>
+    public static async Task RunSql(this Harness h, Core.Connections.DataSource source, string sql)
+    {
+        var active = h.ViewModel.Factory.ActiveDocument;
+        var console = h.ViewModel.OpenConsole(source, sql);
+        await console.RunScriptAsync();
+        h.ViewModel.Factory.CloseDockable(console);
+        if (active is not null)
+        {
+            h.ViewModel.Factory.Show(active);
+        }
+
+        Harness.Pump();
+    }
+
+    /// <summary>Expands the data source, the schema and its tables, and double-clicks the table; waits for its rows.</summary>
+    public static async Task<TableEditorViewModel> OpenTable(this User u, Harness h, string schema, string table, string source = "Shop")
+    {
+        await u.ExpandSource(h, source);
+        u.Open(schema);
+        var tables = h.Nodes().OfType<GroupNode>().First(g => g.Label == T("Explorer.Tables") && g.Parent?.Label == schema);
+        if (!tables.IsExpanded)
+        {
+            Harness.Pump();
+            var item = h.Window.GetVisualDescendants().OfType<TreeViewItem>().First(i => i.DataContext == tables);
+            u.Click(item.GetVisualDescendants().OfType<ToggleButton>().First(t => t.FindAncestorOfType<TreeViewItem>() == item));
+        }
+
+        await Until(() => h.Nodes().Any(n => n.Label == table && n.Parent == tables), "the table in the explorer");
+        u.DoubleClick(u.TreeRow(table));
+        var editor = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>();
+        await editor.Loaded();
+        return editor;
+    }
+
+    /// <summary>Waits until the editor has finished loading.</summary>
+    public static Task Loaded(this TableEditorViewModel editor) => Until(() => editor.Buffer is not null && !editor.IsBusy, "the table data");
+
+    public static TableEditorView EditorView(this Harness h) =>
+        h.Window.GetVisualDescendants().OfType<TableEditorView>().First(v => v.IsEffectivelyVisible);
+
+    public static DataGrid Grid(this Harness h) => h.EditorView().FindControl<DataGrid>("Grid")!;
+
+    /// <summary>The header of a column (its text starts with the column name; a sort arrow may follow).</summary>
+    public static DataGridColumnHeader Header(this DataGrid grid, string column)
+    {
+        Harness.Pump();
+        return grid.GetVisualDescendants().OfType<DataGridColumnHeader>()
+            .FirstOrDefault(c => c.IsEffectivelyVisible && c.Content is string text && (text == column || text.StartsWith(column + " ", StringComparison.Ordinal)))
+            ?? throw new InvalidOperationException($"No column header \"{column}\".");
+    }
+
+    /// <summary>The cell of the <paramref name="row"/>-th shown row under the header of <paramref name="column"/>.</summary>
+    public static DataGridCell Cell(this DataGrid grid, int row, string column)
+    {
+        var item = grid.ItemsSource!.Cast<object>().ElementAt(row);
+        var gridColumn = grid.Columns.First(c => (string?)c.Tag == column || c.Header as string == column);
+        grid.ScrollIntoView(item, gridColumn); // a user scrolls to the cell
+        Harness.Pump();
+        var header = grid.Header(column);
+        var left = header.TranslatePoint(new Point(0, 0), grid)!.Value.X;
+        var right = left + header.Bounds.Width;
+        var shownRow = grid.GetVisualDescendants().OfType<DataGridRow>().First(r => r.DataContext == item && r.IsEffectivelyVisible);
+        return shownRow.GetVisualDescendants().OfType<DataGridCell>().First(c =>
+        {
+            var x = c.TranslatePoint(new Point(c.Bounds.Width / 2, 0), grid)!.Value.X;
+            return x > left && x < right;
+        });
+    }
+
+    public static void ClickCell(this User u, DataGrid grid, int row, string column, RawInputModifiers modifiers = RawInputModifiers.None) =>
+        u.Click(grid.Cell(row, column), modifiers: modifiers);
+
+    /// <summary>Clicks a cell, starts editing with F2, types over its text and commits with Enter.</summary>
+    public static void EditCell(this User u, DataGrid grid, int row, string column, string text)
+    {
+        u.ClickCell(grid, row, column);
+        u.Press(PhysicalKey.F2);
+        u.SelectAllAndType(text);
+        u.Press(PhysicalKey.Enter);
+    }
+
+    /// <summary>Clicks a cell, then right-clicks it and chooses a menu item.</summary>
+    public static void ChooseFromCellMenu(this User u, DataGrid grid, int row, string column, string item)
+    {
+        var cell = grid.Cell(row, column);
+        u.Click(cell);
+        u.ChooseFromMenu(cell, item);
+    }
+
+    public static void ClickHeader(this User u, DataGrid grid, string column, bool shift = false) =>
+        u.Click(grid.Header(column), modifiers: shift ? RawInputModifiers.Shift : RawInputModifiers.None);
+
+    /// <summary>A visible toggle button (side panels, transpose) by its accessible name.</summary>
+    public static void Toggle(this User u, string name) => u.Click(u.Find<ToggleButton>(name));
+
+    /// <summary>Answers the open text prompt with <paramref name="text"/> and Enter.</summary>
+    public static async Task AnswerPrompt(this User u, Harness h, string text)
+    {
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the prompt");
+        u.Answer(text);
+    }
+}

@@ -115,6 +115,7 @@
         <ToggleButton Classes="icon" IsChecked="{Binding IsReferencesOpen}" ToolTip.Tip="{l:Tr Table.References}" AutomationProperties.Name="{l:Tr Table.References}">
           <c:Icon Kind="Link" />
         </ToggleButton>
+        <c:Icon Kind="Clock" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip.Tip="{l:Tr Table.AutoRefresh}" />
         <ComboBox Name="AutoRefresh" Height="26" MinWidth="70" Margin="4,0" ItemsSource="{x:Static vm:TableEditorViewModel.RefreshIntervals}"
                   SelectedItem="{Binding AutoRefreshSeconds}" ToolTip.Tip="{l:Tr Table.AutoRefresh}" AutomationProperties.Name="{l:Tr Table.AutoRefresh}">
           <ComboBox.ItemTemplate>

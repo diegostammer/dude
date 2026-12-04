@@ -29,6 +29,7 @@ internal static class EditableGrid
             Tag = column.Name,
             IsReadOnly = readOnly,
             SortMemberPath = column.Name,
+            CanUserSort = true,
             CellTemplate = new FuncDataTemplate<GridRow>((_, _) =>
             {
                 var text = new TextBlock { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(6, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
