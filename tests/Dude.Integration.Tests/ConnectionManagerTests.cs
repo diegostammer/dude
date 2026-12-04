@@ -278,10 +278,13 @@ public class ConnectionManagerTests(NetworkFixture net) : IDisposable
         var inner = new SshHop { Host = "inner", User = NetworkFixture.SshUser, Auth = SshAuth.KeyFile, KeyFile = net.ProtectedKey };
         var source = ThroughSsh(BastionHop(SshAuth.KeyFile), inner);
         _secrets.Set(source.SshSecretKey(1), NetworkFixture.KeyPassphrase);
-        await using var connection = await manager.OpenAsync(source, cancellationToken: Ct);
-        connection.Tunnels.Single().Description.ShouldContain($"{net.BastionHost} → inner → db:5432");
-        (await ScalarAsync(connection, "SELECT 40 + 2")).ShouldBe(42);
+        await using (var connection = await manager.OpenAsync(source, cancellationToken: Ct))
+        {
+            connection.Tunnels.Single().Description.ShouldContain($"{net.BastionHost} → inner → db:5432");
+            (await ScalarAsync(connection, "SELECT 40 + 2")).ShouldBe(42);
+        }
 
+        // With the tunnel closed (an open one would be shared), a new connection must read the key again.
         _secrets.Delete(source.SshSecretKey(1));
         (await Should.ThrowAsync<ConnectionException>(() => manager.OpenAsync(source, cancellationToken: Ct))).Message.ShouldContain("Cannot read the SSH key");
     }
