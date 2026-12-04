@@ -42,7 +42,8 @@ public class TemplatesAndSharedFoldersTests
         again.Id.ShouldBe(saved.Id);
         var elsewhere = new DataSourceTemplates(folder);
         elsewhere.All.Single().Host.ShouldBe("crm2");
-        templates.Save(source, "other");
+        elsewhere.Save(source, "other");
+        templates.Reload();
         elsewhere.Reload();
         elsewhere.All.Count.ShouldBe(2);
         templates.File.ShouldBe(Path.Combine(folder, DataSourceTemplates.FileName));
@@ -53,7 +54,7 @@ public class TemplatesAndSharedFoldersTests
         templates.Remove(again.Id).ShouldBeTrue();
         templates.Remove(again.Id).ShouldBeFalse();
         templates.All.Single().Name.ShouldBe("other");
-        changed.ShouldBe(4);
+        changed.ShouldBe(3);
 
         File.WriteAllText(templates.File, "null");
         templates.Reload();
@@ -112,5 +113,6 @@ public class TemplatesAndSharedFoldersTests
         store.Link([team]);
         store.All.ShouldBeEmpty();
         Should.Throw<ArgumentNullException>(() => store.Link(null!));
+        new DataSourceStore(dir.Combine("quiet.json")).Link([team]);
     }
 }

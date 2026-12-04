@@ -213,6 +213,12 @@ public class SessionSharingTests
         Should.Throw<ConnectionException>(() => ExternalSsh.Command(new SshSettings { Hops = [new SshHop { Host = " " }] }, "db", 5432, Secret, "/h")).Message.ShouldContain("no host");
         Should.Throw<ArgumentNullException>(() => ExternalSsh.Command(null!, "db", 1, Secret, "/h"));
         Should.Throw<ArgumentNullException>(() => ExternalSsh.Command(new SshSettings(), "db", 1, null!, "/h"));
+        ExternalSsh.Command(new SshSettings { Client = SshClientKind.Plink, Hops = [new SshHop { Host = "h", Auth = SshAuth.KeyFile }] }, "db", 1, _ => null, "/h")
+            .Command.ShouldBe("plink -batch -ssh -N -L 127.0.0.1:${localPort}:db:1 -P 22 h");
+        ExternalSsh.Command(new SshSettings { Client = SshClientKind.OpenSsh, Hops = [new SshHop { Host = "h", Auth = SshAuth.KeyFile }] }, "db", 1, _ => null, "/h")
+            .Command.ShouldNotContain("-i ");
+        ExternalSsh.Command(new SshSettings { Client = SshClientKind.OpenSsh, Hops = [new SshHop { Host = "h", KeyFile = "/keys/id" }] }, "db", 1, _ => null, "/h")
+            .Command.ShouldContain("-i /keys/id");
         ExternalSsh.Quote("a\"b\\c").ShouldBe("\"a\\\"b\\\\c\"");
         ExternalSsh.Quote(string.Empty).ShouldBe("\"\"");
         Should.Throw<ArgumentNullException>(() => ExternalSsh.Quote(null!));
