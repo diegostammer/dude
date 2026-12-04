@@ -37,7 +37,7 @@ public class AdminUiTests(PostgresUi pg)
             var u = new User(h);
             pg.Add(h);
             await u.ExpandSource(h, "Shop");
-            u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.ManageRoles"));
+            u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.AdminMenu"), T("Explorer.ManageRoles"));
             var roles = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<RolesViewModel>();
             await Until(() => roles.Roles.Count > 0 && !roles.IsBusy, "the roles");
             roles.Roles.Select(r => r.Name).ShouldContain("dude");
@@ -216,13 +216,13 @@ public class AdminUiTests(PostgresUi pg)
             // Change my own password: asked twice; a mismatch changes nothing.
             await u.ExpandSource(h, "Mine");
             u.Click(u.Find<Button>(T("Explorer.CollapseAll")));
-            u.ChooseFromMenu(u.TreeRow("Mine"), T("Explorer.ChangePassword"));
+            u.ChooseFromSubmenu(u.TreeRow("Mine"), T("Explorer.AdminMenu"), T("Explorer.ChangePassword"));
             await Until(() => h.ViewModel.Prompt.IsOpen, "the new password");
             u.Answer("new-pass");
             await Until(() => h.ViewModel.Prompt.IsOpen, "the repeated password");
             u.Answer("typo");
             await Until(() => h.Services.Notifications.History.Any(n => n.Message == T("Explorer.PasswordsDiffer")), "the mismatch");
-            u.ChooseFromMenu(u.TreeRow("Mine"), T("Explorer.ChangePassword"));
+            u.ChooseFromSubmenu(u.TreeRow("Mine"), T("Explorer.AdminMenu"), T("Explorer.ChangePassword"));
             await Until(() => h.ViewModel.Prompt.IsOpen, "the new password");
             u.Answer("new-pass");
             await Until(() => h.ViewModel.Prompt.IsOpen, "the repeated password");
@@ -245,22 +245,34 @@ public class AdminUiTests(PostgresUi pg)
                 u.ChooseFromSubmenu(u.TreeRow("parent"), T("Explorer.Maintenance"), operation);
                 h.ViewModel.Confirm.Message.ShouldContain(operation == "REINDEX" ? $"REINDEX TABLE {schema}.parent;" : $"{operation} {schema}.parent;");
                 u.Click(u.Find<Button>("ConfirmYes"));
-                await Until(() => node is { IsLoading: false, Model: not null } && h.Services.Notifications.History.Any(n => n.Message.StartsWith(operation, StringComparison.Ordinal)), operation);
+                await Until(() => node is { IsLoading: false, Model: not null } && !h.ViewModel.Factory.Explorer.MaintainCommand.IsRunning
+                    && h.Services.Notifications.History.Any(n => n.Message.StartsWith(operation, StringComparison.Ordinal)), operation);
                 u.Open(schema);
                 u.Open(T("Explorer.Tables"));
             }
 
             foreach (var operation in new[] { "VACUUM", "ANALYZE", "REINDEX" })
             {
-                u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.DatabaseMaintenance"), operation);
+                for (var attempt = 0; attempt < 3 && !h.ViewModel.Confirm.IsOpen; attempt++)
+                {
+                    // Nested headless pop-ups sometimes swallow the first click; a user would click again.
+                    for (var close = 0; close < 3; close++)
+                    {
+                        u.Press(PhysicalKey.Escape);
+                    }
+
+                    u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.AdminMenu"), T("Explorer.DatabaseMaintenance"), operation);
+                }
+
                 h.ViewModel.Confirm.Message.ShouldContain(operation == "REINDEX" ? "REINDEX DATABASE shop;" : $"{operation};");
                 u.Click(u.Find<Button>(operation == "ANALYZE" ? "ConfirmNo" : "ConfirmYes"));
+                await Until(() => !h.ViewModel.Factory.Explorer.MaintainCommand.IsRunning, operation + " to finish");
             }
 
             await Until(() => h.Services.Notifications.History.Any(n => n.Message == "REINDEX DATABASE shop;"), "the database reindex");
 
             // Health checks find the table without a key, the unindexed foreign key and the duplicate indexes.
-            u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.HealthChecks"));
+            u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.AdminMenu"), T("Explorer.HealthChecks"));
             var health = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<HealthViewModel>();
             await Until(() => !health.IsBusy && health.Status is not null, "the health checks");
             health.Findings.ShouldContain(f => f.Check == T("Health.NoPrimaryKey") && f.Object == $"{schema}.nokey");

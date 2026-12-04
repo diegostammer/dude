@@ -169,17 +169,17 @@ public class ExplorerUiTests(PostgresUi pg)
 
             // Copy DDL of a function; copy its qualified reference and its name.
             u.Open(T("Explorer.Functions"));
-            u.ChooseFromMenu(u.TreeRow("twice"), T("Explorer.CopyDdl"));
+            u.ChooseFromSubmenu(u.TreeRow("twice"), T("Explorer.CopyMenu"), T("Explorer.CopyDdl"));
             await Until(() => h.ClipboardText().Result?.Contains("CREATE OR REPLACE FUNCTION", StringComparison.Ordinal) == true, "the function DDL");
-            u.ChooseFromMenu(u.TreeRow("gadgets"), T("Explorer.CopyReference"));
+            u.ChooseFromSubmenu(u.TreeRow("gadgets"), T("Explorer.CopyMenu"), T("Explorer.CopyReference"));
             (await h.ClipboardText()).ShouldBe($"{schema}.gadgets");
-            u.ChooseFromMenu(u.TreeRow("gadgets"), T("Explorer.CopyName"));
+            u.ChooseFromSubmenu(u.TreeRow("gadgets"), T("Explorer.CopyMenu"), T("Explorer.CopyName"));
             (await h.ClipboardText()).ShouldBe("gadgets");
-            u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.CopyName"));
+            u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.CopyMenu"), T("Explorer.CopyName"));
             (await h.ClipboardText()).ShouldBe("Shop");
 
             // A database has DDL too; an object without DDL says so.
-            u.ChooseFromMenu(u.TreeRow(T("Explorer.CurrentDatabase")), T("Explorer.CopyDdl"));
+            u.ChooseFromSubmenu(u.TreeRow(T("Explorer.CurrentDatabase")), T("Explorer.CopyMenu"), T("Explorer.CopyDdl"));
             await Until(() => h.ClipboardText().Result?.StartsWith("CREATE DATABASE shop", StringComparison.Ordinal) == true, "the database DDL");
             u.Open(T("Explorer.Languages"));
             u.ChooseFromMenu(u.TreeRow("plpgsql"), T("Explorer.ShowDdl"));
@@ -437,16 +437,16 @@ public class ExplorerDataSourceUiTests
         SelectTwo(u, "alpha", "beta");
         Explorer(h).SelectedSourceNodes.Select(n => n.Label).ShouldBe(["alpha", "beta"], ignoreOrder: true);
         h.Screenshot("explorer-multi-select");
-        u.ChooseFromSubmenu(u.TreeRow("beta"), T("Explorer.SetType"), ConnectionTypes.Production);
+        u.ChooseFromSubmenu(u.TreeRow("beta"), T("Explorer.Organise"), T("Explorer.SetType"), ConnectionTypes.Production);
         store.Find(alpha.Id)!.ConnectionType.ShouldBe(ConnectionTypes.Production);
         store.Find(beta.Id)!.ConnectionType.ShouldBe(ConnectionTypes.Production);
         store.Find(gamma.Id)!.ConnectionType.ShouldBe(ConnectionTypes.Development);
 
         SelectTwo(u, "alpha", "beta");
-        u.ChooseFromMenu(u.TreeRow("beta"), T("Explorer.MakeReadOnly"));
+        u.ChooseFromSubmenu(u.TreeRow("beta"), T("Explorer.Organise"), T("Explorer.MakeReadOnly"));
         store.All.Where(s => s.ReadOnly).Select(s => s.Name).ShouldBe(["alpha", "beta"], ignoreOrder: true);
         SelectTwo(u, "alpha", "beta");
-        u.ChooseFromMenu(u.TreeRow("alpha"), T("Explorer.MakeWritable"));
+        u.ChooseFromSubmenu(u.TreeRow("alpha"), T("Explorer.Organise"), T("Explorer.MakeWritable"));
         store.All.Any(s => s.ReadOnly).ShouldBeFalse();
 
         SelectTwo(u, "alpha", "beta");
@@ -487,7 +487,7 @@ public class ExplorerDataSourceUiTests
         Explorer(h).Roots.Select(r => r.Label).ShouldBe(["three", "one", "two"]);
 
         // A starred data source shows a star and comes first; the star filter shows only favourites.
-        u.ChooseFromMenu(u.TreeRow("two"), T("Explorer.Star"));
+        u.ChooseFromSubmenu(u.TreeRow("two"), T("Explorer.Organise"), T("Explorer.Star"));
         store.Find(store.FindByName("two")!.Id)!.Starred.ShouldBeTrue();
         Explorer(h).Roots.Select(r => r.Label).ShouldBe(["two", "three", "one"]);
         u.TreeRow("two").GetVisualParent()!.GetVisualDescendants().OfType<Icon>().Any(i => i.Kind == "Star" && i.IsEffectivelyVisible).ShouldBeTrue();
@@ -496,7 +496,7 @@ public class ExplorerDataSourceUiTests
         h.Screenshot("explorer-favourites");
         u.Click(u.Find<ToggleButton>(T("Explorer.OnlyFavourites")));
         Explorer(h).Roots.Count.ShouldBe(3);
-        u.ChooseFromMenu(u.TreeRow("two"), T("Explorer.Unstar"));
+        u.ChooseFromSubmenu(u.TreeRow("two"), T("Explorer.Organise"), T("Explorer.Unstar"));
         store.All.Any(s => s.Starred).ShouldBeFalse();
 
         // Double-clicking an empty folder opens and closes it.
@@ -509,7 +509,7 @@ public class ExplorerDataSourceUiTests
 
         // Forgetting the saved password removes it from the secret store.
         h.Services.Secrets.Set(one.SecretKey, "hunter2");
-        u.ChooseFromMenu(u.TreeRow("one"), T("Explorer.ForgetPassword"));
+        u.ChooseFromSubmenu(u.TreeRow("one"), T("Explorer.Organise"), T("Explorer.ForgetPassword"));
         h.Services.Secrets.Get(one.SecretKey).ShouldBeNull();
         h.Services.Notifications.History.ShouldContain(n => n.Message.Contains("one", StringComparison.Ordinal));
     }
@@ -525,33 +525,33 @@ public class ExplorerDataSourceUiTests
         h.Services.Secrets.Set(crm.SecretKey, "s3cret-db");
 
         // The clipboard: copy, then paste as a new data source (without passwords).
-        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ExportClipboard"));
+        u.ChooseFromSubmenu(u.TreeRow("crm"), T("Explorer.ImportExport"), T("Explorer.ExportClipboard"));
         (await h.ClipboardText()).ShouldNotBeNull().ShouldContain("crm.example");
-        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ImportClipboard"));
+        u.ChooseFromSubmenu(u.TreeRow("crm"), T("Explorer.ImportExport"), T("Explorer.ImportClipboard"));
         await Until(() => store.All.Count == 2, "the pasted data source");
         var pasted = store.FindByName("crm (2)").ShouldNotBeNull();
         pasted.Host.ShouldBe("crm.example");
         h.Services.Secrets.Get(pasted.SecretKey).ShouldBeNull();
         await h.SetClipboardText("not a data source");
-        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ImportClipboard"));
+        u.ChooseFromSubmenu(u.TreeRow("crm"), T("Explorer.ImportExport"), T("Explorer.ImportClipboard"));
         await Until(() => h.Services.Notifications.History.Any(n => n.Severity == Core.Notifications.NotificationSeverity.Error), "the import error");
         await h.SetClipboardText(string.Empty);
-        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ImportClipboard"));
+        u.ChooseFromSubmenu(u.TreeRow("crm"), T("Explorer.ImportExport"), T("Explorer.ImportClipboard"));
         await Until(() => h.Services.Notifications.History.Any(n => n.Message == T("Explorer.ClipboardEmpty")), "the empty clipboard warning");
 
         // A ZIP file chosen in the file chooser; a password puts the saved passwords in, encrypted.
         var file = Path.Combine(h.Root, "export.zip");
         string? chosen = null;
         Explorer(h).PickFile = _ => Task.FromResult(chosen);
-        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ExportFile"));
+        u.ChooseFromSubmenu(u.TreeRow("crm"), T("Explorer.ImportExport"), T("Explorer.ExportFile"));
         h.ViewModel.Prompt.IsOpen.ShouldBeFalse("nothing is asked when the file chooser is cancelled");
         chosen = file;
-        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ExportFile"));
+        u.ChooseFromSubmenu(u.TreeRow("crm"), T("Explorer.ImportExport"), T("Explorer.ExportFile"));
         await Until(() => h.ViewModel.Prompt.IsOpen, "the password question");
         h.ViewModel.Prompt.IsSecret.ShouldBeTrue();
         u.Press(PhysicalKey.Escape);
         File.Exists(file).ShouldBeFalse("cancelling the password question cancels the export");
-        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ExportFile"));
+        u.ChooseFromSubmenu(u.TreeRow("crm"), T("Explorer.ImportExport"), T("Explorer.ExportFile"));
         await Until(() => h.ViewModel.Prompt.IsOpen, "the password question");
         u.Answer("zip-pass");
         await Until(() => File.Exists(file), "the export file");
@@ -559,12 +559,12 @@ public class ExplorerDataSourceUiTests
         store.Remove(crm.Id, h.Services.Secrets);
         store.Remove(pasted.Id);
         store.Save(new DataSource { Name = "other" });
-        u.ChooseFromMenu(u.TreeRow("other"), T("Explorer.ImportFile"));
+        u.ChooseFromSubmenu(u.TreeRow("other"), T("Explorer.ImportExport"), T("Explorer.ImportFile"));
         await Until(() => h.ViewModel.Prompt.IsOpen, "the import password question");
         u.Answer("wrong");
         await Until(() => h.Services.Notifications.History.Any(n => n.Message.Contains("Wrong password", StringComparison.Ordinal)), "the wrong password error");
         store.FindByName("crm").ShouldBeNull();
-        u.ChooseFromMenu(u.TreeRow("other"), T("Explorer.ImportFile"));
+        u.ChooseFromSubmenu(u.TreeRow("other"), T("Explorer.ImportExport"), T("Explorer.ImportFile"));
         await Until(() => h.ViewModel.Prompt.IsOpen, "the import password question");
         u.Answer("zip-pass");
         await Until(() => store.FindByName("crm") is not null, "the imported data source");
@@ -575,11 +575,11 @@ public class ExplorerDataSourceUiTests
         // Without a password the file has no saved passwords, and importing it asks nothing.
         var plain = Path.Combine(h.Root, "plain.zip");
         chosen = plain;
-        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ExportFile"));
+        u.ChooseFromSubmenu(u.TreeRow("crm"), T("Explorer.ImportExport"), T("Explorer.ExportFile"));
         await Until(() => h.ViewModel.Prompt.IsOpen, "the password question");
         u.Answer(string.Empty);
         await Until(() => File.Exists(plain), "the export without passwords");
-        u.ChooseFromMenu(u.TreeRow("crm"), T("Explorer.ImportFile"));
+        u.ChooseFromSubmenu(u.TreeRow("crm"), T("Explorer.ImportExport"), T("Explorer.ImportFile"));
         await Until(() => store.FindByName("crm (2)") is not null, "the second import");
         h.ViewModel.Prompt.IsOpen.ShouldBeFalse();
         h.Services.Secrets.Get(store.FindByName("crm (2)")!.SecretKey).ShouldBeNull();

@@ -51,7 +51,7 @@ public class MonitoringUiTests(PostgresUi pg)
 
     private static async Task<SessionsDocumentViewModel> OpenSessions(Harness h, User u)
     {
-        u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.Sessions"));
+        u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.AdminMenu"), T("Explorer.Sessions"));
         var sessions = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SessionsDocumentViewModel>();
         await Until(() => sessions.Refreshes > 0 || sessions.StatusIsError, "the sessions");
         sessions.StatusIsError.ShouldBeFalse(sessions.Status);
@@ -171,7 +171,7 @@ public class MonitoringUiTests(PostgresUi pg)
         using var h = new Harness();
         var u = new User(h);
         pg.Add(h);
-        u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.Dashboard"));
+        u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.AdminMenu"), T("Explorer.Dashboard"));
         var dashboard = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ServerDashboardViewModel>();
         await Until(() => dashboard.Refreshes > 0 || dashboard.StatusIsError, "the dashboard");
         dashboard.StatusIsError.ShouldBeFalse(dashboard.Status);

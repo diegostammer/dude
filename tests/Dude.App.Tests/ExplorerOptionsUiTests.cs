@@ -171,12 +171,12 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
             u.Open(T("Explorer.Tables"));
 
             // Pin a table: it shows in a "Pinned" folder of its data source, is kept in the settings, and can be found again.
-            u.ChooseFromMenu(u.TreeRow("beta"), T("Explorer.Pin"));
+            u.ChooseFromSubmenu(u.TreeRow("beta"), T("Explorer.PinMenu"), T("Explorer.Pin"));
             Options(h).Bookmarks.ShouldHaveSingleItem().Path[^1].ShouldBe("beta");
             var pinned = h.SourceNode("Shop").Children[0];
             pinned.Label.ShouldBe(T("Explorer.Pinned"));
             Labels(pinned).ShouldBe(["beta"]);
-            u.ChooseFromMenu(FindPinnedRow(u), T("Explorer.Locate"));
+            u.ChooseFromSubmenu(FindPinnedRow(u), T("Explorer.PinMenu"), T("Explorer.Locate"));
             explorer.Selected!.Parent!.Label.ShouldBe(T("Explorer.Tables"));
             explorer.Selected.Label.ShouldBe("beta");
 
@@ -185,15 +185,15 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
             explorer.Roots.Select(r => r.Label).ShouldBe(["Shop"]);
             Labels(h.SourceNode("Shop")).ShouldBe([T("Explorer.Pinned")]);
             u.Click(u.Find<ToggleButton>(T("Explorer.OnlyFavourites")));
-            u.ChooseFromMenu(u.TreeRow("beta"), T("Explorer.Unpin"));
+            u.ChooseFromSubmenu(u.TreeRow("beta"), T("Explorer.PinMenu"), T("Explorer.Unpin"));
             Options(h).Bookmarks.ShouldBeEmpty();
 
             // Hidden data sources leave the tree until "Show hidden" is on; the menu shows them again.
-            u.ChooseFromMenu(u.TreeRow("Spare"), T("Explorer.Hide"));
+            u.ChooseFromSubmenu(u.TreeRow("Spare"), T("Explorer.Organise"), T("Explorer.Hide"));
             explorer.Roots.Select(r => r.Label).ShouldBe(["Shop"]);
             ViewOption(u, T("Explorer.ShowHidden"));
             h.SourceNode("Spare").IsHidden.ShouldBeTrue();
-            u.ChooseFromMenu(u.TreeRow("Spare"), T("Explorer.Unhide"));
+            u.ChooseFromSubmenu(u.TreeRow("Spare"), T("Explorer.Organise"), T("Explorer.Unhide"));
             Options(h).HiddenDataSources.ShouldBeEmpty();
             ViewOption(u, T("Explorer.ShowHidden"));
 
@@ -304,32 +304,32 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
             ToolTip.GetTip((Control)u.TreeRow("spare").Parent!).ShouldBe($"Table shop.{schema}.spare\nkept for later");
 
             // Rename, comment, rename a column.
-            u.ChooseFromMenu(u.TreeRow("victim"), T("Explorer.Rename"));
+            u.ChooseFromSubmenu(u.TreeRow("victim"), T("Explorer.ChangeMenu"), T("Explorer.Rename"));
             u.Answer("target");
             await Until(() => h.Nodes().Any(n => n.Label == "target"), "the renamed table");
             u.Open(schema);
             u.Open(T("Explorer.Tables"));
-            u.ChooseFromMenu(u.TreeRow("target"), T("Explorer.EditComment"));
+            u.ChooseFromSubmenu(u.TreeRow("target"), T("Explorer.ChangeMenu"), T("Explorer.EditComment"));
             u.Answer("now with a note");
             await Until(() => h.Nodes().OfType<ObjectNode>().Any(n => n.Label == "target" && n.Model.Comment == "now with a note"), "the comment");
             u.Open(schema);
             u.Open(T("Explorer.Tables"));
             u.Open("target");
             u.Open(T("Explorer.Columns"));
-            u.ChooseFromMenu(u.TreeRow("label"), T("Explorer.Rename"));
+            u.ChooseFromSubmenu(u.TreeRow("label"), T("Explorer.ChangeMenu"), T("Explorer.Rename"));
             u.Answer("title");
             await Until(() => h.Nodes().Any(n => n.Label == "title"), "the renamed column");
 
             // Truncate and delete all rows ask first, showing the statement.
             u.Open(schema);
             u.Open(T("Explorer.Tables"));
-            u.ChooseFromMenu(u.TreeRow("target"), T("Explorer.Truncate"));
+            u.ChooseFromSubmenu(u.TreeRow("target"), T("Explorer.ChangeMenu"), T("Explorer.Truncate"));
             h.ViewModel.Confirm.Message.ShouldContain($"TRUNCATE TABLE {schema}.target;");
             u.Click(u.Find<Button>("ConfirmYes"));
             await Reloaded();
             u.Open(schema);
             u.Open(T("Explorer.Tables"));
-            u.ChooseFromMenu(u.TreeRow("spare"), T("Explorer.DeleteAllRows"));
+            u.ChooseFromSubmenu(u.TreeRow("spare"), T("Explorer.ChangeMenu"), T("Explorer.DeleteAllRows"));
             u.Click(u.Find<Button>("ConfirmYes"));
             await Reloaded();
             var console = h.ViewModel.OpenConsole(shop.Source, $"SELECT (SELECT count(*) FROM {schema}.target) + (SELECT count(*) FROM {schema}.spare) AS n;");
@@ -345,10 +345,10 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
             await Until(() => h.ViewModel.Factory.ActiveDocument is DefinitionDocumentViewModel d && d.Text.Contains("CREATE TRIGGER on_spare", StringComparison.Ordinal), "the trigger DDL");
 
             // Drop asks; No keeps the table.
-            u.ChooseFromMenu(u.TreeRow("spare"), T("Explorer.Drop"));
+            u.ChooseFromSubmenu(u.TreeRow("spare"), T("Explorer.ChangeMenu"), T("Explorer.Drop"));
             h.ViewModel.Confirm.Message.ShouldContain($"DROP TABLE {schema}.spare;");
             u.Click(u.Find<Button>("ConfirmNo"));
-            u.ChooseFromMenu(u.TreeRow("spare"), T("Explorer.Drop"));
+            u.ChooseFromSubmenu(u.TreeRow("spare"), T("Explorer.ChangeMenu"), T("Explorer.Drop"));
             u.Click(u.Find<Button>("ConfirmYes"));
             await Until(() => shop is { IsLoading: false, Model: not null } && !h.Nodes().Any(n => n.Label == "spare"), "the dropped table");
 
@@ -371,7 +371,7 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
 
             // Errors from the server are reported, not thrown.
             await ExplorerUiTests.Sql(pg, $"DROP TABLE {schema}.target");
-            u.ChooseFromMenu(u.TreeRow("target"), T("Explorer.EditComment"));
+            u.ChooseFromSubmenu(u.TreeRow("target"), T("Explorer.ChangeMenu"), T("Explorer.EditComment"));
             u.Answer("too late");
             await Until(() => h.Services.Notifications.History.Any(n => n.Severity == Core.Notifications.NotificationSeverity.Error), "the error");
         }
@@ -440,11 +440,11 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
             await u.ExpandSource(h, "Shop");
             u.Open(schema);
             u.Open(T("Explorer.Tables"));
-            u.ChooseFromMenu(u.TreeRow("drop_me"), T("Explorer.HideObject"));
+            u.ChooseFromSubmenu(u.TreeRow("drop_me"), T("Explorer.PinMenu"), T("Explorer.HideObject"));
             h.Nodes().Any(n => n.Label == "drop_me").ShouldBeFalse();
             Options(h).HiddenObjects.ShouldHaveSingleItem();
 
-            u.ChooseFromMenu(u.TreeRow(schema), T("Explorer.ShowOnly"));
+            u.ChooseFromSubmenu(u.TreeRow(schema), T("Explorer.PinMenu"), T("Explorer.ShowOnly"));
             h.Nodes().OfType<ObjectNode>().Where(n => n.Model.Kind == Sdk.Metadata.ObjectKind.Schema).Select(n => n.Label).ShouldBe([schema]);
             h.Nodes().Any(n => n.Label == "keep").ShouldBeTrue();
             h.Screenshot("explorer-show-only");

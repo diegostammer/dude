@@ -299,7 +299,7 @@ public class ExplorerUnitTests
         table.PathBelow(new MessageNode("elsewhere", "Loader")).ShouldBe("F/quiet/t", "a node that is not above gives the whole path");
 
         // A loaded database is the data source's own; a document nobody listens to copies nothing.
-        new DatabaseNode(node, new DbObject(ObjectKind.Database, "db"), new DbObject(ObjectKind.Database, "db")).Database.ShouldBeNull();
+        new DatabaseNode(node, new DbObject(ObjectKind.Database, "db"), new DbObject(ObjectKind.Database, "db"), isCurrent: true).Database.ShouldBeNull();
         var document = new DefinitionDocumentViewModel(h.Services, source, "t", "x");
         document.Copy();
         document.OpenInConsole();

@@ -577,7 +577,7 @@ public sealed partial class ExplorerToolViewModel
     }
 
     /// <summary>VACUUM, VACUUM FULL, VACUUM ANALYZE, ANALYZE or REINDEX of the selected table, or of the whole database for a data source.</summary>
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     public async Task Maintain(string? operation)
     {
         if (operation is null)

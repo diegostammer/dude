@@ -468,7 +468,8 @@ public sealed partial class ObjectNode : ExplorerNode
         foreach (var group in order.GroupBy(g => g.Key))
         {
             var kinds = group.Select(g => g.Kind).ToHashSet();
-            var members = Sort(items.Where(c => kinds.Contains(c.Kind)), options).Select(c => (ExplorerNode)new ObjectNode(source, database, c)).ToList();
+            var kindItems = items.Where(c => kinds.Contains(c.Kind));
+            var members = (order == GroupOrder ? Sort(kindItems, options) : kindItems).Select(c => (ExplorerNode)new ObjectNode(source, database, c)).ToList();
             if (members.Count == 1 && options.CompactFolders)
             {
                 yield return members[0];
