@@ -357,4 +357,78 @@ public class TableEditorUiTests(PostgresUi pg)
         u.Press(PhysicalKey.D, RawInputModifiers.Control);
         frozen.Status.ShouldBe(T("Table.ReadOnly"));
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0024", "GRID-0124", "GRID-0051", "GRID-0052", "GRID-0160", "GRID-0170", "GRID-0103", "GRID-0104", "GRID-0059", "GRID-0090")]
+    public async Task Cell_menus_filter_on_the_server_and_on_loaded_rows_and_group_them()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_filter");
+        var editor = await u.OpenTable(h, "ed_filter", "parts");
+        var grid = h.Grid();
+
+        // Server-side filters from a cell: its value, all but its value, the selected values, text it contains.
+        u.ChooseFromCellMenu(grid, 0, "qty", T("Table.FilterValue"));
+        await editor.Loaded();
+        editor.Where.ShouldBe("qty = 1");
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.ExcludeValue"));
+        await editor.Loaded();
+        editor.Where.ShouldBe("(qty = 1) AND (name <> 'part 001')");
+        editor.Rows.Count.ShouldBe(17);
+        u.Button(T("Table.ClearFilter"));
+        await editor.Loaded();
+        u.ClickCell(grid, 0, "qty");
+        u.ClickCell(grid, 2, "qty", RawInputModifiers.Shift);
+        u.ChooseFromMenu(grid.Cell(2, "qty"), T("Table.FilterSelected"));
+        await editor.Loaded();
+        editor.Where.ShouldBe("qty IN (1, 2, 3)");
+        u.Button(T("Table.ClearFilter"));
+        await editor.Loaded();
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.FilterContains"));
+        await u.AnswerPrompt(h, "t 11");
+        await Until(() => editor.Rows.Count == 10 && !editor.IsBusy, "the contains filter");
+        u.Button(T("Table.ClearFilter"));
+        await editor.Loaded();
+
+        // Filters on the loaded rows: a condition per column, and text in any cell.
+        u.ChooseFromCellMenu(grid, 0, "price", T("Table.FilterLocal"));
+        await u.AnswerPrompt(h, ">200");
+        editor.Rows.Count.ShouldBe(20);
+        editor.LocalFilterText.ShouldBe("price: >200");
+        u.TypeInto(T("Table.QuickFilter"), "part 11");
+        editor.Rows.Count.ShouldBe(10);
+        h.Screenshot("64-table-editor-local-filters");
+        u.Button(T("Table.ClearLocalFilters"));
+        editor.Rows.Count.ShouldBe(120);
+        editor.QuickFilter.ShouldBeEmpty();
+
+        // Groups: by a column from the menu, statistics of another column, duplicates only, one group's rows.
+        u.ChooseFromCellMenu(grid, 0, "qty", T("Table.GroupByColumn"));
+        editor.IsGroupsOpen.ShouldBeTrue();
+        editor.Groups.Count.ShouldBe(7);
+        u.Pick(T("Table.GroupValues"), "price");
+        editor.Groups.Single(g => g.Value == "0").Sum.ShouldBe(2142.00m.ToString(System.Globalization.CultureInfo.CurrentCulture));
+        u.Pick(T("Table.GroupBy"), "name");
+        u.Check(T("Table.DuplicatesOnly"));
+        editor.Groups.ShouldBeEmpty();
+        u.Check(T("Table.DuplicatesOnly"), false);
+        u.Pick(T("Table.GroupBy"), "qty");
+        h.Screenshot("65-table-editor-groups");
+        var group = editor.Groups.Single(g => g.Value == "3");
+        u.Button(group.ShowLabel);
+        editor.Rows.Count.ShouldBe(17);
+        editor.Rows.ShouldAllBe(r => (int)r.Row.Values[3]! == 3);
+        u.Button(T("Table.ClearLocalFilters"));
+        u.Toggle(T("Table.Groups"));
+        editor.IsPanelOpen.ShouldBeFalse();
+
+        // A heatmap colours a numeric column from low to high.
+        u.ChooseFromCellMenu(grid, 0, "price", T("Table.HeatmapToggle"));
+        editor.Rows[0].Backgrounds[2].ShouldBe(Tools.Grid.Heatmap.Color(0));
+        editor.Rows[^1].Backgrounds[2].ShouldBe(Tools.Grid.Heatmap.Color(1));
+        h.Screenshot("66-table-editor-heatmap");
+        u.ChooseFromCellMenu(grid, 0, "price", T("Table.HeatmapToggle"));
+        editor.Rows[0].Backgrounds[2].ShouldBeNull();
+    }
 }

@@ -192,11 +192,7 @@
 
     <!-- Side panel: value, record, columns, groups, references -->
     <Border DockPanel.Dock="Right" Width="340" IsVisible="{Binding IsPanelOpen}" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource DudeBorderBrush}">
-      <DockPanel Margin="8,6">
-        <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Classes="icon" Command="{Binding ClosePanelCommand}" ToolTip.Tip="{l:Tr Table.ClosePanel}"
-                AutomationProperties.Name="{l:Tr Table.ClosePanel}">
-          <c:Icon Kind="X" />
-        </Button>
+      <Panel Margin="8,6">
         <Panel>
           <Panel IsVisible="{Binding IsValuePanelOpen}">
             <v:ValuePanelView DataContext="{Binding Value}" />
@@ -284,7 +280,7 @@
                         AutomationProperties.Name="{l:Tr Table.GroupValues}" DisplayMemberBinding="{Binding Name, x:DataType=sdk:ColumnInfo}" />
               <CheckBox Grid.Row="2" Grid.ColumnSpan="2" IsChecked="{Binding DuplicatesOnly}" Content="{l:Tr Table.DuplicatesOnly}" AutomationProperties.Name="{l:Tr Table.DuplicatesOnly}" />
             </Grid>
-            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,50,60,60,Auto" Margin="0,0,0,2">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,50,70,70,26" Margin="0,0,0,2">
               <TextBlock Classes="muted" FontSize="11" Text="{l:Tr Table.GroupValue}" />
               <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="{l:Tr Table.GroupCount}" />
               <TextBlock Grid.Column="2" Classes="muted" FontSize="11" Text="{l:Tr Table.GroupSum}" />
@@ -294,7 +290,7 @@
               <ItemsControl ItemsSource="{Binding Groups}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:GroupLine">
-                    <Grid ColumnDefinitions="*,50,60,60,Auto" Margin="0,1" ToolTip.Tip="{Binding RangeText}">
+                    <Grid ColumnDefinitions="*,50,70,70,26" Margin="0,1" ToolTip.Tip="{Binding RangeText}">
                       <TextBlock Text="{Binding Value}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="1" Text="{Binding Count}" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="2" Text="{Binding Sum}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -329,7 +325,11 @@
             </ScrollViewer>
           </DockPanel>
         </Panel>
-      </DockPanel>
+        <Button HorizontalAlignment="Right" VerticalAlignment="Top" Classes="icon" Command="{Binding ClosePanelCommand}" ToolTip.Tip="{l:Tr Table.ClosePanel}"
+                AutomationProperties.Name="{l:Tr Table.ClosePanel}">
+          <c:Icon Kind="X" />
+        </Button>
+      </Panel>
     </Border>
 
     <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}">
