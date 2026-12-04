@@ -101,7 +101,7 @@ public class DataSourceCommandTests : IDisposable
               {"action": "create", "dataSource": {"name": "orders", "host": "db2", "port": 6543, "folder": "Work"}},
               {"action": "create", "dataSource": {"id": "{{{fixedId}}}", "name": "fixed"}},
               {"action": "modify", "name": "kept", "set": {"host": "db9", "readOnly": true}},
-              {"action": "modify", "id": "{{{fixedId}}}", "set": {"comment": "by id"}},
+              {"action": "modify", "id": "{{{fixedId}}}", "set": {"comment": "by id", "notes": null}},
               {"action": "delete", "name": "orders"},
               {"action": "rename"},
               {"action": "create"},
@@ -124,6 +124,9 @@ public class DataSourceCommandTests : IDisposable
         // Everything fine: exit code 0; not an array or not JSON: 2.
         Run(store, DataSourceCommands.Apply, """[{"action":"delete","name":"fixed"}]""").Code.ShouldBe(0);
         Run(store, DataSourceCommands.Apply, """{"action":"delete"}""").Code.ShouldBe(2);
+        var unknown = Run(store, DataSourceCommands.Apply, $$"""[{"action":"delete","id":"{{Guid.NewGuid()}}"},{"action":"delete"}]""");
+        unknown.Code.ShouldBe(1);
+        unknown.Output.ShouldContain("No data source named");
         Run(store, DataSourceCommands.Apply, "not json").Output.ShouldContain("\"ok\":false");
         Should.Throw<ArgumentNullException>(() => DataSourceCommands.Run("list", null!, TextReader.Null, TextWriter.Null));
         Should.Throw<ArgumentNullException>(() => DataSourceCommands.Run("list", store, null!, TextWriter.Null));

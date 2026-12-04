@@ -81,6 +81,7 @@ public class DatabaseFinderTests : IDisposable
                 "Legacy": "Server=db2;Initial Catalog=legacy;User ID=old",
                 "Plain": "Server=db3;User=plain",
                 "Url": "postgresql://url@db4/urlbase",
+                "Nothing": null,
                 "Sqlite": "Data Source=app.db",
               },
             }
@@ -95,6 +96,7 @@ public class DatabaseFinderTests : IDisposable
         Write("svc/application-other.properties", "server.port=8080\n");
         Write("docker-compose.yml", """
             version: "3.9"
+
             # services follow
             services:
               db:
@@ -204,6 +206,11 @@ public class DatabaseFinderTests : IDisposable
         connections[1].Source.Host.ShouldBe("generic");
         connections[2].Source.Host.ShouldBe("localhost");
         DatabaseFinder.Read(Write("y/data-sources.json", "[]"), Drivers).ShouldBeEmpty();
+        DatabaseFinder.Read(Write("n1/data-sources.json", "null"), Drivers).ShouldBeEmpty();
+        DatabaseFinder.Read(Write("n2/servers.json", "null"), Drivers).ShouldBeEmpty();
+        DatabaseFinder.Read(Write("n3/appsettings.json", "null"), Drivers).ShouldBeEmpty();
+        DatabaseFinder.Read(Write("n4/data-sources.json", """{"connections": {"a": {"configuration": {"url": "jdbc:mysql://x/y"}}, "b": {"configuration": {"url": "postgresql://pg/db", "host": "pg"}}}}"""), Drivers)
+            .Single().Source.Host.ShouldBe("pg");
 
         // Unreadable or unknown files give nothing.
         DatabaseFinder.Read(Write("z/servers.json", "not json"), Drivers).ShouldBeEmpty();

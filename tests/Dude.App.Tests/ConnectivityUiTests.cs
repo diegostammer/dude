@@ -210,6 +210,14 @@ public class ConnectivityUiTests
         var configuration = new DirectoryInfo(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)).Parent!.Name;
         var dll = Path.Combine(Harness.RepoRoot, "src", "Dude.Desktop", "bin", configuration, "net10.0", "dude.dll");
         var start = new System.Diagnostics.ProcessStartInfo("dotnet") { RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false };
+
+        // A clean environment: the test host's code-coverage profiler must not follow into the child process.
+        foreach (var name in start.Environment.Keys.Where(k => k.StartsWith("CORECLR_", StringComparison.OrdinalIgnoreCase)
+            || k.StartsWith("COR_", StringComparison.OrdinalIgnoreCase) || k.Contains("Coverage", StringComparison.OrdinalIgnoreCase)
+            || k.Contains("Instrumentation", StringComparison.OrdinalIgnoreCase) || k.StartsWith("DOTNET_STARTUP_HOOKS", StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            start.Environment.Remove(name);
+        }
         start.ArgumentList.Add(dll);
         foreach (var arg in args)
         {
