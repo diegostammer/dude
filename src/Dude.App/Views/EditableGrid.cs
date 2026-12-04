@@ -20,7 +20,8 @@ namespace Dude.App.Views;
 internal static class EditableGrid
 {
     /// <param name="header">Shown name when it differs from the column's (a query alias).</param>
-    public static DataGridTemplateColumn Column(ColumnInfo column, bool readOnly, string? header = null)
+    /// <param name="choices">Values offered in a drop-down (booleans, enum labels); null for free typing.</param>
+    public static DataGridTemplateColumn Column(ColumnInfo column, bool readOnly, string? header = null, IReadOnlyList<string>? choices = null)
     {
         var ordinal = column.Ordinal;
         return new DataGridTemplateColumn
@@ -42,13 +43,7 @@ internal static class EditableGrid
                 border.Bind(ToolTip.TipProperty, new Binding($"{nameof(GridRow.Tips)}[{ordinal}]"));
                 return border;
             }),
-            CellEditingTemplate = new FuncDataTemplate<GridRow>((_, _) =>
-            {
-                var box = new TextBox { Padding = new Thickness(4, 0), MinHeight = 22, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
-                box.Bind(TextBox.TextProperty, new Binding($"[{ordinal}]") { Mode = BindingMode.TwoWay, Converter = EditText.Instance, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus });
-                AutomationProperties.SetName(box, column.Name);
-                return box;
-            }),
+            CellEditingTemplate = new FuncDataTemplate<GridRow>((_, _) => Editor(column, choices)),
         };
     }
 
@@ -83,6 +78,89 @@ internal static class EditableGrid
     private static readonly FuncValueConverter<string?, IBrush?> BrushOf = new(hex => hex is null ? null : Brush.Parse(hex));
 
     /// <summary>Text shown in the cell editor: empty for NULL; what is typed is staged as text for the server to convert.</summary>
+    /// <summary>
+    /// The editor of a cell, by the column's type: a drop-down of the allowed values (with NULL), a date picker, a
+    /// number box, or a text box. Every editor stages text that the server converts to the column's type.
+    /// </summary>
+    internal static Control Editor(ColumnInfo column, IReadOnlyList<string>? choices)
+    {
+        var value = $"[{column.Ordinal}]";
+        Control editor;
+        if (choices is not null)
+        {
+            var combo = new ComboBox { ItemsSource = choices.Append(Null).ToList(), MinHeight = 22, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+            combo.Bind(Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty, new Binding(value) { Mode = BindingMode.TwoWay, Converter = ChoiceText.Instance });
+            editor = combo;
+        }
+        else if (column.ClrType == typeof(DateTime) || column.ClrType == typeof(DateOnly))
+        {
+            var picker = new CalendarDatePicker { MinHeight = 22, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, SelectedDateFormat = CalendarDatePickerFormat.Custom, CustomDateFormatString = "yyyy-MM-dd" };
+            picker.Bind(CalendarDatePicker.SelectedDateProperty, new Binding(value) { Mode = BindingMode.TwoWay, Converter = DateValue.Instance });
+            editor = picker;
+        }
+        else if (NumberTypes.Contains(column.ClrType))
+        {
+            var number = new NumericUpDown { MinHeight = 22, ShowButtonSpinner = false, FormatString = "G29", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+            number.Bind(NumericUpDown.ValueProperty, new Binding(value) { Mode = BindingMode.TwoWay, Converter = NumberValue.Instance });
+            editor = number;
+        }
+        else
+        {
+            var box = new TextBox { Padding = new Thickness(4, 0), MinHeight = 22, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            box.Bind(TextBox.TextProperty, new Binding(value) { Mode = BindingMode.TwoWay, Converter = EditText.Instance, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus });
+            editor = box;
+        }
+
+        AutomationProperties.SetName(editor, column.Name);
+        return editor;
+    }
+
+    private const string Null = "NULL";
+
+    private static readonly HashSet<Type> NumberTypes = [typeof(short), typeof(int), typeof(long), typeof(decimal), typeof(double), typeof(float)];
+
+    /// <summary>A drop-down entry: the value as text, NULL for null; choosing NULL stages NULL.</summary>
+    private sealed class ChoiceText : IValueConverter
+    {
+        public static readonly ChoiceText Instance = new();
+
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+        {
+            null => Null,
+            bool b => b ? "true" : "false",
+            _ => GridRow.Text(value, CultureInfo.InvariantCulture),
+        };
+
+        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => value as string == Null ? null : value;
+    }
+
+    /// <summary>A date for the picker; a picked date is staged as ISO text.</summary>
+    private sealed class DateValue : IValueConverter
+    {
+        public static readonly DateValue Instance = new();
+
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+        {
+            DateTime d => d,
+            DateOnly d => d.ToDateTime(TimeOnly.MinValue),
+            _ => null,
+        };
+
+        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+            value is DateTime d ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+    }
+
+    /// <summary>A number for the number box; a typed number is staged as invariant text.</summary>
+    private sealed class NumberValue : IValueConverter
+    {
+        public static readonly NumberValue Instance = new();
+
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => Tools.Grid.ValueDisplay.Number(value);
+
+        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+            value is decimal d ? d.ToString(CultureInfo.InvariantCulture) : null;
+    }
+
     private sealed class EditText : IValueConverter
     {
         public static readonly EditText Instance = new();

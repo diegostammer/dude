@@ -148,7 +148,7 @@ public sealed partial class TableEditorView : UserControl
         _grid.Columns.Clear();
         foreach (var column in _editor!.VisibleColumns)
         {
-            _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer!.IsReadOnly(column.Ordinal))); // columns exist once rows were read
+            _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer!.IsReadOnly(column.Ordinal), choices: _editor.ChoicesFor(column))); // columns exist once rows were read
         }
 
         _grid.FrozenColumnCount = _editor.PinnedCount;

@@ -13,6 +13,7 @@ public sealed partial class MainWindowViewModel
     {
         editor.AskText = Prompt.AskAsync;
         editor.Confirm = Confirm.AskAsync;
+        editor.PickFile = PickFileAsync;
         editor.ExportRequested += (_, request) => OpenExport(request);
         editor.OpenTableRequested += (_, target) => OpenTableFiltered(editor.Source, target.Table, target.Where);
         editor.CompareRequested += (_, other) => OpenCompare(editor.Source, editor.Table, other);

@@ -297,6 +297,9 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Asks for a line of text (title, initial text, suggestions); set by the main window.</summary>
     public Func<string, string, Func<string, IEnumerable<string>>?, Task<string?>>? AskText { get; set; }
 
+    /// <summary>Asks for a file to write or read (value panel: save or load a value); set by the main window.</summary>
+    public Func<FileChoice, Task<string?>>? PickFile { get; set; }
+
     /// <summary>Asks a yes/no question (title, message); set by the main window.</summary>
     public Func<string, string, Task<bool>>? Confirm { get; set; }
 

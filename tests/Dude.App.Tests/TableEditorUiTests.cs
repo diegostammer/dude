@@ -674,4 +674,70 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         await Until(() => h.Services.Notifications.History.Count > before + 1, "the failed count");
         h.Screenshot("77-table-editor-unreachable");
     }
+
+    [AvaloniaFact]
+    [Feature("DATA-0082", "DATA-0053", "DATA-0049", "DATA-0025", "DATA-0035", "DATA-0069", "DATA-0014", "DATA-0032", "IOEX-0051", "IOEX-0065", "IOEX-0054")]
+    public async Task Typed_editors_referenced_values_and_files_fill_cells()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var source = await Setup(h, pg, "ed_typed", """
+            CREATE TYPE ed_typed.mood AS ENUM ('happy', 'sad');
+            CREATE TABLE ed_typed.owners (id int PRIMARY KEY, name text);
+            INSERT INTO ed_typed.owners VALUES (1, 'Ada'), (2, 'Grace');
+            CREATE TABLE ed_typed.t (id int PRIMARY KEY, kind ed_typed.mood, ok boolean, born date, qty int, owner_id int REFERENCES ed_typed.owners, data bytea);
+            INSERT INTO ed_typed.t VALUES (1, 'happy', true, '2026-01-02', 5, 1, '\x0102');
+            """);
+        var editor = await u.OpenTable(h, "ed_typed", "t");
+        var grid = h.Grid();
+
+        // Drop-downs for enums and booleans, a date picker, a number box.
+        void Edit<TEditor>(string column, Action<TEditor> type)
+            where TEditor : Control
+        {
+            u.ClickCell(grid, 0, column);
+            u.Press(PhysicalKey.F2);
+            type(u.Find<TEditor>(column));
+            u.Press(PhysicalKey.Enter);
+        }
+
+        Edit<ComboBox>("kind", c => u.Pick(c, "sad"));
+        editor.Rows[0][1].ShouldBe("sad");
+        Edit<ComboBox>("ok", c => u.Pick(c, "NULL"));
+        editor.Rows[0][2].ShouldBeNull();
+        Edit<CalendarDatePicker>("born", c => u.TypeInto(c.GetVisualDescendants().OfType<TextBox>().First(), "2026-05-06"));
+        editor.Rows[0][3].ShouldBe("2026-05-06");
+        Edit<NumericUpDown>("qty", c => u.TypeInto(c.GetVisualDescendants().OfType<TextBox>().First(), "42"));
+        editor.Rows[0][4].ShouldBe("42");
+        h.Screenshot("78-typed-editors");
+
+        // A foreign key's values come from the referenced table, filtered by text.
+        u.ClickCell(grid, 0, "owner_id");
+        u.Toggle(T("Table.ValuePanel"));
+        await Until(() => editor.Value.Lookup.Count == 2, "the referenced values");
+        u.TypeInto(u.Find<TextBox>(T("Value.LookupFilter")), "Gra");
+        await Until(() => editor.Value.Lookup.Count == 1, "the filtered values");
+        u.Button(editor.Value.Lookup[0].UseLabel);
+        editor.Rows[0][5].ShouldBe(2);
+
+        // Binary values are saved to and loaded from files.
+        var folder = Path.Combine(Harness.RepoRoot, "artifacts", "e2e-files", "lob-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(folder);
+        u.ClickCell(grid, 0, "data");
+        dialogs.SaveAs.Enqueue(Path.Combine(folder, "out.bin"));
+        u.Button(T("Value.SaveFile"));
+        await Until(() => File.Exists(Path.Combine(folder, "out.bin")), "the saved file");
+        (await File.ReadAllBytesAsync(Path.Combine(folder, "out.bin"))).ShouldBe(new byte[] { 1, 2 });
+        await File.WriteAllBytesAsync(Path.Combine(folder, "in.bin"), [9, 8, 7]);
+        dialogs.Files.Enqueue([Path.Combine(folder, "in.bin")]);
+        u.Button(T("Value.LoadFile"));
+        await Until(() => editor.Rows[0][6] is byte[] { Length: 3 }, "the loaded file");
+
+        u.Button(T("Table.Submit"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the submit");
+        editor.StatusIsError.ShouldBeFalse(editor.Status);
+        (await Scalar(h, source, "SELECT kind || ' ' || coalesce(ok::text, 'null') || ' ' || born || ' ' || qty || ' ' || owner_id || ' ' || encode(data, 'hex') FROM ed_typed.t")).ShouldBe("sad null 2026-05-06 42 2 090807");
+    }
 }

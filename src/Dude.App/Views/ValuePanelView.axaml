@@ -30,8 +30,27 @@
       </ComboBox>
     </Grid>
     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Problem}" Classes="error" TextWrapping="Wrap" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding FileStatus}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding FileStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <!-- Values of the referenced table (foreign keys) -->
+    <DockPanel DockPanel.Dock="Bottom" IsVisible="{Binding HasLookup}" MaxHeight="220" Margin="0,6,0,0">
+      <TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Text="{l:Tr Value.Lookup}" Margin="0,0,0,4" />
+      <TextBox DockPanel.Dock="Top" Text="{Binding LookupFilter}" PlaceholderText="{l:Tr Value.LookupFilter}" AutomationProperties.Name="{l:Tr Value.LookupFilter}" Margin="0,0,0,4" />
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Lookup}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:LookupItem">
+              <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,2" Content="{Binding Label}"
+                      Command="{Binding $parent[ItemsControl].((vm:ValuePanelViewModel)DataContext).UseValueCommand}" CommandParameter="{Binding}"
+                      AutomationProperties.Name="{Binding UseLabel}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
     <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" IsVisible="{Binding HasCell}">
       <Button Classes="accent" Content="{l:Tr Value.Apply}" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Value.Apply}" />
+      <Button Content="{l:Tr Value.SaveFile}" Command="{Binding SaveToFileCommand}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Value.SaveFile}" />
+      <Button Content="{l:Tr Value.LoadFile}" Command="{Binding LoadFromFileCommand}" IsEnabled="{Binding CanApply}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Value.LoadFile}" />
       <Button Content="{l:Tr Value.Format}" Command="{Binding FormatCommand}" IsVisible="{Binding CanFormat}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Value.Format}" />
       <Button Content="{l:Tr Table.SetNull}" Command="{Binding SetNullCommand}" IsEnabled="{Binding CanApply}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Value.SetNull}" />
     </WrapPanel>

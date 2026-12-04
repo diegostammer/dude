@@ -78,6 +78,12 @@ public sealed record GroupLine(object? Key, string Value, int Count, string Sum,
     public string RangeText => Loc.Instance.Format("Table.GroupRange", Min, Max);
 }
 
+/// <summary>A value a foreign-key column may take, with the referenced row's label.</summary>
+public sealed record LookupItem(object? Value, string Label)
+{
+    public string UseLabel => Loc.Instance.Format("Value.UseValue", Label);
+}
+
 /// <summary>A row of the transposed view: a column and its values in the loaded rows.</summary>
 public sealed record TransposedRow(string Column, IReadOnlyList<string> Values);
 
@@ -634,6 +640,62 @@ public sealed partial class TableEditorViewModel
             Status = Loc.Instance["Table.NoReference"];
             StatusIsError = true;
         }
+    }
+
+    /// <summary>The values a column can take, for a drop-down editor: true/false, or an enum's labels; null for other columns.</summary>
+    public IReadOnlyList<string>? ChoicesFor(ColumnInfo column)
+    {
+        ArgumentNullException.ThrowIfNull(column);
+        if (column.ClrType == typeof(bool))
+        {
+            return ["true", "false"];
+        }
+
+        var name = column.TypeName.Split('.')[^1].Trim('"');
+        return _root?.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Type && o.Subtype == "enum" && o.Name == name)?.Properties.GetValueOrDefault("labels") is { } labels
+            ? labels.Split(", ")
+            : null;
+    }
+
+    // ---- Foreign key values -------------------------------------------------------------------
+
+    /// <summary>The foreign key (one column) a column refers through, or null.</summary>
+    internal KeyDetails? ForeignKeyOf(int ordinal) =>
+        Buffer is { } buffer && _model?.ChildrenOf(ObjectKind.ForeignKey).Select(k => k.Key).OfType<KeyDetails>()
+            .FirstOrDefault(k => k.Columns is [var only] && only == buffer.Columns[ordinal].Name && k.ReferencedColumns.Count == 1) is { } key
+            ? key
+            : null;
+
+    /// <summary>
+    /// Values the referenced table offers for a foreign-key column (its key and, when it has one, its first text
+    /// column as a label), at most 200, narrowed by text either contains.
+    /// </summary>
+    public async Task<IReadOnlyList<LookupItem>> LookupAsync(int ordinal, string filter)
+    {
+        if (ForeignKeyOf(ordinal) is not { ReferencedTable: { } table } key || await TryConnectAsync().ConfigureAwait(true) is not { } connection)
+        {
+            return [];
+        }
+
+        var target = new TableRef(key.ReferencedSchema, table);
+        var label = _root?.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Table && o.Name == table && o.Ancestor(ObjectKind.Schema)?.Name == key.ReferencedSchema)?
+            .ChildrenOf(ObjectKind.Column).OrderBy(c => c.Column!.Position).FirstOrDefault(c => c.Column!.DataType is "text" || c.Column.DataType.StartsWith("character", StringComparison.Ordinal))?.Name;
+        var keyColumn = key.ReferencedColumns[0];
+        var columns = label is null ? Dialect.QuoteIfNeeded(keyColumn) : Dialect.ColumnList([keyColumn, label]);
+        var where = filter.Trim().Length == 0 ? null : label is null
+            ? TableDataSql.Contains(keyColumn, filter.Trim(), Dialect)
+            : $"({TableDataSql.Contains(keyColumn, filter.Trim(), Dialect)} OR {TableDataSql.Contains(label, filter.Trim(), Dialect)})";
+        var sql = $"SELECT {columns} FROM {target.ToSql(Dialect)}{(where is null ? string.Empty : " WHERE " + where)} ORDER BY 1 LIMIT 200";
+        var items = new List<LookupItem>();
+        await foreach (var e in connection.Session.ExecuteAsync(sql).ConfigureAwait(true))
+        {
+            if (e is RowsChunk chunk)
+            {
+                items.AddRange(chunk.Rows.Select(r => new LookupItem(r[0], GridRow.Text(r[0], CultureInfo.CurrentCulture) + (label is null ? string.Empty : " · " + GridRow.Text(r[1], CultureInfo.CurrentCulture)))));
+            }
+        }
+
+        return items;
     }
 
     // ---- Auto-refresh -------------------------------------------------------------------------

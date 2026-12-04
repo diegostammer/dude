@@ -82,7 +82,8 @@ public static class ValueDisplay
             : [DisplayFormat.Default];
     }
 
-    internal static decimal? Number(object? value) => value switch
+    /// <summary>A value as a decimal when it is a number (finite and in range), else null.</summary>
+    public static decimal? Number(object? value) => value switch
     {
         byte or sbyte or short or ushort or int or uint or long or ulong or decimal => Convert.ToDecimal(value, CultureInfo.InvariantCulture),
         double d when double.IsFinite(d) && Math.Abs(d) < 7.9e28 => (decimal)d,
