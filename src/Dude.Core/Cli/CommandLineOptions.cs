@@ -31,6 +31,55 @@ public sealed record CommandLineOptions
     /// <summary>Files to open (SQL scripts, workspaces).</summary>
     public IReadOnlyList<string> Files { get; init; } = [];
 
+    /// <summary>dude:// links to handle (the operating system passes them when a link is opened).</summary>
+    public IReadOnlyList<string> Urls { get; init; } = [];
+
+    /// <summary>An ad-hoc connection: "host=…|port=…|database=…|user=…|password=…|name=…|folder=…|save=true|console=true".</summary>
+    public string? Connect { get; init; }
+
+    /// <summary>A saved data source to connect, by name or id.</summary>
+    public string? DataSource { get; init; }
+
+    public string? Host { get; init; }
+
+    public int? Port { get; init; }
+
+    public string? User { get; init; }
+
+    public string? Password { get; init; }
+
+    public string? Database { get; init; }
+
+    /// <summary>Unix socket folder (connects through it instead of TCP).</summary>
+    public string? Socket { get; init; }
+
+    /// <summary>TLS mode: disable, allow, prefer, require, verify-ca or verify-full.</summary>
+    public string? Ssl { get; init; }
+
+    /// <summary>An SSH hop to tunnel through: [user@]host[:port].</summary>
+    public string? Ssh { get; init; }
+
+    public string? SshKey { get; init; }
+
+    /// <summary>Open a query console on the connection.</summary>
+    public bool OpenConsole { get; init; }
+
+    /// <summary>Close every tab of the running window.</summary>
+    public bool CloseTabs { get; init; }
+
+    /// <summary>Disconnect every data source of the running window.</summary>
+    public bool DisconnectAll { get; init; }
+
+    /// <summary>Exit the running DUDE.</summary>
+    public bool Quit { get; init; }
+
+    /// <summary>Bring the running window to the front.</summary>
+    public bool Focus { get; init; }
+
+    /// <summary>Asks something of DUDE beyond starting it (a connection, a link, a window action).</summary>
+    public bool HasActions => Files.Count > 0 || Urls.Count > 0 || Connect is not null || DataSource is not null || Host is not null
+        || CloseTabs || DisconnectAll || Quit || Focus;
+
     public const string HelpText = """
         Usage: dude [options] [files...]
 
@@ -44,6 +93,24 @@ public sealed record CommandLineOptions
           --clear-caches          Delete cached data before starting.
           --reset-layout          Start with the default window layout.
           --screenshot <file>     Save a PNG of the main window once it has rendered, then exit.
+
+        Connections (also sent to a DUDE that is already running):
+          --connect <spec>        Connect ad hoc: "host=h|port=5432|database=db|user=u|password=p|name=n|folder=f|save=true|console=true"
+                                  (also url=postgresql://…, driver=postgresql, ssl=…, prop.<name>=<value>).
+          --data-source <name>    Connect the saved data source with this name (or id).
+          --host, --port, --user, --password, --database, --socket <value>
+                                  Use these instead of the data source's own (or connect ad hoc with them).
+          --ssl <mode>            disable, allow, prefer, require, verify-ca or verify-full.
+          --ssh <[user@]host[:port]> [--ssh-key <file>]
+                                  Tunnel through this SSH server.
+          --console               Open a query console on the connection.
+
+        Controlling a running DUDE:
+          --focus                 Bring its window to the front.
+          --close-tabs            Close every tab.
+          --disconnect-all        Disconnect every data source.
+          --quit                  Exit it.
+          dude://…                Open a DUDE link (connect, open).
           --version               Print the version and exit.
           -h, --help              Print this help and exit.
         """;
@@ -63,6 +130,7 @@ public static class CommandLineParser
         var options = new CommandLineOptions();
         var errors = new List<string>();
         var files = new List<string>();
+        var urls = new List<string>();
 
         for (var i = 0; i < args.Count; i++)
         {
@@ -119,6 +187,66 @@ public static class CommandLineParser
                 case "--reset-layout":
                     options = options with { ResetLayout = true };
                     break;
+                case "--connect":
+                    options = options with { Connect = Value() };
+                    break;
+                case "--data-source":
+                    options = options with { DataSource = Value() };
+                    break;
+                case "--host":
+                    options = options with { Host = Value() };
+                    break;
+                case "--port":
+                    var port = Value();
+                    if (port is not null)
+                    {
+                        if (int.TryParse(port, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) && number is > 0 and < 65536)
+                        {
+                            options = options with { Port = number };
+                        }
+                        else
+                        {
+                            errors.Add($"Invalid port '{port}'.");
+                        }
+                    }
+
+                    break;
+                case "--user":
+                    options = options with { User = Value() };
+                    break;
+                case "--password":
+                    options = options with { Password = Value() };
+                    break;
+                case "--database":
+                    options = options with { Database = Value() };
+                    break;
+                case "--socket":
+                    options = options with { Socket = Value() };
+                    break;
+                case "--ssl":
+                    options = options with { Ssl = Value() };
+                    break;
+                case "--ssh":
+                    options = options with { Ssh = Value() };
+                    break;
+                case "--ssh-key":
+                    options = options with { SshKey = Value() };
+                    break;
+                case "--console":
+                    options = options with { OpenConsole = true };
+                    break;
+                case "--close-tabs":
+                    options = options with { CloseTabs = true };
+                    break;
+                case "--disconnect-all":
+                    options = options with { DisconnectAll = true };
+                    break;
+                case "--quit":
+                    options = options with { Quit = true };
+                    break;
+                case "--focus":
+                    options = options with { Focus = true };
+                    break;
                 case "--version":
                     options = options with { ShowVersion = true };
                     break;
@@ -130,6 +258,10 @@ public static class CommandLineParser
                     {
                         errors.Add($"Unknown option '{arg}'.");
                     }
+                    else if (arg.StartsWith("dude:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        urls.Add(arg);
+                    }
                     else
                     {
                         files.Add(arg);
@@ -139,6 +271,6 @@ public static class CommandLineParser
             }
         }
 
-        return new CommandLineParseResult(options with { Files = files }, errors);
+        return new CommandLineParseResult(options with { Files = files, Urls = urls }, errors);
     }
 }

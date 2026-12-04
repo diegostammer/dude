@@ -123,6 +123,38 @@ internal static class BackupUserExtensions
     }
 
 
+    /// <summary>Waits (pumping the UI) until an asynchronous check, such as a query on the server, holds.</summary>
+    public static async Task UntilAsync(Func<Task<bool>> done, string what, int seconds = 60)
+    {
+        var end = DateTime.UtcNow.AddSeconds(seconds);
+        while (!await done())
+        {
+            if (DateTime.UtcNow > end)
+            {
+                throw new TimeoutException("Timed out waiting for " + what);
+            }
+
+            Harness.Pump();
+            await Task.Delay(50);
+        }
+
+        Harness.Pump();
+    }
+
+    /// <summary>Whether the explorer shows a row with this label.</summary>
+    public static bool TryFindRow(this User u, string label)
+    {
+        try
+        {
+            u.TreeRow(label);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Types a value into a number box.</summary>
     public static void Number(this User u, string name, decimal value)
     {

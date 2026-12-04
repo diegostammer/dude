@@ -12,6 +12,22 @@ public sealed partial class MainWindowViewModel
         var explorer = Factory.Explorer;
         explorer.SelectedNodeChanged += (_, _) => explorer.ToolSelectionChanged();
         explorer.ToolRequested += (_, request) => OpenTool(request);
+        explorer.DesignRequested += (_, request) => Factory.OpenDocument(Design(request.Source, request.Designer, request.Form));
+        explorer.TemplateRequested += (_, request) => OpenConsole(request.Source, request.Sql);
+    }
+
+    private DesignDocumentViewModel Design(DataSource source, Sdk.Design.IObjectDesigner designer, Sdk.Design.DesignForm form, string? id = null)
+    {
+        var document = new DesignDocumentViewModel(_services, source, designer, form, id);
+        document.ConsoleRequested += (_, sql) => OpenConsole(document.Source, sql);
+        document.Finished += async (_, _) =>
+        {
+            if (DataSourceNodeOf(document.Source) is { IsExpanded: true } node)
+            {
+                await node.RefreshAsync().ConfigureAwait(true);
+            }
+        };
+        return document;
     }
 
     /// <summary>Opens the tool a request names.</summary>
@@ -61,6 +77,8 @@ public sealed partial class MainWindowViewModel
     {
         (BackupDocumentViewModel.KindName, { } source) => Backup(source, id: id),
         (RestoreDocumentViewModel.KindName, { } source) => Restore(source, id),
+        (DesignDocumentViewModel.KindName, { } source) when _services.Drivers.Get(source.DriverId).Designer is { } designer
+            && DesignDocumentViewModel.FormFromId(designer, id) is { } form => Design(source, designer, form, id),
         _ => null,
     };
 

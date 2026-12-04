@@ -1,13 +1,20 @@
 using CommunityToolkit.Mvvm.Input;
+using Dude.App.Localization;
 using Dude.Core.Connections;
+using Dude.Core.Notifications;
+using Dude.Sdk.Design;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Sessions;
 
 namespace Dude.App.ViewModels;
 
 /// <summary>A tool the explorer opens on the selected data source, database or object (backup, restore, …).</summary>
 public sealed record ToolRequest(string Tool, DataSource Source, string? Database, DbObject? Model);
 
-/// <summary>The explorer's entries for the tools: backup and restore.</summary>
+/// <summary>A design form to open: the data source (with the database to work in) and the form.</summary>
+public sealed record DesignRequest(DataSource Source, IObjectDesigner Designer, DesignForm Form);
+
+/// <summary>The explorer's entries for the tools: backup and restore, object designer forms, actions and SQL templates.</summary>
 public sealed partial class ExplorerToolViewModel
 {
     public const string BackupTool = "backup";
@@ -34,8 +41,151 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>Tells the menu which tool entries apply to the new selection.</summary>
     internal void ToolSelectionChanged()
     {
-        OnPropertyChanged(nameof(CanBackUp));
-        OnPropertyChanged(nameof(CanRestore));
+        foreach (var name in new[]
+        {
+            nameof(CanBackUp), nameof(CanRestore), nameof(NewObjectChoices), nameof(CanCreateObject), nameof(CanEditObject), nameof(ObjectActionChoices),
+            nameof(HasObjectActions), nameof(TemplateChoices), nameof(HasTemplates),
+        })
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
+    /// <summary>Raised to open an object designer form.</summary>
+    public event EventHandler<DesignRequest>? DesignRequested;
+
+    /// <summary>Raised to open a console holding a SQL template.</summary>
+    public event EventHandler<(DataSource Source, string Sql)>? TemplateRequested;
+
+    /// <summary>The selected data source's object designer, or null.</summary>
+    private IObjectDesigner? SelectedDesigner => ToolTarget is { } target ? Services.Drivers.Get(target.Source.DriverId).Designer : null;
+
+    /// <summary>Where new objects go: the selected database, schema or table (the connected database for a data source).</summary>
+    private DbObject? DesignContext => Selected switch
+    {
+        DataSourceNode s => s.Model,
+        DatabaseNode d => d.Model ?? d.Info,
+        ObjectNode o => o.Model,
+        _ => null,
+    };
+
+    /// <summary>Kinds of objects that can be created in the selection, for the "New" sub-menu.</summary>
+    public IReadOnlyList<MenuChoice> NewObjectChoices => SelectedDesigner is { } designer
+        ? [.. designer.CreatableIn(DesignContext).Select(k => new MenuChoice(Loc.Instance["Design.Kind." + k], NewObjectCommand, k))]
+        : [];
+
+    public bool CanCreateObject => NewObjectChoices.Count > 0;
+
+    /// <summary>The selected object has a form that changes it (functions and triggers load their source first).</summary>
+    public bool CanEditObject => Selected is ObjectNode node && SelectedDesigner is { } designer
+        && (node.Model.Kind is ObjectKind.Function or ObjectKind.Trigger || designer.EditForm(node.Model) is not null);
+
+    /// <summary>One-step actions on the selected object or database (refresh, detach, drop).</summary>
+    public IReadOnlyList<MenuChoice> ObjectActionChoices => SelectedDesigner is { } designer && Selected is ObjectNode or DatabaseNode
+        ? [.. designer.Actions(DesignContext!).Select(a => new MenuChoice(Loc.Instance["Design.Action." + a.Id], RunObjectActionCommand, a.Id))]
+        : [];
+
+    public bool HasObjectActions => ObjectActionChoices.Count > 0;
+
+    /// <summary>SQL templates for the "SQL template" sub-menu.</summary>
+    public IReadOnlyList<MenuChoice> TemplateChoices => SelectedDesigner is { } designer
+        ? [.. designer.Templates(DesignContext).Select(t => new MenuChoice(Loc.Instance["Design.Template." + t.Id], InsertTemplateCommand, t.Id))]
+        : [];
+
+    public bool HasTemplates => TemplateChoices.Count > 0;
+
+    /// <summary>The data source with the database the selection belongs to.</summary>
+    private DataSource? DesignSource => ToolTarget is { } target ? target.Database is null ? target.Source : target.Source with { Database = target.Database } : null;
+
+    /// <summary>Opens the form for a new object of <paramref name="kind"/> in the selection.</summary>
+    [RelayCommand]
+    public void NewObject(string? kind)
+    {
+        if (kind is not null && SelectedDesigner is { } designer && DesignSource is { } source)
+        {
+            DesignRequested?.Invoke(this, new DesignRequest(source, designer, designer.NewForm(kind, DesignContext)));
+        }
+    }
+
+    /// <summary>Opens the form that changes the selected object, loading its source first when the tree has none.</summary>
+    [RelayCommand]
+    public async Task EditObject()
+    {
+        if (Selected is not ObjectNode node || SelectedDesigner is not { } designer || DesignSource is not { } source)
+        {
+            return;
+        }
+
+        var model = node.Model;
+        if (model.Source is null && model.Kind is ObjectKind.Function or ObjectKind.Trigger)
+        {
+            try
+            {
+                var inspector = (ISchemaInspector)(await MetadataConnectionAsync(node.Source.Source, node.Database).ConfigureAwait(true)).Session;
+                var owner = model.Kind == ObjectKind.Trigger ? model.Parent! : model;
+                var fresh = await inspector.InspectObjectAsync(owner).ConfigureAwait(true);
+                model.Source = (model.Kind == ObjectKind.Trigger ? fresh?.Find(ObjectKind.Trigger, model.Name) : fresh)?.Source;
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                Notify(Loc.Instance["Explorer.EditObject"], e.Message, NotificationSeverity.Error);
+                return;
+            }
+        }
+
+        if (designer.EditForm(model) is { } form)
+        {
+            DesignRequested?.Invoke(this, new DesignRequest(source, designer, form));
+        }
+    }
+
+    /// <summary>Opens a console with a CREATE template for the selection.</summary>
+    [RelayCommand]
+    public void InsertTemplate(string? id)
+    {
+        if (SelectedDesigner is { } designer && DesignSource is { } source && designer.Templates(DesignContext).FirstOrDefault(t => t.Id == id) is { } template)
+        {
+            TemplateRequested?.Invoke(this, (source, template.Sql));
+        }
+    }
+
+    /// <summary>Runs a one-step action on the selected object (asking first when it destroys something), then reloads the data source.</summary>
+    [RelayCommand]
+    public async Task RunObjectAction(string? id)
+    {
+        if (SelectedDesigner is not { } designer || DesignContext is not { } model || designer.Actions(model).FirstOrDefault(a => a.Id == id) is not { } action
+            || SelectedSource is not { } node)
+        {
+            return;
+        }
+
+        var title = Loc.Instance["Design.Action." + action.Id];
+        if (action.Destructive && Confirm is not null && !await Confirm(title, Loc.Instance.Format("Design.Confirm", action.Sql)).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        // A database is dropped from the data source's own database; anything else runs where it lives.
+        var source = model.Kind == ObjectKind.Database ? node.Source : DesignSource!;
+        try
+        {
+            await using var connection = await Services.Connections.OpenAsync(source, Services.DataSources).ConfigureAwait(true);
+            await connection.Session.SetTransactionModeAsync(TransactionMode.Auto).ConfigureAwait(true);
+            await foreach (var e in connection.Session.ExecuteAsync(action.Sql, new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+            {
+                if (e is RequestCompleted { Error: { } error })
+                {
+                    throw new InvalidOperationException(error.Text);
+                }
+            }
+
+            Notify(title, Loc.Instance.Format("Design.ActionDone", model.Name));
+            await node.RefreshAsync().ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Notify(title, e.Message, NotificationSeverity.Error);
+        }
     }
 
     private void RequestTool(string tool)
