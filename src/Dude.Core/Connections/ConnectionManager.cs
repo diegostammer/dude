@@ -78,6 +78,9 @@ public sealed record ConnectionEvent(Connection Connection, string Kind, string 
     public const string IdleTransactionRolledBack = "idle-transaction-rolled-back";
 }
 
+/// <summary>A proxy to use for a connection, with its password (null: none).</summary>
+public sealed record ProxyChoice(ProxySettings Proxy, string? Password);
+
 /// <summary>Result of "Test connection", with text the user can copy into a support request.</summary>
 public sealed record ConnectionTestResult(bool Succeeded, string Summary, string Diagnostics);
 
@@ -113,6 +116,16 @@ public sealed class ConnectionManager(
     public string? WorkspaceDirectory { get; init; }
 
     public TimeSpan HookTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Certificate authority files trusted for every connection (the user's security settings), read at connect time.</summary>
+    public Func<IReadOnlyList<string>> TrustedCertificates { get; init; } = () => [];
+
+    /// <summary>
+    /// The proxy to reach a host through when the data source has no proxy (and no tunnel command) of its own: the
+    /// global proxy setting. Given the host DUDE connects to first (the database, or the first SSH hop); null connects
+    /// directly.
+    /// </summary>
+    public Func<string, ProxyChoice?> DefaultProxy { get; init; } = _ => null;
 
     public IReadOnlyList<Connection> Open
     {
@@ -163,13 +176,13 @@ public sealed class ConnectionManager(
             }
             else if (effective.Ssh.Enabled)
             {
-                var tunnel = await Tunnels.OpenSshAsync(SshRequest(source, effective), host, port, cancellationToken).ConfigureAwait(false);
+                var tunnel = await Tunnels.OpenSshAsync(SshRequest(source, effective, ProxyFor(source, effective, effective.Ssh.Hops.FirstOrDefault()?.Host ?? host)), host, port, cancellationToken).ConfigureAwait(false);
                 tunnels.Add(tunnel);
                 (host, port) = (tunnel.Host, tunnel.Port);
             }
-            else if (effective.Proxy.Kind != ProxyKind.None)
+            else if (ProxyFor(source, effective, effective.Transport == Transport.Socket ? null : host) is { Proxy.Kind: not ProxyKind.None } proxy)
             {
-                var tunnel = Tunnels.OpenProxy(effective.Proxy, secrets.Get(ProxySecretKey(source)), host, port);
+                var tunnel = Tunnels.OpenProxy(proxy.Proxy, proxy.Password, host, port);
                 tunnels.Add(tunnel);
                 (host, port) = (tunnel.Host, tunnel.Port);
             }
@@ -357,6 +370,13 @@ public sealed class ConnectionManager(
         return $"datasource:{source.Id:N}:proxy";
     }
 
+    /// <summary>Key of the password of a data source's TLS client key in the secret store.</summary>
+    public static string TlsKeySecretKey(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return $"datasource:{source.Id:N}:tls-key";
+    }
+
     /// <summary>The data source with its shared network and credential profiles applied.</summary>
     public static DataSource Effective(DataSource source, DataSourceStore? store)
     {
@@ -385,7 +405,13 @@ public sealed class ConnectionManager(
         }
     }
 
-    private SshTunnelRequest SshRequest(DataSource original, DataSource effective) => new()
+    /// <summary>The data source's own proxy, else the default proxy for <paramref name="target"/> (none for a local socket).</summary>
+    private ProxyChoice ProxyFor(DataSource original, DataSource effective, string? target) =>
+        effective.Proxy.Kind != ProxyKind.None || target is null || DefaultProxy(target) is not { } fallback
+            ? new ProxyChoice(effective.Proxy, secrets.Get(ProxySecretKey(original)))
+            : fallback;
+
+    private SshTunnelRequest SshRequest(DataSource original, DataSource effective, ProxyChoice proxy) => new()
     {
         Settings = effective.Ssh,
         Secret = (_, index) => secrets.Get(original.SshSecretKey(index)),
@@ -394,8 +420,8 @@ public sealed class ConnectionManager(
         HomeDirectory = platform.HomeDirectory,
         TrustNewHostKey = TrustNewHostKey,
         HostKeySeen = HostKeySeen is null ? null : (index, fingerprint) => HostKeySeen(original, index, fingerprint),
-        Proxy = effective.Proxy,
-        ProxyPassword = secrets.Get(ProxySecretKey(original)),
+        Proxy = proxy.Proxy,
+        ProxyPassword = proxy.Password,
     };
 
     private ConnectionSettings Settings(DataSource source, ConnectionVariables variables, string host, int port, string? password, bool tunneled)
@@ -417,7 +443,8 @@ public sealed class ConnectionManager(
                 RootCertificate = Path(source.Tls.RootCertificate),
                 ClientCertificate = Path(source.Tls.ClientCertificate),
                 ClientKey = Path(source.Tls.ClientKey),
-                ClientKeyPassword = source.Tls.ClientKeyPassword ?? secrets.Get($"datasource:{source.Id:N}:tls-key"),
+                ClientKeyPassword = source.Tls.ClientKeyPassword ?? secrets.Get(TlsKeySecretKey(source)),
+                TrustedCertificates = [.. TrustedCertificates().Select(Path).OfType<string>()],
             },
             ConnectTimeoutSeconds = source.ConnectTimeoutSeconds,
             CommandTimeoutSeconds = source.QueryTimeoutSeconds,

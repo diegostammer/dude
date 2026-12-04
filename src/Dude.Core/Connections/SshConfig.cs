@@ -48,6 +48,11 @@ public sealed partial class SshConfig
         return new SshConfig(File.Exists(file) ? File.ReadAllText(file) : string.Empty, Read);
     }
 
+    /// <summary>Host aliases named in the file (patterns without wildcards), to suggest while typing an SSH host.</summary>
+    public IReadOnlyList<string> Hosts => [.. _blocks.SelectMany(b => b.Patterns)
+        .Where(p => p.IndexOfAny(['*', '?', '!', '\u0000']) < 0)
+        .Distinct(StringComparer.OrdinalIgnoreCase)];
+
     /// <summary>The effective settings for <paramref name="alias"/>.</summary>
     public SshHostConfig Resolve(string alias)
     {
