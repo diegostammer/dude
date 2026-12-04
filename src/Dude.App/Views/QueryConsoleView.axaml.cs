@@ -79,6 +79,9 @@ public sealed partial class QueryConsoleView : UserControl
         _editor.TextArea.TextEntering += OnTextEntering;
         _editor.TextArea.TextEntered += OnTextEntered;
         _editor.TextArea.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
+        DragDrop.SetAllowDrop(_editor.TextArea, true);
+        _editor.TextArea.AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        _editor.TextArea.AddHandler(DragDrop.DropEvent, OnDrop);
         this.FindControl<ListBox>("LogList")!.SelectionChanged += (sender, _) =>
         {
             if (sender is ListBox { SelectedItem: ConsoleLogRow row })
@@ -250,6 +253,34 @@ public sealed partial class QueryConsoleView : UserControl
         {
             ShowCompletion();
         }
+    }
+
+    private static void OnDragOver(object? sender, DragEventArgs e)
+    {
+        if (e.DataTransfer.TryGetValue(ExplorerToolView.NodeFormat) is { } key && key.StartsWith("object:", StringComparison.Ordinal))
+        {
+            e.DragEffects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// An explorer object dropped on the editor inserts its qualified name where it was dropped, or a SELECT of it
+    /// when Ctrl is held. The explorer's drag key of an object is "object:{data source id}:{qualified name}".
+    /// </summary>
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        if (e.DataTransfer.TryGetValue(ExplorerToolView.NodeFormat) is not { } key || key.Split(':', 3) is not ["object", _, var name])
+        {
+            return;
+        }
+
+        var position = _editor.TextArea.TextView.GetPosition(e.GetPosition(_editor.TextArea.TextView) + _editor.TextArea.TextView.ScrollOffset);
+        var offset = position is { } at ? _editor.Document.GetOffset(at.Location) : _editor.CaretOffset;
+        var text = e.KeyModifiers.HasFlag(KeyModifiers.Control) ? $"SELECT * FROM {name};" : name;
+        _editor.Document.Insert(offset, text);
+        _editor.CaretOffset = offset + text.Length;
+        e.Handled = true;
     }
 
     /// <summary>Keys of the editor that are not commands: paste without program-code quoting.</summary>

@@ -1186,5 +1186,46 @@ public class QueryConsoleUiTests(PostgresUi pg)
         h.Screenshot("86-console-custom-watermark");
     }
 
+    [AvaloniaFact]
+    [Feature("EXEC-0031", "EXEC-0102", "EDIT-0080")]
+    public async Task Reconnects_after_a_dropped_connection_runs_on_several_data_sources_and_takes_dropped_objects()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var shop = pg.Add(h, "Shop");
+        pg.Add(h, "Mirror");
+        var console = h.ViewModel.OpenConsole(shop);
+
+        // The server ends the console's session; the next run connects again and runs.
+        u.Write(h, console, "SELECT pg_backend_pid()");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the session id");
+        var pid = console.Results[0].Rows[0][0];
+        await ExplorerUiTests.Sql(pg, $"SELECT pg_terminate_backend({pid})");
+        u.Write(h, console, "SELECT 42 AS answer");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name == "answer", "the re-run");
+        console.Output.ShouldContain(T("Console.Reconnecting"));
+
+        // The script on several data sources, one after the other.
+        u.Write(h, console, "SELECT current_database();");
+        u.Click(h.In<ToggleButton>(console, T("Console.SeveralTargets")));
+        u.Click(h.In<CheckBox>(console, "Shop"));
+        u.Click(h.In<CheckBox>(console, "Mirror"));
+        h.Screenshot("87-console-several-targets");
+        u.Click(h.In<Button>(console, T("Console.RunOnTargets")));
+        await Until(() => !console.IsRunning && console.Output.Count(o => o.Contains(": 1 statements", StringComparison.Ordinal)) == 2, "both data sources");
+        console.Output.ShouldContain(Loc("Console.RunningOn", "Mirror"));
+
+        // An explorer object dropped on the editor: its name, or a SELECT of it with Ctrl.
+        u.Write(h, console, string.Empty);
+        var editor = h.EditorOf(console);
+        u.Drag(h.In<ToggleButton>(console, T("Console.SeveralTargets")), QueryConsoleUserExtensions.ObjectDrag(shop.Id, "sales.orders"), editor);
+        console.Text.ShouldBe("sales.orders");
+        u.Write(h, console, string.Empty);
+        h.DropOn(editor, QueryConsoleUserExtensions.ObjectDrag(shop.Id, "sales.customers"), Avalonia.Input.RawInputModifiers.Control);
+        console.Text.ShouldBe("SELECT * FROM sales.customers;");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

@@ -706,7 +706,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         Execution = new ExecutionOptions { MaxRows = Math.Max(0, MaxRows), TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = 100_000 },
     };
 
-    public async Task ExecuteAsync(string script, int offset = 0, bool keepResults = false)
+    public Task ExecuteAsync(string script, int offset = 0, bool keepResults = false) => ExecuteAsync(script, offset, keepResults, retried: false);
+
+    private async Task ExecuteAsync(string script, int offset, bool keepResults, bool retried)
     {
         if (IsRunning)
         {
@@ -737,6 +739,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         _services.RecentScripts.Remember(Source.Id, Text);
         var started = DateTimeOffset.Now;
         var failed = false;
+        var succeeded = 0;
+        var lost = false;
         try
         {
             var connection = await ConnectionAsync().ConfigureAwait(true);
@@ -793,6 +797,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         }
 
                         failed |= finished.Status is not RunStatus.Succeeded;
+                        succeeded += finished.Status == RunStatus.Succeeded ? 1 : 0;
                         Finished(finished, finished.Statement!, connection, started);
                         break;
                     case ScriptMessage message:
@@ -805,6 +810,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 }
             }
 
+            lost = failed && !connection.Session.IsOpen;
             SyncSession(connection);
         }
         catch (OperationCanceledException)
@@ -825,6 +831,15 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             _running.Dispose();
             _running = null;
             OnPropertyChanged(nameof(Timings));
+        }
+
+        // The connection dropped before anything ran: connect again and run once more.
+        if (lost && succeeded == 0 && !retried)
+        {
+            Output.Add(Loc.Instance["Console.Reconnecting"]);
+            await DropConnectionAsync().ConfigureAwait(true);
+            await ExecuteAsync(script, offset, keepResults: true, retried: true).ConfigureAwait(true);
+            return;
         }
 
         var activation = _services.Settings.Current.Execution.ActivateOutput;
@@ -927,6 +942,85 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             SettleChanges(connection, committed: false);
             Output.Add(Loc.Instance["Console.RolledBack"]);
         }
+    }
+
+    // ---- Several targets ----------------------------------------------------------------------
+
+    /// <summary>The panel to run the script on several data sources is open.</summary>
+    [ObservableProperty] public partial bool ShowTargets { get; set; }
+
+    /// <summary>Every data source, the checked ones being the targets (kept while the console is open).</summary>
+    public ObservableCollection<TargetChoice> Targets { get; } = [];
+
+    partial void OnShowTargetsChanged(bool value)
+    {
+        var checkedIds = Targets.Where(t => t.IsChecked).Select(t => t.Source.Id).ToHashSet();
+        Targets.Clear();
+        foreach (var source in _services.DataSources.All.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            Targets.Add(new TargetChoice(source) { IsChecked = checkedIds.Contains(source.Id) });
+        }
+    }
+
+    /// <summary>Runs the whole script on each checked data source in turn, each on a connection of its own.</summary>
+    [RelayCommand]
+    public async Task RunOnTargetsAsync()
+    {
+        var targets = Targets.Where(t => t.IsChecked).Select(t => t.Source).ToList();
+        if (IsRunning || targets.Count == 0 || Text.Trim().Length == 0)
+        {
+            return;
+        }
+
+        IsRunning = IsBusy = true;
+        _running = new CancellationTokenSource();
+        try
+        {
+            foreach (var target in targets)
+            {
+                Output.Add(Loc.Instance.Format("Console.RunningOn", target.Name));
+                try
+                {
+                    await using var connection = await _services.Connections.OpenAsync(target, _services.DataSources).ConfigureAwait(true);
+                    var runner = new ScriptRunner(connection.Session, _services.Drivers.Get(target.DriverId).Dialect, new ScriptVariables(), _services.History, target);
+                    var options = Options() with
+                    {
+                        SafeMode = _services.Unlocks.Effective(target, _services.DataSources.ConnectionTypes),
+                        BlockStructureChanges = target.Restrictions.NoStructureChanges,
+                        BlockScripts = target.Restrictions.NoScripts,
+                        Origin = "several data sources",
+                    };
+                    await foreach (var e in runner.RunAsync(Text, options, this, _running.Token).ConfigureAwait(true))
+                    {
+                        if (e is StatementFinished { Error: { } error })
+                        {
+                            Output.Add($"{target.Name}: {error.Text}");
+                        }
+                        else if (e is ScriptFinished done)
+                        {
+                            Output.Add($"{target.Name}: " + Loc.Instance.Format(done.Stopped ? "Console.SummaryStopped" : "Console.Summary", done.Executed, done.Failed, done.Blocked, done.Elapsed.TotalMilliseconds));
+                        }
+                    }
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    Output.Add($"{target.Name}: {e.Message}");
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Output.Add(Loc.Instance["Console.Cancelled"]);
+        }
+        finally
+        {
+            Question = null;
+            IsRunning = IsBusy = false;
+            _running.Dispose();
+            _running = null;
+        }
+
+        OutputRequested?.Invoke(this, EventArgs.Empty);
     }
 
     // ---- Plans --------------------------------------------------------------------------------
@@ -1511,6 +1605,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     {
         _services.RecentScripts.Remember(Source.Id, Text);
         _services.Unlocks.Changed -= OnUnlocksChanged;
+        await DropConnectionAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Closes the console's own connection (the next run opens a new one).</summary>
+    private async Task DropConnectionAsync()
+    {
         if (_connection is { } connection)
         {
             _connection = null;
@@ -1563,6 +1663,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     async Task<ErrorDecision> IScriptHost.DecideOnErrorAsync(ScriptStatement statement, ServerMessage error, CancellationToken cancellationToken)
     {
+        // A lost connection is not a question: the run stops and connects again (see ExecuteAsync).
+        if (_connection is { Session.IsOpen: false })
+        {
+            return ErrorDecision.Stop;
+        }
+
         var answer = await AskAsync(new ConsoleQuestion(Question_("Console.ErrorAsk"), [], isError: true, detail: error.Text)).ConfigureAwait(true);
         return answer switch
         {

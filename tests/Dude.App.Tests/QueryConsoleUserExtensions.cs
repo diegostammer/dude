@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -55,5 +56,27 @@ internal static class QueryConsoleUserExtensions
         Harness.Pump();
         return h.ViewOf(console).GetVisualDescendants().OfType<T>()
             .First(c => c.IsEffectivelyVisible && (Avalonia.Automation.AutomationProperties.GetName(c) == name || c.Name == name || (c is HeaderedContentControl { Header: string header } && header == name) || (c is ContentControl { Content: string text } && text == name)));
+    }
+
+    /// <summary>Drops data on a control with modifier keys held (the user's own Drag has none), recorded like a drag.</summary>
+    public static void DropOn(this Harness h, Control target, Avalonia.Input.IDataTransfer data, Avalonia.Input.RawInputModifiers modifiers)
+    {
+        UiCoverage.Record("drag:" + UiCoverage.ViewOf(target));
+        var point = target.TranslatePoint(new Avalonia.Point(target.Bounds.Width / 2, 10), h.Window)!.Value;
+        foreach (var step in new[] { Avalonia.Input.Raw.RawDragEventType.DragEnter, Avalonia.Input.Raw.RawDragEventType.DragOver, Avalonia.Input.Raw.RawDragEventType.Drop })
+        {
+            Avalonia.Headless.HeadlessWindowExtensions.DragDrop(h.Window, point, step, data, Avalonia.Input.DragDropEffects.Copy, modifiers);
+            Harness.Pump();
+        }
+    }
+
+    /// <summary>What the explorer puts on a drag of a database object.</summary>
+    public static Avalonia.Input.DataTransfer ObjectDrag(Guid source, string qualifiedName)
+    {
+        var item = new Avalonia.Input.DataTransferItem();
+        item.Set(ExplorerToolView.NodeFormat, $"object:{source:N}:{qualifiedName}");
+        var data = new Avalonia.Input.DataTransfer();
+        data.Add(item);
+        return data;
     }
 }
