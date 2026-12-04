@@ -667,6 +667,9 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.SetNumber(T("Settings.TabSize"), 2);
         u.SetNumber(T("Settings.ColumnGuide"), 80);
         u.SetNumber(T("Settings.LocalHistoryVersions"), 20);
+        u.Check(T("Settings.VimMode"));
+        settings.Current.Editor.VimMode.ShouldBeTrue();
+        u.Check(T("Settings.VimMode"), false);
         settings.Current.Editor.LocalHistoryVersions.ShouldBe(20);
         u.TypeInto(u.Find<TextBox>(T("Settings.ConsoleTitle")), "{datasource} #{n}");
         h.Screenshot("74-settings-editor");
@@ -1425,6 +1428,61 @@ public class QueryConsoleUiTests(PostgresUi pg)
 
         // The versions outlive the console.
         h.Services.LocalHistory.Versions(console.Id).Count.ShouldBe(4);
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0018", "EDIT-0019", "EDIT-0122", "EDIT-0130")]
+    public void Vim_keys_move_edit_and_select_in_the_sql_editor()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "select a\nfrom t");
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        u.Check(T("Settings.VimMode"));
+        h.ViewModel.Factory.Show(console);
+        u.Click(h.EditorOf(console));
+        u.Press(PhysicalKey.Escape);
+        h.In<TextBlock>(console, "VimStatus").Text.ShouldBe("NORMAL");
+
+        // Motions, deleting a line and putting it back, undo.
+        u.Press(PhysicalKey.G, Shift);
+        console.Caret.ShouldBe(console.Text.Length);
+        u.Press(PhysicalKey.G);
+        u.Press(PhysicalKey.G);
+        console.Caret.ShouldBe(0);
+        u.Press(PhysicalKey.W);
+        console.Caret.ShouldBe(7);
+        u.Press(PhysicalKey.Digit4, Shift);
+        u.Press(PhysicalKey.Digit0);
+        u.Press(PhysicalKey.D);
+        u.Press(PhysicalKey.D);
+        console.Text.ShouldBe("from t");
+        u.Press(PhysicalKey.P);
+        console.Text.ShouldBe("from t\nselect a");
+        u.Press(PhysicalKey.U);
+        console.Text.ShouldBe("from t");
+        u.Type("zzz");
+        console.Text.ShouldBe("from t");
+
+        // Insert mode types; Esc returns to normal mode; visual mode selects and deletes.
+        u.Press(PhysicalKey.A, Shift);
+        h.In<TextBlock>(console, "VimStatus").Text.ShouldBe("-- INSERT --");
+        u.Type(" x");
+        console.Text.ShouldBe("from t x");
+        u.Press(PhysicalKey.Escape);
+        u.Press(PhysicalKey.Digit0);
+        u.Press(PhysicalKey.V);
+        h.In<TextBlock>(console, "VimStatus").Text.ShouldBe("-- VISUAL --");
+        u.Press(PhysicalKey.L);
+        u.Press(PhysicalKey.L);
+        u.Press(PhysicalKey.L);
+        console.SelectionLength.ShouldBe(4);
+        u.Press(PhysicalKey.X);
+        console.Text.ShouldBe(" t x");
+        u.Press(PhysicalKey.ArrowRight);
+        console.Caret.ShouldBe(1);
+        h.Screenshot("91-console-vim");
     }
 
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);

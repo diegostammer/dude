@@ -1203,6 +1203,7 @@
   "Settings.UiFontSize": "Interface font size",
   "Settings.UseKeyboardOnly": "Use the keyboard-only keymap",
   "Settings.UseTabs": "Indent with tabs",
+  "Settings.VimMode": "Vim keys in the SQL editor",
   "Settings.WriteBom": "Write a byte-order mark (BOM)",
   "Settings.Zoom": "Zoom",
   "Ssh.AddHop": "Add hop",

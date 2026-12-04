@@ -254,10 +254,33 @@ public sealed partial class QueryConsoleView : UserControl
         {
             _search.Open();
         }
+        else if (action == EditorAction.Undo)
+        {
+            _editor.Undo();
+        }
         else
         {
             ShowCompletion(templatesOnly: action == EditorAction.Templates);
         }
+    }
+
+    /// <summary>The Vim name of a key: a letter or digit (Shift for capitals), "$", or "Escape"; null for others (arrows still work).</summary>
+    private static string? VimKeyOf(KeyEventArgs e)
+    {
+        var shift = e.KeyModifiers == KeyModifiers.Shift;
+        if (e.KeyModifiers != KeyModifiers.None && !shift)
+        {
+            return null;
+        }
+
+        return e.Key switch
+        {
+            Key.Escape => "Escape",
+            >= Key.A and <= Key.Z => shift ? e.Key.ToString() : e.Key.ToString().ToLowerInvariant(),
+            Key.D4 when shift => "$",
+            Key.D0 when !shift => "0",
+            _ => null,
+        };
     }
 
     private static bool Clear(QueryConsoleViewModel console)
@@ -319,6 +342,12 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Keys of the editor that are not commands: Tab after a template's name, paste without program-code quoting.</summary>
     private async void OnEditorKeyDown(object? sender, KeyEventArgs e)
     {
+        if (_console is { VimEnabled: true } vim && VimKeyOf(e) is { } vimKey && (vim.Vim.Mode != VimMode.Insert || vimKey == "Escape") && vim.VimKey(vimKey))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (_console is { ExtraCarets.Count: > 0 } multi && e.KeyModifiers == KeyModifiers.None && e.Key is Key.Back or Key.Delete or Key.Escape)
         {
             e.Handled = e.Key == Key.Escape ? Clear(multi) : multi.DeleteAtCarets(backward: e.Key == Key.Back);
@@ -348,6 +377,13 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Typing over a closing bracket or quote steps over it; Enter inside a string splits it.</summary>
     private void OnTextEntering(object? sender, TextInputEventArgs e)
     {
+        // Vim's normal and visual modes type nothing.
+        if (_console is { VimEnabled: true } vim && vim.Vim.Mode != VimMode.Insert)
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (_console is not null && e.Text is { Length: > 0 } text && _console.TypeAtCarets(text))
         {
             e.Handled = true;

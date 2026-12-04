@@ -60,6 +60,9 @@ public sealed class EditorSettings
     /// <summary>Toggle comment uses block comments (/* */) instead of line comments (--).</summary>
     public bool BlockComments { get; set; }
 
+    /// <summary>Vim key bindings in the SQL editor (normal, insert and visual mode).</summary>
+    public bool VimMode { get; set; }
+
     /// <summary>How many versions of each console's text local history keeps (labelled ones are always kept).</summary>
     public int LocalHistoryVersions { get; set; } = 50;
 

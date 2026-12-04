@@ -22,6 +22,7 @@
     <TextBlock Text="{l:Tr Settings.ConsoleTitle}" />
     <TextBox Text="{Binding EditorConsoleTitle}" Width="320" HorizontalAlignment="Left" PlaceholderText="{}{datasource} ({n})" AutomationProperties.Name="{l:Tr Settings.ConsoleTitle}" />
     <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.ConsoleTitleHelp}" />
+    <CheckBox IsChecked="{Binding EditorVimMode}" Content="{l:Tr Settings.VimMode}" />
     <TextBlock Text="{l:Tr Settings.LocalHistoryVersions}" />
     <NumericUpDown Value="{Binding EditorLocalHistoryVersions}" Minimum="1" Maximum="1000" Increment="10" FormatString="0" Width="180" HorizontalAlignment="Left"
                    AutomationProperties.Name="{l:Tr Settings.LocalHistoryVersions}" />

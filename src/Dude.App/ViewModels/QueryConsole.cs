@@ -189,6 +189,9 @@ public enum EditorAction
 
     /// <summary>The list of live templates.</summary>
     Templates,
+
+    /// <summary>Undo the last change.</summary>
+    Undo,
 }
 
 /// <summary>A change of the editor text: replace <c>Length</c> characters at <c>Start</c>, then select a range.</summary>
@@ -353,6 +356,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// <summary>The colour settings changed: show the colour where they now ask for it.</summary>
     public void RefreshLook()
     {
+        OnPropertyChanged(nameof(VimStatus));
         OnPropertyChanged(nameof(ShowColorBorder));
         OnPropertyChanged(nameof(EditorTint));
         OnPropertyChanged(nameof(ToolbarTint));
@@ -1283,6 +1287,56 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             CaretRequested?.Invoke(this, (statement.Start, statement.Text.Length));
         }
+    }
+
+    // ---- Vim ----------------------------------------------------------------------------------
+
+    /// <summary>The Vim emulation of the editor (when Settings ask for it).</summary>
+    public VimEngine Vim { get; } = new();
+
+    private int _vimCaret;
+
+    public bool VimEnabled => _services.Settings.Current.Editor.VimMode;
+
+    /// <summary>"-- INSERT --", "-- VISUAL --" or "NORMAL" while Vim keys are on; null otherwise.</summary>
+    public string? VimStatus => !VimEnabled ? null : Vim.Mode switch
+    {
+        VimMode.Insert => "-- INSERT --",
+        VimMode.Visual => "-- VISUAL --",
+        _ => "NORMAL",
+    };
+
+    /// <summary>Hands a key to Vim; true when Vim used it (the editor then ignores it).</summary>
+    public bool VimKey(string key)
+    {
+        if (!VimEnabled)
+        {
+            return false;
+        }
+
+        // In visual mode the editor's caret sits at the selection's end; Vim's own caret may be at its start.
+        var result = Vim.Handle(key, Text, Vim.Mode == VimMode.Visual ? _vimCaret : Caret);
+        _vimCaret = result.Caret;
+        OnPropertyChanged(nameof(VimStatus));
+        if (!result.Handled)
+        {
+            return false;
+        }
+
+        if (result.Undo)
+        {
+            RequestEditorAction(EditorAction.Undo);
+        }
+        else if (result.Text != Text)
+        {
+            Edit(0, Text.Length, result.Text, result.SelectionLength > 0 ? result.SelectionStart : result.Caret, result.SelectionLength);
+        }
+        else
+        {
+            CaretRequested?.Invoke(this, result.SelectionLength > 0 ? (result.SelectionStart, result.SelectionLength) : (result.Caret, 0));
+        }
+
+        return true;
     }
 
     // ---- Local history ------------------------------------------------------------------------

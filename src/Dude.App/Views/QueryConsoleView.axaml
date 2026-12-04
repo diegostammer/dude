@@ -246,6 +246,11 @@
               </ContextMenu>
             </ae:TextEditor.ContextMenu>
           </ae:TextEditor>
+          <!-- Vim mode -->
+          <Border IsVisible="{Binding VimStatus, Converter={x:Static ObjectConverters.IsNotNull}}" IsHitTestVisible="False"
+                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,18,0" Padding="6,1" CornerRadius="3" Background="#200969DA">
+            <TextBlock Text="{Binding VimStatus}" Name="VimStatus" FontSize="11" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+          </Border>
           <!-- Why the statement at the caret is dangerous -->
           <Border IsVisible="{Binding CurrentDanger, Converter={x:Static ObjectConverters.IsNotNull}}" IsHitTestVisible="False"
                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="48,0,0,6" Padding="8,3" CornerRadius="4" Background="#30F85149">

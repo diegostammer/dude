@@ -521,6 +521,16 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool EditorVimMode
+    {
+        get => S.Editor.VimMode;
+        set
+        {
+            S.Editor.VimMode = value;
+            Save();
+        }
+    }
+
     public int EditorLocalHistoryVersions
     {
         get => S.Editor.LocalHistoryVersions;
