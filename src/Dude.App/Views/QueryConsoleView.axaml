@@ -209,6 +209,7 @@
                 <MenuItem Header="{l:Tr Console.Find}" InputGesture="Ctrl+F" Tag="editor.find" />
                 <MenuItem Header="{l:Tr Console.LookUp}" InputGesture="F12" Tag="editor.lookUpObject" />
                 <MenuItem Header="{l:Tr Console.VisualizePlan}" Tag="db.visualizePlan" />
+                <MenuItem Header="{l:Tr Console.PrintScript}" Tag="db.printScript" />
                 <Separator />
                 <MenuItem Header="{l:Tr Console.MenuEdit}">
                   <MenuItem Header="{l:Tr Console.ToggleComment}" InputGesture="Ctrl+OemQuestion" Tag="editor.toggleComment" />

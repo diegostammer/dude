@@ -636,6 +636,7 @@ public sealed partial class QueryConsoleView : UserControl
         if (result.Plan is null)
         {
             bar.Children.Insert(2, BarButton("Console.Export", console.ExportResultTabCommand, result));
+            bar.Children.Insert(3, BarButton("Console.PrintResult", console.PrintResultCommand, result));
             bar.Children.Add(summary);
         }
 

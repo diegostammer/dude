@@ -66,6 +66,7 @@ public static class ConsoleCommands
         Editor(Ids.SelectNextOccurrence, "Console.SelectNextOccurrence", c => c.SelectNextOccurrence(), "multiple carets", "multi-cursor");
         Editor(Ids.InsertTemplate, "Console.InsertTemplate", c => c.RequestEditorAction(EditorAction.Templates), "snippet", "live template");
         Editor(Ids.SaveTemplate, "Console.SaveTemplate", c => _ = c.SaveSelectionAsTemplateAsync(), "snippet", "live template");
+        Db(Ids.PrintScript, "Console.PrintScript", c => c.PrintScriptCommand.Execute(null), "pdf", "print");
         Db(Ids.VisualizePlan, "Console.VisualizePlan", c => c.VisualizePlan(), "explain", "paste", "json");
 
         // The last script of the data source selected in the explorer (or of the active tab).

@@ -39,6 +39,7 @@ public static class ConsoleCommandIds
     public const string WordPartRight = "editor.wordPartRight";
     public const string LookUpObject = "editor.lookUpObject";
     public const string InsertTemplate = "editor.insertTemplate";
+    public const string PrintScript = "db.printScript";
     public const string AddCaretAbove = "editor.addCaretAbove";
     public const string AddCaretBelow = "editor.addCaretBelow";
     public const string SelectNextOccurrence = "editor.selectNextOccurrence";

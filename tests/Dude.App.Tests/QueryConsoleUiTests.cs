@@ -1485,5 +1485,34 @@ public class QueryConsoleUiTests(PostgresUi pg)
         h.Screenshot("91-console-vim");
     }
 
+    [AvaloniaFact]
+    [Feature("EDIT-0071")]
+    public async Task The_script_and_a_result_print_to_pdf()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, string.Join("\n", Enumerable.Range(1, 120).Select(i => $"SELECT {i} AS n, '{new string('x', 120)}' AS long_text;")));
+        var script = Path.Combine(h.Root, "script.pdf");
+        dialogs.SaveAs.Enqueue(script);
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.PrintScript"));
+        await Until(() => File.Exists(script), "the printed script");
+        File.ReadAllBytes(script).AsSpan(0, 5).ToArray().ShouldBe("%PDF-"u8.ToArray());
+        console.Output[^1].ShouldBe(Loc("Console.Printed", 5, script));
+
+        u.Write(h, console, "SELECT g AS n FROM generate_series(1, 30) g");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the rows");
+        var result = Path.Combine(h.Root, "result.pdf");
+        dialogs.SaveAs.Enqueue(result);
+        u.Click(h.In<Button>(console, T("Console.PrintResult")));
+        await Until(() => File.Exists(result), "the printed result");
+        dialogs.SaveAs.Enqueue(Path.Combine(h.Root, "missing", "x.pdf"));
+        u.Click(h.In<Button>(console, T("Console.PrintResult")));
+        await Until(() => console.Output[^1].Contains("missing", StringComparison.Ordinal), "the failure");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

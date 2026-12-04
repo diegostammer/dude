@@ -1788,6 +1788,43 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
+    /// <summary>Prints the selection, or the whole script, to a PDF file.</summary>
+    [RelayCommand]
+    public async Task PrintScriptAsync()
+    {
+        var text = SelectionLength > 0 ? Text.Substring(SelectionStart, SelectionLength) : Text;
+        await PrintAsync(Title ?? Source.Name, text).ConfigureAwait(true);
+    }
+
+    /// <summary>Prints a result as a table of aligned columns to a PDF file (masked values stay masked).</summary>
+    [RelayCommand]
+    public async Task PrintResultAsync(ResultTabViewModel? result)
+    {
+        if ((result ?? SelectedResult) is not { Plan: null } tab)
+        {
+            return;
+        }
+
+        object?[] Shown(object?[] row) => [.. row.Select((v, i) => tab.IsHidden(row, i) ? ColumnMasking.Mask : v)];
+        var text = await RowExporter.ToTextAsync(tab.Columns, tab.Rows.Select(Shown), ExportOptions.For(ExportFormat.Text), Dialect).ConfigureAwait(true);
+        await PrintAsync(tab.Title, text).ConfigureAwait(true);
+    }
+
+    private async Task PrintAsync(string title, string text)
+    {
+        if (SaveFile is not { } ask || await ask(Loc.Instance["Console.PrintPdf"], "print.pdf").ConfigureAwait(true) is not { Length: > 0 } file)
+        {
+            return;
+        }
+
+        await GuardedAsync(() =>
+        {
+            var pages = Dude.App.Services.PdfPrinter.Write(file, title, text);
+            Output.Add(Loc.Instance.Format("Console.Printed", pages, file));
+            return Task.CompletedTask;
+        }).ConfigureAwait(true);
+    }
+
     /// <summary>Copies the plan's raw output.</summary>
     [RelayCommand]
     public void CopyPlan(PlanViewModel? plan)
