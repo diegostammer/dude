@@ -116,9 +116,21 @@ public class ConnectionServicesTests
         storage = PasswordStorage.DoNotSave;
         vault.StorageChanged();
         vault.State.ShouldBe(VaultState.NotSaving);
+        vault.NeedsMasterPassword.ShouldBeFalse();
         vault.Reset();
         vault.Keys.ShouldBeEmpty();
         Should.Throw<ArgumentException>(() => vault.Unlock(string.Empty));
+
+        // Nobody listening for the master-password question: secrets just wait.
+        var quiet = new PasswordVault(s.Paths, new HostPlatform(), () => storage) { Protectors = TestKeychain.Protectors(s.Paths, keychain: false) };
+        storage = PasswordStorage.OsKeychain;
+        quiet.Set("x", "1");
+        quiet.TryOpen().ShouldBeFalse();
+        storage = PasswordStorage.DoNotSave;
+        quiet.StorageChanged();
+        storage = PasswordStorage.MasterPassword;
+        quiet.StorageChanged();
+        quiet.Get("x").ShouldBe("1");
     }
 
     [Fact]
@@ -198,7 +210,8 @@ public class ConnectionServicesTests
         remembered.Select(r => r.Fingerprint).ShouldBe(["SHA256:three", "SHA256:four"]);
         Should.Throw<ArgumentNullException>(() => app.RememberHostKey(null!, 0, "x"));
 
-        // Replacing the secret store rebuilds the connection manager on it.
+        // Replacing the secret store rebuilds the connection manager on it (in the open workspace).
+        app.Workspaces.Create(Path.Combine(s.Root, "ws"), "ws");
         var secrets = new SessionSecretStore();
         app.Secrets = secrets;
         app.Secrets.ShouldBe(secrets);
@@ -321,11 +334,13 @@ public class ConnectionServicesTests
         form.AgentKeys.ShouldBe(T("Ssh.NoAgent"));
 
         // An alias with only a host name; a host that is no alias; no selection.
-        s.App.SshConfig = new SshConfig("Host short\n  HostName 10.1.1.1\n");
+        s.App.SshConfig = new SshConfig("Host short\n  HostName 10.1.1.1\nHost named\n  User bob\n");
         form.SshConfigHint.ShouldBeNull();
         form.AddHop();
         form.SelectedHop!.Host = "short";
         form.SshConfigHint.ShouldBe(Loc("Ssh.FromConfig", "10.1.1.1:22"));
+        form.SelectedHop.Host = "named";
+        form.SshConfigHint.ShouldBe(Loc("Ssh.FromConfig", "bob@named:22"));
         form.SelectedHop.Host = "elsewhere";
         form.SshConfigHint.ShouldBeNull();
         form.SelectedHop.Label.ShouldBe("elsewhere:22");
@@ -386,7 +401,9 @@ public class ConnectionServicesTests
 
         public Sdk.Dialects.SqlDialect Dialect => Drivers.PostgreSql.PostgresDriver.Instance.Dialect;
 
-        public ConnectionSettings ParseUrl(string url) => Drivers.PostgreSql.PostgresDriver.Instance.ParseUrl(url) with { ApplicationName = null };
+        public ConnectionSettings ParseUrl(string url) => url.Contains("socket-without-path", StringComparison.Ordinal)
+            ? new ConnectionSettings { DriverId = "postgresql", Transport = Transport.Socket, SocketPath = null }
+            : Drivers.PostgreSql.PostgresDriver.Instance.ParseUrl(url) with { ApplicationName = null };
 
         public string BuildUrl(ConnectionSettings settings) => "odd://";
 
@@ -440,6 +457,8 @@ public class ConnectionServicesTests
         editor.Host.ShouldBe("/run/postgresql");
         editor.Port.ShouldBeEmpty();
         editor.Properties.ShouldBeEmpty();
+        editor.Url = "postgresql://socket-without-path";
+        editor.Host.ShouldBe("/run/postgresql", "a socket URL without a folder keeps the host");
 
         // Host keys of other data sources, of a shared profile or of a missing hop change nothing.
         editor.Network.AddHop();
