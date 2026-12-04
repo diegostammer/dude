@@ -301,6 +301,29 @@ public class UrlTests
     }
 
     [Fact]
+    public void Server_messages_activity_columns_times_and_truncated_values()
+    {
+        var notice = PostgresSession.ToMessage(new Npgsql.PostgresNotice("NOTICE", "NOTICE", "00000", "hi"));
+        (notice.Text, notice.Position).ShouldBe(("hi", (int?)null));
+        PostgresSession.ToMessage(new Npgsql.PostgresNotice("hi", "WARNING", "WARNING", "01000", position: 7)).Position.ShouldBe(7);
+        PostgresSession.ToMessage(new Npgsql.PostgresException("bad", "ERROR", "ERROR", "42601", position: 3)).Position.ShouldBe(3);
+        PostgresSession.ToMessage(new Npgsql.PostgresException("bad", "ERROR", "ERROR", "42601", internalPosition: 5)).Position.ShouldBe(5);
+        PostgresSession.ToMessage(new Npgsql.PostgresException("bad", "ERROR", "ERROR", "42601")).Position.ShouldBeNull();
+        PostgresSession.ActivityColumns(new Dude.Sdk.Servers.ServerProfile { Product = "PostgreSQL", Version = new Version(9, 1) }).Pid.ShouldBe("a.procpid");
+        PostgresSession.ActivityColumns(new Dude.Sdk.Servers.ServerProfile { Product = "PostgreSQL", Version = new Version(9, 2) }).Pid.ShouldBe("a.pid");
+        var now = DateTimeOffset.UtcNow;
+        PostgresSession.Time(now).ShouldBe(now);
+        PostgresSession.Time(now.UtcDateTime).ShouldBe(now);
+        PostgresSession.Time(null).ShouldBeNull();
+        ValueReader.Truncate("abc", 0).ShouldBe("abc");
+        ValueReader.Truncate("abc", 5).ShouldBe("abc");
+        ValueReader.Truncate("abcdef", 2).ShouldBeOfType<Dude.Sdk.Sessions.TruncatedValue>().Length.ShouldBe(6);
+        ValueReader.Truncate(new byte[] { 1, 2 }, 5).ShouldBeOfType<byte[]>();
+        ValueReader.Truncate(new byte[] { 1, 2, 3 }, 1).ShouldBeOfType<Dude.Sdk.Sessions.TruncatedValue>().Length.ShouldBe(3);
+        ValueReader.Truncate(42, 1).ShouldBe(42);
+    }
+
+    [Fact]
     public void Maps_server_severities_and_flavors()
     {
         PostgresSession.Severity("DEBUG").ShouldBe(Dude.Sdk.Sessions.MessageSeverity.Debug);

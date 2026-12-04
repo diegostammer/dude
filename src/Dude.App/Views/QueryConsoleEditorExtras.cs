@@ -170,18 +170,18 @@ public sealed partial class QueryConsoleView
         _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
         if (t >= 1)
         {
-            _caretTimer?.Stop();
+            _caretTimer!.Stop(); // started by AnimateCaret, the only place that sets a target
         }
     }
 
     // ---- Results inside the text ----------------------------------------------------------------
 
     /// <summary>Shows each result with a known statement under that statement's last line (when the console asks).</summary>
-    private void UpdateInlineResults()
+    private void UpdateInlineResults(QueryConsoleViewModel console)
     {
         var document = _editor.Document;
         var blocks = new Dictionary<int, Control>();
-        if (_console is { InlineResults: true } console)
+        if (console.InlineResults)
         {
             foreach (var result in console.Results.Where(r => r.StatementEnd is { } end && end <= document.TextLength))
             {
@@ -205,7 +205,7 @@ public sealed partial class QueryConsoleView
         close.Click += (_, _) =>
         {
             result.StatementEnd = null;
-            UpdateInlineResults();
+            UpdateInlineResults(console);
         };
         var title = new TextBlock { Text = $"{result.Title} · {result.Summary}", FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Classes = { "muted" } };
         result.PropertyChanged += (_, e) =>
@@ -224,11 +224,11 @@ public sealed partial class QueryConsoleView
             Padding = new Thickness(6, 3),
             CornerRadius = new CornerRadius(4),
             BorderThickness = new Thickness(1),
-            BorderBrush = Brush("DudeBorderBrush", Brushes.Gray),
-            Background = Brush("DudeSurfaceBrush", Brushes.White),
             Width = Math.Max(240, _editor.TextArea.TextView.Bounds.Width - 40),
             Child = new DockPanel { Children = { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { title, close }, [DockPanel.DockProperty] = Avalonia.Controls.Dock.Top }, body } },
         };
+        block.Bind(Border.BorderBrushProperty, block.GetResourceObservable("DudeBorderBrush"));
+        block.Bind(Border.BackgroundProperty, block.GetResourceObservable("DudeSurfaceBrush"));
         AutomationProperties.SetName(block, Loc.Instance.Format("Console.InlineResult", result.Title));
 
         // The block's baseline is the text's, so the text keeps its place and the block hangs below it.
@@ -250,8 +250,6 @@ public sealed partial class QueryConsoleView
         };
         return block;
     }
-
-    private IBrush Brush(string key, IBrush fallback) => this.TryFindResource(key, ActualThemeVariant, out var value) && value is IBrush brush ? brush : fallback;
 
     /// <summary>Puts controls inside the text at the end of lines (offset → control).</summary>
     private sealed class InlineResultGenerator : VisualLineElementGenerator
@@ -275,6 +273,6 @@ public sealed partial class QueryConsoleView
         }
 
         public override VisualLineElement? ConstructElement(int offset) =>
-            _blocks.TryGetValue(offset, out var control) ? new InlineObjectElement(0, control) : null;
+            new InlineObjectElement(0, _blocks[offset]); // only offsets GetFirstInterestedOffset named
     }
 }

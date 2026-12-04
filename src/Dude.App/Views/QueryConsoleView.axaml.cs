@@ -259,7 +259,7 @@ public sealed partial class QueryConsoleView : UserControl
                 ApplyLayout();
                 break;
             case nameof(QueryConsoleViewModel.InlineResults):
-                UpdateInlineResults();
+                UpdateInlineResults(_console!);
                 break;
             case nameof(QueryConsoleViewModel.RunningLine):
                 _margin.InvalidateVisual();
@@ -483,10 +483,13 @@ public sealed partial class QueryConsoleView : UserControl
             return;
         }
 
-        if (_console is null || e.Text is not { Length: 1 } typed)
+        // AvalonEdit raises text input only for non-empty text.
+        if (_console is null || e.Text!.Length != 1)
         {
             return;
         }
+
+        var typed = e.Text;
 
         var document = _editor.Document;
         var caret = _editor.CaretOffset;
@@ -506,10 +509,13 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Closing brackets and quotes; on Enter, re-cased keywords and the END of an opened block.</summary>
     private void OnTextEntered(object? sender, TextInputEventArgs e)
     {
-        if (_console is null || e.Text is not { Length: 1 } typed)
+        // AvalonEdit raises text input only for non-empty text.
+        if (_console is null || e.Text!.Length != 1)
         {
             return;
         }
+
+        var typed = e.Text;
 
         var document = _editor.Document;
         var caret = _editor.CaretOffset;
@@ -542,7 +548,7 @@ public sealed partial class QueryConsoleView : UserControl
             {
                 var indent = Indent(previous);
                 var at = _editor.CaretOffset;
-                document.Insert(at, Environment.NewLine.Length > 0 ? "\n" + indent + end : end);
+                document.Insert(at, "\n" + indent + end);
                 _editor.CaretOffset = at;
             }
         }
@@ -557,17 +563,13 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Folds every statement and block comment that spans several lines.</summary>
     private void UpdateFoldings()
     {
-        if (_console is null)
-        {
-            return;
-        }
-
+        var console = _console!; // only called while a console is shown
         _folding ??= FoldingManager.Install(_editor.TextArea);
         var text = _editor.Text;
-        var folds = _console.Outline
+        var folds = console.Outline
             .Where(o => o.End <= text.Length && text.AsSpan(o.Start, o.End - o.Start).Contains('\n'))
             .Select(o => new NewFolding(o.Start, o.End) { Name = o.Label.Length > 40 ? o.Label[..40] + "…" : o.Label })
-            .Concat(SqlLexer.Tokenize(text, _console.Dialect)
+            .Concat(SqlLexer.Tokenize(text, console.Dialect)
                 .Where(t => t.Kind == TokenKind.BlockComment && t.Text.Contains('\n', StringComparison.Ordinal))
                 .Select(t => new NewFolding(t.Start, t.End) { Name = "/* … */" }))
             .OrderBy(f => f.StartOffset)
@@ -640,7 +642,7 @@ public sealed partial class QueryConsoleView : UserControl
     private void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         RebuildResultTabs();
-        UpdateInlineResults();
+        UpdateInlineResults(_console!);
     }
 
     private readonly HashSet<ResultTabViewModel> _watched = [];
@@ -984,8 +986,8 @@ public sealed partial class QueryConsoleView : UserControl
             GridLinesVisibility = DataGridGridLinesVisibility.All,
             HeadersVisibility = DataGridHeadersVisibility.All,
             RowHeight = 24,
-            FontFamily = (FontFamily?)Application.Current?.FindResource("DudeEditorFontFamily") ?? FontFamily.Default,
         };
+        grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeEditorFontFamily"));
         grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         foreach (var column in buffer.Columns)
         {
@@ -1068,8 +1070,8 @@ public sealed partial class QueryConsoleView : UserControl
             GridLinesVisibility = DataGridGridLinesVisibility.All,
             HeadersVisibility = DataGridHeadersVisibility.All,
             RowHeight = 24,
-            FontFamily = (FontFamily?)Application.Current?.FindResource("DudeEditorFontFamily") ?? FontFamily.Default,
         };
+        grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeEditorFontFamily"));
         grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         for (var i = 0; i < result.Columns.Count; i++)
         {
@@ -1379,7 +1381,9 @@ public sealed partial class QueryConsoleView : UserControl
         public override void Render(DrawingContext context)
         {
             context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
-            if (TextView is not { VisualLinesValid: true } textView || view.Console is not { } console)
+            // The margin sits in the text area, so it always has a text view.
+            var textView = TextView!;
+            if (!textView.VisualLinesValid || view.Console is not { } console)
             {
                 return;
             }
@@ -1417,7 +1421,8 @@ public sealed partial class QueryConsoleView : UserControl
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
             base.OnPointerPressed(e);
-            if (TextView is not { } textView || view.Console is not { } console)
+            var textView = TextView!;
+            if (view.Console is not { } console)
             {
                 return;
             }

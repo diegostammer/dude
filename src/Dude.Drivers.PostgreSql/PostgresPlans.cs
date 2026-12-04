@@ -123,7 +123,7 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
     public Task<IReadOnlyList<ServerSession>> ListSessionsAsync(CancellationToken cancellationToken = default) => LockedAsync<IReadOnlyList<ServerSession>>(async () =>
     {
         var wait = Server.Supports("wait-events") ? "a.wait_event_type || ': ' || a.wait_event" : "CASE WHEN a.waiting THEN 'Lock' END";
-        var (pid, state, query) = ActivityColumns();
+        var (pid, state, query) = ActivityColumns(Server);
         var blocked = Server.Supports("blocking-pids") ? "pg_blocking_pids(a.pid)" : "'{}'::int[]";
         var clients = Server.Supports("backend-type") ? "a.backend_type = 'client backend'" : "true";
         var sql =
@@ -154,7 +154,7 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
 
     public Task<IReadOnlyList<ServerLock>> ListLocksAsync(CancellationToken cancellationToken = default) => LockedAsync<IReadOnlyList<ServerLock>>(async () =>
     {
-        var (pid, _, query) = ActivityColumns();
+        var (pid, _, query) = ActivityColumns(Server);
         var sql =
             $"SELECT l.pid, l.locktype, l.mode, l.granted, CASE WHEN c.oid IS NOT NULL THEN n.nspname || '.' || c.relname END, d.datname, {query} " +
             $"FROM pg_locks l LEFT JOIN pg_class c ON c.oid = l.relation LEFT JOIN pg_namespace n ON n.oid = c.relnamespace " +
@@ -192,7 +192,7 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
         metrics.Add(new ServerMetric("Temporary file bytes", D(stats[11]), "B") { Group = "I/O" });
         metrics.Add(new ServerMetric("Database size", D(stats[12]), "B") { Group = "Storage" });
 
-        var (_, state, _) = ActivityColumns();
+        var (_, state, _) = ActivityColumns(Server);
         var server = (await QueryAsync(
             "SELECT (SELECT count(*) FROM pg_stat_activity), current_setting('max_connections')::int, " +
             "extract(epoch FROM now() - pg_postmaster_start_time()), " +
@@ -221,11 +221,11 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
     });
 
     /// <summary>pg_stat_activity renamed procpid and current_query and added state in 9.2; older servers mark idle sessions in the query text.</summary>
-    private (string Pid, string State, string Query) ActivityColumns() => Server.AtLeast(9, 2)
+    internal static (string Pid, string State, string Query) ActivityColumns(Dude.Sdk.Servers.ServerProfile server) => server.AtLeast(9, 2)
         ? ("a.pid", "a.state", "a.query")
         : ("a.procpid", "CASE WHEN a.current_query = '<IDLE>' THEN 'idle' WHEN a.current_query LIKE '<IDLE> in transaction%' THEN 'idle in transaction' ELSE 'active' END", "a.current_query");
 
-    private static DateTimeOffset? Time(object? value) => value switch
+    internal static DateTimeOffset? Time(object? value) => value switch
     {
         DateTime dt => new DateTimeOffset(DateTime.SpecifyKind(dt, DateTimeKind.Utc)),
         DateTimeOffset dto => dto,

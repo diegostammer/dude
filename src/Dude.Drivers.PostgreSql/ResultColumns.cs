@@ -18,7 +18,7 @@ internal static class ResultColumns
             // A type created after the connection opened (another session's CREATE TYPE): describe the columns from
             // the row header alone, and have the session reload its type list once this request ends.
             session.TypesStale = true;
-            return [.. Enumerable.Range(0, reader.FieldCount).Select(i => new ColumnInfo { Ordinal = i, Name = reader.GetName(i), TypeName = TypeName(reader, i) })];
+            return [.. Enumerable.Range(0, reader.FieldCount).Select(i => new ColumnInfo { Ordinal = i, Name = reader.GetName(i), TypeName = reader.GetDataTypeName(i) })];
         }
 
         if (schema.Any(c => c is Npgsql.Schema.NpgsqlDbColumn { PostgresType: Npgsql.PostgresTypes.UnknownBackendType }))
@@ -48,18 +48,6 @@ internal static class ResultColumns
         }
 
         return columns;
-    }
-
-    private static string TypeName(NpgsqlDataReader reader, int ordinal)
-    {
-        try
-        {
-            return reader.GetDataTypeName(ordinal);
-        }
-        catch (Exception e) when (e is KeyNotFoundException or InvalidCastException or NotSupportedException)
-        {
-            return "unknown";
-        }
     }
 }
 

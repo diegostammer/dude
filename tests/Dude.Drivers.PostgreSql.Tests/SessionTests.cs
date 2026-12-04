@@ -149,6 +149,48 @@ public class SessionTests(PostgresFixture pg)
     }
 
     [Fact]
+    public async Task Reports_the_command_tag_of_each_kind_of_statement()
+    {
+        await using var session = await pg.OpenAsync();
+        var file = "/tmp/dude_copy_" + Guid.NewGuid().ToString("N") + ".txt";
+        var sql = "CREATE TEMP TABLE tags AS SELECT 1 AS id; UPDATE tags SET id = 1; DELETE FROM tags WHERE id = 2; INSERT INTO tags VALUES (1); SELECT NULL AS nothing; " +
+            $"COPY (SELECT 1) TO '{file}'; " +
+            "BEGIN; DECLARE c CURSOR FOR SELECT g FROM generate_series(1, 5) g; FETCH 2 FROM c; MOVE 1 IN c; COMMIT; " +
+            (session.Server.AtLeast(15) ? "MERGE INTO tags t USING (SELECT 1 AS id) s ON t.id = s.id WHEN MATCHED THEN UPDATE SET id = 1; " : string.Empty) +
+            (session.Server.AtLeast(11) ? "CREATE PROCEDURE pg_temp.p() LANGUAGE sql AS 'SELECT 1'; CALL pg_temp.p();" : string.Empty);
+        var tags = (await PostgresFixture.OkAsync(session, sql)).OfType<RowsAffected>().Select(r => r.CommandTag).ToList();
+        tags.ShouldContain("UPDATE 1");
+        tags.ShouldContain("DELETE 0");
+        tags.ShouldContain("COPY 1");
+        tags.ShouldContain("FETCH 2");
+        tags.ShouldContain("MOVE 1");
+        if (session.Server.AtLeast(15))
+        {
+            tags.ShouldContain("MERGE 2");
+        }
+
+        if (session.Server.AtLeast(11))
+        {
+            tags.ShouldContain("CALL");
+        }
+
+        (await PostgresFixture.OkAsync(session, "BEGIN; DECLARE d CURSOR FOR SELECT 1; FETCH 1 FROM d; COMMIT")).OfType<ResultSetStarted>().ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task Messages_outside_a_request_go_to_the_listeners_if_any_and_an_idle_session_ignores_cancel()
+    {
+        await using var session = await pg.OpenAsync();
+        await session.CancelAsync();
+        await PostgresFixture.OkAsync(session, "SET client_min_messages = debug5");
+        (await session.PingAsync(Ct)).ShouldBeTrue(); // its debug messages reach nobody
+        var received = new List<ServerMessage>();
+        session.MessageReceived += (_, m) => received.Add(m);
+        (await session.PingAsync(Ct)).ShouldBeTrue();
+        received.ShouldContain(m => m.Severity == MessageSeverity.Debug);
+    }
+
+    [Fact]
     public async Task Forwards_notices_raised_during_a_request()
     {
         await using var session = await pg.OpenAsync();

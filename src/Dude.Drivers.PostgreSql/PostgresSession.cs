@@ -328,7 +328,6 @@ public sealed partial class PostgresSession : IDbSession
         StatementType.Copy => $"COPY {statement.Rows}",
         StatementType.Move => $"MOVE {statement.Rows}",
         StatementType.Fetch => $"FETCH {statement.Rows}",
-        StatementType.CreateTableAs => $"SELECT {statement.Rows}",
         StatementType.Call => "CALL",
         _ => null,
     };
