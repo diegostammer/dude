@@ -225,6 +225,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ConnectionCatalogViewModel.KindName => Catalog(),
         FoundDatabasesViewModel.KindName => new FoundDatabasesViewModel(_services, string.Empty, [], id),
         TunnelsViewModel.KindName => new TunnelsViewModel(_services),
+        CloudExplorerViewModel.KindName => CloudExplorer(),
         DataSourcesManagerViewModel.KindName => Manager(),
         AuditLogViewModel.KindName => new AuditLogViewModel(_services, id),
         ConnectionProfilesViewModel.KindName => new ConnectionProfilesViewModel(_services) { Confirm = Confirm.AskAsync, AskPath = AskPathAsync },
@@ -474,6 +475,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Lists databases found in <paramref name="where"/>, to add as data sources.</summary>
     public FoundDatabasesViewModel ShowFound(string where, IReadOnlyList<FoundDatabase> found) =>
         (FoundDatabasesViewModel)Factory.OpenDocument(new FoundDatabasesViewModel(_services, where, found));
+
+    /// <summary>Opens (or brings forward) the cloud explorer.</summary>
+    public CloudExplorerViewModel OpenCloudExplorer() => (CloudExplorerViewModel)Factory.OpenDocument(CloudExplorer());
+
+    private CloudExplorerViewModel CloudExplorer() => new(_services)
+    {
+        AskCode = async (purpose, _) => await Prompt.AskAsync(purpose, string.Empty).ConfigureAwait(true),
+    };
 
     /// <summary>Opens (or brings forward) the tunnel explorer.</summary>
     public TunnelsViewModel OpenTunnels() => (TunnelsViewModel)Factory.OpenDocument(new TunnelsViewModel(_services));

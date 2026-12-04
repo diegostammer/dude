@@ -78,3 +78,21 @@ public sealed class FakeHttpServer : IDisposable
 
     public void Dispose() => _listener.Close();
 }
+
+/// <summary>Answers the cloud APIs' HTTP requests in-process (no network) and remembers them.</summary>
+public sealed class FakeCloudHandler(Func<HttpRequestMessage, string, (int Status, string Body)> answer) : HttpMessageHandler
+{
+    public List<(HttpRequestMessage Request, string Body)> Requests { get; } = [];
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
+        lock (Requests)
+        {
+            Requests.Add((request, body));
+        }
+
+        var (status, text) = answer(request, body);
+        return new HttpResponseMessage((System.Net.HttpStatusCode)status) { Content = new StringContent(text) };
+    }
+}

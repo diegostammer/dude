@@ -239,6 +239,9 @@ public sealed class ConnectivitySettings
 
     /// <summary>Shared folders (network drive, Git repository) whose data sources DUDE lists too.</summary>
     public List<string> SharedFolders { get; set; } = [];
+
+    /// <summary>Cloud accounts the cloud explorer lists databases of.</summary>
+    public List<Connections.Cloud.CloudAccount> CloudAccounts { get; set; } = [];
 }
 
 public sealed class SecuritySettings

@@ -22,6 +22,7 @@ public static class ConnectionCommands
     public const string ImportFromTool = "connections.importFromTool";
     public const string TunnelsId = "connections.tunnels";
     public const string Manager = "connections.manager";
+    public const string CloudExplorerId = "connections.cloudExplorer";
 
     /// <summary>Notification group of the password vault.</summary>
     public const string Group = "vault";
@@ -44,6 +45,7 @@ public static class ConnectionCommands
         Add(Profiles, "Cmd.ConnectionProfiles", m => m.OpenConnectionProfiles(), "network profile", "credential profile", "ssh", "proxy", "shared");
         Add(TunnelsId, "Cmd.Tunnels", m => m.OpenTunnels(), "ssh", "port forwarding", "tunnel explorer");
         Add(Manager, "Cmd.DataSourcesManager", m => m.OpenDataSourcesManager(), "drivers", "templates", "data sources", "usages");
+        Add(CloudExplorerId, "Cmd.CloudExplorer", m => m.OpenCloudExplorer(), "aws", "rds", "aurora", "google cloud sql", "alloydb", "azure", "import", "discover");
         services.Vault.MasterPasswordNeeded += (_, _) => Dispatcher.UIThread.Post(() => _ = UnlockAsync(active()));
     }
 

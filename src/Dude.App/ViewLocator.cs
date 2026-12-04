@@ -26,6 +26,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(ConnectionCatalogViewModel)] = () => new ConnectionCatalogView(),
         [typeof(FoundDatabasesViewModel)] = () => new FoundDatabasesView(),
         [typeof(TunnelsViewModel)] = () => new TunnelsView(),
+        [typeof(CloudExplorerViewModel)] = () => new CloudExplorerView(),
         [typeof(DataSourcesManagerViewModel)] = () => new DataSourcesManagerView(),
         [typeof(DefinitionDocumentViewModel)] = () => new DefinitionView(),
         [typeof(SessionsDocumentViewModel)] = () => new SessionsView(),

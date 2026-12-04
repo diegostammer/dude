@@ -47,52 +47,76 @@ public sealed class CloudTokens(IPlatform platform, ICommandRunner commands)
         ArgumentNullException.ThrowIfNull(secret);
         var settings = source.Cloud;
         using var http = new HttpClient(Handler, disposeHandler: false);
-        try
+        return await GuardAsync(source.Name, async () =>
         {
             switch (how)
             {
                 case PasswordSource.AwsIam:
                     var region = Region(source);
-                    var aws = new AwsProfiles(platform, commands, http, Clock) { AskCode = askCode };
-                    var credentials = settings.AwsCredentials switch
-                    {
-                        AwsCredentialSource.Keys => new AwsCredentials(
-                            settings.AwsAccessKeyId ?? throw new ConnectionException($"{source.Name}: no AWS access key id is set."),
-                            secret(source.AwsSecretKey) ?? throw new ConnectionException($"{source.Name}: no AWS secret access key is saved.")),
-                        AwsCredentialSource.Profile => await aws.ProfileAsync(settings.AwsProfile ?? "default", region, cancellationToken).ConfigureAwait(false),
-                        _ => await aws.DefaultAsync(region, cancellationToken).ConfigureAwait(false),
-                    };
-                    if (!string.IsNullOrWhiteSpace(settings.AwsRoleArn))
-                    {
-                        credentials = await aws.AssumeRoleAsync(credentials, settings.AwsRoleArn, null, region, null, null, cancellationToken).ConfigureAwait(false);
-                    }
-
+                    var credentials = await AwsCredentialsAsync(settings, source.Name, () => secret(source.AwsSecretKey), region, askCode, http, cancellationToken).ConfigureAwait(false);
                     return AwsSigner.RdsToken(credentials, region ?? throw new ConnectionException($"{source.Name}: the AWS region is not known; set it in the data source."),
                         source.Host, source.Port ?? 5432, user ?? throw new ConnectionException($"{source.Name}: an IAM token needs a user name."), Clock.GetUtcNow());
                 case PasswordSource.AzureEntra:
-                    return await CachedAsync($"azure|{source.Id}|{JsonSerializer.Serialize(settings)}", async () =>
-                    {
-                        var token = await AzureCredential(settings).GetTokenAsync(new TokenRequestContext([AzureScope]), cancellationToken).ConfigureAwait(false);
-                        return (token.Token, token.ExpiresOn);
-                    }).ConfigureAwait(false);
+                    return await AzureTokenAsync(settings, AzureScope, $"azure|{source.Id}", cancellationToken).ConfigureAwait(false);
                 default:
-                    var file = GoogleFile(settings);
-                    return await CachedAsync($"google|{file}", () => GoogleAsync(file, http, cancellationToken)).ConfigureAwait(false);
+                    return await GoogleTokenAsync(GoogleFile(settings), GoogleScope, http, cancellationToken).ConfigureAwait(false);
             }
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>The AWS credentials <paramref name="settings"/> name (keys, a profile or the default chain), with their role assumed.</summary>
+    internal async Task<AwsCredentials> AwsCredentialsAsync(CloudSignIn settings, string name, Func<string?> secret, string? region,
+        Func<string, CancellationToken, Task<string?>> askCode, HttpClient http, CancellationToken cancellationToken)
+    {
+        var aws = new AwsProfiles(platform, commands, http, Clock) { AskCode = askCode };
+        var credentials = settings.AwsCredentials switch
+        {
+            AwsCredentialSource.Keys => new AwsCredentials(
+                settings.AwsAccessKeyId ?? throw new ConnectionException($"{name}: no AWS access key id is set."),
+                secret() ?? throw new ConnectionException($"{name}: no AWS secret access key is saved.")),
+            AwsCredentialSource.Profile => await aws.ProfileAsync(settings.AwsProfile ?? "default", region, cancellationToken).ConfigureAwait(false),
+            _ => await aws.DefaultAsync(region, cancellationToken).ConfigureAwait(false),
+        };
+        return string.IsNullOrWhiteSpace(settings.AwsRoleArn)
+            ? credentials
+            : await aws.AssumeRoleAsync(credentials, settings.AwsRoleArn, null, region, null, null, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>A Microsoft Entra access token for <paramref name="scope"/>, reused until shortly before it expires.</summary>
+    internal Task<string> AzureTokenAsync(CloudSignIn settings, string scope, string cacheKey, CancellationToken cancellationToken) =>
+        CachedAsync($"{cacheKey}|{scope}|{JsonSerializer.Serialize(settings)}", async () =>
+        {
+            var token = await AzureCredential(settings).GetTokenAsync(new TokenRequestContext([scope]), cancellationToken).ConfigureAwait(false);
+            return (token.Token, token.ExpiresOn);
+        });
+
+    /// <summary>A Google access token for <paramref name="scope"/> from a credentials file, reused until shortly before it expires.</summary>
+    internal Task<string> GoogleTokenAsync(string file, string scope, HttpClient http, CancellationToken cancellationToken) =>
+        CachedAsync($"google|{file}|{scope}", () => GoogleAsync(file, scope, http, cancellationToken));
+
+    /// <summary>Runs a cloud call, turning sign-in and format failures into messages for the user.</summary>
+    internal static async Task<T> GuardAsync<T>(string name, Func<Task<T>> call)
+    {
+        try
+        {
+            return await call().ConfigureAwait(false);
         }
         catch (CredentialUnavailableException e)
         {
-            throw new ConnectionException($"{source.Name}: no Azure sign-in is available (sign in with \"az login\", or allow browser sign-in): {e.Message}", e);
+            throw new ConnectionException($"{name}: no Azure sign-in is available (sign in with \"az login\", or allow browser sign-in): {e.Message}", e);
         }
         catch (AuthenticationFailedException e)
         {
-            throw new ConnectionException($"{source.Name}: Microsoft Entra sign-in failed: {e.Message}", e);
+            throw new ConnectionException($"{name}: Microsoft Entra sign-in failed: {e.Message}", e);
         }
-        catch (Exception e) when (e is JsonException or IOException or FormatException or CryptographicException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception e) when (e is JsonException or IOException or FormatException or CryptographicException or KeyNotFoundException or InvalidOperationException or System.Xml.XmlException)
         {
-            throw new ConnectionException($"{source.Name}: cloud sign-in failed: {e.Message}", e);
+            throw new ConnectionException($"{name}: cloud sign-in failed: {e.Message}", e);
         }
     }
+
+    /// <summary>An environment variable of the platform DUDE runs on.</summary>
+    internal string? Environment(string name) => platform.GetEnvironmentVariable(name);
 
     /// <summary>Forgets cached access tokens (after signing out, or to sign in again).</summary>
     public void Forget() => _cache.Clear();
@@ -146,7 +170,7 @@ public sealed class CloudTokens(IPlatform platform, ICommandRunner commands)
     }
 
     /// <summary>An access token from a Google credentials file: a user's refresh token, or a service account's key.</summary>
-    private async Task<(string Token, DateTimeOffset Expires)> GoogleAsync(string file, HttpClient http, CancellationToken cancellationToken)
+    private async Task<(string Token, DateTimeOffset Expires)> GoogleAsync(string file, string scope, HttpClient http, CancellationToken cancellationToken)
     {
         if (!File.Exists(file))
         {
@@ -168,7 +192,7 @@ public sealed class CloudTokens(IPlatform platform, ICommandRunner commands)
             "service_account" => new()
             {
                 ["grant_type"] = "urn:ietf:params:oauth:grant-type:jwt-bearer",
-                ["assertion"] = Jwt(Required(json, "client_email"), Required(json, "private_key"), tokenUri, now),
+                ["assertion"] = Jwt(Required(json, "client_email"), Required(json, "private_key"), tokenUri, scope, now),
             },
             var type => throw new ConnectionException($"Google credentials of type \"{type}\" are not supported: use a user's or a service account's credentials, or the password command \"gcloud sql generate-login-token\"."),
         };
@@ -199,14 +223,14 @@ public sealed class CloudTokens(IPlatform platform, ICommandRunner commands)
     private static string Required(JsonNode json, string name) => (string?)json[name] ?? throw new ConnectionException($"The Google credentials have no {name}.");
 
     /// <summary>A service account's signed JWT asking for a Cloud SQL sign-in token.</summary>
-    private static string Jwt(string email, string privateKey, string audience, DateTimeOffset now)
+    private static string Jwt(string email, string privateKey, string audience, string scope, DateTimeOffset now)
     {
         static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         var header = Base64Url(Encoding.UTF8.GetBytes("""{"alg":"RS256","typ":"JWT"}"""));
         var claims = Base64Url(JsonSerializer.SerializeToUtf8Bytes(new JsonObject
         {
             ["iss"] = email,
-            ["scope"] = GoogleScope,
+            ["scope"] = scope,
             ["aud"] = audience,
             ["iat"] = now.ToUnixTimeSeconds(),
             ["exp"] = now.AddHours(1).ToUnixTimeSeconds(),

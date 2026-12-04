@@ -81,6 +81,15 @@ internal static class ConnectionUserExtensions
         return console;
     }
 
+    /// <summary>Every visible control with this accessible name, in the order they show (repeated forms).</summary>
+    public static IReadOnlyList<TControl> All<TControl>(this User u, Harness h, string name)
+        where TControl : Control
+    {
+        Harness.Pump();
+        return [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(h.Window).OfType<TControl>()
+            .Where(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name)];
+    }
+
     /// <summary>The text of a visible text box, found by its accessible name.</summary>
     public static string? TextOf(this User u, string name) => u.Find<TextBox>(name).Text;
 }
