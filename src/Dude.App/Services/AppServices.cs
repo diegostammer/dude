@@ -168,8 +168,12 @@ public sealed class AppServices : IDisposable
 
     private SshConfig? _sshConfig;
 
-    /// <summary>The running SSH agent, if any.</summary>
-    public SshAgent? SshAgent => _agent ??= SshAgent.FromEnvironment(Platform.GetEnvironmentVariable, Platform.Os == OsFamily.Windows);
+    /// <summary>The running SSH agent, if any; the editor lists its keys.</summary>
+    public SshAgent? SshAgent
+    {
+        get => _agent ??= SshAgent.FromEnvironment(Platform.GetEnvironmentVariable, Platform.Os == OsFamily.Windows);
+        set => _agent = value;
+    }
 
     private SshAgent? _agent;
 

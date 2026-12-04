@@ -915,6 +915,9 @@ public class DataSourceEditorUiTests(PostgresUi pg)
         await Until(() => !h.Services.Connections.Open.Contains(connections["lost"]), "the dead session to be closed");
         await Until(() => Toast("forgotten", "Monitor.IdleTransactionWarning"), "the idle transaction warning");
         h.Screenshot("69-connection-housekeeping");
+        await monitor.TickAsync(); // another round warns no more
+        Harness.Pump();
+        h.ViewModel.Toasts.Count(t => t.Title == "forgotten" && t.Message == T("Monitor.IdleTransactionWarning")).ShouldBe(1);
 
         offset = TimeSpan.FromMinutes(16);
         await Until(() => Toast("forgotten", "Monitor.IdleTransactionRolledBack"), "the rollback");

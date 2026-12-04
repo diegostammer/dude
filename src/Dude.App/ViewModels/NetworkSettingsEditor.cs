@@ -189,7 +189,7 @@ public sealed partial class NetworkSettingsEditor : ObservableObject
                     ? Loc.Instance["Ssh.AgentEmpty"]
                     : Loc.Instance.Format("Ssh.AgentKeys", string.Join(", ", keys.Select(k => $"{k.Comment} ({k.Algorithm})")));
             }
-            catch (Exception e) when (e is IOException or InvalidOperationException or System.Net.Sockets.SocketException or UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException or ConnectionException or System.Net.Sockets.SocketException or UnauthorizedAccessException)
             {
                 return Loc.Instance["Ssh.NoAgent"];
             }

@@ -31,8 +31,6 @@ public sealed partial class DriverPropertyItem : ObservableObject
 
     public string Description => Property.Description;
 
-    public string Category => Property.Category;
-
     /// <summary>The default as a hint in the empty field.</summary>
     public string Hint => Property.DefaultValue ?? string.Empty;
 
