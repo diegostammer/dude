@@ -67,6 +67,12 @@ public sealed record RunOptions
     /// <summary>Send the whole script as one request (client commands and splitting are skipped).</summary>
     public bool SingleBatch { get; init; }
 
+    /// <summary>Refuse statements that change structure (the connection's restriction).</summary>
+    public bool BlockStructureChanges { get; init; }
+
+    /// <summary>Refuse scripts of more than one statement (the connection's restriction).</summary>
+    public bool BlockScripts { get; init; }
+
     /// <summary>Who runs the script, as the audit log records it.</summary>
     public string Actor { get; init; } = Environment.UserName;
 
@@ -141,6 +147,13 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             ? [new ScriptStatement(script.Trim(), script.Length - script.TrimStart().Length, script.TrimEnd().Length)]
             : ScriptSplitter.Split(script, dialect, options.Split));
         _directory = options.BaseDirectory ?? Environment.CurrentDirectory;
+        if (options.BlockScripts && queue.Count > 1)
+        {
+            yield return new ScriptMessage("Scripts may not run on this connection: run one statement at a time.");
+            yield return new ScriptFinished(0, 0, queue.Count, clock.Elapsed, true);
+            yield break;
+        }
+
         int index = 0, executed = 0, failed = 0, blocked = 0;
         var stopped = false;
         while (queue.Count > 0 && !stopped)
@@ -276,6 +289,11 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
     /// <summary>Returns why the statement may not run, or null when it may.</summary>
     private static async Task<string?> GuardAsync(ScriptStatement statement, StatementInfo info, RunOptions options, IScriptHost host, CancellationToken cancellationToken)
     {
+        if (options.BlockStructureChanges && info.Kind == StatementKind.Structure)
+        {
+            return "Structure changes are not allowed on this connection.";
+        }
+
         var changes = info.Modifies || (info.Kind == StatementKind.Other && !HarmlessOther.Contains(info.Verb ?? string.Empty));
         if (options.SafeMode == SafeModeLevel.ReadOnly && changes)
         {

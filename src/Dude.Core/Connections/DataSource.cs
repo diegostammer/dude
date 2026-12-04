@@ -286,6 +286,12 @@ public sealed record DataSource
 
     public Dictionary<string, string> Properties { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>What may not be done on this connection, each switched off separately.</summary>
+    public ConnectionRestrictions Restrictions { get; init; } = new();
+
+    /// <summary>How consoles explain statements on this connection by default.</summary>
+    public ExplainDefaults Explain { get; init; } = new();
+
     /// <summary>Default transaction mode for new consoles; null uses the connection type's.</summary>
     public TransactionMode? TransactionMode { get; init; }
 
@@ -349,4 +355,27 @@ public sealed record DataSource
         Created = DateTimeOffset.UtcNow,
         Properties = new Dictionary<string, string>(Properties, StringComparer.OrdinalIgnoreCase),
     };
+}
+
+/// <summary>Separate blocks on one connection: editing data in grids, changing structure, running scripts, importing.</summary>
+public sealed record ConnectionRestrictions
+{
+    public bool NoDataEdits { get; init; }
+
+    public bool NoStructureChanges { get; init; }
+
+    /// <summary>Only single statements run; whole scripts and files are refused.</summary>
+    public bool NoScripts { get; init; }
+
+    public bool NoImport { get; init; }
+}
+
+/// <summary>The EXPLAIN options a console starts with on a connection.</summary>
+public sealed record ExplainDefaults
+{
+    public bool Buffers { get; init; }
+
+    public bool Verbose { get; init; }
+
+    public bool Settings { get; init; }
 }

@@ -57,10 +57,25 @@ public sealed partial class ResultTabViewModel : ObservableObject
     /// <summary>Raised when a masked column is revealed.</summary>
     public event EventHandler? MaskChanged;
 
+    /// <summary>Single cells of masked columns the user revealed, by row values and column.</summary>
+    public HashSet<(object?[] Row, int Column)> Revealed { get; } = [];
+
+    /// <summary>True when a cell's value is hidden.</summary>
+    public bool IsHidden(object?[] row, int column) => Masked.Contains(column) && !Revealed.Contains((row, column));
+
     /// <summary>Shows the values of a masked column.</summary>
     public void RevealColumn(int ordinal)
     {
         if (Masked.Remove(ordinal))
+        {
+            MaskChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Shows one masked value.</summary>
+    public void RevealCell(object?[] row, int ordinal)
+    {
+        if (Masked.Contains(ordinal) && Revealed.Add((row, ordinal)))
         {
             MaskChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -226,6 +241,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         ParametersInStrings = execution.ParametersInStrings;
         SingleBatch = execution.SingleBatch;
         ShowSentSql = execution.ShowSentSql;
+        (ExplainBuffers, ExplainVerbose, ExplainSettings) = (source.Explain.Buffers, source.Explain.Verbose, source.Explain.Settings);
         _variables.Changed += (_, _) => RefreshVariables();
         services.Unlocks.Changed += OnUnlocksChanged;
     }
@@ -243,6 +259,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         OnPropertyChanged(nameof(Source));
         OnPropertyChanged(nameof(Color));
         OnPropertyChanged(nameof(Watermark));
+        OnPropertyChanged(nameof(WatermarkSize));
+        OnPropertyChanged(nameof(WatermarkColor));
         NotifyTabLook();
     }
 
@@ -265,7 +283,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public string Color => DataSourceLook.Color(_services, Source);
 
     /// <summary>The connection type's name when the type asks for a watermark, drawn behind the editor and the results.</summary>
-    public string? Watermark => ConnectionTypes.Find(Source.ConnectionType, _services.DataSources.ConnectionTypes) is { Watermark: true } type ? type.Name : null;
+    public string? Watermark => WatermarkType is { } type ? type.WatermarkText ?? type.Name : null;
+
+    private ConnectionType? WatermarkType => ConnectionTypes.Find(Source.ConnectionType, _services.DataSources.ConnectionTypes) is { Watermark: true } type ? type : null;
+
+    public double WatermarkSize => WatermarkType?.WatermarkSize ?? 44;
+
+    /// <summary>The watermark's colour: its own, else the type's.</summary>
+    public string WatermarkColor => WatermarkType is { } type ? type.WatermarkColor ?? type.Color : ConnectionTypes.NeutralColor;
 
     /// <summary>The effective safe mode of the data source (its own, its type's, or read-only).</summary>
     public SafeModeLevel SafeMode => _services.Unlocks.Effective(Source, _services.DataSources.ConnectionTypes);
@@ -675,6 +700,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         Split = Split,
         Parameters = Parameters,
         SingleBatch = SingleBatch,
+        BlockStructureChanges = Source.Restrictions.NoStructureChanges,
+        BlockScripts = Source.Restrictions.NoScripts,
         BaseDirectory = BaseDirectory.Trim().Length == 0 ? null : BaseDirectory.Trim(),
         Execution = new ExecutionOptions { MaxRows = Math.Max(0, MaxRows), TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = 100_000 },
     };
@@ -745,7 +772,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         break;
                     case StatementOutput { Event: ResultSetCompleted done } when current is not null:
                         current.Truncated = done.Truncated;
-                        if (!IsReadOnly && current.Masked.Count == 0)
+                        if (!IsReadOnly && !Source.Restrictions.NoDataEdits)
                         {
                             current.MakeEditable();
                         }
@@ -1414,7 +1441,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         ArgumentNullException.ThrowIfNull(result);
         var options = ExportOptions.For(format) with { TableName = result.Editable?.Table.Name ?? "result" };
         var shown = (rows is { Count: > 0 } ? rows : result.Rows)
-            .Select(r => result.Masked.Count == 0 ? r : [.. r.Select((v, i) => result.Masked.Contains(i) ? ColumnMasking.Mask : v)]);
+            .Select(r => result.Masked.Count == 0 ? r : [.. r.Select((v, i) => result.IsHidden(r, i) ? ColumnMasking.Mask : v)]);
         var text = await RowExporter.ToTextAsync(result.Columns, shown, options, Dialect).ConfigureAwait(true);
         CopyRequested?.Invoke(this, text);
     }

@@ -211,6 +211,30 @@ public class ConsoleExecutionTests : IDisposable
         (s.Execution.MaskSensitiveColumns, s.Execution.SensitiveColumns).ShouldBe((true, ColumnMasking.DefaultPatterns));
         (s.ColorAreas.EditorBorder, s.ColorAreas.EditorBackground, s.ColorAreas.Toolbar, s.ColorAreas.Results, s.ColorAreas.Tabs).ShouldBe((true, false, false, false, true));
     }
+
+    [Fact]
+    [Feature("ADMN-0020")]
+    public async Task Restrictions_refuse_structure_changes_and_scripts()
+    {
+        var session = new FakeSession();
+        var runner = new ScriptRunner(session, Dialect);
+        var events = await Run(runner, "SELECT 1; CREATE TABLE t (a int);", new RunOptions { BlockStructureChanges = true, OnError = ErrorPolicy.Continue });
+        session.Executed.Select(e => e.Sql).ShouldBe(["SELECT 1"]);
+        events.OfType<StatementFinished>().Last().Error!.Text.ShouldBe("Structure changes are not allowed on this connection.");
+        var scripts = await Run(runner, "SELECT 2; SELECT 3;", new RunOptions { BlockScripts = true });
+        scripts.OfType<ScriptMessage>().Single().Text.ShouldStartWith("Scripts may not run");
+        scripts.OfType<ScriptFinished>().Single().Blocked.ShouldBe(2);
+        await Run(runner, "SELECT 4;", new RunOptions { BlockScripts = true });
+        session.Executed.Last().Sql.ShouldBe("SELECT 4");
+        var source = new DataSource { Name = "x" };
+        (source.Restrictions.NoDataEdits, source.Restrictions.NoStructureChanges, source.Restrictions.NoScripts, source.Restrictions.NoImport).ShouldBe((false, false, false, false));
+        (source.Explain.Buffers, source.Explain.Verbose, source.Explain.Settings).ShouldBe((false, false, false));
+        var restricted = source with { Restrictions = new ConnectionRestrictions { NoDataEdits = true, NoImport = true }, Explain = new ExplainDefaults { Buffers = true, Verbose = true, Settings = true } };
+        (restricted.Restrictions.NoDataEdits, restricted.Restrictions.NoImport, restricted.Explain.Settings).ShouldBe((true, true, true));
+        var type = new ConnectionType { Name = "Stage" };
+        (type.WatermarkText, type.WatermarkSize, type.WatermarkColor).ShouldBe(((string?)null, 44d, (string?)null));
+        (type with { WatermarkText = "STAGE", WatermarkSize = 60, WatermarkColor = "#FF0000" }).WatermarkSize.ShouldBe(60);
+    }
 }
 
 internal sealed class ManualClock : TimeProvider

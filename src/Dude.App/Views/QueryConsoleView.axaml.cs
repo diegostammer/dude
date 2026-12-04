@@ -528,10 +528,32 @@ public sealed partial class QueryConsoleView : UserControl
         AutomationProperties.SetName(grid, result.Title);
         foreach (var column in buffer.Columns)
         {
-            grid.Columns.Add(EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name));
+            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name);
+            if (result.Masked.Contains(column.Ordinal))
+            {
+                // A sensitive column shows a mask (editing still shows the real value).
+                var ordinal = column.Ordinal;
+                gridColumn.CellTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<GridRow>((_, _) =>
+                {
+                    var text = new TextBlock { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(6, 0) };
+                    text.Bind(TextBlock.TextProperty, new MultiBinding
+                    {
+                        Converter = new FuncMultiValueConverter<object?, string>(v =>
+                        {
+                            var values = v.ToList();
+                            return values[1] is GridRow row && !result.IsHidden(row.Row.Values, ordinal) ? CellText.Text(values[0]) : Dude.Core.Connections.ColumnMasking.Mask;
+                        }),
+                        Bindings = { new Binding($"[{ordinal}]"), new Binding(".") },
+                    });
+                    return text;
+                });
+            }
+
+            grid.Columns.Add(gridColumn);
         }
 
         grid.ContextMenu = CopyMenu(result, grid, r => ((GridRow)r).Row.Values);
+        AddRevealItems(result, grid, r => ((GridRow)r).Row.Values, c => buffer.Columns[grid.Columns.IndexOf(c)].Ordinal);
         grid.LoadingRow += (_, e) => EditableGrid.StyleRow(e.Row);
         grid.KeyDown += (_, e) =>
         {
@@ -582,31 +604,51 @@ public sealed partial class QueryConsoleView : UserControl
         for (var i = 0; i < result.Columns.Count; i++)
         {
             var column = result.Columns[i];
+            var ordinal = i;
             grid.Columns.Add(new DataGridTextColumn
             {
                 Header = column.Name,
-                Binding = new Binding($"[{i}]") { Converter = result.Masked.Contains(i) ? MaskedText.Instance : CellText.Instance, Mode = BindingMode.OneWay },
-                Tag = i,
+                Binding = result.Masked.Contains(i)
+                    ? new Binding(".") { Converter = new FuncValueConverter<object?[], string>(r => r is not null && !result.IsHidden(r, ordinal) ? CellText.Text(r[ordinal]) : Dude.Core.Connections.ColumnMasking.Mask), Mode = BindingMode.OneWay }
+                    : new Binding($"[{i}]") { Converter = CellText.Instance, Mode = BindingMode.OneWay },
             });
         }
 
         grid.ContextMenu = CopyMenu(result, grid, r => (object?[])r);
-        if (result.Masked.Count > 0)
+        AddRevealItems(result, grid, r => (object?[])r, c => grid.Columns.IndexOf(c));
+        return grid;
+    }
+
+    /// <summary>Sensitive columns show a mask until the user reveals the column or one value (the cell at the grid's current position).</summary>
+    private void AddRevealItems(ResultTabViewModel result, DataGrid grid, Func<object, object?[]> values, Func<DataGridColumn, int> ordinalOf)
+    {
+        if (result.Masked.Count == 0)
         {
-            // Sensitive columns show a mask until the user reveals them.
-            var reveal = new MenuItem { Header = Loc.Instance["Console.RevealColumn"] };
-            reveal.Click += (_, _) => result.RevealColumn(grid.CurrentColumn?.Tag as int? ?? result.Masked.Min());
-            grid.ContextMenu.Items.Add(reveal);
-            result.MaskChanged += (_, _) => _tabs.Items.OfType<TabItem>().First(t => t.Tag == result).Content = ResultContent(result);
+            return;
         }
 
-        return grid;
+        int Ordinal() => grid.CurrentColumn is { } column ? ordinalOf(column) : result.Masked.Min();
+        var column = new MenuItem { Header = Loc.Instance["Console.RevealColumn"] };
+        column.Click += (_, _) => result.RevealColumn(Ordinal());
+        var cell = new MenuItem { Header = Loc.Instance["Console.RevealValue"] };
+        cell.Click += (_, _) =>
+        {
+            if (grid.SelectedItem is { } row)
+            {
+                result.RevealCell(values(row), Ordinal());
+            }
+        };
+        grid.ContextMenu!.Items.Add(column);
+        grid.ContextMenu.Items.Add(cell);
+        result.MaskChanged += (_, _) => _tabs.Items.OfType<TabItem>().First(t => t.Tag == result).Content = ResultContent(result);
     }
 
     /// <summary>NULL shows as "NULL"; everything else as its text.</summary>
     private sealed class CellText : IValueConverter
     {
         public static readonly CellText Instance = new();
+
+        public static string Text(object? value) => (string?)Instance.Convert(value, typeof(string), null, CultureInfo.CurrentCulture) ?? string.Empty;
 
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
         {
@@ -616,17 +658,6 @@ public sealed partial class QueryConsoleView : UserControl
             _ => value.ToString(),
         };
 
-        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
-    }
-
-    /// <summary>A sensitive value, hidden.</summary>
-    private sealed class MaskedText : IValueConverter
-    {
-        public static readonly MaskedText Instance = new();
-
-        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => Dude.Core.Connections.ColumnMasking.Mask;
-
-        [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "The binding is one-way: Avalonia never converts back.")]
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
     }
 
