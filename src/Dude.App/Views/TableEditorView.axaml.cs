@@ -64,6 +64,9 @@ public sealed partial class TableEditorView : UserControl
         Hook("StripeColumn", e => e.ToggleStripeCurrentColumnAsync());
         Hook("HighlightRows", e => e.AddHighlightAsync());
         Hook("ClearHighlights", e => Run(e.ClearHighlights));
+        Hook("ExpandColumn", e => e.ExpandCurrentColumnAsync());
+        Hook("ExpandReference", e => e.ExpandReferenceAsync());
+        Hook("CollapseColumns", e => e.CollapseAsync());
         Hook("SetSelected", e => e.SetSelectedCellsAsync());
         Hook("NewUuid", e => Run(e.SetNewUuids));
         Hook("UpperCase", e => Run(() => e.TransformCells(t => t.ToUpper(CultureInfo.CurrentCulture))));
@@ -275,6 +278,7 @@ public sealed partial class TableEditorView : UserControl
         {
             _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer!.IsReadOnly(column.Ordinal), choices: _editor.ChoicesFor(column), look: EditableGrid.LookOf(column, settings),
                 suggestions: settings.SuggestValues && column.ClrType == typeof(string) ? () => _editor.SuggestionsFor(column.Ordinal) : null)); // columns exist once rows were read
+            _grid.Columns[^1].CanUserSort = !_editor.IsVirtual(column.Ordinal); // the server cannot sort by an expanded column
         }
 
         if (settings.FontFamily.Length > 0)

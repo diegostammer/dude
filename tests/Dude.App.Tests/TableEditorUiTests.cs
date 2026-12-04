@@ -1403,4 +1403,64 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         await u.AnswerPrompt(h, " ");
         editor.FilterGroups.ShouldHaveSingleItem();
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0089", "GRID-0126")]
+    public async Task Nested_values_and_referenced_rows_expand_into_read_only_columns_that_filter_locally()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_expand", """
+            CREATE TABLE ed_expand.owners (id int PRIMARY KEY, name text, city text);
+            CREATE TABLE ed_expand.pets (id int PRIMARY KEY, owner_id int REFERENCES ed_expand.owners, tags int[], info jsonb, home text);
+            INSERT INTO ed_expand.owners VALUES (1, 'Ada', 'Paris'), (2, 'Grace', 'Rome');
+            INSERT INTO ed_expand.pets VALUES (1, 1, '{1,2}', '{"color": "red", "age": 3}', '(Paris,75000)'), (2, 2, '{5}', '{"color": "blue"}', NULL),
+              (3, 1, NULL, NULL, '(Rome,100)');
+            """);
+        var pets = await u.OpenTable(h, "ed_expand", "pets");
+        object? Value(int row, string column) => pets.Rows[row].Row.Values[pets.Columns.Single(c => c.Name == column).Ordinal];
+        async Task Expand(string column, string item)
+        {
+            u.ChooseFromCellMenu(h.Grid(), 0, column, T("Table.ColumnTools"), T(item));
+            await Until(() => !pets.IsBusy && pets.HasExpansions, "the expansion of " + column);
+            await pets.Loaded();
+        }
+
+        // Array items, JSON members and composite (row) fields written as text become columns.
+        await Expand("tags", "Table.ExpandColumn");
+        (Value(0, "tags[1]"), Value(0, "tags[2]"), Value(1, "tags[2]")).ShouldBe(((object?)1, (object?)2, (object?)null));
+        await Expand("info", "Table.ExpandColumn");
+        (Value(0, "info.color"), Value(0, "info.age"), Value(1, "info.color")).ShouldBe(((object?)"red", (object?)"3", (object?)"blue"));
+        await Expand("home", "Table.ExpandColumn");
+        (Value(0, "home(1)"), Value(2, "home(2)")).ShouldBe(((object?)"Paris", (object?)"100"));
+
+        // A foreign key shows the referenced row's columns.
+        await Expand("owner_id", "Table.ExpandReference");
+        (Value(0, "owner_id→name"), Value(1, "owner_id→city"), Value(2, "owner_id→name")).ShouldBe(((object?)"Ada", (object?)"Rome", (object?)"Ada"));
+        h.Screenshot("98-expanded-columns");
+        var ordinal = pets.Columns.Single(c => c.Name == "owner_id→name").Ordinal;
+        pets.IsVirtual(ordinal).ShouldBeTrue();
+        pets.Buffer!.IsReadOnly(ordinal).ShouldBeTrue();
+        h.Grid().Columns.Single(c => (string?)c.Tag == "owner_id→name").CanUserSort.ShouldBeFalse();
+
+        // Filters on expanded columns apply to the loaded rows.
+        u.ChooseFromCellMenu(h.Grid(), 0, "owner_id→name", T("Table.FilterValue"));
+        pets.Rows.Count.ShouldBe(2);
+        pets.Status.ShouldBe(T("Table.FilteredLocally"));
+        u.Button(T("Table.ClearLocalFilters"));
+        u.ChooseFromCellMenu(h.Grid(), 1, "owner_id→city", T("Table.MoreFilters"), T("Table.FilterNull"));
+        pets.Rows.ShouldBeEmpty();
+        u.Button(T("Table.ClearLocalFilters"));
+        u.ChooseFromCellMenu(h.Grid(), 0, "info.age", T("Table.MoreFilters"), T("Table.FilterGreater"));
+        pets.Rows.ShouldBeEmpty();
+        u.Button(T("Table.ClearLocalFilters"));
+        pets.Where.ShouldBeEmpty();
+
+        // INSERT copies leave expanded columns out; collapsing removes them.
+        u.ChooseFromCellMenu(h.Grid(), 0, "id", T("Table.CopyInsert"));
+        await Until(() => h.ClipboardText().Result?.StartsWith("INSERT", StringComparison.Ordinal) == true, "the INSERT");
+        (await h.ClipboardText()).ShouldNotBeNull().ShouldNotContain("owner_id→name");
+        u.ChooseFromCellMenu(h.Grid(), 0, "id", T("Table.ColumnTools"), T("Table.CollapseColumns"));
+        await Until(() => !pets.IsBusy && pets.Columns.Count == 5, "the table's own columns");
+    }
 }

@@ -482,6 +482,10 @@
                 <MenuItem Name="HighlightRows" Header="{l:Tr Table.Highlight}" />
                 <MenuItem Name="ClearHighlights" Header="{l:Tr Table.ClearHighlights}" />
                 <Separator />
+                <MenuItem Name="ExpandColumn" Header="{l:Tr Table.ExpandColumn}" />
+                <MenuItem Name="ExpandReference" Header="{l:Tr Table.ExpandReference}" />
+                <MenuItem Name="CollapseColumns" Header="{l:Tr Table.CollapseColumns}" />
+                <Separator />
                 <MenuItem Name="SelectColumn" Header="{l:Tr Table.SelectColumn}" />
                 <MenuItem Name="ExtendSelection" Header="{l:Tr Table.ExtendSelection}" />
                 <MenuItem Name="ShrinkSelection" Header="{l:Tr Table.ShrinkSelection}" />

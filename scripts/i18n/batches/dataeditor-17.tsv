@@ -1,0 +1,60 @@
+@keys Table.ExpandColumn,Table.ExpandReference,Table.CollapseColumns,Table.FilteredLocally
+en	Expand into columns	Expand referenced columns	Remove expanded columns	Expanded columns are filtered on the loaded rows.
+ar	توسيع إلى أعمدة	توسيع الأعمدة المرجعية	إزالة الأعمدة الموسعة	تُصفّى الأعمدة الموسعة على الصفوف المحمّلة.
+az	Sütunlara aç	İstinad olunan sütunları aç	Açılmış sütunları sil	Açılmış sütunlar yüklənmiş sətirlər üzrə süzülür.
+be	Разгарнуць у слупкі	Разгарнуць звязаныя слупкі	Прыбраць разгорнутыя слупкі	Разгорнутыя слупкі фільтруюцца па загружаных радках.
+bg	Разгъване в колони	Разгъване на свързаните колони	Премахване на разгънатите колони	Разгънатите колони се филтрират върху заредените редове.
+bn	কলামে ছড়ান	উল্লিখিত কলাম ছড়ান	ছড়ানো কলাম সরান	ছড়ানো কলাম লোড হওয়া সারিতে ফিল্টার হয়।
+bs	Proširi u kolone	Proširi referencirane kolone	Ukloni proširene kolone	Proširene kolone se filtriraju na učitanim redovima.
+ca	Desplega en columnes	Desplega les columnes referenciades	Treu les columnes desplegades	Les columnes desplegades es filtren sobre les files carregades.
+cs	Rozbalit do sloupců	Rozbalit odkazované sloupce	Odebrat rozbalené sloupce	Rozbalené sloupce se filtrují na načtených řádcích.
+cy	Ehangu’n golofnau	Ehangu colofnau a gyfeirir atynt	Tynnu colofnau wedi’u hehangu	Mae colofnau wedi’u hehangu’n cael eu hidlo ar y rhesi a lwythwyd.
+da	Udfold i kolonner	Udfold refererede kolonner	Fjern udfoldede kolonner	Udfoldede kolonner filtreres på de indlæste rækker.
+de	In Spalten aufteilen	Referenzierte Spalten einblenden	Aufgeteilte Spalten entfernen	Aufgeteilte Spalten werden auf den geladenen Zeilen gefiltert.
+el	Ανάπτυξη σε στήλες	Ανάπτυξη συσχετιζόμενων στηλών	Αφαίρεση αναπτυγμένων στηλών	Οι αναπτυγμένες στήλες φιλτράρονται στις φορτωμένες γραμμές.
+es	Expandir en columnas	Expandir columnas referenciadas	Quitar columnas expandidas	Las columnas expandidas se filtran sobre las filas cargadas.
+et	Laienda veergudeks	Laienda viidatud veerud	Eemalda laiendatud veerud	Laiendatud veerge filtreeritakse laaditud ridadel.
+eu	Zabaldu zutabetan	Zabaldu erreferentziatutako zutabeak	Kendu zabaldutako zutabeak	Zabaldutako zutabeak kargatutako errenkadetan iragazten dira.
+fi	Laajenna sarakkeiksi	Laajenna viitatut sarakkeet	Poista laajennetut sarakkeet	Laajennetut sarakkeet suodatetaan ladatuista riveistä.
+fo	Breið út í teigar	Breið út vístar teigar	Tak útbreiddar teigar burtur	Útbreiddir teigar verða filtreraðir á innlisnu røðunum.
+fr	Développer en colonnes	Afficher les colonnes référencées	Retirer les colonnes développées	Les colonnes développées sont filtrées sur les lignes chargées.
+ga	Leathnaigh ina gcolúin	Leathnaigh na colúin tagartha	Bain na colúin leathnaithe	Scagtar colúin leathnaithe ar na sraitheanna lódáilte.
+gl	Despregar en columnas	Despregar as columnas referenciadas	Quitar as columnas despregadas	As columnas despregadas fíltranse nas filas cargadas.
+hi	कॉलमों में फैलाएँ	संदर्भित कॉलम फैलाएँ	फैलाए गए कॉलम हटाएँ	फैलाए गए कॉलम लोड की गई पंक्तियों पर फ़िल्टर होते हैं।
+hr	Proširi u stupce	Proširi referencirane stupce	Ukloni proširene stupce	Prošireni stupci filtriraju se na učitanim retcima.
+hu	Kibontás oszlopokra	Hivatkozott oszlopok kibontása	Kibontott oszlopok eltávolítása	A kibontott oszlopok a betöltött sorokon szűrődnek.
+hy	Բացել սյունակների	Բացել հղված սյունակները	Հեռացնել բացված սյունակները	Բացված սյունակները զտվում են բեռնված տողերում։
+id	Perluas menjadi kolom	Perluas kolom rujukan	Hapus kolom yang diperluas	Kolom yang diperluas difilter pada baris yang dimuat.
+is	Fletta út í dálka	Fletta út tilvísuðum dálkum	Fjarlægja útflettu dálkana	Útflettir dálkar eru síaðir á hlöðnu línunum.
+it	Espandi in colonne	Espandi le colonne referenziate	Rimuovi le colonne espanse	Le colonne espanse si filtrano sulle righe caricate.
+ja	列に展開	参照先の列を展開	展開した列を削除	展開した列は読み込んだ行の中で絞り込まれます。
+ka	სვეტებად გაშლა	მიბმული სვეტების გაშლა	გაშლილი სვეტების მოცილება	გაშლილი სვეტები იფილტრება ჩატვირთულ სტრიქონებზე.
+ko	열로 펼치기	참조 열 펼치기	펼친 열 제거	펼친 열은 불러온 행에서 필터링됩니다.
+lb	An Kolonnen opklappen	Referenzéiert Kolonnen opklappen	Opgeklappte Kolonnen ewechhuelen	Opgeklappte Kolonnen ginn op de geluedene Reie gefiltert.
+lt	Išskleisti į stulpelius	Išskleisti susietus stulpelius	Pašalinti išskleistus stulpelius	Išskleisti stulpeliai filtruojami įkeltose eilutėse.
+lv	Izvērst kolonnās	Izvērst atsauces kolonnas	Noņemt izvērstās kolonnas	Izvērstās kolonnas filtrē ielādētajās rindās.
+mk	Прошири во колони	Прошири ги упатените колони	Отстрани ги проширените колони	Проширените колони се филтрираат на вчитаните редови.
+mr	स्तंभांमध्ये विस्तारा	संदर्भित स्तंभ विस्तारा	विस्तारित स्तंभ काढा	विस्तारित स्तंभ लोड झालेल्या ओळींवर फिल्टर होतात.
+mt	Wessa’ f’kolonni	Wessa’ l-kolonni referenzjati	Neħħi l-kolonni mwessgħa	Il-kolonni mwessgħa jiġu ffiltrati fuq ir-ringieli mgħobbija.
+nb	Utvid til kolonner	Utvid refererte kolonner	Fjern utvidede kolonner	Utvidede kolonner filtreres på de innleste radene.
+nl	Uitklappen in kolommen	Kolommen van verwijzing uitklappen	Uitgeklapte kolommen verwijderen	Uitgeklapte kolommen worden gefilterd op de geladen rijen.
+pcm	Open am into columns	Open di columns wey e point to	Remove di opened columns	Opened columns dey filter on di rows wey don load.
+pl	Rozwiń na kolumny	Rozwiń kolumny powiązane	Usuń rozwinięte kolumny	Rozwinięte kolumny są filtrowane na wczytanych wierszach.
+pt-BR	Expandir em colunas	Expandir colunas referenciadas	Remover colunas expandidas	Colunas expandidas são filtradas nas linhas carregadas.
+pt-PT	Expandir em colunas	Expandir colunas referenciadas	Remover colunas expandidas	As colunas expandidas são filtradas nas linhas carregadas.
+rm	Extender en colonnas	Extender las colonnas referenziadas	Allontanar las colonnas extendidas	Las colonnas extendidas vegnan filtradas en las lingias chargiadas.
+ro	Extinde în coloane	Extinde coloanele referite	Elimină coloanele extinse	Coloanele extinse se filtrează pe rândurile încărcate.
+ru	Развернуть в столбцы	Развернуть связанные столбцы	Убрать развёрнутые столбцы	Развёрнутые столбцы фильтруются по загруженным строкам.
+sk	Rozbaliť do stĺpcov	Rozbaliť odkazované stĺpce	Odstrániť rozbalené stĺpce	Rozbalené stĺpce sa filtrujú na načítaných riadkoch.
+sl	Razširi v stolpce	Razširi sklicane stolpce	Odstrani razširjene stolpce	Razširjeni stolpci se filtrirajo na naloženih vrsticah.
+sq	Zgjero në kolona	Zgjero kolonat e referuara	Hiq kolonat e zgjeruara	Kolonat e zgjeruara filtrohen në rreshtat e ngarkuar.
+sr-Cyrl	Прошири у колоне	Прошири референциране колоне	Уклони проширене колоне	Проширене колоне се филтрирају на учитаним редовима.
+sv	Expandera till kolumner	Expandera refererade kolumner	Ta bort expanderade kolumner	Expanderade kolumner filtreras på de inlästa raderna.
+ta	நெடுவரிசைகளாக விரி	குறிப்பிட்ட நெடுவரிசைகளை விரி	விரித்த நெடுவரிசைகளை நீக்கு	விரித்த நெடுவரிசைகள் ஏற்றிய வரிசைகளில் வடிகட்டப்படும்.
+te	నిలువు వరుసలుగా విస్తరించు	సూచించిన నిలువు వరుసలు విస్తరించు	విస్తరించిన నిలువు వరుసలు తీసివేయి	విస్తరించిన నిలువు వరుసలు లోడ్ అయిన వరుసలపై ఫిల్టర్ అవుతాయి.
+tr	Sütunlara aç	Başvurulan sütunları aç	Açılan sütunları kaldır	Açılan sütunlar yüklenen satırlar üzerinde süzülür.
+uk	Розгорнути в стовпці	Розгорнути пов’язані стовпці	Прибрати розгорнуті стовпці	Розгорнуті стовпці фільтруються за завантаженими рядками.
+ur	کالموں میں پھیلائیں	حوالہ شدہ کالم پھیلائیں	پھیلے کالم ہٹائیں	پھیلے کالم لوڈ شدہ قطاروں پر فلٹر ہوتے ہیں۔
+vi	Mở rộng thành cột	Mở rộng cột được tham chiếu	Bỏ các cột mở rộng	Cột mở rộng được lọc trên các hàng đã tải.
+zh-Hans	展开为列	展开引用的列	移除展开的列	展开的列在已加载的行上筛选。
+zh-Hant	展開為欄	展開參照的欄	移除展開的欄	展開的欄在已載入的列上篩選。

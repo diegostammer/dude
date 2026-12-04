@@ -147,16 +147,28 @@ public sealed partial class TableEditorViewModel
             return Task.CompletedTask;
         }
 
+        var value = CurrentRow?.Row.Values[column];
+        var local = op switch
+        {
+            "IS NULL" => "NULL",
+            "IS NOT NULL" => "!NULL",
+            _ => op + GridRow.Text(value, CultureInfo.CurrentCulture),
+        };
+        if ((value is not null || op.StartsWith("IS", StringComparison.Ordinal)) && FilterLocally(column, local))
+        {
+            return Task.CompletedTask;
+        }
+
         var name = Dialect.QuoteIfNeeded(CurrentColumnName);
         return op.StartsWith("IS", StringComparison.Ordinal)
             ? AddFilterAsync($"{name} {op}")
-            : CurrentRow?.Row.Values[column] is { } value ? AddFilterAsync($"{name} {op} {Dialect.Literal(value)}") : Task.CompletedTask;
+            : value is not null ? AddFilterAsync($"{name} {op} {Dialect.Literal(value)}") : Task.CompletedTask;
     }
 
     /// <summary>Keeps rows whose current column holds one of the values on the clipboard (one per line, tab or comma).</summary>
     public async Task FilterPastedValuesAsync()
     {
-        if (CurrentColumn is not null && ReadClipboard is not null && await ReadClipboard().ConfigureAwait(true) is { } text
+        if (CurrentColumn is { } column && !IsVirtual(column) && ReadClipboard is not null && await ReadClipboard().ConfigureAwait(true) is { } text
             && text.Split(['\r', '\n', '\t', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 0 } values)
         {
             await AddFilterAsync(TableDataSql.In(CurrentColumnName, values, Dialect)).ConfigureAwait(true);

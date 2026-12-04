@@ -485,6 +485,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
                 TotalRows = Offset + rows.Count; // the last page tells the total
             }
 
+            (columns, rows) = await ExpandedAsync(connection, columns, rows).ConfigureAwait(true);
             var columnsChanged = Buffer is null || !Buffer.Columns.Select(c => c.Name).SequenceEqual(columns.Select(c => c.Name));
             var buffer = new EditBuffer(Table, model is null ? columns : EditBuffer.MarkGenerated(columns, model), identity);
             buffer.Load(rows);
@@ -685,6 +686,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Filters by a cell's value (or excludes it).</summary>
     public Task FilterByValueAsync(int column, object? value, bool exclude = false)
     {
+        if (FilterLocally(column, (exclude ? "!" : "=") + GridRow.Text(value, CultureInfo.CurrentCulture)))
+        {
+            return Task.CompletedTask;
+        }
+
         var name = Buffer!.Columns[column].Name;
         return AddFilterAsync(exclude ? TableDataSql.NotEqualTo(name, value, Dialect) : TableDataSql.EqualTo(name, value, Dialect));
     }
@@ -696,7 +702,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Filters by the values of the selected cells of one column ("column IN (…)").</summary>
     public Task FilterBySelectedValuesAsync()
     {
-        if (SelectedCells is not [var (_, column), ..])
+        if (SelectedCells is not [var (row, column), ..] || FilterLocally(column, "=" + GridRow.Text(row[column], CultureInfo.CurrentCulture)))
         {
             return Task.CompletedTask;
         }
@@ -707,7 +713,8 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Asks for text and keeps rows whose current column contains it.</summary>
     public async Task FilterContainsAsync()
     {
-        if (SelectedCells is [var (_, column), ..] && await Ask("Table.ContainsPrompt", string.Empty).ConfigureAwait(true) is { Length: > 0 } text)
+        if (SelectedCells is [var (_, column), ..] && await Ask("Table.ContainsPrompt", string.Empty).ConfigureAwait(true) is { Length: > 0 } text
+            && !FilterLocally(column, text))
         {
             await AddFilterAsync(TableDataSql.Contains(Buffer!.Columns[column].Name, text, Dialect)).ConfigureAwait(true);
         }
@@ -984,7 +991,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         {
             TableName = Dialect.Qualify(Table.Schema, Table.Name),
             Header = header,
-            Columns = [.. VisibleColumns.Select(c => c.Ordinal)],
+            Columns = [.. VisibleColumns.Select(c => c.Ordinal).Where(o => format != ExportFormat.SqlInsert || !IsVirtual(o))], // INSERTs leave out expanded columns
         }, Dialect);
     }
 
