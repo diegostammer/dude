@@ -197,6 +197,10 @@ public sealed partial class ExplorerToolView : UserControl
     /// Double-click opens a table or view (or an object with nothing under it), and expands or collapses anything
     /// else. A tree row toggles itself on a double-click (and marks the event handled); opening undoes that.
     /// </summary>
+    /// <summary>Objects whose data a double-click opens (or whose DDL it shows), even when they have child rows.</summary>
+    private static readonly HashSet<Sdk.Metadata.ObjectKind> DataKinds =
+        [Sdk.Metadata.ObjectKind.Table, Sdk.Metadata.ObjectKind.View, Sdk.Metadata.ObjectKind.MaterializedView, Sdk.Metadata.ObjectKind.ForeignTable];
+
     private void OnDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (DataContext is not ExplorerToolViewModel explorer || explorer.Selected is not { } node)
@@ -211,8 +215,7 @@ public sealed partial class ExplorerToolView : UserControl
         }
 
         var action = explorer.Options.DoubleClick;
-        if (action != Core.Settings.ExplorerDoubleClick.Expand
-            && (node is ObjectNode { Children.Count: 0 } or ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable }))
+        if (action != Core.Settings.ExplorerDoubleClick.Expand && node is ObjectNode target && (target.Children.Count == 0 || DataKinds.Contains(target.Model.Kind)))
         {
             if (e.Handled)
             {

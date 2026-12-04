@@ -112,15 +112,16 @@ public sealed class FileNode : ExplorerNode
     public string? Color => Source is { } source ? DataSourceLook.Color(_owner.Services, source) : IsRoot ? null : _owner.ScopeColor(this);
 
     /// <summary>The file's Git state in a workspace or linked folder ("M" changed, "A" added, "?" untracked, …), or null.</summary>
-    public string? GitMark => _owner.GitStateOf(FullPath) switch
+    public string? GitMark => _owner.GitStateOf(FullPath) is { } state ? GitMarks.GetValueOrDefault(state) : null;
+
+    private static readonly Dictionary<Core.Files.GitState, string> GitMarks = new()
     {
-        Core.Files.GitState.Modified => "M",
-        Core.Files.GitState.Added => "A",
-        Core.Files.GitState.Untracked => "?",
-        Core.Files.GitState.Deleted => "D",
-        Core.Files.GitState.Renamed => "R",
-        Core.Files.GitState.Conflicted => "!",
-        _ => null,
+        [Core.Files.GitState.Modified] = "M",
+        [Core.Files.GitState.Added] = "A",
+        [Core.Files.GitState.Untracked] = "?",
+        [Core.Files.GitState.Deleted] = "D",
+        [Core.Files.GitState.Renamed] = "R",
+        [Core.Files.GitState.Conflicted] = "!",
     };
 
     public bool HasColor => Color is not null;
