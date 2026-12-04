@@ -23,8 +23,27 @@ public enum OutputActivation
 }
 
 /// <summary>Editor behaviour of SQL consoles.</summary>
+/// <summary>How the caret moves: at once, quickly, or gliding.</summary>
+public enum CaretAnimation
+{
+    None,
+    Snappy,
+    Gliding,
+}
+
 public sealed class EditorSettings
 {
+    /// <summary>Keep the headers of the enclosing statement and blocks pinned at the top while scrolling.</summary>
+    public bool StickyLines { get; set; } = true;
+
+    /// <summary>Hovering the scrollbar shows the lines at that position.</summary>
+    public bool ScrollbarLens { get; set; } = true;
+
+    public CaretAnimation CaretAnimation { get; set; }
+
+    /// <summary>New consoles show results under their statements in the editor.</summary>
+    public bool InlineResults { get; set; }
+
     /// <summary>Mark UPDATE/DELETE without WHERE, DROP and TRUNCATE while typing.</summary>
     public bool DangerWarnings { get; set; } = true;
 

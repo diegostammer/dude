@@ -94,7 +94,7 @@
         <ComboBox ItemsSource="{Binding Databases}" SelectedItem="{Binding CurrentDatabase}" PlaceholderText="{Binding CurrentDatabase}" MinWidth="96" Height="26" Margin="4,0,0,0"
                   ToolTip.Tip="{l:Tr Console.Database}" AutomationProperties.Name="{l:Tr Console.Database}" />
         <Button Height="26" MinWidth="96" Margin="4,0,0,0" Padding="8,2" HorizontalContentAlignment="Left" Name="SchemaButton"
-                Content="{Binding CurrentSchema, TargetNullValue={l:Tr Console.Schema}}" ToolTip.Tip="{l:Tr Console.Schema}" AutomationProperties.Name="{l:Tr Console.Schema}">
+                Content="{Binding SchemaLabel}" ToolTip.Tip="{l:Tr Console.Schema}" AutomationProperties.Name="{l:Tr Console.Schema}">
           <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedLeft">
               <StackPanel Width="240" Spacing="6">
@@ -198,6 +198,7 @@
         <StackPanel>
           <TextBlock Classes="label" Text="{l:Tr Console.Layout}" />
           <CheckBox IsChecked="{Binding ResultsBeside}" Content="{l:Tr Console.ResultsBeside}" />
+          <CheckBox IsChecked="{Binding InlineResults}" Content="{l:Tr Console.InlineResults}" />
         </StackPanel>
         <StackPanel>
           <TextBlock Classes="label" Text="{l:Tr Console.CommitMode}" />
@@ -276,6 +277,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <Panel>
           <ae:TextEditor x:Name="Editor" ShowLineNumbers="True" FontFamily="{DynamicResource DudeEditorFontFamily}"
                          FontSize="{DynamicResource DudeEditorFontSize}" Padding="4,2" AutomationProperties.Name="{l:Tr Console.Editor}">
             <ae:TextEditor.ContextMenu>
@@ -339,6 +341,18 @@
               </ContextMenu>
             </ae:TextEditor.ContextMenu>
           </ae:TextEditor>
+          <!-- Sticky lines: the headers of the statement and blocks the top line is in -->
+          <Border Name="StickyHeader" VerticalAlignment="Top" IsVisible="False" Background="{DynamicResource DudeSurfaceBrush}"
+                  BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,18,0">
+            <ItemsControl Name="StickyLines" />
+          </Border>
+          <!-- Scrollbar lens: the lines at the hovered scrollbar position -->
+          <Popup Name="Lens" Placement="LeftEdgeAlignedTop" IsLightDismissEnabled="False">
+            <Border Background="{DynamicResource DudeSurfaceBrush}" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="1" Padding="6" CornerRadius="4">
+              <TextBlock Name="LensText" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="11" />
+            </Border>
+          </Popup>
+          </Panel>
           </DockPanel>
           <!-- Vim mode -->
           <Border IsVisible="{Binding VimStatus, Converter={x:Static ObjectConverters.IsNotNull}}" IsHitTestVisible="False"

@@ -104,6 +104,9 @@ public sealed partial class ResultTabViewModel : ObservableObject
 
     public bool HasChanges => Buffer?.HasChanges == true;
 
+    /// <summary>Where the statement that produced this result ends in the console's text (for inline results).</summary>
+    public int? StatementEnd { get; set; }
+
     /// <summary>Turns a finished result into an editable one when it qualifies.</summary>
     public bool MakeEditable()
     {
@@ -236,6 +239,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         ResultLayout = execution.ResultLayout;
         ResolveMode = execution.ResolveMode;
         ResultsBeside = execution.ResultsBeside;
+        InlineResults = _services.Settings.Current.Editor.InlineResults;
         CommitMode = execution.CommitMode;
         Delimiter = execution.Delimiter;
         BatchSeparator = execution.BatchSeparator;
@@ -407,7 +411,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [ObservableProperty] public partial TransactionMode TransactionMode { get; set; }
     [ObservableProperty] public partial TransactionStatus TransactionStatus { get; set; }
     [ObservableProperty] public partial IsolationLevel Isolation { get; set; }
-    [ObservableProperty] public partial string? CurrentSchema { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SchemaLabel))]
+    public partial string? CurrentSchema { get; set; }
+
+    /// <summary>The schema selector's caption: the schema, or "Schema" when there is none yet.</summary>
+    public string SchemaLabel => CurrentSchema ?? Loc.Instance["Console.Schema"];
     [ObservableProperty] public partial ResultTabViewModel? SelectedResult { get; set; }
     [ObservableProperty] public partial ConsoleQuestion? Question { get; set; }
 
@@ -1321,6 +1330,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// <summary>Results to the right of the script instead of below it.</summary>
     [ObservableProperty] public partial bool ResultsBeside { get; set; }
 
+    /// <summary>Results also show under their statements, inside the editor.</summary>
+    [ObservableProperty] public partial bool InlineResults { get; set; }
+
     /// <summary>The view should move the keyboard focus to the results.</summary>
     public event EventHandler? FocusResultsRequested;
 
@@ -1475,7 +1487,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         OutputRequested?.Invoke(this, EventArgs.Empty);
                         break;
                     case StatementOutput { Event: ResultSetStarted set }:
-                        current = new ResultTabViewModel(statement?.LeadingComment ?? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Result"], Results.Count + 1), set.Columns, statement?.Text ?? script);
+                        current = new ResultTabViewModel(statement?.LeadingComment ?? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Result"], Results.Count + 1), set.Columns, statement?.Text ?? script)
+                        {
+                            StatementEnd = statement is null ? null : _runOffset + statement.End,
+                        };
                         if (execution.MaskSensitiveColumns)
                         {
                             current.Masked.UnionWith(set.Columns.Where(c => ColumnMasking.IsSensitive(c.Name, execution.SensitiveColumns)).Select(c => c.Ordinal));

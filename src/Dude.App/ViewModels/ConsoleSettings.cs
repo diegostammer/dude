@@ -696,6 +696,48 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public IReadOnlyList<CaretAnimation> CaretAnimations { get; } = Enum.GetValues<CaretAnimation>();
+
+    public CaretAnimation EditorCaretAnimation
+    {
+        get => S.Editor.CaretAnimation;
+        set
+        {
+            S.Editor.CaretAnimation = value;
+            Save();
+        }
+    }
+
+    public bool EditorStickyLines
+    {
+        get => S.Editor.StickyLines;
+        set
+        {
+            S.Editor.StickyLines = value;
+            Save();
+        }
+    }
+
+    public bool EditorScrollbarLens
+    {
+        get => S.Editor.ScrollbarLens;
+        set
+        {
+            S.Editor.ScrollbarLens = value;
+            Save();
+        }
+    }
+
+    public bool EditorInlineResults
+    {
+        get => S.Editor.InlineResults;
+        set
+        {
+            S.Editor.InlineResults = value;
+            Save();
+        }
+    }
+
     public bool EditorVimMode
     {
         get => S.Editor.VimMode;

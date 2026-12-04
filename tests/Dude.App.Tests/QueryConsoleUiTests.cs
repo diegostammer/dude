@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -2254,6 +2256,91 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.CaretTo(2);
         u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.EditInsertValues"));
         console.Output[^1].ShouldBe(T("Console.NoInsert"));
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EDIT-0057", "EDIT-0054", "EDIT-0077", "EXEC-0050")]
+    public async Task Sticky_lines_the_scrollbar_lens_the_gliding_caret_and_results_inside_the_text()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        var console = h.ViewModel.OpenConsole(source);
+        var view = h.ViewOf(console);
+        var editor = h.EditorOf(console);
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        u.Pick(u.Find<ComboBox>(T("Settings.CaretAnimation")), T("Enum.CaretAnimation.Gliding"));
+        u.Check(T("Settings.StickyLines"), false);
+        u.Check(T("Settings.StickyLines"));
+        u.Check(T("Settings.ScrollbarLens"), false);
+        u.Check(T("Settings.ScrollbarLens"));
+        u.Check(T("Settings.InlineResults"));
+        h.Services.Settings.Current.Editor.InlineResults.ShouldBeTrue();
+        h.ViewModel.Factory.Show(console);
+
+        // Sticky lines: scrolled into a long block, its statement and block headers stay on top.
+        var body = string.Concat(Enumerable.Range(1, 60).Select(i => $"        PERFORM {i};\n"));
+        u.Write(h, console, $"SELECT 1;\nDO $$\nBEGIN\n    IF true THEN\n{body}    END IF;\nEND $$;");
+        var point = editor.TranslatePoint(new Point(editor.Bounds.Width / 2, editor.Bounds.Height / 2), h.Window)!.Value;
+        var sticky = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "StickyHeader");
+        for (var i = 0; i < 40 && editor.TextArea.TextView.VisualLines[0].FirstDocumentLine.LineNumber < 10; i++)
+        {
+            h.Window.MouseWheel(point, new Vector(0, -1));
+            Harness.Pump();
+        }
+
+        await Until(() => sticky.IsVisible && sticky.GetVisualDescendants().OfType<Button>().Count() == 3, "the sticky lines");
+        var headers = sticky.GetVisualDescendants().OfType<Button>().ToList();
+        headers.Select(b => b.Content).ShouldBe(["DO $$", "BEGIN", "    IF true THEN"]);
+        h.Screenshot("105-console-sticky-lines");
+        u.Click(headers[2]);
+        console.Caret.ShouldBe(console.Text.IndexOf("    IF", StringComparison.Ordinal));
+
+        // The lens: hovering the scrollbar shows the lines there.
+        var bar = editor.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ScrollBar>().First(b => b.Orientation == Avalonia.Layout.Orientation.Vertical && b.IsEffectivelyVisible);
+        h.Window.MouseMove(bar.TranslatePoint(new Point(bar.Bounds.Width / 2, bar.Bounds.Height * 0.9), h.Window)!.Value);
+        Harness.Pump();
+        var lens = view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>().Single(p => p.Name == "Lens");
+        lens.IsOpen.ShouldBeTrue();
+        ((TextBlock)((Border)lens.Child!).Child!).Text!.ShouldContain("PERFORM 5");
+        h.Window.MouseMove(new Point(1, 1));
+        Harness.Pump();
+        lens.IsOpen.ShouldBeFalse();
+
+        // The caret glides to where it goes.
+        u.Click(editor);
+        u.Press(PhysicalKey.Home, Ctrl);
+        u.Press(PhysicalKey.ArrowDown);
+        editor.TextArea.Caret.CaretBrush.ShouldBe(Avalonia.Media.Brushes.Transparent);
+        view.CaretTarget.ShouldNotBeNull();
+        await Until(() => !view.CaretAnimating && view.AnimatedCaret == view.CaretTarget, "the caret's glide");
+
+        // Results under their statements, inside the text (new consoles have them on from Settings).
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Click(h.In<CheckBox>(console, T("Console.InlineResults")));
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Write(h, console, "SELECT 1 AS one;\n\nSELECT 2 AS two;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Output.Count > 0, "the run", 30);
+        console.Results.Count.ShouldBe(2, string.Join(" | ", console.Output));
+        var blocks = view.GetVisualDescendants().OfType<Border>().Where(b => Avalonia.Automation.AutomationProperties.GetName(b)?.StartsWith(Loc("Console.InlineResult", string.Empty)[..3], StringComparison.Ordinal) == true).ToList();
+        await Until(() => (blocks = [.. view.GetVisualDescendants().OfType<Border>().Where(b => b.Child is DockPanel && b.Width > 200)]).Count == 2, "the inline results");
+        h.Screenshot("106-console-inline-results");
+        var firstLine = editor.TextArea.TextView.GetVisualLine(1)!;
+        blocks[0].TranslatePoint(default, editor.TextArea.TextView)!.Value.Y.ShouldBeGreaterThan(firstLine.VisualTop + (editor.TextArea.TextView.DefaultLineHeight / 2));
+        h.Screenshot("106-console-inline-results");
+        u.Click(blocks[0].GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "×")));
+        await Until(() => view.GetVisualDescendants().OfType<Border>().Count(b => b.Child is DockPanel && b.Width > 200) == 1, "one inline result left");
+        u.Write(h, console, "SELECT 1 AS one;\n\nSELECT 2 AS two;");
+        await Until(() => !view.GetVisualDescendants().OfType<Border>().Any(b => b.Child is DockPanel && b.Width > 200), "no inline results once the text changes");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && view.GetVisualDescendants().OfType<Border>().Count(b => b.Child is DockPanel && b.Width > 200) == 2, "the inline results again");
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Click(h.In<CheckBox>(console, T("Console.InlineResults")));
+        h.ViewModel.OpenConsole(source).InlineResults.ShouldBeTrue();
+        h.ViewModel.Factory.Show(console);
+        await Until(() => !view.GetVisualDescendants().OfType<Border>().Any(b => b.Child is DockPanel && b.Width > 200), "no inline results");
     }
 
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);

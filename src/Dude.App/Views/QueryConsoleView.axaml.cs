@@ -55,6 +55,7 @@ public sealed partial class QueryConsoleView : UserControl
         _editor.TextArea.LeftMargins.Insert(0, _margin);
         _decorations = new ConsoleDecorations(this);
         _editor.TextArea.TextView.BackgroundRenderers.Add(_decorations);
+        InstallEditorExtras();
         _tabs.SelectionChanged += (_, _) =>
         {
             if (_console is not null && _tabs.SelectedItem is TabItem { Tag: ResultTabViewModel result })
@@ -256,6 +257,9 @@ public sealed partial class QueryConsoleView : UserControl
                 break;
             case nameof(QueryConsoleViewModel.ResultsVisible) or nameof(QueryConsoleViewModel.ResultsMaximized) or nameof(QueryConsoleViewModel.ResultsBeside):
                 ApplyLayout();
+                break;
+            case nameof(QueryConsoleViewModel.InlineResults):
+                UpdateInlineResults();
                 break;
             case nameof(QueryConsoleViewModel.RunningLine):
                 _margin.InvalidateVisual();
@@ -633,7 +637,11 @@ public sealed partial class QueryConsoleView : UserControl
 
     // ---- Result tabs ----------------------------------------------------------------------------
 
-    private void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildResultTabs();
+    private void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        RebuildResultTabs();
+        UpdateInlineResults();
+    }
 
     private readonly HashSet<ResultTabViewModel> _watched = [];
 
@@ -1173,6 +1181,13 @@ public sealed partial class QueryConsoleView : UserControl
             {
                 Fill(null, Bracket, pair.Open, 1);
                 Fill(null, Bracket, pair.Close, 1);
+            }
+
+            // The animated caret (the editor's own is hidden while it is on).
+            if (view.AnimatedCaret is { } animated)
+            {
+                var at = animated - textView.ScrollOffset;
+                drawingContext.DrawLine(CaretPen, at, at + new Vector(0, textView.DefaultLineHeight));
             }
 
             // The extra carets: their selections and a caret line each.
