@@ -841,26 +841,4 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     /// <summary>Every tool window, whether shown or hidden.</summary>
     public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, Properties, NotificationsTool, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool];
-
-    /// <summary>The default window: explorer and editor; the other tool windows wait in the stripes.</summary>
-    public void ApplyDefaultToolVisibility()
-    {
-        foreach (var tool in ToolsOf("right").Concat(ToolsOf("bottom")).Append(Files))
-        {
-            HideTool(tool);
-        }
-
-        Show(Explorer);
-    }
-
-    internal static string CommandFor(string toolId) => toolId switch
-    {
-        "notifications" => CommandIds.ShowNotifications,
-        "log" => CommandIds.ShowLog,
-        "history" => ConsoleCommandIds.ShowHistory,
-        "services" => ConsoleCommandIds.ShowServices,
-        "todo" => ConsoleCommandIds.ShowTodo,
-        "dboutput" => ConsoleCommandIds.ShowDatabaseOutput,
-        _ => CommandIds.ShowTasks,
-    };
 }

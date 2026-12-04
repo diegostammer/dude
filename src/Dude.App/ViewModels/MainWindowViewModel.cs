@@ -509,7 +509,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Opens (or brings forward) the audit log.</summary>
     public AuditLogViewModel OpenAuditLog() => (AuditLogViewModel)Factory.OpenDocument(new AuditLogViewModel(_services));
 
-    private static IEnumerable<ExplorerNode> Flatten(ExplorerNode node) => node.Children.SelectMany(Flatten).Prepend(node);
+    private static IEnumerable<ExplorerNode> Flatten(ExplorerNode node)
+    {
+        yield return node;
+        foreach (var descendant in node.Children.SelectMany(child => Flatten(child)))
+        {
+            yield return descendant;
+        }
+    }
 
     /// <summary>Opens the editor of a new data source that starts from <paramref name="template"/>.</summary>
     public DataSourceEditorViewModel OpenNewDataSource(DataSource template) => (DataSourceEditorViewModel)Factory.OpenDocument(Editor(null, template));

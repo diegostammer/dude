@@ -24,7 +24,8 @@ public partial class MainWindowViewModel
             ? _services.Drivers.Get(source.DriverId).Dialect
             : _services.OfflineDialect;
         file.Renamed += (_, renamed) => _services.ScriptAttachments.Move(renamed.From, renamed.To);
-        if (file.Path is { } path && file.Target.Selected?.Value is null
+        // A new tab is not attached yet: the attachment remembered for the file, its header, or its folder decides.
+        if (file.Path is { } path
             && (_services.ScriptAttachments.Get(path)
                 ?? (file.FrontMatter.DataSource is { } name ? _services.DataSources.FindByName(name)?.Id : null)
                 ?? _services.DataSources.All.FirstOrDefault(s => IsInside(path, _services.FilesFolderOf(s)))?.Id) is { } attached)
