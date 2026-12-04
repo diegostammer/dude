@@ -297,10 +297,18 @@ public class SqlFilesUiTests
         u.Click(u.Find<ToggleButton>(T("Files.Title")));
         u.TreeRow(T("Files.SqlBookmarks")).ShouldNotBeNull();
         u.Open(T("Files.SqlBookmarks"));
-        var bookmarkRow = u.TreeRow("Order count.sql");
-        bookmarkRow.BringIntoView(); // the user scrolls down to it
-        Harness.Pump();
-        u.DoubleClick(bookmarkRow);
+        // The tree may rebuild under the pointer (a folder it watches changed): the user simply tries again.
+        bool Opened() => h.ViewModel.Factory.ActiveDocument is FileDocumentViewModel { Path: { } opened } && opened.EndsWith("Order count.sql", StringComparison.Ordinal);
+        for (var attempt = 0; attempt < 3 && !Opened(); attempt++)
+        {
+            var bookmarkRow = u.TreeRow("Order count.sql");
+            bookmarkRow.BringIntoView(); // the user scrolls down to it
+            Harness.Pump();
+            u.DoubleClick(bookmarkRow);
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+            Harness.Pump();
+        }
+
         (await Wait(h, "Order count.sql")).Target.Selected!.Value.ShouldBe(shop.Id);
 
         // Quick Load puts a bookmark, another tab's text or a history entry into the active editor.

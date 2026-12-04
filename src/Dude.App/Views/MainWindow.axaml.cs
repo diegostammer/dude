@@ -194,26 +194,37 @@ public sealed partial class MainWindow : Window
 
     internal static bool HandleSwitcherKey(SwitcherViewModel switcher, Key key, KeyModifiers modifiers)
     {
-        switch (key)
+        if (key == Key.Tab)
         {
-            case Key.Tab:
-                switcher.Move(modifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1);
-                return true;
-            case Key.Down:
-                switcher.Move(1);
-                return true;
-            case Key.Up:
-                switcher.Move(-1);
-                return true;
-            case Key.Enter:
-                switcher.Commit();
-                return true;
-            case Key.Escape:
-                switcher.Cancel();
-                return true;
-            default:
-                return false;
+            switcher.Move(modifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1);
+            return true;
         }
+
+        if (key == Key.Down)
+        {
+            switcher.Move(1);
+            return true;
+        }
+
+        if (key == Key.Up)
+        {
+            switcher.Move(-1);
+            return true;
+        }
+
+        if (key == Key.Enter)
+        {
+            switcher.Commit();
+            return true;
+        }
+
+        if (key == Key.Escape)
+        {
+            switcher.Cancel();
+            return true;
+        }
+
+        return false;
     }
 
     private void OnWindowKeyUp(object? sender, KeyEventArgs e)
@@ -231,49 +242,50 @@ public sealed partial class MainWindow : Window
     private void OnPaletteKeyDown(object? sender, KeyEventArgs e)
     {
         var palette = ViewModel!.Palette;
-        switch (e.Key)
+        if (e.Key == Key.Escape)
         {
-            case Key.Escape:
-                palette.Close();
-                e.Handled = true;
-                break;
-            case Key.Down:
-                palette.MoveSelection(1);
-                e.Handled = true;
-                break;
-            case Key.Up:
-                palette.MoveSelection(-1);
-                e.Handled = true;
-                break;
-            case Key.Enter:
-                palette.Accept();
-                e.Handled = true;
-                break;
-            case >= Key.D1 and <= Key.D9 when palette.IsQuickList && palette.Query.Length == 0:
-                e.Handled = palette.RunNumber(e.Key - Key.D0);
-                break;
+            palette.Close();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Down)
+        {
+            palette.MoveSelection(1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Up)
+        {
+            palette.MoveSelection(-1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter)
+        {
+            palette.Accept();
+            e.Handled = true;
+        }
+        else if (e.Key is >= Key.D1 and <= Key.D9 && palette.IsQuickList && palette.Query.Length == 0)
+        {
+            e.Handled = palette.RunNumber(e.Key - Key.D0);
         }
     }
 
     private void OnPromptKeyDown(object? sender, KeyEventArgs e)
     {
         var prompt = ViewModel!.Prompt;
-        switch (e.Key)
+        if (e.Key == Key.Escape)
         {
-            case Key.Escape:
-                prompt.Cancel();
-                e.Handled = true;
-                break;
-            case Key.Enter:
-                prompt.Accept();
-                e.Handled = true;
-                break;
-            case Key.Tab when prompt.Suggestions.Count > 0:
-                prompt.Complete();
-                ((TextBox)sender!).CaretIndex = prompt.Text.Length;
-
-                e.Handled = true;
-                break;
+            prompt.Cancel();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter)
+        {
+            prompt.Accept();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Tab && prompt.Suggestions.Count > 0)
+        {
+            prompt.Complete();
+            ((TextBox)sender!).CaretIndex = prompt.Text.Length;
+            e.Handled = true;
         }
     }
 
