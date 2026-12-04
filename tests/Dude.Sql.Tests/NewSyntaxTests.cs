@@ -44,6 +44,7 @@ public class NewSyntaxTests
         ]);
         script.Substring(found[0].Start, found[0].Length).ShouldBe("SELECT sales.tidy(1, (2))");
         SqlInspections.Inspect(script, Dialects.Pg, null).ShouldBeEmpty();
+        SqlInspections.Inspect("SELECT a + b;\nSELECT * FROM t;\nSELECT *, tidy();\nSELECT tidy(1", Dialects.Pg, database).ShouldBeEmpty();
         SqlInspections.Inspect("\\connect x\nSELECT tidy();", Dialects.Pg, database).ShouldHaveSingleItem();
         Should.Throw<ArgumentNullException>(() => SqlInspections.Inspect(null!, Dialects.Pg, database));
         Should.Throw<ArgumentNullException>(() => SqlInspections.Inspect("x", null!, database));
