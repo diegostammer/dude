@@ -56,7 +56,7 @@
   <Panel>
     <Grid RowDefinitions="Auto,Auto,*,Auto">
       <!-- Classic layout: full menu bar -->
-      <Menu Grid.Row="0" Name="ClassicMenu" IsVisible="{Binding IsClassicLayout}">
+      <Menu Grid.Row="0" Name="ClassicMenu" IsVisible="{Binding ShowMenuBar}">
         <MenuItem Header="{l:Tr Menu.File}">
           <MenuItem Header="{l:Tr Cmd.NewWindow}" Command="{Binding RunCommandCommand}" CommandParameter="window.new" />
           <MenuItem Header="{l:Tr Cmd.OpenWorkspace}" Command="{Binding RunCommandCommand}" CommandParameter="file.openWorkspace" />

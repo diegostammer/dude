@@ -63,6 +63,7 @@ public sealed class KeyRouter(Func<Keymap> keymap, CommandRegistry commands, Tim
         Key.OemPlus => "Plus",
         Key.OemMinus => "Minus",
         Key.OemPeriod => "Period",
+        Key.OemPipe => "Backslash",
         Key.Return => "Enter",
         _ => key.ToString(),
     };

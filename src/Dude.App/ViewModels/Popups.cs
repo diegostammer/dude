@@ -21,8 +21,23 @@ public sealed partial class SwitcherViewModel(Func<IReadOnlyList<IDockable>> sou
     [ObservableProperty]
     public partial bool IsOpen { get; set; }
 
-    [ObservableProperty]
-    public partial SwitcherItem? Selected { get; set; }
+    /// <summary>
+    /// The highlighted entry. The tabs list and the tool windows list both show it, and the list that does not hold
+    /// it reports "nothing selected"; that is ignored, so the highlight stays.
+    /// </summary>
+    public SwitcherItem? Selected
+    {
+        get => _selected;
+        set
+        {
+            if (value is not null)
+            {
+                SetProperty(ref _selected, value);
+            }
+        }
+    }
+
+    private SwitcherItem? _selected;
 
     private List<SwitcherItem> _order = [];
 
@@ -47,7 +62,15 @@ public sealed partial class SwitcherViewModel(Func<IReadOnlyList<IDockable>> sou
         _order = [.. Documents, .. Tools];
         var recent = source();
         var start = _order.Count > 1 && recent.Count > 1 ? _order.FindIndex(i => i.Dockable == recent[1]) : 0;
-        Selected = _order.Count == 0 ? null : _order[Math.Max(0, start)];
+        if (_order.Count == 0)
+        {
+            SetProperty(ref _selected, null, nameof(Selected));
+        }
+        else
+        {
+            Selected = _order[Math.Max(0, start)];
+        }
+
         if (delta < 0 && _order.Count > 0)
         {
             Selected = _order[^1];

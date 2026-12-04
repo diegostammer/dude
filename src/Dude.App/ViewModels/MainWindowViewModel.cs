@@ -232,6 +232,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool IsClassicLayout => _services.Settings.Current.Appearance.ClassicLayout;
 
+    private bool _menuBarRequested;
+
+    /// <summary>The menu bar shows in the classic layout, and in any layout once asked for (F10, the ⋯ button).</summary>
+    public bool ShowMenuBar => IsClassicLayout || _menuBarRequested;
+
     /// <summary>Effective zoom: the user's zoom, enlarged while presenting.</summary>
     public double EffectiveZoom => _services.Settings.Current.Appearance.Zoom * (IsPresenterMode ? _services.Settings.Current.Presentation.PresenterScale : 1);
 
@@ -298,6 +303,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public void RefreshFromSettings()
     {
         OnPropertyChanged(nameof(IsClassicLayout));
+        OnPropertyChanged(nameof(ShowMenuBar));
         OnPropertyChanged(nameof(EffectiveZoom));
         OnPropertyChanged(nameof(ZoomText));
         OnPropertyChanged(nameof(UiFontFamily));
@@ -507,7 +513,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Closes only this window (the last one also ends the application).</summary>
     public void RequestClose() => ExitRequested?.Invoke(this, EventArgs.Empty);
 
-    public void RequestMenu() => MenuRequested?.Invoke(this, EventArgs.Empty);
+    public void RequestMenu()
+    {
+        _menuBarRequested = true;
+        OnPropertyChanged(nameof(ShowMenuBar));
+        MenuRequested?.Invoke(this, EventArgs.Empty);
+    }
 
     public void RequestContextMenu() => ContextMenuRequested?.Invoke(this, EventArgs.Empty);
 

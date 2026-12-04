@@ -89,6 +89,54 @@ public static class ShellUserExtensions
         throw new InvalidOperationException($"The drop-down {comboName} has no entry \"{text}\".");
     }
 
+    /// <summary>Scrolls a list with the mouse wheel until the row showing <paramref name="text"/> is on screen, and clicks it.</summary>
+    public static void ClickRow(this User u, ListBox list, string text)
+    {
+        for (var i = 0; i < 80; i++)
+        {
+            Harness.Pump();
+            var viewer = list.GetVisualDescendants().OfType<ScrollViewer>().First();
+            var row = list.GetRealizedContainers().OfType<ListBoxItem>().FirstOrDefault(c =>
+                c.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text)
+                && c.TranslatePoint(new Point(0, c.Bounds.Height / 2), viewer) is { } p && p.Y >= 0 && p.Y <= viewer.Bounds.Height);
+            if (row is not null)
+            {
+                u.Click(row);
+                return;
+            }
+
+            var surface = TopLevel.GetTopLevel(list)!;
+            var centre = viewer.TranslatePoint(new Point(viewer.Bounds.Width / 2, viewer.Bounds.Height / 2), surface)!.Value;
+            Avalonia.Headless.HeadlessWindowExtensions.MouseWheel(surface, centre, new Vector(0, -1));
+        }
+
+        throw new InvalidOperationException($"The list has no row \"{text}\".");
+    }
+
+    /// <summary>Opens a menu of the menu bar and clicks one of its items.</summary>
+    public static void Menu(this User u, string menu, string item)
+    {
+        if (u.TryFind<MenuItem>(menu) is null)
+        {
+            u.Click(u.Find<Button>(Localization.Loc.Instance["Cmd.ShowMenu"])); // the ⋯ button shows the menu bar
+        }
+
+        var top = u.Find<MenuItem>(menu);
+        if (!top.IsSubMenuOpen)
+        {
+            u.Click(top);
+        }
+
+        u.Click(u.Find<MenuItem>(item));
+    }
+
+    /// <summary>The header of the document tab showing <paramref name="document"/>.</summary>
+    public static Control TabHeader(this User u, Harness h, ViewModels.DudeDocument document)
+    {
+        Harness.Pump();
+        return h.Window.GetVisualDescendants().OfType<Dock.Avalonia.Controls.DocumentTabStripItem>().First(t => t.DataContext == document);
+    }
+
     /// <summary>Closes every pop-up notification with its ✕ button.</summary>
     public static void DismissToasts(this User u)
     {

@@ -48,7 +48,6 @@ public sealed partial class MainWindow : Window
         vm.MenuRequested += (_, _) =>
         {
             var menu = this.FindControl<Menu>("ClassicMenu")!;
-            menu.IsVisible = true;
             if (menu.Items.Count > 0 && menu.Items[0] is MenuItem first)
             {
                 first.Focus(NavigationMethod.Tab);
