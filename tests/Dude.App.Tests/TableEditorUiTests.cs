@@ -1,9 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
+using Dude.Core.Settings;
 using Dude.Tools.Editing;
 using static Dude.App.Tests.ExplorerUserExtensions;
 
@@ -913,15 +915,15 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         editor.CurrentColumn.ShouldBe(3);
 
         // Statistics of a column; other cells with the current value are highlighted.
-        u.ChooseFromCellMenu(grid, 0, "qty", T("Table.ColumnStats"));
+        u.ChooseFromCellMenu(grid, 0, "qty", T("Table.ColumnTools"), T("Table.ColumnStats"));
         editor.Status.ShouldNotBeNull().ShouldStartWith("qty: 120 values · 7 distinct · 0 NULL");
         editor.Rows[7].Backgrounds[3].ShouldBe(TableEditorViewModel.Occurrence); // qty 1 again
         editor.Rows[1].Backgrounds[3].ShouldBeNull();
 
         // Copies of the column names alone and with the rows.
-        u.ChooseFromCellMenu(grid, 0, "name", T("Table.CopyNames"));
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.CopyMore"), T("Table.CopyNames"));
         await Until(() => h.ClipboardText().Result == "id\tname\tprice\tqty\tnote", "the names");
-        u.ChooseFromCellMenu(grid, 0, "name", T("Table.CopyWithNames"));
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.CopyMore"), T("Table.CopyWithNames"));
         await Until(() => h.ClipboardText().Result?.StartsWith("id\tname", StringComparison.Ordinal) == true && h.ClipboardText().Result!.Contains("part 001", StringComparison.Ordinal), "names and rows");
 
         // The WHERE box shows whether the filter worked.
@@ -939,18 +941,18 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         var idsGrid = h.Grid();
         u.ClickCell(idsGrid, 0, "tag");
         u.ClickCell(idsGrid, 2, "tag", RawInputModifiers.Shift);
-        u.ChooseFromMenu(idsGrid.Cell(2, "tag"), T("Table.Upper"));
+        u.ChooseFromSubmenu(idsGrid.Cell(2, "tag"), T("Table.ChangeCells"), T("Table.Upper"));
         ids.Rows.Select(r => r[2]).ShouldBe([" A ", "B", "B"]);
-        u.ChooseFromMenu(idsGrid.Cell(2, "tag"), T("Table.Trim"));
+        u.ChooseFromSubmenu(idsGrid.Cell(2, "tag"), T("Table.ChangeCells"), T("Table.Trim"));
         ids.Rows[0][2].ShouldBe("A");
-        u.ChooseFromMenu(idsGrid.Cell(2, "tag"), T("Table.Lower"));
+        u.ChooseFromSubmenu(idsGrid.Cell(2, "tag"), T("Table.ChangeCells"), T("Table.Lower"));
         ids.Rows[0][2].ShouldBe("a");
-        u.ChooseFromMenu(idsGrid.Cell(2, "tag"), T("Table.SetValue"));
+        u.ChooseFromSubmenu(idsGrid.Cell(2, "tag"), T("Table.ChangeCells"), T("Table.SetValue"));
         await u.AnswerPrompt(h, "same");
         ids.Rows.Select(r => r[2]).ShouldBe(["same", "same", "same"]);
         u.ClickCell(idsGrid, 0, "token");
         u.ClickCell(idsGrid, 2, "token", RawInputModifiers.Shift);
-        u.ChooseFromMenu(idsGrid.Cell(2, "token"), T("Table.NewUuid"));
+        u.ChooseFromSubmenu(idsGrid.Cell(2, "token"), T("Table.ChangeCells"), T("Table.NewUuid"));
         ids.Rows.Select(r => r[1]).Distinct().Count().ShouldBe(3);
         u.Button(T("Table.Submit"));
         await Until(() => !ids.HasChanges && !ids.IsBusy, "the batch submit");
@@ -960,5 +962,101 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.EditCell(h.Grid(), 0, "tag", "now");
         await Until(() => !ids.HasChanges && !ids.IsBusy, "the change sent at once");
         (await Scalar(h, source, "SELECT tag FROM ed_more.ids WHERE id = 1")).ShouldBe("now");
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0070", "GRID-0111", "GRID-0029", "GRID-0200", "GRID-0087", "GRID-0125", "GRID-0116", "GRID-0113", "GRID-0114", "GRID-0091", "GRID-0237", "GRID-0086")]
+    public async Task Appearance_settings_hints_format_profile_stripes_and_highlights_change_how_grids_look()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_look", """
+            CREATE TABLE ed_look.owners (id int PRIMARY KEY, name text);
+            CREATE TABLE ed_look.pets (id int PRIMARY KEY, owner_id int REFERENCES ed_look.owners, tags int[], photo bytea, born date);
+            COMMENT ON COLUMN ed_look.pets.owner_id IS 'who feeds it';
+            INSERT INTO ed_look.owners VALUES (1, 'Ada'), (2, 'Grace');
+            INSERT INTO ed_look.pets VALUES (1, 1, '{1,2,3}', '\x0102', '2020-03-04'), (2, 2, '{}', NULL, NULL), (3, 1, NULL, NULL, NULL);
+            """);
+
+        // Preferences: grid font, stripes, type colours, aligned numbers, header types, hints, record layout,
+        // the double-click action and a format profile (culture and patterns).
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.TypeInto(u.Find<TextBox>(T("Settings.GridFont")), "DejaVu Sans Mono");
+        u.SetNumber(T("Settings.GridFontSize"), 13);
+        u.Check(T("Settings.GridStriped"));
+        u.Check(T("Settings.GridTypeColors"));
+        u.Check(T("Settings.GridRightNumbers"));
+        u.Check(T("Settings.GridHeaderTypes"));
+        u.Check(T("Settings.GridHints"));
+        u.Check(T("Settings.GridAutoRecord"));
+        u.Pick(T("Settings.GridDoubleClick"), T("Enum.GridDoubleClick.Copy"));
+        u.TypeInto(T("Settings.GridDecimal"), ",");
+        u.TypeInto(T("Settings.GridGroup"), ".");
+        u.TypeInto(T("Settings.GridDateFormat"), "dd.MM.yyyy");
+        u.TypeInto(T("Settings.GridNumberFormat"), "N1");
+        h.Screenshot("89-grid-settings");
+        var settings = h.Services.Settings.Current.DataEditor;
+        (settings.FontFamily, settings.FontSize, settings.DoubleClick, settings.DecimalSeparator, settings.GroupSeparator, settings.DateFormat, settings.NumberFormat)
+            .ShouldBe(("DejaVu Sans Mono", 13d, GridDoubleClick.Copy, ",", ".", "dd.MM.yyyy", "N1"));
+
+        var pets = await u.OpenTable(h, "ed_look", "pets");
+        var grid = h.Grid();
+        grid.FontSize.ShouldBe(13);
+        grid.FontFamily.Name.ShouldBe("DejaVu Sans Mono");
+        grid.Header("owner_id").Content.ShouldBe("owner_id\ninteger · who feeds it");
+        await Until(() => pets.Rows[0].Display[1] == "1,0 · Ada", "the relation hint");
+        pets.Rows[1].Display[1].ShouldBe("2,0 · Grace");
+        pets.Rows[0].Display[2].ShouldEndWith("[3]");
+        pets.Rows[0].Display[3].ShouldBe("0x0102  (2 B)");
+        pets.Rows[0].Display[4].ShouldBe("04.03.2020");
+        pets.Rows.Select(r => r.Odd).ShouldBe([false, true, false]);
+        var idText = grid.Cell(0, "id").GetVisualDescendants().OfType<TextBlock>().First();
+        idText.TextAlignment.ShouldBe(TextAlignment.Right);
+        idText.Foreground.ShouldBe(Brushes.SteelBlue);
+        h.Screenshot("90-grid-look");
+
+        // Double-click copies the cell's value.
+        u.DoubleClick(grid.Cell(1, "id"));
+        await Until(() => h.ClipboardText().Result == "2", "the copied cell");
+
+        // One row opens as a record.
+        u.TypeInto(T("Table.Where"), "id = 3");
+        u.Press(PhysicalKey.Enter);
+        await Until(() => pets.IsTransposed && !pets.IsBusy, "the record layout");
+        u.Button(T("Table.ClearFilter"));
+        await Until(() => !pets.IsTransposed && pets.Rows.Count == 3, "the grid again");
+
+        // A pattern .NET does not understand leaves dates as read.
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.TypeInto(T("Settings.GridDateFormat"), "Q");
+        u.Pick(T("Settings.GridDoubleClick"), T("Enum.GridDoubleClick.ValuePanel"));
+        await u.OpenTable(h, "ed_look", "pets");
+        u.Button(T("Table.Reload"));
+        await Until(() => pets.Rows.Count == 3 && pets.Rows[0].Display[4] != "04.03.2020" && !pets.IsBusy, "the date as read");
+        u.DoubleClick(h.Grid().Cell(2, "id"));
+        pets.Panel.ShouldBe(EditorPanel.Value);
+
+        // Rows striped by a column's value groups; highlight rules.
+        var parts = await u.OpenTable(h, "ed_look", "parts");
+        var partsGrid = h.Grid();
+        u.ChooseFromCellMenu(partsGrid, 0, "qty", T("Table.ColumnTools"), T("Table.StripeColumn"));
+        await Until(() => parts.Sort.Count == 1 && !parts.IsBusy, "sorted by the striped column");
+        parts.Rows.Select(r => r.Band).Distinct().Count().ShouldBe(2);
+        parts.Rows.TakeWhile(r => Equals(r[3], parts.Rows[0][3])).ShouldAllBe(r => !r.Band);
+        u.ChooseFromCellMenu(partsGrid, 0, "qty", T("Table.ColumnTools"), T("Table.StripeColumn"));
+        parts.Rows.ShouldAllBe(r => !r.Band);
+        u.ChooseFromCellMenu(partsGrid, 0, "price", T("Table.ColumnTools"), T("Table.Highlight"));
+        await u.AnswerPrompt(h, ">230");
+        parts.Rows.Count(r => r.Highlighted).ShouldBe(5);
+        h.Screenshot("91-highlights");
+        u.ChooseFromCellMenu(partsGrid, 0, "price", T("Table.ColumnTools"), T("Table.ClearHighlights"));
+        parts.Rows.ShouldAllBe(r => !r.Highlighted);
+
+        // The text view as JSON or XML.
+        u.Toggle(T("Table.TextView"));
+        u.Pick(T("Table.TextFormat"), "JSON");
+        await Until(() => parts.TextView.StartsWith('['), "the JSON text");
+        u.Pick(T("Table.TextFormat"), "XML");
+        await Until(() => parts.TextView.StartsWith('<'), "the XML text");
     }
 }

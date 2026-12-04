@@ -84,7 +84,7 @@ internal static class GridUserExtensions
     {
         Harness.Pump();
         return grid.GetVisualDescendants().OfType<DataGridColumnHeader>()
-            .FirstOrDefault(c => c.IsEffectivelyVisible && c.Content is string text && (text == column || text.StartsWith(column + " ", StringComparison.Ordinal)))
+            .FirstOrDefault(c => c.IsEffectivelyVisible && c.Content is string text && (text == column || text.StartsWith(column + " ", StringComparison.Ordinal) || text.StartsWith(column + "\n", StringComparison.Ordinal)))
             ?? throw new InvalidOperationException($"No column header \"{column}\".");
     }
 
@@ -138,6 +138,26 @@ internal static class GridUserExtensions
     {
         u.ClickCell(grid, row, column);
         u.ChooseFromMenu(grid.Cell(row, column), item);
+    }
+
+    /// <summary>Clicks a cell, then right-clicks it, opens a submenu and chooses one of its items.</summary>
+    public static void ChooseFromCellMenu(this User u, DataGrid grid, int row, string column, string submenu, string item)
+    {
+        u.ClickCell(grid, row, column);
+        u.ChooseFromSubmenu(grid.Cell(row, column), submenu, item);
+    }
+
+    /// <summary>Right-clicks <paramref name="target"/>, opens a submenu of its context menu and chooses one of its items.</summary>
+    public static void ChooseFromSubmenu(this User u, Control target, string submenu, string item)
+    {
+        u.ChooseFromMenu(target, submenu);
+        if (u.TryFind<MenuItem>(item) is not { } choice)
+        {
+            u.Click(u.Find<MenuItem>(submenu)); // the click closed a submenu left open: open it again
+            choice = u.Find<MenuItem>(item);
+        }
+
+        u.Click(choice);
     }
 
     public static void ClickHeader(this User u, DataGrid grid, string column, bool shift = false) =>

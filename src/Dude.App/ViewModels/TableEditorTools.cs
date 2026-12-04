@@ -137,8 +137,9 @@ public sealed partial class TableEditorViewModel
         {
             Format = (ordinal, value) => _masked.Contains(ordinal) ? Core.Connections.ColumnMasking.Mask
                 : SettingOf(ordinal) is { Format: not DisplayFormat.Default } s ? ValueDisplay.Format(value, s.Format, culture) : null,
-            Background = (ordinal, value) => _heat.TryGetValue(ordinal, out var scale) && scale(value) is { } position ? Heatmap.Color(position)
-                : value is not null && CurrentColumn == ordinal && Equals(value, CurrentRow?.Row.Values[ordinal]) ? Occurrence : null,
+            Background = (row, ordinal) => _heat.TryGetValue(ordinal, out var scale) && scale(row.Values[ordinal]) is { } position ? Heatmap.Color(position)
+                : row.Values[ordinal] is { } value && CurrentColumn == ordinal && CurrentRow is { } current && current.Row != row && Equals(value, current.Row.Values[ordinal]) ? Occurrence : null,
+            Text = ProfileText,
         };
     }
 
@@ -608,7 +609,18 @@ public sealed partial class TableEditorViewModel
 
     public ObservableCollection<TransposedRow> TransposedRows { get; } = [];
 
-    partial void OnIsTransposedChanged(bool value) => RefreshTransposed();
+    partial void OnIsTransposedChanged(bool value)
+    {
+        RefreshTransposed();
+        OnPropertyChanged(nameof(ShowsGrid));
+        OnPropertyChanged(nameof(ShowsRecord));
+    }
+
+    /// <summary>The grid is shown (not the record or text view).</summary>
+    public bool ShowsGrid => !IsTransposed && !IsTextView;
+
+    /// <summary>The record (transposed) view is shown.</summary>
+    public bool ShowsRecord => IsTransposed && !IsTextView;
 
     private void RefreshTransposed()
     {
@@ -799,7 +811,10 @@ public sealed partial class TableEditorViewModel
     /// Values the referenced table offers for a foreign-key column (its key and, when it has one, its first text
     /// column as a label), at most 200, narrowed by text either contains.
     /// </summary>
-    public async Task<IReadOnlyList<LookupItem>> LookupAsync(int ordinal, string filter)
+    public Task<IReadOnlyList<LookupItem>> LookupAsync(int ordinal, string filter) => LookupAsync(ordinal, filter, null);
+
+    /// <param name="keys">When given, only the rows with these keys (relation hints) instead of the first 200.</param>
+    private async Task<IReadOnlyList<LookupItem>> LookupAsync(int ordinal, string filter, IEnumerable<object?>? keys)
     {
         if (ForeignKeyOf(ordinal) is not { ReferencedTable: { } table } key || await TryConnectAsync().ConfigureAwait(true) is not { } connection)
         {
@@ -814,7 +829,8 @@ public sealed partial class TableEditorViewModel
         var where = filter.Trim().Length == 0 ? null : label is null
             ? TableDataSql.Contains(keyColumn, filter.Trim(), Dialect)
             : $"({TableDataSql.Contains(keyColumn, filter.Trim(), Dialect)} OR {TableDataSql.Contains(label, filter.Trim(), Dialect)})";
-        var sql = $"SELECT {columns} FROM {target.ToSql(Dialect)}{(where is null ? string.Empty : " WHERE " + where)} ORDER BY 1 LIMIT 200";
+        where = keys is null ? where : TableDataSql.In(keyColumn, keys, Dialect);
+        var sql = $"SELECT {columns} FROM {target.ToSql(Dialect)}{(where is null ? string.Empty : " WHERE " + where)} ORDER BY 1{(keys is null ? " LIMIT 200" : string.Empty)}";
         var items = new List<LookupItem>();
         await foreach (var e in connection.Session.ExecuteAsync(sql).ConfigureAwait(true))
         {
@@ -919,9 +935,24 @@ public sealed partial class TableEditorViewModel
     [ObservableProperty]
     public partial string TextView { get; private set; } = string.Empty;
 
-    async partial void OnIsTextViewChanged(bool value) =>
-        TextView = value ? await RowExporter.ToTextAsync(Buffer?.Columns ?? [], Rows.Select(r => Masked(r.Row.Values)),
-            new ExportOptions { Format = ExportFormat.Text, Columns = [.. VisibleColumns.Select(c => c.Ordinal)] }).ConfigureAwait(true) : string.Empty;
+    async partial void OnIsTextViewChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowsGrid));
+        OnPropertyChanged(nameof(ShowsRecord));
+        await ShowTextAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>The text view's format: aligned text, JSON or XML.</summary>
+    public static IReadOnlyList<ExportFormat> TextFormats { get; } = [ExportFormat.Text, ExportFormat.Json, ExportFormat.Xml];
+
+    [ObservableProperty]
+    public partial ExportFormat TextFormat { get; set; } = ExportFormat.Text;
+
+    async partial void OnTextFormatChanged(ExportFormat value) => await ShowTextAsync().ConfigureAwait(true);
+
+    private async Task ShowTextAsync() =>
+        TextView = IsTextView ? await RowExporter.ToTextAsync(Buffer?.Columns ?? [], Rows.Select(r => Masked(r.Row.Values)),
+            new ExportOptions { Format = TextFormat, Columns = [.. VisibleColumns.Select(c => c.Ordinal)] }).ConfigureAwait(true) : string.Empty;
 
     /// <summary>The WHERE text worked (true), failed (false) or is empty (null): the box is tinted accordingly.</summary>
     [ObservableProperty]
@@ -984,6 +1015,167 @@ public sealed partial class TableEditorViewModel
         foreach (var (row, column) in SelectedCells.ToList())
         {
             SetCell(row, column, Guid.NewGuid().ToString());
+        }
+    }
+
+    // ---- Group striping and highlight rules -----------------------------------------------------
+
+    /// <summary>Column whose changes of value alternate the row background, or null.</summary>
+    public int? StripeColumn { get; private set; }
+
+    private readonly List<(int Column, string Condition)> _highlights = [];
+
+    /// <summary>Stripes rows by the current column's value (again: stops); sorts by it when nothing is sorted.</summary>
+    public async Task ToggleStripeCurrentColumnAsync()
+    {
+        if (CurrentColumn is not { } ordinal)
+        {
+            return;
+        }
+
+        StripeColumn = StripeColumn == ordinal ? null : ordinal;
+        if (StripeColumn is not null && Sort.Count == 0)
+        {
+            await ToggleSortAsync(Columns.First(c => c.Ordinal == ordinal).Name, add: false).ConfigureAwait(true);
+        }
+
+        Mark();
+    }
+
+    /// <summary>Asks for a condition on the current column (as in local filters); matching rows are highlighted.</summary>
+    public async Task AddHighlightAsync()
+    {
+        if (CurrentColumn is { } ordinal && await Ask("Table.HighlightPrompt", string.Empty).ConfigureAwait(true) is { } condition && condition.Trim().Length > 0)
+        {
+            _highlights.Add((ordinal, condition.Trim()));
+            Mark();
+        }
+    }
+
+    public void ClearHighlights()
+    {
+        _highlights.Clear();
+        Mark();
+    }
+
+    /// <summary>Sets each shown row's band and highlight.</summary>
+    private void Mark()
+    {
+        var band = false;
+        object? previous = null;
+        for (var i = 0; i < Rows.Count; i++)
+        {
+            var row = Rows[i];
+            if (StripeColumn is { } column)
+            {
+                band ^= i > 0 && !Equals(row.Row.Values[column], previous);
+                previous = row.Row.Values[column];
+            }
+
+            row.Band = band;
+            row.Odd = Appearance.StripedRows && i % 2 == 1;
+            row.Highlighted = _highlights.Exists(h => LocalFilter.Condition(row.Row.Values[h.Column], ShownText, h.Condition));
+            row.Refresh();
+        }
+    }
+
+    /// <summary>The grid appearance settings (font, stripes, type colours, header types, double-click).</summary>
+    public Core.Settings.DataEditorSettings Appearance => _services.Settings.Current.DataEditor;
+
+    /// <summary>A header's second line: the column's type, and its comment when it has one.</summary>
+    public string TypeLineOf(string name)
+    {
+        var column = Columns.First(c => c.Name == name);
+        var comment = _model?.ChildrenOf(ObjectKind.Column).FirstOrDefault(c => c.Name == name)?.Comment;
+        return comment is null ? column.TypeName : $"{column.TypeName} · {comment}";
+    }
+
+    /// <summary>Copies the current cell's value as text.</summary>
+    public async Task CopyCellAsync()
+    {
+        if (CurrentRow is { } row && CurrentColumn is { } column && WriteClipboard is not null)
+        {
+            await WriteClipboard(GridRow.Text(Masked(row.Row.Values)[column], CultureInfo.CurrentCulture)).ConfigureAwait(true);
+        }
+    }
+
+    // ---- Format profile and hints -----------------------------------------------------------------
+
+    /// <summary>Labels of referenced rows by foreign key column and key text (relation hints).</summary>
+    private readonly Dictionary<int, Dictionary<string, string>> _relations = [];
+
+    /// <summary>A cell's text by the format profile, with hints when they are on; null when neither applies.</summary>
+    private string? ProfileText(int ordinal, object? value)
+    {
+        var settings = _services.Settings.Current.DataEditor;
+        var culture = CultureInfo.CurrentCulture;
+        if (settings.DecimalSeparator.Length + settings.GroupSeparator.Length > 0)
+        {
+            culture = (CultureInfo)culture.Clone();
+            culture.NumberFormat.NumberDecimalSeparator = settings.DecimalSeparator.Length > 0 ? settings.DecimalSeparator : culture.NumberFormat.NumberDecimalSeparator;
+            culture.NumberFormat.NumberGroupSeparator = settings.GroupSeparator.Length > 0 ? settings.GroupSeparator : culture.NumberFormat.NumberGroupSeparator;
+        }
+
+        string? text;
+        try
+        {
+            text = value switch
+            {
+                DateTime or DateTimeOffset or DateOnly when settings.DateFormat.Length > 0 => ((IFormattable)value).ToString(settings.DateFormat, culture),
+                IFormattable number when ValueDisplay.Number(value) is not null && settings.NumberFormat.Length + settings.DecimalSeparator.Length > 0 =>
+                    number.ToString(settings.NumberFormat.Length > 0 ? settings.NumberFormat : null, culture),
+                _ => null,
+            };
+        }
+        catch (FormatException)
+        {
+            text = null; // a pattern .NET does not understand leaves the value as read
+        }
+        if (!settings.ShowHints || value is null)
+        {
+            return text;
+        }
+
+        text ??= GridRow.Text(value, culture);
+        return value switch
+        {
+            byte[] bytes => $"{text}  ({bytes.Length:N0} B)",
+            Array array => $"{text}  [{array.Length}]",
+            _ when _relations.TryGetValue(ordinal, out var labels) && labels.TryGetValue(GridRow.Text(value, CultureInfo.InvariantCulture), out var label) => $"{text} · {label}",
+            _ => text,
+        };
+    }
+
+    /// <summary>Reads the descriptive text of the rows that the shown foreign key values reference.</summary>
+    private async Task LoadRelationHintsAsync()
+    {
+        _relations.Clear();
+        if (!_services.Settings.Current.DataEditor.ShowHints || Buffer is not { } buffer)
+        {
+            return;
+        }
+
+        foreach (var column in buffer.Columns)
+        {
+            if (ForeignKeyOf(column.Ordinal) is null)
+            {
+                continue;
+            }
+
+            var labels = _relations[column.Ordinal] = [];
+            var keys = Rows.Select(r => r.Row.Values[column.Ordinal]).Where(v => v is not null).Distinct().ToList();
+            foreach (var item in keys.Count == 0 ? [] : await LookupAsync(column.Ordinal, string.Empty, keys).ConfigureAwait(true))
+            {
+                if (item.Label.IndexOf(" · ", StringComparison.Ordinal) is var at and > 0)
+                {
+                    labels[GridRow.Text(item.Value, CultureInfo.InvariantCulture)] = item.Label[(at + 3)..];
+                }
+            }
+        }
+
+        foreach (var row in Rows)
+        {
+            row.Refresh();
         }
     }
 

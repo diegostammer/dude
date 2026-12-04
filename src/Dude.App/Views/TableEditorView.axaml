@@ -387,18 +387,20 @@
     <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}">
       <Panel>
         <DataGrid Name="Grid" ItemsSource="{Binding Rows}" SelectionMode="Extended" CanUserReorderColumns="True" CanUserResizeColumns="True"
-                  CanUserSortColumns="True" GridLinesVisibility="All" HeadersVisibility="All" RowHeight="24" IsVisible="{Binding !IsTransposed}"
+                  CanUserSortColumns="True" GridLinesVisibility="All" HeadersVisibility="All" RowHeight="24" IsVisible="{Binding ShowsGrid}"
                   FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{Binding Title}">
           <DataGrid.ContextMenu>
             <ContextMenu>
               <MenuItem Header="{l:Tr Table.SetNull}" Command="{Binding SetNullCommand}" InputGesture="Ctrl+Alt+N" />
               <MenuItem Header="{l:Tr Table.SetDefault}" Command="{Binding SetDefaultCommand}" />
               <MenuItem Name="SetExpression" Header="{l:Tr Table.SetExpression}" />
-              <MenuItem Name="SetSelected" Header="{l:Tr Table.SetValue}" />
-              <MenuItem Name="NewUuid" Header="{l:Tr Table.NewUuid}" />
-              <MenuItem Name="UpperCase" Header="{l:Tr Table.Upper}" />
-              <MenuItem Name="LowerCase" Header="{l:Tr Table.Lower}" />
-              <MenuItem Name="TrimText" Header="{l:Tr Table.Trim}" />
+              <MenuItem Header="{l:Tr Table.ChangeCells}">
+                <MenuItem Name="SetSelected" Header="{l:Tr Table.SetValue}" />
+                <MenuItem Name="NewUuid" Header="{l:Tr Table.NewUuid}" />
+                <MenuItem Name="UpperCase" Header="{l:Tr Table.Upper}" />
+                <MenuItem Name="LowerCase" Header="{l:Tr Table.Lower}" />
+                <MenuItem Name="TrimText" Header="{l:Tr Table.Trim}" />
+              </MenuItem>
               <Separator />
               <MenuItem Name="FilterValue" Header="{l:Tr Table.FilterValue}" />
               <MenuItem Name="ExcludeValue" Header="{l:Tr Table.ExcludeValue}" />
@@ -410,15 +412,22 @@
               <MenuItem Name="HeatmapColumn" Header="{l:Tr Table.HeatmapToggle}" />
               <MenuItem Name="PinColumn" Header="{l:Tr Table.PinToggle}" />
               <MenuItem Name="HideColumn" Header="{l:Tr Table.HideColumn}" />
-              <MenuItem Name="ColumnStats" Header="{l:Tr Table.ColumnStats}" />
+              <MenuItem Header="{l:Tr Table.ColumnTools}">
+                <MenuItem Name="ColumnStats" Header="{l:Tr Table.ColumnStats}" />
+                <MenuItem Name="StripeColumn" Header="{l:Tr Table.StripeColumn}" />
+                <MenuItem Name="HighlightRows" Header="{l:Tr Table.Highlight}" />
+                <MenuItem Name="ClearHighlights" Header="{l:Tr Table.ClearHighlights}" />
+              </MenuItem>
               <MenuItem Name="OpenReferenced" Header="{l:Tr Table.OpenReferenced}" />
               <MenuItem Name="RevealColumn" Header="{l:Tr Console.RevealColumn}" />
               <Separator />
               <MenuItem Name="CopyTsv" Header="{l:Tr Table.Copy}" InputGesture="Ctrl+C" />
               <MenuItem Name="CopyInsert" Header="{l:Tr Table.CopyInsert}" />
               <MenuItem Name="CopyJson" Header="{l:Tr Table.CopyJson}" />
-              <MenuItem Name="CopyNames" Header="{l:Tr Table.CopyNames}" />
-              <MenuItem Name="CopyWithNames" Header="{l:Tr Table.CopyWithNames}" />
+              <MenuItem Header="{l:Tr Table.CopyMore}">
+                <MenuItem Name="CopyNames" Header="{l:Tr Table.CopyNames}" />
+                <MenuItem Name="CopyWithNames" Header="{l:Tr Table.CopyWithNames}" />
+              </MenuItem>
               <MenuItem Name="PasteRows" Header="{l:Tr Table.Paste}" InputGesture="Ctrl+V" />
               <Separator />
               <MenuItem Header="{l:Tr Table.AddRow}" Command="{Binding AddRowCommand}" InputGesture="Alt+Insert" />
@@ -432,10 +441,19 @@
         </DataGrid>
         <TextBlock Text="{Binding Watermark}" IsVisible="{Binding Watermark, Converter={x:Static ObjectConverters.IsNotNull}}" IsHitTestVisible="False"
                    FontSize="44" FontWeight="Bold" Opacity="0.09" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,12" />
-        <ScrollViewer IsVisible="{Binding IsTextView}" HorizontalScrollBarVisibility="Auto" Background="{DynamicResource DudeFieldBrush}">
-          <SelectableTextBlock Text="{Binding TextView}" FontFamily="{DynamicResource DudeEditorFontFamily}" Margin="8" />
-        </ScrollViewer>
-        <DataGrid Name="TransposedGrid" ItemsSource="{Binding TransposedRows}" IsReadOnly="True" IsVisible="{Binding IsTransposed}" GridLinesVisibility="All"
+        <DockPanel IsVisible="{Binding IsTextView}" Background="{DynamicResource DudeFieldBrush}">
+          <ComboBox DockPanel.Dock="Top" Margin="8,6" ItemsSource="{Binding TextFormats}" SelectedItem="{Binding TextFormat}" AutomationProperties.Name="{l:Tr Table.TextFormat}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <ScrollViewer HorizontalScrollBarVisibility="Auto">
+            <SelectableTextBlock Text="{Binding TextView}" FontFamily="{DynamicResource DudeEditorFontFamily}" Margin="8" />
+          </ScrollViewer>
+        </DockPanel>
+        <DataGrid Name="TransposedGrid" ItemsSource="{Binding TransposedRows}" IsReadOnly="True" IsVisible="{Binding ShowsRecord}" GridLinesVisibility="All"
                   HeadersVisibility="Column" RowHeight="24" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Table.Transposed}" />
       </Panel>
     </Border>

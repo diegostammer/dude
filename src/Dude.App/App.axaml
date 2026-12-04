@@ -377,6 +377,15 @@
       <Setter Property="Foreground" Value="{DynamicResource DudeMutedTextBrush}" />
     </Style>
     <!-- Pending changes: new rows green, changed rows blue, deleted rows red and faded -->
+    <Style Selector="DataGridRow.odd">
+      <Setter Property="Background" Value="#10808080" />
+    </Style>
+    <Style Selector="DataGridRow.band">
+      <Setter Property="Background" Value="#18808080" />
+    </Style>
+    <Style Selector="DataGridRow.highlighted">
+      <Setter Property="Background" Value="#40E3B341" />
+    </Style>
     <Style Selector="DataGridRow.inserted">
       <Setter Property="Background" Value="#303FB950" />
     </Style>

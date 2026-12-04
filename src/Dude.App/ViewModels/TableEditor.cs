@@ -25,8 +25,11 @@ public sealed class GridLook
     /// <summary>Display text for a value, or null for the default text.</summary>
     public Func<int, object?, string?>? Format { get; init; }
 
-    /// <summary>Cell background (#AARRGGBB), or null.</summary>
-    public Func<int, object?, string?>? Background { get; init; }
+    /// <summary>Cell background (#AARRGGBB) by row and column, or null.</summary>
+    public Func<EditRow, int, string?>? Background { get; init; }
+
+    /// <summary>Default cell text (format profile, hints), or null for the plain text.</summary>
+    public Func<int, object?, string?>? Text { get; init; }
 }
 
 /// <summary>A grid row of the table editor: shows an <see cref="EditRow"/>'s values and writes edits back through the buffer.</summary>
@@ -67,7 +70,17 @@ public sealed class GridRow(EditBuffer buffer, EditRow row, GridLook? look = nul
     })];
 
     /// <summary>Per column: the text shown in the cell (pending DEFAULT or expression, the column's format, or the value).</summary>
-    public string[] Display => _display ??= [.. Pending.Select((pending, i) => pending ?? look?.Format?.Invoke(i, row.Values[i]) ?? OneLine(Text(row.Values[i], CultureInfo.CurrentCulture)))];
+    public string[] Display => _display ??= [.. Pending.Select((pending, i) => pending ?? look?.Format?.Invoke(i, row.Values[i])
+        ?? OneLine(look?.Text?.Invoke(i, row.Values[i]) ?? Text(row.Values[i], CultureInfo.CurrentCulture)))];
+
+    /// <summary>The row starts a new band of equal values in the striped column (group striping).</summary>
+    public bool Band { get; internal set; }
+
+    /// <summary>Every other row, when rows are striped.</summary>
+    public bool Odd { get; internal set; }
+
+    /// <summary>The row matches a highlight rule.</summary>
+    public bool Highlighted { get; internal set; }
 
     /// <summary>Per column: NULL, DEFAULT and SQL expressions are shown muted.</summary>
     public bool[] Muted => [.. Pending.Select((pending, i) => pending is not null || row.Values[i] is null)];
@@ -78,7 +91,7 @@ public sealed class GridRow(EditBuffer buffer, EditRow row, GridLook? look = nul
         : null)];
 
     /// <summary>Per column: a background colour (heatmap), or null.</summary>
-    public string?[] Backgrounds => _backgrounds ??= [.. Enumerable.Range(0, row.Values.Length).Select(i => look?.Background?.Invoke(i, row.Values[i]))];
+    public string?[] Backgrounds => _backgrounds ??= [.. Enumerable.Range(0, row.Values.Length).Select(i => look?.Background?.Invoke(row, i))];
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -100,7 +113,7 @@ public sealed class GridRow(EditBuffer buffer, EditRow row, GridLook? look = nul
         _display = null;
         _tips = null;
         _backgrounds = null;
-        foreach (var name in (string[])["Item[]", nameof(State), nameof(Changed), nameof(Pending), nameof(Display), nameof(Muted), nameof(Tips), nameof(Backgrounds)])
+        foreach (var name in (string[])["Item[]", nameof(State), nameof(Changed), nameof(Pending), nameof(Display), nameof(Muted), nameof(Tips), nameof(Backgrounds), nameof(Band), nameof(Odd), nameof(Highlighted)])
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         }
@@ -490,6 +503,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             }
 
             RebuildRows();
+            if (_services.Settings.Current.DataEditor.AutoRecordMode)
+            {
+                IsTransposed = Rows.Count == 1; // one row reads better as a record
+            }
+
             if (columnsChanged && TotalRows is null && _services.Settings.Current.DataEditor.CountOnOpen)
             {
                 _countPending = true; // counted once the page is shown (the reload must finish first)
@@ -516,6 +534,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             OnPropertyChanged(nameof(KeyText));
             Value.Refresh();
             RefreshTools();
+        }
+
+        if (Buffer is not null)
+        {
+            await LoadRelationHintsAsync().ConfigureAwait(true);
         }
     }
 
@@ -561,6 +584,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             Rows.RemoveAt(Rows.Count - 1);
         }
 
+        Mark();
         foreach (var row in Rows)
         {
             row.Refresh();

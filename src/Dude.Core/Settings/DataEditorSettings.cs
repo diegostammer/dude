@@ -11,4 +11,56 @@ public sealed class DataEditorSettings
 
     /// <summary>Characters (or bytes) of a long value read with the page; the value panel shows what was read.</summary>
     public int MaxValueLength { get; set; } = 100_000;
+
+    /// <summary>Font of grid cells ("" = the interface font).</summary>
+    public string FontFamily { get; set; } = string.Empty;
+
+    /// <summary>Font size of grid cells (0 = the interface size).</summary>
+    public double FontSize { get; set; }
+
+    /// <summary>Every other row gets a slightly different background.</summary>
+    public bool StripedRows { get; set; }
+
+    /// <summary>Numbers, dates and booleans get their own text colours.</summary>
+    public bool ColorByType { get; set; }
+
+    /// <summary>Numbers are aligned to the right of their cells.</summary>
+    public bool RightAlignNumbers { get; set; }
+
+    /// <summary>Headers show each column's type (and comment) under its name.</summary>
+    public bool ShowColumnTypes { get; set; }
+
+    /// <summary>Cells show hints: array lengths, binary sizes and the referenced row's text beside foreign keys.</summary>
+    public bool ShowHints { get; set; }
+
+    /// <summary>A table read as one row opens in the record (transposed) layout.</summary>
+    public bool AutoRecordMode { get; set; }
+
+    /// <summary>What double-clicking a cell does.</summary>
+    public GridDoubleClick DoubleClick { get; set; }
+
+    /// <summary>Decimal separator of numbers in cells ("" = ".").</summary>
+    public string DecimalSeparator { get; set; } = string.Empty;
+
+    /// <summary>Digit group separator of numbers in cells ("" = ",").</summary>
+    public string GroupSeparator { get; set; } = string.Empty;
+
+    /// <summary>.NET pattern of dates and timestamps in cells, e.g. "dd/MM/yyyy HH:mm" ("" = the culture's).</summary>
+    public string DateFormat { get; set; } = string.Empty;
+
+    /// <summary>.NET pattern of numbers in cells, e.g. "N2" ("" = as read).</summary>
+    public string NumberFormat { get; set; } = string.Empty;
+}
+
+/// <summary>What double-clicking a grid cell does.</summary>
+public enum GridDoubleClick
+{
+    /// <summary>Edits the cell in place.</summary>
+    Edit,
+
+    /// <summary>Opens the value panel.</summary>
+    ValuePanel,
+
+    /// <summary>Copies the cell's value.</summary>
+    Copy,
 }
