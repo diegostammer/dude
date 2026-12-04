@@ -235,6 +235,33 @@ public class ConsoleExecutionTests : IDisposable
         (type.WatermarkText, type.WatermarkSize, type.WatermarkColor).ShouldBe(((string?)null, 44d, (string?)null));
         (type with { WatermarkText = "STAGE", WatermarkSize = 60, WatermarkColor = "#FF0000" }).WatermarkSize.ShouldBe(60);
     }
+
+    [Fact]
+    [Feature("EDIT-0064", "EDIT-0242")]
+    public void Local_history_keeps_compares_and_trims_versions()
+    {
+        var keep = 3;
+        var history = new LocalHistory(_dir.Combine("local"), () => keep);
+        history.Versions("console:a").ShouldBeEmpty();
+        var t = DateTimeOffset.UnixEpoch;
+        history.Save("console:a", "SELECT 1", t);
+        history.Save("console:a", "SELECT 1", t.AddMinutes(1)).Count.ShouldBe(1);
+        history.Save("console:a", "SELECT 1", t.AddMinutes(1), "kept").Count.ShouldBe(2);
+        history.Save("console:a", "SELECT 2", t.AddMinutes(2));
+        history.Save("console:a", "SELECT 3", t.AddMinutes(3));
+        var versions = history.Versions("console:a");
+        versions.Select(v => v.Text).ShouldBe(["SELECT 3", "SELECT 2", "SELECT 1"]);
+        versions[^1].Label.ShouldBe("kept");
+        keep = 0;
+        history.Save("console:a", "SELECT 4", t.AddMinutes(4)).Select(v => v.Text).ShouldBe(["SELECT 4", "SELECT 1"]);
+        File.WriteAllText(Directory.GetFiles(_dir.Combine("local"))[0], "{ broken");
+        history.Versions("console:a").ShouldBeEmpty();
+        File.WriteAllText(Directory.GetFiles(_dir.Combine("local"))[0], "null");
+        history.Versions("console:a").ShouldBeEmpty();
+
+        LocalHistory.Compare("a\nb\nc", "a\nc\nd").ShouldBe("  a\n- b\n  c\n+ d");
+        LocalHistory.Compare("x", "y").ShouldBe("+ y\n- x");
+    }
 }
 
 internal sealed class ManualClock : TimeProvider

@@ -757,6 +757,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
         _timings.Clear();
         _services.RecentScripts.Remember(Source.Id, Text);
+        Snapshot();
         var started = DateTimeOffset.Now;
         var failed = false;
         var succeeded = 0;
@@ -1284,6 +1285,53 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
+    // ---- Local history ------------------------------------------------------------------------
+
+    /// <summary>Earlier versions of this console's text, newest first.</summary>
+    public ObservableCollection<TextVersion> Versions { get; } = [];
+
+    [ObservableProperty] public partial TextVersion? SelectedVersion { get; set; }
+
+    /// <summary>The selected version compared with the current text (- removed, + added).</summary>
+    [ObservableProperty] public partial string? Comparison { get; private set; }
+
+    /// <summary>Keeps the current text as a version (when it changed), optionally with a label.</summary>
+    public void Snapshot(string? label = null)
+    {
+        if (Text.Trim().Length == 0)
+        {
+            return;
+        }
+
+        Versions.Clear();
+        foreach (var version in _services.LocalHistory.Save(Id, Text, DateTimeOffset.Now, label))
+        {
+            Versions.Add(version);
+        }
+    }
+
+    partial void OnSelectedVersionChanged(TextVersion? value) => Comparison = value is null ? null : LocalHistory.Compare(value.Text, Text);
+
+    [RelayCommand]
+    public void RestoreVersion()
+    {
+        if (SelectedVersion is { } version)
+        {
+            Snapshot();
+            Edit(0, Text.Length, version.Text, 0, 0);
+        }
+    }
+
+    /// <summary>Keeps the current text as a version with a name the user gives.</summary>
+    [RelayCommand]
+    public async Task LabelVersionAsync()
+    {
+        if (AskText is { } ask && await ask(Loc.Instance["Console.VersionLabel"], string.Empty).ConfigureAwait(true) is { Length: > 0 } label)
+        {
+            Snapshot(label.Trim());
+        }
+    }
+
     // ---- Several carets -----------------------------------------------------------------------
 
     /// <summary>Carets besides the editor's own (Alt+click, Ctrl+Alt+Up/Down, select next occurrence); typing goes to all.</summary>
@@ -1752,6 +1800,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public async ValueTask CloseConnectionAsync()
     {
         _services.RecentScripts.Remember(Source.Id, Text);
+        Snapshot();
         _services.Unlocks.Changed -= OnUnlocksChanged;
         await DropConnectionAsync().ConfigureAwait(true);
     }
@@ -1775,6 +1824,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         if (state.TryGetValue("text", out var text))
         {
             Text = text;
+        }
+
+        foreach (var version in _services.LocalHistory.Versions(Id))
+        {
+            Versions.Add(version);
         }
     }
 

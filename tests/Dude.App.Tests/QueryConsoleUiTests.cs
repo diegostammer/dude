@@ -666,6 +666,8 @@ public class QueryConsoleUiTests(PostgresUi pg)
 
         u.SetNumber(T("Settings.TabSize"), 2);
         u.SetNumber(T("Settings.ColumnGuide"), 80);
+        u.SetNumber(T("Settings.LocalHistoryVersions"), 20);
+        settings.Current.Editor.LocalHistoryVersions.ShouldBe(20);
         u.TypeInto(u.Find<TextBox>(T("Settings.ConsoleTitle")), "{datasource} #{n}");
         h.Screenshot("74-settings-editor");
         var editor = settings.Current.Editor;
@@ -1390,6 +1392,39 @@ public class QueryConsoleUiTests(PostgresUi pg)
         console.ExtraCarets.ShouldHaveSingleItem();
         u.Click(editor);
         console.ExtraCarets.ShouldBeEmpty();
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0064", "EDIT-0242")]
+    public async Task Local_history_keeps_compares_labels_and_restores_versions_of_the_console()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "SELECT 1 AS first");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning, "the first run");
+        u.Write(h, console, "SELECT 2 AS second");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning, "the second run");
+        u.Write(h, console, "SELECT 3 AS third");
+
+        u.ResultTab(h, console, T("Console.LocalHistory"));
+        console.Versions.Select(v => v.Text).ShouldBe(["SELECT 2 AS second", "SELECT 1 AS first"]);
+        var list = h.In<ListBox>(console, T("Console.LocalHistory"));
+        u.Click(list.GetVisualDescendants().OfType<ListBoxItem>().Last());
+        console.Comparison.ShouldBe("+ SELECT 3 AS third\n- SELECT 1 AS first");
+        u.Click(h.In<TextBox>(console, T("Console.Comparison")));
+        h.Screenshot("90-console-local-history");
+        u.Click(h.In<Button>(console, T("Console.RestoreVersion")));
+        console.Text.ShouldBe("SELECT 1 AS first");
+        console.Versions[0].Text.ShouldBe("SELECT 3 AS third");
+        u.Click(h.In<Button>(console, T("Console.LabelVersion")));
+        u.Answer("baseline");
+        await Until(() => console.Versions.Any(v => v.Label == "baseline"), "the labelled version");
+
+        // The versions outlive the console.
+        h.Services.LocalHistory.Versions(console.Id).Count.ShouldBe(4);
     }
 
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);

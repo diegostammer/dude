@@ -4,6 +4,7 @@
              xmlns:l="using:Dude.App.Localization"
              xmlns:c="using:Dude.App.Controls"
              xmlns:ae="using:AvaloniaEdit"
+             xmlns:h="using:Dude.Core.History"
              x:Class="Dude.App.Views.QueryConsoleView"
              x:DataType="vm:QueryConsoleViewModel">
   <UserControl.Styles>
@@ -356,6 +357,29 @@
                 </ListBox.ItemTemplate>
               </ListBox>
             </DockPanel>
+          </TabItem>
+          <TabItem Header="{l:Tr Console.LocalHistory}" Name="HistoryTab">
+            <Grid ColumnDefinitions="300,4,*">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6,2">
+                  <Button Padding="8,2" Content="{l:Tr Console.RestoreVersion}" Command="{Binding RestoreVersionCommand}" AutomationProperties.Name="{l:Tr Console.RestoreVersion}" />
+                  <Button Padding="8,2" Content="{l:Tr Console.LabelVersion}" Command="{Binding LabelVersionCommand}" AutomationProperties.Name="{l:Tr Console.LabelVersion}" />
+                </StackPanel>
+                <ListBox ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" AutomationProperties.Name="{l:Tr Console.LocalHistory}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="h:TextVersion">
+                      <StackPanel>
+                        <TextBlock Text="{Binding At, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" FontSize="11" Classes="muted" />
+                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" IsVisible="{Binding Label, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </DockPanel>
+              <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="{DynamicResource DudeBorderBrush}" />
+              <TextBox Grid.Column="2" Text="{Binding Comparison, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" BorderThickness="0"
+                       FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Comparison}" />
+            </Grid>
           </TabItem>
           <TabItem Header="{l:Tr Console.Outline}" Name="OutlineTab">
             <ListBox ItemsSource="{Binding Outline}" SelectedItem="{Binding SelectedOutline}" FontFamily="{DynamicResource DudeEditorFontFamily}"

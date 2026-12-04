@@ -521,6 +521,16 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public int EditorLocalHistoryVersions
+    {
+        get => S.Editor.LocalHistoryVersions;
+        set
+        {
+            S.Editor.LocalHistoryVersions = Math.Clamp(value, 1, 1000);
+            Save();
+        }
+    }
+
     // ---- Live templates -----------------------------------------------------------------------
 
     /// <summary>The OS file pickers (set by the settings tab).</summary>
