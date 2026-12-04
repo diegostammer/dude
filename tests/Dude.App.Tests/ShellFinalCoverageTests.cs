@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Dude.App.Services;
 using Dude.App.ViewModels;
 using Dude.App.Views;
@@ -77,6 +78,10 @@ public class ShellFinalCoverageTests
         MainWindow.HandleSwitcherKey(switcher, Key.Left, KeyModifiers.None).ShouldBeFalse();
         MainWindow.HandleSwitcherKey(switcher, Key.Tab, KeyModifiers.Shift).ShouldBeTrue();
         MainWindow.HandleSwitcherKey(switcher, Key.Tab, KeyModifiers.None).ShouldBeTrue();
+        foreach (var key in new[] { Key.Down, Key.Up, Key.Enter, Key.Escape })
+        {
+            MainWindow.HandleSwitcherKey(switcher, key, KeyModifiers.None).ShouldBeTrue();
+        }
 
         // The palette: a digit is text when the list is not numbered, or once something is typed.
         h.Services.DataSources.Save(new DataSource { Name = "One" });
@@ -84,6 +89,7 @@ public class ShellFinalCoverageTests
         h.ViewModel.Palette.IsOpen.ShouldBeTrue();
         u.Press(PhysicalKey.ArrowLeft);
         u.Press(PhysicalKey.Digit1);
+        u.Press(PhysicalKey.A);
         h.ViewModel.Palette.IsOpen.ShouldBeTrue();
         u.Press(PhysicalKey.Escape);
         u.Press(PhysicalKey.D, RawInputModifiers.Control | RawInputModifiers.Alt);
@@ -102,6 +108,15 @@ public class ShellFinalCoverageTests
         u.Press(PhysicalKey.ArrowLeft);
         h.ViewModel.Prompt.IsOpen.ShouldBeTrue();
         u.Press(PhysicalKey.Escape);
+
+        // Tab takes the suggestion of a prompt that has some.
+        var asking = h.ViewModel.Prompt.AskAsync("Pick", "al", text => new[] { "alpha", "albatross" }.Where(s => s.StartsWith(text, StringComparison.Ordinal)));
+        Harness.Pump();
+        u.Click(h.Window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "PromptText"));
+        u.Press(PhysicalKey.Tab);
+        h.ViewModel.Prompt.Text.ShouldStartWith("al");
+        u.Press(PhysicalKey.Escape);
+        asking.IsCompleted.ShouldBeTrue();
     }
 
     [AvaloniaFact]
@@ -169,5 +184,34 @@ public class ShellFinalCoverageTests
             await Until(() => terminal.Output.Contains(workspace, StringComparison.Ordinal), "the terminal in the workspace");
             terminal.Stop();
         }
+    }
+
+    [AvaloniaFact]
+    public void A_link_to_a_database_has_no_schema_and_quick_load_skips_a_read_only_file()
+    {
+        using var h = new Harness();
+        var vm = h.ViewModel;
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Shop" });
+        vm.Factory.Explorer.Rebuild();
+        var sourceNode = vm.Factory.Explorer.Roots.OfType<DataSourceNode>().Single();
+        vm.Factory.Show(vm.Factory.Explorer);
+        vm.Factory.Explorer.Selected = new ObjectNode(sourceNode, null, new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Database, "shop"));
+        var link = vm.CurrentLink().ShouldNotBeNull();
+        link.Schema.ShouldBeNull();
+        link.Name.ShouldBe("shop");
+
+        // Quick Load into a big read-only file opens a new tab instead.
+        h.Services.Settings.Current.Text.LargeFileMegabytes = 1;
+        var big = Path.Combine(h.Root, "big.sql");
+        File.WriteAllText(big, new string('x', (1024 * 1024) + 10));
+        var other = vm.NewFile();
+        other.Text = "select 'kept';";
+        vm.OpenFiles([big]);
+        var truncated = vm.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();
+        truncated.CanEdit.ShouldBeFalse();
+        vm.QuickLoad();
+        vm.Palette.Results.First(r => r.Detail == T("QuickLoad.Tab")).Activate();
+        vm.Factory.ActiveDocument.ShouldNotBe(truncated);
+        ((FileDocumentViewModel)vm.Factory.ActiveDocument!).Text.ShouldBe("select 'kept';");
     }
 }
