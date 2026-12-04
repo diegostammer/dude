@@ -528,5 +528,25 @@ public class QueryConsoleUnitTests
         services.Refresh();
         services.Rows[1].Label.ShouldBe(c.Source.Name);
         new ConsoleSettingsViewModel(h.Services) { EditorTodoPatterns = null! }.EditorTodoPatterns.ShouldBeEmpty();
+        Dude.App.Views.QueryConsoleView.CellText.Text(new NoText()).ShouldBeEmpty();
+        var plan = new ResultTabViewModel("p", new PlanViewModel(new QueryPlan(new PlanNode("Result"), "raw", "text")), string.Empty);
+        c.ExportResultTab(plan);
+
+        // A console restored with a session template takes it again.
+        var templated = Console(h, h.Services.DataSources.Save(new DataSource
+        {
+            Name = "Templated", Host = "127.0.0.1", Port = 1, Database = "db", PasswordSource = PasswordSource.None,
+            SessionTemplates = [new SessionTemplate { Name = "reader", User = "reader" }],
+        }));
+        templated.RestoreState(new Dictionary<string, string> { ["template"] = "reader" });
+        templated.Source.User.ShouldBe("reader");
+        templated.RestoreState(new Dictionary<string, string> { ["template"] = "missing" });
     }
 }
+
+/// <summary>A value whose text is null.</summary>
+internal sealed class NoText
+{
+    public override string? ToString() => null;
+}
+

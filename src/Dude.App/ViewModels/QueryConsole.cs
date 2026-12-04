@@ -929,7 +929,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     partial void OnIsolationChanged(IsolationLevel value)
     {
-        if (_connection is { } connection && !_syncingSession)
+        // The session's isolation is never synced back, so a change always comes from the user.
+        if (_connection is { } connection)
         {
             _ = ApplyIsolationAsync(connection, value);
         }
