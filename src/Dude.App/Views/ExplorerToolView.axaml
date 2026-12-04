@@ -170,6 +170,11 @@
           <Style Selector="TextBlock.virtual">
             <Setter Property="FontStyle" Value="Italic" />
           </Style>
+          <Style Selector="MenuItem#NewObjectMenu > MenuItem, MenuItem#ObjectActionsMenu > MenuItem, MenuItem#TemplateMenu > MenuItem" x:DataType="vm:MenuChoice">
+            <Setter Property="Header" Value="{Binding Title}" />
+            <Setter Property="Command" Value="{Binding Command}" />
+            <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+          </Style>
           <Style Selector="MenuItem#TypeMenu > MenuItem" x:DataType="vm:MenuChoice">
             <Setter Property="Header" Value="{Binding Title}" />
             <Setter Property="Command" Value="{Binding Command}" />
@@ -181,6 +186,8 @@
             <MenuItem Header="{l:Tr Explorer.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Files.Open}" Command="{Binding OpenFileCommand}" IsVisible="{Binding IsFileSelected}" />
             <MenuItem Header="{l:Tr Explorer.QueryInConsole}" Command="{Binding QueryInConsoleCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ExportData}" Click="OnExportData" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ImportData}" Click="OnImportData" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.RunRoutine}" Command="{Binding RunRoutineCommand}" IsVisible="{Binding IsRoutineSelected}" />
             <MenuItem Header="{l:Tr Explorer.ShowDdl}" Command="{Binding ShowDefinitionCommand}" IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.RefreshObject}" Command="{Binding RefreshObjectCommand}" IsVisible="{Binding HasDefinition}" />
@@ -261,10 +268,19 @@
                 <MenuItem Header="REINDEX" Command="{Binding MaintainCommand}" CommandParameter="REINDEX" />
               </MenuItem>
             </MenuItem>
+            <MenuItem Header="{l:Tr Explorer.BackUp}" Command="{Binding BackUpCommand}" IsVisible="{Binding CanBackUp}" />
+            <MenuItem Header="{l:Tr Explorer.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" />
+            <MenuItem Header="{l:Tr Explorer.CopyRows}" Command="{Binding CopyRowsCommand}" IsVisible="{Binding CanCopyRows}" />
+            <MenuItem Header="{l:Tr Explorer.Diagnose}" Command="{Binding DiagnoseCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem x:Name="NewObjectMenu" Header="{l:Tr Explorer.NewObject}" ItemsSource="{Binding NewObjectChoices}" IsVisible="{Binding CanCreateObject}" />
+            <MenuItem Header="{l:Tr Explorer.EditObject}" Command="{Binding EditObjectCommand}" IsVisible="{Binding CanEditObject}" />
+            <MenuItem x:Name="ObjectActionsMenu" Header="{l:Tr Explorer.ObjectActions}" ItemsSource="{Binding ObjectActionChoices}" IsVisible="{Binding HasObjectActions}" />
+            <MenuItem x:Name="TemplateMenu" Header="{l:Tr Explorer.Templates}" ItemsSource="{Binding TemplateChoices}" IsVisible="{Binding HasTemplates}" />
             <Separator IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.NewConnection}" Command="{Binding NewDataSourceCommand}" />
             <MenuItem Header="{l:Tr Cmd.ConnectionCatalog}" Command="{Binding OpenCatalogCommand}" />
             <MenuItem Header="{l:Tr Explorer.NewFolder}" Command="{Binding NewFolderCommand}" />
+            <MenuItem Header="{l:Tr Explorer.RunInDocker}" Command="{Binding RunInDockerCommand}" />
             <MenuItem Header="{l:Tr Explorer.RenameFolder}" Command="{Binding RenameFolderCommand}" IsVisible="{Binding IsFolderSelected}" />
             <MenuItem Header="{l:Tr Explorer.Appearance}" Command="{Binding ChangeAppearanceCommand}" IsVisible="{Binding CanChangeAppearance}" />
             <MenuItem Header="{l:Tr Explorer.MoveTo}" Command="{Binding MoveToFolderCommand}" IsVisible="{Binding CanMove}" />

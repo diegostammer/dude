@@ -6,11 +6,18 @@ using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.Core.Connections;
 using Dude.Core.Execution;
+using Dude.Core.History;
+using Dude.Core.Settings;
+using Dude.Sdk.Editing;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Plans;
 using Dude.Sdk.Sessions;
+using Dude.Sql.Analysis;
 using Dude.Sql.Completion;
+using Dude.Sql.Editing;
 using Dude.Sql.Formatting;
 using Dude.Sql.Scripts;
+using Dude.Tools.Export;
 
 namespace Dude.App.ViewModels;
 
@@ -24,7 +31,18 @@ public sealed partial class ResultTabViewModel : ObservableObject
         Sql = sql;
     }
 
+    /// <summary>A tab showing an execution plan instead of rows.</summary>
+    public ResultTabViewModel(string title, PlanViewModel plan, string sql)
+        : this(title, [], sql) => Plan = plan;
+
     public string Title { get; }
+
+    /// <summary>The execution plan this tab shows, for an Explain tab.</summary>
+    public PlanViewModel? Plan { get; }
+
+    /// <summary>A pinned tab stays when the next run replaces the results.</summary>
+    [ObservableProperty]
+    public partial bool IsPinned { get; set; }
 
     public IReadOnlyList<ColumnInfo> Columns { get; }
 
@@ -32,6 +50,21 @@ public sealed partial class ResultTabViewModel : ObservableObject
     public string Sql { get; }
 
     public ObservableCollection<object?[]> Rows { get; } = [];
+
+    /// <summary>Columns whose values are hidden (sensitive names) until revealed.</summary>
+    public HashSet<int> Masked { get; } = [];
+
+    /// <summary>Raised when a masked column is revealed.</summary>
+    public event EventHandler? MaskChanged;
+
+    /// <summary>Shows the values of a masked column.</summary>
+    public void RevealColumn(int ordinal)
+    {
+        if (Masked.Remove(ordinal))
+        {
+            MaskChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     [ObservableProperty]
     public partial bool Truncated { get; set; }
@@ -133,19 +166,39 @@ public sealed partial class QuestionField(string name) : ObservableObject
     public partial string Value { get; set; } = string.Empty;
 }
 
+/// <summary>Editor actions that only the view can perform.</summary>
+public enum EditorAction
+{
+    Complete,
+    Find,
+}
+
+/// <summary>A change of the editor text: replace <c>Length</c> characters at <c>Start</c>, then select a range.</summary>
+public sealed record ConsoleEdit(int Start, int Length, string Text, int SelectionStart, int SelectionLength);
+
 /// <summary>
 /// A query console: an editor bound to a data source with its own session. Runs the statement at the caret, the
-/// selection or the whole script; streams results into tabs; tracks the transaction; asks questions inline.
+/// selection or the whole script; streams results into tabs; explains plans; tracks the transaction, the run log and
+/// the changes of the session; asks questions inline.
 /// </summary>
 public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDocument, IScriptHost
 {
     public const string KindName = "console";
 
+    private static int _opened;
+
     private readonly AppServices _services;
     private readonly Func<DbObject?> _metadata;
+    private readonly ScriptVariables _variables = new();
+    private readonly Dictionary<int, string> _timings = [];
+    private readonly int _number = Interlocked.Increment(ref _opened);
     private Connection? _connection;
     private ScriptRunner? _runner;
     private CancellationTokenSource? _running;
+    private int _runOffset;
+    private bool _followingCaret;
+    private bool _syncingSession;
+    private int _historyIndex = -1;
 
     public QueryConsoleViewModel(AppServices services, DataSource source, Func<DbObject?>? metadata = null, string? id = null)
         : base(KindName, id ?? $"{KindName}:{Guid.NewGuid():N}", source.Name)
@@ -153,12 +206,31 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         _services = services;
         _metadata = metadata ?? (() => null);
         Source = source;
+        SetDefaultTitle(TitleOf(source));
         TransactionMode = ConnectionTypes.TransactionModeOf(source, services.DataSources.ConnectionTypes);
+        var execution = services.Settings.Current.Execution;
+        MaxRows = execution.MaxRows;
+        TimeoutSeconds = execution.TimeoutSeconds;
+        OnError = execution.OnError;
+        CommitMode = execution.CommitMode;
+        Delimiter = execution.Delimiter;
+        BatchSeparator = execution.BatchSeparator;
+        CommandPrefix = execution.CommandPrefix;
+        PsqlCommands = execution.PsqlCommands;
+        StripComments = execution.StripComments;
+        CaretStatement = execution.CaretStatement;
+        QuestionMarkParameters = execution.QuestionMarkParameters;
+        DollarParameters = execution.DollarParameters;
+        ColonParameters = execution.ColonParameters;
+        AtParameters = execution.AtParameters;
+        ParametersInStrings = execution.ParametersInStrings;
+        SingleBatch = execution.SingleBatch;
+        ShowSentSql = execution.ShowSentSql;
+        _variables.Changed += (_, _) => RefreshVariables();
+        services.Unlocks.Changed += OnUnlocksChanged;
     }
 
     public DataSource Source { get; private set; }
-
-    public override string? TabColor => Color;
 
     public override string? TabIcon => DataSourceLook.Icon(_services, Source);
 
@@ -166,16 +238,23 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public void SourceChanged(DataSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        var renamed = source.Name != Source.Name;
         Source = source;
-        if (renamed)
-        {
-            SetDefaultTitle(source.Name);
-        }
-
+        SetDefaultTitle(TitleOf(source));
         OnPropertyChanged(nameof(Source));
         OnPropertyChanged(nameof(Color));
+        OnPropertyChanged(nameof(Watermark));
         NotifyTabLook();
+    }
+
+    /// <summary>The tab title from the console title template ({datasource}, {database}, {n}).</summary>
+    private string TitleOf(DataSource source)
+    {
+        var title = _services.Settings.Current.Editor.ConsoleTitle
+            .Replace("{datasource}", source.Name, StringComparison.OrdinalIgnoreCase)
+            .Replace("{database}", source.Database ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("{n}", _number.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)
+            .Trim();
+        return title.Length == 0 ? source.Name : title;
     }
 
     public override string ObjectKey => Id;
@@ -185,6 +264,103 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// <summary>The colour of the data source, shown on the tab and the editor border.</summary>
     public string Color => DataSourceLook.Color(_services, Source);
 
+    /// <summary>The connection type's name when the type asks for a watermark, drawn behind the editor and the results.</summary>
+    public string? Watermark => ConnectionTypes.Find(Source.ConnectionType, _services.DataSources.ConnectionTypes) is { Watermark: true } type ? type.Name : null;
+
+    /// <summary>The effective safe mode of the data source (its own, its type's, or read-only).</summary>
+    public SafeModeLevel SafeMode => _services.Unlocks.Effective(Source, _services.DataSources.ConnectionTypes);
+
+    public bool IsReadOnly => SafeMode == SafeModeLevel.ReadOnly;
+
+    /// <summary>The data source is read-only and may be unlocked for a while.</summary>
+    public bool CanUnlock => IsReadOnly;
+
+    /// <summary>"Unlocked until 14:05", while a read-only data source is unlocked.</summary>
+    public string? UnlockedText => _services.Unlocks.UnlockedUntil(Source.Id) is { } until
+        ? Loc.Instance.Format("Console.UnlockedUntil", until.ToLocalTime())
+        : null;
+
+    /// <summary>Asks, then lets this read-only data source take changes for a few minutes (each one confirmed).</summary>
+    [RelayCommand]
+    public async Task UnlockAsync(string? minutes)
+    {
+        var duration = TimeSpan.FromMinutes(int.Parse(minutes ?? "1", CultureInfo.InvariantCulture));
+        if (await AskAsync(new ConsoleQuestion(Question_("Console.Confirm"), [], detail: Loc.Instance.Format("Console.UnlockDetail", Source.Name, duration.TotalMinutes))).ConfigureAwait(true) is not null)
+        {
+            _services.Unlocks.Unlock(Source.Id, duration);
+            _services.History.Audit(Environment.UserName, "unlock", Source.Name, duration.ToString());
+        }
+    }
+
+    [RelayCommand]
+    public void Lock() => _services.Unlocks.Lock(Source.Id);
+
+    private void OnUnlocksChanged(object? sender, Guid id)
+    {
+        if (id == Source.Id)
+        {
+            OnPropertyChanged(nameof(IsReadOnly));
+            OnPropertyChanged(nameof(CanUnlock));
+            OnPropertyChanged(nameof(UnlockedText));
+        }
+    }
+
+    // ---- Colours: where the data source's colour shows ------------------------------------------
+
+    private ColorAreaSettings Areas => _services.Settings.Current.ColorAreas;
+
+    public override string? TabColor => Areas.Tabs ? Color : null;
+
+    public bool ShowColorBorder => Areas.EditorBorder;
+
+    /// <summary>A faint version of the colour for tinted areas, or transparent when the area is not tinted.</summary>
+    private string Tint(bool on) => on ? "#18" + Color.TrimStart('#') : "#00000000";
+
+    public string EditorTint => Tint(Areas.EditorBackground);
+
+    public string ToolbarTint => Tint(Areas.Toolbar);
+
+    public string ResultsTint => Tint(Areas.Results);
+
+    /// <summary>The colour settings changed: show the colour where they now ask for it.</summary>
+    public void RefreshLook()
+    {
+        OnPropertyChanged(nameof(ShowColorBorder));
+        OnPropertyChanged(nameof(EditorTint));
+        OnPropertyChanged(nameof(ToolbarTint));
+        OnPropertyChanged(nameof(ResultsTint));
+        NotifyTabLook();
+    }
+
+    // ---- Explorer -----------------------------------------------------------------------------
+
+    /// <summary>Selects an object (data source, schema or null, name) in the explorer; false when it is not there. Set by the window.</summary>
+    public Func<DataSource, string?, string, bool>? RevealObject { get; set; }
+
+    /// <summary>Finds the object named at the caret (schema.name or name) in the explorer.</summary>
+    public void LookUpObject()
+    {
+        var start = Math.Clamp(Caret, 0, Text.Length);
+        var end = start;
+        static bool Part(char c) => char.IsLetterOrDigit(c) || c is '_' or '$' or '.' or '"';
+        while (start > 0 && Part(Text[start - 1]))
+        {
+            start--;
+        }
+
+        while (end < Text.Length && Part(Text[end]))
+        {
+            end++;
+        }
+
+        var parts = Text[start..end].Split('.', StringSplitOptions.RemoveEmptyEntries).Select(p => Dialect.Unquote(p)).ToList();
+        if (parts.Count == 0 || RevealObject?.Invoke(Source, parts.Count > 1 ? parts[^2] : null, parts[^1]) != true)
+        {
+            Output.Add(Loc.Instance.Format("Console.NotInExplorer", Text[start..end]));
+            OutputRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     [ObservableProperty] public partial string Text { get; set; } = string.Empty;
     [ObservableProperty] public partial int Caret { get; set; }
     [ObservableProperty] public partial int SelectionStart { get; set; }
@@ -192,23 +368,144 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [ObservableProperty] public partial bool IsRunning { get; set; }
     [ObservableProperty] public partial TransactionMode TransactionMode { get; set; }
     [ObservableProperty] public partial TransactionStatus TransactionStatus { get; set; }
+    [ObservableProperty] public partial IsolationLevel Isolation { get; set; }
     [ObservableProperty] public partial string? CurrentSchema { get; set; }
     [ObservableProperty] public partial ResultTabViewModel? SelectedResult { get; set; }
     [ObservableProperty] public partial ConsoleQuestion? Question { get; set; }
+
+    /// <summary>The run options panel is open.</summary>
+    [ObservableProperty] public partial bool ShowOptions { get; set; }
+
+    /// <summary>The SQL of a result, shown in a popup with a copy button.</summary>
+    [ObservableProperty] public partial string? ShownQuery { get; set; }
+
+    // ---- Run options (defaults from Settings > Execution) -------------------------------------
+
+    /// <summary>Maximum rows read per result (the rest are counted, not kept); 0 reads all.</summary>
+    [ObservableProperty] public partial long MaxRows { get; set; }
+    [ObservableProperty] public partial int TimeoutSeconds { get; set; }
+    [ObservableProperty] public partial ErrorPolicy OnError { get; set; }
+    [ObservableProperty] public partial ScriptCommitMode CommitMode { get; set; }
+
+    /// <summary>Folder for relative @include and @run paths; empty uses DUDE's working folder.</summary>
+    [ObservableProperty] public partial string BaseDirectory { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Delimiter { get; set; } = ";";
+    [ObservableProperty] public partial string BatchSeparator { get; set; } = string.Empty;
+    [ObservableProperty] public partial string CommandPrefix { get; set; } = "@";
+    [ObservableProperty] public partial bool PsqlCommands { get; set; }
+    [ObservableProperty] public partial bool StripComments { get; set; }
+    [ObservableProperty] public partial CaretStatementMode CaretStatement { get; set; }
+    [ObservableProperty] public partial bool QuestionMarkParameters { get; set; }
+    [ObservableProperty] public partial bool DollarParameters { get; set; }
+    [ObservableProperty] public partial bool ColonParameters { get; set; }
+    [ObservableProperty] public partial bool AtParameters { get; set; }
+    [ObservableProperty] public partial bool ParametersInStrings { get; set; }
+    [ObservableProperty] public partial bool SingleBatch { get; set; }
+    [ObservableProperty] public partial bool ShowSentSql { get; set; }
+    [ObservableProperty] public partial bool ExplainBuffers { get; set; }
+    [ObservableProperty] public partial bool ExplainVerbose { get; set; }
+    [ObservableProperty] public partial bool ExplainSettings { get; set; }
+
+    public IReadOnlyList<TransactionMode> TransactionModes { get; } = Enum.GetValues<TransactionMode>();
+
+    public IReadOnlyList<IsolationLevel> IsolationLevels { get; } = Enum.GetValues<IsolationLevel>();
+
+    public IReadOnlyList<ErrorPolicy> ErrorPolicies { get; } = Enum.GetValues<ErrorPolicy>();
+
+    public IReadOnlyList<ScriptCommitMode> CommitModes { get; } = Enum.GetValues<ScriptCommitMode>();
+
+    public IReadOnlyList<CaretStatementMode> CaretModes { get; } = Enum.GetValues<CaretStatementMode>();
+
+    public SplitOptions Split => new()
+    {
+        Delimiter = Delimiter.Length == 0 ? ";" : Delimiter,
+        BatchSeparator = BatchSeparator.Trim().Length == 0 ? null : BatchSeparator.Trim(),
+        ClientCommandPrefix = CommandPrefix.Length == 0 ? "@" : CommandPrefix,
+        PsqlCommands = PsqlCommands,
+        StripComments = StripComments,
+    };
+
+    public ParameterStyle Parameters => new()
+    {
+        QuestionMark = QuestionMarkParameters,
+        Dollar = DollarParameters,
+        Colon = ColonParameters,
+        At = AtParameters,
+        InsideStrings = ParametersInStrings,
+    };
+
+    // ---- Results, output and panels -----------------------------------------------------------
 
     public ObservableCollection<ResultTabViewModel> Results { get; } = [];
 
     /// <summary>Messages, row counts, timings and errors of the runs.</summary>
     public ObservableCollection<string> Output { get; } = [];
 
-    public IReadOnlyList<TransactionMode> TransactionModes { get; } = Enum.GetValues<TransactionMode>();
+    /// <summary>Every statement run in this console: status, time and rows.</summary>
+    public ObservableCollection<ConsoleLogRow> Log { get; } = [];
+
+    /// <summary>Show only failed and blocked statements in the Log tab.</summary>
+    [ObservableProperty] public partial bool FailuresOnly { get; set; }
+
+    public IEnumerable<ConsoleLogRow> VisibleLog => FailuresOnly ? Log.Where(r => r.Failed) : Log;
+
+    /// <summary>The data-changing statements of this console's session and what became of them.</summary>
+    public ObservableCollection<TransactionLogRow> TransactionLog { get; } = [];
+
+    /// <summary>Script variables (@set, the Variables tab).</summary>
+    public ObservableCollection<VariableRow> Variables { get; } = [];
+
+    /// <summary>"name = value" typed in the Variables tab.</summary>
+    [ObservableProperty] public partial string NewVariable { get; set; } = string.Empty;
+
+    /// <summary>The statements of the script, for the Outline tab.</summary>
+    public ObservableCollection<OutlineItem> Outline { get; } = [];
+
+    [ObservableProperty] public partial OutlineItem? SelectedOutline { get; set; }
+
+    /// <summary>The statement the caret is in (highlighted in the editor).</summary>
+    [ObservableProperty] public partial ScriptStatement? CurrentStatement { get; set; }
+
+    /// <summary>Dangerous statements of the text (marked in the editor while typing).</summary>
+    [ObservableProperty] public partial IReadOnlyList<DangerMark> Dangers { get; private set; } = [];
+
+    /// <summary>Why the statement at the caret is dangerous, shown under the editor; null when it is not.</summary>
+    [ObservableProperty] public partial string? CurrentDanger { get; private set; }
+
+    /// <summary>Bookmarked line numbers (1-based).</summary>
+    public ObservableCollection<int> Bookmarks { get; } = [];
+
+    internal AppServices Services => _services;
+
+    /// <summary>Run time of each statement of the last run, by its start offset (drawn after the statement).</summary>
+    public IReadOnlyDictionary<int, string> Timings => _timings;
+
+    /// <summary>Schemas of the database, for the current schema drop-down.</summary>
+    public ObservableCollection<string> Schemas { get; } = [];
 
     public bool InTransaction => TransactionStatus != TransactionStatus.Idle;
 
-    /// <summary>Maximum rows read per result (the rest are counted, not kept).</summary>
-    public long MaxRows { get; set; } = 500;
+    /// <summary>The view moves the caret (and selects <c>Length</c> characters) to a position in the text.</summary>
+    public event EventHandler<(int Start, int Length)>? CaretRequested;
+
+    /// <summary>The view puts text on the clipboard.</summary>
+    public event EventHandler<string>? CopyRequested;
+
+    /// <summary>The view brings the Output tab to the front.</summary>
+    public event EventHandler? OutputRequested;
+
+    /// <summary>Asks where to save a file (title, suggested name); set by the window.</summary>
+    public Func<string, string, Task<string?>>? SaveFile { get; set; }
 
     partial void OnTransactionStatusChanged(TransactionStatus value) => OnPropertyChanged(nameof(InTransaction));
+
+    partial void OnFailuresOnlyChanged(bool value) => OnPropertyChanged(nameof(VisibleLog));
+
+    partial void OnTextChanged(string value) => Analyze();
+
+    partial void OnCaretChanged(int value) => FollowCaret();
+
+    partial void OnCaretStatementChanged(CaretStatementMode value) => FollowCaret();
 
     partial void OnTransactionModeChanged(TransactionMode value)
     {
@@ -218,10 +515,71 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
+    partial void OnIsolationChanged(IsolationLevel value)
+    {
+        if (_connection is { } connection && !_syncingSession)
+        {
+            _ = ApplyIsolationAsync(connection, value);
+        }
+    }
+
+    partial void OnCurrentSchemaChanged(string? value)
+    {
+        if (_connection is { } connection && !_syncingSession && !string.IsNullOrWhiteSpace(value) && value != connection.Session.CurrentSchema)
+        {
+            _ = ApplySchemaAsync(connection, value);
+        }
+    }
+
+    partial void OnSelectedOutlineChanged(OutlineItem? value)
+    {
+        if (value is not null && !_followingCaret)
+        {
+            CaretRequested?.Invoke(this, (value.Start, 0));
+        }
+    }
+
     private async Task ApplyModeAsync(Connection connection, TransactionMode mode)
     {
         await connection.Session.SetTransactionModeAsync(mode).ConfigureAwait(true);
         TransactionStatus = connection.Session.TransactionStatus;
+    }
+
+    private async Task ApplyIsolationAsync(Connection connection, IsolationLevel level)
+    {
+        try
+        {
+            await connection.Session.SetIsolationLevelAsync(level).ConfigureAwait(true);
+            Output.Add(Loc.Instance.Format("Console.IsolationSet", level));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Output.Add(e.Message);
+        }
+    }
+
+    private async Task ApplySchemaAsync(Connection connection, string schema)
+    {
+        try
+        {
+            await connection.Session.SetCurrentSchemaAsync(schema).ConfigureAwait(true);
+            Output.Add(Loc.Instance.Format("Console.SchemaSet", schema));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Output.Add(e.Message);
+        }
+
+        SyncSession(connection);
+    }
+
+    /// <summary>Takes the session's schema and transaction state without applying them back.</summary>
+    private void SyncSession(Connection connection)
+    {
+        _syncingSession = true;
+        TransactionStatus = connection.Session.TransactionStatus;
+        CurrentSchema = connection.Session.CurrentSchema;
+        _syncingSession = false;
     }
 
     private async Task<Connection> ConnectionAsync()
@@ -233,32 +591,95 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
 
         _connection = await _services.Connections.OpenAsync(Source, _services.DataSources).ConfigureAwait(true);
-        await _connection.Session.SetTransactionModeAsync(TransactionMode).ConfigureAwait(true);
-        _runner = new ScriptRunner(_connection.Session, Dialect, history: _services.History, source: Source);
-        CurrentSchema = _connection.Session.CurrentSchema;
+        var session = _connection.Session;
+        await session.SetTransactionModeAsync(TransactionMode).ConfigureAwait(true);
+        if (Isolation != IsolationLevel.Default)
+        {
+            await session.SetIsolationLevelAsync(Isolation).ConfigureAwait(true);
+        }
+
+        session.MessageReceived += OnServerMessage;
+        _runner = new ScriptRunner(session, Dialect, _variables, _services.History, Source);
+        _services.History.Audit(Environment.UserName, "connect", Source.Name, $"{Source.Host}:{Source.Port}/{Source.Database}");
         foreach (var message in _connection.StartupMessages)
         {
             Output.Add(message.Text);
         }
 
+        await LoadSchemasAsync(session).ConfigureAwait(true);
+        SyncSession(_connection);
         return _connection;
+    }
+
+    /// <summary>Schemas for the drop-down: from the explorer when it loaded them, else from the server.</summary>
+    private async Task LoadSchemasAsync(IDbSession session)
+    {
+        var database = _metadata();
+        if (database is null && session is ISchemaInspector inspector)
+        {
+            database = await inspector.InspectAsync(new InspectionScope { Level = IntrospectionLevel.NamesOnly }).ConfigureAwait(true);
+        }
+
+        Schemas.Clear();
+        foreach (var schema in (database?.Children ?? []).Where(c => c.Kind == ObjectKind.Schema).Select(c => c.Name).Order(StringComparer.Ordinal))
+        {
+            Schemas.Add(schema);
+        }
+    }
+
+    /// <summary>Notices and notifications that arrive outside a request (LISTEN/NOTIFY), from any thread.</summary>
+    private void OnServerMessage(object? sender, ServerMessage message) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => Output.Add(message.Channel is { } channel
+            ? Loc.Instance.Format("Console.Notification", channel, message.Text)
+            : $"{message.Severity}: {message.Text}"));
+
+    // ---- Running ------------------------------------------------------------------------------
+
+    /// <summary>The selection, or the statement at the caret, with its offset in the text.</summary>
+    private (string Text, int Offset)? Target()
+    {
+        if (SelectionLength > 0)
+        {
+            var start = Math.Clamp(SelectionStart, 0, Text.Length);
+            return (Text.Substring(start, Math.Min(SelectionLength, Text.Length - start)), start);
+        }
+
+        return ScriptSplitter.StatementAt(Text, Caret, Dialect, CaretStatement, Split) is { } statement ? (statement.Text, statement.Start) : null;
     }
 
     /// <summary>Runs the selection, or the statement at the caret.</summary>
     [RelayCommand]
-    public Task RunAsync()
-    {
-        var text = SelectionLength > 0
-            ? Text.Substring(SelectionStart, Math.Min(SelectionLength, Text.Length - SelectionStart))
-            : ScriptSplitter.StatementAt(Text, Caret, Dialect)?.Text;
-        return string.IsNullOrWhiteSpace(text) ? Task.CompletedTask : ExecuteAsync(text);
-    }
+    public Task RunAsync() => Target() is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset) : Task.CompletedTask;
+
+    /// <summary>Runs the selection or the statement at the caret into a new result tab, keeping the previous results.</summary>
+    [RelayCommand]
+    public Task RunInNewTabAsync() => Target() is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset, keepResults: true) : Task.CompletedTask;
 
     /// <summary>Runs every statement of the console.</summary>
     [RelayCommand]
     public Task RunScriptAsync() => string.IsNullOrWhiteSpace(Text) ? Task.CompletedTask : ExecuteAsync(Text);
 
-    public async Task ExecuteAsync(string script)
+    /// <summary>Runs the statement at the caret, then moves the caret to the next statement.</summary>
+    [RelayCommand]
+    public async Task RunAndAdvanceAsync()
+    {
+        await RunAsync().ConfigureAwait(true);
+        NextStatement();
+    }
+
+    private RunOptions Options() => new()
+    {
+        SafeMode = SafeMode,
+        OnError = OnError,
+        CommitMode = CommitMode,
+        Split = Split,
+        Parameters = Parameters,
+        SingleBatch = SingleBatch,
+        BaseDirectory = BaseDirectory.Trim().Length == 0 ? null : BaseDirectory.Trim(),
+        Execution = new ExecutionOptions { MaxRows = Math.Max(0, MaxRows), TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = 100_000 },
+    };
+
+    public async Task ExecuteAsync(string script, int offset = 0, bool keepResults = false)
     {
         if (IsRunning)
         {
@@ -268,28 +689,50 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         IsRunning = true;
         IsBusy = true;
         _running = new CancellationTokenSource();
-        Results.Clear();
+        _runOffset = offset;
+        var execution = _services.Settings.Current.Execution;
+        if (execution.ClearOutput)
+        {
+            Output.Clear();
+        }
+
+        if (!keepResults && !execution.NewResultTab)
+        {
+            foreach (var old in Results.Where(r => !r.IsPinned).ToList())
+            {
+                Results.Remove(old);
+            }
+
+            SelectedResult = null;
+        }
+
+        _timings.Clear();
+        _services.RecentScripts.Remember(Source.Id, Text);
         var started = DateTimeOffset.Now;
+        var failed = false;
         try
         {
             var connection = await ConnectionAsync().ConfigureAwait(true);
-            var options = new RunOptions
-            {
-                SafeMode = ConnectionTypes.SafeModeOf(Source, _services.DataSources.ConnectionTypes),
-                OnError = ErrorPolicy.Ask,
-                Execution = new ExecutionOptions { MaxRows = MaxRows, MaxValueLength = 100_000 },
-            };
             ResultTabViewModel? current = null;
             ScriptStatement? statement = null;
-            await foreach (var e in _runner!.RunAsync(script, options, this, _running.Token).ConfigureAwait(true))
+            await foreach (var e in _runner!.RunAsync(script, Options(), this, _running.Token).ConfigureAwait(true))
             {
                 switch (e)
                 {
                     case StatementStarted s:
                         statement = s.Statement;
+                        if (ShowSentSql)
+                        {
+                            Output.Add("> " + s.SentSql);
+                        }
+
                         break;
                     case StatementOutput { Event: ResultSetStarted set }:
                         current = new ResultTabViewModel(statement?.LeadingComment ?? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Result"], Results.Count + 1), set.Columns, statement?.Text ?? script);
+                        if (execution.MaskSensitiveColumns)
+                        {
+                            current.Masked.UnionWith(set.Columns.Where(c => ColumnMasking.IsSensitive(c.Name, execution.SensitiveColumns)).Select(c => c.Ordinal));
+                        }
                         Results.Add(current);
                         SelectedResult ??= current;
                         break;
@@ -302,7 +745,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         break;
                     case StatementOutput { Event: ResultSetCompleted done } when current is not null:
                         current.Truncated = done.Truncated;
-                        if (!Source.ReadOnly)
+                        if (!IsReadOnly && current.Masked.Count == 0)
                         {
                             current.MakeEditable();
                         }
@@ -322,26 +765,30 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                             current = null;
                         }
 
-                        Output.Add(finished.Error is { } error
-                            ? $"[{started:HH:mm:ss}] {finished.Status}: {error.Text}{(error.Code is null ? string.Empty : $" ({error.Code})")}"
-                            : string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Done"], started, finished.Elapsed.TotalMilliseconds));
+                        failed |= finished.Status is not RunStatus.Succeeded;
+                        Finished(finished, finished.Statement!, connection, started);
                         break;
                     case ScriptMessage message:
                         Output.Add(message.Text);
                         break;
+                    case ScriptFinished done:
+                        Output.Add(Loc.Instance.Format(done.Stopped ? "Console.SummaryStopped" : "Console.Summary", done.Executed, done.Failed, done.Blocked, done.Elapsed.TotalMilliseconds));
+                        SettleChanges(connection, done.Failed == 0 && done.Blocked == 0 && !done.Stopped);
+                        break;
                 }
             }
 
-            TransactionStatus = connection.Session.TransactionStatus;
-            CurrentSchema = connection.Session.CurrentSchema;
+            SyncSession(connection);
         }
         catch (OperationCanceledException)
         {
             Output.Add(Loc.Instance["Console.Cancelled"]);
         }
-        catch (ConnectionException e)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
+            // Connection failures (unreachable server, wrong password) end the run with their message.
             Output.Add(e.Message);
+            failed = true;
         }
         finally
         {
@@ -350,6 +797,74 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             IsBusy = false;
             _running.Dispose();
             _running = null;
+            OnPropertyChanged(nameof(Timings));
+        }
+
+        var activation = _services.Settings.Current.Execution.ActivateOutput;
+        if (activation == OutputActivation.Always
+            || (failed && activation != OutputActivation.Never)
+            || (Results.Count == 0 && activation == OutputActivation.ErrorsAndNoResults))
+        {
+            OutputRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Reports a finished statement: output, log, inline time, error position and the transaction log.</summary>
+    private void Finished(StatementFinished finished, ScriptStatement statement, Connection connection, DateTimeOffset started)
+    {
+        var at = _runOffset + statement.Start;
+        var ms = finished.Elapsed.TotalMilliseconds;
+        Log.Add(new ConsoleLogRow(DateTimeOffset.Now, finished.Status, ms, finished.Rows, statement.Text, at));
+        OnPropertyChanged(nameof(VisibleLog));
+        _timings[at] = finished.Status == RunStatus.Succeeded
+            ? string.Format(CultureInfo.CurrentCulture, "✓ {0:0} ms", ms)
+            : "✗ " + finished.Status;
+        if (finished.Error is { } error)
+        {
+            Output.Add($"[{started:HH:mm:ss}] {finished.Status}: {error.Text}{(error.Code is null ? string.Empty : $" ({error.Code})")}");
+            if (error.Detail is { Length: > 0 } detail && finished.Status != RunStatus.Blocked)
+            {
+                Output.Add(Loc.Instance.Format("Console.Detail", detail));
+            }
+
+            if (error.Hint is { Length: > 0 } hint)
+            {
+                Output.Add(Loc.Instance.Format("Console.Hint", hint));
+            }
+
+            if (error.Position is { } position)
+            {
+                CaretRequested?.Invoke(this, (Math.Clamp(at + position - 1, 0, Text.Length), 0));
+            }
+        }
+        else
+        {
+            Output.Add(string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Done"], started, ms));
+        }
+
+        var info = StatementAnalyzer.Analyze(statement.Text, Dialect);
+        if (info.Kind == StatementKind.Transaction)
+        {
+            SettleChanges(connection, info.Verb is not ("rollback" or "abort"));
+        }
+        else if (info.Modifies && finished.Status is RunStatus.Succeeded or RunStatus.Failed)
+        {
+            var state = finished.Status == RunStatus.Failed ? ChangeState.Failed : connection.Session.TransactionStatus == TransactionStatus.Idle ? ChangeState.Committed : ChangeState.Pending;
+            TransactionLog.Add(new TransactionLogRow(DateTimeOffset.Now, statement.Text, state));
+        }
+    }
+
+    /// <summary>When the session has no transaction open, pending changes were committed (or rolled back).</summary>
+    private void SettleChanges(Connection connection, bool committed)
+    {
+        if (connection.Session.TransactionStatus != TransactionStatus.Idle)
+        {
+            return;
+        }
+
+        foreach (var row in TransactionLog.Where(r => r.State == ChangeState.Pending))
+        {
+            row.State = committed ? ChangeState.Committed : ChangeState.RolledBack;
         }
     }
 
@@ -370,6 +885,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             await connection.Session.CommitAsync().ConfigureAwait(true);
             TransactionStatus = connection.Session.TransactionStatus;
+            SettleChanges(connection, committed: true);
             Output.Add(Loc.Instance["Console.Committed"]);
         }
     }
@@ -381,13 +897,537 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             await connection.Session.RollbackAsync().ConfigureAwait(true);
             TransactionStatus = connection.Session.TransactionStatus;
+            SettleChanges(connection, committed: false);
             Output.Add(Loc.Instance["Console.RolledBack"]);
         }
     }
 
-    /// <summary>Reformats the console text with the default code style.</summary>
+    // ---- Plans --------------------------------------------------------------------------------
+
+    /// <summary>Shows the estimated plan of the selection or the statement at the caret.</summary>
     [RelayCommand]
-    public void Format() => Text = SqlFormatter.Format(Text, Dialect, Source.CodeStyle);
+    public Task ExplainAsync() => ExplainAsync(analyze: false);
+
+    /// <summary>Runs the statement (rolled back afterwards) and shows its measured plan.</summary>
+    [RelayCommand]
+    public Task ExplainAnalyzeAsync() => ExplainAsync(analyze: true);
+
+    private async Task ExplainAsync(bool analyze)
+    {
+        if (IsRunning || Target() is not { } target || target.Text.Trim().Length == 0)
+        {
+            return;
+        }
+
+        IsRunning = true;
+        IsBusy = true;
+        try
+        {
+            var connection = await ConnectionAsync().ConfigureAwait(true);
+            if (connection.Session is not IPlanProvider plans)
+            {
+                Output.Add(Loc.Instance["Plan.NotSupported"]);
+                return;
+            }
+
+            var sql = _variables.Expand(target.Text, Dialect);
+            var plan = await plans.ExplainAsync(sql, new ExplainOptions { Analyze = analyze, Buffers = ExplainBuffers, Verbose = ExplainVerbose, Settings = ExplainSettings }).ConfigureAwait(true);
+            var tab = new ResultTabViewModel(Loc.Instance[analyze ? "Plan.AnalyzeTitle" : "Plan.Title"], new PlanViewModel(plan), sql);
+            foreach (var old in Results.Where(r => r.Plan is not null && !r.IsPinned).ToList())
+            {
+                Results.Remove(old);
+            }
+
+            Results.Add(tab);
+            SelectedResult = tab;
+            Output.Add(tab.Plan!.Summary);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Output.Add(e.Message);
+            OutputRequested?.Invoke(this, EventArgs.Empty);
+        }
+        finally
+        {
+            IsRunning = false;
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>Shows a plan the user pasted (PostgreSQL's EXPLAIN … FORMAT JSON output) as a plan tab.</summary>
+    [RelayCommand]
+    public void VisualizePlan()
+    {
+        var text = Target()?.Text ?? Text;
+        try
+        {
+            var plan = Dude.Drivers.PostgreSql.PostgresSession.ParsePlan(SelectionLength > 0 ? text : Text, Text.Contains("\"Actual Total Time\"", StringComparison.Ordinal));
+            var tab = new ResultTabViewModel(Loc.Instance["Plan.Pasted"], new PlanViewModel(plan), string.Empty);
+            Results.Add(tab);
+            SelectedResult = tab;
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or IndexOutOfRangeException)
+        {
+            Output.Add(Loc.Instance["Plan.NotAPlan"]);
+            OutputRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    // ---- Editing helpers ----------------------------------------------------------------------
+
+    /// <summary>Reformats the selection, or the whole text, with the data source's own code style or else the one from Settings.</summary>
+    [RelayCommand]
+    public void Format()
+    {
+        var options = Source.CodeStyle ?? _services.Settings.Current.CodeStyle.ToFormatOptions();
+        if (SelectionLength > 0 && SelectionStart + SelectionLength <= Text.Length)
+        {
+            var formatted = SqlFormatter.Format(Text.Substring(SelectionStart, SelectionLength), Dialect, options).TrimEnd();
+            Text = Text[..SelectionStart] + formatted + Text[(SelectionStart + SelectionLength)..];
+            return;
+        }
+
+        Text = SqlFormatter.Format(Text, Dialect, options);
+    }
+
+    /// <summary>Copies the selection (or the statement at the caret) as one line.</summary>
+    [RelayCommand]
+    public void CopyOneLine()
+    {
+        if (Target() is { } target)
+        {
+            CopyRequested?.Invoke(this, SqlFormatter.Minify(target.Text, Dialect));
+        }
+    }
+
+    /// <summary>Runs a read-only SELECT of the rows the UPDATE or DELETE at the caret would change.</summary>
+    [RelayCommand]
+    public Task PreviewChangesAsync()
+    {
+        if (Target() is { } target && SqlEditing.DmlPreview(_variables.Expand(target.Text, Dialect), Dialect) is { } preview)
+        {
+            return ExecuteAsync(preview, target.Offset, keepResults: true);
+        }
+
+        Output.Add(Loc.Instance["Console.NoPreview"]);
+        OutputRequested?.Invoke(this, EventArgs.Empty);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Evaluates the selected expression on the server and prints its value.</summary>
+    [RelayCommand]
+    public async Task EvaluateAsync()
+    {
+        if (IsRunning || Target() is not { } target || target.Text.Trim().Length == 0)
+        {
+            return;
+        }
+
+        var expression = target.Text.Trim().TrimEnd(';');
+        try
+        {
+            var connection = await ConnectionAsync().ConfigureAwait(true);
+            object? value = null;
+            string? error = null;
+            await foreach (var e in connection.Session.ExecuteAsync("SELECT " + _variables.Expand(expression, Dialect), new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+            {
+                value = e is RowsChunk { Rows: [var row, ..] } ? row[0] : value;
+                error = e is RequestCompleted { Error: { } failure } ? failure.Text : error;
+            }
+
+            Output.Add(error ?? $"{expression} = {Convert.ToString(value, CultureInfo.CurrentCulture) ?? "NULL"}");
+            SyncSession(connection);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Output.Add(e.Message);
+        }
+
+        OutputRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Loads the previous (older) history entry of this data source into the editor.</summary>
+    [RelayCommand]
+    public void HistoryPrevious() => LoadHistory(+1);
+
+    /// <summary>Loads the next (newer) history entry of this data source into the editor.</summary>
+    [RelayCommand]
+    public void HistoryNext() => LoadHistory(-1);
+
+    private void LoadHistory(int step)
+    {
+        var entries = _services.History.Search(new HistoryQuery { DataSourceId = Source.Id, Limit = 200 });
+        var index = Math.Clamp(_historyIndex + step, -1, entries.Count - 1);
+        if (index == _historyIndex)
+        {
+            return;
+        }
+
+        _historyIndex = index;
+        Text = index < 0 ? string.Empty : entries[index].Sql;
+        CaretRequested?.Invoke(this, (Text.Length, 0));
+    }
+
+    // ---- Statements: outline, navigation, dangers ---------------------------------------------
+
+    private void Analyze()
+    {
+        var statements = ScriptSplitter.Split(Text, Dialect, Split);
+
+        Outline.Clear();
+        foreach (var s in statements)
+        {
+            Outline.Add(new OutlineItem(s.Line, s.Start, s.End, ConsoleLogRow.FirstLine(s.Text)));
+        }
+
+        Dangers = _services.Settings.Current.Editor.DangerWarnings
+            ? [.. statements.Where(s => !s.IsClientCommand)
+                .Select(s => (Statement: s, Info: StatementAnalyzer.Analyze(s.Text, Dialect)))
+                .Where(x => x.Info.IsDangerous)
+                .Select(x => new DangerMark(x.Statement.Start, x.Statement.Text.Length, Loc.Instance.Format("Console.Danger." + x.Info.Dangers[0], x.Info.Target ?? string.Empty)))]
+            : [];
+        _timings.Clear();
+        OnPropertyChanged(nameof(Timings));
+        FollowCaret();
+    }
+
+    private void FollowCaret()
+    {
+        CurrentStatement = ScriptSplitter.StatementAt(Text, Caret, Dialect, CaretStatement, Split);
+        CurrentDanger = Dangers.FirstOrDefault(d => Caret >= d.Start && Caret <= d.Start + d.Length)?.Message;
+        _followingCaret = true;
+        SelectedOutline = Outline.LastOrDefault(o => o.Start <= Caret);
+        _followingCaret = false;
+    }
+
+    /// <summary>Adds or removes a bookmark on a line.</summary>
+    public void ToggleBookmark(int line)
+    {
+        if (!Bookmarks.Remove(line))
+        {
+            Bookmarks.Add(line);
+        }
+    }
+
+    /// <summary>The first bookmarked line after <paramref name="line"/>, wrapping around; null without bookmarks.</summary>
+    public int? NextBookmark(int line) =>
+        Bookmarks.Count == 0 ? null : Bookmarks.Where(b => b > line).DefaultIfEmpty(Bookmarks.Min()).Min();
+
+    /// <summary>Moves the caret to the start of the next statement.</summary>
+    [RelayCommand]
+    public void NextStatement()
+    {
+        if (Outline.FirstOrDefault(o => o.Start > Caret) is { } next)
+        {
+            CaretRequested?.Invoke(this, (next.Start, 0));
+        }
+    }
+
+    /// <summary>Moves the caret to the start of the previous statement.</summary>
+    [RelayCommand]
+    public void PreviousStatement()
+    {
+        if (Outline.LastOrDefault(o => o.Start < (CurrentStatement?.Start ?? Caret)) is { } previous)
+        {
+            CaretRequested?.Invoke(this, (previous.Start, 0));
+        }
+    }
+
+    /// <summary>Selects the statement at the caret.</summary>
+    [RelayCommand]
+    public void SelectStatement()
+    {
+        if (CurrentStatement is { } statement)
+        {
+            CaretRequested?.Invoke(this, (statement.Start, statement.Text.Length));
+        }
+    }
+
+    // ---- Editor operations (commands of the SQL editor) ---------------------------------------
+
+    /// <summary>The SQL editor has the keyboard focus (editor commands only run then).</summary>
+    [ObservableProperty] public partial bool IsEditorFocused { get; set; }
+
+    /// <summary>The view applies an edit to the document (so it can be undone) and selects the result.</summary>
+    public event EventHandler<ConsoleEdit>? EditRequested;
+
+    /// <summary>The view opens the completion list or the find panel.</summary>
+    public event EventHandler<EditorAction>? EditorActionRequested;
+
+    public void RequestEditorAction(EditorAction action) => EditorActionRequested?.Invoke(this, action);
+
+    private void Edit(int start, int length, string text, int? selectionStart = null, int selectionLength = 0)
+    {
+        var edit = new ConsoleEdit(start, length, text, selectionStart ?? start + text.Length, selectionLength);
+        if (EditRequested is { } apply)
+        {
+            apply(this, edit);
+            return;
+        }
+
+        Text = Text[..start] + text + Text[(start + length)..];
+        SelectionStart = edit.SelectionStart;
+        SelectionLength = edit.SelectionLength;
+        Caret = edit.SelectionStart + edit.SelectionLength;
+    }
+
+    private (int Start, int Length) SelectionOrWord() =>
+        SelectionLength > 0 ? (SelectionStart, SelectionLength) : SqlEditing.WordAt(Text, Caret) ?? (Caret, 0);
+
+    /// <summary>The whole lines touched by the selection (or the caret's line).</summary>
+    private (int Start, int End) Lines()
+    {
+        var from = SelectionLength > 0 ? SelectionStart : Caret;
+        var to = SelectionLength > 0 ? SelectionStart + SelectionLength : Caret;
+        if (to > from && Text[to - 1] == '\n')
+        {
+            to--;
+        }
+
+        var start = from == 0 ? 0 : Text.LastIndexOf('\n', from - 1) + 1;
+        var end = Text.IndexOf('\n', to);
+        return (start, end < 0 ? Text.Length : end);
+    }
+
+    private void EditLines(Func<string, string> change)
+    {
+        var (start, end) = Lines();
+        var text = change(Text[start..end]);
+        Edit(start, end - start, text, start, text.Length);
+    }
+
+    /// <summary>Comments the selected lines out (or back in); block comments when Settings ask for them.</summary>
+    public void ToggleComment()
+    {
+        if (!_services.Settings.Current.Editor.BlockComments)
+        {
+            EditLines(SqlEditing.ToggleLineComments);
+        }
+        else if (SelectionLength > 0)
+        {
+            var text = SqlEditing.ToggleBlockComment(Text.Substring(SelectionStart, SelectionLength));
+            Edit(SelectionStart, SelectionLength, text, SelectionStart, text.Length);
+        }
+        else
+        {
+            EditLines(SqlEditing.ToggleBlockComment);
+        }
+    }
+
+    /// <summary>Upper case for the selection or the word at the caret (lower case when it already is upper case).</summary>
+    public void ChangeCase(bool upper)
+    {
+        var (start, length) = SelectionOrWord();
+        var text = Text.Substring(start, length);
+        var changed = upper && text != text.ToUpperInvariant() ? text.ToUpperInvariant() : text.ToLowerInvariant();
+        Edit(start, length, changed, start, changed.Length);
+    }
+
+    public void TrimLines() => EditLines(SqlEditing.TrimLines);
+
+    /// <summary>The selected values as an IN list.</summary>
+    public void ToInList()
+    {
+        if (SelectionLength > 0)
+        {
+            var text = SqlEditing.ToInList(Text.Substring(SelectionStart, SelectionLength), Dialect);
+            Edit(SelectionStart, SelectionLength, text, SelectionStart, text.Length);
+        }
+    }
+
+    /// <summary>Removes the comments of the selection, or of the whole text.</summary>
+    public void RemoveComments()
+    {
+        var (start, length) = SelectionLength > 0 ? (SelectionStart, SelectionLength) : (0, Text.Length);
+        Edit(start, length, SqlEditing.StripComments(Text.Substring(start, length), Dialect));
+    }
+
+    /// <summary>Puts the selection, or the statement at the caret, on one line.</summary>
+    public void Compact()
+    {
+        if (Target() is { } target)
+        {
+            var text = SqlFormatter.Minify(target.Text, Dialect);
+            Edit(target.Offset, target.Text.Length, text, target.Offset, text.Length);
+        }
+    }
+
+    public void InsertUuid() => Edit(SelectionLength > 0 ? SelectionStart : Caret, SelectionLength, Guid.NewGuid().ToString());
+
+    /// <summary>Copies the selection, or the statement at the caret, as a string literal of a programming language.</summary>
+    public void CopyAsCode(CodeLanguage language)
+    {
+        if (Target() is { } target)
+        {
+            CopyRequested?.Invoke(this, SqlEditing.QuoteFor(target.Text, language));
+        }
+    }
+
+    /// <summary>Selects the next (or previous) occurrence of the selection or the word at the caret.</summary>
+    public void GoToOccurrence(bool forward)
+    {
+        var (start, length) = SelectionOrWord();
+        if (length == 0)
+        {
+            return;
+        }
+
+        var word = Text.Substring(start, length);
+        if (SqlEditing.NextOccurrence(Text, word, start, forward) is { } found)
+        {
+            CaretRequested?.Invoke(this, (found, length));
+        }
+    }
+
+    private int LineOf(int offset) => Text.AsSpan(0, Math.Clamp(offset, 0, Text.Length)).Count('\n') + 1;
+
+    public void ToggleBookmarkAtCaret() => ToggleBookmark(LineOf(Caret));
+
+    public void GoToNextBookmark()
+    {
+        if (NextBookmark(LineOf(Caret)) is { } line)
+        {
+            var offset = 0;
+            for (var i = 1; i < line; i++)
+            {
+                var next = Text.IndexOf('\n', offset);
+                if (next < 0)
+                {
+                    offset = Text.Length; // the line went away: its bookmark leads to the end
+                    break;
+                }
+
+                offset = next + 1;
+            }
+
+            CaretRequested?.Invoke(this, (offset, 0));
+        }
+    }
+
+    /// <summary>Moves the caret to the next or previous part of an identifier (underscores, camelCase humps).</summary>
+    public void MoveByWordPart(bool forward) => CaretRequested?.Invoke(this, (SqlEditing.WordPartBoundary(Text, Caret, forward), 0));
+
+    // ---- Panels -------------------------------------------------------------------------------
+
+    private void RefreshVariables() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        Variables.Clear();
+        foreach (var (name, value) in _variables.All.OrderBy(v => v.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            Variables.Add(new VariableRow(name, value));
+        }
+    });
+
+    /// <summary>Sets a variable from "name = value" typed in the Variables tab.</summary>
+    [RelayCommand]
+    public void SetVariable()
+    {
+        try
+        {
+            _variables.Set(NewVariable);
+            NewVariable = string.Empty;
+        }
+        catch (FormatException e)
+        {
+            Output.Add(e.Message);
+        }
+    }
+
+    [RelayCommand]
+    public void RemoveVariable(VariableRow? row)
+    {
+        if (row is not null)
+        {
+            _variables[row.Name] = null;
+        }
+    }
+
+    /// <summary>The log as text, one statement per line.</summary>
+    public string LogText => string.Join(Environment.NewLine, VisibleLog.Select(r => r.Text));
+
+    [RelayCommand]
+    public void CopyLog() => CopyRequested?.Invoke(this, LogText);
+
+    /// <summary>Asks for a file name and writes the log there.</summary>
+    [RelayCommand]
+    public async Task SaveLogAsync()
+    {
+        if (SaveFile is not { } ask || await ask(Loc.Instance["Console.SaveLog"], "console-log.txt").ConfigureAwait(true) is not { Length: > 0 } file)
+        {
+            return;
+        }
+
+        try
+        {
+            await File.WriteAllTextAsync(file, LogText + Environment.NewLine).ConfigureAwait(true);
+            Output.Add(Loc.Instance.Format("Console.LogSaved", file));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            Output.Add(e.Message);
+        }
+    }
+
+    /// <summary>Moves the caret to the statement of a log row.</summary>
+    [RelayCommand]
+    public void GoToLog(ConsoleLogRow? row)
+    {
+        if (row is not null && row.Offset <= Text.Length)
+        {
+            CaretRequested?.Invoke(this, (row.Offset, 0));
+        }
+    }
+
+    [RelayCommand]
+    public void ClearOutput() => Output.Clear();
+
+    // ---- Result tabs --------------------------------------------------------------------------
+
+    [RelayCommand]
+    public void CloseResult(ResultTabViewModel? result)
+    {
+        if ((result ?? SelectedResult) is { } tab)
+        {
+            Results.Remove(tab);
+        }
+    }
+
+    /// <summary>Shows the SQL that produced a result in a popup.</summary>
+    [RelayCommand]
+    public void ShowQuery(ResultTabViewModel? result) => ShownQuery = (result ?? SelectedResult)?.Sql;
+
+    [RelayCommand]
+    public void CopyShownQuery()
+    {
+        if (ShownQuery is { } sql)
+        {
+            CopyRequested?.Invoke(this, sql);
+        }
+    }
+
+    [RelayCommand]
+    public void CloseShownQuery() => ShownQuery = null;
+
+    /// <summary>Copies rows of a result (the given ones, or all) as TSV, CSV, JSON or INSERT statements.</summary>
+    public async Task CopyRowsAsync(ResultTabViewModel result, IReadOnlyList<object?[]>? rows, ExportFormat format)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var options = ExportOptions.For(format) with { TableName = result.Editable?.Table.Name ?? "result" };
+        var shown = (rows is { Count: > 0 } ? rows : result.Rows)
+            .Select(r => result.Masked.Count == 0 ? r : [.. r.Select((v, i) => result.Masked.Contains(i) ? ColumnMasking.Mask : v)]);
+        var text = await RowExporter.ToTextAsync(result.Columns, shown, options, Dialect).ConfigureAwait(true);
+        CopyRequested?.Invoke(this, text);
+    }
+
+    /// <summary>Copies the plan's raw output.</summary>
+    [RelayCommand]
+    public void CopyPlan(PlanViewModel? plan)
+    {
+        if ((plan ?? SelectedResult?.Plan) is { } shown)
+        {
+            CopyRequested?.Invoke(this, shown.RawText);
+        }
+    }
 
     /// <summary>Saves the pending edits of a result (the selected one by default) on this console's session.</summary>
     [RelayCommand]
@@ -398,9 +1438,25 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             return;
         }
 
+        var changes = buffer.Changes().Select(c => c.Change).ToList();
+        if (IsReadOnly)
+        {
+            Output.Add(Loc.Instance["Table.ReadOnlySource"]);
+            return;
+        }
+
+        // Safe mode: confirm every change, or (destructive level) any deletion.
+        var deletes = changes.Count(c => c.Kind == ChangeKind.Delete);
+        if ((SafeMode == SafeModeLevel.ConfirmChanges || (SafeMode == SafeModeLevel.ConfirmDestructive && deletes > 0))
+            && await AskAsync(new ConsoleQuestion(Question_("Console.Confirm"), [], detail: Loc.Instance.Format("Console.SubmitDetail", changes.Count, deletes))).ConfigureAwait(true) is null)
+        {
+            Output.Add(Loc.Instance["Console.NotSubmitted"]);
+            return;
+        }
+
         var connection = await ConnectionAsync().ConfigureAwait(true);
         var outcome = await Dude.Tools.Editing.ChangeSubmitter.SubmitAsync(
-            connection.Session, _services.Drivers.Get(Source.DriverId).CreateDmlBuilder(), [.. buffer.Changes().Select(c => c.Change)]).ConfigureAwait(true);
+            connection.Session, _services.Drivers.Get(Source.DriverId).CreateDmlBuilder(), changes).ConfigureAwait(true);
         TransactionStatus = connection.Session.TransactionStatus;
         if (outcome.Succeeded)
         {
@@ -426,9 +1482,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     public async ValueTask CloseConnectionAsync()
     {
+        _services.RecentScripts.Remember(Source.Id, Text);
+        _services.Unlocks.Changed -= OnUnlocksChanged;
         if (_connection is { } connection)
         {
             _connection = null;
+            connection.Session.MessageReceived -= OnServerMessage;
             await connection.DisposeAsync().ConfigureAwait(true);
         }
     }
@@ -454,7 +1513,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     }
 
     async Task<bool> IScriptHost.ConfirmAsync(ConfirmationRequest request, CancellationToken cancellationToken) =>
-        await AskAsync(new ConsoleQuestion(Question_("Console.Confirm"), [], detail: request.Reason)).ConfigureAwait(true) is not null;
+        await AskAsync(new ConsoleQuestion(Question_("Console.Confirm"), [], detail: request.Reason + Environment.NewLine + request.Statement.Text)).ConfigureAwait(true) is not null;
 
     /// <summary>A question whose text starts with "{0}" (the detail), without that placeholder: the detail is shown on its own line.</summary>
     private static string Question_(string key) => string.Format(CultureInfo.CurrentCulture, Loc.Instance[key], string.Empty).Trim();

@@ -1,0 +1,652 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Dude.App.ViewModels;
+using Dude.Core.Connections;
+using Dude.Tools.Editing;
+using static Dude.App.Tests.ExplorerUserExtensions;
+
+namespace Dude.App.Tests;
+
+/// <summary>The data editor operated as a user does: toolbar, keys, header clicks, cell menus and typing into cells.</summary>
+[Collection(PostgresUiCollection.Name)]
+public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
+{
+    public ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(this);
+        return GridUserExtensions.DropTestSchemas(pg);
+    }
+
+    /// <summary>A schema of its own with a 120-row table, so other tests' data stays untouched.</summary>
+    private static async Task<DataSource> Setup(Harness h, PostgresUi pg, string schema, string extra = "")
+    {
+        var source = pg.Add(h);
+        await h.RunSql(source, $"""
+            DROP SCHEMA IF EXISTS {schema} CASCADE;
+            CREATE SCHEMA {schema};
+            CREATE TABLE {schema}.parts (id serial PRIMARY KEY, name text NOT NULL, price numeric(8,2), qty int, note text);
+            INSERT INTO {schema}.parts (name, price, qty) SELECT 'part ' || lpad(i::text, 3, '0'), i * 2, i % 7 FROM generate_series(1, 120) i;
+            {extra}
+            """);
+        return source;
+    }
+
+    private static async Task<object?> Scalar(Harness h, DataSource source, string sql)
+    {
+        var active = h.ViewModel.Factory.ActiveDocument;
+        var console = h.ViewModel.OpenConsole(source, sql);
+        await console.RunScriptAsync();
+        var value = console.Results.Single().Rows.Single()[0];
+        h.ViewModel.Factory.CloseDockable(console);
+        h.ViewModel.Factory.Show(active!);
+        Harness.Pump();
+        return value;
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0031", "GRID-0143", "GRID-0097", "GRID-0037", "GRID-0246", "GRID-0022")]
+    public async Task Paging_sorting_filtering_and_history_from_the_toolbar_and_keys()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_paging");
+        var editor = await u.OpenTable(h, "ed_paging", "parts");
+        editor.Rows.Count.ShouldBe(120);
+        h.Screenshot("60-table-editor");
+
+        // Rows per page, then the paging buttons.
+        u.Pick(T("Table.PageSize"), "100");
+        await editor.Loaded();
+        editor.Rows.Count.ShouldBe(100);
+        u.Button(T("Table.NextPage"));
+        await editor.Loaded();
+        editor.Rows.Count.ShouldBe(20);
+        editor.Offset.ShouldBe(100);
+        u.Button(T("Table.PreviousPage"));
+        await editor.Loaded();
+        editor.Offset.ShouldBe(0);
+        u.Button(T("Table.LastPage"));
+        await Until(() => editor.Offset == 100 && !editor.IsBusy, "the last page");
+        u.Button(T("Table.FirstPage"));
+        await Until(() => editor.Offset == 0 && !editor.IsBusy, "the first page");
+        u.Button(T("Table.Count"));
+        await Until(() => editor.TotalRows == 120, "the count");
+
+        // F5 reloads (a row added meanwhile shows up).
+        await h.RunSql(editor.Source, "UPDATE ed_paging.parts SET note = 'fresh' WHERE id = 1");
+        u.Click(h.Grid().Cell(0, "id"));
+        u.Press(PhysicalKey.F5);
+        await Until(() => editor.Rows[0][4] as string == "fresh", "the reload");
+        u.Button(T("Table.Reload"));
+        await editor.Loaded();
+
+        // Header clicks sort on the server; Shift+click adds a level.
+        var grid = h.Grid();
+        u.ClickHeader(grid, "price");
+        await editor.Loaded();
+        u.ClickHeader(grid, "price");
+        await editor.Loaded();
+        editor.Sort.ShouldBe([new SortKey("price", Descending: true)]);
+        editor.Rows[0][1].ShouldBe("part 120");
+        u.ClickHeader(grid, "qty", shift: true);
+        await editor.Loaded();
+        editor.Sort.Count.ShouldBe(2);
+        grid.Header("qty").Content.ShouldBe("qty ↑2");
+
+        // WHERE and ORDER BY are applied with Enter.
+        u.TypeInto(T("Table.Where"), "qty = 3");
+        u.Press(PhysicalKey.Enter);
+        await editor.Loaded();
+        editor.Rows.Count.ShouldBe(17);
+        u.TypeInto(T("Table.OrderBy"), "id DESC");
+        u.Press(PhysicalKey.Enter);
+        await editor.Loaded();
+        editor.Rows[0][0].ShouldBe(115);
+
+        // Back and Forward return to earlier filters, by button and by Alt+Shift+Left / Alt+Shift+Right.
+        u.Button(T("Table.Back"));
+        await editor.Loaded();
+        editor.OrderBy.ShouldBe(string.Empty);
+        editor.Where.ShouldBe("qty = 3");
+        u.Button(T("Table.Forward"));
+        await editor.Loaded();
+        editor.OrderBy.ShouldBe("id DESC");
+        u.Click(h.Grid().Cell(0, "id"));
+        u.Press(PhysicalKey.ArrowLeft, RawInputModifiers.Alt | RawInputModifiers.Shift);
+        await editor.Loaded();
+        editor.OrderBy.ShouldBe(string.Empty);
+        u.Press(PhysicalKey.ArrowRight, RawInputModifiers.Alt | RawInputModifiers.Shift);
+        await editor.Loaded();
+        editor.OrderBy.ShouldBe("id DESC");
+
+        u.Button(T("Table.ClearFilter"));
+        await editor.Loaded();
+        editor.Where.ShouldBeEmpty();
+        editor.Rows.Count.ShouldBe(100);
+
+        // Go to row: the toolbar button and Ctrl+G; a row on another page loads that page.
+        u.Button(T("Table.GoToRow"));
+        await u.AnswerPrompt(h, "110");
+        await Until(() => editor.Offset == 100 && editor.CurrentRow?.Row.Values[0] is 110, "row 110");
+        u.Press(PhysicalKey.G, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await u.AnswerPrompt(h, "5");
+        await Until(() => editor.Offset == 0 && editor.CurrentRow?.Row.Values[0] is 5, "row 5");
+        u.Press(PhysicalKey.G, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await u.AnswerPrompt(h, "nonsense");
+        editor.Status.ShouldBe(T("Table.BadRowNumber"));
+        u.Press(PhysicalKey.G, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await u.AnswerPrompt(h, "500");
+        await Until(() => !editor.IsBusy && editor.Status == T("Table.BadRowNumber"), "row 500 to be missing");
+
+        // All rows at once.
+        u.Pick(T("Table.PageSize"), T("Table.AllRows"));
+        await Until(() => editor.Rows.Count == 120, "all rows");
+    }
+
+    private static DataGridRow ShownRow(DataGrid grid, int row)
+    {
+        var item = grid.ItemsSource!.Cast<object>().ElementAt(row);
+        grid.ScrollIntoView(item, null);
+        Harness.Pump();
+        return grid.GetVisualDescendants().OfType<DataGridRow>().First(r => r.DataContext == item && r.IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    [Feature("DATA-0003", "DATA-0011", "DATA-0012", "DATA-0016", "DATA-0052", "DATA-0060", "DATA-0084", "DATA-0045", "GRID-0099", "GRID-0146", "GRID-0196", "IOEX-0013")]
+    public async Task Cells_are_edited_by_typing_menus_and_shortcuts_then_submitted()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_edit");
+        var editor = await u.OpenTable(h, "ed_edit", "parts");
+        var grid = h.Grid();
+
+        // Typing into a cell stages an edit: the cell is tinted, the tooltip shows the original, the count goes up.
+        u.EditCell(grid, 0, "note", "hello");
+        await Until(() => editor.Rows[0][4] as string == "hello", "the edit");
+        editor.Rows[0].Tips[4].ShouldBe(string.Format(T("Table.Original"), "NULL"));
+        editor.ChangeCountText.ShouldBe(string.Format(T("Table.PendingCount"), 1));
+        ShownRow(grid, 0).Classes.ShouldContain("modified");
+        h.Screenshot("61-table-editor-edited");
+
+        // Undo and Redo: toolbar buttons and keys (with the grid focused).
+        u.Button(T("Table.Undo"));
+        editor.Rows[0][4].ShouldBeNull();
+        u.Button(T("Table.Redo"));
+        editor.Rows[0][4].ShouldBe("hello");
+        u.ClickCell(grid, 0, "id");
+        u.Press(PhysicalKey.Z, RawInputModifiers.Control);
+        editor.Rows[0][4].ShouldBeNull();
+        u.Press(PhysicalKey.Y, RawInputModifiers.Control);
+        editor.Rows[0][4].ShouldBe("hello");
+        u.Press(PhysicalKey.Z, RawInputModifiers.Control);
+        u.Press(PhysicalKey.Z, RawInputModifiers.Control | RawInputModifiers.Shift);
+        editor.Rows[0][4].ShouldBe("hello");
+
+        // NULL, DEFAULT and a SQL expression from the menu and Ctrl+Alt+N; Revert from the menu.
+        u.ClickCell(grid, 1, "price");
+        u.Press(PhysicalKey.N, RawInputModifiers.Control | RawInputModifiers.Alt);
+        editor.Rows[1][2].ShouldBeNull();
+        u.ChooseFromCellMenu(grid, 2, "qty", T("Table.SetNull"));
+        editor.Rows[2][3].ShouldBeNull();
+        u.ChooseFromCellMenu(grid, 2, "qty", T("Table.SetDefault"));
+        editor.Rows[2].Pending[3].ShouldBe("DEFAULT");
+        u.ChooseFromCellMenu(grid, 3, "note", T("Table.SetExpression"));
+        await u.AnswerPrompt(h, "upper('x')");
+        editor.Rows[3].Pending[4].ShouldBe("upper('x')");
+        u.ChooseFromCellMenu(grid, 3, "note", T("Table.Revert"));
+        editor.Rows[3].State.ShouldBe(RowState.Unchanged);
+
+        // Rows: Alt+Insert, the toolbar, the menu, Ctrl+D and Delete.
+        var count = editor.Rows.Count;
+        u.Press(PhysicalKey.Insert, RawInputModifiers.Alt);
+        editor.Rows.Count.ShouldBe(count + 1);
+        u.Button(T("Table.AddRow"));
+        u.ChooseFromCellMenu(grid, 5, "name", T("Table.AddRow"));
+        editor.Rows.Count.ShouldBe(count + 3);
+        u.ClickCell(grid, 10, "name");
+        u.Button(T("Table.Duplicate"));
+        u.ClickCell(grid, 10, "name");
+        u.Press(PhysicalKey.D, RawInputModifiers.Control);
+        u.ChooseFromCellMenu(grid, 10, "name", T("Table.Duplicate"));
+        editor.Rows.Count.ShouldBe(count + 6);
+        editor.Rows.Count(r => r.State == RowState.Inserted).ShouldBe(6);
+        u.ClickCell(grid, 20, "name");
+        u.Press(PhysicalKey.Delete);
+        editor.Rows[20].State.ShouldBe(RowState.Deleted);
+        ShownRow(grid, 20).Classes.ShouldContain("deleted");
+        u.ClickCell(grid, 21, "name");
+        u.Button(T("Table.Delete"));
+        u.ChooseFromCellMenu(grid, 22, "name", T("Table.Delete"));
+        editor.Rows.Count(r => r.State == RowState.Deleted).ShouldBe(3);
+        ShownRow(grid, editor.Rows.ToList().FindIndex(r => r.State == RowState.Inserted)).Classes.ShouldContain("inserted");
+
+        // Revert all, then a real change: the preview shows the SQL, Submit saves it.
+        u.Button(T("Table.RevertAll"));
+        editor.HasChanges.ShouldBeFalse();
+        u.EditCell(grid, 0, "note", "saved");
+        u.ClickCell(grid, 5, "name");
+        u.Press(PhysicalKey.Delete);
+        var preview = u.Find<Expander>(T("Table.Preview"));
+        u.Click(preview.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First());
+        preview.IsExpanded.ShouldBeTrue();
+        editor.PreviewText.ShouldNotBeNull().ShouldContain("DELETE FROM ed_edit.parts WHERE id = 6");
+        u.Button(T("Table.Submit"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the submit");
+        editor.Status.ShouldBe(string.Format(T("Table.Submitted"), 2));
+        (await Scalar(h, source, "SELECT note || (SELECT count(*) FROM ed_edit.parts) FROM ed_edit.parts WHERE id = 1")).ShouldBe("saved119");
+
+        // Ctrl+Enter submits too; the statements are in the query history.
+        u.EditCell(grid, 1, "note", "by key");
+        u.ClickCell(grid, 1, "id");
+        u.Press(PhysicalKey.Enter, RawInputModifiers.Control);
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the Ctrl+Enter submit");
+        (await Scalar(h, source, "SELECT note FROM ed_edit.parts WHERE id = 2")).ShouldBe("by key");
+        u.EditCell(grid, 1, "note", "from the palette");
+        u.RunFromPalette(T("Cmd.SubmitChanges"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the palette submit");
+        h.Services.History.Search(new Core.History.HistoryQuery { Text = "ed_edit.parts" }).Select(e => e.Origin).ShouldContain("data editor");
+
+        // Copy: Ctrl+C (tab-separated), the menu's TSV, INSERT and JSON; paste with Ctrl+V and the menu.
+        u.ClickCell(grid, 0, "name");
+        u.Press(PhysicalKey.C, RawInputModifiers.Control);
+        await Until(() => h.ClipboardText().Result?.StartsWith("1\tpart 001", StringComparison.Ordinal) == true, "the copied row");
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.CopyInsert"));
+        await Until(() => h.ClipboardText().Result?.StartsWith("INSERT INTO ed_edit.parts", StringComparison.Ordinal) == true, "the INSERT");
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.CopyJson"));
+        await Until(() => h.ClipboardText().Result?.Contains("\"name\": \"part 001\"", StringComparison.Ordinal) == true, "the JSON");
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.Copy"));
+        await Until(() => h.ClipboardText().Result?.StartsWith("1\t", StringComparison.Ordinal) == true, "the TSV");
+        await h.SetClipboardText("first\nsecond");
+        u.ClickCell(grid, 2, "note");
+        u.Press(PhysicalKey.V, RawInputModifiers.Control);
+        await Until(() => editor.Rows[2][4] as string == "first" && editor.Rows[3][4] as string == "second", "the paste");
+        await h.SetClipboardText("third");
+        u.ChooseFromCellMenu(grid, 4, "note", T("Table.Paste"));
+        await Until(() => editor.Rows[4][4] as string == "third", "the menu paste");
+        u.Button(T("Table.RevertAll"));
+    }
+
+    [AvaloniaFact]
+    [Feature("DATA-0016", "DATA-0062", "DATA-0018")]
+    public async Task Manual_transactions_are_committed_or_rolled_back_from_the_toolbar()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_tx");
+        h.Services.DataSources.Save(source with { TransactionMode = Sdk.Sessions.TransactionMode.Manual });
+        var editor = await u.OpenTable(h, "ed_tx", "parts");
+        var grid = h.Grid();
+
+        // In a manual transaction Submit leaves the change pending; Commit keeps it.
+        u.EditCell(grid, 0, "note", "one");
+        u.Button(T("Table.Submit"));
+        await Until(() => editor.InTransaction && !editor.IsBusy, "the open transaction");
+        editor.Status.ShouldBe(string.Format(T("Table.SubmittedPending"), 1));
+        h.Screenshot("62-table-editor-transaction");
+        u.Button(T("Console.Commit"));
+        await Until(() => !editor.InTransaction, "the commit");
+        (await Scalar(h, source, "SELECT note FROM ed_tx.parts WHERE id = 1")).ShouldBe("one");
+
+        // Rollback throws the change away.
+        u.EditCell(grid, 1, "note", "two");
+        u.Button(T("Table.Submit"));
+        await Until(() => editor.InTransaction && !editor.IsBusy, "the second transaction");
+        u.Button(T("Console.Rollback"));
+        await Until(() => !editor.InTransaction && !editor.IsBusy, "the rollback");
+        editor.Rows[1][4].ShouldBeNull();
+
+        // Submit and commit does both at once.
+        u.EditCell(grid, 2, "note", "three");
+        u.Button(T("Table.Submit"));
+        await Until(() => editor.InTransaction && !editor.IsBusy, "the third transaction");
+        u.EditCell(grid, 3, "note", "four");
+        u.Button(T("Table.SubmitCommit"));
+        await Until(() => !editor.InTransaction && !editor.IsBusy, "the submit and commit");
+        (await Scalar(h, source, "SELECT string_agg(note, ',' ORDER BY id) FROM ed_tx.parts WHERE id IN (3, 4)")).ShouldBe("three,four");
+    }
+
+    [AvaloniaFact]
+    [Feature("DATA-0043", "DATA-0018", "DATA-0047")]
+    public async Task Read_only_sources_views_and_safe_mode_guard_the_grid()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_safe");
+        await h.RunSql(source, "CREATE MATERIALIZED VIEW ed_safe.frozen AS SELECT * FROM ed_safe.parts WHERE id < 5;");
+
+        // A read-only data source: edit actions say so instead of editing.
+        h.Services.DataSources.Save(source with { ReadOnly = true });
+        var editor = await u.OpenTable(h, "ed_safe", "parts");
+        editor.CanEdit.ShouldBeFalse();
+        var grid = h.Grid();
+        u.ClickCell(grid, 0, "name");
+        u.Press(PhysicalKey.Delete);
+        editor.Status.ShouldBe(T("Table.ReadOnlySource"));
+        editor.StatusIsError.ShouldBeTrue();
+        u.Press(PhysicalKey.Insert, RawInputModifiers.Alt);
+        editor.HasChanges.ShouldBeFalse();
+        h.Screenshot("63-table-editor-read-only");
+
+        // Unlocked for a while (from a console), the read-only source can be edited, with confirmations.
+        h.Services.Unlocks.Unlock(source.Id, TimeSpan.FromMinutes(5));
+        editor.CanEdit.ShouldBeTrue();
+        editor.SafeMode.ShouldBe(SafeModeLevel.ConfirmChanges);
+        h.Services.Unlocks.Lock(source.Id);
+        editor.CanEdit.ShouldBeFalse();
+
+        // Confirm changes: No keeps them pending, Yes saves them.
+        h.Services.DataSources.Save(h.Services.DataSources.Find(source.Id)! with { ReadOnly = false, SafeMode = SafeModeLevel.ConfirmChanges });
+        u.Button(T("Table.Reload"));
+        await editor.Loaded();
+        editor.CanEdit.ShouldBeTrue();
+        u.EditCell(grid, 0, "note", "careful");
+        u.Button(T("Table.Submit"));
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the confirmation");
+        h.ViewModel.Confirm.Message.ShouldContain("UPDATE ed_safe.parts SET note = 'careful'");
+        u.Click(u.Find<Button>("ConfirmNo"));
+        await Until(() => editor.Status == T("Table.SubmitDeclined"), "the declined submit");
+        editor.HasChanges.ShouldBeTrue();
+        u.Button(T("Table.Submit"));
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the second confirmation");
+        u.Click(u.Find<Button>("ConfirmYes"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the confirmed submit");
+
+        // Confirm destructive changes: only deletes ask.
+        h.Services.DataSources.Save(h.Services.DataSources.Find(source.Id)! with { SafeMode = SafeModeLevel.ConfirmDestructive });
+        u.EditCell(grid, 1, "note", "fine");
+        u.Button(T("Table.Submit"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the unguarded update");
+        u.ClickCell(grid, 2, "name");
+        u.Press(PhysicalKey.Delete);
+        u.Button(T("Table.Submit"));
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the delete confirmation");
+        u.Click(u.Find<Button>("ConfirmYes"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the delete");
+        (await Scalar(h, source, "SELECT count(*) FROM ed_safe.parts")).ShouldBe(119L);
+
+        // A materialized view cannot be edited.
+        var frozen = await u.OpenTable(h, "ed_safe", "frozen", group: "Explorer.MaterializedViews");
+        frozen.CanEdit.ShouldBeFalse();
+        u.ClickCell(h.Grid(), 0, "name");
+        u.Press(PhysicalKey.D, RawInputModifiers.Control);
+        frozen.Status.ShouldBe(T("Table.ReadOnly"));
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0024", "GRID-0124", "GRID-0051", "GRID-0052", "GRID-0160", "GRID-0170", "GRID-0103", "GRID-0104", "GRID-0059", "GRID-0090")]
+    public async Task Cell_menus_filter_on_the_server_and_on_loaded_rows_and_group_them()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_filter");
+        var editor = await u.OpenTable(h, "ed_filter", "parts");
+        var grid = h.Grid();
+
+        // Server-side filters from a cell: its value, all but its value, the selected values, text it contains.
+        u.ChooseFromCellMenu(grid, 0, "qty", T("Table.FilterValue"));
+        await editor.Loaded();
+        editor.Where.ShouldBe("qty = 1");
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.ExcludeValue"));
+        await editor.Loaded();
+        editor.Where.ShouldBe("(qty = 1) AND (name <> 'part 001')");
+        editor.Rows.Count.ShouldBe(17);
+        u.Button(T("Table.ClearFilter"));
+        await editor.Loaded();
+        u.ClickCell(grid, 0, "qty");
+        u.ClickCell(grid, 2, "qty", RawInputModifiers.Shift);
+        u.ChooseFromMenu(grid.Cell(2, "qty"), T("Table.FilterSelected"));
+        await editor.Loaded();
+        editor.Where.ShouldBe("qty IN (1, 2, 3)");
+        u.Button(T("Table.ClearFilter"));
+        await editor.Loaded();
+        u.ChooseFromCellMenu(grid, 0, "name", T("Table.FilterContains"));
+        await u.AnswerPrompt(h, "t 11");
+        await Until(() => editor.Rows.Count == 10 && !editor.IsBusy, "the contains filter");
+        u.Button(T("Table.ClearFilter"));
+        await editor.Loaded();
+
+        // Filters on the loaded rows: a condition per column, and text in any cell.
+        u.ChooseFromCellMenu(grid, 0, "price", T("Table.FilterLocal"));
+        await u.AnswerPrompt(h, ">200");
+        editor.Rows.Count.ShouldBe(20);
+        editor.LocalFilterText.ShouldBe("price: >200");
+        u.TypeInto(T("Table.QuickFilter"), "part 11");
+        editor.Rows.Count.ShouldBe(10);
+        h.Screenshot("64-table-editor-local-filters");
+        u.Button(T("Table.ClearLocalFilters"));
+        editor.Rows.Count.ShouldBe(120);
+        editor.QuickFilter.ShouldBeEmpty();
+
+        // Groups: by a column from the menu, statistics of another column, duplicates only, one group's rows.
+        u.ChooseFromCellMenu(grid, 0, "qty", T("Table.GroupByColumn"));
+        editor.IsGroupsOpen.ShouldBeTrue();
+        editor.Groups.Count.ShouldBe(7);
+        u.Pick(T("Table.GroupValues"), "price");
+        editor.Groups.Single(g => g.Value == "0").Sum.ShouldBe(2142.00m.ToString(System.Globalization.CultureInfo.CurrentCulture));
+        u.Pick(T("Table.GroupBy"), "name");
+        u.Check(T("Table.DuplicatesOnly"));
+        editor.Groups.ShouldBeEmpty();
+        u.Check(T("Table.DuplicatesOnly"), false);
+        u.Pick(T("Table.GroupBy"), "qty");
+        h.Screenshot("65-table-editor-groups");
+        var group = editor.Groups.Single(g => g.Value == "3");
+        u.Button(group.ShowLabel);
+        editor.Rows.Count.ShouldBe(17);
+        editor.Rows.ShouldAllBe(r => (int)r.Row.Values[3]! == 3);
+        u.Button(T("Table.ClearLocalFilters"));
+        u.Toggle(T("Table.Groups"));
+        editor.IsPanelOpen.ShouldBeFalse();
+
+        // A heatmap colours a numeric column from low to high.
+        u.ChooseFromCellMenu(grid, 0, "price", T("Table.HeatmapToggle"));
+        editor.Rows[0].Backgrounds[2].ShouldBe(Tools.Grid.Heatmap.Color(0));
+        editor.Rows[^1].Backgrounds[2].ShouldBe(Tools.Grid.Heatmap.Color(1));
+        h.Screenshot("66-table-editor-heatmap");
+        u.ChooseFromCellMenu(grid, 0, "price", T("Table.HeatmapToggle"));
+        editor.Rows[0].Backgrounds[2].ShouldBeNull();
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0041", "GRID-0042", "GRID-0043", "GRID-0044", "GRID-0094", "GRID-0118", "GRID-0144", "GRID-0159", "GRID-0068", "GRID-0164", "GRID-0039", "GRID-0244", "GRID-0147", "GRID-0245", "GRID-0098", "GRID-0168")]
+    public async Task Columns_are_managed_rows_transposed_and_cells_found()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_columns");
+        var editor = await u.OpenTable(h, "ed_columns", "parts");
+        var grid = h.Grid();
+
+        // The column manager: hide, show all, pin, move, format and heatmap; fit and reset widths.
+        u.Toggle(T("Table.Columns"));
+        editor.IsColumnsOpen.ShouldBeTrue();
+        u.Check(string.Format(T("Table.ShowColumn"), "note"), false);
+        grid.Columns.Select(c => c.Tag).ShouldBe(["id", "name", "price", "qty"]);
+        editor.HiddenText.ShouldBe(string.Format(T("Table.HiddenColumns"), 1));
+        u.Button(T("Table.ShowAll"));
+        grid.Columns.Count.ShouldBe(5);
+        u.Check(string.Format(T("Table.PinColumn"), "price"));
+        grid.Columns[0].Tag.ShouldBe("price");
+        grid.FrozenColumnCount.ShouldBe(1);
+        u.Check(string.Format(T("Table.PinColumn"), "price"), false);
+        u.Button(string.Format(T("Table.MoveDown"), "id"));
+        grid.Columns.Select(c => c.Tag).ShouldBe(["name", "id", "price", "qty", "note"]);
+        u.Button(string.Format(T("Table.MoveUp"), "id"));
+        grid.Columns[0].Tag.ShouldBe("id");
+        u.Pick(string.Format(T("Table.FormatColumn"), "price"), "1,234.50");
+        editor.Rows[0].Display[2].ShouldBe(2m.ToString("N2", System.Globalization.CultureInfo.CurrentCulture));
+        u.Pick(string.Format(T("Table.FormatColumn"), "qty"), "12.5 %");
+        editor.Rows[0].Display[3].ShouldBe("100 %");
+        u.Check(string.Format(T("Table.HeatmapColumn"), "qty"));
+        editor.Rows[0].Backgrounds[3].ShouldNotBeNull();
+        h.Screenshot("67-table-editor-columns");
+        u.Button(T("Table.FitColumns"));
+        grid.Columns.ShouldAllBe(c => c.Width.IsStar);
+        u.Button(T("Table.ResetWidths"));
+        grid.Columns.ShouldAllBe(c => c.Width.IsAuto);
+        u.Button(T("Table.ClosePanel"));
+        editor.IsPanelOpen.ShouldBeFalse();
+
+        // The cell menu hides and pins the current column too.
+        u.ChooseFromCellMenu(grid, 0, "note", T("Table.HideColumn"));
+        grid.Columns.Count.ShouldBe(4);
+        u.ChooseFromCellMenu(grid, 0, "qty", T("Table.PinToggle"));
+        grid.Columns[0].Tag.ShouldBe("qty");
+
+        // The transposed view shows columns as rows.
+        u.Toggle(T("Table.Transpose"));
+        editor.TransposedRows.Select(r => r.Column).ShouldBe(["qty", "id", "name", "price"]);
+        var transposed = h.EditorView().FindControl<DataGrid>("TransposedGrid")!;
+        u.Click(transposed.GetVisualDescendants().OfType<DataGridCell>().First(c => c.IsEffectivelyVisible));
+        transposed.SelectedItem.ShouldBe(editor.TransposedRows[0]);
+        h.Screenshot("68-table-editor-transposed");
+        u.Toggle(T("Table.Transpose"));
+
+        // Find in the loaded cells: Ctrl+Shift+F, Enter and Shift+Enter, the buttons, Escape.
+        u.ClickCell(h.Grid(), 0, "name");
+        u.Press(PhysicalKey.F, RawInputModifiers.Control | RawInputModifiers.Shift);
+        editor.IsFindOpen.ShouldBeTrue();
+        u.Type("part 05");
+        u.Press(PhysicalKey.End); // other keys edit the text as usual
+        u.Press(PhysicalKey.Enter);
+        editor.CurrentRow!.Row.Values[0].ShouldBe(50);
+        u.Press(PhysicalKey.Enter);
+        editor.CurrentRow!.Row.Values[0].ShouldBe(51);
+        u.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        editor.CurrentRow!.Row.Values[0].ShouldBe(50);
+        u.Button(T("Table.FindNext"));
+        editor.CurrentRow!.Row.Values[0].ShouldBe(51);
+        u.Button(T("Table.FindPrevious"));
+        editor.CurrentRow!.Row.Values[0].ShouldBe(50);
+        u.TypeInto(T("Table.FindText"), "no such text");
+        u.Press(PhysicalKey.Enter);
+        editor.FindStatus.ShouldBe(T("Table.NoMatch"));
+        u.Press(PhysicalKey.Escape);
+        editor.IsFindOpen.ShouldBeFalse();
+        u.Button(T("Table.Find"));
+        editor.IsFindOpen.ShouldBeTrue();
+        u.Button(T("Table.CloseFind"));
+        editor.IsFindOpen.ShouldBeFalse();
+
+        // Auto-refresh reloads every few seconds, and stops.
+        await h.RunSql(editor.Source, "UPDATE ed_columns.parts SET note = 'later' WHERE id = 1");
+        u.Pick(T("Table.AutoRefresh"), TableEditorViewModel.IntervalText(5));
+        editor.AutoRefreshSeconds.ShouldBe(5);
+        await Until(() => editor.Rows.First(r => (int)r.Row.Values[0]! == 1).Row.Values[4] as string == "later", "the automatic reload", 20);
+        u.Pick(T("Table.AutoRefresh"), T("Table.AutoRefreshOff"));
+        editor.AutoRefreshSeconds.ShouldBe(0);
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0101", "GRID-0025", "GRID-0054", "GRID-0102", "GRID-0127", "GRID-0167", "GRID-0238", "GRID-0075", "GRID-0145")]
+    public async Task Keys_related_rows_and_comparisons()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_links");
+        await h.RunSql(source, """
+            CREATE TABLE ed_links.owners (id int PRIMARY KEY, name text);
+            CREATE TABLE ed_links.pets (id int PRIMARY KEY, owner_id int REFERENCES ed_links.owners, name text);
+            CREATE TABLE ed_links.loose (code text, label text);
+            INSERT INTO ed_links.owners VALUES (1, 'Ada'), (2, 'Grace');
+            INSERT INTO ed_links.pets VALUES (10, 1, 'Rex'), (11, 1, 'Tom'), (12, 2, 'Kit');
+            INSERT INTO ed_links.loose VALUES ('a', 'one'), ('b', 'two');
+            CREATE TABLE ed_links.parts_copy AS SELECT * FROM ed_links.parts WHERE id <> 7;
+            ALTER TABLE ed_links.parts_copy ADD PRIMARY KEY (id);
+            UPDATE ed_links.parts_copy SET name = 'changed' WHERE id = 3;
+            INSERT INTO ed_links.parts_copy VALUES (500, 'extra', 1, 1, NULL);
+            """);
+
+        // A table without a key: the row id identifies rows until the user names key columns.
+        var loose = await u.OpenTable(h, "ed_links", "loose");
+        loose.KeyText.ShouldBe(string.Format(T("Table.KeyRowId"), "ctid"));
+        u.Button(T("Table.ChooseKey"));
+        await u.AnswerPrompt(h, "nope");
+        loose.Status.ShouldBe(string.Format(T("Table.KeyUnknown"), "nope"));
+        u.Button(T("Table.ChooseKey"));
+        await u.AnswerPrompt(h, "code");
+        await loose.Loaded();
+        loose.KeyText.ShouldBe(string.Format(T("Table.KeyVirtual"), "code"));
+        u.EditCell(h.Grid(), 0, "label", "uno");
+        loose.PreviewText.ShouldNotBeNull().ShouldContain("WHERE code = 'a'");
+        u.Button(T("Table.RevertAll"));
+
+        // Related rows: the parent through the foreign key, and back to the children.
+        var pets = await u.OpenTable(h, "ed_links", "pets");
+        pets.KeyText.ShouldBe(string.Format(T("Table.Key"), "id"));
+        u.ClickCell(h.Grid(), 0, "owner_id");
+        u.Toggle(T("Table.References"));
+        var parent = pets.References.ShouldHaveSingleItem();
+        parent.IsParent.ShouldBeTrue();
+        h.Screenshot("69-table-editor-references");
+        u.Button(parent.Label);
+        var owners = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>();
+        owners.Table.Name.ShouldBe("owners");
+        await owners.Loaded();
+        owners.Where.ShouldBe("id = 1");
+        owners.Rows.ShouldHaveSingleItem();
+        u.ClickCell(h.Grid(), 0, "name");
+        u.Toggle(T("Table.References"));
+        var children = owners.References.ShouldHaveSingleItem();
+        children.IsParent.ShouldBeFalse();
+        u.Button(children.Label);
+        await Until(() => pets.Where == "owner_id = 1" && !pets.IsBusy && pets.Rows.Count == 2, "the children in the open pets tab");
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(pets);
+
+        // The cell menu opens the referenced row; a cell that refers to nothing says so.
+        u.ChooseFromCellMenu(h.Grid(), 1, "owner_id", T("Table.OpenReferenced"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(owners);
+        u.ChooseFromCellMenu(h.Grid(), 0, "name", T("Table.OpenReferenced"));
+        owners.Status.ShouldBe(T("Table.NoReference"));
+
+        // Compare with another table: rows only on one side and changed rows, matched by the primary key.
+        var parts = await u.OpenTable(h, "ed_links", "parts");
+        u.Button(T("Table.Compare"));
+        await u.AnswerPrompt(h, "ed_links.parts_copy");
+        var compare = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<CompareDataViewModel>();
+        compare.Right.ShouldBe("ed_links.parts_copy");
+        u.Button(T("Compare.Run"));
+        await Until(() => !compare.IsBusy && compare.Differences.Count == 3, "the comparison");
+        compare.KeyColumns.ShouldBe("id");
+        compare.Differences.Select(d => (d.Kind, d.Key)).ShouldBe([(T("Compare.Changed"), "3"), (T("Compare.Removed"), "7"), (T("Compare.Added"), "500")]);
+        compare.Summary.ShouldBe(string.Format(T("Compare.Summary"), 118, 1, 1, 1));
+        h.Screenshot("70-compare-data");
+        var differences = u.Find<DataGrid>(T("Compare.Differences"));
+        u.Click(differences.GetVisualDescendants().OfType<DataGridCell>().First(c => c.IsEffectivelyVisible));
+        differences.SelectedIndex.ShouldBe(0);
+        u.TypeInto(u.Find<TextBox>(T("Compare.Key")), "nope");
+        u.Button(T("Compare.Run"));
+
+        await Until(() => compare.SummaryIsError, "the bad key");
+        u.TypeInto(u.Find<TextBox>(T("Compare.Right")), "ed_links.missing");
+        u.Button(T("Compare.Run"));
+        await Until(() => compare.SummaryIsError && compare.Summary!.Contains("missing", StringComparison.Ordinal), "the missing table");
+        u.TypeInto(u.Find<TextBox>(T("Compare.Left")), "ed_links.parts");
+        parts.Table.Name.ShouldBe("parts");
+    }
+
+    [AvaloniaFact]
+    [Feature("DATA-0018")]
+    public async Task Sensitive_columns_stay_hidden_until_revealed()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_mask", "CREATE TABLE ed_mask.users (id int PRIMARY KEY, name text, password text); INSERT INTO ed_mask.users VALUES (1, 'ada', 's3cret');");
+        h.Services.DataSources.Save(source with { ConnectionType = "Production" });
+        var editor = await u.OpenTable(h, "ed_mask", "users");
+        editor.Watermark.ShouldNotBeNull();
+        var grid = h.Grid();
+        editor.Rows[0].Display[2].ShouldBe(Core.Connections.ColumnMasking.Mask);
+        u.ChooseFromCellMenu(grid, 0, "password", T("Table.Copy"));
+        await Until(() => h.ClipboardText().Result?.Contains(Core.Connections.ColumnMasking.Mask, StringComparison.Ordinal) == true, "the masked copy");
+        u.Toggle(T("Table.ValuePanel"));
+        editor.Value.Text.ShouldBe(Core.Connections.ColumnMasking.Mask);
+        editor.Value.CanApply.ShouldBeFalse();
+        h.Screenshot("76-table-editor-masked");
+        u.ChooseFromCellMenu(grid, 0, "password", T("Console.RevealColumn"));
+        editor.Rows[0].Display[2].ShouldBe("s3cret");
+        editor.Value.Text.ShouldBe("s3cret");
+    }
+}

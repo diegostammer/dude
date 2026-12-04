@@ -82,7 +82,29 @@ public sealed record ConnectionEvent(Connection Connection, string Kind, string 
 public sealed record ProxyChoice(ProxySettings Proxy, string? Password);
 
 /// <summary>Result of "Test connection", with text the user can copy into a support request.</summary>
-public sealed record ConnectionTestResult(bool Succeeded, string Summary, string Diagnostics);
+public sealed record ConnectionTestResult(bool Succeeded, string Summary, string Diagnostics)
+{
+    /// <summary>What to check when the test failed (<see cref="ConnectionAdvice"/> ids).</summary>
+    public IReadOnlyList<string> Advice { get; init; } = [];
+}
+
+/// <summary>How an external client reaches a data source: resolved settings, with the tunnels they need kept open until disposed.</summary>
+public sealed class ClientEndpoint(IDriver driver, ConnectionSettings settings, IReadOnlyList<ITunnel> tunnels) : IAsyncDisposable
+{
+    public IDriver Driver { get; } = driver;
+
+    public ConnectionSettings Settings { get; } = settings;
+
+    public IReadOnlyList<ITunnel> Tunnels { get; } = tunnels;
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var tunnel in Tunnels)
+        {
+            await tunnel.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+}
 
 /// <summary>
 /// Opens data sources: shared profiles, before-connect hooks, tunnels (command, SSH, proxy), credentials, the driver
@@ -108,6 +130,9 @@ public sealed class ConnectionManager(
 
     /// <summary>Asked before connecting a data source that has <see cref="DataSource.ConfirmScriptConnections"/> set, for scripted connects.</summary>
     public Func<DataSource, bool> ConfirmScriptConnection { get; init; } = _ => false;
+
+    /// <summary>Asked before every connect: false stops it (the PIN lock). Unlocked by default.</summary>
+    public Func<DataSource, CancellationToken, Task<bool>> Unlock { get; init; } = (_, _) => Task.FromResult(true);
 
     public SshAgent? Agent { get; init; }
 
@@ -157,6 +182,11 @@ public sealed class ConnectionManager(
             throw new ConnectionException($"{source.Name}: the connection from a script was not confirmed.");
         }
 
+        if (!await Unlock(source, cancellationToken).ConfigureAwait(false))
+        {
+            throw new ConnectionException($"{source.Name}: DUDE is locked; the PIN was not given.");
+        }
+
         var driver = drivers.Get(source.DriverId);
         var effective = FromUrl(Effective(source, store), driver, platform, WorkspaceDirectory);
         var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
@@ -166,29 +196,7 @@ public sealed class ConnectionManager(
         IDbSession? session = null;
         try
         {
-            var host = variables.Expand(effective.Host)!;
-            var port = effective.Port ?? driver.Info.DefaultPort;
-            if (effective.Tunnel.Enabled)
-            {
-                var tunnel = await Tunnels.StartCommandAsync(effective.Tunnel, commands, variables, cancellationToken).ConfigureAwait(false);
-                tunnels.Add(tunnel);
-                (host, port) = (tunnel.Host, tunnel.Port);
-            }
-            else if (effective.Ssh.Enabled)
-            {
-                var tunnel = await Tunnels.OpenSshAsync(SshRequest(source, effective, ProxyFor(source, effective, effective.Ssh.Hops.FirstOrDefault()?.Host ?? host)), host, port, cancellationToken).ConfigureAwait(false);
-                tunnels.Add(tunnel);
-                (host, port) = (tunnel.Host, tunnel.Port);
-            }
-            else if (ProxyFor(source, effective, effective.Transport == Transport.Socket ? null : host) is { Proxy.Kind: not ProxyKind.None } proxy)
-            {
-                var tunnel = Tunnels.OpenProxy(proxy.Proxy, proxy.Password, host, port);
-                tunnels.Add(tunnel);
-                (host, port) = (tunnel.Host, tunnel.Port);
-            }
-
-            var password = await credentials.ResolveAsync(effective, effective.PasswordSource, effective.User, variables, cancellationToken).ConfigureAwait(false);
-            var settings = Settings(effective, variables, host, port, password, tunnels.Count > 0);
+            var settings = await ResolveAsync(source, effective, variables, driver, tunnels, cancellationToken).ConfigureAwait(false);
             session = await driver.OpenAsync(settings, cancellationToken).ConfigureAwait(false);
             await session.SetTransactionModeAsync(ConnectionTypes.TransactionModeOf(effective, customTypes), cancellationToken).ConfigureAwait(false);
             if (effective.IsolationLevel != IsolationLevel.Default)
@@ -232,6 +240,62 @@ public sealed class ConnectionManager(
         }
     }
 
+    /// <summary>
+    /// The settings an external client (pg_dump, psql, …) needs to reach the data source: tunnels are opened and the
+    /// password resolved as for a connection, but no session is opened. Dispose the endpoint to close the tunnels.
+    /// </summary>
+    public async Task<ClientEndpoint> OpenEndpointAsync(DataSource source, DataSourceStore? store = null, bool trusted = true, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var effective = Effective(source, store);
+        var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
+        RequireTrust(effective, trusted);
+        var driver = drivers.Get(effective.DriverId);
+        await RunHookAsync(effective.Hooks.BeforeConnect, variables, "before-connect", cancellationToken).ConfigureAwait(false);
+        var tunnels = new List<ITunnel>();
+        try
+        {
+            return new ClientEndpoint(driver, await ResolveAsync(source, effective, variables, driver, tunnels, cancellationToken).ConfigureAwait(false), tunnels);
+        }
+        catch
+        {
+            foreach (var tunnel in tunnels)
+            {
+                await tunnel.DisposeAsync().ConfigureAwait(false);
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>Opens the data source's tunnels (adding them to <paramref name="tunnels"/>) and resolves its password into driver settings.</summary>
+    private async Task<ConnectionSettings> ResolveAsync(DataSource source, DataSource effective, ConnectionVariables variables, IDriver driver, List<ITunnel> tunnels, CancellationToken cancellationToken)
+    {
+        var host = variables.Expand(effective.Host)!;
+        var port = effective.Port ?? driver.Info.DefaultPort;
+        if (effective.Tunnel.Enabled)
+        {
+            var tunnel = await Tunnels.StartCommandAsync(effective.Tunnel, commands, variables, cancellationToken).ConfigureAwait(false);
+            tunnels.Add(tunnel);
+            (host, port) = (tunnel.Host, tunnel.Port);
+        }
+        else if (effective.Ssh.Enabled)
+        {
+            var tunnel = await Tunnels.OpenSshAsync(SshRequest(source, effective, ProxyFor(source, effective, effective.Ssh.Hops.FirstOrDefault()?.Host ?? host)), host, port, cancellationToken).ConfigureAwait(false);
+            tunnels.Add(tunnel);
+            (host, port) = (tunnel.Host, tunnel.Port);
+        }
+        else if (ProxyFor(source, effective, effective.Transport == Transport.Socket ? null : host) is { Proxy.Kind: not ProxyKind.None } proxy)
+        {
+            var tunnel = Tunnels.OpenProxy(proxy.Proxy, proxy.Password, host, port);
+            tunnels.Add(tunnel);
+            (host, port) = (tunnel.Host, tunnel.Port);
+        }
+
+        var password = await credentials.ResolveAsync(effective, effective.PasswordSource, effective.User, variables, cancellationToken).ConfigureAwait(false);
+        return Settings(effective, variables, host, port, password, tunnels.Count > 0);
+    }
+
     /// <summary>Opens and closes a connection, collecting what happened for the "Test connection" dialog.</summary>
     public async Task<ConnectionTestResult> TestAsync(DataSource source, DataSourceStore? store = null, bool trusted = true, CancellationToken cancellationToken = default)
     {
@@ -267,7 +331,7 @@ public sealed class ConnectionManager(
                 log.AppendLine(CultureInfo.InvariantCulture, $"  caused by {inner.GetType().Name}: {inner.Message}");
             }
 
-            return new ConnectionTestResult(false, e.Message, log.ToString());
+            return new ConnectionTestResult(false, e.Message, log.ToString()) { Advice = ConnectionAdvice.For(e) };
         }
     }
 

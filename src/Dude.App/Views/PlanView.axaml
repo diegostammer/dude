@@ -1,0 +1,147 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.PlanView"
+             x:DataType="vm:PlanViewModel">
+  <UserControl.Styles>
+    <Style Selector="TreeView#PlanTree TreeViewItem">
+      <Setter Property="IsExpanded" Value="True" />
+      <Setter Property="MinHeight" Value="24" />
+    </Style>
+    <Style Selector="Grid.expensive TextBlock">
+      <Setter Property="Foreground" Value="#C93C37" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Grid.match TextBlock">
+      <Setter Property="TextDecorations" Value="Underline" />
+    </Style>
+    <Style Selector="TabControl#PlanTabs > TabItem">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Padding" Value="8,2" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="8,4" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="{l:Tr Plan.Threshold}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+          <NumericUpDown Value="{Binding Threshold}" Minimum="1" Maximum="100" Increment="5" FormatString="0" Width="64" ShowButtonSpinner="False"
+                         AutomationProperties.Name="{l:Tr Plan.Threshold}" />
+          <TextBox Text="{Binding Search}" Width="150" PlaceholderText="{l:Tr Plan.Search}" AutomationProperties.Name="{l:Tr Plan.Search}" />
+          <Button Padding="8,2" Content="{l:Tr Plan.SavePng}" Name="SavePlan" AutomationProperties.Name="{l:Tr Plan.SavePng}" />
+          <Button Padding="8,2" Content="{l:Tr Plan.CopyRaw}" Name="CopyPlan" AutomationProperties.Name="{l:Tr Plan.CopyRaw}" />
+        </StackPanel>
+        <TextBlock Text="{Binding Summary}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+    <Grid ColumnDefinitions="*,4,280">
+      <TabControl Name="PlanTabs" Padding="0">
+        <TabItem Header="{l:Tr Plan.Tree}">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,120,130,100,56" Margin="28,4,8,2">
+              <TextBlock Text="{l:Tr Plan.Operation}" Classes="muted" FontSize="11" />
+              <TextBlock Grid.Column="1" Text="{l:Tr Plan.Cost}" Classes="muted" FontSize="11" />
+              <TextBlock Grid.Column="2" Text="{l:Tr Plan.Rows}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
+              <TextBlock Grid.Column="3" Text="{l:Tr Plan.Time}" Classes="muted" FontSize="11" />
+              <TextBlock Grid.Column="4" Text="{l:Tr Plan.Share}" Classes="muted" FontSize="11" />
+            </Grid>
+            <TreeView Name="PlanTree" ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedRow}" AutomationProperties.Name="{l:Tr Plan.Tree}">
+              <TreeView.ItemTemplate>
+                <TreeDataTemplate x:DataType="vm:PlanRowViewModel" ItemsSource="{Binding Children}">
+                  <Grid ColumnDefinitions="*,120,130,100,56" Classes.expensive="{Binding IsExpensive}" Classes.match="{Binding IsMatch}" Background="{Binding Heat}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="⚠ " Foreground="#C93C37" IsVisible="{Binding HasIssues}" />
+                      <TextBlock Text="{Binding Operation}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Cost}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Rows}" />
+                    <TextBlock Grid.Column="3" Text="{Binding Time}" />
+                    <TextBlock Grid.Column="4" Text="{Binding ShareText}" />
+                  </Grid>
+                </TreeDataTemplate>
+              </TreeView.ItemTemplate>
+            </TreeView>
+          </DockPanel>
+        </TabItem>
+        <TabItem Header="{l:Tr Plan.Diagram}">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="8,4">
+              <TextBlock Text="{l:Tr Plan.Zoom}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+              <Slider Value="{Binding Zoom}" Minimum="0.3" Maximum="2" Width="160" AutomationProperties.Name="{l:Tr Plan.Zoom}" />
+            </StackPanel>
+            <ScrollViewer HorizontalScrollBarVisibility="Auto">
+              <c:PlanDiagram Name="Diagram" Plan="{Binding}" Zoom="{Binding Zoom}" HorizontalAlignment="Left" VerticalAlignment="Top" />
+            </ScrollViewer>
+          </DockPanel>
+        </TabItem>
+        <TabItem Header="{l:Tr Plan.Table}">
+          <DataGrid ItemsSource="{Binding Visible}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True" GridLinesVisibility="Horizontal"
+                    FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Plan.Table}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{l:Tr Plan.Operation}" Binding="{Binding IndentedOperation}" x:DataType="vm:PlanRowViewModel" Width="*" />
+              <DataGridTextColumn Header="{l:Tr Plan.Cost}" Binding="{Binding Cost}" x:DataType="vm:PlanRowViewModel" />
+              <DataGridTextColumn Header="{l:Tr Plan.Rows}" Binding="{Binding Rows}" x:DataType="vm:PlanRowViewModel" />
+              <DataGridTextColumn Header="{l:Tr Plan.Time}" Binding="{Binding Time}" x:DataType="vm:PlanRowViewModel" />
+              <DataGridTextColumn Header="{l:Tr Plan.Share}" Binding="{Binding ShareText}" x:DataType="vm:PlanRowViewModel" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </TabItem>
+        <TabItem Header="{l:Tr Plan.Text}">
+          <TextBox Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" BorderThickness="0"
+                   FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Plan.Text}" />
+        </TabItem>
+        <TabItem Header="{l:Tr Plan.Statistics}">
+          <Grid ColumnDefinitions="*,*" Margin="8">
+            <DockPanel Margin="0,0,8,0">
+              <TextBlock DockPanel.Dock="Top" Text="{l:Tr Plan.ByOperation}" Classes="muted" FontSize="11" />
+              <ListBox ItemsSource="{Binding ByOperation}" AutomationProperties.Name="{l:Tr Plan.ByOperation}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PlanStatistic">
+                    <TextBlock Text="{Binding Text}" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+            <DockPanel Grid.Column="1">
+              <TextBlock DockPanel.Dock="Top" Text="{l:Tr Plan.ByRelation}" Classes="muted" FontSize="11" />
+              <ListBox ItemsSource="{Binding ByRelation}" AutomationProperties.Name="{l:Tr Plan.ByRelation}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PlanStatistic">
+                    <TextBlock Text="{Binding Text}" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Grid>
+        </TabItem>
+        <TabItem Header="{l:Tr Plan.Issues}">
+          <ListBox Name="IssueList" ItemsSource="{Binding Issues}" AutomationProperties.Name="{l:Tr Plan.Issues}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:PlanIssue">
+                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </TabItem>
+        <TabItem Header="{l:Tr Plan.Raw}">
+          <TextBox Text="{Binding RawText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" BorderThickness="0"
+                   FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Plan.Raw}" />
+        </TabItem>
+      </TabControl>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="{DynamicResource DudeBorderBrush}" />
+      <ListBox Grid.Column="2" ItemsSource="{Binding Details}" AutomationProperties.Name="{l:Tr Plan.Details}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:PropertyRow">
+            <StackPanel>
+              <TextBlock Text="{Binding Name}" Classes="muted" FontSize="11" />
+              <TextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Grid>
+  </DockPanel>
+</UserControl>

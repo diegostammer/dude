@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.ValuePanelView"
+             x:DataType="vm:ValuePanelViewModel">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Text="{l:Tr Table.ValuePanel}" Margin="0,0,0,4" />
+    <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding Header}" TextWrapping="Wrap" Margin="0,0,0,6" />
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,6" IsVisible="{Binding HasCell}">
+      <TextBlock Text="{l:Tr Value.ViewAs}" VerticalAlignment="Center" Margin="0,0,8,0" />
+      <ComboBox Grid.Column="1" ItemsSource="{Binding Views}" SelectedItem="{Binding SelectedView}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Value.ViewAs}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </Grid>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,6" IsVisible="{Binding IsEncodedView}">
+      <TextBlock Text="{l:Tr Value.Encoding}" VerticalAlignment="Center" Margin="0,0,8,0" />
+      <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ValuePanelViewModel.Encodings}" SelectedItem="{Binding Encoding}" HorizontalAlignment="Stretch"
+                AutomationProperties.Name="{l:Tr Value.Encoding}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </Grid>
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Problem}" Classes="error" TextWrapping="Wrap" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" IsVisible="{Binding HasCell}">
+      <Button Classes="accent" Content="{l:Tr Value.Apply}" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Value.Apply}" />
+      <Button Content="{l:Tr Value.Format}" Command="{Binding FormatCommand}" IsVisible="{Binding CanFormat}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Value.Format}" />
+      <Button Content="{l:Tr Table.SetNull}" Command="{Binding SetNullCommand}" IsEnabled="{Binding CanApply}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Value.SetNull}" />
+    </WrapPanel>
+    <Panel IsVisible="{Binding HasCell}">
+      <!-- Text, JSON, XML and binary decoded as text -->
+      <TextBox Text="{Binding Text}" IsVisible="{Binding IsTextView}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
+               FontFamily="{DynamicResource DudeEditorFontFamily}" VerticalContentAlignment="Top" AutomationProperties.Name="{l:Tr Value.Text}" />
+      <!-- Hex dump and hex editing -->
+      <DockPanel IsVisible="{Binding IsHexView}">
+        <TextBox DockPanel.Dock="Bottom" Text="{Binding HexText}" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120" Margin="0,6,0,0"
+                 FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Value.HexEdit}" />
+        <ScrollViewer HorizontalScrollBarVisibility="Auto">
+          <SelectableTextBlock Text="{Binding HexDump}" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="11" />
+        </ScrollViewer>
+      </DockPanel>
+      <!-- Picture -->
+      <Image IsVisible="{Binding IsImageView}" Source="{Binding ImageBytes, Converter={x:Static c:DataConverters.BytesToBitmap}}" Stretch="Uniform"
+             VerticalAlignment="Top" MaxHeight="400" />
+      <!-- UNIX time -->
+      <SelectableTextBlock IsVisible="{Binding IsUnixView}" Text="{Binding UnixText}" TextWrapping="Wrap" />
+      <!-- Array items -->
+      <DockPanel IsVisible="{Binding IsArrayView}">
+        <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Content="{l:Tr Value.AddItem}" Command="{Binding AddItemCommand}" Margin="0,6,0,0"
+                AutomationProperties.Name="{l:Tr Value.AddItem}" />
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Items}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ArrayItem">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+                  <TextBox Text="{Binding Text}" PlaceholderText="NULL" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{Binding Label}" />
+                  <Button Grid.Column="1" Classes="icon" Margin="4,0,0,0" Width="26" Height="26" Padding="4"
+                          Command="{Binding $parent[ItemsControl].((vm:ValuePanelViewModel)DataContext).RemoveItemCommand}" CommandParameter="{Binding}"
+                          ToolTip.Tip="{l:Tr Value.RemoveItem}" AutomationProperties.Name="{l:Tr Value.RemoveItem}">
+                    <c:Icon Kind="X" />
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Panel>
+  </DockPanel>
+</UserControl>

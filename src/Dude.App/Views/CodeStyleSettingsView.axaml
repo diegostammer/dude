@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.CodeStyleSettingsView"
+             x:DataType="vm:ConsoleSettingsViewModel">
+  <StackPanel Spacing="12">
+    <TextBlock Text="{l:Tr Settings.KeywordCase}" />
+    <ComboBox ItemsSource="{Binding WordCases}" SelectedItem="{Binding KeywordCase}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.KeywordCase}" />
+    <TextBlock Text="{l:Tr Settings.IdentifierCase}" />
+    <ComboBox ItemsSource="{Binding WordCases}" SelectedItem="{Binding IdentifierCase}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.IdentifierCase}" />
+    <TextBlock Text="{l:Tr Settings.IndentSize}" />
+    <NumericUpDown Value="{Binding IndentSize}" Minimum="1" Maximum="16" Increment="1" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.IndentSize}" />
+    <CheckBox IsChecked="{Binding UseTabs}" Content="{l:Tr Settings.UseTabs}" />
+    <CheckBox IsChecked="{Binding OneItemPerLine}" Content="{l:Tr Settings.OneItemPerLine}" />
+    <CheckBox IsChecked="{Binding LeadingCommas}" Content="{l:Tr Settings.LeadingCommas}" />
+    <CheckBox IsChecked="{Binding BreakBeforeLogicalOperators}" Content="{l:Tr Settings.BreakBeforeAndOr}" />
+    <CheckBox IsChecked="{Binding BlankLineBetweenStatements}" Content="{l:Tr Settings.BlankLines}" />
+    <TextBlock Text="{l:Tr Settings.StylePreview}" />
+    <SelectableTextBlock Name="StylePreview" Text="{Binding Preview}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+  </StackPanel>
+</UserControl>

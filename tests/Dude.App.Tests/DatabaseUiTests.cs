@@ -265,8 +265,8 @@ public class DatabaseUiTests(PostgresUi pg)
         editor.Text.ShouldBe(console.Text);
         editor.TextArea.TextView.LineTransformers.ShouldNotBeEmpty();
         var tabs = view.FindControl<TabControl>("ResultTabs").ShouldNotBeNull();
-        tabs.Items.Count.ShouldBe(2);
-        var grid = ((TabItem)tabs.Items[0]!).Content.ShouldBeOfType<DockPanel>().Children.OfType<DataGrid>().Single(); // editable: one table, key included
+        tabs.Items.Count.ShouldBe(6); // the result, then Output, Log, Changes, Variables and Outline
+        var grid = ((TabItem)tabs.Items[0]!).Content.ShouldBeOfType<DockPanel>().GetVisualDescendants().OfType<DataGrid>().Single(); // editable: one table, key included
         grid.Columns.Select(c => c.Header).ShouldBe(["id", "customer_id", "total"]);
         h.Screenshot("23-console-table-rows");
 
@@ -301,7 +301,7 @@ public class DatabaseUiTests(PostgresUi pg)
         console.Results[0].Rows.Select(r => r[0]).ShouldBe(["Ada", "Grace", "Linus"]);
         console.Results[1].Rows.ShouldHaveSingleItem()[0].ShouldBe(3L);
         console.Output.ShouldContain("UPDATE 1");
-        console.Output.Last().ShouldContain("Done in");
+        console.Output.ShouldContain(o => o.Contains("Done in", StringComparison.Ordinal));
         h.Screenshot("24-console-script");
 
         // Running only the statement at the caret.
@@ -681,7 +681,7 @@ public class DatabaseUiTests(PostgresUi pg)
 
         var view = Visual<QueryConsoleView>(h).ShouldNotBeNull();
         var tabs = view.FindControl<TabControl>("ResultTabs").ShouldNotBeNull();
-        ((TabItem)tabs.Items[0]!).Content.ShouldBeOfType<DockPanel>().Children.OfType<DataGrid>().ShouldHaveSingleItem().Columns.Select(c => c.Header).ShouldBe(["id", "label", "doubled"]); // headers keep the alias
+        ((TabItem)tabs.Items[0]!).Content.ShouldBeOfType<DockPanel>().GetVisualDescendants().OfType<DataGrid>().ShouldHaveSingleItem().Columns.Select(c => c.Header).ShouldBe(["id", "label", "doubled"]); // headers keep the alias
 
         result.GridRows[1][1] = "renamed";
         result.HasChanges.ShouldBeTrue();

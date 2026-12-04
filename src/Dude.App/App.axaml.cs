@@ -14,42 +14,69 @@ public sealed class App : Application
     /// <summary>Set by the host (Dude.Desktop or tests) before the application starts.</summary>
     public static AppServices? Services { get; set; }
 
+    /// <summary>The start-up command line (connections, files, links to open).</summary>
+    public static Dude.Core.Cli.CommandLineOptions? StartupOptions { get; set; }
+
+    /// <summary>The single-instance channel through which later launches hand over their command lines.</summary>
+    public static Dude.Core.Instance.SingleInstance? Instance { get; set; }
+
     /// <summary>When set, the main window is saved to this PNG after it renders and the app exits.</summary>
     public static string? ScreenshotFile { get; set; }
-
-    /// <summary>The command line: the workspace and files it names open once the window is up.</summary>
-    public static Dude.Core.Cli.CommandLineOptions? StartupOptions { get; set; }
 
     /// <summary>The window manager of the running application (null until it starts).</summary>
     public static WindowManager? Windows { get; private set; }
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "Runs only in the desktop process: the headless test application has no desktop lifetime; Start holds the logic.")]
     public override void OnFrameworkInitializationCompleted()
     {
         if (Services is not null && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
-            var manager = CreateWindowManager(Services);
-            var window = manager.OpenStartupWindows();
-            Windows = manager;
-            desktop.MainWindow = window;
-            if (StartupOptions is { } options)
-            {
-                LaunchArguments.Open(manager.Active, options);
-            }
+            Start(Services, window => desktop.MainWindow = window, () => desktop.Shutdown());
 
-            if (ScreenshotFile is { } file)
+            // macOS hands dude:// links to the running app as activations, not as arguments.
+            if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
             {
-                window.Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(() =>
+                activatable.Activated += (_, e) =>
                 {
-                    Screenshots.Save(window, file);
-                    desktop.Shutdown();
-                }, TimeSpan.FromSeconds(2));
+                    if (e is ProtocolActivatedEventArgs link && Windows?.Active is { } main)
+                    {
+                        _ = main.HandleCommandLineAsync(new Dude.Core.Cli.CommandLineOptions { Urls = [link.Uri.ToString()] });
+                    }
+                };
             }
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// Opens the startup windows, carries out the command line (and those of later launches), and for a screenshot run saves the window and
+    /// shuts down two seconds after it opened.
+    /// </summary>
+    public MainWindow Start(AppServices services, Action<Window> setMainWindow, Action shutdown)
+    {
+        ArgumentNullException.ThrowIfNull(setMainWindow);
+        ArgumentNullException.ThrowIfNull(shutdown);
+        var manager = CreateWindowManager(services);
+        var window = manager.OpenStartupWindows();
+        Windows = manager;
+        setMainWindow(window);
+        // What the command line names (workspace, files, links, connections), and later launches' command lines.
+        manager.Active.AttachCommandLine(StartupOptions, Instance);
+
+        if (ScreenshotFile is { } file)
+        {
+            window.Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(() =>
+            {
+                Screenshots.Save(window, file);
+                shutdown();
+            }, TimeSpan.FromSeconds(2));
+        }
+
+        return window;
     }
 
     /// <summary>Applies language and theme and creates the window manager (which registers the commands).</summary>

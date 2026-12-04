@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.Core.Connections;
+using Dude.Core.History;
 using Dude.Sdk.Dialects;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Metadata;
@@ -17,9 +18,23 @@ using SortKey = Dude.Tools.Editing.SortKey;
 
 namespace Dude.App.ViewModels;
 
-/// <summary>A grid row of the table editor: shows an <see cref="EditRow"/>'s values and writes edits back through the buffer.</summary>
-public sealed class GridRow(EditBuffer buffer, EditRow row) : INotifyPropertyChanged
+/// <summary>How a grid shows cells beyond their values: column formats and heatmap colours (by column ordinal).</summary>
+public sealed class GridLook
 {
+    /// <summary>Display text for a value, or null for the default text.</summary>
+    public Func<int, object?, string?>? Format { get; init; }
+
+    /// <summary>Cell background (#AARRGGBB), or null.</summary>
+    public Func<int, object?, string?>? Background { get; init; }
+}
+
+/// <summary>A grid row of the table editor: shows an <see cref="EditRow"/>'s values and writes edits back through the buffer.</summary>
+public sealed class GridRow(EditBuffer buffer, EditRow row, GridLook? look = null) : INotifyPropertyChanged
+{
+    private string[]? _display;
+    private string?[]? _tips;
+    private string?[]? _backgrounds;
+
     public EditRow Row => row;
 
     public RowState State => row.State;
@@ -50,16 +65,60 @@ public sealed class GridRow(EditBuffer buffer, EditRow row) : INotifyPropertyCha
         _ => null,
     })];
 
+    /// <summary>Per column: the text shown in the cell (pending DEFAULT or expression, the column's format, or the value).</summary>
+    public string[] Display => _display ??= [.. Pending.Select((pending, i) => pending ?? look?.Format?.Invoke(i, row.Values[i]) ?? OneLine(Text(row.Values[i], CultureInfo.CurrentCulture)))];
+
+    /// <summary>Per column: NULL, DEFAULT and SQL expressions are shown muted.</summary>
+    public bool[] Muted => [.. Pending.Select((pending, i) => pending is not null || row.Values[i] is null)];
+
+    /// <summary>Per column: "Original: …" on cells changed since they were read, else null.</summary>
+    public string?[] Tips => _tips ??= [.. Enumerable.Range(0, row.Values.Length).Select(i => row.State == RowState.Modified && row.IsChanged(i)
+        ? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.Original"], Text(row.Original[i], CultureInfo.CurrentCulture))
+        : null)];
+
+    /// <summary>Per column: a background colour (heatmap), or null.</summary>
+    public string?[] Backgrounds => _backgrounds ??= [.. Enumerable.Range(0, row.Values.Length).Select(i => look?.Background?.Invoke(i, row.Values[i]))];
+
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>Text on one line: line breaks show as ↵ (the value panel shows the full text).</summary>
+    public static string OneLine(string text) => text.Contains('\n', StringComparison.Ordinal) ? text.ReplaceLineEndings(" ↵ ") : text;
+
+    /// <summary>Cell text: NULL shows as "NULL", binary as hex (the first 64 bytes).</summary>
+    public static string Text(object? value, CultureInfo culture) => value switch
+    {
+        null => "NULL",
+        byte[] bytes => "0x" + Convert.ToHexString(bytes.AsSpan(0, Math.Min(bytes.Length, 64))),
+        IFormattable f => f.ToString(null, culture),
+        _ => value.ToString() ?? string.Empty,
+    };
 
     /// <summary>Tells the grid to re-read the row (after an edit, undo or revert).</summary>
     public void Refresh()
     {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(State)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Changed)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Pending)));
+        _display = null;
+        _tips = null;
+        _backgrounds = null;
+        foreach (var name in (string[])["Item[]", nameof(State), nameof(Changed), nameof(Pending), nameof(Display), nameof(Muted), nameof(Tips), nameof(Backgrounds)])
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
     }
+}
+
+/// <summary>Where a data editor is: its filter, sort and page (for Back and Forward).</summary>
+public sealed record EditorPlace(string Where, string OrderBy, IReadOnlyList<SortKey> Sort, long Offset);
+
+/// <summary>Rows to export: their columns, the rows (read when the export runs) and, when known, how many.</summary>
+public sealed record ExportRequest(DataSource Source, string Name, IReadOnlyList<ColumnInfo> Columns, Func<CancellationToken, IAsyncEnumerable<object?[]>> Rows)
+{
+    public long? Count { get; init; }
+
+    /// <summary>The rows selected in the grid, offered as "selection only".</summary>
+    public IReadOnlyList<object?[]> Selection { get; init; } = [];
+
+    /// <summary>The table, for SQL INSERT output.</summary>
+    public TableRef? Table { get; init; }
 }
 
 /// <summary>
@@ -79,6 +138,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     private readonly Func<DbObject?> _metadata;
     private Connection? _connection;
     private DbObject? _model;
+    private DbObject? _root;
 
     public TableEditorViewModel(AppServices services, DataSource source, TableRef table, Func<DbObject?>? metadata = null, string? id = null)
         : base(KindName, id ?? NewId(source, table), table.Name)
@@ -91,6 +151,9 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         Source = source;
         Table = table;
         PageSize = DefaultPageSize;
+        Value = new ValuePanelViewModel(this);
+        InitTools();
+        services.Unlocks.Changed += OnUnlocksChanged;
     }
 
     public DataSource Source { get; private set; }
@@ -107,6 +170,8 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
 
         OnPropertyChanged(nameof(Source));
         OnPropertyChanged(nameof(Color));
+        OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(Watermark));
         NotifyTabLook();
     }
 
@@ -132,10 +197,28 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
 
     public string Color => DataSourceLook.Color(_services, Source);
 
+    /// <summary>
+    /// The statement guard of the data source: read-only blocks edits (unless unlocked for a while), the confirming
+    /// levels ask before a submit.
+    /// </summary>
+    public SafeModeLevel SafeMode => _services.Unlocks.Effective(Source, _services.DataSources.ConnectionTypes);
+
+    /// <summary>The connection type's name drawn faintly behind the rows (production, test…), or null.</summary>
+    public string? Watermark => ConnectionTypes.Find(Source.ConnectionType, _services.DataSources.ConnectionTypes) is { Watermark: true } type ? type.Name : null;
+
+    private void OnUnlocksChanged(object? sender, Guid id)
+    {
+        if (id == Source.Id)
+        {
+            OnPropertyChanged(nameof(CanEdit));
+        }
+    }
+
     /// <summary>The loaded page; null until the first load.</summary>
     [ObservableProperty]
     public partial EditBuffer? Buffer { get; private set; }
 
+    /// <summary>The rows shown: the loaded page, less rows hidden by local filters.</summary>
     public ObservableCollection<GridRow> Rows { get; } = [];
 
     /// <summary>Visible columns (the hidden row id is left out); their ordinals index the row values.</summary>
@@ -179,16 +262,52 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     [ObservableProperty]
     public partial bool InTransaction { get; set; }
 
-    public bool CanEdit => Buffer?.Identity.CanEdit == true && !Source.ReadOnly;
+    /// <summary>Key columns chosen by the user for a table without a primary key (empty: the table's own key).</summary>
+    public IReadOnlyList<string> VirtualKey { get; private set; } = [];
+
+    public bool CanEdit => Buffer?.Identity.CanEdit == true && SafeMode != SafeModeLevel.ReadOnly;
 
     public bool HasChanges => Buffer?.HasChanges == true;
 
+    public bool CanUndo => Buffer?.CanUndo == true;
+
+    public bool CanRedo => Buffer?.CanRedo == true;
+
+    /// <summary>"3 pending changes", or null when there are none.</summary>
+    public string? ChangeCountText => Buffer is { ChangeCount: > 0 and var count }
+        ? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.PendingCount"], count)
+        : null;
+
+    /// <summary>How edited rows are found again: the key's columns, the row id, or all values.</summary>
+    public string KeyText => Buffer?.Identity switch
+    {
+        null => string.Empty,
+        { UsesRowId: true } identity => string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.KeyRowId"], identity.Columns[0]),
+        { IsUnique: true } identity => string.Format(CultureInfo.CurrentCulture, Loc.Instance[VirtualKey.Count > 0 ? "Table.KeyVirtual" : "Table.Key"], string.Join(", ", identity.Columns)),
+        _ => Loc.Instance["Table.NoKey"],
+    };
+
     public string PageText => Rows.Count == 0
         ? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.PageEmpty"], TotalRows?.ToString("N0", CultureInfo.CurrentCulture) ?? "?")
-        : string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.Page"], Offset + 1, Offset + Rows.Count(r => r.State != RowState.Inserted), TotalRows?.ToString("N0", CultureInfo.CurrentCulture) ?? "?");
+        : string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.Page"], Offset + 1, Offset + (Buffer?.Rows.Count(r => r.State != RowState.Inserted) ?? 0), TotalRows?.ToString("N0", CultureInfo.CurrentCulture) ?? "?");
 
     /// <summary>Raised after columns change (the view rebuilds its grid columns).</summary>
     public event EventHandler? ColumnsChanged;
+
+    /// <summary>Asks for a line of text (title, initial text, suggestions); set by the main window.</summary>
+    public Func<string, string, Func<string, IEnumerable<string>>?, Task<string?>>? AskText { get; set; }
+
+    /// <summary>Asks a yes/no question (title, message); set by the main window.</summary>
+    public Func<string, string, Task<bool>>? Confirm { get; set; }
+
+    /// <summary>The user asked to export rows to a file.</summary>
+    public event EventHandler<ExportRequest>? ExportRequested;
+
+    /// <summary>The user asked to open another table filtered by a condition (foreign keys, references).</summary>
+    public event EventHandler<(TableRef Table, string Where)>? OpenTableRequested;
+
+    private Task<string?> Ask(string titleKey, string text, Func<string, IEnumerable<string>>? suggest = null) =>
+        AskText is null ? Task.FromResult<string?>(null) : AskText(Loc.Instance[titleKey], text, suggest);
 
     private async Task<Connection> ConnectionAsync()
     {
@@ -226,11 +345,12 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             return _model;
         }
 
-        _model = _metadata()?.Descendants().FirstOrDefault(Matches);
+        _root = _metadata();
+        _model = _root?.Descendants().FirstOrDefault(Matches);
         if (_model is null && connection.Session is ISchemaInspector inspector && Table.Schema is { } schema)
         {
-            var model = await inspector.InspectAsync(new InspectionScope { Schemas = [schema] }).ConfigureAwait(true);
-            _model = model.Descendants().FirstOrDefault(Matches);
+            _root = await inspector.InspectAsync(new InspectionScope { Schemas = [schema] }).ConfigureAwait(true);
+            _model = _root.Descendants().FirstOrDefault(Matches);
         }
 
         return _model;
@@ -255,7 +375,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         {
             var connection = await ConnectionAsync().ConfigureAwait(true);
             var model = await ModelAsync(connection).ConfigureAwait(true);
-            var identity = model is null ? new RowIdentity([], false) { CanEdit = false } : RowIdentity.Choose(model, Dialect);
+            var identity = model is null ? new RowIdentity([], false) { CanEdit = false } : RowIdentity.Choose(model, Dialect, VirtualKey);
             var page = Request(identity) with { PageSize = PageSize == 0 ? 0 : PageSize + 1 }; // one extra row tells whether there is a next page
             IReadOnlyList<ColumnInfo> columns = [];
             var rows = new List<object?[]>();
@@ -307,11 +427,14 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
                     Columns.Add(column);
                 }
 
+                ResetColumnSettings();
                 ColumnsChanged?.Invoke(this, EventArgs.Empty);
             }
 
             RebuildRows();
-            InTransaction = connection.Session.TransactionStatus != TransactionStatus.Idle;
+
+            // InTransaction follows submits, commits and rollbacks: in manual mode a read also opens a transaction,
+            // which holds nothing to commit.
             Status = string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.Loaded"], rows.Count, (DateTimeOffset.Now - started).TotalMilliseconds);
         }
         catch (Exception e) when (e is InvalidOperationException or IOException or TimeoutException or System.Data.Common.DbException or OperationCanceledException)
@@ -322,65 +445,81 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         finally
         {
             IsBusy = false;
-            OnPropertyChanged(nameof(CanEdit));
-            OnPropertyChanged(nameof(PageText));
+            NotifyEditState();
+            OnPropertyChanged(nameof(KeyText));
+            Value.Refresh();
+            RefreshTools();
         }
     }
 
+    private void NotifyEditState()
+    {
+        OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+        OnPropertyChanged(nameof(ChangeCountText));
+        OnPropertyChanged(nameof(PageText));
+    }
+
+    /// <summary>
+    /// Brings the shown rows in line with the buffer, moving, adding and removing only what changed, so the grid keeps
+    /// its selection and current cell (wrappers of rows still there are kept).
+    /// </summary>
     private void RebuildRows()
     {
-        Rows.Clear();
-        foreach (var row in Buffer!.Rows)
+        var buffer = Buffer!;
+        var wrappers = Rows.ToDictionary(r => r.Row);
+        var target = buffer.Rows.Where(Shown).Select(r => wrappers.TryGetValue(r, out var kept) ? kept : new GridRow(buffer, r, Look)).ToList();
+        for (var i = 0; i < target.Count; i++)
         {
-            Rows.Add(new GridRow(Buffer, row));
+            if (i < Rows.Count && Rows[i] == target[i])
+            {
+                continue;
+            }
+
+            var at = Rows.IndexOf(target[i]);
+            if (at > i)
+            {
+                Rows.Move(at, i);
+            }
+            else
+            {
+                Rows.Insert(i, target[i]);
+            }
+        }
+
+        while (Rows.Count > target.Count)
+        {
+            Rows.RemoveAt(Rows.Count - 1);
+        }
+
+        foreach (var row in Rows)
+        {
+            row.Refresh();
         }
     }
 
     private void OnBufferChanged()
     {
-        // Keep wrappers for rows that are still there (the grid keeps its selection), add new ones, drop removed ones.
         var buffer = Buffer!;
-        var wrappers = Rows.ToDictionary(r => r.Row);
-        Rows.Clear();
-        foreach (var row in buffer.Rows)
-        {
-            var wrapper = wrappers.TryGetValue(row, out var kept) ? kept : new GridRow(buffer, row);
-            Rows.Add(wrapper);
-            wrapper.Refresh();
-        }
-
+        RebuildRows();
         PreviewText = buffer.HasChanges ? string.Join(";\n", buffer.Preview(_services.Drivers.Get(Source.DriverId).CreateDmlBuilder()).Select(s => s.Preview)) + ";" : null;
-        OnPropertyChanged(nameof(HasChanges));
-        OnPropertyChanged(nameof(PageText));
+        NotifyEditState();
+        Value.Refresh();
+        RefreshTools();
     }
 
     // ---- Paging, sorting, filtering --------------------------------------------------------------
 
     [RelayCommand]
-    public Task FirstPageAsync()
-    {
-        Offset = 0;
-        return ReloadAsync();
-    }
+    public Task FirstPageAsync() => GoAsync(() => Offset = 0);
 
     [RelayCommand]
-    public Task NextPageAsync()
-    {
-        if (!HasMore)
-        {
-            return Task.CompletedTask;
-        }
-
-        Offset += PageSize;
-        return ReloadAsync();
-    }
+    public Task NextPageAsync() => HasMore ? GoAsync(() => Offset += PageSize) : Task.CompletedTask;
 
     [RelayCommand]
-    public Task PreviousPageAsync()
-    {
-        Offset = Math.Max(0, Offset - PageSize);
-        return ReloadAsync();
-    }
+    public Task PreviousPageAsync() => GoAsync(() => Offset = Math.Max(0, Offset - PageSize));
 
     [RelayCommand]
     public async Task LastPageAsync()
@@ -388,8 +527,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         await CountRowsAsync().ConfigureAwait(true);
         if (TotalRows is { } total && PageSize > 0)
         {
-            Offset = Math.Max(0, (total - 1) / PageSize * PageSize);
-            await ReloadAsync().ConfigureAwait(true);
+            await GoAsync(() => Offset = Math.Max(0, (total - 1) / PageSize * PageSize)).ConfigureAwait(true);
         }
     }
 
@@ -416,7 +554,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     }
 
     /// <summary>Header click: sort by the column (ascending, then descending, then off); with <paramref name="add"/> it adds a sort level.</summary>
-    public Task ToggleSortAsync(string column, bool add = false)
+    public Task ToggleSortAsync(string column, bool add = false) => GoAsync(() =>
     {
         var existing = Sort.FirstOrDefault(k => k.Column == column);
         if (!add)
@@ -439,35 +577,131 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
 
         OrderBy = string.Empty;
         Offset = 0;
-        return ReloadAsync();
-    }
+    });
 
     /// <summary>Filters by a cell's value (or excludes it).</summary>
     public Task FilterByValueAsync(int column, object? value, bool exclude = false)
     {
         var name = Buffer!.Columns[column].Name;
-        var condition = exclude ? TableDataSql.NotEqualTo(name, value, Dialect) : TableDataSql.EqualTo(name, value, Dialect);
+        return AddFilterAsync(exclude ? TableDataSql.NotEqualTo(name, value, Dialect) : TableDataSql.EqualTo(name, value, Dialect));
+    }
+
+    /// <summary>Filters by the values of the selected cells of one column ("column IN (…)").</summary>
+    public Task FilterBySelectedValuesAsync()
+    {
+        if (SelectedCells is not [var (_, column), ..])
+        {
+            return Task.CompletedTask;
+        }
+
+        return AddFilterAsync(TableDataSql.In(Buffer!.Columns[column].Name, SelectedCells.Select(c => c.Row[c.Column]), Dialect));
+    }
+
+    /// <summary>Asks for text and keeps rows whose current column contains it.</summary>
+    public async Task FilterContainsAsync()
+    {
+        if (SelectedCells is [var (_, column), ..] && await Ask("Table.ContainsPrompt", string.Empty).ConfigureAwait(true) is { Length: > 0 } text)
+        {
+            await AddFilterAsync(TableDataSql.Contains(Buffer!.Columns[column].Name, text, Dialect)).ConfigureAwait(true);
+        }
+    }
+
+    private Task AddFilterAsync(string condition) => GoAsync(() =>
+    {
         Where = TableDataSql.And(Where, condition) ?? string.Empty;
         Offset = 0;
         TotalRows = null;
-        return ReloadAsync();
-    }
+    });
 
     [RelayCommand]
-    public Task ApplyFilterAsync()
+    public Task ApplyFilterAsync() => GoAsync(() =>
     {
         Offset = 0;
         TotalRows = null;
-        return ReloadAsync();
-    }
+    });
 
     [RelayCommand]
-    public Task ClearFilterAsync()
+    public Task ClearFilterAsync() => GoAsync(() =>
     {
         Where = string.Empty;
         OrderBy = string.Empty;
         Sort.Clear();
-        return ApplyFilterAsync();
+        Offset = 0;
+        TotalRows = null;
+    });
+
+    // ---- Back and forward ------------------------------------------------------------------------
+
+    private readonly Tools.Grid.NavigationHistory<EditorPlace> _history = new();
+
+    /// <summary>Where the editor is now (as typed: the WHERE text may not have been applied yet).</summary>
+    private EditorPlace _place = new(string.Empty, string.Empty, [], 0);
+
+    public bool CanGoBack => _history.CanGoBack;
+
+    public bool CanGoForward => _history.CanGoForward;
+
+    /// <summary>Moves somewhere (filter, sort, page) and remembers where it was for Back.</summary>
+    private Task GoAsync(Action change)
+    {
+        change();
+        var next = new EditorPlace(Where, OrderBy, [.. Sort], Offset);
+        if (next.Where != _place.Where || next.OrderBy != _place.OrderBy || next.Offset != _place.Offset || !next.Sort.SequenceEqual(_place.Sort))
+        {
+            _history.Leave(_place);
+            _place = next;
+            OnPropertyChanged(nameof(CanGoBack));
+            OnPropertyChanged(nameof(CanGoForward));
+        }
+
+        return ReloadAsync();
+    }
+
+    [RelayCommand]
+    public Task BackAsync() => _history.TryBack(_place, out var place) ? ShowPlaceAsync(place) : Task.CompletedTask;
+
+    [RelayCommand]
+    public Task ForwardAsync() => _history.TryForward(_place, out var place) ? ShowPlaceAsync(place) : Task.CompletedTask;
+
+    private Task ShowPlaceAsync(EditorPlace place)
+    {
+        _place = place;
+        Where = place.Where;
+        OrderBy = place.OrderBy;
+        Sort.Clear();
+        foreach (var key in place.Sort)
+        {
+            Sort.Add(key);
+        }
+
+        Offset = place.Offset;
+        TotalRows = null;
+        OnPropertyChanged(nameof(CanGoBack));
+        OnPropertyChanged(nameof(CanGoForward));
+        return ReloadAsync();
+    }
+
+    // ---- Keys ----------------------------------------------------------------------------------
+
+    /// <summary>Asks for the columns that identify a row (a virtual key), for tables without a primary key.</summary>
+    public async Task ChooseKeyAsync()
+    {
+        var names = Columns.Select(c => c.Name).ToList();
+        if (await Ask("Table.KeyPrompt", string.Join(", ", VirtualKey), text => names.Where(n => n.StartsWith(text.Split(',')[^1].Trim(), StringComparison.OrdinalIgnoreCase)).Select(n => n)).ConfigureAwait(true) is not { } answer)
+        {
+            return;
+        }
+
+        var key = answer.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        if (key.Find(k => !names.Contains(k, StringComparer.Ordinal)) is { } unknown)
+        {
+            Status = string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.KeyUnknown"], unknown);
+            StatusIsError = true;
+            return;
+        }
+
+        VirtualKey = key;
+        await ReloadAsync().ConfigureAwait(true);
     }
 
     // ---- Editing ---------------------------------------------------------------------------------
@@ -478,9 +712,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Cells selected in the grid as (row, column ordinal) (set by the view).</summary>
     public IReadOnlyList<(GridRow Row, int Column)> SelectedCells { get; set; } = [];
 
-    /// <summary>Updates the status-bar statistics of the selected cells.</summary>
+    /// <summary>Updates the status-bar statistics and the side panels for the selected cells.</summary>
     public void SelectionChanged()
     {
+        Value.Refresh();
+        RefreshReferences();
         if (SelectedCells.Count < 2)
         {
             SelectionSummary = null;
@@ -500,7 +736,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             return true;
         }
 
-        Status = Loc.Instance[Source.ReadOnly ? "Table.ReadOnlySource" : "Table.ReadOnly"];
+        Status = Loc.Instance[SafeMode == SafeModeLevel.ReadOnly ? "Table.ReadOnlySource" : "Table.ReadOnly"];
         StatusIsError = true;
         return false;
     }
@@ -552,6 +788,26 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         }
     }
 
+    /// <summary>Sets one cell (value panel, record view); errors (a read-only column) show in the status line.</summary>
+    public void SetCell(GridRow row, int column, object? value)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (!Guard())
+        {
+            return;
+        }
+
+        try
+        {
+            Buffer!.SetValue(row.Row, column, value);
+        }
+        catch (InvalidOperationException e)
+        {
+            Status = e.Message;
+            StatusIsError = true;
+        }
+    }
+
     [RelayCommand]
     public void SetNull() => SetCells(new CellAssignment(string.Empty, null));
 
@@ -564,6 +820,15 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         if (!string.IsNullOrWhiteSpace(sql))
         {
             SetCells(CellAssignment.Sql(string.Empty, sql.Trim()));
+        }
+    }
+
+    /// <summary>Asks for a SQL expression and sets the selected cells to it.</summary>
+    public async Task AskExpressionAsync()
+    {
+        if (Guard() && SelectedCells.Count > 0 && await Ask("Table.ExpressionPrompt", SelectedCells[0].Row.Row.EditOf(SelectedCells[0].Column)?.Expression ?? string.Empty).ConfigureAwait(true) is { } sql)
+        {
+            SetExpression(sql);
         }
     }
 
@@ -599,13 +864,64 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>The selected rows (or all) as text in a format: TSV for spreadsheets, SQL INSERTs, JSON, Markdown, …</summary>
     public Task<string> CopyAsync(ExportFormat format = ExportFormat.Tsv, bool header = true)
     {
-        var rows = (SelectedRows.Count > 0 ? SelectedRows : Rows).Select(r => r.Row.Values);
+        var rows = (SelectedRows.Count > 0 ? SelectedRows : Rows).Select(r => Masked(r.Row.Values));
         return RowExporter.ToTextAsync(Buffer?.Columns ?? [], rows, ExportOptions.For(format) with
         {
             TableName = Dialect.Qualify(Table.Schema, Table.Name),
             Header = header,
-            Columns = [.. Columns.Select(c => c.Ordinal)],
+            Columns = [.. VisibleColumns.Select(c => c.Ordinal)],
         }, Dialect);
+    }
+
+    /// <summary>True while the grid (not a text box) has the keyboard focus; set by the view, used by the grid's shortcuts.</summary>
+    public Func<bool> GridFocus { get; set; } = () => false;
+
+    public bool IsGridFocused => GridFocus();
+
+    /// <summary>The clipboard (set by the view).</summary>
+    public Func<string, Task>? WriteClipboard { get; set; }
+
+    public Func<Task<string?>>? ReadClipboard { get; set; }
+
+    /// <summary>Copies the selected rows (or all) to the clipboard, in a format.</summary>
+    public async Task CopyToClipboardAsync(ExportFormat format = ExportFormat.Tsv)
+    {
+        if (WriteClipboard is not null)
+        {
+            await WriteClipboard(await CopyAsync(format, header: format != ExportFormat.Tsv).ConfigureAwait(true)).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Pastes the clipboard's text at the current cell.</summary>
+    public async Task PasteFromClipboardAsync()
+    {
+        if (ReadClipboard is not null && await ReadClipboard().ConfigureAwait(true) is { Length: > 0 } text)
+        {
+            Paste(text);
+        }
+    }
+
+    /// <summary>Opens the export of this table: every row matching the filter (or the selected rows).</summary>
+    [RelayCommand]
+    public void Export()
+    {
+        var request = Request(null) with { PageSize = 0, Offset = 0 };
+        var ordinals = Columns.Select(c => c.Ordinal).ToArray();
+        ExportRequested?.Invoke(this, new ExportRequest(Source, Dialect.Qualify(Table.Schema, Table.Name), [.. Columns.Select((c, i) => c with { Ordinal = i })], ct => MaskedAsync(TableRows.ReadAsync(_services, Source, TableDataSql.Select(request, Dialect), ordinals, ct), ordinals))
+        {
+            Count = TotalRows,
+            Selection = [.. SelectedRows.Select(r => (object?[])[.. ordinals.Select(i => Masked(r.Row.Values)[i])])],
+            Table = Table,
+        });
+    }
+
+    /// <summary>Exported rows (in the order of <paramref name="ordinals"/>) with hidden columns masked.</summary>
+    private async IAsyncEnumerable<object?[]> MaskedAsync(IAsyncEnumerable<object?[]> rows, int[] ordinals)
+    {
+        await foreach (var row in rows.ConfigureAwait(false))
+        {
+            yield return [.. row.Select((v, i) => IsMasked(ordinals[i]) ? Core.Connections.ColumnMasking.Mask : v)];
+        }
     }
 
     /// <summary>Runs the pending changes (in auto-commit mode they are committed; in a manual transaction they join it).</summary>
@@ -616,10 +932,40 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     [RelayCommand]
     public Task SubmitAndCommitAsync() => SubmitAsync(commit: true);
 
+    /// <summary>Safe mode: asks before changes run on a guarded data source; true to go ahead.</summary>
+    private async Task<bool> ConfirmSubmitAsync(EditBuffer buffer)
+    {
+        var ask = SafeMode switch
+        {
+            SafeModeLevel.ConfirmChanges => true,
+            SafeModeLevel.ConfirmDestructive => buffer.Rows.Any(r => r.State == RowState.Deleted),
+            _ => false,
+        };
+        if (!ask || Confirm is null)
+        {
+            return true;
+        }
+
+        var message = string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.ConfirmSubmit"], buffer.ChangeCount, Source.Name) + "\n\n" + PreviewText;
+        return await Confirm(Loc.Instance["Table.Submit"], message).ConfigureAwait(true);
+    }
+
     private async Task SubmitAsync(bool commit)
     {
         if (Buffer is not { HasChanges: true } buffer || IsBusy)
         {
+            return;
+        }
+
+        if (!Guard())
+        {
+            return;
+        }
+
+        if (!await ConfirmSubmitAsync(buffer).ConfigureAwait(true))
+        {
+            Status = Loc.Instance["Table.SubmitDeclined"];
+            StatusIsError = true;
             return;
         }
 
@@ -629,7 +975,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         {
             var connection = await ConnectionAsync().ConfigureAwait(true);
             var changes = buffer.Changes();
-            var result = await ChangeSubmitter.SubmitAsync(connection.Session, _services.Drivers.Get(Source.DriverId).CreateDmlBuilder(), [.. changes.Select(c => c.Change)], commit).ConfigureAwait(true);
+            var result = await ChangeSubmitter.SubmitAsync(connection.Session, _services.Drivers.Get(Source.DriverId).CreateDmlBuilder(), [.. changes.Select(c => c.Change)], commit, Record).ConfigureAwait(true);
             InTransaction = connection.Session.TransactionStatus != TransactionStatus.Idle;
             if (!result.Succeeded)
             {
@@ -657,6 +1003,21 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         }
     }
 
+    /// <summary>Puts a statement a submit ran into the query history.</summary>
+    private void Record(StatementRun run) => _services.History.Add(new HistoryEntry
+    {
+        DataSourceId = Source.Id,
+        DataSourceName = Source.Name,
+        Database = Source.Database,
+        Schema = Table.Schema,
+        Sql = run.Sql,
+        Duration = run.Duration,
+        Rows = run.RowsAffected,
+        Status = run.Error is null ? RunStatus.Succeeded : RunStatus.Failed,
+        Error = run.Error,
+        Origin = "data editor",
+    });
+
     [RelayCommand]
     public async Task CommitAsync()
     {
@@ -682,6 +1043,8 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
 
     public async ValueTask CloseConnectionAsync()
     {
+        StopAutoRefresh();
+        _services.Unlocks.Changed -= OnUnlocksChanged;
         if (_connection is { } connection)
         {
             _connection = null;
@@ -704,5 +1067,6 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         base.RestoreState(state);
         Where = state.GetValueOrDefault("where") ?? string.Empty;
         OrderBy = state.GetValueOrDefault("orderBy") ?? string.Empty;
+        _place = new EditorPlace(Where, OrderBy, [], 0);
     }
 }

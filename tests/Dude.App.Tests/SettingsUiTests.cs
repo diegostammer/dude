@@ -322,6 +322,14 @@ public class SettingsUiTests
         u.Fill(T("Settings.ProxyUser"), " ");
         S(h).Proxy.User.ShouldBeNull();
 
+        // The proxy password goes to the secret store, never to settings.json.
+        u.Fill(T("Settings.ProxyPassword"), "s3cret");
+        h.Services.Secrets.Get(Dude.Core.Connections.GlobalProxy.SecretKey).ShouldBe("s3cret");
+        File.ReadAllText(h.Services.Paths.SettingsFile).ShouldNotContain("s3cret");
+        u.Find<TextBox>(T("Settings.ProxyPassword")).PasswordChar.ShouldBe('•');
+        u.Fill(T("Settings.ProxyPassword"), string.Empty);
+        h.Services.Secrets.Get(Dude.Core.Connections.GlobalProxy.SecretKey).ShouldBeNull();
+
         u.OpenSettingsPage(T("Settings.Page.Startup"));
         u.Check(T("Settings.MultipleInstances"));
         S(h).Startup.AllowMultipleInstances.ShouldBeTrue();
@@ -404,7 +412,7 @@ public class SettingsUiTests
     }
 
     [AvaloniaFact]
-    [Feature("UIUX-0046", "PLAT-0017", "PLAT-0015", "UIUX-0075", "UIUX-0029")]
+    [Feature("UIUX-0046", "PLAT-0017", "PLAT-0015", "UIUX-0075", "UIUX-0029", "EXPL-0135", "ADMN-0010")]
     public async Task Diagnostics_page_bundles_clears_copies_opens_the_log_and_exports_imports_and_resets()
     {
         using var h = new Harness();
@@ -473,15 +481,19 @@ public class SettingsUiTests
         u.Click(u.Find<Button>(T("Common.Yes")));
         S(h).Appearance.UiFontSize.ShouldBe(13);
 
+        // Nothing is collected or sent: the privacy page says so.
+        u.OpenSettingsPage(T("Settings.Page.Privacy"));
+        u.Find<TextBlock>("PrivacyStatement").Text.ShouldBe(T("Settings.PrivacyStatement"));
+
         // Speed search over the pages.
         u.Fill(T("Settings.Filter"), "proxy");
         u.Find<ListBox>(T("Settings.Tab")).Items.Cast<SettingsPage>().Select(p => p.Id).ShouldBe(["network"]);
         u.Fill(T("Settings.Filter"), string.Empty);
-        u.Find<ListBox>(T("Settings.Tab")).Items.Count.ShouldBe(13);
+        u.Find<ListBox>(T("Settings.Tab")).Items.Count.ShouldBe(16);
     }
 
     [AvaloniaFact]
-    [Feature("UIUX-0120", "UIUX-0017")]
+    [Feature("UIUX-0120", "UIUX-0017", "ADMN-0011")]
     public void Settings_fixed_by_the_administrator_are_disabled_and_marked()
     {
         using var h = new Harness(paths: p => p with { SystemConfig = Path.Combine(p.Config, "..", "system") }, configure: s =>
@@ -502,5 +514,34 @@ public class SettingsUiTests
         u.OpenSettingsPage(T("Settings.Page.Network"));
         h.Window.GetVisualDescendants().OfType<ComboBox>().Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == T("Settings.Proxy")).IsEnabled.ShouldBeFalse();
         S(h).Appearance.Theme.ShouldBe(ThemeMode.Dark);
+    }
+
+    [AvaloniaFact]
+    [Feature("MONI-0016")]
+    public async Task The_diagnostics_page_shows_performance_finds_freezes_and_saves_a_performance_report()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        h.Services.Performance.WindowShown();
+        h.Services.Performance.StartupTime.ShouldNotBeNull();
+        h.Services.Performance.Start();
+        await ExplorerUserExtensions.Until(() => true, "a heartbeat");
+
+        // The user interface is blocked for over a second: the heartbeat notices.
+        Thread.Sleep(1400);
+        await ExplorerUserExtensions.Until(() => h.Services.Performance.Freezes.Count > 0, "the freeze to be noticed", seconds: 5);
+        u.OpenSettingsPage(T("Settings.Page.Diagnostics"));
+        var summary = u.Find<SelectableTextBlock>("PerformanceSummary");
+        summary.Text.ShouldNotBeNull().ShouldContain("MiB");
+        summary.Text.ShouldContain(": " + h.Services.Performance.Freezes.Count);
+        u.Click(u.Find<Button>(T("Diagnostics.RefreshName")));
+        h.Screenshot("69-diagnostics-performance");
+        u.Click(u.Find<Button>(T("Diagnostics.SaveReport")));
+        var report = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();
+        report.Path.ShouldNotBeNull().ShouldStartWith(h.Services.Paths.Logs);
+        report.Text.ShouldContain("Startup to first window (s)");
+        report.Text.ShouldContain("GC collections (gen 0/1/2)");
+        report.Text.ShouldContain("Freezes (UI blocked over 1 s): " + h.Services.Performance.Freezes.Count);
+        h.Services.Notifications.History[0].Message.ShouldBe(Loc.Instance.Format("Diagnostics.ReportSaved", report.Path));
     }
 }

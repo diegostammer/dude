@@ -1,0 +1,63 @@
+using Avalonia.Data.Converters;
+using Avalonia.Media.Imaging;
+using Dude.App.Localization;
+using Dude.App.ViewModels;
+using Dude.Tools.Values;
+
+namespace Dude.App.Controls;
+
+/// <summary>Converters of the data editor, export and import views.</summary>
+public static class DataConverters
+{
+    /// <summary>An enum value as the user reads it: the "Enum.{Type}.{Value}" string, or a fixed technical name.</summary>
+    public static readonly IValueConverter EnumText = new FuncValueConverter<object?, string>(Text);
+
+    /// <summary>Image bytes → bitmap; null when they are not a picture Avalonia can decode.</summary>
+    public static readonly IValueConverter BytesToBitmap = new FuncValueConverter<byte[]?, Bitmap?>(bytes =>
+    {
+        if (bytes is not { Length: > 0 })
+        {
+            return null;
+        }
+
+        try
+        {
+            using var stream = new MemoryStream(bytes);
+            return new Bitmap(stream);
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException or InvalidOperationException)
+        {
+            return null;
+        }
+    });
+
+    /// <summary>Auto-refresh seconds → "Off" or "10 s".</summary>
+    public static readonly IValueConverter IntervalText = new FuncValueConverter<int, string>(TableEditorViewModel.IntervalText);
+
+    public static string Text(object? value) => value switch
+    {
+        null => string.Empty,
+        BinaryEncoding.Utf8 => "UTF-8",
+        BinaryEncoding.Latin1 => "Latin-1",
+        BinaryEncoding.Ascii => "ASCII",
+        BinaryEncoding.Utf16LittleEndian => "UTF-16 LE",
+        BinaryEncoding.Utf16BigEndian => "UTF-16 BE",
+        Tools.Export.BinaryFormat.Hex or ValueView.Hex => "Hex",
+        Tools.Export.BinaryFormat.Base64 => "Base64",
+        ValueView.Json or Tools.Export.ExportFormat.Json => "JSON",
+        ValueView.Xml or Tools.Export.ExportFormat.Xml => "XML",
+        Tools.Export.ExportFormat.Csv => "CSV",
+        Tools.Export.ExportFormat.Tsv => "TSV",
+        Tools.Export.ExportFormat.JsonLines => "JSON Lines",
+        Tools.Export.ExportFormat.Markdown => "Markdown",
+        Tools.Export.ExportFormat.Html => "HTML",
+        Tools.Export.ExportFormat.SqlInsert => "SQL INSERT",
+        Tools.Export.ExportFormat.Xlsx => "Excel (XLSX)",
+        Tools.Grid.DisplayFormat.Decimals2 => "1,234.50",
+        Tools.Grid.DisplayFormat.Thousands => "1,234",
+        Tools.Grid.DisplayFormat.Percent => "12.5 %",
+        Tools.Grid.DisplayFormat.Check => "☑ ☐",
+        Enum e => Loc.Instance[$"Enum.{e.GetType().Name}.{e}"],
+        _ => value.ToString() ?? string.Empty,
+    };
+}

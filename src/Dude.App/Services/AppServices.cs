@@ -38,6 +38,7 @@ public sealed class AppServices : IDisposable
         Search.Add(new CommandSearchProvider(Commands, () => Keymap, () => Settings.Current.PreviewFeatures));
         DataSources = new DataSourceStore(Path.Combine(paths.Config, "data-sources.json"));
         History = new QueryHistory(Path.Combine(paths.Data, "history.db"));
+        SavedTasks = new SavedTaskStore(Path.Combine(paths.Config, "tasks.json"));
         Commands_ = new ShellCommandRunner(platform);
         Vault = new PasswordVault(paths, platform, () => Settings.Current.Security.PasswordStorage);
         _secrets = Vault;
@@ -107,6 +108,15 @@ public sealed class AppServices : IDisposable
 
     public BackgroundTaskManager Tasks { get; } = new();
 
+    /// <summary>DUDE's own performance: startup time, freezes, memory and CPU.</summary>
+    public PerformanceMonitor Performance { get; } = new();
+
+    /// <summary>Set once the data sources an earlier command line left behind were removed (the first window does it).</summary>
+    public bool CommandLineSourcesForgotten { get; set; }
+
+    /// <summary>Saved backup and restore tasks, and the options each tool used last.</summary>
+    public SavedTaskStore SavedTasks { get; }
+
     public WorkspaceManager Workspaces { get; }
 
     /// <summary>Saved secrets: <see cref="Vault"/> (tests may put another store here).</summary>
@@ -134,11 +144,41 @@ public sealed class AppServices : IDisposable
     /// <summary>Every statement run, and the audit log.</summary>
     public QueryHistory History { get; }
 
+    /// <summary>Read-only data sources unlocked for a while.</summary>
+    public WriteUnlocks Unlocks { get; } = new();
+
+    /// <summary>The last console script of each data source.</summary>
+    public RecentScripts RecentScripts => _recentScripts ??= new RecentScripts(Path.Combine(Paths.Data, "recent-scripts.json"));
+
+    private RecentScripts? _recentScripts;
+
     /// <summary>Open connections; rebuilt when the secret store changes.</summary>
     public ConnectionManager Connections { get; private set; }
 
     /// <summary>Asks the user for a password (set by the main window).</summary>
     public Func<PasswordRequest, CancellationToken, Task<PasswordAnswer?>>? PasswordPrompt { get; set; }
+
+    /// <summary>Asks for the PIN before connecting (data source name → the PIN, or null when cancelled; set by the main window).</summary>
+    public Func<string, CancellationToken, Task<string?>>? PinPrompt { get; set; }
+
+    private bool _pinGiven;
+
+    /// <summary>
+    /// The PIN lock (Settings → Passwords, or the administrator's policy): before the first connection of the session
+    /// the PIN is asked; a wrong or missing PIN stops the connection.
+    /// </summary>
+    internal async Task<bool> UnlockAsync(DataSource source, CancellationToken cancellationToken)
+    {
+        var security = Settings.Current.Security;
+        if (_pinGiven || !security.RequirePin || security.PinHash is null)
+        {
+            return true;
+        }
+
+        var pin = PinPrompt is { } ask ? await ask(source.Name, cancellationToken).ConfigureAwait(false) : null;
+        _pinGiven = pin is not null && Dude.Core.Secrets.PinLock.Verify(pin, security.PinHash);
+        return _pinGiven;
+    }
 
     /// <summary>Asks whether to trust an SSH host key seen for the first time (host, fingerprint).</summary>
     public Func<string, string, bool> TrustHostKey { get; set; } = (_, _) => false;
@@ -151,6 +191,7 @@ public sealed class AppServices : IDisposable
         Commands_, Platform, _secrets, DataSources.ConnectionTypes)
     {
         TrustNewHostKey = TrustNewHostKey,
+        Unlock = UnlockAsync,
         HostKeySeen = OnHostKeySeen,
         SshConfig = SshConfig,
         Agent = SshAgent,

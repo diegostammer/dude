@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:v="using:Dude.App.Views"
              xmlns:l="using:Dude.App.Localization"
              xmlns:txt="using:Dude.Core.Text"
              xmlns:c="using:Dude.App.Controls"
@@ -131,6 +132,9 @@
             </ComboBox.ItemTemplate>
           </ComboBox>
           <CheckBox IsChecked="{Binding WriteBom}" Content="{l:Tr Settings.WriteBom}" c:SettingLock.Path="text.writeBom" />
+          <TextBlock Text="{l:Tr Settings.Recovery}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.Recovery}" c:SettingLock.Path="text.recoverySeconds" Value="{Binding RecoverySeconds}" Minimum="0" Maximum="3600" Increment="5"
+                         Width="160" HorizontalAlignment="Left" />
           <TextBlock Text="{l:Tr Settings.FallbackEncoding}" />
           <ComboBox AutomationProperties.Name="{l:Tr Settings.FallbackEncoding}" c:SettingLock.Path="text.fallbackEncoding" ItemsSource="{Binding Encodings}" SelectedItem="{Binding FallbackEncoding}" MinWidth="320">
             <ComboBox.ItemTemplate>
@@ -192,6 +196,27 @@
           <CheckBox IsChecked="{Binding AllowMultipleTabsPerObject}" Content="{l:Tr Settings.MultipleTabs}" c:SettingLock.Path="tabs.allowMultipleTabsPerObject" />
           <TextBlock Text="{l:Tr Settings.ClosedTabHistory}" />
           <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ClosedTabHistory}" c:SettingLock.Path="tabs.closedTabHistory" Value="{Binding ClosedTabHistory}" Minimum="0" Maximum="200" Width="160" HorizontalAlignment="Left" />
+          <TextBlock Text="{l:Tr Settings.LabelPattern}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.LabelPattern}" c:SettingLock.Path="tabs.labelPattern" Text="{Binding TabLabelPattern}" Width="420" HorizontalAlignment="Left"
+                   PlaceholderText="{}{title} · {connection}" />
+          <CheckBox IsChecked="{Binding MiddleClickCloses}" Content="{l:Tr Settings.MiddleClickCloses}" c:SettingLock.Path="tabs.middleClickCloses" />
+          <TextBlock Text="{l:Tr Settings.DoubleClick}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.DoubleClick}" c:SettingLock.Path="tabs.doubleClick" ItemsSource="{Binding TabDoubleClicks}" SelectedItem="{Binding TabDoubleClick}" MinWidth="240" />
+          <TextBlock Text="{l:Tr Settings.OpenIn}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.OpenIn}" c:SettingLock.Path="tabs.openIn" ItemsSource="{Binding TabTargets}" SelectedItem="{Binding OpenIn}" MinWidth="240" />
+          <TextBlock Classes="h2" Text="{l:Tr Settings.Favorites}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" Text="{l:Tr Favorites.None}" IsVisible="{Binding !HasFavorites}" />
+          <ItemsControl Name="FavoriteList" ItemsSource="{Binding Favorites}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FavoriteItem">
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Gesture}" Classes="muted" MinWidth="60" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <Button Grid.Column="2" Content="{l:Tr Settings.QuickListRemove}" Command="{Binding Remove}" AutomationProperties.Name="{Binding RemoveName}" Margin="8,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
 
         <!-- Accessibility -->
@@ -217,6 +242,26 @@
           <TextBlock Text="{l:Tr Settings.PasswordStorage}" />
           <ComboBox AutomationProperties.Name="{l:Tr Settings.PasswordStorage}" c:SettingLock.Path="security.passwordStorage" ItemsSource="{Binding PasswordStorages}" SelectedItem="{Binding PasswordStorage}" MinWidth="240" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.PasswordStorageHelp}" />
+          <CheckBox IsChecked="{Binding RequirePin}" Content="{l:Tr Settings.RequirePin}" c:SettingLock.Path="security.requirePin" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Settings.SetPin}" Command="{Binding SetPinCommand}" AutomationProperties.Name="{l:Tr Settings.SetPin}" c:SettingLock.Path="security.pinHash" />
+            <TextBlock Text="{l:Tr Settings.PinMinLength}" VerticalAlignment="Center" Margin="8,0,0,0" />
+            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.PinMinLength}" c:SettingLock.Path="security.pinMinLength" Value="{Binding PinMinLength}" Minimum="1" Maximum="64"
+                           Width="120" />
+          </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Settings.SavedSecrets}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.Encryption}" />
+          <TextBlock Classes="muted" Text="{l:Tr Settings.NoSavedSecrets}" IsVisible="{Binding !HasSavedSecrets}" />
+          <ItemsControl Name="SavedSecretList" ItemsSource="{Binding SavedSecrets}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SavedSecretRowViewModel">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Content="{l:Tr Settings.Forget}" Command="{Binding Forget}" AutomationProperties.Name="{Binding ForgetName}" Margin="8,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
 
         <!-- Network -->
@@ -224,9 +269,11 @@
           <TextBlock Text="{l:Tr Settings.Proxy}" />
           <ComboBox AutomationProperties.Name="{l:Tr Settings.Proxy}" c:SettingLock.Path="proxy.mode" ItemsSource="{Binding ProxyModes}" SelectedItem="{Binding ProxyMode}" MinWidth="240" />
           <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsManualProxy}">
-            <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyHost}" c:SettingLock.Path="proxy.host" Text="{Binding ProxyHost}" Width="260" PlaceholderText="proxy.example.com" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyHost}" c:SettingLock.Path="proxy.host" Text="{Binding ProxyHost}" Width="200" PlaceholderText="proxy.example.com" />
             <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ProxyPort}" c:SettingLock.Path="proxy.port" Value="{Binding ProxyPort}" Minimum="1" Maximum="65535" Width="140" />
-            <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyUser}" c:SettingLock.Path="proxy.user" Text="{Binding ProxyUser}" Width="180" PlaceholderText="{l:Tr Settings.ProxyUser}" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyUser}" c:SettingLock.Path="proxy.user" Text="{Binding ProxyUser}" Width="160" PlaceholderText="{l:Tr Settings.ProxyUser}" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyPassword}" c:SettingLock.Path="proxy.user" Text="{Binding ProxyPassword}" Width="160" PasswordChar="•"
+                     PlaceholderText="{l:Tr Settings.ProxyPassword}" />
           </StackPanel>
           <TextBlock Text="{l:Tr Settings.ProxyBypass}" />
           <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyBypass}" c:SettingLock.Path="proxy.bypass" Text="{Binding ProxyBypass}" Width="420" HorizontalAlignment="Left" />
@@ -240,6 +287,11 @@
           <CheckBox IsChecked="{Binding RestoreLayout}" Content="{l:Tr Settings.RestoreLayout}" c:SettingLock.Path="startup.restoreLayout" />
           <CheckBox IsChecked="{Binding ReopenLastWorkspace}" Content="{l:Tr Settings.ReopenWorkspace}" c:SettingLock.Path="startup.reopenLastWorkspace" />
           <CheckBox IsChecked="{Binding AllowMultipleInstances}" Content="{l:Tr Settings.MultipleInstances}" c:SettingLock.Path="startup.allowMultipleInstances" />
+          <TextBlock Text="{l:Tr Settings.StartupTabs}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox AutomationProperties.Name="{l:Tr Settings.StartupTabs}" c:SettingLock.Path="startup.tabs" ItemsSource="{Binding StartupTabChoices}" SelectedItem="{Binding StartupTabs}" MinWidth="200" />
+            <Button Content="{l:Tr Cmd.SaveStartupTabs}" Command="{Binding SaveStartupTabsCommand}" AutomationProperties.Name="{l:Tr Cmd.SaveStartupTabs}" c:SettingLock.Path="startup.tabs" />
+          </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Text="{Binding RecentWorkspacesText}" VerticalAlignment="Center" />
             <Button Content="{l:Tr Settings.ClearRecentWorkspaces}" Command="{Binding ClearRecentWorkspacesCommand}" AutomationProperties.Name="{l:Tr Settings.ClearRecentWorkspaces}"
@@ -322,12 +374,41 @@
             <Button Content="{l:Tr Cmd.CopySystemInfo}" Command="{Binding CopySystemInfoCommand}" AutomationProperties.Name="{l:Tr Cmd.CopySystemInfo}" />
             <Button Content="{l:Tr Cmd.OpenLogFile}" Command="{Binding OpenLogFileCommand}" AutomationProperties.Name="{l:Tr Cmd.OpenLogFile}" />
           </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Diagnostics.Performance}" Margin="0,8,0,0" />
+          <SelectableTextBlock Name="PerformanceSummary" Text="{Binding PerformanceSummary}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Diagnostics.Refresh}" Command="{Binding RefreshDiagnosticsCommand}" AutomationProperties.Name="{l:Tr Diagnostics.RefreshName}" />
+            <Button Content="{l:Tr Diagnostics.SaveReport}" Command="{Binding SavePerformanceReportCommand}" AutomationProperties.Name="{l:Tr Diagnostics.SaveReport}" />
+          </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Diagnostics.Drivers}" Margin="0,8,0,0" />
+          <ItemsControl Name="DriverList" ItemsSource="{Binding Drivers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DriverRowViewModel">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <Button Grid.Column="1" Content="{l:Tr Diagnostics.Close}" Command="{Binding Close}" IsEnabled="{Binding HasConnections}"
+                          AutomationProperties.Name="{Binding CloseName}" Margin="8,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <TextBlock Text="{l:Tr Settings.ExportImport}" Margin="0,8,0,0" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="{l:Tr Cmd.ExportSettings}" Command="{Binding ExportSettingsCommand}" AutomationProperties.Name="{l:Tr Cmd.ExportSettings}" />
             <Button Content="{l:Tr Cmd.ImportSettings}" Command="{Binding ImportSettingsCommand}" AutomationProperties.Name="{l:Tr Cmd.ImportSettings}" />
             <Button Content="{l:Tr Settings.Reset}" Command="{Binding ConfirmResetSettingsCommand}" AutomationProperties.Name="{l:Tr Settings.Reset}" />
           </StackPanel>
+        </StackPanel>
+
+        <!-- SQL editor, execution and code style (query console) -->
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=editor}">
+          <v:EditorSettingsView DataContext="{Binding Console}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=execution}">
+          <v:ExecutionSettingsView DataContext="{Binding Console}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=codestyle}">
+          <v:CodeStyleSettingsView DataContext="{Binding Console}" />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>

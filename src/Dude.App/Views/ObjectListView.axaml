@@ -6,7 +6,7 @@
              x:DataType="vm:ObjectListViewModel">
   <DockPanel Margin="8">
     <WrapPanel DockPanel.Dock="Top" ItemSpacing="12" LineSpacing="4">
-      <TextBox Text="{Binding Filter}" Width="220" Watermark="{l:Tr Objects.Filter}" AutomationProperties.Name="{l:Tr Objects.Filter}" />
+      <TextBox Text="{Binding Filter}" Width="220" PlaceholderText="{l:Tr Objects.Filter}" AutomationProperties.Name="{l:Tr Objects.Filter}" />
       <CheckBox IsChecked="{Binding ShowRows}" Content="{l:Tr Properties.Rows}" AutomationProperties.Name="{l:Tr Properties.Rows}" />
       <CheckBox IsChecked="{Binding ShowSize}" Content="{l:Tr Properties.Size}" AutomationProperties.Name="{l:Tr Properties.Size}" />
       <CheckBox IsChecked="{Binding ShowOwner}" Content="{l:Tr Properties.Owner}" AutomationProperties.Name="{l:Tr Properties.Owner}" />
