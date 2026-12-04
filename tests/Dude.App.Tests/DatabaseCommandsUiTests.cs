@@ -29,7 +29,7 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
     }
 
     [AvaloniaFact]
-    [Feature("UIUX-0001", "UIUX-0019", "EXPL-0088", "EDIT-0032", "EXEC-0097", "EXEC-0113", "DATA-0016", "DATA-0062", "EXPL-0181", "EXPL-0109", "UIUX-0048")]
+    [Feature("UIUX-0001", "UIUX-0019", "EXPL-0088", "MONI-0035", "EDIT-0032", "EXEC-0097", "EXEC-0113", "DATA-0016", "DATA-0062", "EXPL-0181", "EXPL-0109", "UIUX-0048")]
     public async Task Database_actions_run_from_their_shortcuts_and_the_palette()
     {
         var table = Unique("cmd");
@@ -172,6 +172,15 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
             await Until(() => limited.Results.Count == 1 && !limited.IsRunning, "the limited query");
             limited.Results[0].Rows.Count.ShouldBe(5);
             limited.Results[0].Truncated.ShouldBeTrue();
+
+            // The drivers monitor shows PostgreSQL's open connections and closes them.
+            u.OpenSettingsPage(T("Settings.Page.Diagnostics"));
+            var row = h.ViewModel.Settings.Drivers.Single();
+            row.HasConnections.ShouldBeTrue();
+            row.Text.ShouldStartWith("PostgreSQL (postgresql): ");
+            u.Click(u.Find<Button>(Loc.Instance.Format("Diagnostics.CloseConnections", "PostgreSQL")));
+            await Until(() => h.Services.Connections.Open.Count == 0, "the connections to close");
+            h.ViewModel.Settings.Drivers.Single().HasConnections.ShouldBeFalse();
         }
         finally
         {

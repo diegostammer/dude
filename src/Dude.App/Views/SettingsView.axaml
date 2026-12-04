@@ -353,6 +353,24 @@
             <Button Content="{l:Tr Cmd.CopySystemInfo}" Command="{Binding CopySystemInfoCommand}" AutomationProperties.Name="{l:Tr Cmd.CopySystemInfo}" />
             <Button Content="{l:Tr Cmd.OpenLogFile}" Command="{Binding OpenLogFileCommand}" AutomationProperties.Name="{l:Tr Cmd.OpenLogFile}" />
           </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Diagnostics.Performance}" Margin="0,8,0,0" />
+          <SelectableTextBlock Name="PerformanceSummary" Text="{Binding PerformanceSummary}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Diagnostics.Refresh}" Command="{Binding RefreshDiagnosticsCommand}" AutomationProperties.Name="{l:Tr Diagnostics.Refresh}" />
+            <Button Content="{l:Tr Diagnostics.SaveReport}" Command="{Binding SavePerformanceReportCommand}" AutomationProperties.Name="{l:Tr Diagnostics.SaveReport}" />
+          </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Diagnostics.Drivers}" Margin="0,8,0,0" />
+          <ItemsControl Name="DriverList" ItemsSource="{Binding Drivers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DriverRowViewModel">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <Button Grid.Column="1" Content="{l:Tr Diagnostics.Close}" Command="{Binding Close}" IsEnabled="{Binding HasConnections}"
+                          AutomationProperties.Name="{Binding CloseName}" Margin="8,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <TextBlock Text="{l:Tr Settings.ExportImport}" Margin="0,8,0,0" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="{l:Tr Cmd.ExportSettings}" Command="{Binding ExportSettingsCommand}" AutomationProperties.Name="{l:Tr Cmd.ExportSettings}" />

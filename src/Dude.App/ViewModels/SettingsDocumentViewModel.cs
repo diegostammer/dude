@@ -124,6 +124,10 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
             {
                 _selectedPage = value;
                 OnPropertyChanged();
+                if (value.Id == "diagnostics")
+                {
+                    RefreshDiagnostics(); // what the page shows is read when it opens
+                }
             }
         }
     }
@@ -180,6 +184,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     public void Open(string pageId)
     {
         SelectedPage = Pages.First(p => p.Id == pageId);
+
         _main.OpenSettings();
     }
 
@@ -1085,6 +1090,54 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     [RelayCommand]
     public void CopySystemInfo() => _main.CopySystemInfo();
 
+    // ---- Performance and drivers (Diagnostics) ---------------------------------------------------------
+
+    /// <summary>Memory, CPU, threads, uptime, startup time and freezes, as of the last refresh.</summary>
+    [ObservableProperty]
+    public partial string PerformanceSummary { get; set; } = string.Empty;
+
+    /// <summary>The installed database drivers with their open connections.</summary>
+    public ObservableCollection<DriverRowViewModel> Drivers { get; } = [];
+
+    /// <summary>Reads performance and driver state again.</summary>
+    [RelayCommand]
+    public void RefreshDiagnostics()
+    {
+        PerformanceSummary = _services.Performance.Summary();
+        Drivers.Clear();
+        var open = _services.Connections.Open;
+        foreach (var driver in _services.Drivers.All.OrderBy(d => d.Info.Name, StringComparer.CurrentCulture))
+        {
+            var connections = open.Where(c => string.Equals(c.Source.DriverId, driver.Info.Id, StringComparison.OrdinalIgnoreCase)).ToList();
+            var id = driver.Info.Id;
+            Drivers.Add(new DriverRowViewModel(
+                Loc.Instance.Format("Diagnostics.DriverRow", driver.Info.Name, id, connections.Count, connections.Select(c => c.Source.Name).Distinct().Count(),
+                    connections.Count == 0 ? "-" : (DateTimeOffset.UtcNow - connections.Min(c => c.OpenedAt)).ToString(@"hh\:mm\:ss", System.Globalization.CultureInfo.InvariantCulture)),
+                Loc.Instance.Format("Diagnostics.CloseConnections", driver.Info.Name),
+                connections.Count > 0,
+                async () =>
+                {
+                    foreach (var connection in _services.Connections.Open.Where(c => string.Equals(c.Source.DriverId, id, StringComparison.OrdinalIgnoreCase)).ToList())
+                    {
+                        await connection.DisposeAsync().ConfigureAwait(true);
+                    }
+
+                    RefreshDiagnostics();
+                }));
+        }
+    }
+
+    /// <summary>Writes the performance report (a memory and CPU snapshot) to the logs folder and opens it.</summary>
+    [RelayCommand]
+    public void SavePerformanceReport()
+    {
+        var file = Path.Combine(_services.Paths.Logs, $"dude-performance-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+        File.WriteAllText(file, _services.Performance.Report(_services.Version));
+        _services.Notifications.Post(Loc.Instance["Diagnostics.Performance"], Loc.Instance.Format("Diagnostics.ReportSaved", file), NotificationSeverity.Success, "diagnostics");
+        _main.OpenFiles([file]);
+        RefreshDiagnostics();
+    }
+
     [RelayCommand]
     public void OpenLogFile() => _main.OpenLogFile();
 
@@ -1124,6 +1177,19 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         RefreshQuickLists();
         OnPropertyChanged(string.Empty);
     }
+}
+
+/// <summary>A database driver on the Diagnostics page: its state and a button that closes its connections.</summary>
+public sealed class DriverRowViewModel(string text, string closeName, bool hasConnections, Func<Task> close)
+{
+    public string Text => text;
+
+    /// <summary>The close button's accessible name ("Close connections: PostgreSQL").</summary>
+    public string CloseName => closeName;
+
+    public bool HasConnections => hasConnections;
+
+    public System.Windows.Input.ICommand Close { get; } = new AsyncRelayCommand(close);
 }
 
 /// <summary>A trusted workspace in Settings → Startup, with its "Revoke" button.</summary>

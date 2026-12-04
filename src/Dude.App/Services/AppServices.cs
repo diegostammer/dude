@@ -107,6 +107,9 @@ public sealed class AppServices : IDisposable
 
     public BackgroundTaskManager Tasks { get; } = new();
 
+    /// <summary>DUDE's own performance: startup time, freezes, memory and CPU.</summary>
+    public PerformanceMonitor Performance { get; } = new();
+
     public WorkspaceManager Workspaces { get; }
 
     /// <summary>Saved secrets: <see cref="Vault"/> (tests may put another store here).</summary>

@@ -70,6 +70,11 @@ public sealed class WindowManager
         window.Closing += (_, _) => OnClosing(window);
         _windows.Add(window);
         _active = viewModel;
+        window.Opened += (_, _) =>
+        {
+            _services.Performance.WindowShown();
+            _services.Performance.Start();
+        };
         if (show)
         {
             window.Show();

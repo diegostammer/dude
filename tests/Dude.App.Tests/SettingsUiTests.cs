@@ -515,4 +515,33 @@ public class SettingsUiTests
         h.Window.GetVisualDescendants().OfType<ComboBox>().Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == T("Settings.Proxy")).IsEnabled.ShouldBeFalse();
         S(h).Appearance.Theme.ShouldBe(ThemeMode.Dark);
     }
+
+    [AvaloniaFact]
+    [Feature("MONI-0016")]
+    public async Task The_diagnostics_page_shows_performance_finds_freezes_and_saves_a_performance_report()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        h.Services.Performance.WindowShown();
+        h.Services.Performance.StartupTime.ShouldNotBeNull();
+        h.Services.Performance.Start();
+        await ExplorerUserExtensions.Until(() => true, "a heartbeat");
+
+        // The user interface is blocked for over a second: the heartbeat notices.
+        Thread.Sleep(1400);
+        await ExplorerUserExtensions.Until(() => h.Services.Performance.Freezes.Count > 0, "the freeze to be noticed", seconds: 5);
+        u.OpenSettingsPage(T("Settings.Page.Diagnostics"));
+        var summary = u.Find<SelectableTextBlock>("PerformanceSummary");
+        summary.Text.ShouldNotBeNull().ShouldContain("MiB");
+        summary.Text.ShouldContain(": " + h.Services.Performance.Freezes.Count);
+        u.Click(u.Find<Button>(T("Diagnostics.Refresh")));
+        h.Screenshot("69-diagnostics-performance");
+        u.Click(u.Find<Button>(T("Diagnostics.SaveReport")));
+        var report = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();
+        report.Path.ShouldNotBeNull().ShouldStartWith(h.Services.Paths.Logs);
+        report.Text.ShouldContain("Startup to first window (s)");
+        report.Text.ShouldContain("GC collections (gen 0/1/2)");
+        report.Text.ShouldContain("Freezes (UI blocked over 1 s): " + h.Services.Performance.Freezes.Count);
+        h.Services.Notifications.History[0].Message.ShouldBe(Loc.Instance.Format("Diagnostics.ReportSaved", report.Path));
+    }
 }
