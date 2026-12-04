@@ -32,6 +32,12 @@ public enum DisplayFormat
 
     /// <summary>Booleans as yes and no.</summary>
     YesNo,
+
+    /// <summary>Spatial values (WKB, hex EWKB, GeoJSON) as WKT.</summary>
+    Wkt,
+
+    /// <summary>Binary values as all their hex digits.</summary>
+    Hex,
 }
 
 /// <summary>Formats cell values for display.</summary>
@@ -53,8 +59,19 @@ public static class ValueDisplay
                 t.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " UTC",
             (DisplayFormat.Check, bool b) => b ? "☑" : "☐",
             (DisplayFormat.YesNo, bool b) => b ? "yes" : "no",
+            (DisplayFormat.Wkt, _) => Values.Geometry.ToWkt(value),
+            (DisplayFormat.Hex, byte[] bytes) => "0x" + Convert.ToHexString(bytes),
             _ => null,
         };
+    }
+
+    /// <summary>The formats for a column of a .NET type and a server type: spatial columns add WKT and hex.</summary>
+    public static IReadOnlyList<DisplayFormat> FormatsFor(Type type, string typeName)
+    {
+        ArgumentNullException.ThrowIfNull(typeName);
+        return typeName.Contains("geometry", StringComparison.OrdinalIgnoreCase) || typeName.Contains("geography", StringComparison.OrdinalIgnoreCase)
+            ? [DisplayFormat.Default, DisplayFormat.Wkt, DisplayFormat.Hex]
+            : FormatsFor(type);
     }
 
     /// <summary>The formats that make sense for a column of this .NET type.</summary>

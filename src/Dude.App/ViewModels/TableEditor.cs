@@ -769,6 +769,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     {
         Value.Refresh();
         RefreshReferences();
+        RefreshMap();
         if (SelectedCells.Count < 2)
         {
             SelectionSummary = null;

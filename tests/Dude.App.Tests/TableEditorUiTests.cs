@@ -763,4 +763,43 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         await Until(() => console.Results[0].Buffer?.HasChanges == false, "the submit");
         (await Scalar(h, source, "SELECT pet || ' ' || name FROM ed_join.pets JOIN ed_join.owners ON owners.id = owner_id")).ShouldBe("Max Ada L.");
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0060", "GRID-0071", "GRID-0080", "GRID-0150", "GRID-0235", "GRID-0138")]
+    public async Task Spatial_values_show_on_a_map_and_as_WKT_or_hex()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_geo", """
+            CREATE DOMAIN ed_geo.geometry AS bytea;
+            CREATE TABLE ed_geo.places (id int PRIMARY KEY, shape text, geom ed_geo.geometry);
+            INSERT INTO ed_geo.places VALUES
+              (1, 'POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))', decode('0101000020E610000000000000000014400000000000001840', 'hex')),
+              (2, 'LINESTRING (1 1, 9 9)', NULL),
+              (3, '{"type":"Point","coordinates":[5,5]}', NULL),
+              (4, 'not a shape', NULL);
+            """);
+        var editor = await u.OpenTable(h, "ed_geo", "places");
+        var grid = h.Grid();
+        u.ClickCell(grid, 0, "shape");
+        u.Toggle(T("Table.Map"));
+        editor.MapShapes.Count.ShouldBe(3);
+        editor.MapShapes.Count(s => s.IsCurrent).ShouldBe(1);
+        editor.MapText.ShouldBe(string.Format(T("Table.MapCount"), "shape", 3));
+        h.Screenshot("85-map");
+        u.ClickCell(grid, 0, "id");
+        editor.MapText.ShouldBe(T("Table.MapNone"));
+        u.ClickCell(grid, 0, "geom");
+        editor.MapShapes.ShouldHaveSingleItem();
+
+        // Display options of a spatial column: raw, WKT, hex.
+        u.Toggle(T("Table.Columns"));
+        u.Pick(string.Format(T("Table.FormatColumn"), "geom"), "WKT");
+        editor.Rows[0].Display[2].ShouldBe("POINT (5 6)");
+        u.Pick(string.Format(T("Table.FormatColumn"), "geom"), "Hex");
+        editor.Rows[0].Display[2].ShouldBe("0x0101000020E610000000000000000014400000000000001840");
+        u.Toggle(T("Table.Map"));
+        u.Button(T("Table.ClosePanel"));
+        editor.MapText.ShouldBe(T("Table.MapNoColumn"));
+    }
 }

@@ -21,6 +21,7 @@ public enum EditorPanel
     Columns,
     Groups,
     References,
+    Map,
 }
 
 /// <summary>How the user set up one column: shown or hidden, pinned to the left, its display format and heatmap.</summary>
@@ -33,7 +34,7 @@ public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSettin
     public string TypeName => column.TypeName;
 
     /// <summary>The display formats that fit the column's type.</summary>
-    public IReadOnlyList<DisplayFormat> Formats { get; } = ValueDisplay.FormatsFor(column.ClrType);
+    public IReadOnlyList<DisplayFormat> Formats { get; } = ValueDisplay.FormatsFor(column.ClrType, column.TypeName);
 
     public bool HasFormats => Formats.Count > 1;
 
@@ -83,6 +84,9 @@ public sealed record LookupItem(object? Value, string Label)
 {
     public string UseLabel => Loc.Instance.Format("Value.UseValue", Label);
 }
+
+/// <summary>A shape on the map, and whether it belongs to the current row.</summary>
+public sealed record MapShape(Dude.Tools.Values.Shape Shape, bool IsCurrent);
 
 /// <summary>A row of the transposed view: a column and its values in the loaded rows.</summary>
 public sealed record TransposedRow(string Column, IReadOnlyList<string> Values);
@@ -286,7 +290,7 @@ public sealed partial class TableEditorViewModel
     // ---- Side panel ------------------------------------------------------------------------------
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsValuePanelOpen), nameof(IsRecordOpen), nameof(IsColumnsOpen), nameof(IsGroupsOpen), nameof(IsReferencesOpen), nameof(IsPanelOpen))]
+    [NotifyPropertyChangedFor(nameof(IsValuePanelOpen), nameof(IsRecordOpen), nameof(IsColumnsOpen), nameof(IsGroupsOpen), nameof(IsReferencesOpen), nameof(IsMapOpen), nameof(IsPanelOpen))]
     public partial EditorPanel Panel { get; set; }
 
     public bool IsPanelOpen => Panel != EditorPanel.None;
@@ -315,6 +319,12 @@ public sealed partial class TableEditorViewModel
         set => TogglePanel(EditorPanel.Groups, value);
     }
 
+    public bool IsMapOpen
+    {
+        get => Panel == EditorPanel.Map;
+        set => TogglePanel(EditorPanel.Map, value);
+    }
+
     public bool IsReferencesOpen
     {
         get => Panel == EditorPanel.References;
@@ -341,6 +351,33 @@ public sealed partial class TableEditorViewModel
         Value.Refresh();
         RefreshGroups();
         RefreshReferences();
+        RefreshMap();
+    }
+
+    // ---- Map -------------------------------------------------------------------------------------
+
+    /// <summary>The spatial values of the current column in the loaded rows; the current row's are marked.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<MapShape> MapShapes { get; private set; } = [];
+
+    /// <summary>What the map shows: "column · n shapes", or that the column holds no spatial values.</summary>
+    [ObservableProperty]
+    public partial string? MapText { get; private set; }
+
+    private void RefreshMap()
+    {
+        if (Panel != EditorPanel.Map || CurrentColumn is not { } ordinal)
+        {
+            MapShapes = [];
+            MapText = Loc.Instance["Table.MapNoColumn"];
+            return;
+        }
+
+        var current = CurrentRow;
+        MapShapes = [.. Rows.SelectMany(r => (Dude.Tools.Values.Geometry.Parse(r.Row.Values[ordinal]) ?? []).Select(s => new MapShape(s, r == current)))];
+        MapText = MapShapes.Count == 0
+            ? Loc.Instance["Table.MapNone"]
+            : Loc.Instance.Format("Table.MapCount", Columns.First(c => c.Ordinal == ordinal).Name, MapShapes.Count);
     }
 
     // ---- Local filters -------------------------------------------------------------------------

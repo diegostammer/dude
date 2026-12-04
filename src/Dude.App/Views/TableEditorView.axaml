@@ -112,6 +112,9 @@
         <ToggleButton Classes="icon" IsChecked="{Binding IsGroupsOpen}" ToolTip.Tip="{l:Tr Table.Groups}" AutomationProperties.Name="{l:Tr Table.Groups}">
           <c:Icon Kind="Layers" />
         </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsMapOpen}" ToolTip.Tip="{l:Tr Table.Map}" AutomationProperties.Name="{l:Tr Table.Map}">
+          <c:Icon Kind="MapPin" />
+        </ToggleButton>
         <ToggleButton Classes="icon" IsChecked="{Binding IsReferencesOpen}" ToolTip.Tip="{l:Tr Table.References}" AutomationProperties.Name="{l:Tr Table.References}">
           <c:Icon Kind="Link" />
         </ToggleButton>
@@ -304,6 +307,15 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </ScrollViewer>
+          </DockPanel>
+
+          <!-- Spatial values of the current column -->
+          <DockPanel IsVisible="{Binding IsMapOpen}">
+            <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="{l:Tr Table.Map}" Margin="0,0,0,6" />
+            <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding MapText}" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4">
+              <c:ShapeMap Shapes="{Binding MapShapes}" MinHeight="240" />
+            </Border>
           </DockPanel>
 
           <!-- Parent and child rows of the current row -->
