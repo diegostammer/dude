@@ -152,8 +152,14 @@ public class ConsoleExecutionTests : IDisposable
         back.Execution.ActivateOutput.ShouldBe(OutputActivation.Never);
         back.CodeStyle.ToFormatOptions().ShouldBe(new FormatOptions
         {
-            KeywordCase = WordCase.Lower, IdentifierCase = WordCase.Upper, IndentSize = 2, UseTabs = true, OneItemPerLine = false,
-            LeadingCommas = true, BreakBeforeLogicalOperators = false, BlankLineBetweenStatements = false,
+            KeywordCase = WordCase.Lower,
+            IdentifierCase = WordCase.Upper,
+            IndentSize = 2,
+            UseTabs = true,
+            OneItemPerLine = false,
+            LeadingCommas = true,
+            BreakBeforeLogicalOperators = false,
+            BlankLineBetweenStatements = false,
         });
     }
 }
