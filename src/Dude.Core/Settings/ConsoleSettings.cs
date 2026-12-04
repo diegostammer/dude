@@ -60,6 +60,18 @@ public sealed class EditorSettings
     /// <summary>Toggle comment uses block comments (/* */) instead of line comments (--).</summary>
     public bool BlockComments { get; set; }
 
+    /// <summary>Underline misspelled words in comments and strings.</summary>
+    public bool SpellCheck { get; set; } = true;
+
+    /// <summary>Words the spell checker accepts besides its dictionary (lower case).</summary>
+    public List<string> SpellingWords { get; set; } = [];
+
+    /// <summary>Vim key bindings in the SQL editor (normal, insert and visual mode).</summary>
+    public bool VimMode { get; set; }
+
+    /// <summary>How many versions of each console's text local history keeps (labelled ones are always kept).</summary>
+    public int LocalHistoryVersions { get; set; } = 50;
+
     /// <summary>Title of console tabs: {datasource}, {database} and {n} (the console number) are replaced.</summary>
     public string ConsoleTitle { get; set; } = "{datasource}";
 }

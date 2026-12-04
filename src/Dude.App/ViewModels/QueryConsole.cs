@@ -57,10 +57,25 @@ public sealed partial class ResultTabViewModel : ObservableObject
     /// <summary>Raised when a masked column is revealed.</summary>
     public event EventHandler? MaskChanged;
 
+    /// <summary>Single cells of masked columns the user revealed, by row values and column.</summary>
+    public HashSet<(object?[] Row, int Column)> Revealed { get; } = [];
+
+    /// <summary>True when a cell's value is hidden.</summary>
+    public bool IsHidden(object?[] row, int column) => Masked.Contains(column) && !Revealed.Contains((row, column));
+
     /// <summary>Shows the values of a masked column.</summary>
     public void RevealColumn(int ordinal)
     {
         if (Masked.Remove(ordinal))
+        {
+            MaskChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Shows one masked value.</summary>
+    public void RevealCell(object?[] row, int ordinal)
+    {
+        if (Masked.Contains(ordinal) && Revealed.Add((row, ordinal)))
         {
             MaskChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -171,6 +186,12 @@ public enum EditorAction
 {
     Complete,
     Find,
+
+    /// <summary>The list of live templates.</summary>
+    Templates,
+
+    /// <summary>Undo the last change.</summary>
+    Undo,
 }
 
 /// <summary>A change of the editor text: replace <c>Length</c> characters at <c>Start</c>, then select a range.</summary>
@@ -226,6 +247,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         ParametersInStrings = execution.ParametersInStrings;
         SingleBatch = execution.SingleBatch;
         ShowSentSql = execution.ShowSentSql;
+        (ExplainBuffers, ExplainVerbose, ExplainSettings) = (source.Explain.Buffers, source.Explain.Verbose, source.Explain.Settings);
         _variables.Changed += (_, _) => RefreshVariables();
         services.Unlocks.Changed += OnUnlocksChanged;
     }
@@ -243,6 +265,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         OnPropertyChanged(nameof(Source));
         OnPropertyChanged(nameof(Color));
         OnPropertyChanged(nameof(Watermark));
+        OnPropertyChanged(nameof(WatermarkSize));
+        OnPropertyChanged(nameof(WatermarkColor));
         NotifyTabLook();
     }
 
@@ -265,7 +289,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public string Color => DataSourceLook.Color(_services, Source);
 
     /// <summary>The connection type's name when the type asks for a watermark, drawn behind the editor and the results.</summary>
-    public string? Watermark => ConnectionTypes.Find(Source.ConnectionType, _services.DataSources.ConnectionTypes) is { Watermark: true } type ? type.Name : null;
+    public string? Watermark => WatermarkType is { } type ? type.WatermarkText ?? type.Name : null;
+
+    private ConnectionType? WatermarkType => ConnectionTypes.Find(Source.ConnectionType, _services.DataSources.ConnectionTypes) is { Watermark: true } type ? type : null;
+
+    public double WatermarkSize => WatermarkType?.WatermarkSize ?? 44;
+
+    /// <summary>The watermark's colour: its own, else the type's.</summary>
+    public string WatermarkColor => WatermarkType is { } type ? type.WatermarkColor ?? type.Color : ConnectionTypes.NeutralColor;
 
     /// <summary>The effective safe mode of the data source (its own, its type's, or read-only).</summary>
     public SafeModeLevel SafeMode => _services.Unlocks.Effective(Source, _services.DataSources.ConnectionTypes);
@@ -325,6 +356,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// <summary>The colour settings changed: show the colour where they now ask for it.</summary>
     public void RefreshLook()
     {
+        OnPropertyChanged(nameof(VimStatus));
+        CheckSpelling();
         OnPropertyChanged(nameof(ShowColorBorder));
         OnPropertyChanged(nameof(EditorTint));
         OnPropertyChanged(nameof(ToolbarTint));
@@ -539,10 +572,27 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
-    private async Task ApplyModeAsync(Connection connection, TransactionMode mode)
+    private Task ApplyModeAsync(Connection connection, TransactionMode mode) => GuardedAsync(async () =>
     {
         await connection.Session.SetTransactionModeAsync(mode).ConfigureAwait(true);
         TransactionStatus = connection.Session.TransactionStatus;
+    });
+
+    /// <summary>
+    /// Runs a database action of a button or a command: a failure (no connection, a dropped one, a refused login)
+    /// is shown in the Output tab instead of escaping to the dispatcher.
+    /// </summary>
+    private async Task GuardedAsync(Func<Task> action)
+    {
+        try
+        {
+            await action().ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Output.Add(e.Message);
+            OutputRequested?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private async Task ApplyIsolationAsync(Connection connection, IsolationLevel level)
@@ -604,6 +654,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         foreach (var message in _connection.StartupMessages)
         {
             Output.Add(message.Text);
+        }
+
+        if (StartSchema is { } schema)
+        {
+            StartSchema = null;
+            await session.SetCurrentSchemaAsync(schema).ConfigureAwait(true);
         }
 
         await LoadSchemasAsync(session).ConfigureAwait(true);
@@ -675,11 +731,15 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         Split = Split,
         Parameters = Parameters,
         SingleBatch = SingleBatch,
+        BlockStructureChanges = Source.Restrictions.NoStructureChanges,
+        BlockScripts = Source.Restrictions.NoScripts,
         BaseDirectory = BaseDirectory.Trim().Length == 0 ? null : BaseDirectory.Trim(),
         Execution = new ExecutionOptions { MaxRows = Math.Max(0, MaxRows), TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = 100_000 },
     };
 
-    public async Task ExecuteAsync(string script, int offset = 0, bool keepResults = false)
+    public Task ExecuteAsync(string script, int offset = 0, bool keepResults = false) => ExecuteAsync(script, offset, keepResults, retried: false);
+
+    private async Task ExecuteAsync(string script, int offset, bool keepResults, bool retried)
     {
         if (IsRunning)
         {
@@ -708,8 +768,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
         _timings.Clear();
         _services.RecentScripts.Remember(Source.Id, Text);
+        Snapshot();
         var started = DateTimeOffset.Now;
         var failed = false;
+        var succeeded = 0;
+        var lost = false;
         try
         {
             var connection = await ConnectionAsync().ConfigureAwait(true);
@@ -745,7 +808,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         break;
                     case StatementOutput { Event: ResultSetCompleted done } when current is not null:
                         current.Truncated = done.Truncated;
-                        if (!IsReadOnly && current.Masked.Count == 0)
+                        if (!IsReadOnly && !Source.Restrictions.NoDataEdits)
                         {
                             current.MakeEditable();
                         }
@@ -766,6 +829,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         }
 
                         failed |= finished.Status is not RunStatus.Succeeded;
+                        succeeded += finished.Status == RunStatus.Succeeded ? 1 : 0;
                         Finished(finished, finished.Statement!, connection, started);
                         break;
                     case ScriptMessage message:
@@ -778,6 +842,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 }
             }
 
+            lost = failed && !connection.Session.IsOpen;
             SyncSession(connection);
         }
         catch (OperationCanceledException)
@@ -798,6 +863,15 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             _running.Dispose();
             _running = null;
             OnPropertyChanged(nameof(Timings));
+        }
+
+        // The connection dropped before anything ran: connect again and run once more.
+        if (lost && succeeded == 0 && !retried)
+        {
+            Output.Add(Loc.Instance["Console.Reconnecting"]);
+            await DropConnectionAsync().ConfigureAwait(true);
+            await ExecuteAsync(script, offset, keepResults: true, retried: true).ConfigureAwait(true);
+            return;
         }
 
         var activation = _services.Settings.Current.Execution.ActivateOutput;
@@ -869,17 +943,17 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     }
 
     [RelayCommand]
-    public async Task CancelAsync()
+    public Task CancelAsync() => GuardedAsync(async () =>
     {
         Question?.Decline();
         if (_connection is { } connection)
         {
             await connection.Session.CancelAsync().ConfigureAwait(true);
         }
-    }
+    });
 
     [RelayCommand]
-    public async Task CommitAsync()
+    public Task CommitAsync() => GuardedAsync(async () =>
     {
         if (_connection is { } connection)
         {
@@ -888,10 +962,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             SettleChanges(connection, committed: true);
             Output.Add(Loc.Instance["Console.Committed"]);
         }
-    }
+    });
 
     [RelayCommand]
-    public async Task RollbackAsync()
+    public Task RollbackAsync() => GuardedAsync(async () =>
     {
         if (_connection is { } connection)
         {
@@ -900,6 +974,85 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             SettleChanges(connection, committed: false);
             Output.Add(Loc.Instance["Console.RolledBack"]);
         }
+    });
+
+    // ---- Several targets ----------------------------------------------------------------------
+
+    /// <summary>The panel to run the script on several data sources is open.</summary>
+    [ObservableProperty] public partial bool ShowTargets { get; set; }
+
+    /// <summary>Every data source, the checked ones being the targets (kept while the console is open).</summary>
+    public ObservableCollection<TargetChoice> Targets { get; } = [];
+
+    partial void OnShowTargetsChanged(bool value)
+    {
+        var checkedIds = Targets.Where(t => t.IsChecked).Select(t => t.Source.Id).ToHashSet();
+        Targets.Clear();
+        foreach (var source in _services.DataSources.All.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            Targets.Add(new TargetChoice(source) { IsChecked = checkedIds.Contains(source.Id) });
+        }
+    }
+
+    /// <summary>Runs the whole script on each checked data source in turn, each on a connection of its own.</summary>
+    [RelayCommand]
+    public async Task RunOnTargetsAsync()
+    {
+        var targets = Targets.Where(t => t.IsChecked).Select(t => t.Source).ToList();
+        if (IsRunning || targets.Count == 0 || Text.Trim().Length == 0)
+        {
+            return;
+        }
+
+        IsRunning = IsBusy = true;
+        _running = new CancellationTokenSource();
+        try
+        {
+            foreach (var target in targets)
+            {
+                Output.Add(Loc.Instance.Format("Console.RunningOn", target.Name));
+                try
+                {
+                    await using var connection = await _services.Connections.OpenAsync(target, _services.DataSources).ConfigureAwait(true);
+                    var runner = new ScriptRunner(connection.Session, _services.Drivers.Get(target.DriverId).Dialect, new ScriptVariables(), _services.History, target);
+                    var options = Options() with
+                    {
+                        SafeMode = _services.Unlocks.Effective(target, _services.DataSources.ConnectionTypes),
+                        BlockStructureChanges = target.Restrictions.NoStructureChanges,
+                        BlockScripts = target.Restrictions.NoScripts,
+                        Origin = "several data sources",
+                    };
+                    await foreach (var e in runner.RunAsync(Text, options, this, _running.Token).ConfigureAwait(true))
+                    {
+                        if (e is StatementFinished { Error: { } error })
+                        {
+                            Output.Add($"{target.Name}: {error.Text}");
+                        }
+                        else if (e is ScriptFinished done)
+                        {
+                            Output.Add($"{target.Name}: " + Loc.Instance.Format(done.Stopped ? "Console.SummaryStopped" : "Console.Summary", done.Executed, done.Failed, done.Blocked, done.Elapsed.TotalMilliseconds));
+                        }
+                    }
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    Output.Add($"{target.Name}: {e.Message}");
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Output.Add(Loc.Instance["Console.Cancelled"]);
+        }
+        finally
+        {
+            Question = null;
+            IsRunning = IsBusy = false;
+            _running.Dispose();
+            _running = null;
+        }
+
+        OutputRequested?.Invoke(this, EventArgs.Empty);
     }
 
     // ---- Plans --------------------------------------------------------------------------------
@@ -1086,9 +1239,66 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 .Where(x => x.Info.IsDangerous)
                 .Select(x => new DangerMark(x.Statement.Start, x.Statement.Text.Length, Loc.Instance.Format("Console.Danger." + x.Info.Dangers[0], x.Info.Target ?? string.Empty)))]
             : [];
+        CheckSpelling();
         _timings.Clear();
         OnPropertyChanged(nameof(Timings));
         FollowCaret();
+    }
+
+    /// <summary>Misspelled words in the script's comments and strings (when spell checking is on).</summary>
+    [ObservableProperty] public partial IReadOnlyList<Misspelling> Misspellings { get; private set; } = [];
+
+    private readonly HashSet<string> _ignoredWords = [];
+
+    private void CheckSpelling()
+    {
+        var editor = _services.Settings.Current.Editor;
+        if (!editor.SpellCheck)
+        {
+            Misspellings = [];
+            return;
+        }
+
+        var known = new HashSet<string>(editor.SpellingWords.Concat(_ignoredWords), StringComparer.Ordinal);
+        Misspellings = SpellChecker.English.Check(Text, Dialect, known);
+    }
+
+    /// <summary>The misspelled word at an offset (the caret's when null).</summary>
+    public Misspelling? MisspellingAt(int? offset = null)
+    {
+        var at = offset ?? Caret;
+        return Misspellings.FirstOrDefault(m => at >= m.Start && at <= m.Start + m.Length);
+    }
+
+    public static IReadOnlyList<string> SpellingSuggestions(Misspelling word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        return SpellChecker.English.Suggest(word.Word);
+    }
+
+    /// <summary>Replaces a misspelled word.</summary>
+    public void FixSpelling(Misspelling word, string replacement)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        Edit(word.Start, word.Length, replacement, word.Start + replacement.Length, 0);
+    }
+
+    /// <summary>Adds a word to the user's dictionary (Settings).</summary>
+    public void AddToDictionary(Misspelling word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        var words = _services.Settings.Current.Editor.SpellingWords;
+        words.Add(word.Word.ToLowerInvariant());
+        _services.Settings.Save();
+        CheckSpelling();
+    }
+
+    /// <summary>Stops underlining a word in this console.</summary>
+    public void IgnoreSpelling(Misspelling word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        _ignoredWords.Add(word.Word.ToLowerInvariant());
+        CheckSpelling();
     }
 
     private void FollowCaret()
@@ -1141,6 +1351,203 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             CaretRequested?.Invoke(this, (statement.Start, statement.Text.Length));
         }
+    }
+
+    // ---- Vim ----------------------------------------------------------------------------------
+
+    /// <summary>The Vim emulation of the editor (when Settings ask for it).</summary>
+    public VimEngine Vim { get; } = new();
+
+    private int _vimCaret;
+
+    public bool VimEnabled => _services.Settings.Current.Editor.VimMode;
+
+    /// <summary>"-- INSERT --", "-- VISUAL --" or "NORMAL" while Vim keys are on; null otherwise.</summary>
+    public string? VimStatus => !VimEnabled ? null : Vim.Mode switch
+    {
+        VimMode.Insert => "-- INSERT --",
+        VimMode.Visual => "-- VISUAL --",
+        _ => "NORMAL",
+    };
+
+    /// <summary>Hands a key to Vim; true when Vim used it (the editor then ignores it).</summary>
+    public bool VimKey(string key)
+    {
+        if (!VimEnabled)
+        {
+            return false;
+        }
+
+        // In visual mode the editor's caret sits at the selection's end; Vim's own caret may be at its start.
+        var result = Vim.Handle(key, Text, Vim.Mode == VimMode.Visual ? _vimCaret : Caret);
+        _vimCaret = result.Caret;
+        OnPropertyChanged(nameof(VimStatus));
+        if (!result.Handled)
+        {
+            return false;
+        }
+
+        if (result.Undo)
+        {
+            RequestEditorAction(EditorAction.Undo);
+        }
+        else if (result.Text != Text)
+        {
+            Edit(0, Text.Length, result.Text, result.Caret, 0);
+        }
+        else
+        {
+            CaretRequested?.Invoke(this, result.SelectionLength > 0 ? (result.SelectionStart, result.SelectionLength) : (result.Caret, 0));
+        }
+
+        return true;
+    }
+
+    // ---- Local history ------------------------------------------------------------------------
+
+    /// <summary>Earlier versions of this console's text, newest first.</summary>
+    public ObservableCollection<TextVersion> Versions { get; } = [];
+
+    [ObservableProperty] public partial TextVersion? SelectedVersion { get; set; }
+
+    /// <summary>The selected version compared with the current text (- removed, + added).</summary>
+    [ObservableProperty] public partial string? Comparison { get; private set; }
+
+    /// <summary>Keeps the current text as a version (when it changed), optionally with a label.</summary>
+    public void Snapshot(string? label = null)
+    {
+        if (Text.Trim().Length == 0)
+        {
+            return;
+        }
+
+        Versions.Clear();
+        foreach (var version in _services.LocalHistory.Save(Id, Text, DateTimeOffset.Now, label))
+        {
+            Versions.Add(version);
+        }
+    }
+
+    partial void OnSelectedVersionChanged(TextVersion? value) => Comparison = value is null ? null : LocalHistory.Compare(value.Text, Text);
+
+    [RelayCommand]
+    public void RestoreVersion()
+    {
+        if (SelectedVersion is { } version)
+        {
+            Snapshot();
+            Edit(0, Text.Length, version.Text, 0, 0);
+        }
+    }
+
+    /// <summary>Keeps the current text as a version with a name the user gives.</summary>
+    [RelayCommand]
+    public async Task LabelVersionAsync()
+    {
+        if (AskText is { } ask && await ask(Loc.Instance["Console.VersionLabel"], string.Empty).ConfigureAwait(true) is { Length: > 0 } label)
+        {
+            Snapshot(label.Trim());
+        }
+    }
+
+    // ---- Several carets -----------------------------------------------------------------------
+
+    /// <summary>Carets besides the editor's own (Alt+click, Ctrl+Alt+Up/Down, select next occurrence); typing goes to all.</summary>
+    public ObservableCollection<CaretRange> ExtraCarets { get; } = [];
+
+    private CaretRange Primary => SelectionLength > 0 ? new CaretRange(SelectionStart, SelectionLength) : new CaretRange(Caret, 0);
+
+    public void AddCaret(int offset)
+    {
+        var caret = new CaretRange(Math.Clamp(offset, 0, Text.Length), 0);
+        if (caret != Primary && !ExtraCarets.Contains(caret))
+        {
+            ExtraCarets.Add(caret);
+        }
+    }
+
+    /// <summary>Adds a caret on the line above (-1) or below (1) the farthest caret in that direction.</summary>
+    public void AddCaretVertical(int lines)
+    {
+        var all = ExtraCarets.Append(Primary).Select(c => c.End).ToList();
+        var from = lines < 0 ? all.Min() : all.Max();
+        if (MultiCaret.Vertical(Text, from, lines) is { } caret)
+        {
+            AddCaret(caret.Start);
+        }
+    }
+
+    /// <summary>Selects the word at the caret, then each further occurrence of it with a caret of its own.</summary>
+    public void SelectNextOccurrence()
+    {
+        if (SelectionLength == 0)
+        {
+            if (SqlEditing.WordAt(Text, Caret) is { } word)
+            {
+                CaretRequested?.Invoke(this, (word.Start, word.Length));
+            }
+
+            return;
+        }
+
+        var selected = Text.Substring(SelectionStart, SelectionLength);
+        var last = ExtraCarets.Append(Primary).Max(c => c.End);
+        if (MultiCaret.NextOccurrence(Text, selected, last, ExtraCarets.Append(Primary)) is { } next)
+        {
+            ExtraCarets.Add(next);
+        }
+    }
+
+    public void ClearCarets() => ExtraCarets.Clear();
+
+    /// <summary>Types at every caret; false when there is only the editor's own caret.</summary>
+    public bool TypeAtCarets(string typed) => ExtraCarets.Count > 0 && ApplyCarets(MultiCaret.Type(Text, ExtraCarets.Append(Primary), typed));
+
+    /// <summary>Deletes at every caret; false when there is only the editor's own caret.</summary>
+    public bool DeleteAtCarets(bool backward) => ExtraCarets.Count > 0 && ApplyCarets(MultiCaret.Delete(Text, ExtraCarets.Append(Primary), backward));
+
+    private bool ApplyCarets((string Text, IReadOnlyList<CaretRange> Carets) result)
+    {
+        ExtraCarets.Clear();
+        foreach (var caret in result.Carets.Take(result.Carets.Count - 1))
+        {
+            ExtraCarets.Add(caret);
+        }
+
+        Edit(0, Text.Length, result.Text, result.Carets[^1].Start, 0);
+        return true;
+    }
+
+    // ---- Live templates -----------------------------------------------------------------------
+
+    /// <summary>The templates of this console's dialect: the user's, then the built-in ones.</summary>
+    public IReadOnlyList<SqlTemplate> Templates => SqlTemplates.All(_services.Settings.Current.Templates, Dialect.Name);
+
+    /// <summary>Values of the automatic template variables now.</summary>
+    public TemplateContext TemplateContext => new(DateTimeOffset.Now, Environment.UserName, CurrentSchema);
+
+    /// <summary>Asks for a line of text (title, initial text); set by the window.</summary>
+    public Func<string, string, Task<string?>>? AskText { get; set; }
+
+    /// <summary>Saves the selection as a new template, asking for its name.</summary>
+    public async Task SaveSelectionAsTemplateAsync()
+    {
+        if (SelectionLength == 0 || AskText is not { } ask)
+        {
+            return;
+        }
+
+        var body = Text.Substring(SelectionStart, SelectionLength);
+        if (await ask(Loc.Instance["Console.TemplateName"], string.Empty).ConfigureAwait(true) is not { Length: > 0 } name)
+        {
+            return;
+        }
+
+        var settings = _services.Settings.Current;
+        settings.Templates.RemoveAll(t => string.Equals(t.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+        settings.Templates.Add(new SqlTemplate(name.Trim(), ConsoleLogRow.FirstLine(body), body) { Dialect = Dialect.Name });
+        _services.Settings.Save();
+        Output.Add(Loc.Instance.Format("Console.TemplateSaved", name.Trim()));
     }
 
     // ---- Editor operations (commands of the SQL editor) ---------------------------------------
@@ -1414,9 +1821,72 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         ArgumentNullException.ThrowIfNull(result);
         var options = ExportOptions.For(format) with { TableName = result.Editable?.Table.Name ?? "result" };
         var shown = (rows is { Count: > 0 } ? rows : result.Rows)
-            .Select(r => result.Masked.Count == 0 ? r : [.. r.Select((v, i) => result.Masked.Contains(i) ? ColumnMasking.Mask : v)]);
+            .Select(r => result.Masked.Count == 0 ? r : [.. r.Select((v, i) => result.IsHidden(r, i) ? ColumnMasking.Mask : v)]);
         var text = await RowExporter.ToTextAsync(result.Columns, shown, options, Dialect).ConfigureAwait(true);
         CopyRequested?.Invoke(this, text);
+    }
+
+    /// <summary>Opens the export of a result (set by the window); masked values stay masked.</summary>
+    public Action<ExportRequest>? Export { get; set; }
+
+    /// <summary>Exports a result (the given rows offered as "selection only").</summary>
+    public void ExportResult(ResultTabViewModel result, IReadOnlyList<object?[]> selection)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        object?[] Shown(object?[] row) => result.Masked.Count == 0 ? row : [.. row.Select((v, i) => result.IsHidden(row, i) ? ColumnMasking.Mask : v)];
+        var rows = result.Rows.Select(Shown).ToList();
+        Export?.Invoke(new ExportRequest(Source, result.Title, result.Columns, _ => rows.ToAsyncEnumerable())
+        {
+            Count = rows.Count,
+            Selection = [.. selection.Select(Shown)],
+            Table = result.Editable?.Table,
+        });
+    }
+
+    [RelayCommand]
+    public void ExportResultTab(ResultTabViewModel? result)
+    {
+        if ((result ?? SelectedResult) is { Plan: null } tab)
+        {
+            ExportResult(tab, []);
+        }
+    }
+
+    /// <summary>Prints the selection, or the whole script, to a PDF file.</summary>
+    [RelayCommand]
+    public async Task PrintScriptAsync()
+    {
+        var text = SelectionLength > 0 ? Text.Substring(SelectionStart, SelectionLength) : Text;
+        await PrintAsync(Title ?? Source.Name, text).ConfigureAwait(true);
+    }
+
+    /// <summary>Prints a result as a table of aligned columns to a PDF file (masked values stay masked).</summary>
+    [RelayCommand]
+    public async Task PrintResultAsync(ResultTabViewModel? result)
+    {
+        if ((result ?? SelectedResult) is not { Plan: null } tab)
+        {
+            return;
+        }
+
+        object?[] Shown(object?[] row) => [.. row.Select((v, i) => tab.IsHidden(row, i) ? ColumnMasking.Mask : v)];
+        var text = await RowExporter.ToTextAsync(tab.Columns, tab.Rows.Select(Shown), ExportOptions.For(ExportFormat.Text), Dialect).ConfigureAwait(true);
+        await PrintAsync(tab.Title, text).ConfigureAwait(true);
+    }
+
+    private async Task PrintAsync(string title, string text)
+    {
+        if (SaveFile is not { } ask || await ask(Loc.Instance["Console.PrintPdf"], "print.pdf").ConfigureAwait(true) is not { Length: > 0 } file)
+        {
+            return;
+        }
+
+        await GuardedAsync(() =>
+        {
+            var pages = Dude.App.Services.PdfPrinter.Write(file, title, text);
+            Output.Add(Loc.Instance.Format("Console.Printed", pages, file));
+            return Task.CompletedTask;
+        }).ConfigureAwait(true);
     }
 
     /// <summary>Copies the plan's raw output.</summary>
@@ -1431,7 +1901,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     /// <summary>Saves the pending edits of a result (the selected one by default) on this console's session.</summary>
     [RelayCommand]
-    public async Task SubmitResultAsync(ResultTabViewModel? result = null)
+    public Task SubmitResultAsync(ResultTabViewModel? result = null) => GuardedAsync(() => SubmitAsync(result));
+
+    private async Task SubmitAsync(ResultTabViewModel? result)
     {
         if ((result ?? SelectedResult) is not { Buffer: { HasChanges: true } buffer } || IsRunning)
         {
@@ -1493,7 +1965,38 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public async ValueTask CloseConnectionAsync()
     {
         _services.RecentScripts.Remember(Source.Id, Text);
+        Snapshot();
         _services.Unlocks.Changed -= OnUnlocksChanged;
+        await DropConnectionAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>The schema a new session starts in (a run configuration's); used once.</summary>
+    public string? StartSchema { get; set; }
+
+    /// <summary>The console's own session is open.</summary>
+    public bool IsConnected => _connection is { Session.IsOpen: true };
+
+    /// <summary>Closes the console's session and opens a new one.</summary>
+    public Task NewSessionAsync() => GuardedAsync(async () =>
+    {
+        await DropConnectionAsync().ConfigureAwait(true);
+        await ConnectionAsync().ConfigureAwait(true);
+    });
+
+    /// <summary>Moves the console to another data source; its text stays, its session is closed.</summary>
+    public async Task SwitchSourceAsync(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        await DropConnectionAsync().ConfigureAwait(true);
+        Schemas.Clear();
+        SourceChanged(source);
+        TransactionMode = ConnectionTypes.TransactionModeOf(source, _services.DataSources.ConnectionTypes);
+        Output.Add(Loc.Instance.Format("Console.MovedTo", source.Name));
+    }
+
+    /// <summary>Closes the console's own connection (the next run opens a new one).</summary>
+    private async Task DropConnectionAsync()
+    {
         if (_connection is { } connection)
         {
             _connection = null;
@@ -1510,6 +2013,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         if (state.TryGetValue("text", out var text))
         {
             Text = text;
+        }
+
+        foreach (var version in _services.LocalHistory.Versions(Id))
+        {
+            Versions.Add(version);
         }
     }
 
@@ -1546,6 +2054,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     async Task<ErrorDecision> IScriptHost.DecideOnErrorAsync(ScriptStatement statement, ServerMessage error, CancellationToken cancellationToken)
     {
+        // A lost connection is not a question: the run stops and connects again (see ExecuteAsync).
+        if (_connection is { Session.IsOpen: false })
+        {
+            return ErrorDecision.Stop;
+        }
+
         var answer = await AskAsync(new ConsoleQuestion(Question_("Console.ErrorAsk"), [], isError: true, detail: error.Text)).ConfigureAwait(true);
         return answer switch
         {

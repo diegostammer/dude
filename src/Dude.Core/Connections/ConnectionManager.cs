@@ -224,7 +224,7 @@ public sealed class ConnectionManager(
             OpenChanged?.Invoke(this, EventArgs.Empty);
             return connection;
         }
-        catch
+        catch (Exception e)
         {
             if (session is not null)
             {
@@ -236,7 +236,13 @@ public sealed class ConnectionManager(
                 await tunnel.DisposeAsync().ConfigureAwait(false);
             }
 
-            throw;
+            // Driver and network failures (unreachable server, refused login) reach callers as one exception type.
+            if (e is ConnectionException or OperationCanceledException)
+            {
+                throw;
+            }
+
+            throw new ConnectionException(e.Message, e);
         }
     }
 

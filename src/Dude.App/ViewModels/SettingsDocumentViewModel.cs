@@ -65,7 +65,12 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         _services = services;
         _main = main;
-        Console = new ConsoleSettingsViewModel(services);
+        Console = new ConsoleSettingsViewModel(services) { Dialogs = () => main.FileDialogs };
+        RunConfigurations = new RunConfigurationsViewModel(services)
+        {
+            Run = name => RunConfigurationRunner.RunAsync(main, services, name),
+            Changed = () => RunConfigurationRunner.RegisterCommands(services, () => main.Windows?.Active ?? main),
+        };
         DataEditor = new DataEditorSettingsViewModel(services);
         SelectedPage = Pages[0];
         RefreshShortcuts();
@@ -114,6 +119,8 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         new("editor", "Settings.Page.Editor"),
         new("execution", "Settings.Page.Execution"),
         new("codestyle", "Settings.Page.CodeStyle"),
+        new("templates", "Settings.Page.Templates"),
+        new("runconfigs", "Settings.Page.RunConfigurations"),
     ];
 
     /// <summary>The SQL editor, execution and code style pages.</summary>
@@ -121,6 +128,8 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
 
     /// <summary>The data editor section (at the end of the execution page).</summary>
     public DataEditorSettingsViewModel DataEditor { get; }
+
+    public RunConfigurationsViewModel RunConfigurations { get; }
 
     /// <summary>
     /// The page shown. A filter that hides it clears the list's selection, which keeps the page shown rather than

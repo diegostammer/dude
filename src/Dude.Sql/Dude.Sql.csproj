@@ -7,6 +7,9 @@
     <ProjectReference Include="../Dude.Sdk/Dude.Sdk.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Editing/Spelling/en.words.gz" LogicalName="Dude.Sql.Spelling.en.words.gz" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Dude.Sql.Tests" />
   </ItemGroup>
 </Project>

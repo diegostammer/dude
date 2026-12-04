@@ -191,6 +191,11 @@ public class ConsoleExecutionTests : IDisposable
         changed.Count.ShouldBe(3);
         Should.Throw<ArgumentNullException>(() => unlocks.Effective(null!));
         new WriteUnlocks().UnlockedUntil(Guid.NewGuid()).ShouldBeNull();
+        var quiet = new WriteUnlocks();
+        var other = Guid.NewGuid();
+        quiet.Unlock(other, TimeSpan.FromMinutes(1));
+        quiet.Lock(other);
+        quiet.UnlockedUntil(other).ShouldBeNull();
 
         ColumnMasking.IsSensitive("user_PASSWORD_hash", ColumnMasking.DefaultPatterns).ShouldBeTrue();
         ColumnMasking.IsSensitive("name", ColumnMasking.DefaultPatterns).ShouldBeFalse();
@@ -210,6 +215,93 @@ public class ConsoleExecutionTests : IDisposable
         var s = new AppSettings();
         (s.Execution.MaskSensitiveColumns, s.Execution.SensitiveColumns).ShouldBe((true, ColumnMasking.DefaultPatterns));
         (s.ColorAreas.EditorBorder, s.ColorAreas.EditorBackground, s.ColorAreas.Toolbar, s.ColorAreas.Results, s.ColorAreas.Tabs).ShouldBe((true, false, false, false, true));
+    }
+
+    [Fact]
+    [Feature("ADMN-0020")]
+    public async Task Restrictions_refuse_structure_changes_and_scripts()
+    {
+        var session = new FakeSession();
+        var runner = new ScriptRunner(session, Dialect);
+        var events = await Run(runner, "SELECT 1; CREATE TABLE t (a int);", new RunOptions { BlockStructureChanges = true, OnError = ErrorPolicy.Continue });
+        session.Executed.Select(e => e.Sql).ShouldBe(["SELECT 1"]);
+        events.OfType<StatementFinished>().Last().Error!.Text.ShouldBe("Structure changes are not allowed on this connection.");
+        var scripts = await Run(runner, "SELECT 2; SELECT 3;", new RunOptions { BlockScripts = true });
+        scripts.OfType<ScriptMessage>().Single().Text.ShouldStartWith("Scripts may not run");
+        scripts.OfType<ScriptFinished>().Single().Blocked.ShouldBe(2);
+        await Run(runner, "SELECT 4;", new RunOptions { BlockScripts = true });
+        session.Executed.Last().Sql.ShouldBe("SELECT 4");
+        var source = new DataSource { Name = "x" };
+        (source.Restrictions.NoDataEdits, source.Restrictions.NoStructureChanges, source.Restrictions.NoScripts, source.Restrictions.NoImport).ShouldBe((false, false, false, false));
+        (source.Explain.Buffers, source.Explain.Verbose, source.Explain.Settings).ShouldBe((false, false, false));
+        var restricted = source with { Restrictions = new ConnectionRestrictions { NoDataEdits = true, NoImport = true }, Explain = new ExplainDefaults { Buffers = true, Verbose = true, Settings = true } };
+        (restricted.Restrictions.NoDataEdits, restricted.Restrictions.NoImport, restricted.Explain.Settings).ShouldBe((true, true, true));
+        var type = new ConnectionType { Name = "Stage" };
+        (type.WatermarkText, type.WatermarkSize, type.WatermarkColor).ShouldBe(((string?)null, 44d, (string?)null));
+        (type with { WatermarkText = "STAGE", WatermarkSize = 60, WatermarkColor = "#FF0000" }).WatermarkSize.ShouldBe(60);
+    }
+
+    [Fact]
+    [Feature("EDIT-0064", "EDIT-0242")]
+    public void Local_history_keeps_compares_and_trims_versions()
+    {
+        var keep = 3;
+        var history = new LocalHistory(_dir.Combine("local"), () => keep);
+        history.Versions("console:a").ShouldBeEmpty();
+        var t = DateTimeOffset.UnixEpoch;
+        history.Save("console:a", "SELECT 1", t);
+        history.Save("console:a", "SELECT 1", t.AddMinutes(1)).Count.ShouldBe(1);
+        history.Save("console:a", "SELECT 1", t.AddMinutes(1), "kept").Count.ShouldBe(2);
+        history.Save("console:a", "SELECT 2", t.AddMinutes(2));
+        history.Save("console:a", "SELECT 3", t.AddMinutes(3));
+        var versions = history.Versions("console:a");
+        versions.Select(v => v.Text).ShouldBe(["SELECT 3", "SELECT 2", "SELECT 1"]);
+        versions[^1].Label.ShouldBe("kept");
+        keep = 0;
+        history.Save("console:a", "SELECT 4", t.AddMinutes(4)).Select(v => v.Text).ShouldBe(["SELECT 4", "SELECT 1"]);
+        File.WriteAllText(Directory.GetFiles(_dir.Combine("local"))[0], "{ broken");
+        history.Versions("console:a").ShouldBeEmpty();
+        File.WriteAllText(Directory.GetFiles(_dir.Combine("local"))[0], "null");
+        history.Versions("console:a").ShouldBeEmpty();
+
+        LocalHistory.Compare("a\nb\nc", "a\nc\nd").ShouldBe("  a\n- b\n  c\n+ d");
+        LocalHistory.Compare("x", "y").ShouldBe("+ y\n- x");
+    }
+
+    [Fact]
+    [Feature("EXEC-0033", "EXEC-0034", "EXEC-0036")]
+    public void Run_configurations_plan_before_launch_tasks_and_compound_members()
+    {
+        RunConfiguration C(string name, string[]? before = null, string[]? members = null) =>
+            new() { Name = name, Sql = $"SELECT '{name}'", Before = [.. before ?? []], Members = [.. members ?? []] };
+        var all = new List<RunConfiguration>
+        {
+            C("seed"),
+            C("load", before: ["seed"]),
+            C("check", before: ["load", "missing"]),
+            C("all", members: ["load", "check", "seed"]),
+            C("loop", before: ["loop2"]),
+            C("loop2", before: ["loop"]),
+        };
+        RunConfiguration.Plan("check", all).Select(c => c.Name).ShouldBe(["seed", "load", "check"]);
+        RunConfiguration.Plan("ALL", all).Select(c => c.Name).ShouldBe(["seed", "load", "check"]);
+        RunConfiguration.Plan("loop", all).Select(c => c.Name).ShouldBe(["loop2", "loop"]);
+        RunConfiguration.Plan("nothing", all).ShouldBeEmpty();
+        all[3].IsCompound.ShouldBeTrue();
+        all[0].Script().ShouldBe("SELECT 'seed'");
+        new RunConfiguration().Script().ShouldBe(string.Empty);
+        var file = Path.Combine(Path.GetTempPath(), $"dude-run-{Guid.NewGuid():N}.sql");
+        File.WriteAllText(file, "SELECT 2");
+        try
+        {
+            new RunConfiguration { ScriptFile = file, Sql = "SELECT 1" }.Script().ShouldBe("SELECT 2");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+
+        Should.Throw<ArgumentNullException>(() => RunConfiguration.Plan("x", null!));
     }
 }
 

@@ -265,7 +265,7 @@ public class DatabaseUiTests(PostgresUi pg)
         editor.Text.ShouldBe(console.Text);
         editor.TextArea.TextView.LineTransformers.ShouldNotBeEmpty();
         var tabs = view.FindControl<TabControl>("ResultTabs").ShouldNotBeNull();
-        tabs.Items.Count.ShouldBe(6); // the result, then Output, Log, Changes, Variables and Outline
+        tabs.Items.Count.ShouldBe(7); // the result, then Output, Log, Changes, Variables, Local history and Outline
         var grid = ((TabItem)tabs.Items[0]!).Content.ShouldBeOfType<DockPanel>().GetVisualDescendants().OfType<DataGrid>().Single(); // editable: one table, key included
         grid.Columns.Select(c => c.Header).ShouldBe(["id", "customer_id", "total"]);
         h.Screenshot("23-console-table-rows");

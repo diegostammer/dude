@@ -66,6 +66,9 @@ public sealed partial class ConnectionTypesViewModel : DudeDocument
     [ObservableProperty] public partial TransactionMode TransactionMode { get; set; }
     [ObservableProperty] public partial SafeModeLevel SafeMode { get; set; }
     [ObservableProperty] public partial bool Watermark { get; set; }
+    [ObservableProperty] public partial string WatermarkText { get; set; } = string.Empty;
+    [ObservableProperty] public partial double WatermarkSize { get; set; } = 44;
+    [ObservableProperty] public partial string WatermarkColor { get; set; } = string.Empty;
     [ObservableProperty] public partial string IdleTransactionMinutes { get; set; } = "0";
 
     /// <summary>The type the data sources of a deleted type move to.</summary>
@@ -95,6 +98,9 @@ public sealed partial class ConnectionTypesViewModel : DudeDocument
         TransactionMode = type.TransactionMode;
         SafeMode = type.SafeMode;
         Watermark = type.Watermark;
+        WatermarkText = type.WatermarkText ?? string.Empty;
+        WatermarkSize = type.WatermarkSize;
+        WatermarkColor = type.WatermarkColor ?? string.Empty;
         IdleTransactionMinutes = type.IdleTransactionMinutes.ToString(CultureInfo.InvariantCulture);
         ResetReplacement();
         if (!_loading)
@@ -173,6 +179,9 @@ public sealed partial class ConnectionTypesViewModel : DudeDocument
                     TransactionMode = TransactionMode,
                     SafeMode = SafeMode,
                     Watermark = Watermark,
+                    WatermarkText = WatermarkText.Trim().Length == 0 ? null : WatermarkText.Trim(),
+                    WatermarkSize = Math.Clamp(WatermarkSize, 12, 200),
+                    WatermarkColor = WatermarkColor.Trim().Length == 0 ? null : WatermarkColor.Trim().ToUpperInvariant(),
                     IdleTransactionMinutes = minutes,
                 },
                 item.Name);

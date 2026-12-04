@@ -27,6 +27,15 @@ public sealed record ConnectionType
     /// <summary>Show the connection type as a watermark in editors and grids.</summary>
     public bool Watermark { get; init; }
 
+    /// <summary>The watermark's text; null shows the type's name.</summary>
+    public string? WatermarkText { get; init; }
+
+    /// <summary>Font size of the watermark.</summary>
+    public double WatermarkSize { get; init; } = 44;
+
+    /// <summary>Colour (#RRGGBB) of the watermark; null uses the type's colour.</summary>
+    public string? WatermarkColor { get; init; }
+
     /// <summary>Roll back transactions left idle this many minutes (0 = never), unless the data source says otherwise.</summary>
     public int IdleTransactionMinutes { get; init; }
 }

@@ -43,6 +43,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(ColumnUsagesViewModel)] = () => new ColumnUsagesView(),
         [typeof(HistoryToolViewModel)] = () => new HistoryToolView(),
         [typeof(AuditLogViewModel)] = () => new AuditLogView(),
+        [typeof(ServicesToolViewModel)] = () => new ServicesToolView(),
         [typeof(BackupDocumentViewModel)] = () => new BackupView(),
         [typeof(RestoreDocumentViewModel)] = () => new RestoreView(),
         [typeof(DesignDocumentViewModel)] = () => new DesignView(),

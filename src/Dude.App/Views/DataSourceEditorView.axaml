@@ -262,6 +262,19 @@
             <CheckBox IsChecked="{Binding OneItemPerLine}" IsEnabled="{Binding HasCodeStyle}" Content="{l:Tr DataSource.OneItemPerLine}" AutomationProperties.Name="{l:Tr DataSource.OneItemPerLine}" />
             <CheckBox IsChecked="{Binding LeadingCommas}" IsEnabled="{Binding HasCodeStyle}" Content="{l:Tr DataSource.LeadingCommas}" AutomationProperties.Name="{l:Tr DataSource.LeadingCommas}" />
 
+            <!-- Restrictions and explain defaults (query console) -->
+            <TextBlock Classes="section" Text="{l:Tr DataSource.Restrictions}" />
+            <CheckBox IsChecked="{Binding NoDataEdits}" Content="{l:Tr DataSource.NoDataEdits}" AutomationProperties.Name="{l:Tr DataSource.NoDataEdits}" />
+            <CheckBox IsChecked="{Binding NoStructureChanges}" Content="{l:Tr DataSource.NoStructure}" AutomationProperties.Name="{l:Tr DataSource.NoStructure}" />
+            <CheckBox IsChecked="{Binding NoScripts}" Content="{l:Tr DataSource.NoScripts}" AutomationProperties.Name="{l:Tr DataSource.NoScripts}" />
+            <CheckBox IsChecked="{Binding NoImport}" Content="{l:Tr DataSource.NoImport}" AutomationProperties.Name="{l:Tr DataSource.NoImport}" />
+            <TextBlock Classes="section" Text="{l:Tr DataSource.ExplainDefaults}" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <CheckBox IsChecked="{Binding ExplainBuffers}" Content="BUFFERS" AutomationProperties.Name="{l:Tr DataSource.ExplainBuffers}" />
+              <CheckBox IsChecked="{Binding ExplainVerbose}" Content="VERBOSE" AutomationProperties.Name="{l:Tr DataSource.ExplainVerbose}" />
+              <CheckBox IsChecked="{Binding ExplainSettings}" Content="SETTINGS" AutomationProperties.Name="{l:Tr DataSource.ExplainSettings}" />
+            </StackPanel>
+
             <TextBlock Classes="section" Text="{l:Tr DataSource.ExplorerScope}" />
             <CheckBox IsChecked="{Binding SingleDatabase}" Content="{l:Tr DataSource.SingleDatabase}" AutomationProperties.Name="{l:Tr DataSource.SingleDatabase}" />
             <Grid ColumnDefinitions="300,*">

@@ -245,6 +245,15 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     [ObservableProperty] public partial Option<string?> TlsVersion { get; set; } = null!;
 
     [ObservableProperty] public partial bool ReadOnly { get; set; }
+
+    // Restrictions and explain defaults (see ConnectionRestrictions, ExplainDefaults).
+    [ObservableProperty] public partial bool NoDataEdits { get; set; }
+    [ObservableProperty] public partial bool NoStructureChanges { get; set; }
+    [ObservableProperty] public partial bool NoScripts { get; set; }
+    [ObservableProperty] public partial bool NoImport { get; set; }
+    [ObservableProperty] public partial bool ExplainBuffers { get; set; }
+    [ObservableProperty] public partial bool ExplainVerbose { get; set; }
+    [ObservableProperty] public partial bool ExplainSettings { get; set; }
     [ObservableProperty] public partial Option<SafeModeLevel?> SafeMode { get; set; } = null!;
     [ObservableProperty] public partial Option<TransactionMode?> TransactionMode { get; set; } = null!;
     [ObservableProperty] public partial IsolationLevel IsolationLevel { get; set; }
@@ -425,6 +434,8 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         UseSystemTrustStore = source.Tls.UseSystemTrustStore;
         TlsVersion = TlsVersions.FirstOrDefault(v => v.Value == source.Tls.MinimumProtocol) ?? TlsVersions[0];
         ReadOnly = source.ReadOnly;
+        (NoDataEdits, NoStructureChanges, NoScripts, NoImport) = (source.Restrictions.NoDataEdits, source.Restrictions.NoStructureChanges, source.Restrictions.NoScripts, source.Restrictions.NoImport);
+        (ExplainBuffers, ExplainVerbose, ExplainSettings) = (source.Explain.Buffers, source.Explain.Verbose, source.Explain.Settings);
         SafeMode = SafeModes.First(m => m.Value == source.SafeMode);
         TransactionMode = TransactionModes.First(m => m.Value == source.TransactionMode);
         IsolationLevel = source.IsolationLevel;
@@ -562,6 +573,8 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             Proxy = network.Proxy,
             Tunnel = network.Tunnel,
             ReadOnly = ReadOnly,
+            Restrictions = new ConnectionRestrictions { NoDataEdits = NoDataEdits, NoStructureChanges = NoStructureChanges, NoScripts = NoScripts, NoImport = NoImport },
+            Explain = new ExplainDefaults { Buffers = ExplainBuffers, Verbose = ExplainVerbose, Settings = ExplainSettings },
             SafeMode = SafeMode.Value,
             TransactionMode = TransactionMode.Value,
             IsolationLevel = IsolationLevel,

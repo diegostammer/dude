@@ -152,6 +152,11 @@ public sealed class AppServices : IDisposable
 
     private RecentScripts? _recentScripts;
 
+    /// <summary>Earlier versions of each console's text.</summary>
+    public LocalHistory LocalHistory => _localHistory ??= new LocalHistory(Path.Combine(Paths.Data, "local-history"), () => Settings.Current.Editor.LocalHistoryVersions);
+
+    private LocalHistory? _localHistory;
+
     /// <summary>Open connections; rebuilt when the secret store changes.</summary>
     public ConnectionManager Connections { get; private set; }
 

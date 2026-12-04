@@ -37,6 +37,7 @@ public class EditingTests
         SqlEditing.MatchingBracket(sql, 15, Dialects.Pg).ShouldBe((8, 15));
         SqlEditing.MatchingBracket(sql, 3, Dialects.Pg).ShouldBeNull();
         SqlEditing.MatchingBracket("(a", 0, Dialects.Pg).ShouldBeNull();
+        SqlEditing.MatchingBracket("([)]", 0, Dialects.Pg).ShouldBe((0, 2));
         SqlEditing.MatchingBracket("a)", 2, Dialects.Pg).ShouldBeNull();
     }
 
@@ -126,6 +127,8 @@ public class EditingTests
         SqlEditing.WordPartBoundary(text, text.Length, forward: true).ShouldBe(text.Length);
         SqlEditing.WordPartBoundary("a__b", 0, forward: true).ShouldBe(3);
         SqlEditing.WordPartBoundary("__b", 0, forward: true).ShouldBe(3);
+        SqlEditing.WordPartBoundary("a +", 1, forward: true).ShouldBe(3);
+        SqlEditing.WordPartBoundary("a_", 0, forward: true).ShouldBe(2);
 
         SqlEditing.WordPartBoundary(text, 20, forward: false).ShouldBe(15);
         SqlEditing.WordPartBoundary(text, 15, forward: false).ShouldBe(11);
@@ -153,5 +156,6 @@ public class EditingTests
         SqlEditing.DmlPreview("UPDATE", Dialects.Pg).ShouldBeNull();
         SqlEditing.DmlPreview("UPDATE SET", Dialects.Pg).ShouldBeNull();
         SqlEditing.DmlPreview("DELETE FROM ;", Dialects.Pg).ShouldBeNull();
+        SqlEditing.DmlPreview("DELETE FROM", Dialects.Pg).ShouldBeNull();
     }
 }

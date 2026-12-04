@@ -328,3 +328,13 @@ public static class ConsoleLook
     /// <summary>The colour stripe beside the editor, or none.</summary>
     public static readonly Avalonia.Data.Converters.FuncValueConverter<bool, Avalonia.Thickness> Stripe = new(on => new Avalonia.Thickness(on ? 3 : 0, 0, 0, 0));
 }
+
+/// <summary>A data source offered as a target of "run on several data sources".</summary>
+public sealed partial class TargetChoice(Dude.Core.Connections.DataSource source) : ObservableObject
+{
+    public Dude.Core.Connections.DataSource Source => source;
+
+    public string Name => source.Name;
+
+    [ObservableProperty] public partial bool IsChecked { get; set; }
+}

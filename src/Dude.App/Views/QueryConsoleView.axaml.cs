@@ -79,6 +79,10 @@ public sealed partial class QueryConsoleView : UserControl
         _editor.TextArea.TextEntering += OnTextEntering;
         _editor.TextArea.TextEntered += OnTextEntered;
         _editor.TextArea.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
+        _editor.TextArea.AddHandler(PointerPressedEvent, OnEditorPointerPressed, RoutingStrategies.Tunnel);
+        DragDrop.SetAllowDrop(_editor.TextArea, true);
+        _editor.TextArea.AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        _editor.TextArea.AddHandler(DragDrop.DropEvent, OnDrop);
         this.FindControl<ListBox>("LogList")!.SelectionChanged += (sender, _) =>
         {
             if (sender is ListBox { SelectedItem: ConsoleLogRow row })
@@ -86,7 +90,8 @@ public sealed partial class QueryConsoleView : UserControl
                 _console?.GoToLog(row);
             }
         };
-        foreach (var item in this.FindControl<ContextMenu>("EditorMenu")!.Items.OfType<MenuItem>())
+        this.FindControl<ContextMenu>("EditorMenu")!.Opening += OnEditorMenuOpening;
+        foreach (var item in this.FindControl<ContextMenu>("EditorMenu")!.Items.OfType<MenuItem>().SelectMany(m => m.Items.OfType<MenuItem>().Prepend(m)).Where(m => m.Tag is string))
         {
             item.Click += (_, _) =>
             {
@@ -99,6 +104,56 @@ public sealed partial class QueryConsoleView : UserControl
                 }
             };
         }
+    }
+
+    /// <summary>Where the editor was right-clicked (null off the text).</summary>
+    private int? _menuOffset;
+
+    /// <summary>Puts spelling fixes for the word under the pointer (or the caret) at the top of the editor's menu.</summary>
+    private void OnEditorMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        var menu = (ContextMenu)sender!;
+        foreach (var old in menu.Items.OfType<Control>().Where(c => c.Classes.Contains("spelling")).ToList())
+        {
+            menu.Items.Remove(old);
+        }
+
+        if (_console is not { } console || (console.MisspellingAt(_menuOffset) ?? console.MisspellingAt()) is not { } word)
+        {
+            return;
+        }
+
+        var items = new List<Control>();
+        foreach (var suggestion in QueryConsoleViewModel.SpellingSuggestions(word))
+        {
+            items.Add(SpellingItem(suggestion, () => console.FixSpelling(word, suggestion)));
+        }
+
+        if (items.Count == 0)
+        {
+            items.Add(new MenuItem { Header = Loc.Instance["Console.NoSuggestions"], IsEnabled = false, Classes = { "spelling" } });
+        }
+
+        items.Add(SpellingItem(Loc.Instance.Format("Console.AddToDictionary", word.Word), () => console.AddToDictionary(word)));
+        items.Add(SpellingItem(Loc.Instance.Format("Console.IgnoreWord", word.Word), () => console.IgnoreSpelling(word)));
+        items.Add(new Separator { Classes = { "spelling" } });
+        for (var i = 0; i < items.Count; i++)
+        {
+            menu.Items.Insert(i, items[i]);
+        }
+
+        _menuOffset = null;
+    }
+
+    private MenuItem SpellingItem(string header, Action act)
+    {
+        var item = new MenuItem { Header = header, Classes = { "spelling" } };
+        item.Click += (_, _) =>
+        {
+            act();
+            _editor.TextArea.Focus();
+        };
+        return item;
     }
 
     internal QueryConsoleViewModel? Console => _console;
@@ -118,6 +173,7 @@ public sealed partial class QueryConsoleView : UserControl
             _console.EditRequested -= OnEditRequested;
             _console.EditorActionRequested -= OnEditorAction;
             _console.Bookmarks.CollectionChanged -= OnBookmarksChanged;
+            _console.ExtraCarets.CollectionChanged -= OnCaretsChanged;
             _console.Services.Settings.Changed -= OnSettingsChanged;
         }
 
@@ -140,6 +196,7 @@ public sealed partial class QueryConsoleView : UserControl
         _console.EditRequested += OnEditRequested;
         _console.EditorActionRequested += OnEditorAction;
         _console.Bookmarks.CollectionChanged += OnBookmarksChanged;
+        _console.ExtraCarets.CollectionChanged += OnCaretsChanged;
         _console.Services.Settings.Changed += OnSettingsChanged;
         ApplyEditorSettings();
         RebuildResultTabs();
@@ -176,7 +233,7 @@ public sealed partial class QueryConsoleView : UserControl
                 _syncing = false;
                 UpdateFoldings();
                 break;
-            case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement):
+            case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Misspellings) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement):
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
                 break;
@@ -191,6 +248,8 @@ public sealed partial class QueryConsoleView : UserControl
     }
 
     private void OnBookmarksChanged(object? sender, NotifyCollectionChangedEventArgs e) => _margin.InvalidateVisual();
+
+    private void OnCaretsChanged(object? sender, NotifyCollectionChangedEventArgs e) => _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
 
     private void SetFocused(bool focused)
     {
@@ -246,15 +305,120 @@ public sealed partial class QueryConsoleView : UserControl
         {
             _search.Open();
         }
+        else if (action == EditorAction.Undo)
+        {
+            _editor.Undo();
+        }
         else
         {
-            ShowCompletion();
+            ShowCompletion(templatesOnly: action == EditorAction.Templates);
         }
     }
 
-    /// <summary>Keys of the editor that are not commands: paste without program-code quoting.</summary>
+    /// <summary>The Vim name of a key: a letter or digit (Shift for capitals), "$", or "Escape"; null for others (arrows still work).</summary>
+    private static string? VimKeyOf(KeyEventArgs e)
+    {
+        var shift = e.KeyModifiers == KeyModifiers.Shift;
+        if (e.KeyModifiers != KeyModifiers.None && !shift)
+        {
+            return null;
+        }
+
+        return e.Key switch
+        {
+            Key.Escape => "Escape",
+            >= Key.A and <= Key.Z => shift ? e.Key.ToString() : e.Key.ToString().ToLowerInvariant(),
+            Key.D4 when shift => "$",
+            Key.D0 when !shift => "0",
+            _ => null,
+        };
+    }
+
+    private static bool Clear(QueryConsoleViewModel console)
+    {
+        console.ClearCarets();
+        return true;
+    }
+
+    /// <summary>Alt+click adds a caret; a plain click leaves only the editor's own.</summary>
+    private void OnEditorPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(_editor.TextArea).Properties.IsRightButtonPressed)
+        {
+            var view = _editor.TextArea.TextView;
+            _menuOffset = view.GetPosition(e.GetPosition(view) + view.ScrollOffset) is { } at ? _editor.Document.GetOffset(at.Location) : null;
+        }
+
+        if (_console is null || !e.GetCurrentPoint(_editor.TextArea).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        {
+            _console.ClearCarets();
+            return;
+        }
+
+        var textView = _editor.TextArea.TextView;
+        if (textView.GetPositionFloor(e.GetPosition(textView) + textView.ScrollOffset) is { } position)
+        {
+            _console.AddCaret(_editor.Document.GetOffset(position.Location));
+            e.Handled = true;
+        }
+    }
+
+    private static void OnDragOver(object? sender, DragEventArgs e)
+    {
+        if (e.DataTransfer.TryGetValue(ExplorerToolView.NodeFormat) is { } key && key.StartsWith("object:", StringComparison.Ordinal))
+        {
+            e.DragEffects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// An explorer object dropped on the editor inserts its qualified name where it was dropped, or a SELECT of it
+    /// when Ctrl is held. The explorer's drag key of an object is "object:{data source id}:{qualified name}".
+    /// </summary>
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        if (e.DataTransfer.TryGetValue(ExplorerToolView.NodeFormat) is not { } key || key.Split(':', 3) is not ["object", _, var name])
+        {
+            return;
+        }
+
+        var position = _editor.TextArea.TextView.GetPosition(e.GetPosition(_editor.TextArea.TextView) + _editor.TextArea.TextView.ScrollOffset);
+        var offset = position is { } at ? _editor.Document.GetOffset(at.Location) : _editor.CaretOffset;
+        var text = e.KeyModifiers.HasFlag(KeyModifiers.Control) ? $"SELECT * FROM {name};" : name;
+        _editor.Document.Insert(offset, text);
+        _editor.CaretOffset = offset + text.Length;
+        e.Handled = true;
+    }
+
+    /// <summary>Keys of the editor that are not commands: Tab after a template's name, paste without program-code quoting.</summary>
     private async void OnEditorKeyDown(object? sender, KeyEventArgs e)
     {
+        if (_console is { VimEnabled: true } vim && VimKeyOf(e) is { } vimKey && (vim.Vim.Mode != VimMode.Insert || vimKey == "Escape") && vim.VimKey(vimKey))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (_console is { ExtraCarets.Count: > 0 } multi && e.KeyModifiers == KeyModifiers.None && e.Key is Key.Back or Key.Delete or Key.Escape)
+        {
+            e.Handled = e.Key == Key.Escape ? Clear(multi) : multi.DeleteAtCarets(backward: e.Key == Key.Back);
+            return;
+        }
+
+        if (_console is not null && e.Key == Key.Tab && e.KeyModifiers == KeyModifiers.None && _editor.SelectionLength == 0
+            && SqlTemplates.AtCaret(_editor.Text, _editor.CaretOffset, _console.Templates) is { } found)
+        {
+            ExpandTemplate(found.Template, found.Start, _editor.CaretOffset - found.Start, string.Empty);
+            e.Handled = true;
+            return;
+        }
+
         if (_console is null || e.Key != Key.V || e.KeyModifiers != KeyModifiers.Control || !EditorOptions.StripCodeOnPaste
             || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
         {
@@ -270,6 +434,19 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Typing over a closing bracket or quote steps over it; Enter inside a string splits it.</summary>
     private void OnTextEntering(object? sender, TextInputEventArgs e)
     {
+        // Vim's normal and visual modes type nothing.
+        if (_console is { VimEnabled: true } vim && vim.Vim.Mode != VimMode.Insert)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (_console is not null && e.Text is { Length: > 0 } text && _console.TypeAtCarets(text))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (_console is null || e.Text is not { Length: 1 } typed)
         {
             return;
@@ -318,7 +495,7 @@ public sealed partial class QueryConsoleView : UserControl
             if (settings.KeywordCaseOnEnter)
             {
                 var text = document.GetText(previous);
-                var recased = SqlEditing.Recase(text, _console.Dialect, _console.Services.Settings.Current.CodeStyle.KeywordCase);
+                var recased = SqlEditing.Recase(text, _console.Dialect, (_console.Source.CodeStyle ?? _console.Services.Settings.Current.CodeStyle.ToFormatOptions()).KeywordCase);
                 if (recased != text)
                 {
                     document.Replace(previous.Offset, previous.Length, recased);
@@ -362,8 +539,34 @@ public sealed partial class QueryConsoleView : UserControl
         _folding.UpdateFoldings(folds, -1);
     }
 
-    /// <summary>Opens the completion list at the caret.</summary>
-    public void ShowCompletion()
+    /// <summary>
+    /// Inserts a live template: its fields become placeholders the user steps through with Tab (repeated fields
+    /// change together), and the caret ends at $END$.
+    /// </summary>
+    private void ExpandTemplate(SqlTemplate template, int start, int length, string selection)
+    {
+        var snippet = new AvaloniaEdit.Snippets.Snippet();
+        var fields = new Dictionary<string, AvaloniaEdit.Snippets.SnippetReplaceableTextElement>(StringComparer.Ordinal);
+        foreach (var part in SqlTemplates.Parse(template.Body, _console!.TemplateContext))
+        {
+            snippet.Elements.Add(part.Kind switch
+            {
+                TemplatePartKind.Field when fields.TryGetValue(part.Text, out var first) => new AvaloniaEdit.Snippets.SnippetBoundElement { TargetElement = first },
+                TemplatePartKind.Field => fields[part.Text] = new AvaloniaEdit.Snippets.SnippetReplaceableTextElement { Text = part.Text },
+                TemplatePartKind.End => new AvaloniaEdit.Snippets.SnippetCaretElement(),
+                TemplatePartKind.Selection => new AvaloniaEdit.Snippets.SnippetTextElement { Text = selection },
+                _ => new AvaloniaEdit.Snippets.SnippetTextElement { Text = part.Text },
+            });
+        }
+
+        _editor.Document.Replace(start, length, string.Empty);
+        _editor.Select(start, 0);
+        _editor.CaretOffset = start;
+        snippet.Insert(_editor.TextArea);
+    }
+
+    /// <summary>Opens the completion list at the caret (or only the live templates).</summary>
+    public void ShowCompletion(bool templatesOnly = false)
     {
         if (_console is null)
         {
@@ -371,20 +574,23 @@ public sealed partial class QueryConsoleView : UserControl
         }
 
         SyncCaret();
-        var result = _console.Complete();
-        if (result.Items.Count == 0)
-        {
-            return;
-        }
-
+        var result = templatesOnly ? new CompletionResult([], _editor.CaretOffset, 0) : _console.Complete();
+        var prefixStart = SqlEditing.WordAt(_editor.Text, _editor.CaretOffset) is { } word && word.Start + word.Length == _editor.CaretOffset ? word.Start : _editor.CaretOffset;
+        var selection = _editor.SelectedText;
+        var templates = _console.Templates.Select(t => new TemplateData(this, t, selection)).ToList();
         _completion = new CompletionWindow(_editor.TextArea)
         {
-            StartOffset = result.ReplaceStart,
-            EndOffset = result.ReplaceStart + result.ReplaceLength,
+            StartOffset = templatesOnly ? prefixStart : result.ReplaceStart,
+            EndOffset = templatesOnly ? _editor.CaretOffset : result.ReplaceStart + result.ReplaceLength,
         };
         foreach (var item in result.Items.Take(200))
         {
             _completion.CompletionList.CompletionData.Add(new CompletionData(item));
+        }
+
+        foreach (var template in templates)
+        {
+            _completion.CompletionList.CompletionData.Add(template);
         }
 
         _completion.Show();
@@ -481,6 +687,8 @@ public sealed partial class QueryConsoleView : UserControl
         };
         if (result.Plan is null)
         {
+            bar.Children.Insert(2, BarButton("Console.Export", console.ExportResultTabCommand, result));
+            bar.Children.Insert(3, BarButton("Console.PrintResult", console.PrintResultCommand, result));
             bar.Children.Add(summary);
         }
 
@@ -505,8 +713,16 @@ public sealed partial class QueryConsoleView : UserControl
                 Item("Console.CopyCsv", ExportFormat.Csv),
                 Item("Table.CopyJson", ExportFormat.Json),
                 Item("Table.CopyInsert", ExportFormat.SqlInsert),
+                Export(),
             },
         };
+
+        MenuItem Export()
+        {
+            var item = new MenuItem { Header = Loc.Instance["Console.Export"] };
+            item.Click += (_, _) => _console?.ExportResult(result, [.. grid.SelectedItems.OfType<object>().Select(row)]);
+            return item;
+        }
     }
 
     /// <summary>An editable result: the grid of the data editor, with Submit and Revert above it while edits are pending.</summary>
@@ -528,10 +744,32 @@ public sealed partial class QueryConsoleView : UserControl
         AutomationProperties.SetName(grid, result.Title);
         foreach (var column in buffer.Columns)
         {
-            grid.Columns.Add(EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name));
+            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name);
+            if (result.Masked.Contains(column.Ordinal))
+            {
+                // A sensitive column shows a mask (editing still shows the real value).
+                var ordinal = column.Ordinal;
+                gridColumn.CellTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<GridRow>((_, _) =>
+                {
+                    var text = new TextBlock { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(6, 0) };
+                    text.Bind(TextBlock.TextProperty, new MultiBinding
+                    {
+                        Converter = new FuncMultiValueConverter<object?, string>(v =>
+                        {
+                            var values = v.ToList();
+                            return values[1] is GridRow row && !result.IsHidden(row.Row.Values, ordinal) ? CellText.Text(values[0]) : Dude.Core.Connections.ColumnMasking.Mask;
+                        }),
+                        Bindings = { new Binding($"[{ordinal}]"), new Binding(".") },
+                    });
+                    return text;
+                });
+            }
+
+            grid.Columns.Add(gridColumn);
         }
 
         grid.ContextMenu = CopyMenu(result, grid, r => ((GridRow)r).Row.Values);
+        AddRevealItems(result, grid, r => ((GridRow)r).Row.Values, c => buffer.Columns[grid.Columns.IndexOf(c)].Ordinal);
         grid.LoadingRow += (_, e) => EditableGrid.StyleRow(e.Row);
         grid.KeyDown += (_, e) =>
         {
@@ -582,31 +820,51 @@ public sealed partial class QueryConsoleView : UserControl
         for (var i = 0; i < result.Columns.Count; i++)
         {
             var column = result.Columns[i];
+            var ordinal = i;
             grid.Columns.Add(new DataGridTextColumn
             {
                 Header = column.Name,
-                Binding = new Binding($"[{i}]") { Converter = result.Masked.Contains(i) ? MaskedText.Instance : CellText.Instance, Mode = BindingMode.OneWay },
-                Tag = i,
+                Binding = result.Masked.Contains(i)
+                    ? new Binding(".") { Converter = new FuncValueConverter<object?[], string>(r => r is not null && !result.IsHidden(r, ordinal) ? CellText.Text(r[ordinal]) : Dude.Core.Connections.ColumnMasking.Mask), Mode = BindingMode.OneWay }
+                    : new Binding($"[{i}]") { Converter = CellText.Instance, Mode = BindingMode.OneWay },
             });
         }
 
         grid.ContextMenu = CopyMenu(result, grid, r => (object?[])r);
-        if (result.Masked.Count > 0)
+        AddRevealItems(result, grid, r => (object?[])r, c => grid.Columns.IndexOf(c));
+        return grid;
+    }
+
+    /// <summary>Sensitive columns show a mask until the user reveals the column or one value (the cell at the grid's current position).</summary>
+    private void AddRevealItems(ResultTabViewModel result, DataGrid grid, Func<object, object?[]> values, Func<DataGridColumn, int> ordinalOf)
+    {
+        if (result.Masked.Count == 0)
         {
-            // Sensitive columns show a mask until the user reveals them.
-            var reveal = new MenuItem { Header = Loc.Instance["Console.RevealColumn"] };
-            reveal.Click += (_, _) => result.RevealColumn(grid.CurrentColumn?.Tag as int? ?? result.Masked.Min());
-            grid.ContextMenu.Items.Add(reveal);
-            result.MaskChanged += (_, _) => _tabs.Items.OfType<TabItem>().First(t => t.Tag == result).Content = ResultContent(result);
+            return;
         }
 
-        return grid;
+        int Ordinal() => grid.CurrentColumn is { } column ? ordinalOf(column) : result.Masked.Min();
+        var column = new MenuItem { Header = Loc.Instance["Console.RevealColumn"] };
+        column.Click += (_, _) => result.RevealColumn(Ordinal());
+        var cell = new MenuItem { Header = Loc.Instance["Console.RevealValue"] };
+        cell.Click += (_, _) =>
+        {
+            if (grid.SelectedItem is { } row)
+            {
+                result.RevealCell(values(row), Ordinal());
+            }
+        };
+        grid.ContextMenu!.Items.Add(column);
+        grid.ContextMenu.Items.Add(cell);
+        result.MaskChanged += (_, _) => _tabs.Items.OfType<TabItem>().First(t => t.Tag == result).Content = ResultContent(result);
     }
 
     /// <summary>NULL shows as "NULL"; everything else as its text.</summary>
     private sealed class CellText : IValueConverter
     {
         public static readonly CellText Instance = new();
+
+        public static string Text(object? value) => (string?)Instance.Convert(value, typeof(string), null, CultureInfo.CurrentCulture) ?? string.Empty;
 
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
         {
@@ -619,15 +877,21 @@ public sealed partial class QueryConsoleView : UserControl
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
     }
 
-    /// <summary>A sensitive value, hidden.</summary>
-    private sealed class MaskedText : IValueConverter
+    /// <summary>A live template in the completion list: choosing it expands it in place of what was typed.</summary>
+    private sealed class TemplateData(QueryConsoleView view, SqlTemplate template, string selection) : ICompletionData
     {
-        public static readonly MaskedText Instance = new();
+        public IImage? Image => null;
 
-        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => Dude.Core.Connections.ColumnMasking.Mask;
+        public string Text => template.Name;
 
-        [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(Justification = "The binding is one-way: Avalonia never converts back.")]
-        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+        public object Content => template.Name;
+
+        public object? Description => template.Description + Environment.NewLine + template.Body;
+
+        public double Priority => -1000;
+
+        public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs) =>
+            view.ExpandTemplate(template, completionSegment.Offset, completionSegment.Length, selection);
     }
 
     private sealed class CompletionData(CompletionItem item) : ICompletionData
@@ -657,6 +921,8 @@ public sealed partial class QueryConsoleView : UserControl
         private static readonly IPen Bracket = new Pen(new SolidColorBrush(Color.Parse("#B07F7F7F")), 1);
         private static readonly IPen Danger = new Pen(new SolidColorBrush(Color.Parse("#E5534B")), 1.5);
         private static readonly IBrush Timing = new SolidColorBrush(Color.Parse("#8A8A8A"));
+        private static readonly IPen Spelling = new Pen(new SolidColorBrush(Color.Parse("#2F81F7")), 1.2, new DashStyle([2, 2], 0));
+        private static readonly IPen CaretPen = new Pen(new SolidColorBrush(Color.Parse("#0969DA")), 1.5);
 
         public KnownLayer Layer => KnownLayer.Background;
 
@@ -697,11 +963,34 @@ public sealed partial class QueryConsoleView : UserControl
                 Fill(null, Bracket, pair.Close, 1);
             }
 
+            // The extra carets: their selections and a caret line each.
+            foreach (var caret in console.ExtraCarets.Where(c => c.End <= text.Length))
+            {
+                if (caret.Length > 0)
+                {
+                    Fill(Occurrence, null, caret.Start, caret.Length);
+                }
+
+                if (textView.GetVisualLine(textView.Document.GetLineByOffset(caret.End).LineNumber) is { } visual)
+                {
+                    var at = visual.GetVisualPosition(visual.GetVisualColumn(caret.End - visual.FirstDocumentLine.Offset), VisualYPosition.LineTop) - textView.ScrollOffset;
+                    drawingContext.DrawLine(CaretPen, at, at + new Vector(0, visual.Height));
+                }
+            }
+
             foreach (var mark in console.Dangers.Where(d => d.Start + d.Length <= text.Length))
             {
                 foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, new TextSegment { StartOffset = mark.Start, Length = mark.Length }))
                 {
                     drawingContext.DrawLine(Danger, rect.BottomLeft, rect.BottomRight);
+                }
+            }
+
+            foreach (var word in console.Misspellings.Where(m => m.Start + m.Length <= text.Length))
+            {
+                foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, new TextSegment { StartOffset = word.Start, Length = word.Length }))
+                {
+                    drawingContext.DrawLine(Spelling, rect.BottomLeft, rect.BottomRight);
                 }
             }
 

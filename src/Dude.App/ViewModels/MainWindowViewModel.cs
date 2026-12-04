@@ -76,7 +76,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         LeftStripe = [Stripe(Factory.Explorer, "Database", CommandIds.ToggleLeftSidebar)];
         LeftBottomStripe = [Stripe(Factory.LogTool, "ScrollText", CommandIds.ShowLog), Stripe(Factory.TasksTool, "ListChecks", CommandIds.ShowTasks),
-            Stripe(Factory.HistoryTool, "FileClock", ConsoleCommandIds.ShowHistory)];
+            Stripe(Factory.HistoryTool, "FileClock", ConsoleCommandIds.ShowHistory),
+            Stripe(Factory.ServicesTool, "Server", ConsoleCommandIds.ShowServices)];
+        Factory.ServicesTool.Clients = () => Factory.OpenDocuments.OfType<IDataSourceDocument>();
         Factory.HistoryTool.OpenConsole = (source, sql, run) => OpenConsole(source, sql, run);
         Factory.HistoryTool.Confirm = Confirm.AskAsync;
         Factory.HistoryTool.ShowAudit = () => OpenAuditLog();
@@ -443,6 +445,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             MaxRows = AdvancedNumber("grid.maxRows", (int)Math.Min(int.MaxValue, _services.Settings.Current.Execution.MaxRows)),
             SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null),
             RevealObject = RevealObject,
+            AskText = (title, text) => Prompt.AskAsync(title, text),
+            Export = request => OpenExport(request),
         };
 
     /// <summary>Opens (or brings forward) the audit log.</summary>
