@@ -56,6 +56,14 @@ public class GridToolsTests
         }
 
         ValueDisplay.FormatsFor(typeof(string)).ShouldBe([DisplayFormat.Default]);
+        ValueDisplay.FormatsFor(typeof(byte[]), "public.geometry").ShouldBe([DisplayFormat.Default, DisplayFormat.Wkt, DisplayFormat.Hex]);
+        ValueDisplay.FormatsFor(typeof(string), "geography(Point,4326)").ShouldContain(DisplayFormat.Wkt);
+        ValueDisplay.FormatsFor(typeof(int), "integer").ShouldContain(DisplayFormat.UnixTime);
+        Should.Throw<ArgumentNullException>(() => ValueDisplay.FormatsFor(typeof(int), null!));
+        ValueDisplay.Format("POINT(1 2)", DisplayFormat.Wkt, En).ShouldBe("POINT (1 2)");
+        ValueDisplay.Format("text", DisplayFormat.Wkt, En).ShouldBeNull();
+        ValueDisplay.Format(new byte[] { 1, 0xAB }, DisplayFormat.Hex, En).ShouldBe("0x01AB");
+        ValueDisplay.Format("x", DisplayFormat.Hex, En).ShouldBeNull();
         Should.Throw<ArgumentNullException>(() => ValueDisplay.FormatsFor(null!));
     }
 

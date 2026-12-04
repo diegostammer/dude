@@ -249,26 +249,30 @@ public static class Geometry
         return GeoJson(document.RootElement);
     }
 
-    private static List<Shape> GeoJson(JsonElement e)
+    private static (double, double) P(JsonElement p) => (p[0].GetDouble(), p[1].GetDouble());
+
+    private static List<(double, double)> Line(JsonElement l) => [.. l.EnumerateArray().Select(P)];
+
+    private static List<IReadOnlyList<(double, double)>> Rings(JsonElement r) => [.. r.EnumerateArray().Select(l => (IReadOnlyList<(double, double)>)Line(l))];
+
+    private static JsonElement Coordinates(JsonElement e) => e.GetProperty("coordinates");
+
+    /// <summary>Readers of each GeoJSON type.</summary>
+    private static readonly Dictionary<string, Func<JsonElement, List<Shape>>> GeoJsonTypes = new(StringComparer.Ordinal)
     {
-        static (double, double) P(JsonElement p) => (p[0].GetDouble(), p[1].GetDouble());
-        static List<(double, double)> Line(JsonElement l) => [.. l.EnumerateArray().Select(P)];
-        static List<IReadOnlyList<(double, double)>> Rings(JsonElement r) => [.. r.EnumerateArray().Select(l => (IReadOnlyList<(double, double)>)Line(l))];
-        var c = e.TryGetProperty("coordinates", out var coordinates) ? coordinates : default;
-        return e.GetProperty("type").GetString() switch
-        {
-            "Point" => [new Shape(ShapeKind.Point, [[P(c)]])],
-            "LineString" => [new Shape(ShapeKind.Line, [Line(c)])],
-            "Polygon" => [new Shape(ShapeKind.Polygon, Rings(c))],
-            "MultiPoint" => [.. c.EnumerateArray().Select(p => new Shape(ShapeKind.Point, [[P(p)]]))],
-            "MultiLineString" => [.. c.EnumerateArray().Select(l => new Shape(ShapeKind.Line, [Line(l)]))],
-            "MultiPolygon" => [.. c.EnumerateArray().Select(p => new Shape(ShapeKind.Polygon, Rings(p)))],
-            "GeometryCollection" => [.. e.GetProperty("geometries").EnumerateArray().SelectMany(GeoJson)],
-            "Feature" => GeoJson(e.GetProperty("geometry")),
-            "FeatureCollection" => [.. e.GetProperty("features").EnumerateArray().SelectMany(GeoJson)],
-            var other => throw new FormatException($"Unknown GeoJSON type {other}."),
-        };
-    }
+        ["Point"] = e => [new Shape(ShapeKind.Point, [[P(Coordinates(e))]])],
+        ["LineString"] = e => [new Shape(ShapeKind.Line, [Line(Coordinates(e))])],
+        ["Polygon"] = e => [new Shape(ShapeKind.Polygon, Rings(Coordinates(e)))],
+        ["MultiPoint"] = e => [.. Coordinates(e).EnumerateArray().Select(p => new Shape(ShapeKind.Point, [[P(p)]]))],
+        ["MultiLineString"] = e => [.. Coordinates(e).EnumerateArray().Select(l => new Shape(ShapeKind.Line, [Line(l)]))],
+        ["MultiPolygon"] = e => [.. Coordinates(e).EnumerateArray().Select(p => new Shape(ShapeKind.Polygon, Rings(p)))],
+        ["GeometryCollection"] = e => [.. e.GetProperty("geometries").EnumerateArray().SelectMany(GeoJson)],
+        ["Feature"] = e => GeoJson(e.GetProperty("geometry")),
+        ["FeatureCollection"] = e => [.. e.GetProperty("features").EnumerateArray().SelectMany(GeoJson)],
+    };
+
+    private static List<Shape> GeoJson(JsonElement e) =>
+        GeoJsonTypes.TryGetValue(e.GetProperty("type").GetString()!, out var read) ? read(e) : throw new FormatException("Unknown GeoJSON type.");
 
     // ---- WKB --------------------------------------------------------------------------------------
 
