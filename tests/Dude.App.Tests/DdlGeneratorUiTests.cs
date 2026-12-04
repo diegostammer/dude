@@ -294,6 +294,14 @@ public class DdlScriptTests
         explorer.GenerateDdl();
         opened.Title.ShouldBe(Dude.App.Localization.Loc.Instance.Format("DdlGen.TitleFor", "t"));
         explorer.ExportSchema(); // a table is no schema
+        explorer.Selected = null;
+        explorer.ExportSchema(); // nothing selected
+        explorer.Selected = node;
+        explorer.ExportSchema(); // a data source is no schema either
+        opened = null;
+        explorer.Selected = new ObjectNode(node, "other_db", table);
+        explorer.GenerateDdl(); // an object of another database of the server
+        opened.ShouldNotBeNull().Title.ShouldBe(Dude.App.Localization.Loc.Instance.Format("DdlGen.TitleFor", "t"));
 
         // The main window without file dialogs: no folder is asked.
         h.ViewModel.FileDialogs = null;
