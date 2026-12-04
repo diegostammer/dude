@@ -25,8 +25,6 @@ public sealed partial class ProblemItem(string text, string? fixLabel = null, Ac
 /// <summary>The problems panel of the data source editor, and the password of a URL.</summary>
 public sealed partial class DataSourceEditorViewModel
 {
-    private bool _refreshingProblems;
-
     /// <summary>What is wrong or missing in the form, found as the user types.</summary>
     public IReadOnlyList<ProblemItem> Problems => [.. FindProblems()];
 
@@ -50,15 +48,8 @@ public sealed partial class DataSourceEditorViewModel
 
     private void RaiseProblems()
     {
-        if (_refreshingProblems)
-        {
-            return;
-        }
-
-        _refreshingProblems = true;
         OnPropertyChanged(nameof(Problems));
         OnPropertyChanged(nameof(HasProblems));
-        _refreshingProblems = false;
     }
 
     private IEnumerable<ProblemItem> FindProblems()

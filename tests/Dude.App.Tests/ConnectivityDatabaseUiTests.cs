@@ -64,6 +64,12 @@ public class ConnectivityDatabaseUiTests(PostgresUi pg)
         u.Click(u.TreeRow("Alpha"));
         u.ChooseFromMenu(u.TreeRow("Alpha"), T("Explorer.Disconnect"));
         await Until(() => h.ViewModel.Choice.IsOpen, "the question");
+        u.Press(PhysicalKey.Escape);
+        await Until(() => !h.ViewModel.Choice.IsOpen, "the question to close");
+        Node(h, "Alpha").IsConnected.ShouldBeTrue("Escape cancels");
+        u.Click(u.TreeRow("Alpha"));
+        u.ChooseFromMenu(u.TreeRow("Alpha"), T("Explorer.Disconnect"));
+        await Until(() => h.ViewModel.Choice.IsOpen, "the question");
         u.Answer(h, T("Console.Rollback"));
         await Until(() => !Node(h, "Alpha").IsConnected, "the disconnect");
         (await ScalarAsync($"SELECT count(*) FROM sales.{table}")).ShouldBe(0L);

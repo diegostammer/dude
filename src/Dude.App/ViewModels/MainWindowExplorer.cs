@@ -21,7 +21,7 @@ public sealed partial class MainWindowViewModel
     /// <summary>Opens a new main window with a console on <paramref name="source"/>.</summary>
     public void OpenInNewWindow(DataSource source)
     {
-        if (Windows?.Open() is { DataContext: MainWindowViewModel window })
+        if (Windows?.Open().DataContext is MainWindowViewModel window)
         {
             window.OpenConsole(source);
         }

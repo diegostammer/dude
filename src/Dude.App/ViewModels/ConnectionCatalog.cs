@@ -126,7 +126,8 @@ public sealed partial class ConnectionCatalogViewModel : DudeDocument
         Groups.Clear();
         foreach (var section in new[] { Engines, Compatible, Cloud })
         {
-            if (ordered.Where(p => p.SectionKey == section).ToList() is { Count: > 0 } presets)
+            var presets = ordered.Where(p => p.SectionKey == section).ToList();
+            if (presets.Count > 0)
             {
                 Groups.Add(new PresetGroup(Loc.Instance[section], presets));
             }

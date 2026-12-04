@@ -66,7 +66,7 @@ public sealed partial class FoundDatabasesViewModel : DudeDocument
     public override string? TabIcon => "Search";
 
     /// <summary>Every search gets a tab of its own.</summary>
-    public override string ObjectKey => Id ?? KindName;
+    public override string ObjectKey => Id!;
 
     /// <summary>The folder or file that was searched.</summary>
     public string Where { get; private set; } = string.Empty;
