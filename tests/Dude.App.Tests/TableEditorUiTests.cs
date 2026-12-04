@@ -258,4 +258,103 @@ public class TableEditorUiTests(PostgresUi pg)
         await Until(() => editor.Rows[4][4] as string == "third", "the menu paste");
         u.Button(T("Table.RevertAll"));
     }
+
+    [AvaloniaFact]
+    [Feature("DATA-0016", "DATA-0062", "DATA-0018")]
+    public async Task Manual_transactions_are_committed_or_rolled_back_from_the_toolbar()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_tx");
+        h.Services.DataSources.Save(source with { TransactionMode = Sdk.Sessions.TransactionMode.Manual });
+        var editor = await u.OpenTable(h, "ed_tx", "parts");
+        var grid = h.Grid();
+
+        // In a manual transaction Submit leaves the change pending; Commit keeps it.
+        u.EditCell(grid, 0, "note", "one");
+        u.Button(T("Table.Submit"));
+        await Until(() => editor.InTransaction && !editor.IsBusy, "the open transaction");
+        editor.Status.ShouldBe(string.Format(T("Table.SubmittedPending"), 1));
+        h.Screenshot("62-table-editor-transaction");
+        u.Button(T("Console.Commit"));
+        await Until(() => !editor.InTransaction, "the commit");
+        (await Scalar(h, source, "SELECT note FROM ed_tx.parts WHERE id = 1")).ShouldBe("one");
+
+        // Rollback throws the change away.
+        u.EditCell(grid, 1, "note", "two");
+        u.Button(T("Table.Submit"));
+        await Until(() => editor.InTransaction && !editor.IsBusy, "the second transaction");
+        u.Button(T("Console.Rollback"));
+        await Until(() => !editor.InTransaction && !editor.IsBusy, "the rollback");
+        editor.Rows[1][4].ShouldBeNull();
+
+        // Submit and commit does both at once.
+        u.EditCell(grid, 2, "note", "three");
+        u.Button(T("Table.Submit"));
+        await Until(() => editor.InTransaction && !editor.IsBusy, "the third transaction");
+        u.EditCell(grid, 3, "note", "four");
+        u.Button(T("Table.SubmitCommit"));
+        await Until(() => !editor.InTransaction && !editor.IsBusy, "the submit and commit");
+        (await Scalar(h, source, "SELECT string_agg(note, ',' ORDER BY id) FROM ed_tx.parts WHERE id IN (3, 4)")).ShouldBe("three,four");
+    }
+
+    [AvaloniaFact]
+    [Feature("DATA-0043", "DATA-0018", "DATA-0047")]
+    public async Task Read_only_sources_views_and_safe_mode_guard_the_grid()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_safe");
+        await h.RunSql(source, "CREATE MATERIALIZED VIEW ed_safe.frozen AS SELECT * FROM ed_safe.parts WHERE id < 5;");
+
+        // A read-only data source: edit actions say so instead of editing.
+        h.Services.DataSources.Save(source with { ReadOnly = true });
+        var editor = await u.OpenTable(h, "ed_safe", "parts");
+        editor.CanEdit.ShouldBeFalse();
+        var grid = h.Grid();
+        u.ClickCell(grid, 0, "name");
+        u.Press(PhysicalKey.Delete);
+        editor.Status.ShouldBe(T("Table.ReadOnlySource"));
+        editor.StatusIsError.ShouldBeTrue();
+        u.Press(PhysicalKey.Insert, RawInputModifiers.Alt);
+        editor.HasChanges.ShouldBeFalse();
+        h.Screenshot("63-table-editor-read-only");
+
+        // Confirm changes: No keeps them pending, Yes saves them.
+        h.Services.DataSources.Save(h.Services.DataSources.Find(source.Id)! with { ReadOnly = false, SafeMode = SafeModeLevel.ConfirmChanges });
+        u.Button(T("Table.Reload"));
+        await editor.Loaded();
+        editor.CanEdit.ShouldBeTrue();
+        u.EditCell(grid, 0, "note", "careful");
+        u.Button(T("Table.Submit"));
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the confirmation");
+        h.ViewModel.Confirm.Message.ShouldContain("UPDATE ed_safe.parts SET note = 'careful'");
+        u.Click(u.Find<Button>("ConfirmNo"));
+        await Until(() => editor.Status == T("Table.SubmitDeclined"), "the declined submit");
+        editor.HasChanges.ShouldBeTrue();
+        u.Button(T("Table.Submit"));
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the second confirmation");
+        u.Click(u.Find<Button>("ConfirmYes"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the confirmed submit");
+
+        // Confirm destructive changes: only deletes ask.
+        h.Services.DataSources.Save(h.Services.DataSources.Find(source.Id)! with { SafeMode = SafeModeLevel.ConfirmDestructive });
+        u.EditCell(grid, 1, "note", "fine");
+        u.Button(T("Table.Submit"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the unguarded update");
+        u.ClickCell(grid, 2, "name");
+        u.Press(PhysicalKey.Delete);
+        u.Button(T("Table.Submit"));
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the delete confirmation");
+        u.Click(u.Find<Button>("ConfirmYes"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the delete");
+        (await Scalar(h, source, "SELECT count(*) FROM ed_safe.parts")).ShouldBe(119L);
+
+        // A materialized view cannot be edited.
+        var frozen = await u.OpenTable(h, "ed_safe", "frozen", group: "Explorer.MaterializedViews");
+        frozen.CanEdit.ShouldBeFalse();
+        u.ClickCell(h.Grid(), 0, "name");
+        u.Press(PhysicalKey.D, RawInputModifiers.Control);
+        frozen.Status.ShouldBe(T("Table.ReadOnly"));
+    }
 }

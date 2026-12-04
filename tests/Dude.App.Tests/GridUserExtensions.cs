@@ -28,11 +28,11 @@ internal static class GridUserExtensions
     }
 
     /// <summary>Expands the data source, the schema and its tables, and double-clicks the table; waits for its rows.</summary>
-    public static async Task<TableEditorViewModel> OpenTable(this User u, Harness h, string schema, string table, string source = "Shop")
+    public static async Task<TableEditorViewModel> OpenTable(this User u, Harness h, string schema, string table, string source = "Shop", string group = "Explorer.Tables")
     {
         await u.ExpandSource(h, source);
         u.Open(schema);
-        var tables = h.Nodes().OfType<GroupNode>().First(g => g.Label == T("Explorer.Tables") && g.Parent?.Label == schema);
+        var tables = h.Nodes().OfType<GroupNode>().First(g => g.Label == T(group) && g.Parent?.Label == schema);
         if (!tables.IsExpanded)
         {
             Harness.Pump();

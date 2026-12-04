@@ -413,7 +413,9 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             }
 
             RebuildRows();
-            InTransaction = connection.Session.TransactionStatus != TransactionStatus.Idle;
+
+            // InTransaction follows submits, commits and rollbacks: in manual mode a read also opens a transaction,
+            // which holds nothing to commit.
             Status = string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.Loaded"], rows.Count, (DateTimeOffset.Now - started).TotalMilliseconds);
         }
         catch (Exception e) when (e is InvalidOperationException or IOException or TimeoutException or System.Data.Common.DbException or OperationCanceledException)
