@@ -123,7 +123,7 @@ public class ExplorerUiTests(PostgresUi pg)
     }
 
     [AvaloniaFact]
-    [Feature("EXPL-0062", "EXPL-0063", "EXPL-0064", "EXPL-0128", "EXPL-0059", "EXPL-0100", "EXPL-0030", "CONN-0176")]
+    [Feature("EXPL-0062", "EXPL-0063", "EXPL-0064", "EXPL-0128", "EXPL-0136", "EXPL-0059", "EXPL-0100", "EXPL-0030", "CONN-0176")]
     public async Task Objects_show_and_copy_their_DDL_refresh_alone_and_copy_their_names()
     {
         var schema = Unique("ddl");
@@ -270,7 +270,7 @@ public class ExplorerUiTests(PostgresUi pg)
     }
 
     [AvaloniaFact]
-    [Feature("EXPL-0079", "CONN-0125", "CONN-0326", "EXPL-0117", "EXPL-0181", "EXPL-0101", "EXPL-0039", "EXPL-0174", "EXPL-0038")]
+    [Feature("EXPL-0079", "EXPL-0018", "CONN-0125", "CONN-0326", "EXPL-0117", "EXPL-0181", "EXPL-0101", "EXPL-0039", "EXPL-0174", "EXPL-0038")]
     public async Task Toolbar_menus_double_click_filter_and_keys_work_on_data_sources_and_objects()
     {
         using var h = new Harness();

@@ -18,8 +18,25 @@ public sealed partial class MainWindowViewModel
         explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
         explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);
-        Factory.ActiveChanged += (_, _) => MarkOpenObjects();
+        Factory.ActiveChanged += (_, _) =>
+        {
+            MarkOpenObjects();
+            if (explorer.FollowActiveTab)
+            {
+                LocateActiveTab();
+            }
+        };
+        explorer.LocateActiveRequested += (_, _) => LocateActiveTab();
         Factory.DocumentClosed += (_, _) => MarkOpenObjects();
+    }
+
+    /// <summary>Selects the active table tab's table in the explorer.</summary>
+    private void LocateActiveTab()
+    {
+        if (Factory.ActiveDocument is TableEditorViewModel table)
+        {
+            Factory.Explorer.LocateTable(table.Source.Id, table.Table.Schema, table.Table.Name);
+        }
     }
 
     /// <summary>Tells the explorer which tables are open in tabs (shown in bold).</summary>

@@ -42,11 +42,14 @@ public class ExplorerSettingsTests
             LoadSources = true,
             RefreshMinutes = 5,
             SyncAfterDdl = false,
+            FollowActiveTab = true,
             Bookmarks = [new ObjectBookmark(id, "db", ["db", "public", "t"], "Table")],
         };
         var back = SettingsStore.Deserialize(SettingsStore.Serialize(s)).Explorer;
         back.HiddenDataSources.ShouldBe([id]);
         back.HiddenKinds.ShouldBe(["Sequence"]);
+        back.FollowActiveTab.ShouldBeTrue();
+        e.FollowActiveTab.ShouldBeFalse();
         back.Bookmarks.Single().Path.ShouldBe(["db", "public", "t"]);
         (back.Bookmarks.Single() with { Path = [] }).ShouldBe(new ObjectBookmark(id, "db", [], "Table"));
         (back.SortOrder, back.ViewMode, back.DoubleClick, back.RefreshMinutes).ShouldBe((ExplorerSortOrder.Natural, ExplorerViewMode.Custom, ExplorerDoubleClick.ShowDefinition, 5));

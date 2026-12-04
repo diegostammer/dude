@@ -149,7 +149,7 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
     }
 
     [AvaloniaFact]
-    [Feature("EXPL-0020", "EXPL-0073", "EXPL-0139", "EXPL-0148", "EXPL-0122", "EXPL-0173", "EXPL-0098", "EXPL-0114", "EXPL-0104", "EXPL-0175", "EXPL-0033", "EXPL-0031", "EXPL-0035", "EXPL-0032", "EXPL-0028", "EXPL-0067")]
+    [Feature("EXPL-0020", "EXPL-0073", "EXPL-0139", "EXPL-0148", "EXPL-0122", "EXPL-0173", "EXPL-0098", "EXPL-0114", "EXPL-0104", "EXPL-0175", "EXPL-0033", "EXPL-0031", "EXPL-0035", "EXPL-0032", "EXPL-0067")]
     public async Task Pins_hidden_data_sources_bold_open_tables_double_click_typing_and_automatic_reloads()
     {
         var schema = Unique("pins");
@@ -374,6 +374,51 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
             u.ChooseFromMenu(u.TreeRow("target"), T("Explorer.EditComment"));
             u.Answer("too late");
             await Until(() => h.Services.Notifications.History.Any(n => n.Severity == Core.Notifications.NotificationSeverity.Error), "the error");
+        }
+        finally
+        {
+            await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0057", "EXPL-0097", "EXPL-0140", "EXPL-0095")]
+    public async Task The_tree_follows_the_active_tab_and_the_filter_narrows_loaded_objects()
+    {
+        var schema = Unique("follow");
+        await ExplorerUiTests.Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.left_one (id int); CREATE TABLE {schema}.right_one (id int);");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var explorer = h.ViewModel.Factory.Explorer;
+            var source = pg.Add(h);
+            await u.ExpandSource(h, "Shop");
+            var left = h.ViewModel.OpenTable(source, new Sdk.Editing.TableRef(schema, "left_one"));
+            var right = h.ViewModel.OpenTable(source, new Sdk.Editing.TableRef(schema, "right_one"));
+
+            // "Locate the active tab" selects the tab's table, opening the nodes above it.
+            u.Click(u.Find<Button>(T("Explorer.LocateTab")));
+            explorer.Selected!.Label.ShouldBe("right_one");
+            u.TreeRow("right_one").ShouldNotBeNull();
+
+            // Following the active tab selects its table whenever the tab changes.
+            ViewOption(u, T("Explorer.FollowTab"));
+            h.ViewModel.Factory.Show(left);
+            Harness.Pump();
+            explorer.Selected!.Label.ShouldBe("left_one");
+            ViewOption(u, T("Explorer.FollowTab"));
+            h.ViewModel.Factory.Show(right);
+            explorer.Selected!.Label.ShouldBe("left_one", "no longer following");
+
+            // The filter narrows the loaded objects to those whose names match, and opens the way to them.
+            u.TypeInto(T("Explorer.Filter"), "right_o");
+            explorer.Roots.Select(r => r.Label).ShouldBe(["Shop"]);
+            h.Nodes().OfType<ObjectNode>().Where(n => n.Model.Kind == Sdk.Metadata.ObjectKind.Table).Select(n => n.Label).ShouldBe(["right_one"]);
+            u.TreeRow("right_one").ShouldNotBeNull();
+            h.Screenshot("explorer-object-filter");
+            u.TypeInto(T("Explorer.Filter"), string.Empty);
+            h.Nodes().Any(n => n.Label == "left_one").ShouldBeTrue();
         }
         finally
         {

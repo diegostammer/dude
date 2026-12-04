@@ -108,4 +108,7 @@ public sealed class ExplorerSettings
     public bool SyncAfterDdl { get; set; } = true;
 
     public List<ObjectBookmark> Bookmarks { get; set; } = [];
+
+    /// <summary>Select the object of the active tab in the tree when switching tabs.</summary>
+    public bool FollowActiveTab { get; set; }
 }

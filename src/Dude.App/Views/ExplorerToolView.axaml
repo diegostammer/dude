@@ -53,6 +53,10 @@
               ToolTip.Tip="{l:Tr Search.Objects}" AutomationProperties.Name="{l:Tr Search.Objects}">
         <c:Icon Kind="Search" />
       </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding LocateActiveCommand}"
+              ToolTip.Tip="{l:Tr Explorer.LocateTab}" AutomationProperties.Name="{l:Tr Explorer.LocateTab}">
+        <c:Icon Kind="Locate" />
+      </Button>
       <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CollapseAllCommand}"
               ToolTip.Tip="{l:Tr Explorer.CollapseAll}" AutomationProperties.Name="{l:Tr Explorer.CollapseAll}">
         <c:Icon Kind="ListCollapse" />
@@ -98,6 +102,7 @@
           <Separator />
           <MenuItem Header="{l:Tr Explorer.LoadSources}" ToggleType="CheckBox" IsChecked="{Binding LoadSources, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.SyncAfterDdl}" ToggleType="CheckBox" IsChecked="{Binding SyncAfterDdl, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.FollowTab}" ToggleType="CheckBox" IsChecked="{Binding FollowActiveTab, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.AutoReload}">
             <MenuItem Header="{l:Tr Explorer.ReloadNever}" ToggleType="Radio" IsChecked="{Binding IsRefreshOff, Mode=OneWay}" Command="{Binding SetRefreshMinutesCommand}" CommandParameter="0" />
             <MenuItem Header="{l:Tr Explorer.Reload1}" ToggleType="Radio" IsChecked="{Binding IsRefresh1, Mode=OneWay}" Command="{Binding SetRefreshMinutesCommand}" CommandParameter="1" />

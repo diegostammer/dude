@@ -406,6 +406,7 @@ public sealed partial class ObjectNode : ExplorerNode
     internal static IReadOnlyList<ExplorerNode> Groups(DataSourceNode source, string? database, DbObject model, ObjectLevel level)
     {
         var options = source.Owner.Options;
+        var filter = source.Owner.ObjectFilterFor(source);
         var tableLike = model.Kind is ObjectKind.Table or ObjectKind.View or ObjectKind.MaterializedView or ObjectKind.ForeignTable;
         if (tableLike && (!options.ShowTableChildren || options.ViewMode == ExplorerViewMode.Simple))
         {
@@ -417,7 +418,7 @@ public sealed partial class ObjectNode : ExplorerNode
         {
             var defaultSchema = source.Source.DefaultSchema is { Length: > 0 } named ? named : "public";
             result.AddRange(Sort(model.ChildrenOf(ObjectKind.Schema)
-                .Where(s => (!options.DefaultSchemaOnly || s.Name == defaultSchema) && source.Owner.SchemaVisible(source.Source, s.Name)), options)
+                .Where(s => (!options.DefaultSchemaOnly || s.Name == defaultSchema) && source.Owner.SchemaVisible(source.Source, s.Name) && ExplorerToolViewModel.Matches(s, filter)), options)
                 .Select(s => new ObjectNode(source, database, s)));
         }
 
@@ -427,7 +428,8 @@ public sealed partial class ObjectNode : ExplorerNode
             ObjectLevel.Database => !ServerKinds.Contains(child.Kind),
             _ => true,
         }) && Shown(child.Kind, options) && (options.ShowSystemObjects || !child.IsSystem)
-            && !(options.NonEmptyTablesOnly && child.Kind == ObjectKind.Table && child.RowEstimate == 0);
+            && !(options.NonEmptyTablesOnly && child.Kind == ObjectKind.Table && child.RowEstimate == 0)
+            && (tableLike || ExplorerToolViewModel.Matches(child, filter));
 
         // An index that backs a key is shown as the key.
         var keys = model.Children.Where(c => c.Kind is ObjectKind.PrimaryKey or ObjectKind.UniqueKey or ObjectKind.ExclusionConstraint).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);

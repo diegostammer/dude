@@ -103,7 +103,7 @@ public abstract partial class ExplorerNode : ObservableObject
     public IEnumerable<ExplorerNode> SelfAndDescendants() => Children.SelectMany(c => c.SelfAndDescendants()).Prepend(this);
 
     /// <summary>Labels from just below <paramref name="top"/> down to this node, e.g. "Tables/orders".</summary>
-    internal string PathBelow(ExplorerNode top)
+    internal string PathBelow(ExplorerNode? top)
     {
         var labels = new List<string>();
         for (var node = this; node is not null && node != top; node = node.Parent)
@@ -211,7 +211,26 @@ public sealed partial class ExplorerToolViewModel : Tool
     /// <summary>Raised to query a table or view in a new console.</summary>
     public event EventHandler<ObjectNode>? QueryRequested;
 
-    partial void OnFilterChanged(string value) => Rebuild();
+    /// <summary>The filter narrows data sources by name and, in loaded data sources, objects by name (opening what matches).</summary>
+    partial void OnFilterChanged(string value)
+    {
+        ApplyOptions();
+        if (value.Length > 0)
+        {
+            foreach (var node in Roots.SelectMany(Flatten).Where(n => n is not DataSourceNode { Model: null } && n.Children.Count > 0 && n is not DatabaseNode { Model: null }))
+            {
+                node.IsExpanded = true;
+            }
+        }
+    }
+
+    /// <summary>The text objects of a data source are filtered by: the filter, unless the data source's own name matches it.</summary>
+    internal string ObjectFilterFor(DataSourceNode source) =>
+        Filter.Length == 0 || source.Source.Name.Contains(Filter, StringComparison.OrdinalIgnoreCase) ? string.Empty : Filter;
+
+    /// <summary>An object, or one below it, has a name containing <paramref name="filter"/>.</summary>
+    internal static bool Matches(DbObject model, string filter) =>
+        filter.Length == 0 || model.Descendants().Any(d => d.Name.Contains(filter, StringComparison.OrdinalIgnoreCase));
 
     partial void OnSelectedChanged(ExplorerNode? value) => SelectionChanged();
 
@@ -314,7 +333,8 @@ public sealed partial class ExplorerToolViewModel : Tool
         Roots.Clear();
         var store = Services.DataSources;
         var options = Options;
-        var sources = (Filter.Length == 0 ? store.All : store.Search(Filter))
+        var loaded = existing.Values.Where(n => n.Model is not null && Filter.Length > 0 && Matches(n.Model, Filter)).Select(n => n.Source.Id).ToHashSet();
+        var sources = (Filter.Length == 0 ? store.All : store.Search(Filter).Concat(store.All.Where(s => loaded.Contains(s.Id))).Distinct())
             .Where(s => !ShowOnlyFavourites || s.Starred || options.Bookmarks.Any(b => b.DataSourceId == s.Id))
             .Where(s => options.ShowHidden || !options.HiddenDataSources.Contains(s.Id))
             .Where(s => !options.ShowConnectedOnly || Services.Connections.IsConnected(s.Id))

@@ -70,6 +70,7 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>Shows the tree as the options say: rebuilds the data source list and lays out (or reloads) loaded data sources.</summary>
     internal void ApplyOptions(bool reload = false)
     {
+        var selected = Selected?.PathBelow(null);
         Rebuild();
         foreach (var node in Roots.SelectMany(Flatten).OfType<DataSourceNode>().Where(n => n.Model is not null).ToList())
         {
@@ -85,6 +86,11 @@ public sealed partial class ExplorerToolViewModel
         }
 
         MarkOpenObjects();
+        if (selected is not null && Roots.SelectMany(Flatten).FirstOrDefault(n => n.PathBelow(null) == selected) is { } again)
+        {
+            Selected = again; // the same row, laid out anew
+        }
+
         foreach (var name in OptionProperties)
         {
             OnPropertyChanged(name);
@@ -95,7 +101,7 @@ public sealed partial class ExplorerToolViewModel
     [
         nameof(ShowSystemObjects), nameof(ShowOnlyFavourites), nameof(ShowConnectedOnly), nameof(ShowHidden), nameof(HideHosts), nameof(ShowComments),
         nameof(ShowSizes), nameof(ShowRefreshTime), nameof(GroupByKind), nameof(GroupByPrefix), nameof(CompactFolders), nameof(ShowTableChildren),
-        nameof(ConstraintsUnderSchema), nameof(NonEmptyTablesOnly), nameof(DefaultSchemaOnly), nameof(BoldOpenObjects), nameof(LoadSources), nameof(SyncAfterDdl),
+        nameof(ConstraintsUnderSchema), nameof(NonEmptyTablesOnly), nameof(DefaultSchemaOnly), nameof(BoldOpenObjects), nameof(LoadSources), nameof(SyncAfterDdl), nameof(FollowActiveTab),
         nameof(IsSortAlphabetical), nameof(IsSortNatural), nameof(IsModeAdvanced), nameof(IsModeSimple), nameof(IsModeCustom), nameof(IsDoubleClickOpen),
         nameof(IsDoubleClickDefinition), nameof(IsDoubleClickExpand), nameof(IsRefreshOff), nameof(IsRefresh1), nameof(IsRefresh5), nameof(IsRefresh15),
         nameof(KindChoices), nameof(HasNoDataSources),
@@ -205,6 +211,26 @@ public sealed partial class ExplorerToolViewModel
     {
         get => Option(o => o.LoadSources);
         set => SetOption(o => o.LoadSources = value, reload: true);
+    }
+
+    /// <summary>Select the object of the active tab in the tree when switching tabs.</summary>
+    public bool FollowActiveTab
+    {
+        get => Option(o => o.FollowActiveTab);
+        set => SetOption(o => o.FollowActiveTab = value);
+    }
+
+    /// <summary>Raised to select the active tab's object in the tree ("Locate the active tab").</summary>
+    public event EventHandler? LocateActiveRequested;
+
+    [RelayCommand]
+    public void LocateActive() => LocateActiveRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Selects a table of a loaded data source in the tree (the object of a tab).</summary>
+    public bool LocateTable(Guid source, string? schema, string table)
+    {
+        var node = Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source && n.Model is not null);
+        return node is not null && Locate(node, null, schema is null ? [node.Model!.Name, table] : [node.Model!.Name, schema, table]);
     }
 
     public bool SyncAfterDdl
