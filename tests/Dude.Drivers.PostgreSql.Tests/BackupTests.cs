@@ -51,8 +51,14 @@ public class BackupCommandTests
         command.PathArguments.ShouldBe([3]);
         command.Environment.ShouldBe(new Dictionary<string, string>
         {
-            ["PGHOST"] = "db", ["PGPORT"] = "5432", ["PGUSER"] = "dude", ["PGDATABASE"] = "shop", ["PGAPPNAME"] = "DUDE",
-            ["PGSSLMODE"] = "verify-full", ["PGSSLCERT"] = "/c.crt", ["PGSSLKEY"] = "/c.key",
+            ["PGHOST"] = "db",
+            ["PGPORT"] = "5432",
+            ["PGUSER"] = "dude",
+            ["PGDATABASE"] = "shop",
+            ["PGAPPNAME"] = "DUDE",
+            ["PGSSLMODE"] = "verify-full",
+            ["PGSSLCERT"] = "/c.crt",
+            ["PGSSLKEY"] = "/c.key",
         }, ignoreOrder: true);
         command.Secrets.ShouldBe(new Dictionary<string, string> { ["PGPASSWORD"] = "pw" });
 
