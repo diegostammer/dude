@@ -27,7 +27,8 @@ public static class Todos
             var lineStart = 0;
             foreach (var line in comment.Text.Split('\n'))
             {
-                if (pattern.Match(line) is { Success: true } match)
+                var match = pattern.Match(line);
+                if (match.Success)
                 {
                     var offset = comment.Start + lineStart + match.Index;
                     var text = match.Value.TrimEnd().TrimEnd('/').TrimEnd('*').TrimEnd();
