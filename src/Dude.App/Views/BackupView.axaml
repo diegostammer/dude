@@ -52,7 +52,9 @@
             <ItemsControl ItemsSource="{Binding Objects}" ToolTip.Tip="{Binding Flags[Objects]}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:DumpObjectChoice">
-                  <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Label}" Margin="{Binding Indent}" AutomationProperties.Name="{Binding Label}" />
+                  <CheckBox IsChecked="{Binding IsChecked}" Margin="{Binding Indent}" AutomationProperties.Name="{Binding Label}">
+                    <TextBlock Text="{Binding Label}" />
+                  </CheckBox>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

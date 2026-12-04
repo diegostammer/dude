@@ -123,7 +123,10 @@ public class BackupUiTests(PostgresUi pg)
             File.Exists(written).ShouldBeTrue(backup.Log);
             backup.Status.ShouldBe(T("Backup.Done").Replace("{0}", written, StringComparison.Ordinal));
             backup.Log.ShouldContain("dumping contents of table");
-            u.Find<TextBox>(T("Backup.Log")).Text.ShouldNotBeNull().ShouldContain("--no-comments");
+            var log = u.Find<TextBox>(T("Backup.Log"));
+            log.Text.ShouldNotBeNull().ShouldContain("--no-comments");
+            u.Click(log); // the user clicks into the log to read or copy it
+            log.IsReadOnly.ShouldBeTrue();
             h.Services.Tasks.Tasks.ShouldContain(t => t.Title == backup.Title && t.State == BackgroundTaskState.Completed);
 
             // The saved task brings its options back; it can be deleted.
@@ -142,6 +145,10 @@ public class BackupUiTests(PostgresUi pg)
             restore.FilePath.ShouldBe(written);
             restore.Format.Value.ShouldBe(Sdk.Backup.DumpFormat.Custom);
             u.Fill(T("DataSource.Database"), target);
+            u.Check(T("Backup.CreateDatabase"));
+            restore.Arguments.ShouldContain("--dbname=postgres");
+            restore.Arguments.ShouldContain("--create");
+            u.Check(T("Backup.CreateDatabase"), false);
             u.Check(T("Backup.Clean"));
             u.Check(T("Backup.IfExists"));
             u.Check(T("Backup.NoOwner"));

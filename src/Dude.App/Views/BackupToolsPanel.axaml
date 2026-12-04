@@ -22,7 +22,7 @@
         <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Backup.ToolHost}" />
         <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ToolHostName}" PlaceholderText="{Binding Source.Host}" AutomationProperties.Name="{l:Tr Backup.ToolHost}" />
         <TextBlock Grid.Row="3" Grid.Column="2" Classes="label" Margin="12,0" Text="{l:Tr DataSource.Port}" />
-        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding ToolPort}" AutomationProperties.Name="{l:Tr DataSource.Port}" />
+        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding ToolPort}" PlaceholderText="{Binding Source.Port}" AutomationProperties.Name="{l:Tr DataSource.Port}" />
         <TextBlock Grid.Row="4" Classes="label" Text="{Binding CopyLabel}" IsVisible="{Binding IsDocker}" />
         <TextBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding CopyPath}" IsVisible="{Binding IsDocker}" AutomationProperties.Name="{Binding CopyLabel}" />
       </Grid>
