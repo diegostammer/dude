@@ -23,6 +23,14 @@ public sealed partial class MainWindowViewModel
         explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
         explorer.ManageFiltersRequested += (_, _) => Factory.OpenDocument(FilterSets());
         WireFiles();
+        explorer.GenerateSqlRequested += (_, document) =>
+        {
+            document.OpenConsole = (source, sql) => OpenConsole(source, sql);
+            document.InsertIntoConsole = InsertIntoConsole;
+            document.Copy = CopyToClipboard;
+            document.PickFile = request => FileDialogs is { } dialogs ? dialogs.SaveFileAsync(request.Title, request.SuggestedName) : Task.FromResult<string?>(null);
+            Factory.OpenDocument(document);
+        };
         explorer.CliRequested += (_, source) =>
             ((CliConsoleViewModel)Factory.OpenDocument(new CliConsoleViewModel(_services, source) { AskText = (title, text) => Prompt.AskAsync(title, text) })).Start();
         Factory.DocumentClosed += (_, document) => (document as CliConsoleViewModel)?.Dispose();
@@ -63,6 +71,21 @@ public sealed partial class MainWindowViewModel
                 files.Rebuild();
             }
         };
+    }
+
+    /// <summary>Inserts text at the caret of the data source's most recently used console and shows it; false when none is open.</summary>
+    internal bool InsertIntoConsole(DataSource source, string text)
+    {
+        if (Factory.RecentlyUsed.OfType<QueryConsoleViewModel>().FirstOrDefault(c => c.Source.Id == source.Id) is not { } console)
+        {
+            return false;
+        }
+
+        var caret = Math.Clamp(console.Caret, 0, console.Text.Length);
+        console.Text = console.Text.Insert(caret, text);
+        console.Caret = caret + text.Length;
+        Factory.OpenDocument(console);
+        return true;
     }
 
     /// <summary>Selects the active table tab's table in the explorer.</summary>

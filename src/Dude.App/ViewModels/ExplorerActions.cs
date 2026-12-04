@@ -140,6 +140,24 @@ public sealed partial class ExplorerToolViewModel
         }
     }
 
+    /// <summary>Raised to open the SQL generator for an object.</summary>
+    public event EventHandler<GenerateSqlViewModel>? GenerateSqlRequested;
+
+    /// <summary>Opens the SQL generator (DDL, SELECT, INSERT, UPDATE, DELETE, CALL) for the selected object.</summary>
+    [RelayCommand]
+    public void GenerateSql()
+    {
+        if (SelectedObject is not { } target)
+        {
+            return;
+        }
+
+        var (kind, path) = (target.Model.Kind, target.Model.Path.ToList());
+        GenerateSqlRequested?.Invoke(this, new GenerateSqlViewModel(
+            target.Database is null ? target.Source.Source : target.Source.Source with { Database = target.Database },
+            target.Model, Services.Drivers.Get(target.Source.Source.DriverId).Dialect, () => DefinitionAsync(Current(target, kind, path))));
+    }
+
     /// <summary>Copies the selected object's DDL to the clipboard.</summary>
     [RelayCommand]
     public async Task CopyDefinition()

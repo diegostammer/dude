@@ -133,6 +133,9 @@ public sealed record ExportRequest(DataSource Source, string Name, IReadOnlyList
 
     /// <summary>The table, for SQL INSERT output.</summary>
     public TableRef? Table { get; init; }
+
+    /// <summary>More tables exported with the same settings, one file each (named by ${table}).</summary>
+    public IReadOnlyList<ExportRequest> More { get; init; } = [];
 }
 
 /// <summary>

@@ -51,6 +51,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(ImageDocumentViewModel)] = () => new ImageDocumentView(),
         [typeof(FileScopesViewModel)] = () => new FileScopesView(),
         [typeof(CliConsoleViewModel)] = () => new CliConsoleView(),
+        [typeof(GenerateSqlViewModel)] = () => new GenerateSqlView(),
         [typeof(HistoryToolViewModel)] = () => new HistoryToolView(),
         [typeof(AuditLogViewModel)] = () => new AuditLogView(),
         [typeof(ServicesToolViewModel)] = () => new ServicesToolView(),

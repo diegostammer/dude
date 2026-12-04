@@ -40,7 +40,8 @@ public sealed partial class ExportViewModel : DudeDocument
         Load(saved ?? new ExportOptions());
         TableName = request.Name;
         SelectionOnly = request.Selection.Count > 0;
-        FilePath = Path.Combine(services.Settings.Policy.ExportDirectories.FirstOrDefault() ?? services.Platform.HomeDirectory, SafeName(request.Name) + ExportSettings.Extension(Format));
+        FilePath = Path.Combine(services.Settings.Policy.ExportDirectories.FirstOrDefault() ?? services.Platform.HomeDirectory,
+            (request.More.Count > 0 ? "${table}" : SafeName(request.Name)) + ExportSettings.Extension(Format));
     }
 
     private static ExportRequest Checked(ExportRequest request)
@@ -138,10 +139,12 @@ public sealed partial class ExportViewModel : DudeDocument
     public partial bool Zip { get; set; }
 
     /// <summary>The file name with its ${table}, ${source}, ${date}, ${time} and ${timestamp} variables filled in.</summary>
-    public string ExpandedPath(DateTime now) => ExportSettings.ExpandVariables(FilePath, new Dictionary<string, string>
+    public string ExpandedPath(DateTime now) => ExpandedPath(now, _request);
+
+    private string ExpandedPath(DateTime now, ExportRequest request) => ExportSettings.ExpandVariables(FilePath, new Dictionary<string, string>
     {
-        ["table"] = SafeName(_request.Name),
-        ["source"] = SafeName(_request.Source.Name),
+        ["table"] = SafeName(request.Name),
+        ["source"] = SafeName(request.Source.Name),
         ["date"] = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         ["time"] = now.ToString("HHmmss", CultureInfo.InvariantCulture),
         ["timestamp"] = now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture),
@@ -221,7 +224,7 @@ public sealed partial class ExportViewModel : DudeDocument
             Binary = Binary,
             Pretty = Pretty,
             RowsPerInsert = perInsert,
-            TableName = TableName.Length == 0 ? _request.Name : TableName,
+            TableName = TableName.Length == 0 || _request.More.Count > 0 ? _request.Name : TableName,
         };
     }
 
@@ -255,19 +258,39 @@ public sealed partial class ExportViewModel : DudeDocument
             return;
         }
 
-        var target = ExpandedPath(DateTime.Now) + (Zip ? ".zip" : string.Empty);
-        if (FilePath.Trim().Length == 0 || Path.GetDirectoryName(Path.GetFullPath(target)) is not { } folder || !Directory.Exists(folder))
+        // Several tables go to one file each: the name must tell them apart.
+        List<ExportRequest> requests = [_request, .. _request.More];
+        if (requests.Count > 1 && !FilePath.Contains("${table}", StringComparison.Ordinal))
         {
-            Fail(Loc.Instance["Export.BadFile"]);
+            Fail(Loc.Instance["Export.NeedsTable"]);
             return;
         }
 
-        // Exports go only where the administrator allows, and never through a link or onto a device.
-        if (_services.Settings.Policy.CheckExport(target) is { } refusal)
+        var now = DateTime.Now;
+        var targets = requests.Select(r => ExpandedPath(now, r) + (Zip ? ".zip" : string.Empty)).ToList();
+        foreach (var each in targets)
         {
-            Fail(Loc.Instance.Format("Export.Refused." + refusal, string.Join(", ", _services.Settings.Policy.ExportDirectories)));
+            if (FilePath.Trim().Length == 0 || Path.GetDirectoryName(Path.GetFullPath(each)) is not { } folder || !Directory.Exists(folder))
+            {
+                Fail(Loc.Instance["Export.BadFile"]);
+                return;
+            }
+
+            // Exports go only where the administrator allows, and never through a link or onto a device.
+            if (_services.Settings.Policy.CheckExport(each) is { } refusal)
+            {
+                Fail(Loc.Instance.Format("Export.Refused." + refusal, string.Join(", ", _services.Settings.Policy.ExportDirectories)));
+                return;
+            }
+        }
+
+        if (requests.Count > 1)
+        {
+            ExportMany(requests, targets, options);
             return;
         }
+
+        var target = targets[0];
 
         if (SaveSettings)
         {
@@ -303,6 +326,48 @@ public sealed partial class ExportViewModel : DudeDocument
             Dispatcher.UIThread.Post(() => Finish(Loc.Instance.Format("Export.Done", count, path), false));
         });
         _ = WatchAsync(_task, path);
+    }
+
+    /// <summary>Writes each table to its own file, one after the other, in one background task.</summary>
+    private void ExportMany(List<ExportRequest> requests, List<string> targets, ExportOptions options)
+    {
+        var zip = Zip;
+        var paths = targets.Select(Path.GetFullPath).ToList();
+        IsRunning = true;
+        _cancelled = false;
+        Progress = 0;
+        StatusIsError = false;
+        Status = Loc.Instance["Export.Running"];
+        var current = paths[0];
+        _task = _services.Tasks.Run(Loc.Instance.Format("Export.Task", string.Join(", ", requests.Select(r => r.Name))), async (progress, cancellationToken) =>
+        {
+            long count = 0;
+            for (var i = 0; i < requests.Count; i++)
+            {
+                var request = requests[i];
+                current = paths[i];
+                var dialect = _services.Drivers.Get(request.Source.DriverId).Dialect;
+                var tableOptions = options with { TableName = request.Name };
+                await using var file = File.Create(current);
+                if (zip)
+                {
+                    await using var archive = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create);
+                    await using var entry = await archive.CreateEntry(Path.GetFileNameWithoutExtension(current)).OpenAsync(cancellationToken).ConfigureAwait(false);
+                    count += await RowExporter.WriteAsync(entry, request.Columns, request.Rows(cancellationToken), tableOptions, dialect, cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    count += await RowExporter.WriteAsync(file, request.Columns, request.Rows(cancellationToken), tableOptions, dialect, cancellationToken).ConfigureAwait(false);
+                }
+
+                var done = (double)(i + 1) / requests.Count;
+                progress.Report(done);
+                Dispatcher.UIThread.Post(() => Progress = done);
+            }
+
+            Dispatcher.UIThread.Post(() => Finish(Loc.Instance.Format("Export.DoneMany", count, requests.Count, Path.GetDirectoryName(paths[0])), false));
+        });
+        _ = WatchAsync(_task, current);
     }
 
     /// <summary>Counts rows as they are written and reports progress (when the total is known) to the task and the dialog.</summary>

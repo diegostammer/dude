@@ -247,6 +247,10 @@ public sealed partial class ExplorerToolViewModel : Tool
     private IReadOnlyList<ExplorerNode> _selection = [];
 
     /// <summary>Takes the tree's selection (several rows with Ctrl or Shift).</summary>
+    /// <summary>The objects selected together (several with Ctrl or Shift), or the one selected.</summary>
+    public IReadOnlyList<ObjectNode> SelectedObjects =>
+        Selected is not null && _selection.Contains(Selected) ? [.. _selection.OfType<ObjectNode>()] : Selected is ObjectNode one ? [one] : [];
+
     public void SetSelection(IEnumerable<ExplorerNode> nodes)
     {
         _selection = [.. nodes];
