@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.DataEditorSettingsView"
+             x:DataType="vm:DataEditorSettingsViewModel">
+  <StackPanel Spacing="12" Margin="0,24,0,0">
+    <TextBlock Classes="h2" Text="{l:Tr Settings.DataEditor}" />
+    <TextBlock Text="{l:Tr Settings.DataEditorPageSize}" />
+    <NumericUpDown Value="{Binding PageSize}" Minimum="0" Maximum="1000000" Increment="100" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Settings.DataEditorPageSize}" />
+    <TextBlock Text="{l:Tr Settings.DataEditorMaxValue}" />
+    <NumericUpDown Value="{Binding MaxValueLength}" Minimum="100" Maximum="100000000" Increment="1000" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Settings.DataEditorMaxValue}" />
+    <CheckBox IsChecked="{Binding CountOnOpen}" Content="{l:Tr Settings.DataEditorCount}" AutomationProperties.Name="{l:Tr Settings.DataEditorCount}" />
+  </StackPanel>
+</UserControl>

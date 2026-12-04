@@ -406,6 +406,7 @@
         </StackPanel>
         <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=execution}">
           <v:ExecutionSettingsView DataContext="{Binding Console}" />
+          <v:DataEditorSettingsView DataContext="{Binding DataEditor}" />
         </StackPanel>
         <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=codestyle}">
           <v:CodeStyleSettingsView DataContext="{Binding Console}" />

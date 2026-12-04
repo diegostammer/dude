@@ -208,9 +208,15 @@ public sealed record CellStatistics(int Count, int Nulls, int Distinct, decimal?
     };
 }
 
+/// <summary>A table a joined result's columns come from: its key's and its columns' ordinals in the result.</summary>
+public sealed record SourceTable(TableRef Table, IReadOnlyList<int> KeyOrdinals, IReadOnlyList<int> Ordinals);
+
 /// <summary>A query result that can be edited like a table: where its rows come from and how they are found again.</summary>
 public sealed record EditableResult(TableRef Table, IReadOnlyList<ColumnInfo> Columns, RowIdentity Identity)
 {
+    /// <summary>For a result joined from several tables, each editable table (see <see cref="EditBuffer.Sources"/>).</summary>
+    public IReadOnlyList<SourceTable> Sources { get; init; } = [];
+
     /// <summary>
     /// A result is editable when its columns come from one table (others, such as expressions, stay read-only) and it
     /// includes that table's key. Columns are renamed to their table column names (an alias is not a column), and a
@@ -220,16 +226,44 @@ public sealed record EditableResult(TableRef Table, IReadOnlyList<ColumnInfo> Co
     {
         ArgumentNullException.ThrowIfNull(columns);
         var sources = columns.Where(c => c.Source is not null).Select(c => (c.Source!.Schema, c.Source.Table)).Distinct().ToList();
-        if (sources.Count != 1)
+        if (sources.Count == 0)
         {
             return null;
         }
 
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var renamed = columns.Select(c => c.Source is { } source && seen.Add(source.Column)
+        // Per table, a column selected twice is edited only through its first occurrence; a table without its key in the
+        // result is read-only; columns that come from no table (expressions) are read-only.
+        var seen = new HashSet<(string?, string, string)>();
+        var renamed = columns.Select(c => c.Source is { } source && seen.Add((source.Schema, source.Table, source.Column))
             ? c with { Name = source.Column }
             : c with { IsGenerated = true }).ToList();
-        var key = renamed.Where(c => c.IsKey && !c.IsGenerated).Select(c => c.Name).ToList();
-        return key.Count == 0 ? null : new EditableResult(new TableRef(sources[0].Schema, sources[0].Table), renamed, new RowIdentity(key, true));
+        var tables = new List<SourceTable>();
+        foreach (var (schema, table) in sources)
+        {
+            var mine = renamed.Where(c => !c.IsGenerated && c.Source!.Schema == schema && c.Source.Table == table).ToList();
+            var key = mine.Where(c => c.IsKey).Select(c => c.Ordinal).ToList();
+            if (key.Count == 0)
+            {
+                foreach (var column in mine)
+                {
+                    renamed[renamed.IndexOf(column)] = column with { IsGenerated = true };
+                }
+
+                continue;
+            }
+
+            tables.Add(new SourceTable(new TableRef(schema, table), key, [.. mine.Select(c => c.Ordinal)]));
+        }
+
+        if (tables.Count == 0)
+        {
+            return null;
+        }
+
+        var first = tables[0];
+        return new EditableResult(first.Table, renamed, new RowIdentity([.. first.KeyOrdinals.Select(i => renamed[i].Name)], true))
+        {
+            Sources = sources.Count > 1 ? tables : [],
+        };
     }
 }

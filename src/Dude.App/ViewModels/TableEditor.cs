@@ -134,11 +134,15 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Page sizes offered in the toolbar (0 = all rows).</summary>
     public static IReadOnlyList<int> PageSizes { get; } = [100, 500, 1000, 5000, 0];
 
+    /// <summary>Page sizes offered for this editor: the usual ones plus the configured one (0 = all, last).</summary>
+    public IReadOnlyList<int> PageSizeChoices => [.. PageSizes.Union([PageSize]).OrderBy(s => s == 0 ? int.MaxValue : s)];
+
     private readonly AppServices _services;
     private readonly Func<DbObject?> _metadata;
     private Connection? _connection;
     private DbObject? _model;
     private DbObject? _root;
+    private bool _countPending;
 
     public TableEditorViewModel(AppServices services, DataSource source, TableRef table, Func<DbObject?>? metadata = null, string? id = null)
         : base(KindName, id ?? NewId(source, table), table.Name)
@@ -150,7 +154,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         _metadata = metadata ?? (() => null);
         Source = source;
         Table = table;
-        PageSize = DefaultPageSize;
+        PageSize = services.Settings.Current.DataEditor.PageSize;
         Value = new ValuePanelViewModel(this);
         InitTools();
         services.Unlocks.Changed += OnUnlocksChanged;
@@ -297,8 +301,17 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>Asks for a line of text (title, initial text, suggestions); set by the main window.</summary>
     public Func<string, string, Func<string, IEnumerable<string>>?, Task<string?>>? AskText { get; set; }
 
+    /// <summary>Asks for a file to write or read (value panel: save or load a value); set by the main window.</summary>
+    public Func<FileChoice, Task<string?>>? PickFile { get; set; }
+
     /// <summary>Asks a yes/no question (title, message); set by the main window.</summary>
     public Func<string, string, Task<bool>>? Confirm { get; set; }
+
+    /// <summary>A data file was dropped on the grid: import it into this table.</summary>
+    public event EventHandler<string>? ImportFileRequested;
+
+    /// <summary>Imports a dropped data file (CSV, JSON, Excel) into this table.</summary>
+    public void ImportFile(string path) => ImportFileRequested?.Invoke(this, path);
 
     /// <summary>The user asked to export rows to a file.</summary>
     public event EventHandler<ExportRequest>? ExportRequested;
@@ -308,6 +321,46 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
 
     private Task<string?> Ask(string titleKey, string text, Func<string, IEnumerable<string>>? suggest = null) =>
         AskText is null ? Task.FromResult<string?>(null) : AskText(Loc.Instance[titleKey], text, suggest);
+
+    /// <summary>Failures worth showing to the user rather than ending the program (a lost or refused connection, a server error…).</summary>
+    internal static bool Recoverable(Exception e) => e is not (OutOfMemoryException or StackOverflowException or AccessViolationException);
+
+    /// <summary>Shows a failure in the status line and as a notification.</summary>
+    private void Fail(Exception e)
+    {
+        Status = e.Message;
+        StatusIsError = true;
+        _services.Notifications.Post(Table.Name, e.Message, Core.Notifications.NotificationSeverity.Error, "data-editor");
+    }
+
+    /// <summary>The connection, or null after showing why it could not be opened.</summary>
+    private async Task<Connection?> TryConnectAsync()
+    {
+        try
+        {
+            return await ConnectionAsync().ConfigureAwait(true);
+        }
+        catch (Exception e) when (Recoverable(e))
+        {
+            Fail(e);
+            return null;
+        }
+    }
+
+    /// <summary>Runs a statement-level action; a failure is shown instead of thrown. True when it worked.</summary>
+    private async Task<bool> GuardedAsync(Func<Task> action)
+    {
+        try
+        {
+            await action().ConfigureAwait(true);
+            return true;
+        }
+        catch (Exception e) when (Recoverable(e))
+        {
+            Fail(e);
+            return false;
+        }
+    }
 
     private async Task<Connection> ConnectionAsync()
     {
@@ -356,8 +409,10 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         return _model;
     }
 
+    private static readonly HashSet<ObjectKind> TableKinds = [ObjectKind.Table, ObjectKind.View, ObjectKind.MaterializedView, ObjectKind.ForeignTable];
+
     private bool Matches(DbObject o) =>
-        o.Kind is ObjectKind.Table or ObjectKind.View or ObjectKind.MaterializedView or ObjectKind.ForeignTable
+        TableKinds.Contains(o.Kind)
         && o.Name == Table.Name && o.Ancestor(ObjectKind.Schema)?.Name == Table.Schema;
 
     /// <summary>Reads the current page (asks first when there are unsaved changes).</summary>
@@ -381,7 +436,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             var rows = new List<object?[]>();
             string? error = null;
             var started = DateTimeOffset.Now;
-            await foreach (var e in connection.Session.ExecuteAsync(TableDataSql.Select(page, Dialect), new ExecutionOptions { MaxValueLength = 100_000 }).ConfigureAwait(true))
+            await foreach (var e in connection.Session.ExecuteAsync(TableDataSql.Select(page, Dialect), new ExecutionOptions { MaxValueLength = _services.Settings.Current.DataEditor.MaxValueLength }).ConfigureAwait(true))
             {
                 switch (e)
                 {
@@ -432,19 +487,28 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             }
 
             RebuildRows();
+            if (columnsChanged && TotalRows is null && _services.Settings.Current.DataEditor.CountOnOpen)
+            {
+                _countPending = true; // counted once the page is shown (the reload must finish first)
+            }
 
             // InTransaction follows submits, commits and rollbacks: in manual mode a read also opens a transaction,
             // which holds nothing to commit.
             Status = string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.Loaded"], rows.Count, (DateTimeOffset.Now - started).TotalMilliseconds);
         }
-        catch (Exception e) when (e is InvalidOperationException or IOException or TimeoutException or System.Data.Common.DbException or OperationCanceledException)
+        catch (Exception e) when (Recoverable(e))
         {
-            Status = e.Message;
-            StatusIsError = true;
+            Fail(e);
         }
         finally
         {
             IsBusy = false;
+            if (_countPending)
+            {
+                _countPending = false;
+                await CountRowsAsync().ConfigureAwait(true);
+            }
+
             NotifyEditState();
             OnPropertyChanged(nameof(KeyText));
             Value.Refresh();
@@ -535,7 +599,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     [RelayCommand]
     public async Task CountRowsAsync()
     {
-        var connection = await ConnectionAsync().ConfigureAwait(true);
+        if (await TryConnectAsync().ConfigureAwait(true) is not { } connection)
+        {
+            return;
+        }
+
         await foreach (var e in connection.Session.ExecuteAsync(TableDataSql.Count(Request(null), Dialect)).ConfigureAwait(true))
         {
             switch (e)
@@ -717,6 +785,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     {
         Value.Refresh();
         RefreshReferences();
+        RefreshMap();
         if (SelectedCells.Count < 2)
         {
             SelectionSummary = null;
@@ -973,7 +1042,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         string message;
         try
         {
-            var connection = await ConnectionAsync().ConfigureAwait(true);
+            if (await TryConnectAsync().ConfigureAwait(true) is not { } connection)
+            {
+                return;
+            }
+
             var changes = buffer.Changes();
             var result = await ChangeSubmitter.SubmitAsync(connection.Session, _services.Drivers.Get(Source.DriverId).CreateDmlBuilder(), [.. changes.Select(c => c.Change)], commit, Record).ConfigureAwait(true);
             InTransaction = connection.Session.TransactionStatus != TransactionStatus.Idle;
@@ -990,6 +1063,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
             }
 
             message = string.Format(CultureInfo.CurrentCulture, Loc.Instance[InTransaction ? "Table.SubmittedPending" : "Table.Submitted"], result.RowsAffected);
+        }
+        catch (Exception e) when (Recoverable(e))
+        {
+            Fail(e); // the connection was lost while submitting: the changes stay pending
+            return;
         }
         finally
         {
@@ -1021,9 +1099,8 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     [RelayCommand]
     public async Task CommitAsync()
     {
-        if (_connection is { } connection)
+        if (_connection is { } connection && await GuardedAsync(() => connection.Session.CommitAsync()).ConfigureAwait(true))
         {
-            await connection.Session.CommitAsync().ConfigureAwait(true);
             InTransaction = false;
             Status = Loc.Instance["Console.Committed"];
         }
@@ -1032,9 +1109,8 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     [RelayCommand]
     public async Task RollbackAsync()
     {
-        if (_connection is { } connection)
+        if (_connection is { } connection && await GuardedAsync(() => connection.Session.RollbackAsync()).ConfigureAwait(true))
         {
-            await connection.Session.RollbackAsync().ConfigureAwait(true);
             InTransaction = false;
             Status = Loc.Instance["Console.RolledBack"];
             await ReloadAsync().ConfigureAwait(true);

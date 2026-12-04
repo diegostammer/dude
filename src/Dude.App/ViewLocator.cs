@@ -30,6 +30,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(ServerDashboardViewModel)] = () => new ServerDashboardView(),
         [typeof(QueryLogDocumentViewModel)] = () => new QueryLogView(),
         [typeof(ExportViewModel)] = () => new ExportView(),
+        [typeof(CsvTableViewModel)] = () => new CsvTableView(),
         [typeof(ImportViewModel)] = () => new ImportView(),
         [typeof(CompareDataViewModel)] = () => new CompareDataView(),
         [typeof(FindObjectsViewModel)] = () => new FindObjectsView(),

@@ -109,7 +109,7 @@ public sealed partial class CompareDataViewModel : DudeDocument
 
             Summary = Loc.Instance.Format("Compare.Summary", same, differences.Count(d => d.Kind == DifferenceKind.Changed), differences.Count(d => d.Kind == DifferenceKind.Removed), differences.Count(d => d.Kind == DifferenceKind.Added));
         }
-        catch (Exception e) when (e is InvalidOperationException or IOException or TimeoutException or System.Data.Common.DbException)
+        catch (Exception e) when (TableEditorViewModel.Recoverable(e))
         {
             Summary = e.Message;
             SummaryIsError = true;

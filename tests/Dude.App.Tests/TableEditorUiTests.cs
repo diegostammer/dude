@@ -649,4 +649,198 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         editor.Rows[0].Display[2].ShouldBe("s3cret");
         editor.Value.Text.ShouldBe("s3cret");
     }
+
+    [AvaloniaFact]
+    [Feature("DATA-0018")]
+    public async Task A_data_source_that_cannot_be_reached_is_reported_not_thrown()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        using (var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0))
+        {
+            probe.Start();
+            source = h.Services.DataSources.Save(source with { Host = "127.0.0.1", Port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port });
+            probe.Stop(); // nothing listens there any more
+        }
+
+        var editor = h.ViewModel.OpenTable(source, new Sdk.Editing.TableRef("sales", "items"));
+        await Until(() => editor.StatusIsError && !editor.IsBusy, "the failed load");
+        var before = h.Services.Notifications.History.Count;
+        u.Button(T("Table.Reload"));
+        await Until(() => !editor.IsBusy && h.Services.Notifications.History.Count > before, "the notification");
+        editor.StatusIsError.ShouldBeTrue();
+        u.Button(T("Table.Count"));
+        await Until(() => h.Services.Notifications.History.Count > before + 1, "the failed count");
+        h.Screenshot("77-table-editor-unreachable");
+    }
+
+    [AvaloniaFact]
+    [Feature("DATA-0082", "DATA-0053", "DATA-0049", "DATA-0025", "DATA-0035", "DATA-0069", "DATA-0014", "DATA-0032", "IOEX-0051", "IOEX-0065", "IOEX-0054")]
+    public async Task Typed_editors_referenced_values_and_files_fill_cells()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var source = await Setup(h, pg, "ed_typed", """
+            CREATE TYPE ed_typed.mood AS ENUM ('happy', 'sad');
+            CREATE TABLE ed_typed.owners (id int PRIMARY KEY, name text);
+            INSERT INTO ed_typed.owners VALUES (1, 'Ada'), (2, 'Grace');
+            CREATE TABLE ed_typed.t (id int PRIMARY KEY, kind ed_typed.mood, ok boolean, born date, qty int, owner_id int REFERENCES ed_typed.owners, data bytea);
+            INSERT INTO ed_typed.t VALUES (1, 'happy', true, '2026-01-02', 5, 1, '\x0102');
+            """);
+        var editor = await u.OpenTable(h, "ed_typed", "t");
+        var grid = h.Grid();
+
+        // Drop-downs for enums and booleans, a date picker, a number box.
+        void Edit<TEditor>(string column, Action<TEditor> type)
+            where TEditor : Control
+        {
+            u.ClickCell(grid, 0, column);
+            u.Press(PhysicalKey.F2);
+            type(u.Find<TEditor>(column));
+            u.Press(PhysicalKey.Enter);
+        }
+
+        Edit<ComboBox>("kind", c => u.Pick(c, "sad"));
+        editor.Rows[0][1].ShouldBe("sad");
+        Edit<ComboBox>("ok", c => u.Pick(c, "NULL"));
+        editor.Rows[0][2].ShouldBeNull();
+        Edit<CalendarDatePicker>("born", c => u.TypeInto(c.GetVisualDescendants().OfType<TextBox>().First(), "2026-05-06"));
+        editor.Rows[0][3].ShouldBe("2026-05-06");
+        Edit<NumericUpDown>("qty", c => u.TypeInto(c.GetVisualDescendants().OfType<TextBox>().First(), "42"));
+        editor.Rows[0][4].ShouldBe("42");
+        h.Screenshot("78-typed-editors");
+
+        // A foreign key's values come from the referenced table, filtered by text.
+        u.ClickCell(grid, 0, "owner_id");
+        u.Toggle(T("Table.ValuePanel"));
+        await Until(() => editor.Value.Lookup.Count == 2, "the referenced values");
+        u.TypeInto(u.Find<TextBox>(T("Value.LookupFilter")), "Gra");
+        await Until(() => editor.Value.Lookup.Count == 1, "the filtered values");
+        u.Button(editor.Value.Lookup[0].UseLabel);
+        editor.Rows[0][5].ShouldBe(2);
+
+        // Binary values are saved to and loaded from files.
+        var folder = Path.Combine(Harness.RepoRoot, "artifacts", "e2e-files", "lob-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(folder);
+        u.ClickCell(grid, 0, "data");
+        dialogs.SaveAs.Enqueue(Path.Combine(folder, "out.bin"));
+        u.Button(T("Value.SaveFile"));
+        await Until(() => File.Exists(Path.Combine(folder, "out.bin")), "the saved file");
+        (await File.ReadAllBytesAsync(Path.Combine(folder, "out.bin"))).ShouldBe(new byte[] { 1, 2 });
+        await File.WriteAllBytesAsync(Path.Combine(folder, "in.bin"), [9, 8, 7]);
+        dialogs.Files.Enqueue([Path.Combine(folder, "in.bin")]);
+        u.Button(T("Value.LoadFile"));
+        await Until(() => editor.Rows[0][6] is byte[] { Length: 3 }, "the loaded file");
+
+        u.Button(T("Table.Submit"));
+        await Until(() => !editor.HasChanges && !editor.IsBusy, "the submit");
+        editor.StatusIsError.ShouldBeFalse(editor.Status);
+        (await Scalar(h, source, "SELECT kind || ' ' || coalesce(ok::text, 'null') || ' ' || born || ' ' || qty || ' ' || owner_id || ' ' || encode(data, 'hex') FROM ed_typed.t")).ShouldBe("sad null 2026-05-06 42 2 090807");
+    }
+
+    [AvaloniaFact]
+    [Feature("DATA-0019")]
+    public async Task A_joined_query_result_is_edited_table_by_table()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_join", """
+            CREATE TABLE ed_join.owners (id int PRIMARY KEY, name text);
+            CREATE TABLE ed_join.pets (id int PRIMARY KEY, owner_id int REFERENCES ed_join.owners, pet text);
+            INSERT INTO ed_join.owners VALUES (1, 'Ada');
+            INSERT INTO ed_join.pets VALUES (10, 1, 'Rex');
+            """);
+        var console = h.ViewModel.OpenConsole(source, "SELECT p.id, p.pet, o.id AS owner, o.name FROM ed_join.pets p JOIN ed_join.owners o ON o.id = p.owner_id;", run: true);
+        await Until(() => console.Results.Count == 1 && console.Results[0].Buffer is not null, "the joined result");
+        console.Results[0].Buffer!.Sources.Count.ShouldBe(2);
+        var grid = h.Window.GetVisualDescendants().OfType<DataGrid>().First(g => g.IsEffectivelyVisible && g.ItemsSource == console.Results[0].GridRows);
+        u.EditCell(grid, 0, "pet", "Max");
+        u.EditCell(grid, 0, "name", "Ada L.");
+        u.Click(h.Window.GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && b.Content as string == T("Table.Submit")));
+        await Until(() => console.Results[0].Buffer?.HasChanges == false, "the submit");
+        (await Scalar(h, source, "SELECT pet || ' ' || name FROM ed_join.pets JOIN ed_join.owners ON owners.id = owner_id")).ShouldBe("Max Ada L.");
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0060", "GRID-0071", "GRID-0080", "GRID-0150", "GRID-0235", "GRID-0138")]
+    public async Task Spatial_values_show_on_a_map_and_as_WKT_or_hex()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_geo", """
+            CREATE DOMAIN ed_geo.geometry AS bytea;
+            CREATE TABLE ed_geo.places (id int PRIMARY KEY, shape text, geom ed_geo.geometry);
+            INSERT INTO ed_geo.places VALUES
+              (1, 'POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))', decode('0101000020E610000000000000000014400000000000001840', 'hex')),
+              (2, 'LINESTRING (1 1, 9 9)', NULL),
+              (3, '{"type":"Point","coordinates":[5,5]}', NULL),
+              (4, 'not a shape', NULL);
+            """);
+        var editor = await u.OpenTable(h, "ed_geo", "places");
+        var grid = h.Grid();
+        u.ClickCell(grid, 0, "shape");
+        u.Toggle(T("Table.Map"));
+        editor.MapShapes.Count.ShouldBe(3);
+        editor.MapShapes.Count(s => s.IsCurrent).ShouldBe(1);
+        editor.MapText.ShouldBe(string.Format(T("Table.MapCount"), "shape", 3));
+        h.Screenshot("85-map");
+        u.ClickCell(grid, 0, "id");
+        editor.MapText.ShouldBe(T("Table.MapNone"));
+        u.ClickCell(grid, 0, "geom");
+        editor.MapShapes.ShouldHaveSingleItem();
+
+        // Display options of a spatial column: raw, WKT, hex.
+        u.Toggle(T("Table.Columns"));
+        u.Pick(string.Format(T("Table.FormatColumn"), "geom"), "WKT");
+        editor.Rows[0].Display[2].ShouldBe("POINT (5 6)");
+        u.Pick(string.Format(T("Table.FormatColumn"), "geom"), "Hex");
+        editor.Rows[0].Display[2].ShouldBe("0x0101000020E610000000000000000014400000000000001840");
+        u.Toggle(T("Table.Map"));
+        u.Button(T("Table.ClosePanel"));
+        editor.MapText.ShouldBe(T("Table.MapNoColumn"));
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0092", "GRID-0162", "GRID-0201", "GRID-0110", "GRID-0066", "GRID-0115", "GRID-0034")]
+    public async Task Views_are_saved_per_table_and_preferences_set_how_tables_open()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_views");
+
+        // Preferences: rows per page, counting on open, long values.
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.SetNumber(T("Settings.DataEditorPageSize"), 50);
+        u.SetNumber(T("Settings.DataEditorMaxValue"), 5000);
+        u.Check(T("Settings.DataEditorCount"));
+        h.Services.Settings.Current.DataEditor.PageSize.ShouldBe(50);
+        h.Services.Settings.Current.DataEditor.MaxValueLength.ShouldBe(5000);
+        var editor = await u.OpenTable(h, "ed_views", "parts");
+        editor.PageSize.ShouldBe(50);
+        await Until(() => editor.TotalRows == 120, "the count on open");
+        editor.Rows.Count.ShouldBe(50);
+
+        // A view: filter, order and columns, saved under a name and applied again.
+        u.TypeInto(T("Table.Where"), "qty = 2");
+        u.Press(PhysicalKey.Enter);
+        await editor.Loaded();
+        u.ChooseFromCellMenu(h.Grid(), 0, "note", T("Table.HideColumn"));
+        u.Button(T("Table.SaveView"));
+        await u.AnswerPrompt(h, "twos");
+        editor.SavedViews.ShouldBe(["twos"]);
+        u.Button(T("Table.ClearFilter"));
+        await editor.Loaded();
+        u.Toggle(T("Table.Columns"));
+        u.Button(T("Table.ShowAll"));
+        editor.SavedView = null;
+        u.Pick(T("Table.SavedViews"), "twos");
+        await Until(() => editor.Where == "qty = 2" && !editor.IsBusy, "the saved view");
+        editor.VisibleColumns.Select(c => c.Name).ShouldNotContain("note");
+        h.Screenshot("86-saved-views");
+        u.Button(T("Table.DeleteView"));
+        editor.SavedViews.ShouldBeEmpty();
+    }
 }
