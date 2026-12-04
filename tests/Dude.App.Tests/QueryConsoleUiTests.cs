@@ -931,7 +931,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
     }
 
     [AvaloniaFact]
-    [Feature("MONI-0019", "MONI-0020", "MONI-0021", "MONI-0031", "MONI-0032", "MONI-0057", "MONI-0058", "MONI-0059", "MONI-0119", "MONI-0122", "MONI-0123")]
+    [Feature("MONI-0019", "MONI-0020", "MONI-0021", "MONI-0031", "MONI-0032", "MONI-0057", "MONI-0058", "MONI-0059", "MONI-0119", "MONI-0122", "MONI-0123", "EXEC-0062")]
     public async Task Plans_show_as_tree_diagram_table_text_statistics_and_issues()
     {
         var table = Unique("big");
