@@ -11,8 +11,14 @@ namespace Dude.App.Tests;
 
 /// <summary>The data editor operated as a user does: toolbar, keys, header clicks, cell menus and typing into cells.</summary>
 [Collection(PostgresUiCollection.Name)]
-public class TableEditorUiTests(PostgresUi pg)
+public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
 {
+    public ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(this);
+        return GridUserExtensions.DropTestSchemas(pg);
+    }
+
     /// <summary>A schema of its own with a 120-row table, so other tests' data stays untouched.</summary>
     private static async Task<DataSource> Setup(Harness h, PostgresUi pg, string schema)
     {

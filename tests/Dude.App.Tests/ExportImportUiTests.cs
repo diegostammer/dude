@@ -13,8 +13,14 @@ namespace Dude.App.Tests;
 
 /// <summary>Export to files and import from files, operated through the export tab, the import wizard and the explorer.</summary>
 [Collection(PostgresUiCollection.Name)]
-public class ExportImportUiTests(PostgresUi pg)
+public class ExportImportUiTests(PostgresUi pg) : IAsyncDisposable
 {
+    public ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(this);
+        return GridUserExtensions.DropTestSchemas(pg);
+    }
+
     private static string Folder(string name)
     {
         var folder = Path.Combine(Harness.RepoRoot, "artifacts", "e2e-files", name + "-" + Guid.NewGuid().ToString("N")[..8]);

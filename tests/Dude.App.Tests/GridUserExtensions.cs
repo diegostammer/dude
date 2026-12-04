@@ -12,6 +12,27 @@ namespace Dude.App.Tests;
 /// <summary>User steps on data grids: clicking cells and headers, editing cells, cell menus, and opening tables.</summary>
 internal static class GridUserExtensions
 {
+    /// <summary>
+    /// Drops the schemas the data editor tests create (named ed_…), so the shared "shop" database looks the same to
+    /// the other tests (the explorer tests count what it holds).
+    /// </summary>
+    public static async ValueTask DropTestSchemas(PostgresUi pg)
+    {
+        var builder = new Npgsql.NpgsqlConnectionStringBuilder { Host = pg.Host, Port = pg.Port, Database = "shop", Username = "dude", Password = PostgresUi.Password };
+        await using var connection = new Npgsql.NpgsqlConnection(builder.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new Npgsql.NpgsqlCommand("""
+            DO $$
+            DECLARE s text;
+            BEGIN
+              FOR s IN SELECT nspname FROM pg_namespace WHERE nspname LIKE 'ed\_%' LOOP
+                EXECUTE format('DROP SCHEMA %I CASCADE', s);
+              END LOOP;
+            END $$;
+            """, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
     /// <summary>Runs SQL on the data source through a console (test set-up, not a user step).</summary>
     public static async Task RunSql(this Harness h, Core.Connections.DataSource source, string sql)
     {

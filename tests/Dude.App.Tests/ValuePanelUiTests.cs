@@ -11,8 +11,14 @@ namespace Dude.App.Tests;
 
 /// <summary>The value panel and the record view, operated as a user does.</summary>
 [Collection(PostgresUiCollection.Name)]
-public class ValuePanelUiTests(PostgresUi pg)
+public class ValuePanelUiTests(PostgresUi pg) : IAsyncDisposable
 {
+    public ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(this);
+        return GridUserExtensions.DropTestSchemas(pg);
+    }
+
     private const string Png = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGP4H6ABRwzEcQBvIhdxVjvtSQAAAABJRU5ErkJggg==";
 
     private static async Task<DataSource> Setup(Harness h, PostgresUi pg)
