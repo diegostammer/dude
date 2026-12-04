@@ -194,7 +194,8 @@ public class ConnectivityUiTests
         h.Services.DataSources.All.Single().ShouldSatisfyAllConditions(s => s.Port.ShouldBe(5439), s => s.Tls.Mode.ShouldBe(TlsMode.Require));
 
         // Azure hosts only take encrypted connections: typing one turns TLS on.
-        u.Click(u.Find<Button>(T("Cmd.ConnectionCatalog")));
+        u.ChooseFromMenu(u.TreeRow("Amazon Redshift"), T("Cmd.ConnectionCatalog"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(catalog);
         u.Click(u.Find<Button>("PostgreSQL"));
         var plain = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DataSourceEditorViewModel>();
         plain.Tls.ShouldBe(TlsMode.Prefer);
