@@ -108,6 +108,7 @@ public class ExplorerUiTests(PostgresUi pg)
             await Until(() => node is { IsLoading: false, Model: not null } && !h.Nodes().Any(n => n.Label == "pg_catalog") && h.Nodes().Any(n => n.Label == schema), "system schemas to go");
 
             // A data source limited to its own database shows its schemas directly.
+            u.Click(u.Find<Button>(T("Explorer.CollapseAll")));
             var single = h.Services.DataSources.Save(h.Services.DataSources.Find(pg.Add(h, "Single").Id)! with { SingleDatabase = true });
             var singleNode = await u.ExpandSource(h, "Single");
             singleNode.Children.Any(c => c is GroupNode g && g.Label == T("Explorer.Databases")).ShouldBeFalse();

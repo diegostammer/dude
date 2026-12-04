@@ -132,25 +132,35 @@ public sealed partial class DataSourceNode : ExplorerNode
             return;
         }
 
-        var expanded = SelfAndDescendants().Where(n => n.IsExpanded).Select(n => n.PathBelow(this)).ToHashSet(StringComparer.Ordinal);
+        var expanded = ExpandedPaths();
         Children.Clear();
         foreach (var child in BuildChildren())
         {
             Children.Add(child);
         }
 
+        Reopen(expanded);
+    }
+
+    /// <summary>Reloads the metadata (after DDL, or the Refresh button); open nodes stay open.</summary>
+    public async Task RefreshAsync()
+    {
+        var expanded = ExpandedPaths();
+        Invalidate();
+        IsExpanded = true;
+        await LoadAsync().ConfigureAwait(true);
+        Reopen(expanded);
+    }
+
+    private HashSet<string> ExpandedPaths() =>
+        SelfAndDescendants().Where(n => n != this && n.IsExpanded).Select(n => n.PathBelow(this)).ToHashSet(StringComparer.Ordinal);
+
+    private void Reopen(HashSet<string> expanded)
+    {
         foreach (var node in SelfAndDescendants().Where(n => n != this && expanded.Contains(n.PathBelow(this))))
         {
             node.IsExpanded = true;
         }
-    }
-
-    /// <summary>Reloads the metadata (after DDL, or the Refresh button).</summary>
-    public Task RefreshAsync()
-    {
-        Invalidate();
-        IsExpanded = true;
-        return LoadAsync();
     }
 
     public void MarkDisconnected()

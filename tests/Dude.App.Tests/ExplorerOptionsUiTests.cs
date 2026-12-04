@@ -147,4 +147,237 @@ public class ExplorerOptionsUiTests(PostgresUi pg)
             await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
         }
     }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0020", "EXPL-0073", "EXPL-0139", "EXPL-0148", "EXPL-0122", "EXPL-0173", "EXPL-0098", "EXPL-0114", "EXPL-0104", "EXPL-0175", "EXPL-0033", "EXPL-0031", "EXPL-0035", "EXPL-0032", "EXPL-0028", "EXPL-0067")]
+    public async Task Pins_hidden_data_sources_bold_open_tables_double_click_typing_and_automatic_reloads()
+    {
+        var schema = Unique("pins");
+        await ExplorerUiTests.Sql(pg, $"""
+            CREATE SCHEMA {schema};
+            CREATE TABLE {schema}.alpha (id int);
+            CREATE TABLE {schema}.beta (id int);
+            CREATE VIEW {schema}.gamma AS SELECT 1 AS one;
+            """);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var explorer = h.ViewModel.Factory.Explorer;
+            pg.Add(h);
+            pg.Add(h, "Spare");
+            await u.ExpandSource(h, "Shop");
+            u.Open(schema);
+            u.Open(T("Explorer.Tables"));
+
+            // Pin a table: it shows in a "Pinned" folder of its data source, is kept in the settings, and can be found again.
+            u.ChooseFromMenu(u.TreeRow("beta"), T("Explorer.Pin"));
+            Options(h).Bookmarks.ShouldHaveSingleItem().Path[^1].ShouldBe("beta");
+            var pinned = h.SourceNode("Shop").Children[0];
+            pinned.Label.ShouldBe(T("Explorer.Pinned"));
+            Labels(pinned).ShouldBe(["beta"]);
+            u.ChooseFromMenu(FindPinnedRow(u), T("Explorer.Locate"));
+            explorer.Selected!.Parent!.Label.ShouldBe(T("Explorer.Tables"));
+            explorer.Selected.Label.ShouldBe("beta");
+
+            // Only favourites: starred data sources, and only the pinned objects of a data source that has some.
+            u.Click(u.Find<ToggleButton>(T("Explorer.OnlyFavourites")));
+            explorer.Roots.Select(r => r.Label).ShouldBe(["Shop"]);
+            Labels(h.SourceNode("Shop")).ShouldBe([T("Explorer.Pinned")]);
+            u.Click(u.Find<ToggleButton>(T("Explorer.OnlyFavourites")));
+            u.ChooseFromMenu(u.TreeRow("beta"), T("Explorer.Unpin"));
+            Options(h).Bookmarks.ShouldBeEmpty();
+
+            // Hidden data sources leave the tree until "Show hidden" is on; the menu shows them again.
+            u.ChooseFromMenu(u.TreeRow("Spare"), T("Explorer.Hide"));
+            explorer.Roots.Select(r => r.Label).ShouldBe(["Shop"]);
+            ViewOption(u, T("Explorer.ShowHidden"));
+            h.SourceNode("Spare").IsHidden.ShouldBeTrue();
+            u.ChooseFromMenu(u.TreeRow("Spare"), T("Explorer.Unhide"));
+            Options(h).HiddenDataSources.ShouldBeEmpty();
+            ViewOption(u, T("Explorer.ShowHidden"));
+
+            // Connected only; collapse all.
+            ViewOption(u, T("Explorer.ConnectedOnly"));
+            explorer.Roots.Select(r => r.Label).ShouldBe(["Shop"]);
+            ViewOption(u, T("Explorer.ConnectedOnly"));
+            explorer.Roots.Count.ShouldBe(2);
+            u.Click(u.Find<Button>(T("Explorer.CollapseAll")));
+            h.Nodes().Any(n => n.IsExpanded).ShouldBeFalse();
+
+            // Typing in the tree jumps to the next row starting with what was typed.
+            u.Click(u.TreeRow("Shop"));
+            u.Type("sp");
+            explorer.Selected!.Label.ShouldBe("Spare");
+
+            // Tables open in a tab are bold; double-click can show the DDL or only open and close.
+            u.ToggleExpanded("Shop");
+            u.Open(T("Explorer.Databases"));
+            u.Open(T("Explorer.CurrentDatabase"));
+            u.Open(schema);
+            u.Open(T("Explorer.Tables"));
+            u.DoubleClick(u.TreeRow("alpha"));
+            h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>();
+            var alpha = h.Nodes().OfType<ObjectNode>().Single(n => n.Label == "alpha");
+            alpha.IsOpen.ShouldBeTrue();
+            ((TextBlock)u.TreeRow("alpha")).FontWeight.ShouldBe(Avalonia.Media.FontWeight.Bold);
+            ViewOption(u, T("Explorer.BoldOpen"));
+            h.Nodes().OfType<ObjectNode>().Single(n => n.Label == "alpha").IsOpen.ShouldBeFalse();
+            ViewOption(u, T("Explorer.BoldOpen"));
+            h.ViewModel.Factory.CloseDockable(h.ViewModel.Factory.ActiveDocument!);
+            h.Nodes().OfType<ObjectNode>().Single(n => n.Label == "alpha").IsOpen.ShouldBeFalse("closing the tab clears the bold");
+            ViewOption(u, T("Explorer.DoubleClick"), T("Explorer.DoubleClickDdl"));
+            u.DoubleClick(u.TreeRow("beta"));
+            await Until(() => h.ViewModel.Factory.ActiveDocument is DefinitionDocumentViewModel, "the DDL tab");
+            ViewOption(u, T("Explorer.DoubleClick"), T("Explorer.DoubleClickExpand"));
+            u.DoubleClick(u.TreeRow("beta"));
+            h.Nodes().OfType<ObjectNode>().Single(n => n.Label == "beta").IsExpanded.ShouldBeTrue();
+            ViewOption(u, T("Explorer.DoubleClick"), T("Explorer.DoubleClickOpen"));
+
+            // View sources load with the tree when asked to.
+            ViewOption(u, T("Explorer.LoadSources"));
+            var shop = h.SourceNode("Shop");
+            await Until(() => shop is { IsLoading: false, Model: not null } && h.Nodes().OfType<ObjectNode>().Any(n => n.Label == "gamma" && n.Model.Source is not null), "view sources");
+            ViewOption(u, T("Explorer.LoadSources"));
+            await Until(() => shop is { IsLoading: false, Model: not null }, "the reload");
+
+            // A structure change made in a console shows in the tree by itself; with the option off it does not.
+            var console = h.ViewModel.OpenConsole(shop.Source, $"CREATE TABLE {schema}.delta (id int);");
+            await console.RunScriptAsync();
+            await Until(() => h.Nodes().Any(n => n.Label == "delta"), "the table created in a console");
+            ViewOption(u, T("Explorer.SyncAfterDdl"));
+            console.Text = $"CREATE TABLE {schema}.epsilon (id int);";
+            await console.RunScriptAsync();
+            Harness.Pump();
+            h.Nodes().Any(n => n.Label == "epsilon").ShouldBeFalse();
+            ViewOption(u, T("Explorer.SyncAfterDdl"));
+
+            // Reloading every few minutes: the timer runs while the option is on (its tick reloads, like the Refresh button).
+            ViewOption(u, T("Explorer.AutoReload"), T("Explorer.Reload1"));
+            explorer.IsRefreshTimerRunning.ShouldBeTrue();
+            var model = shop.Model;
+            explorer.RefreshTick();
+            await Until(() => shop is { IsLoading: false } && shop.Model != model && h.Nodes().Any(n => n.Label == "epsilon"), "the periodic reload");
+            ViewOption(u, T("Explorer.AutoReload"), T("Explorer.Reload5"));
+            ViewOption(u, T("Explorer.AutoReload"), T("Explorer.Reload15"));
+            Options(h).RefreshMinutes.ShouldBe(15);
+            ViewOption(u, T("Explorer.AutoReload"), T("Explorer.ReloadNever"));
+            explorer.IsRefreshTimerRunning.ShouldBeFalse();
+        }
+        finally
+        {
+            await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
+        }
+    }
+
+    /// <summary>The row of the pinned copy (the first "beta" row in the tree, inside the Pinned folder).</summary>
+    private static Control FindPinnedRow(User u) => u.TreeRow("beta");
+
+    [AvaloniaFact]
+    [Feature("EXPL-0065", "EXPL-0182", "EXPL-0099", "EXPL-0115", "EXPL-0116", "EXPL-0080", "EXPL-0058", "EXPL-0220")]
+    public async Task Objects_are_renamed_commented_emptied_dropped_and_run_from_the_tree()
+    {
+        var schema = Unique("acts");
+        await ExplorerUiTests.Sql(pg, $"""
+            CREATE SCHEMA {schema};
+            CREATE TABLE {schema}.victim (id int, label text);
+            INSERT INTO {schema}.victim VALUES (1, 'a'), (2, 'b');
+            CREATE TABLE {schema}.spare (id int);
+            INSERT INTO {schema}.spare VALUES (1);
+            COMMENT ON TABLE {schema}.spare IS 'kept for later';
+            CREATE FUNCTION {schema}.plus(a int, b int) RETURNS int LANGUAGE sql AS 'SELECT a + b';
+            CREATE PROCEDURE {schema}.touch() LANGUAGE sql AS 'SELECT 1';
+            CREATE FUNCTION {schema}.trg() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';
+            CREATE TRIGGER on_spare BEFORE INSERT ON {schema}.spare FOR EACH ROW EXECUTE FUNCTION {schema}.trg();
+            """);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            pg.Add(h);
+            var shop = await u.ExpandSource(h, "Shop");
+            async Task Reloaded() => await Until(() => shop is { IsLoading: false, Model: not null }, "the reload");
+            u.Open(schema);
+            u.Open(T("Explorer.Tables"));
+
+            // Quick documentation: the row's tooltip names the object and shows its comment.
+            ToolTip.GetTip((Control)u.TreeRow("spare").Parent!).ShouldBe($"Table shop.{schema}.spare\nkept for later");
+
+            // Rename, comment, rename a column.
+            u.ChooseFromMenu(u.TreeRow("victim"), T("Explorer.Rename"));
+            u.Answer("target");
+            await Until(() => h.Nodes().Any(n => n.Label == "target"), "the renamed table");
+            u.Open(schema);
+            u.Open(T("Explorer.Tables"));
+            u.ChooseFromMenu(u.TreeRow("target"), T("Explorer.EditComment"));
+            u.Answer("now with a note");
+            await Until(() => h.Nodes().OfType<ObjectNode>().Any(n => n.Label == "target" && n.Model.Comment == "now with a note"), "the comment");
+            u.Open(schema);
+            u.Open(T("Explorer.Tables"));
+            u.Open("target");
+            u.Open(T("Explorer.Columns"));
+            u.ChooseFromMenu(u.TreeRow("label"), T("Explorer.Rename"));
+            u.Answer("title");
+            await Until(() => h.Nodes().Any(n => n.Label == "title"), "the renamed column");
+
+            // Truncate and delete all rows ask first, showing the statement.
+            u.Open(schema);
+            u.Open(T("Explorer.Tables"));
+            u.ChooseFromMenu(u.TreeRow("target"), T("Explorer.Truncate"));
+            h.ViewModel.Confirm.Message.ShouldContain($"TRUNCATE TABLE {schema}.target;");
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Reloaded();
+            u.Open(schema);
+            u.Open(T("Explorer.Tables"));
+            u.ChooseFromMenu(u.TreeRow("spare"), T("Explorer.DeleteAllRows"));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Reloaded();
+            var console = h.ViewModel.OpenConsole(shop.Source, $"SELECT (SELECT count(*) FROM {schema}.target) + (SELECT count(*) FROM {schema}.spare) AS n;");
+            await console.RunScriptAsync();
+            console.Results.Single().Rows.Single()[0].ShouldBe(0L);
+
+            // A trigger's DDL loads with its table.
+            u.Open(schema);
+            u.Open(T("Explorer.Tables"));
+            u.Open("spare");
+            u.Open(T("Explorer.Triggers"));
+            u.ChooseFromMenu(u.TreeRow("on_spare"), T("Explorer.ShowDdl"));
+            await Until(() => h.ViewModel.Factory.ActiveDocument is DefinitionDocumentViewModel d && d.Text.Contains("CREATE TRIGGER on_spare", StringComparison.Ordinal), "the trigger DDL");
+
+            // Drop asks; No keeps the table.
+            u.ChooseFromMenu(u.TreeRow("spare"), T("Explorer.Drop"));
+            h.ViewModel.Confirm.Message.ShouldContain($"DROP TABLE {schema}.spare;");
+            u.Click(u.Find<Button>("ConfirmNo"));
+            u.ChooseFromMenu(u.TreeRow("spare"), T("Explorer.Drop"));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => shop is { IsLoading: false, Model: not null } && !h.Nodes().Any(n => n.Label == "spare"), "the dropped table");
+
+            // A function runs in a console after asking for its arguments; a procedure is called.
+            u.Open(schema);
+            u.Open(T("Explorer.Functions"));
+            u.ChooseFromMenu(u.TreeRow("plus"), T("Explorer.RunRoutine"));
+            u.Answer("2, 3");
+            var run = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+            run.Text.ShouldBe($"SELECT * FROM {schema}.plus(2, 3);");
+            await Until(() => !run.IsRunning && run.Results.Count == 1, "the function result");
+            run.Results[0].Rows.Single()[0].ShouldBe(5);
+            u.Open(T("Explorer.Procedures"));
+            u.ChooseFromMenu(u.TreeRow("touch"), T("Explorer.RunRoutine"));
+            h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Text.ShouldBe($"CALL {schema}.touch();");
+
+            // A schema becomes the data source's default schema, kept with the data source.
+            u.ChooseFromMenu(u.TreeRow(schema), T("Explorer.DefaultSchema"));
+            h.Services.DataSources.Find(shop.Source.Id)!.DefaultSchema.ShouldBe(schema);
+
+            // Errors from the server are reported, not thrown.
+            await ExplorerUiTests.Sql(pg, $"DROP TABLE {schema}.target");
+            u.ChooseFromMenu(u.TreeRow("target"), T("Explorer.EditComment"));
+            u.Answer("too late");
+            await Until(() => h.Services.Notifications.History.Any(n => n.Severity == Core.Notifications.NotificationSeverity.Error), "the error");
+        }
+        finally
+        {
+            await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
+        }
+    }
 }
