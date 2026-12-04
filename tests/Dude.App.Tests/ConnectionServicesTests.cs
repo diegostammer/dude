@@ -214,7 +214,7 @@ public class ConnectionServicesTests
         app.Workspaces.Create(Path.Combine(s.Root, "ws"), "ws");
         var secrets = new SessionSecretStore();
         app.Secrets = secrets;
-        app.Secrets.ShouldBe(secrets);
+        app.Secrets.ShouldBeOfType<RestrictedSecretStore>().Inner.ShouldBe(secrets);
         app.Connections.ShouldNotBe(connections);
     }
 
@@ -630,6 +630,8 @@ public class ConnectionServicesTests
         explorer.TagColor("anything").ShouldBe(explorer.TagColor("ANYTHING"));
         Should.Throw<ArgumentNullException>(() => explorer.TagColor(null!));
         explorer.Filter = "#";
+        explorer.TagFilter.ShouldBeNull();
+        explorer.Filter = "name";
         explorer.TagFilter.ShouldBeNull();
         explorer.Filter = string.Empty;
 
