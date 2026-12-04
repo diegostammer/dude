@@ -225,6 +225,7 @@ public sealed class WindowManager
         var closing = (MainWindowViewModel)window.DataContext!;
         closing.Factory.Terminal.Stop(); // its shell ends with the window
         closing.StopFileTimer();
+        closing.Factory.Files.StopWatching();
         _windows.Remove(window);
         if (_active == window.DataContext && _windows.Count > 0)
         {

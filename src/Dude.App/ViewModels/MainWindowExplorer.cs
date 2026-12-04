@@ -56,6 +56,10 @@ public sealed partial class MainWindowViewModel
         files.WorkspaceRequested += (_, request) => OpenWorkspaceFolder(request.Folder, request.Create);
         files.NewWindowRequested += (_, _) => NewWindow();
         files.QueryFilesOptionChanged += (_, _) => Factory.Explorer.ApplyOptions();
+        files.PickImport = async folder => FileDialogs is not { } dialogs ? []
+            : folder ? (await dialogs.OpenFolderAsync(Localization.Loc.Instance["Files.ImportFolder"]).ConfigureAwait(true) is { } chosen ? [chosen] : [])
+            : await dialogs.OpenFilesAsync(Localization.Loc.Instance["Files.ImportFiles"], multiple: true).ConfigureAwait(true);
+        files.Import = (source, paths) => ImportSqlFiles(source, paths);
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(WorkspaceName))
