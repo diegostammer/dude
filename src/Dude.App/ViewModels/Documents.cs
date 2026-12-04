@@ -114,9 +114,25 @@ public abstract partial class DudeDocument : Document
         OnPropertyChanged(nameof(HasTabIcon));
     }
 
+    /// <summary>
+    /// Label of console and table tabs (Settings → Tabs): "{title}", "{connection}" and "{database}" are replaced.
+    /// A tab the user renamed keeps its name.
+    /// </summary>
+    public static string LabelPattern { get; set; } = "{title}";
+
+    /// <summary>Recomputes the tab title (after the label pattern changed).</summary>
+    public void RefreshTitle() => UpdateTitle();
+
     private void UpdateTitle()
     {
         var title = string.IsNullOrWhiteSpace(CustomTitle) ? DefaultTitle : CustomTitle!;
+        if (CustomTitle is null && this is IDataSourceDocument { Source: { } source })
+        {
+            title = LabelPattern.Replace("{title}", title, StringComparison.Ordinal)
+                .Replace("{connection}", source.Name, StringComparison.Ordinal)
+                .Replace("{database}", source.Database ?? string.Empty, StringComparison.Ordinal);
+        }
+
         Title = (IsPinned ? "• " : string.Empty) + title + (IsModified ? " *" : string.Empty) + (IsBusy ? " …" : string.Empty);
     }
 }
@@ -167,6 +183,36 @@ public sealed partial class FileDocumentViewModel : DudeDocument
 
     [ObservableProperty]
     public partial string EncodingName { get; set; } = "utf-8";
+
+    /// <summary>Caret position in the text (the view follows it both ways).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CaretLine), nameof(CaretColumn))]
+    public partial int CaretIndex { get; set; }
+
+    /// <summary>1-based line of the caret.</summary>
+    public int CaretLine => Text[..Math.Min(CaretIndex, Text.Length)].Count(c => c == '\n') + 1;
+
+    /// <summary>1-based column of the caret.</summary>
+    public int CaretColumn => Math.Min(CaretIndex, Text.Length) - (Text.LastIndexOf('\n', Math.Max(0, Math.Min(CaretIndex, Text.Length) - 1)) + 1) + 1;
+
+    /// <summary>Moves the caret to "line" or "line:column" (1-based, kept inside the text). False when the text is not a position.</summary>
+    public bool GoTo(string position)
+    {
+        ArgumentNullException.ThrowIfNull(position);
+        var parts = position.Split([':', ','], StringSplitOptions.TrimEntries);
+        var column = 1;
+        if (parts.Length > 2 || !int.TryParse(parts[0], System.Globalization.CultureInfo.InvariantCulture, out var line)
+            || (parts.Length == 2 && !int.TryParse(parts[1], System.Globalization.CultureInfo.InvariantCulture, out column)))
+        {
+            return false;
+        }
+
+        var lines = Text.Split('\n');
+        line = Math.Clamp(line, 1, lines.Length);
+        column = Math.Clamp(column, 1, lines[line - 1].TrimEnd('\r').Length + 1);
+        CaretIndex = lines.Take(line - 1).Sum(l => l.Length + 1) + column - 1;
+        return true;
+    }
 
     [ObservableProperty]
     public partial string? Error { get; set; }

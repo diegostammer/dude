@@ -24,6 +24,10 @@ public static class Converters
         }
     });
 
+    /// <summary>A keymap gesture ("Ctrl+1") → the gesture a menu item shows; null for none.</summary>
+    public static readonly IValueConverter Gesture = new FuncValueConverter<string?, Avalonia.Input.KeyGesture?>(text =>
+        string.IsNullOrEmpty(text) ? null : Avalonia.Input.KeyGesture.Parse(Dude.Core.Commands.Keymap.Normalize(text)));
+
     /// <summary>True when the bound enum value equals the converter parameter.</summary>
     public static readonly IValueConverter EnumEquals = new EnumEqualsConverter();
 

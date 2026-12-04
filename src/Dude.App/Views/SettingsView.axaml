@@ -131,6 +131,9 @@
             </ComboBox.ItemTemplate>
           </ComboBox>
           <CheckBox IsChecked="{Binding WriteBom}" Content="{l:Tr Settings.WriteBom}" c:SettingLock.Path="text.writeBom" />
+          <TextBlock Text="{l:Tr Settings.Recovery}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.Recovery}" c:SettingLock.Path="text.recoverySeconds" Value="{Binding RecoverySeconds}" Minimum="0" Maximum="3600" Increment="5"
+                         Width="160" HorizontalAlignment="Left" />
           <TextBlock Text="{l:Tr Settings.FallbackEncoding}" />
           <ComboBox AutomationProperties.Name="{l:Tr Settings.FallbackEncoding}" c:SettingLock.Path="text.fallbackEncoding" ItemsSource="{Binding Encodings}" SelectedItem="{Binding FallbackEncoding}" MinWidth="320">
             <ComboBox.ItemTemplate>
@@ -192,6 +195,27 @@
           <CheckBox IsChecked="{Binding AllowMultipleTabsPerObject}" Content="{l:Tr Settings.MultipleTabs}" c:SettingLock.Path="tabs.allowMultipleTabsPerObject" />
           <TextBlock Text="{l:Tr Settings.ClosedTabHistory}" />
           <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ClosedTabHistory}" c:SettingLock.Path="tabs.closedTabHistory" Value="{Binding ClosedTabHistory}" Minimum="0" Maximum="200" Width="160" HorizontalAlignment="Left" />
+          <TextBlock Text="{l:Tr Settings.LabelPattern}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.LabelPattern}" c:SettingLock.Path="tabs.labelPattern" Text="{Binding TabLabelPattern}" Width="420" HorizontalAlignment="Left"
+                   PlaceholderText="{}{title} · {connection}" />
+          <CheckBox IsChecked="{Binding MiddleClickCloses}" Content="{l:Tr Settings.MiddleClickCloses}" c:SettingLock.Path="tabs.middleClickCloses" />
+          <TextBlock Text="{l:Tr Settings.DoubleClick}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.DoubleClick}" c:SettingLock.Path="tabs.doubleClick" ItemsSource="{Binding TabDoubleClicks}" SelectedItem="{Binding TabDoubleClick}" MinWidth="240" />
+          <TextBlock Text="{l:Tr Settings.OpenIn}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.OpenIn}" c:SettingLock.Path="tabs.openIn" ItemsSource="{Binding TabTargets}" SelectedItem="{Binding OpenIn}" MinWidth="240" />
+          <TextBlock Classes="h2" Text="{l:Tr Settings.Favorites}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" Text="{l:Tr Favorites.None}" IsVisible="{Binding !HasFavorites}" />
+          <ItemsControl Name="FavoriteList" ItemsSource="{Binding Favorites}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FavoriteItem">
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Gesture}" Classes="muted" MinWidth="60" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <Button Grid.Column="2" Content="{l:Tr Settings.QuickListRemove}" Command="{Binding Remove}" AutomationProperties.Name="{Binding RemoveName}" Margin="8,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
 
         <!-- Accessibility -->
@@ -240,6 +264,11 @@
           <CheckBox IsChecked="{Binding RestoreLayout}" Content="{l:Tr Settings.RestoreLayout}" c:SettingLock.Path="startup.restoreLayout" />
           <CheckBox IsChecked="{Binding ReopenLastWorkspace}" Content="{l:Tr Settings.ReopenWorkspace}" c:SettingLock.Path="startup.reopenLastWorkspace" />
           <CheckBox IsChecked="{Binding AllowMultipleInstances}" Content="{l:Tr Settings.MultipleInstances}" c:SettingLock.Path="startup.allowMultipleInstances" />
+          <TextBlock Text="{l:Tr Settings.StartupTabs}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox AutomationProperties.Name="{l:Tr Settings.StartupTabs}" c:SettingLock.Path="startup.tabs" ItemsSource="{Binding StartupTabChoices}" SelectedItem="{Binding StartupTabs}" MinWidth="200" />
+            <Button Content="{l:Tr Cmd.SaveStartupTabs}" Command="{Binding SaveStartupTabsCommand}" AutomationProperties.Name="{l:Tr Cmd.SaveStartupTabs}" c:SettingLock.Path="startup.tabs" />
+          </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Text="{Binding RecentWorkspacesText}" VerticalAlignment="Center" />
             <Button Content="{l:Tr Settings.ClearRecentWorkspaces}" Command="{Binding ClearRecentWorkspacesCommand}" AutomationProperties.Name="{l:Tr Settings.ClearRecentWorkspaces}"

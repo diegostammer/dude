@@ -5,6 +5,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.App.ViewModels;
@@ -22,6 +23,29 @@ public sealed partial class MainWindow : Window
         AddHandler(KeyUpEvent, OnWindowKeyUp, RoutingStrategies.Tunnel);
         AddHandler(DragDrop.DropEvent, OnDrop);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(PointerReleasedEvent, OnTabPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(DoubleTappedEvent, OnTabDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    /// <summary>The document whose tab header holds <paramref name="source"/>, or null.</summary>
+    private static DudeDocument? TabOf(object? source) =>
+        (source as Visual)?.GetSelfAndVisualAncestors().OfType<Dock.Avalonia.Controls.DocumentTabStripItem>().FirstOrDefault()?.DataContext as DudeDocument;
+
+    private void OnTabPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (e.InitialPressMouseButton == MouseButton.Middle && TabOf(e.Source) is { } document)
+        {
+            ViewModel!.TabMiddleClicked(document);
+            e.Handled = true;
+        }
+    }
+
+    private void OnTabDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (TabOf(e.Source) is { } document)
+        {
+            ViewModel!.TabDoubleClicked(document);
+        }
     }
 
     private MainWindowViewModel? ViewModel => DataContext as MainWindowViewModel;

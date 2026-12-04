@@ -422,6 +422,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
         if (dockable is DudeDocument document)
         {
+            DocumentClosed?.Invoke(this, document);
             _closed.Remove(document);
             _closed.AddFirst(document);
             while (_closed.Count > Math.Max(0, services.Settings.Current.Tabs.ClosedTabHistory))
@@ -430,6 +431,9 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
             }
         }
     }
+
+    /// <summary>Raised when a tab is closed.</summary>
+    public event EventHandler<DudeDocument>? DocumentClosed;
 
     /// <summary>Brings a document or tool to the front, re-adding a closed document if needed.</summary>
     public void Show(IDockable dockable)

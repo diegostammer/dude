@@ -65,6 +65,10 @@
           <MenuItem Header="{l:Tr Cmd.SaveFile}" Command="{Binding RunCommandCommand}" CommandParameter="file.save" />
           <MenuItem Header="{l:Tr Cmd.SaveFileAs}" Command="{Binding RunCommandCommand}" CommandParameter="file.saveAs" />
           <Separator />
+          <MenuItem Header="{l:Tr Cmd.OpenLink}" Command="{Binding RunCommandCommand}" CommandParameter="link.open" />
+          <MenuItem Header="{l:Tr Cmd.CopyLink}" Command="{Binding RunCommandCommand}" CommandParameter="link.copy" />
+          <MenuItem Header="{l:Tr Cmd.CopyLinkNoHost}" Command="{Binding RunCommandCommand}" CommandParameter="link.copyWithoutHost" />
+          <Separator />
           <MenuItem Header="{l:Tr Cmd.OpenSettings}" Command="{Binding OpenSettingsCommand}" />
           <Separator />
           <MenuItem Header="{l:Tr Cmd.Exit}" Command="{Binding RunCommandCommand}" CommandParameter="app.exit" />
@@ -72,6 +76,10 @@
         <MenuItem Header="{l:Tr Menu.View}">
           <MenuItem Header="{l:Tr Cmd.CommandPalette}" Command="{Binding OpenPaletteCommand}" CommandParameter="{x:Static vm:PaletteMode.All}" />
           <MenuItem Header="{l:Tr Cmd.FocusMode}" Command="{Binding ToggleFocusModeCommand}" />
+          <MenuItem Header="{l:Tr Cmd.ZenMode}" Command="{Binding RunCommandCommand}" CommandParameter="view.zenMode" />
+          <MenuItem Header="{l:Tr Cmd.QueryLog}" Command="{Binding RunCommandCommand}" CommandParameter="view.queryLog" />
+          <MenuItem Header="{l:Tr Cmd.GoToLine}" Command="{Binding RunCommandCommand}" CommandParameter="edit.goToLine" />
+          <MenuItem Header="{l:Tr Cmd.SwitchDataSource}" Command="{Binding RunCommandCommand}" CommandParameter="db.switchDataSource" />
           <MenuItem Header="{l:Tr Cmd.PresenterMode}" Command="{Binding TogglePresenterModeCommand}" />
           <MenuItem Header="{l:Tr Cmd.FullScreen}" Command="{Binding RunCommandCommand}" CommandParameter="view.fullScreen" />
           <Separator />
@@ -107,6 +115,20 @@
           <MenuItem Header="{l:Tr Cmd.FloatTab}" Command="{Binding RunCommandCommand}" CommandParameter="tab.float" />
           <MenuItem Header="{l:Tr Cmd.TabsTop}" Command="{Binding RunCommandCommand}" CommandParameter="tab.layoutTop" />
           <MenuItem Header="{l:Tr Cmd.TabsLeft}" Command="{Binding RunCommandCommand}" CommandParameter="tab.layoutLeft" />
+          <MenuItem Header="{l:Tr Cmd.SaveStartupTabs}" Command="{Binding RunCommandCommand}" CommandParameter="app.saveStartupTabs" />
+        </MenuItem>
+        <MenuItem Header="{l:Tr Menu.Favorites}">
+          <MenuItem Header="{l:Tr Cmd.AddFavorite}" Command="{Binding RunCommandCommand}" CommandParameter="favorite.add" />
+          <Separator />
+          <MenuItem Header="{l:Tr Settings.Favorites}" ItemsSource="{Binding Favorites}">
+            <MenuItem.ItemContainerTheme>
+              <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:FavoriteItem">
+                <Setter Property="Header" Value="{Binding Title}" />
+                <Setter Property="Command" Value="{Binding Open}" />
+                <Setter Property="InputGesture" Value="{Binding Gesture, Converter={x:Static c:Converters.Gesture}}" />
+              </ControlTheme>
+            </MenuItem.ItemContainerTheme>
+          </MenuItem>
         </MenuItem>
         <MenuItem Header="{l:Tr Menu.Help}">
           <MenuItem Header="{l:Tr Cmd.ShowWelcome}" Command="{Binding ShowWelcomeCommand}" />
@@ -118,7 +140,7 @@
       </Menu>
 
       <!-- Header: main menu, workspace, search, global actions -->
-      <Border Grid.Row="1" Height="40" Padding="6,0" Background="{DynamicResource DudeToolbarBrush}"
+      <Border Grid.Row="1" Height="40" Padding="6,0" Background="{DynamicResource DudeToolbarBrush}" Name="Header" IsVisible="{Binding !IsZenMode}"
               BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1">
         <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,*,Auto">
           <Button Classes="icon" Name="MainMenuButton" Command="{Binding RunCommandCommand}" CommandParameter="view.menu"
@@ -173,7 +195,7 @@
 
       <!-- Workspace area: tool window stripes on both edges around the (zoomable) docking area -->
       <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto">
-        <Border Name="LeftStripeBar" Width="40" Background="{DynamicResource DudeChromeBrush}" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,1,0">
+        <Border Name="LeftStripeBar" Width="40" IsVisible="{Binding !IsZenMode}" Background="{DynamicResource DudeChromeBrush}" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,1,0">
           <DockPanel Margin="0,6">
             <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding LeftBottomStripe}" ItemTemplate="{StaticResource StripeButton}" />
             <ItemsControl ItemsSource="{Binding LeftStripe}" ItemTemplate="{StaticResource StripeButton}" />
@@ -188,13 +210,13 @@
             <dock:DockControl Name="Dock" Layout="{Binding Layout}" InitializeLayout="False" InitializeFactory="True" />
           </Panel>
         </LayoutTransformControl>
-        <Border Grid.Column="2" Name="RightStripeBar" Width="40" Background="{DynamicResource DudeChromeBrush}" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="1,0,0,0">
+        <Border Grid.Column="2" Name="RightStripeBar" Width="40" IsVisible="{Binding !IsZenMode}" Background="{DynamicResource DudeChromeBrush}" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="1,0,0,0">
           <ItemsControl Margin="0,6" ItemsSource="{Binding RightStripe}" ItemTemplate="{StaticResource StripeButton}" />
         </Border>
       </Grid>
 
       <!-- Status bar: breadcrumb on the left, state on the right -->
-      <Border Grid.Row="3" Height="26" Padding="10,0" Background="{DynamicResource DudeChromeBrush}" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,1,0,0">
+      <Border Grid.Row="3" Height="26" Padding="10,0" Name="StatusBar" IsVisible="{Binding !IsZenMode}" Background="{DynamicResource DudeChromeBrush}" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,1,0,0">
         <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <TextBlock Text="{Binding WorkspaceName}" Classes="muted" FontSize="12" />

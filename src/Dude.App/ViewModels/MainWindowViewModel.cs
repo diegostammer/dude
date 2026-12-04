@@ -51,6 +51,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         services.Notifications.Posted += (_, p) => Dispatcher.UIThread.Post(() => OnPosted(p.Notification, p.ShowToast));
         services.Commands.Executed += (_, c) => OnCommandExecuted(c);
         services.Settings.Changed += (_, _) => RefreshFromSettings();
+        Factory.DocumentClosed += (_, document) =>
+        {
+            if (document is FileDocumentViewModel)
+            {
+                Recovery.Delete(document.Id); // a tab closed on purpose is not recovered
+            }
+        };
+        _recoverySeconds = services.Settings.Current.Text.RecoverySeconds;
+        ScheduleRecovery();
+        RefreshFavorites();
+        DudeDocument.LabelPattern = services.Settings.Current.Tabs.LabelPattern;
         if (!services.Settings.Current.Startup.ShowWelcomeOnStartup)
         {
             Factory.CloseDockable(Factory.Welcome);
@@ -188,6 +199,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         FileDocumentViewModel.KindName => null, // file tabs are recreated from their saved path
         DataSourceEditorViewModel.KindName => DataSourceFor(id) is { } source ? Editor(source) : null,
         QueryConsoleViewModel.KindName => DataSourceFor(id) is { } source ? Console(source, id) : null,
+        QueryLogDocumentViewModel.KindName => new QueryLogDocumentViewModel(_services, id),
         TableEditorViewModel.KindName => DataSourceFor(id) is { } source && TableEditorViewModel.TableOf(id) is { } table ? TableEditor(source, table, id) : null,
         ConnectionTypesViewModel.KindName => ConnectionTypesTab(),
         DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
@@ -239,7 +251,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private bool _menuBarRequested;
 
     /// <summary>The menu bar shows in the classic layout, and in any layout once asked for (F10, the ⋯ button).</summary>
-    public bool ShowMenuBar => IsClassicLayout || _menuBarRequested;
+    public bool ShowMenuBar => (IsClassicLayout || _menuBarRequested) && !IsZenMode;
 
     /// <summary>Effective zoom: the user's zoom, enlarged while presenting.</summary>
     public double EffectiveZoom => _services.Settings.Current.Appearance.Zoom * (IsPresenterMode ? _services.Settings.Current.Presentation.PresenterScale : 1);
@@ -321,7 +333,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(SearchShortcut));
         OnPropertyChanged(nameof(WorkspaceName));
         OnPropertyChanged(nameof(ActiveEncoding));
+        ApplyTabLabels();
+        RefreshFavorites();
+        if (_services.Settings.Current.Text.RecoverySeconds != _recoverySeconds)
+        {
+            _recoverySeconds = _services.Settings.Current.Text.RecoverySeconds;
+            ScheduleRecovery();
+        }
     }
+
+    private int _recoverySeconds;
 
     public void SetZoom(double zoom)
     {
@@ -407,8 +428,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Opens a new query console on a data source, optionally with text that runs at once.</summary>
     public QueryConsoleViewModel OpenConsole(DataSource source, string? text = null, bool run = false)
     {
-        var console = Console(source);
-        Factory.OpenDocument(console);
+        var target = TargetFor(source);
+        var console = target.Console(source);
+        target.Factory.OpenDocument(console);
         if (text is not null)
         {
             console.Text = text;
@@ -431,7 +453,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         node.Model.Kind is Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable;
 
     /// <summary>Opens the data editor of a table or view.</summary>
-    public TableEditorViewModel OpenTable(DataSource source, Sdk.Editing.TableRef table) => (TableEditorViewModel)Factory.OpenDocument(TableEditor(source, table));
+    public TableEditorViewModel OpenTable(DataSource source, Sdk.Editing.TableRef table)
+    {
+        var target = TargetFor(source);
+        return (TableEditorViewModel)target.Factory.OpenDocument(target.TableEditor(source, table));
+    }
 
     /// <summary>Opens an explorer object: tables and views open in the data editor.</summary>
     public void OpenObject(ObjectNode node)
@@ -648,7 +674,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
             else if (File.Exists(path))
             {
-                Factory.OpenDocument(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text));
+                TargetFor(null).Factory.OpenDocument(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text));
             }
             else
             {

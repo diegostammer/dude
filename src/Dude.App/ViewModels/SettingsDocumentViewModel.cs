@@ -149,7 +149,9 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("appearance", "Settings.ClassicLayout"), Entry("appearance", "Settings.CustomTheme"), Entry("appearance", "Settings.GridFont"),
         Entry("appearance", "Settings.FallbackFonts"),
         Entry("language", "Settings.Language"), Entry("language", "Settings.Encoding"), Entry("language", "Settings.FallbackEncoding"),
-        Entry("tabs", "Settings.TabPlacement"), Entry("tabs", "Settings.MultipleTabs"), Entry("tabs", "Settings.ClosedTabHistory"),
+        Entry("tabs", "Settings.TabPlacement"), Entry("tabs", "Settings.LabelPattern"), Entry("tabs", "Settings.MiddleClickCloses"),
+        Entry("tabs", "Settings.DoubleClick"), Entry("tabs", "Settings.OpenIn"), Entry("tabs", "Settings.Favorites"),
+        Entry("startup", "Settings.StartupTabs"), Entry("language", "Settings.Recovery"), Entry("tabs", "Settings.MultipleTabs"), Entry("tabs", "Settings.ClosedTabHistory"),
         Entry("accessibility", "Settings.AlwaysShowFocus"), Entry("accessibility", "Settings.KeyboardOnly"),
         Entry("advanced", "Settings.Runtime"),
         Entry("privacy", "Settings.Privacy"),
@@ -531,6 +533,13 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         set { if (value is not null) { S.Text.FallbackEncoding = value.Name; Save(); OnPropertyChanged(); } }
     }
 
+    /// <summary>Seconds between copies of unsaved files kept for recovery; 0 turns it off.</summary>
+    public int RecoverySeconds
+    {
+        get => S.Text.RecoverySeconds;
+        set { S.Text.RecoverySeconds = Math.Clamp(value, 0, 3600); Save(); OnPropertyChanged(); }
+    }
+
     public bool WriteBom
     {
         get => S.Text.WriteBom;
@@ -557,6 +566,65 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         get => S.Tabs.ClosedTabHistory;
         set { S.Tabs.ClosedTabHistory = Math.Clamp(value, 0, 200); Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>Label of console and table tabs; empty means "{title}".</summary>
+    public string TabLabelPattern
+    {
+        get => S.Tabs.LabelPattern;
+        set { S.Tabs.LabelPattern = string.IsNullOrWhiteSpace(value) ? "{title}" : value; Save(); OnPropertyChanged(); }
+    }
+
+    public bool MiddleClickCloses
+    {
+        get => S.Tabs.MiddleClickCloses;
+        set { S.Tabs.MiddleClickCloses = value; Save(); OnPropertyChanged(); }
+    }
+
+    public IReadOnlyList<TabDoubleClick> TabDoubleClicks { get; } = Enum.GetValues<TabDoubleClick>();
+
+    public TabDoubleClick TabDoubleClick
+    {
+        get => S.Tabs.DoubleClick;
+        set { S.Tabs.DoubleClick = value; Save(); OnPropertyChanged(); }
+    }
+
+    public IReadOnlyList<TabTarget> TabTargets { get; } = Enum.GetValues<TabTarget>();
+
+    public TabTarget OpenIn
+    {
+        get => S.Tabs.OpenIn;
+        set { S.Tabs.OpenIn = value; Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>The favourites, each with a "Remove" button.</summary>
+    public ObservableCollection<FavoriteItem> Favorites { get; } = [];
+
+    public bool HasFavorites => Favorites.Count > 0;
+
+    private void RefreshFavorites()
+    {
+        var saved = S.Favorites;
+        if (saved.Select(f => f.Target).SequenceEqual(Favorites.Select(f => f.Target)))
+        {
+            return;
+        }
+
+        Favorites.Clear();
+        for (var i = 0; i < saved.Count; i++)
+        {
+            var target = saved[i].Target;
+            Favorites.Add(new FavoriteItem(i + 1, saved[i].Name, target, _ => { })
+            {
+                Remove = new RelayCommand(() =>
+                {
+                    S.Favorites.RemoveAll(f => f.Target == target);
+                    Save();
+                }),
+            });
+        }
+
+        OnPropertyChanged(nameof(HasFavorites));
     }
 
     // ---- Accessibility ----------------------------------------------------------------------
@@ -766,6 +834,23 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         set { S.Startup.AllowMultipleInstances = value; Save(); OnPropertyChanged(); }
     }
 
+    public IReadOnlyList<StartupTabs> StartupTabChoices { get; } = Enum.GetValues<StartupTabs>();
+
+    /// <summary>Whether the next start shows the last session or the saved set of tabs.</summary>
+    public StartupTabs StartupTabs
+    {
+        get => S.Startup.Tabs;
+        set { S.Startup.Tabs = value; Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>Remembers the open windows and tabs as the set every start shows.</summary>
+    [RelayCommand]
+    public void SaveStartupTabs()
+    {
+        _main.Windows?.SaveStartupSet();
+        OnPropertyChanged(nameof(StartupTabs));
+    }
+
     public bool ReopenLastWorkspace
     {
         get => S.Startup.ReopenLastWorkspace;
@@ -800,6 +885,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         }
 
         OnPropertyChanged(nameof(HasTrustedWorkspaces));
+        RefreshFavorites();
         OnPropertyChanged(nameof(RecentWorkspacesText));
         OnPropertyChanged(nameof(SuppressedConfirmationCount));
     }
