@@ -497,7 +497,7 @@ public sealed partial class PostgresSession : ISchemaInspector
         }
     }
 
-    private static string? ReferentialAction(string code) => code switch
+    internal static string? ReferentialAction(string code) => code switch
     {
         "c" => "CASCADE",
         "n" => "SET NULL",
