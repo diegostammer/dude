@@ -448,6 +448,19 @@ public class SettingsUiTests
         h.Services.Notifications.History[0].Severity.ShouldBe(NotificationSeverity.Error);
         u.Click(u.Find<Button>(T("Cmd.ImportSettings")));
 
+        // The same actions from the palette.
+        File.WriteAllText(Path.Combine(h.Services.Paths.Cache, "y.bin"), "1234");
+        u.RunFromPalette(T("Cmd.ClearCaches"));
+        Directory.GetFiles(h.Services.Paths.Cache).ShouldBeEmpty();
+        var again = Path.Combine(h.Root, "again.json");
+        dialogs.SaveAs.Enqueue(again);
+        u.RunFromPalette(T("Cmd.ExportSettings"));
+        File.Exists(again).ShouldBeTrue();
+        h.ViewModel.Settings.UiFontSize = 18;
+        dialogs.Files.Enqueue([again]);
+        u.RunFromPalette(T("Cmd.ImportSettings"));
+        S(h).Appearance.UiFontSize.ShouldBe(13);
+
         // Reset asks first.
         u.DismissToasts();
         h.ViewModel.Toasts.ShouldBeEmpty();

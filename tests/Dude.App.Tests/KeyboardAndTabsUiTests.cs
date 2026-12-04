@@ -319,6 +319,7 @@ public class KeyboardAndTabsUiTests
 
         // Typing into a list's fields selects it for "Remove".
         u.OpenSettingsPage(T("Settings.Page.Keymap"));
+        u.Click(h.Window.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "QuickListBox").ContainerFromIndex(1)!);
         u.Click(QuickListField(h, 0, "Settings.QuickListNameLabel"));
         u.Click(T("Settings.QuickListRemove"));
         h.Services.Settings.Current.QuickLists.Select(q => q.Name).ShouldBe(["Zoom"]);
