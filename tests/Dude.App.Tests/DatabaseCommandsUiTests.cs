@@ -29,7 +29,7 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
     }
 
     [AvaloniaFact]
-    [Feature("UIUX-0001", "UIUX-0019", "EDIT-0032", "EXEC-0097", "EXEC-0113", "DATA-0016", "DATA-0062", "EXPL-0181", "EXPL-0109", "UIUX-0048")]
+    [Feature("UIUX-0001", "UIUX-0019", "EXPL-0088", "MONI-0035", "EDIT-0032", "EXEC-0097", "EXEC-0113", "DATA-0016", "DATA-0062", "EXPL-0181", "EXPL-0109", "UIUX-0048")]
     public async Task Database_actions_run_from_their_shortcuts_and_the_palette()
     {
         var table = Unique("cmd");
@@ -108,11 +108,23 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
             u.Press(PhysicalKey.K, Ctrl);
             u.Type(table);
             h.ViewModel.Palette.Results[0].Detail.ShouldBe("Table · public · Cmds");
+            h.ViewModel.Palette.Preview.ShouldNotBeNull().ShouldContain("note");
             h.Screenshot("57-search-database-object");
             u.Press(PhysicalKey.Enter);
             var editor = f.ActiveDocument.ShouldBeOfType<TableEditorViewModel>();
             editor.Table.Name.ShouldBe(table);
             await Until(() => editor.Rows.Count == 2 && !editor.IsBusy, "the table's rows");
+
+            // Its link opens it again (on the data source of the same server).
+            u.Click(u.TabHeader(h, editor));
+            u.RunFromPalette(T("Cmd.CopyLink"));
+            var link = await h.ClipboardText();
+            link.ShouldBe($"dude://open?kind=table&source=Cmds&host={pg.Host}&port={pg.Port}&database=shop&schema=public&name={table}");
+            u.Press(PhysicalKey.H, Ctrl | Shift);
+            u.RunFromPalette(T("Cmd.OpenLink"));
+            u.SelectAllAndType(link!);
+            u.Press(PhysicalKey.Enter);
+            f.ActiveDocument.ShouldBe(editor);
             u.Click(u.Find<Button>(T("Table.AddRow")));
             editor.HasChanges.ShouldBeTrue();
             u.RunFromPalette(T("Cmd.SubmitChanges"));
@@ -132,6 +144,9 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
             u.Click(u.TreeRow(table));
             u.Press(PhysicalKey.F4);
             f.ActiveDocument.ShouldBeOfType<TableEditorViewModel>().Table.Name.ShouldBe(table);
+            u.Click(u.TreeRow(table));
+            u.RunFromPalette(T("Cmd.CopyLinkNoHost"));
+            (await h.ClipboardText()).ShouldBe($"dude://open?kind=table&source=Cmds&database=shop&schema=public&name={table}");
             u.Click(u.TreeRow(table));
             u.RunFromPalette(T("Explorer.QueryInConsole"));
             var query = f.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
@@ -160,6 +175,15 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
             await Until(() => limited.Results.Count == 1 && !limited.IsRunning, "the limited query");
             limited.Results[0].Rows.Count.ShouldBe(5);
             limited.Results[0].Truncated.ShouldBeTrue();
+
+            // The drivers monitor shows PostgreSQL's open connections and closes them.
+            u.OpenSettingsPage(T("Settings.Page.Diagnostics"));
+            var row = h.ViewModel.Settings.Drivers.Single();
+            row.HasConnections.ShouldBeTrue();
+            row.Text.ShouldStartWith("PostgreSQL (postgresql): ");
+            u.Click(u.Find<Button>(Loc.Instance.Format("Diagnostics.CloseConnections", "PostgreSQL")));
+            await Until(() => h.Services.Connections.Open.Count == 0, "the connections to close");
+            h.ViewModel.Settings.Drivers.Single().HasConnections.ShouldBeFalse();
         }
         finally
         {

@@ -28,6 +28,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(DefinitionDocumentViewModel)] = () => new DefinitionView(),
         [typeof(SessionsDocumentViewModel)] = () => new SessionsView(),
         [typeof(ServerDashboardViewModel)] = () => new ServerDashboardView(),
+        [typeof(QueryLogDocumentViewModel)] = () => new QueryLogView(),
         [typeof(FindObjectsViewModel)] = () => new FindObjectsView(),
         [typeof(FindInDataViewModel)] = () => new FindInDataView(),
         [typeof(SchemaScopeViewModel)] = () => new SchemaScopeView(),

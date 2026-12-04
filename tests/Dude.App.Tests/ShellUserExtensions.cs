@@ -113,12 +113,28 @@ public static class ShellUserExtensions
         throw new InvalidOperationException($"The list has no row \"{text}\".");
     }
 
+    /// <summary>
+    /// Double-clicks where the control is now, as a hand does: both clicks land on the same spot even when the first
+    /// one changes the layout (an activated tab grows its close button).
+    /// </summary>
+    public static void DoubleClickInPlace(this User u, Control control)
+    {
+        Harness.Pump();
+        var surface = TopLevel.GetTopLevel(control)!;
+        var spot = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), surface)!.Value;
+        u.Click(control);
+        Avalonia.Headless.HeadlessWindowExtensions.MouseDown(surface, spot, Avalonia.Input.MouseButton.Left);
+        Avalonia.Headless.HeadlessWindowExtensions.MouseUp(surface, spot, Avalonia.Input.MouseButton.Left);
+        Harness.Pump();
+    }
+
     /// <summary>Opens a menu of the menu bar and clicks one of its items.</summary>
     public static void Menu(this User u, string menu, string item)
     {
         if (u.TryFind<MenuItem>(menu) is null)
         {
             u.Click(u.Find<Button>(Localization.Loc.Instance["Cmd.ShowMenu"])); // the ⋯ button shows the menu bar
+            u.Press(PhysicalKey.Escape); // and opens its first menu
         }
 
         var top = u.Find<MenuItem>(menu);
@@ -134,7 +150,10 @@ public static class ShellUserExtensions
     public static Control TabHeader(this User u, Harness h, ViewModels.DudeDocument document)
     {
         Harness.Pump();
-        return h.Window.GetVisualDescendants().OfType<Dock.Avalonia.Controls.DocumentTabStripItem>().First(t => t.DataContext == document);
+        return h.Window.GetVisualDescendants().OfType<Dock.Avalonia.Controls.DocumentTabStripItem>().FirstOrDefault(t => t.DataContext == document)
+            ?? throw new InvalidOperationException($"No tab for {document.Title}; tabs: "
+                + string.Join(", ", h.Window.GetVisualDescendants().OfType<Dock.Avalonia.Controls.DocumentTabStripItem>().Select(t => $"{(t.DataContext as ViewModels.DudeDocument)?.Title} vis={t.IsEffectivelyVisible}"))
+                + "; open: " + string.Join(", ", h.ViewModel.Factory.OpenDocuments.Select(d => d.Title + "@" + d.Owner?.Id)));
     }
 
     /// <summary>Closes every pop-up notification with its ✕ button.</summary>

@@ -125,11 +125,7 @@ public static class ThemeService
 
         app.Resources["DudeAccentColor"] = accent;
         app.Resources["DudeAccentBrush"] = new SolidColorBrush(accent);
-        var fluent = app.Styles.OfType<FluentTheme>().FirstOrDefault();
-        if (fluent is null)
-        {
-            return;
-        }
+        var fluent = app.Styles.OfType<FluentTheme>().First();
 
         foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {

@@ -68,11 +68,6 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
         _services.Settings.Save();
     }
 
-    /// <summary>Quick-action buttons run registered commands by id.</summary>
-    public CommunityToolkit.Mvvm.Input.IRelayCommand<string> RunCommand => _run ??= new RelayCommand<string>(id => _services.Commands.TryExecute(id!));
-
-    private CommunityToolkit.Mvvm.Input.IRelayCommand<string>? _run;
-
     [RelayCommand]
     private void OpenRecentWorkspace(string path) => OpenRecent?.Invoke(path);
 
@@ -122,8 +117,6 @@ public sealed partial class NotificationsToolViewModel : Tool
 /// <summary>A row of the notifications window: the notification and its buttons.</summary>
 public sealed class NotificationRowViewModel(Notification notification)
 {
-    public Notification Notification => notification;
-
     public string Title => notification.Title;
 
     public string Message => notification.Message;
@@ -211,7 +204,6 @@ public sealed partial class TaskRowViewModel(BackgroundTask task) : ObservableOb
     /// <summary>The cancel button's accessible name, unique per task ("Cancel Export orders").</summary>
     public string CancelName => Loc.Instance.Format("Tasks.CancelTask", task.Title);
 
-    public string? Error => task.Error;
 
     [RelayCommand]
     private void Cancel() => task.Cancel();
@@ -548,9 +540,13 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
         doc.IsPinned = !doc.IsPinned;
         var tabs = owner.VisibleDockables!;
-        var target = doc.IsPinned ? 0 : tabs.OfType<DudeDocument>().Count(d => d.IsPinned);
-        tabs.Remove(doc);
-        tabs.Insert(Math.Min(target, tabs.Count), doc);
+        var target = Math.Min(doc.IsPinned ? 0 : tabs.OfType<DudeDocument>().Count(d => d.IsPinned && d != doc), tabs.Count - 1);
+        if (tabs.IndexOf(doc) != target)
+        {
+            // Moved through the factory, so the tab strip follows (editing the list directly lost tabs from the strip).
+            MoveDockable(owner, doc, tabs[target]);
+        }
+
         SetActiveDockable(doc);
     }
 
@@ -623,10 +619,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
                 NewHorizontalDocumentDock(doc);
             }
 
-            if (doc.Owner is IDock group && group != owner)
-            {
-                group.Id = $"documents-{Guid.NewGuid():N}";
-            }
+            ((IDock)doc.Owner!).Id = $"documents-{Guid.NewGuid():N}"; // the new group
 
             Show(doc);
         }
@@ -637,7 +630,9 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     {
         if ((document ?? ActiveDocument) is { } doc)
         {
+            doc.CanFloat = true;
             FloatDockable(doc);
+            doc.CanFloat = false;
         }
     }
 
@@ -651,14 +646,6 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     }
 
     // ---- Sidebars and tool windows -------------------------------------------------------------
-
-    /// <summary>Where each tool window lives: "left", "right" or "bottom".</summary>
-    public static string SideOf(string toolId) => toolId switch
-    {
-        "explorer" => "left",
-        "properties" or "notifications" => "right",
-        _ => "bottom",
-    };
 
     public ToolDock SidebarFor(string side) => side switch
     {

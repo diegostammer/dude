@@ -170,4 +170,27 @@ public class SearchTests
         search.Search("nothing like it").ShouldBeEmpty();
         Should.Throw<ArgumentNullException>(() => new DataSourceSearchProvider(store, _ => { }).Search(null!).ToList());
     }
+
+    [Fact]
+    [Feature("EXPL-0088")]
+    public void Results_carry_a_preview_of_what_was_found()
+    {
+        var registry = new CommandRegistry();
+        registry.Register(new CommandDefinition(CommandIds.ZoomIn, "Zoom in", "View", () => { }));
+        registry.Register(new CommandDefinition("x.none", "No keys", "View", () => { }));
+        var commands = new CommandSearchProvider(registry, () => new Keymap(KeymapPresets.Default), () => false);
+        commands.Search("zoom in").Single().Preview!().ShouldBe($"View: Zoom in{Environment.NewLine}Ctrl+Plus{Environment.NewLine}{CommandIds.ZoomIn}");
+        commands.Search("no keys").Single().Preview!().ShouldBe($"View: No keys{Environment.NewLine}x.none");
+        new SettingsSearchProvider(() => [new SettingsEntry("Proxy", "Network", () => { })]).Search("proxy").Single().Preview!().ShouldBe("Network → Proxy");
+        new ItemSearchProvider(SearchResultKind.File, () => [new SearchItem("a.sql", "/x/a.sql", () => { }) { Preview = () => "select 1;" }])
+            .Search("a").Single().Preview!().ShouldBe("select 1;");
+
+        using var dir = new TempDir();
+        var store = new DataSourceStore(dir.Combine("ds.json"));
+        store.Save(new DataSource { Name = "Shop", Host = "db1", Port = 5433, Database = "shop", User = "ada", Folder = "Clients", Comment = "main" });
+        store.Save(new DataSource { Name = "Bare", Host = "db2" });
+        var sources = new DataSourceSearchProvider(store, _ => { });
+        sources.Search("shop").Single().Preview!().ShouldBe(string.Join(Environment.NewLine, "Shop", "postgresql://db1:5433/shop", "ada", "Clients", "main"));
+        sources.Search("bare").Single().Preview!().ShouldBe(string.Join(Environment.NewLine, "Bare", "postgresql://db2/"));
+    }
 }

@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.QueryLogView"
+             x:DataType="vm:QueryLogDocumentViewModel"
+             Background="{DynamicResource DudeSurfaceBrush}">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="8,4" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1">
+      <WrapPanel Orientation="Horizontal">
+        <CheckBox Margin="0,0,14,0" IsChecked="{Binding ErrorsOnly}" Content="{l:Tr QueryLog.ErrorsOnly}" AutomationProperties.Name="{l:Tr QueryLog.ErrorsOnly}" />
+        <CheckBox Margin="0,0,14,0" IsChecked="{Binding Paused}" Content="{l:Tr QueryLog.Pause}" AutomationProperties.Name="{l:Tr QueryLog.Pause}" />
+        <Button Margin="0,0,20,0" Content="{l:Tr QueryLog.Refresh}" Command="{Binding RefreshCommand}"
+                AutomationProperties.Name="{Binding DefaultTitle, Converter={x:Static c:NameWith.Title}, ConverterParameter=QueryLog.Refresh}" />
+        <CheckBox Margin="0,0,10,0" IsChecked="{Binding ShowDate}" Content="{l:Tr QueryLog.Date}" AutomationProperties.Name="{l:Tr QueryLog.Date}" />
+        <CheckBox Margin="0,0,10,0" IsChecked="{Binding ShowTime}" Content="{l:Tr QueryLog.Time}" AutomationProperties.Name="{l:Tr QueryLog.Time}" />
+        <CheckBox Margin="0,0,10,0" IsChecked="{Binding ShowServer}" Content="{l:Tr QueryLog.Server}" AutomationProperties.Name="{l:Tr QueryLog.Server}" />
+        <CheckBox Margin="0,0,10,0" IsChecked="{Binding ShowDatabase}" Content="{l:Tr QueryLog.Database}" AutomationProperties.Name="{l:Tr QueryLog.Database}" />
+        <CheckBox Margin="0,0,10,0" IsChecked="{Binding ShowDuration}" Content="{l:Tr QueryLog.Duration}" AutomationProperties.Name="{l:Tr QueryLog.Duration}" />
+        <CheckBox IsChecked="{Binding ShowRows}" Content="{l:Tr QueryLog.Rows}" AutomationProperties.Name="{l:Tr QueryLog.Rows}" />
+      </WrapPanel>
+    </Border>
+    <ListBox Name="LogEntries" ItemsSource="{Binding Entries}" AutomationProperties.Name="{l:Tr QueryLog.Title}" FontSize="12">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:QueryLogRow">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="{Binding Date}" Classes="muted" MinWidth="80"
+                       IsVisible="{Binding $parent[UserControl].((vm:QueryLogDocumentViewModel)DataContext).ShowDate}" />
+            <TextBlock Text="{Binding Time}" Classes="muted" MinWidth="60"
+                       IsVisible="{Binding $parent[UserControl].((vm:QueryLogDocumentViewModel)DataContext).ShowTime}" />
+            <TextBlock Text="{Binding Server}" MinWidth="100"
+                       IsVisible="{Binding $parent[UserControl].((vm:QueryLogDocumentViewModel)DataContext).ShowServer}" />
+            <TextBlock Text="{Binding Database}" Classes="muted" MinWidth="70"
+                       IsVisible="{Binding $parent[UserControl].((vm:QueryLogDocumentViewModel)DataContext).ShowDatabase}" />
+            <TextBlock Text="{Binding Duration}" Classes="muted" MinWidth="60" TextAlignment="Right"
+                       IsVisible="{Binding $parent[UserControl].((vm:QueryLogDocumentViewModel)DataContext).ShowDuration}" />
+            <TextBlock Text="{Binding Rows}" Classes="muted" MinWidth="40" TextAlignment="Right"
+                       IsVisible="{Binding $parent[UserControl].((vm:QueryLogDocumentViewModel)DataContext).ShowRows}" />
+            <TextBlock Text="{Binding Sql}" FontFamily="{DynamicResource DudeEditorFontFamily}" TextTrimming="CharacterEllipsis" MaxWidth="700" />
+            <TextBlock Text="{Binding Status}" Foreground="OrangeRed" IsVisible="{Binding Failed}" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

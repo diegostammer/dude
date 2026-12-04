@@ -179,7 +179,15 @@ public static class KeymapPresets
         (ConsoleCommandIds.NextBookmark, ["F2"]),
         (ConsoleCommandIds.WordPartLeft, ["Alt+Left"]),
         (ConsoleCommandIds.WordPartRight, ["Alt+Right"]),
-        (ConsoleCommandIds.LookUpObject, ["F12"])));
+        (ConsoleCommandIds.LookUpObject, ["F12"]),
+        (CommandIds.ToggleZenMode, ["Ctrl+Alt+Z"]),
+        (CommandIds.GoToLine, ["Ctrl+G"]),
+        (CommandIds.AddFavorite, ["Ctrl+Alt+F"]),
+        (CommandIds.QueryLog, ["Ctrl+Alt+Shift+H"]),
+        (CommandIds.SwitchDataSource, ["Ctrl+Alt+D"]),
+        (CommandIds.Favorite(1), ["Ctrl+D1"]), (CommandIds.Favorite(2), ["Ctrl+D2"]), (CommandIds.Favorite(3), ["Ctrl+D3"]),
+        (CommandIds.Favorite(4), ["Ctrl+D4"]), (CommandIds.Favorite(5), ["Ctrl+D5"]), (CommandIds.Favorite(6), ["Ctrl+D6"]),
+        (CommandIds.Favorite(7), ["Ctrl+D7"]), (CommandIds.Favorite(8), ["Ctrl+D8"]), (CommandIds.Favorite(9), ["Ctrl+D9"])));
 
     /// <summary>Shortcuts familiar to users of JetBrains-style IDEs.</summary>
     public static readonly KeymapPreset IdeStyle = Default with
@@ -331,6 +339,18 @@ public static class CommandIds
     public const string NewDataSource = "db.newDataSource";
     public const string EditDataSource = "db.editDataSource";
     public const string Disconnect = "db.disconnect";
+    public const string SwitchDataSource = "db.switchDataSource";
+    public const string ToggleZenMode = "view.zenMode";
+    public const string GoToLine = "edit.goToLine";
+    public const string CopyLink = "link.copy";
+    public const string CopyLinkWithoutHost = "link.copyWithoutHost";
+    public const string OpenLink = "link.open";
+    public const string AddFavorite = "favorite.add";
+    public const string QueryLog = "view.queryLog";
+    public const string SaveStartupTabs = "app.saveStartupTabs";
+
+    /// <summary>Command id that opens the n-th favourite (1–9).</summary>
+    public static string Favorite(int number) => "favorite." + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Command id that opens the user's quick list called <paramref name="name"/>.</summary>
     public static string QuickListNamed(string name) => "quickList." + name;
