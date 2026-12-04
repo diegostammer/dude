@@ -32,6 +32,8 @@ NAMES = [
     "factory", "landmark", "hard-drive", "container", "cpu", "tag", "flag", "archive", "circle", "shield-check",
     "test-tube", "construction", "gauge", "brain", "wallet", "truck", "mail", "smartphone", "gamepad-2", "school",
     "camera", "map-pin", "coffee", "anchor", "sprout", "ban",
+    # query console
+    "file-clock", "clock", "sliders-horizontal", "binoculars", "timer", "pin-off", "copy-plus",
 ]
 
 
