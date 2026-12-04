@@ -912,7 +912,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         (await h.ClipboardText()).ShouldBe("SELECT 2 AS second");
 
         // Output and variables lists; cancelling a long statement.
-        u.Write(h, console, "@set who = 'me'\nSELECT pg_sleep(30);");
+        u.Write(h, console, "@set who = 'me'\nSELECT pg_sleep(8);");
         u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Auto");
         u.Click(h.In<Button>(console, T("Console.RunScript")));
         await Until(() => console.IsRunning && console.Log.Count > 0, "the sleep to start");
@@ -1779,6 +1779,112 @@ public class QueryConsoleUiTests(PostgresUi pg)
         window.Content.ShouldBeOfType<DataGrid>();
         window.Close();
         h.ViewOf(console).DetachedWindows.ShouldBeEmpty();
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EDIT-0052", "EDIT-0156", "EDIT-0133", "EXEC-0028", "EXEC-0099", "EXEC-0092", "EXEC-0027", "EXEC-0009")]
+    public async Task Breadcrumbs_clipboard_history_quick_actions_outline_runs_block_markers_text_results_and_runs_to_a_file()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+
+        // Breadcrumbs follow the caret; a crumb moves the caret to it.
+        u.Write(h, console, "SELECT a FROM t WHERE x = 1");
+        console.Crumbs.Select(c => c.Label).ShouldBe(["SELECT", "WHERE"]);
+        u.Click(h.In<Button>(console, "SELECT"));
+        console.Caret.ShouldBe(0);
+
+        // Copies and cuts go on a stack; Ctrl+Shift+V pastes the newest, pressed again the one before.
+        u.Write(h, console, "one");
+        u.SelectAll();
+        u.Press(PhysicalKey.C, Ctrl);
+        u.Write(h, console, "two");
+        u.SelectAll();
+        u.Press(PhysicalKey.X, Ctrl);
+        console.Text.ShouldBeEmpty();
+        u.Press(PhysicalKey.V, Ctrl | Shift);
+        console.Text.ShouldBe("two");
+        u.Press(PhysicalKey.V, Ctrl | Shift);
+        console.Text.ShouldBe("one");
+        u.Press(PhysicalKey.V, Ctrl | Shift);
+        console.Text.ShouldBe("two");
+        u.Press(PhysicalKey.ArrowRight);
+        u.Press(PhysicalKey.V, Ctrl | Shift);
+        console.Text.ShouldBe("twotwo");
+
+        // Quick actions on the name at the caret.
+        u.Write(h, console, "sales.orders");
+        u.CaretTo(3);
+        u.Press(PhysicalKey.Digit1, Ctrl | Alt);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the first rows");
+        console.Results[0].Columns.Select(c => c.Name).ShouldContain("total");
+        u.Press(PhysicalKey.Digit2, Ctrl | Alt);
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the count");
+        console.Results[1].Columns.Single().Name.ShouldBe("count");
+        u.Write(h, console, "  ");
+        u.Press(PhysicalKey.Digit2, Ctrl | Alt);
+        console.Output[^1].ShouldBe(T("Console.NoNameAtCaret"));
+
+        // A statement of the outline runs from its menu.
+        u.Write(h, console, "SELECT 1 AS one;\nSELECT 2 AS two;");
+        u.ResultTab(h, console, T("Console.Outline"));
+        var outline = h.In<ListBox>(console, T("Console.Outline"));
+        u.Click(outline.ContainerFromIndex(1)!);
+        u.ChooseFromMenu(outline, T("Console.RunOutline"));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Columns[0].Name == "two"), "the outline run");
+
+        // Block markers send their lines as one statement; results also print as text.
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Check(T("Console.ResultsAsText"));
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Write(h, console, "-- @block\nSELECT 41 + 1 AS answer;\n-- @endblock");
+        console.Outline.Count.ShouldBe(1);
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning, "the block");
+        console.Output.ShouldContain(line => line.Contains("answer", StringComparison.Ordinal) && line.Contains("42", StringComparison.Ordinal));
+
+        // Run to file: all rows (not just the grid's 500) stream into the file; its extension picks the format.
+        u.Write(h, console, "SELECT g FROM generate_series(1, 1200) g");
+        var file = Path.Combine(h.Root, "series.csv");
+        dialogs.SaveAs.Enqueue(file);
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunToFile"));
+        await Until(() => !console.IsRunning && console.Output.Any(o => o == Loc("Console.WrittenToFile", 1200, file)), "the file");
+        File.ReadAllLines(file).Length.ShouldBe(1201);
+        u.Write(h, console, "SELECT 1 AS a; SELECT 2 AS b");
+        u.SelectAll();
+        dialogs.SaveAs.Enqueue(Path.Combine(h.Root, "two.json"));
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunToFile"));
+        await Until(() => !console.IsRunning && File.Exists(Path.Combine(h.Root, "two-2.json")), "the second result's file");
+        File.ReadAllText(Path.Combine(h.Root, "two.json")).ShouldContain("\"a\"");
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EXEC-0069")]
+    public async Task The_running_statements_gutter_marker_cancels_it()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        var editor = h.EditorOf(console);
+        var textView = editor.TextArea.TextView;
+        var margin = editor.TextArea.LeftMargins.OfType<AvaloniaEdit.Editing.AbstractMargin>().Single(m => m.GetType().Name == "StatementMargin");
+        var middle = (int)(margin.Bounds.Height / 2 / textView.DefaultLineHeight) + 1;
+
+        // The statement sits on the gutter's middle line, where the click lands.
+        u.Write(h, console, new string('\n', middle - 1) + "SELECT pg_sleep(8);");
+        u.CaretTo(middle - 1);
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => console.RunningLine == middle, $"the running statement (line {middle}, running {console.RunningLine})", 15);
+        h.Screenshot("97-console-running-gutter");
+        u.Click(margin);
+        await Until(() => !console.IsRunning, "the cancelled statement", 20);
+        console.Output.ShouldContain(o => o.Contains("cancel", StringComparison.OrdinalIgnoreCase), string.Join(" | ", console.Output));
+        console.RunningLine.ShouldBeNull();
     }
 
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);

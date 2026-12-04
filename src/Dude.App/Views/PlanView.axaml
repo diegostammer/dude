@@ -77,6 +77,14 @@
             </ScrollViewer>
           </DockPanel>
         </TabItem>
+        <TabItem Header="{l:Tr Plan.FlameGraph}">
+          <DockPanel>
+            <CheckBox DockPanel.Dock="Top" Margin="8,4" Content="{l:Tr Plan.ByStartupCost}" Name="ByStartup" />
+            <ScrollViewer>
+              <c:FlameGraph Plan="{Binding Plan}" ByStartup="{Binding #ByStartup.IsChecked}" Margin="8" Name="Flame" />
+            </ScrollViewer>
+          </DockPanel>
+        </TabItem>
         <TabItem Header="{l:Tr Plan.Table}">
           <DataGrid ItemsSource="{Binding Visible}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True" GridLinesVisibility="Horizontal"
                     FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Plan.Table}">

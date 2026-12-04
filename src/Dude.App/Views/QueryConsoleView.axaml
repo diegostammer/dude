@@ -180,6 +180,7 @@
             <CheckBox IsChecked="{Binding StripComments}" Content="{l:Tr Console.StripComments}" />
             <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" />
             <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" />
+            <CheckBox IsChecked="{Binding ResultsAsText}" Content="{l:Tr Console.ResultsAsText}" />
           </StackPanel>
         </StackPanel>
         <StackPanel>
@@ -206,6 +207,25 @@
     <Grid RowDefinitions="*,4,Auto,Auto,*">
       <Border BorderThickness="{Binding ShowColorBorder, Converter={x:Static vm:ConsoleLook.Stripe}}" BorderBrush="{Binding Color}">
         <Panel Background="{Binding EditorTint}">
+          <DockPanel>
+          <!-- Breadcrumbs: the caret's path through the statement -->
+          <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Crumbs}" Margin="6,1" MinHeight="20" Name="Crumbs">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CaretCrumb">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="›" Classes="muted" Margin="2,0" VerticalAlignment="Center" FontSize="11" />
+                  <Button Content="{Binding Label}" Padding="4,0" FontSize="11" Background="Transparent" BorderThickness="0"
+                          Command="{Binding $parent[ItemsControl].((vm:QueryConsoleViewModel)DataContext).GoToCrumbCommand}" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Label}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <ae:TextEditor x:Name="Editor" ShowLineNumbers="True" FontFamily="{DynamicResource DudeEditorFontFamily}"
                          FontSize="{DynamicResource DudeEditorFontSize}" Padding="4,2" AutomationProperties.Name="{l:Tr Console.Editor}">
             <ae:TextEditor.ContextMenu>
@@ -220,6 +240,14 @@
                 <MenuItem Header="{l:Tr Console.LookUp}" InputGesture="F12" Tag="editor.lookUpObject" />
                 <MenuItem Header="{l:Tr Console.VisualizePlan}" Tag="db.visualizePlan" />
                 <MenuItem Header="{l:Tr Console.PrintScript}" Tag="db.printScript" />
+                <MenuItem Header="{l:Tr Console.RunToFile}" Tag="db.runToFile" />
+                <MenuItem Header="{l:Tr Console.RunParallel}" Tag="db.runParallel" />
+                <MenuItem Header="{l:Tr Console.RunFile}" Tag="db.runFile" />
+                <MenuItem Header="{l:Tr Console.SaveAsScript}" Tag="db.saveAsScript" />
+                <MenuItem Header="{l:Tr Console.MenuQuickActions}">
+                  <MenuItem Header="{l:Tr Console.SelectFirstRows}" InputGesture="Ctrl+Alt+D1" Tag="db.selectFirstRows" />
+                  <MenuItem Header="{l:Tr Console.CountRows}" InputGesture="Ctrl+Alt+D2" Tag="db.countRows" />
+                </MenuItem>
                 <Separator />
                 <MenuItem Header="{l:Tr Console.MenuEdit}">
                   <MenuItem Header="{l:Tr Console.ToggleComment}" InputGesture="Ctrl+OemQuestion" Tag="editor.toggleComment" />
@@ -230,6 +258,8 @@
                   <MenuItem Header="{l:Tr Console.RemoveComments}" Tag="editor.removeComments" />
                   <MenuItem Header="{l:Tr Console.Compact}" Tag="editor.compact" />
                   <MenuItem Header="{l:Tr Console.InsertUuid}" InputGesture="Ctrl+Alt+U" Tag="editor.insertUuid" />
+                  <MenuItem Header="{l:Tr Console.PasteFromStack}" InputGesture="Ctrl+Shift+V" Tag="editor.pasteFromStack" />
+                  <MenuItem Header="{l:Tr Console.Morph}" Tag="editor.morph" />
                 </MenuItem>
                 <MenuItem Header="{l:Tr Console.MenuCopyAs}">
                   <MenuItem Header="{l:Tr Console.CopyCSharp}" Tag="editor.copyCSharp" />
@@ -257,6 +287,7 @@
               </ContextMenu>
             </ae:TextEditor.ContextMenu>
           </ae:TextEditor>
+          </DockPanel>
           <!-- Vim mode -->
           <Border IsVisible="{Binding VimStatus, Converter={x:Static ObjectConverters.IsNotNull}}" IsHitTestVisible="False"
                   HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,18,0" Padding="6,1" CornerRadius="3" Background="#200969DA">
@@ -300,6 +331,26 @@
             <Button Command="{Binding DeclineCommand}" Content="{l:Tr Console.Stop}" AutomationProperties.Name="{l:Tr Console.Stop}" />
           </StackPanel>
         </StackPanel>
+      </Border>
+      <!-- Morph selection: the selection as a quoted, delimited list -->
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowMorph}" Name="MorphPanel">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
+            <Button Content="{l:Tr Console.MorphApply}" Command="{Binding ApplyMorphCommand}" AutomationProperties.Name="{l:Tr Console.MorphApply}" />
+            <Button Content="{l:Tr Console.MorphCopy}" Command="{Binding CopyMorphCommand}" AutomationProperties.Name="{l:Tr Console.MorphCopy}" />
+            <Button Content="{l:Tr Common.Close}" Command="{Binding CloseMorphCommand}" AutomationProperties.Name="{l:Tr Console.MorphClose}" />
+          </StackPanel>
+          <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="4">
+            <TextBox Text="{Binding MorphQuote}" Width="60" AutomationProperties.Name="{l:Tr Console.MorphQuote}" ToolTip.Tip="{l:Tr Console.MorphQuote}" />
+            <TextBox Text="{Binding MorphPrefix}" Width="90" PlaceholderText="{l:Tr Console.MorphPrefix}" AutomationProperties.Name="{l:Tr Console.MorphPrefix}" />
+            <TextBox Text="{Binding MorphSuffix}" Width="90" PlaceholderText="{l:Tr Console.MorphSuffix}" AutomationProperties.Name="{l:Tr Console.MorphSuffix}" />
+            <TextBox Text="{Binding MorphDelimiter}" Width="60" AutomationProperties.Name="{l:Tr Console.MorphDelimiter}" ToolTip.Tip="{l:Tr Console.MorphDelimiter}" />
+            <CheckBox IsChecked="{Binding MorphOnePerLine}" Content="{l:Tr Console.MorphOnePerLine}" />
+            <CheckBox IsChecked="{Binding MorphParentheses}" Content="{l:Tr Console.MorphParentheses}" />
+          </WrapPanel>
+          <SelectableTextBlock Text="{Binding MorphPreview}" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" MaxHeight="140" Margin="0,6,0,0"
+                               AutomationProperties.Name="{l:Tr Console.MorphPreview}" />
+        </DockPanel>
       </Border>
       <!-- The SQL behind a result -->
       <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShownQuery, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -381,6 +432,14 @@
                   <Button Padding="8,2" Content="{l:Tr Console.RestoreVersion}" Command="{Binding RestoreVersionCommand}" AutomationProperties.Name="{l:Tr Console.RestoreVersion}" />
                   <Button Padding="8,2" Content="{l:Tr Console.LabelVersion}" Command="{Binding LabelVersionCommand}" AutomationProperties.Name="{l:Tr Console.LabelVersion}" />
                 </StackPanel>
+                <ComboBox DockPanel.Dock="Top" Margin="6,2" HorizontalAlignment="Stretch" ItemsSource="{Binding CompareChoices}" SelectedItem="{Binding CompareWith}"
+                          PlaceholderText="{l:Tr Console.CompareWith}" AutomationProperties.Name="{l:Tr Console.CompareWith}" Name="CompareWith">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CompareChoice">
+                      <TextBlock Text="{Binding Title}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
                 <ListBox ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" AutomationProperties.Name="{l:Tr Console.LocalHistory}">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="h:TextVersion">
@@ -400,6 +459,11 @@
           <TabItem Header="{l:Tr Console.Outline}" Name="OutlineTab">
             <ListBox ItemsSource="{Binding Outline}" SelectedItem="{Binding SelectedOutline}" FontFamily="{DynamicResource DudeEditorFontFamily}"
                      AutomationProperties.Name="{l:Tr Console.Outline}">
+              <ListBox.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="{l:Tr Console.RunOutline}" Command="{Binding RunOutlineCommand}" CommandParameter="{Binding SelectedOutline}" />
+                </ContextMenu>
+              </ListBox.ContextMenu>
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:OutlineItem">
                   <TextBlock Text="{Binding Text}" />

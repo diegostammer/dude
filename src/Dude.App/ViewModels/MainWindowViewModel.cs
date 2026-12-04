@@ -446,8 +446,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return editor;
     }
 
-    private QueryConsoleViewModel Console(DataSource source, string? id = null) =>
-        new(_services, source, () => Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id)?.Model,
+    private QueryConsoleViewModel Console(DataSource source, string? id = null)
+    {
+        QueryConsoleViewModel? console = null;
+        console = new(_services, source, () => Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id)?.Model,
             id ?? $"{QueryConsoleViewModel.KindName}:{source.Id:N}:{Guid.NewGuid():N}")
         {
             MaxRows = AdvancedNumber("grid.maxRows", (int)Math.Min(int.MaxValue, _services.Settings.Current.Execution.MaxRows)),
@@ -456,7 +458,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
             AskText = (title, text) => Prompt.AskAsync(title, text),
             Export = request => OpenExport(request),
             OpenResultTab = result => Factory.OpenDocument(new ResultDocumentViewModel(result, source.Name)),
+            OpenFile = path => OpenFiles([path]),
+            PickFile = async title => FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(title, false).ConfigureAwait(true) is [var file, ..] ? file : null,
+            OtherTexts = () => Factory.OpenDocuments.Where(d => !ReferenceEquals(d, console)).Select(d => d switch
+            {
+                QueryConsoleViewModel other => new CompareChoice(other.Title ?? other.Id, () => other.Text),
+                FileDocumentViewModel file => new CompareChoice(file.Title ?? file.Id, () => file.Text),
+                _ => null,
+            }).OfType<CompareChoice>(),
         };
+        return console;
+    }
 
     /// <summary>Opens (or brings forward) the audit log.</summary>
     public AuditLogViewModel OpenAuditLog() => (AuditLogViewModel)Factory.OpenDocument(new AuditLogViewModel(_services));

@@ -438,6 +438,143 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [ObservableProperty] public partial bool ParametersInStrings { get; set; }
     [ObservableProperty] public partial bool SingleBatch { get; set; }
     [ObservableProperty] public partial bool ShowSentSql { get; set; }
+
+    /// <summary>Also print each result as aligned text in Output, like a terminal.</summary>
+    [ObservableProperty] public partial bool ResultsAsText { get; set; }
+
+    /// <summary>The line of the statement that runs now (the gutter turns its marker into a stop button).</summary>
+    [ObservableProperty] public partial int? RunningLine { get; private set; }
+
+    /// <summary>Where "Run to file" writes the rows instead of the grid.</summary>
+    private ResultFileSink? _sink;
+
+    private async Task<string> ResultText(ResultTabViewModel result)
+    {
+        object?[] Shown(object?[] row) => [.. row.Select((v, i) => result.IsHidden(row, i) ? ColumnMasking.Mask : v)];
+        return await RowExporter.ToTextAsync(result.Columns, result.Rows.Select(Shown), ExportOptions.For(ExportFormat.Text), Dialect).ConfigureAwait(true);
+    }
+
+    /// <summary>Runs the statement at the caret and streams all its rows into a file (the format follows the extension).</summary>
+    [RelayCommand]
+    public async Task RunToFileAsync()
+    {
+        if (IsRunning || Target() is not { } target || target.Text.Trim().Length == 0
+            || SaveFile is not { } ask || await ask(Loc.Instance["Console.RunToFile"], "result.csv").ConfigureAwait(true) is not { Length: > 0 } file)
+        {
+            return;
+        }
+
+        _sink = new ResultFileSink(file);
+        try
+        {
+            await ExecuteAsync(target.Text, target.Offset, keepResults: true).ConfigureAwait(true);
+        }
+        finally
+        {
+            await _sink.FinishAsync().ConfigureAwait(true);
+            _sink = null;
+        }
+    }
+
+    /// <summary>Runs the statement of an outline (structure) entry.</summary>
+    [RelayCommand]
+    public Task RunOutline(OutlineItem? item) =>
+        item is null || ScriptSplitter.StatementAt(Text, item.Start, Dialect, CaretStatementMode.Delimiters, Split) is not { } statement
+            ? Task.CompletedTask
+            : ExecuteAsync(statement.Text, statement.Start);
+
+    /// <summary>Copies and cuts in the editor, newest first (at most ten), for pasting from the stack.</summary>
+    public IReadOnlyList<string> ClipboardStack => _services.ClipboardStack;
+
+    private int _stackIndex = -1;
+    private (int Start, string Text)? _stackPasted;
+
+    /// <summary>Remembers text the user copied or cut in the editor.</summary>
+    public void RememberCopy(string text)
+    {
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        _services.ClipboardStack.Remove(text);
+        _services.ClipboardStack.Insert(0, text);
+        if (_services.ClipboardStack.Count > 10)
+        {
+            _services.ClipboardStack.RemoveAt(10);
+        }
+    }
+
+    /// <summary>Pastes the newest copy; pressed again right away, replaces it with the one before, and so on.</summary>
+    public void PasteFromStack()
+    {
+        var stack = _services.ClipboardStack;
+        if (stack.Count == 0)
+        {
+            return;
+        }
+
+        var again = _stackPasted is { } last && SelectionStart == last.Start && SelectionLength == last.Text.Length
+            && last.Start + last.Text.Length <= Text.Length && Text.Substring(last.Start, last.Text.Length) == last.Text;
+        _stackIndex = again ? (_stackIndex + 1) % stack.Count : 0;
+        var start = SelectionStart;
+        var length = SelectionLength;
+        var text = stack[_stackIndex];
+        Edit(start, length, text, start, text.Length);
+        _stackPasted = (start, text);
+    }
+
+    /// <summary>The name at the caret (schema.name or name), as written.</summary>
+    private string? NameAtCaret()
+    {
+        var start = Math.Clamp(Caret, 0, Text.Length);
+        var end = start;
+        static bool Part(char c) => char.IsLetterOrDigit(c) || c is '_' or '$' or '.' or '"';
+        while (start > 0 && Part(Text[start - 1]))
+        {
+            start--;
+        }
+
+        while (end < Text.Length && Part(Text[end]))
+        {
+            end++;
+        }
+
+        var name = Text[start..end].Trim('.');
+        return name.Length == 0 ? null : name;
+    }
+
+    /// <summary>Quick action: the first rows of the table or view named at the caret.</summary>
+    [RelayCommand]
+    public Task SelectFirstRowsAsync() => QuickActionAsync(name => $"SELECT * FROM {name} LIMIT 100");
+
+    /// <summary>Quick action: how many rows the table or view named at the caret has.</summary>
+    [RelayCommand]
+    public Task CountRowsAsync() => QuickActionAsync(name => $"SELECT count(*) FROM {name}");
+
+    private Task QuickActionAsync(Func<string, string> sql)
+    {
+        if (NameAtCaret() is not { } name)
+        {
+            Output.Add(Loc.Instance["Console.NoNameAtCaret"]);
+            OutputRequested?.Invoke(this, EventArgs.Empty);
+            return Task.CompletedTask;
+        }
+
+        return ExecuteAsync(sql(name), 0, keepResults: true);
+    }
+
+    /// <summary>The path of the caret through the statement (verb, CTE or subquery, clause); a click moves there.</summary>
+    [ObservableProperty] public partial IReadOnlyList<CaretCrumb> Crumbs { get; private set; } = [];
+
+    [RelayCommand]
+    public void GoToCrumb(CaretCrumb? crumb)
+    {
+        if (crumb is not null)
+        {
+            CaretRequested?.Invoke(this, (crumb.Offset, 0));
+        }
+    }
     [ObservableProperty] public partial bool ExplainBuffers { get; set; }
     [ObservableProperty] public partial bool ExplainVerbose { get; set; }
     [ObservableProperty] public partial bool ExplainSettings { get; set; }
@@ -452,6 +589,221 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     /// <summary>One tab per result, or all results stacked or side by side.</summary>
     [ObservableProperty] public partial ResultLayout ResultLayout { get; set; }
+
+    // ---- Files: save the console as a script, run a file without opening it ---------------------
+
+    /// <summary>Opens a saved file in a tab (set by the window).</summary>
+    public Action<string>? OpenFile { get; set; }
+
+    /// <summary>Asks for a file to open (set by the window).</summary>
+    public Func<string, Task<string?>>? PickFile { get; set; }
+
+    /// <summary>Saves the console's text as a script file and opens it.</summary>
+    [RelayCommand]
+    public async Task SaveAsScriptAsync()
+    {
+        if (SaveFile is not { } ask || await ask(Loc.Instance["Console.SaveAsScript"], "script.sql").ConfigureAwait(true) is not { Length: > 0 } file)
+        {
+            return;
+        }
+
+        await GuardedAsync(async () =>
+        {
+            await File.WriteAllTextAsync(file, Text).ConfigureAwait(true);
+            Output.Add(Loc.Instance.Format("Console.SavedAs", file));
+            OpenFile?.Invoke(file);
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Runs a script file straight from disk (it is not loaded into the editor), statement by statement.</summary>
+    [RelayCommand]
+    public async Task RunFileAsync()
+    {
+        if (PickFile is not { } pick || await pick(Loc.Instance["Console.RunFile"]).ConfigureAwait(true) is not { Length: > 0 } file)
+        {
+            return;
+        }
+
+        Output.Add(Loc.Instance.Format("Console.RunningFile", file, new FileInfo(file).Length / 1024.0));
+        await ExecuteAsync($"{CommandPrefix}run '{file}'", 0, keepResults: true).ConfigureAwait(true);
+    }
+
+    // ---- Compare with another tab ---------------------------------------------------------------
+
+    /// <summary>The other open tabs with text (title and text), supplied by the window.</summary>
+    public Func<IEnumerable<CompareChoice>>? OtherTexts { get; set; }
+
+    public ObservableCollection<CompareChoice> CompareChoices { get; } = [];
+
+    [ObservableProperty] public partial CompareChoice? CompareWith { get; set; }
+
+    /// <summary>Lists the tabs the text can be compared with.</summary>
+    public void RefreshCompareChoices()
+    {
+        CompareChoices.Clear();
+        foreach (var choice in OtherTexts?.Invoke() ?? [])
+        {
+            CompareChoices.Add(choice);
+        }
+    }
+
+    partial void OnCompareWithChanged(CompareChoice? value)
+    {
+        if (value is not null)
+        {
+            Comparison = LocalHistory.Compare(value.Text(), Text);
+        }
+    }
+
+    // ---- Morph selection ----------------------------------------------------------------------
+
+    [ObservableProperty] public partial bool ShowMorph { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MorphPreview))]
+    public partial string MorphQuote { get; set; } = "'";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MorphPreview))]
+    public partial string MorphPrefix { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MorphPreview))]
+    public partial string MorphSuffix { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MorphPreview))]
+    public partial string MorphDelimiter { get; set; } = ", ";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MorphPreview))]
+    public partial bool MorphOnePerLine { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MorphPreview))]
+    public partial bool MorphParentheses { get; set; }
+
+    private (int Start, int Length) _morphRange;
+
+    private MorphOptions MorphOptions => new()
+    {
+        Quote = MorphQuote ?? string.Empty,
+        Prefix = MorphPrefix ?? string.Empty,
+        Suffix = MorphSuffix ?? string.Empty,
+        Delimiter = MorphDelimiter ?? string.Empty,
+        OnePerLine = MorphOnePerLine,
+        Parentheses = MorphParentheses,
+    };
+
+    /// <summary>What the selection becomes.</summary>
+    public string MorphPreview => ShowMorph ? Morph.Apply(Text.Substring(_morphRange.Start, Math.Min(_morphRange.Length, Text.Length - _morphRange.Start)), MorphOptions) : string.Empty;
+
+    /// <summary>Shows the morph panel for the selection (or the whole text).</summary>
+    [RelayCommand]
+    public void MorphSelection()
+    {
+        _morphRange = SelectionLength > 0 ? (SelectionStart, SelectionLength) : (0, Text.Length);
+        ShowMorph = true;
+        OnPropertyChanged(nameof(MorphPreview));
+    }
+
+    [RelayCommand]
+    public void ApplyMorph()
+    {
+        var morphed = MorphPreview;
+        Edit(_morphRange.Start, _morphRange.Length, morphed, _morphRange.Start, morphed.Length);
+        ShowMorph = false;
+    }
+
+    [RelayCommand]
+    public void CopyMorph()
+    {
+        CopyRequested?.Invoke(this, MorphPreview);
+        ShowMorph = false;
+    }
+
+    [RelayCommand]
+    public void CloseMorph() => ShowMorph = false;
+
+    // ---- Parallel runs ------------------------------------------------------------------------
+
+    /// <summary>Runs each statement of the selection (or the script) at once, each on a session of its own, each with its own result tab.</summary>
+    [RelayCommand]
+    public async Task RunParallelAsync()
+    {
+        var text = SelectionLength > 0 ? Text.Substring(SelectionStart, SelectionLength) : Text;
+        var statements = ScriptSplitter.Split(text, Dialect, Split).Where(s => s.ClientCommand is null).ToList();
+        if (IsRunning || statements.Count == 0)
+        {
+            return;
+        }
+
+        if (!_services.Allows(Restriction.ScriptExecution))
+        {
+            Output.Add(PolicyGuard.Blocked(Restriction.ScriptExecution));
+            return;
+        }
+
+        IsRunning = true;
+        try
+        {
+            var tabs = await Task.WhenAll(statements.Select((s, i) => RunAloneAsync(s.Text, i + 1))).ConfigureAwait(true);
+            foreach (var tab in tabs.OfType<ResultTabViewModel>())
+            {
+                Results.Add(tab);
+            }
+
+            SelectedResult = Results.LastOrDefault();
+        }
+        finally
+        {
+            IsRunning = false;
+        }
+    }
+
+    private async Task<ResultTabViewModel?> RunAloneAsync(string sql, int number)
+    {
+        var started = DateTimeOffset.Now;
+        ResultTabViewModel? tab = null;
+        try
+        {
+            await using var connection = await _services.Connections.OpenAsync(Source, _services.DataSources).ConfigureAwait(true);
+            await foreach (var e in connection.Session.ExecuteAsync(_variables.Expand(sql, Dialect), new ExecutionOptions { MaxRows = Math.Max(0, MaxRows) }).ConfigureAwait(true))
+            {
+                switch (e)
+                {
+                    case ResultSetStarted set:
+                        tab ??= new ResultTabViewModel(Loc.Instance.Format("Console.ParallelResult", number), set.Columns, sql);
+                        break;
+                    case RowsChunk chunk when tab is not null:
+                        foreach (var row in chunk.Rows)
+                        {
+                            tab.Rows.Add(row);
+                        }
+
+                        break;
+                    case RequestCompleted { Error: { } failure }:
+                        Output.Add(Loc.Instance.Format("Console.ParallelFailed", number, failure.Text));
+                        return null;
+                }
+            }
+
+            var elapsed = (DateTimeOffset.Now - started).TotalMilliseconds;
+            if (tab is not null)
+            {
+                tab.ElapsedMilliseconds = elapsed;
+                tab.Refresh();
+            }
+
+            Output.Add(Loc.Instance.Format("Console.ParallelDone", number, elapsed));
+            return tab;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Output.Add(Loc.Instance.Format("Console.ParallelFailed", number, e.Message));
+            return null;
+        }
+    }
 
     /// <summary>Opens a result in a document tab of its own (set by the window).</summary>
     public Action<ResultTabViewModel>? OpenResultTab { get; set; }
@@ -761,7 +1113,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         BlockStructureChanges = Source.Restrictions.NoStructureChanges,
         BlockScripts = Source.Restrictions.NoScripts,
         BaseDirectory = BaseDirectory.Trim().Length == 0 ? null : BaseDirectory.Trim(),
-        Execution = new ExecutionOptions { MaxRows = Math.Max(0, MaxRows), TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = 100_000 },
+        Execution = new ExecutionOptions { MaxRows = _sink is null ? Math.Max(0, MaxRows) : 0, TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = 100_000 },
     };
 
     public Task ExecuteAsync(string script, int offset = 0, bool keepResults = false) => ExecuteAsync(script, offset, keepResults, retried: false);
@@ -817,11 +1169,22 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 {
                     case StatementStarted s:
                         statement = s.Statement;
+                        RunningLine = LineOf(_runOffset + s.Statement.Start);
                         if (ShowSentSql)
                         {
                             Output.Add("> " + s.SentSql);
                         }
 
+                        break;
+                    case StatementOutput { Event: ResultSetStarted set } when _sink is { } sink:
+                        sink.Start(set.Columns, Dialect);
+                        break;
+                    case StatementOutput { Event: RowsChunk chunk } when _sink is { } sink:
+                        sink.Add(chunk.Rows);
+                        break;
+                    case StatementOutput { Event: ResultSetCompleted } when _sink is { } sink:
+                        Output.Add(Loc.Instance.Format("Console.WrittenToFile", await sink.FinishAsync().ConfigureAwait(true), sink.CurrentFile));
+                        OutputRequested?.Invoke(this, EventArgs.Empty);
                         break;
                     case StatementOutput { Event: ResultSetStarted set }:
                         current = new ResultTabViewModel(statement?.LeadingComment ?? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Result"], Results.Count + 1), set.Columns, statement?.Text ?? script);
@@ -841,6 +1204,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         break;
                     case StatementOutput { Event: ResultSetCompleted done } when current is not null:
                         current.Truncated = done.Truncated;
+                        if (ResultsAsText)
+                        {
+                            Output.Add(await ResultText(current).ConfigureAwait(true));
+                        }
+
                         if (!IsReadOnly && !Source.Restrictions.NoDataEdits)
                         {
                             current.MakeEditable();
@@ -893,6 +1261,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             Question = null;
             IsRunning = false;
             IsBusy = false;
+            RunningLine = null;
             _running.Dispose();
             _running = null;
             OnPropertyChanged(nameof(Timings));
@@ -1338,6 +1707,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     {
         CurrentStatement = ScriptSplitter.StatementAt(Text, Caret, Dialect, CaretStatement, Split);
         CurrentDanger = Dangers.FirstOrDefault(d => Caret >= d.Start && Caret <= d.Start + d.Length)?.Message;
+        Crumbs = CurrentStatement is { } current && current.ClientCommand is null
+            ? [.. Breadcrumbs.At(Text[current.Start..Math.Min(current.End, Text.Length)], Caret - current.Start, Dialect).Select(c => new CaretCrumb(c.Label, current.Start + c.Offset))]
+            : [];
         _followingCaret = true;
         SelectedOutline = Outline.LastOrDefault(o => o.Start <= Caret);
         _followingCaret = false;
@@ -1722,6 +2094,16 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     private int LineOf(int offset) => Text.AsSpan(0, Math.Clamp(offset, 0, Text.Length)).Count('\n') + 1;
 
     public void ToggleBookmarkAtCaret() => ToggleBookmark(LineOf(Caret));
+
+    /// <summary>The text of a line (1-based), trimmed; empty past the end.</summary>
+    public string LineText(int line) => Text.Split('\n').ElementAtOrDefault(line - 1)?.Trim() ?? string.Empty;
+
+    /// <summary>Moves the caret to the start of a line (1-based).</summary>
+    public void GoToLine(int line)
+    {
+        var offset = Text.Split('\n').Take(Math.Max(0, line - 1)).Sum(l => l.Length + 1);
+        CaretRequested?.Invoke(this, (Math.Min(offset, Text.Length), 0));
+    }
 
     public void GoToNextBookmark()
     {
@@ -2126,3 +2508,56 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         return await AskAsync(question).ConfigureAwait(true) is null ? null : question.Fields[0].Value;
     }
 }
+
+/// <summary>One step of the caret's path in a statement, with the offset in the console's text.</summary>
+public sealed record CaretCrumb(string Label, int Offset);
+
+/// <summary>"Run to file": each result set of the run streams into a file (the second into name-2.ext, …).</summary>
+internal sealed class ResultFileSink(string path)
+{
+    private readonly string _file = path;
+
+    private System.Threading.Channels.Channel<object?[]>? _rows;
+    private Task<long>? _writer;
+    private FileStream? _stream;
+    private int _count;
+
+    public string CurrentFile { get; private set; } = path;
+
+    public void Start(IReadOnlyList<ColumnInfo> columns, Dude.Sdk.Dialects.SqlDialect dialect)
+    {
+        _count++;
+        CurrentFile = _count == 1 ? _file : Path.Combine(Path.GetDirectoryName(_file) ?? string.Empty, $"{Path.GetFileNameWithoutExtension(_file)}-{_count}{Path.GetExtension(_file)}");
+        var format = Enum.GetValues<ExportFormat>().FirstOrDefault(f => string.Equals(ExportSettings.Extension(f), Path.GetExtension(_file), StringComparison.OrdinalIgnoreCase), ExportFormat.Csv);
+        _rows = System.Threading.Channels.Channel.CreateUnbounded<object?[]>();
+        _stream = File.Create(CurrentFile);
+        _writer = RowExporter.WriteAsync(_stream, columns, _rows.Reader.ReadAllAsync(), ExportOptions.For(format), dialect);
+    }
+
+    public void Add(IEnumerable<object?[]> rows)
+    {
+        foreach (var row in rows)
+        {
+            _rows!.Writer.TryWrite(row);
+        }
+    }
+
+    /// <summary>Ends the current file; the rows written (0 when none was open).</summary>
+    public async Task<long> FinishAsync()
+    {
+        if (_writer is null)
+        {
+            return 0;
+        }
+
+        _rows!.Writer.TryComplete();
+        var written = await _writer.ConfigureAwait(true);
+        await _stream!.DisposeAsync().ConfigureAwait(true);
+        _writer = null;
+        return written;
+    }
+}
+
+/// <summary>Another open tab whose text the console can be compared with.</summary>
+public sealed record CompareChoice(string Title, Func<string> Text);
+

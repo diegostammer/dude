@@ -28,6 +28,39 @@ public static class ConsoleCommands
         void Db(string id, string titleKey, Action<QueryConsoleViewModel> run, params string[] keywords) => Register(id, titleKey, _ => true, run, keywords);
         void Editor(string id, string titleKey, Action<QueryConsoleViewModel> run, params string[] keywords) => Register(id, titleKey, c => c.IsEditorFocused, run, keywords);
 
+        // Scratch files: throw-away .sql files kept outside any workspace.
+        services.Commands.Register(new CommandDefinition(Ids.NewScratch, loc["Console.NewScratch"], loc["Cat.File"], () =>
+        {
+            var folder = Path.Combine(services.Paths.Data, "scratches");
+            Directory.CreateDirectory(folder);
+            var n = 1;
+            string path;
+            do
+            {
+                path = Path.Combine(folder, $"scratch_{n++}.sql");
+            }
+            while (File.Exists(path));
+
+            File.WriteAllText(path, string.Empty);
+            active().OpenFiles([path]);
+        })
+        {
+            Keywords = ["scratch", "buffer", "temporary"],
+        });
+
+        // Bookmarks of every open console, found by Search everywhere.
+        services.Search.Add(new Dude.Core.Search.ItemSearchProvider(Dude.Core.Search.SearchResultKind.File, () =>
+            from console in active().Factory.OpenDocuments.OfType<QueryConsoleViewModel>()
+            from line in console.Bookmarks.Order()
+            select new Dude.Core.Search.SearchItem(loc.Format("Console.BookmarkAt", line, console.Title ?? console.Id), console.LineText(line), () =>
+            {
+                active().Factory.Show(console);
+                console.GoToLine(line);
+            })
+            {
+                Keywords = ["bookmark"],
+            }));
+
         Db(Ids.RunInNewTab, "Console.RunNewTab", c => c.RunInNewTabCommand.Execute(null), "execute", "keep results");
         Db(Ids.RunAndAdvance, "Console.RunAndAdvance", c => c.RunAndAdvanceCommand.Execute(null), "execute", "step");
         Db(Ids.Explain, "Console.Explain", c => c.ExplainCommand.Execute(null), "plan", "explain");
@@ -42,6 +75,8 @@ public static class ConsoleCommands
         Db(Ids.HistoryNext, "Console.HistoryNext", c => c.HistoryNext(), "recall");
         Editor(Ids.Complete, "Console.Complete", c => c.RequestEditorAction(EditorAction.Complete), "autocomplete", "suggest");
         Editor(Ids.Find, "Console.Find", c => c.RequestEditorAction(EditorAction.Find), "search", "replace");
+        Editor(Ids.PasteFromStack, "Console.PasteFromStack", c => c.PasteFromStack(), "clipboard history", "paste");
+        Editor(Ids.Morph, "Console.Morph", c => c.MorphSelection(), "list", "quote", "delimit");
         Editor(Ids.ToggleComment, "Console.ToggleComment", c => c.ToggleComment(), "uncomment");
         Editor(Ids.UpperCase, "Console.UpperCase", c => c.ChangeCase(upper: true), "case");
         Editor(Ids.LowerCase, "Console.LowerCase", c => c.ChangeCase(upper: false), "case");
@@ -67,6 +102,12 @@ public static class ConsoleCommands
         Editor(Ids.InsertTemplate, "Console.InsertTemplate", c => c.RequestEditorAction(EditorAction.Templates), "snippet", "live template");
         Editor(Ids.SaveTemplate, "Console.SaveTemplate", c => _ = c.SaveSelectionAsTemplateAsync(), "snippet", "live template");
         Db(Ids.PrintScript, "Console.PrintScript", c => c.PrintScriptCommand.Execute(null), "pdf", "print");
+        Db(Ids.RunToFile, "Console.RunToFile", c => c.RunToFileCommand.Execute(null), "csv", "stream", "save results");
+        Db(Ids.RunParallel, "Console.RunParallel", c => c.RunParallelCommand.Execute(null), "concurrent", "parallel");
+        Db(Ids.RunFile, "Console.RunFile", c => c.RunFileCommand.Execute(null), "large file", "script file");
+        Db(Ids.SaveAsScript, "Console.SaveAsScript", c => c.SaveAsScriptCommand.Execute(null), "promote", "save console");
+        Db(Ids.SelectFirstRows, "Console.SelectFirstRows", c => c.SelectFirstRowsCommand.Execute(null), "quick action", "top");
+        Db(Ids.CountRows, "Console.CountRows", c => c.CountRowsCommand.Execute(null), "quick action", "count");
         Db(Ids.VisualizePlan, "Console.VisualizePlan", c => c.VisualizePlan(), "explain", "paste", "json");
 
         // The last script of the data source selected in the explorer (or of the active tab).

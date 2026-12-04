@@ -91,6 +91,7 @@ public sealed partial class QueryConsoleView : UserControl
             }
         };
         this.FindControl<ContextMenu>("EditorMenu")!.Opening += OnEditorMenuOpening;
+        this.FindControl<ComboBox>("CompareWith")!.DropDownOpened += (_, _) => _console?.RefreshCompareChoices();
         foreach (var item in this.FindControl<ContextMenu>("EditorMenu")!.Items.OfType<MenuItem>().SelectMany(m => m.Items.OfType<MenuItem>().Prepend(m)).Where(m => m.Tag is string))
         {
             item.Click += (_, _) =>
@@ -237,6 +238,9 @@ public sealed partial class QueryConsoleView : UserControl
                 break;
             case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Misspellings) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement):
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+                _margin.InvalidateVisual();
+                break;
+            case nameof(QueryConsoleViewModel.RunningLine):
                 _margin.InvalidateVisual();
                 break;
             case nameof(QueryConsoleViewModel.ResultLayout):
@@ -404,6 +408,12 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Keys of the editor that are not commands: Tab after a template's name, paste without program-code quoting.</summary>
     private async void OnEditorKeyDown(object? sender, KeyEventArgs e)
     {
+        // Copies and cuts go on the clipboard stack (Ctrl+Shift+V pastes from it).
+        if (_console is not null && e.KeyModifiers == KeyModifiers.Control && e.Key is Key.C or Key.X or Key.Insert)
+        {
+            _console.RememberCopy(_editor.SelectedText);
+        }
+
         if (_console is { VimEnabled: true } vim && VimKeyOf(e) is { } vimKey && (vim.Vim.Mode != VimMode.Insert || vimKey == "Escape") && vim.VimKey(vimKey))
         {
             e.Handled = true;
@@ -1147,6 +1157,7 @@ public sealed partial class QueryConsoleView : UserControl
     {
         private static readonly IBrush Run = new SolidColorBrush(Color.Parse("#3FB950"));
         private static readonly IBrush Mark = new SolidColorBrush(Color.Parse("#4F8FE8"));
+        private static readonly IBrush Stop = new SolidColorBrush(Color.Parse("#E5534B"));
 
         protected override Size MeasureOverride(Size availableSize) => new(14, 0);
 
@@ -1163,7 +1174,11 @@ public sealed partial class QueryConsoleView : UserControl
             {
                 var number = line.FirstDocumentLine.LineNumber;
                 var y = line.VisualTop - textView.ScrollOffset.Y + (line.Height / 2);
-                if (console.Bookmarks.Contains(number))
+                if (console.IsRunning && console.RunningLine == number)
+                {
+                    context.FillRectangle(Stop, new Rect(3, y - 4, 8, 8));
+                }
+                else if (console.Bookmarks.Contains(number))
                 {
                     context.DrawEllipse(Mark, null, new Point(7, y), 4, 4);
                 }
@@ -1193,6 +1208,18 @@ public sealed partial class QueryConsoleView : UserControl
             }
 
             var y = e.GetPosition(textView).Y + textView.ScrollOffset.Y;
+            if (console.IsRunning)
+            {
+                // The running statement's marker is a stop button.
+                if (textView.GetVisualLineFromVisualTop(y)?.FirstDocumentLine.LineNumber == console.RunningLine)
+                {
+                    console.CancelCommand.Execute(null);
+                    e.Handled = true;
+                }
+
+                return;
+            }
+
             if (textView.GetVisualLineFromVisualTop(y) is { } line
                 && console.Outline.FirstOrDefault(o => o.Line == line.FirstDocumentLine.LineNumber) is { } statement)
             {

@@ -41,6 +41,15 @@ public static class ConsoleCommandIds
     public const string LookUpObject = "editor.lookUpObject";
     public const string InsertTemplate = "editor.insertTemplate";
     public const string PrintScript = "db.printScript";
+    public const string RunToFile = "db.runToFile";
+    public const string RunParallel = "db.runParallel";
+    public const string RunFile = "db.runFile";
+    public const string SaveAsScript = "db.saveAsScript";
+    public const string Morph = "editor.morph";
+    public const string NewScratch = "file.newScratch";
+    public const string SelectFirstRows = "db.selectFirstRows";
+    public const string CountRows = "db.countRows";
+    public const string PasteFromStack = "editor.pasteFromStack";
     public const string AddCaretAbove = "editor.addCaretAbove";
     public const string AddCaretBelow = "editor.addCaretBelow";
     public const string SelectNextOccurrence = "editor.selectNextOccurrence";
