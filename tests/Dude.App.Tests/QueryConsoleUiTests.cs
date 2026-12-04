@@ -799,5 +799,120 @@ public class QueryConsoleUiTests(PostgresUi pg)
         restored.Target.IsAttached.ShouldBeTrue();
     }
 
+    [AvaloniaFact]
+    [Feature("EXEC-0087", "EXEC-0083", "EXEC-0024", "EXEC-0113", "EXEC-0161", "EXEC-0098", "EXEC-0074")]
+    public async Task Run_options_change_how_a_console_splits_binds_and_commits_scripts()
+    {
+        var table = Unique("opts");
+        await ExplorerUiTests.Sql(pg, $"CREATE TABLE public.{table} (id int PRIMARY KEY)");
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        var folder = Path.Combine(h.Root, "inc");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "one.sql"), "SELECT 'one' AS file;");
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        h.Screenshot("78-console-run-options");
+
+        // Delimiter, batch separator, command prefix and the folder of @include.
+        u.TypeInto(h.In<TextBox>(console, T("Console.Delimiter")), "/");
+        u.Write(h, console, "SELECT 1 AS a /\nSELECT 2 AS b /");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "statements split at /");
+        u.TypeInto(h.In<TextBox>(console, T("Console.Delimiter")), ";");
+        u.TypeInto(h.In<TextBox>(console, T("Console.BatchSeparator")), "GO");
+        u.Write(h, console, "SELECT 1 AS a\nGO\nSELECT 2 AS b\nGO");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2 && console.Results[1].Columns[0].Name == "b", "batches split at GO");
+        u.TypeInto(h.In<TextBox>(console, T("Console.BatchSeparator")), string.Empty);
+        u.TypeInto(h.In<TextBox>(console, T("Console.CommandPrefix")), "#");
+        u.TypeInto(h.In<TextBox>(console, T("Console.BaseDirectory")), folder);
+        u.Write(h, console, "#set n = 5\n#include one.sql\nSELECT ${n} AS n;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the client commands");
+        console.Results[0].Rows[0][0].ShouldBe("one");
+        console.Results[1].Rows[0][0].ShouldBe(5);
+        u.TypeInto(h.In<TextBox>(console, T("Console.CommandPrefix")), "@");
+
+        // psql commands, comment stripping, one batch and parameter markers.
+        u.Click(h.In<CheckBox>(console, T("Console.PsqlCommands")));
+        console.Split.PsqlCommands.ShouldBeFalse();
+        u.Click(h.In<CheckBox>(console, T("Console.StripComments")));
+        u.Click(h.In<CheckBox>(console, T("Console.ShowSentSql")));
+        u.Write(h, console, "SELECT 1 /* note */ AS a;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the stripped statement");
+        console.Output.ShouldContain("> SELECT 1   AS a");
+        u.Click(h.In<CheckBox>(console, T("Console.SingleBatch")));
+        u.Write(h, console, "SELECT 1 AS a; SELECT 2 AS b;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the single batch");
+        console.Log[^1].Sql.ShouldBe("SELECT 1 AS a; SELECT 2 AS b;");
+        u.Click(h.In<CheckBox>(console, T("Console.SingleBatch")));
+        foreach (var marks in new[] { "Console.QuestionMarks", "Console.DollarMarks", "Console.ColonMarks", "Console.AtMarks", "Console.InStrings" })
+        {
+            u.Click(h.In<CheckBox>(console, T(marks)));
+        }
+
+        console.Parameters.ShouldBe(new Dude.Sql.Scripts.ParameterStyle { QuestionMark = false, Dollar = false, Colon = false, At = true, InsideStrings = true });
+        u.Write(h, console, "SELECT ':not_a_parameter' AS t, @x::int AS x;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => console.Question is { HasFields: true }, "the @ parameter");
+        console.Question!.Fields.Select(f => f.Name).ShouldBe(["x"]);
+        u.TypeInto(h.In<TextBox>(console, "x"), "3");
+        u.Click(h.In<Button>(console, T("Common.Ok")));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the bound @ parameter");
+
+        // Commit at the end of a script in a manual transaction.
+        u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Manual");
+        u.Pick(h.In<ComboBox>(console, T("Console.CommitMode")), "CommitAtEnd");
+        u.Write(h, console, $"INSERT INTO public.{table} VALUES (1);\nINSERT INTO public.{table} VALUES (2);");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning, "the committed script");
+        console.InTransaction.ShouldBeFalse();
+        console.TransactionLog.Count(r => r.State == ChangeState.Committed).ShouldBe(2);
+        u.ResultTab(h, console, T("Console.Changes"));
+        u.Click(h.In<ListBox>(console, T("Console.Changes")).GetVisualDescendants().OfType<ListBoxItem>().First());
+
+        // The statement at the caret: by delimiters, or by blank lines in scripts without them.
+        u.Pick(h.In<ComboBox>(console, T("Console.CaretStatement")), "BlankLines");
+        u.Write(h, console, "SELECT 1 AS first\n\nSELECT 2 AS second");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name == "second", "the block at the caret");
+
+        // Shortcuts of the console's commands: explain, analyze, run in a new tab, copy as one line.
+        u.Press(PhysicalKey.E, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is not null), "the plan from its shortcut");
+        u.Press(PhysicalKey.E, Ctrl | Shift);
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is { Plan.Analyzed: true }), "the analyzed plan from its shortcut");
+        u.Click(h.In<ListBox>(console, T("Plan.Details")).GetVisualDescendants().OfType<ListBoxItem>().First());
+        u.Click(h.In<TabItem>(console, T("Plan.Raw")));
+        u.Click(h.In<TextBox>(console, T("Plan.Raw")));
+        var before = console.Results.Count;
+        u.Click(h.EditorOf(console));
+        u.Press(PhysicalKey.Enter, Ctrl | Alt);
+        await Until(() => !console.IsRunning && console.Results.Count == before + 1, "the run in a new tab");
+        u.RunFromPalette(T("Console.CopyOneLine"));
+        (await h.ClipboardText()).ShouldBe("SELECT 2 AS second");
+
+        // Output and variables lists; cancelling a long statement.
+        u.Write(h, console, "@set who = 'me'\nSELECT pg_sleep(30);");
+        u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Auto");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => console.IsRunning && console.Log.Count > 0, "the sleep to start");
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        u.Click(h.In<Button>(console, T("Console.Cancel")));
+        await Until(() => !console.IsRunning, "the cancel", seconds: 20);
+        u.ResultTab(h, console, T("Console.Output"));
+        u.Click(h.In<ListBox>(console, T("Console.Output")).GetVisualDescendants().OfType<ListBoxItem>().First());
+        u.ResultTab(h, console, T("Console.Variables"));
+        u.Click(h.In<ListBox>(console, T("Console.Variables")).GetVisualDescendants().OfType<ListBoxItem>().First());
+
+        // The audit log's entries.
+        u.RunFromPalette(T("Audit.Title"));
+        var audit = h.Window.GetVisualDescendants().OfType<AuditLogView>().Single();
+        u.Click(audit.GetVisualDescendants().OfType<ListBoxItem>().First());
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }
