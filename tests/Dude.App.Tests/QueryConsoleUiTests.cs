@@ -1741,7 +1741,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
 
 
     [AvaloniaFact]
-    [Feature("EXEC-0054", "EXEC-0049")]
+    [Feature("EXEC-0054", "EXEC-0049", "GRID-0078", "GRID-0132", "GRID-0141", "GRID-0242")]
     public async Task Results_stack_side_by_side_open_in_a_tab_and_detach_into_a_window()
     {
         using var h = new Harness();
@@ -1763,6 +1763,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         Avalonia.VisualExtensions.TranslatePoint(grids[1], default, grids[0])!.Value.Y.ShouldBeGreaterThan(0);
         h.Screenshot("95-console-results-stacked");
         h.ViewOf(console).GetVisualDescendants().OfType<TextBlock>().ShouldContain(t => t.Text == "0x0AFF");
+        h.ViewOf(console).GetVisualDescendants().OfType<TextBlock>().Count(t => t.IsEffectivelyVisible && t.Text == Loc("Console.ColumnCount", 2)).ShouldBe(2);
         u.Click(h.ViewOf(console).GetVisualDescendants().OfType<ToggleButton>().First(b => b.IsEffectivelyVisible && Equals(b.Content, T("Console.Pin"))));
         console.Results[0].IsPinned.ShouldBeTrue();
         u.Click(h.In<ToggleButton>(console, T("Console.Options")));
@@ -2114,7 +2115,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
 
 
     [AvaloniaFact]
-    [Feature("EDIT-0083", "EDIT-0112", "EDIT-0029", "EDIT-0046", "UIUX-0055")]
+    [Feature("EDIT-0083", "EDIT-0112", "EDIT-0029", "EDIT-0046", "UIUX-0055", "GRID-0194")]
     public async Task The_console_moves_between_data_sources_databases_and_schemas_resolves_scripts_and_arranges_its_panes()
     {
         using var h = new Harness();
@@ -2357,6 +2358,343 @@ public class QueryConsoleUiTests(PostgresUi pg)
         h.ViewModel.OpenConsole(source).InlineResults.ShouldBeTrue();
         h.ViewModel.Factory.Show(console);
         await Until(() => !view.GetVisualDescendants().OfType<Border>().Any(b => b.Child is DockPanel && b.Width > 200), "no inline results");
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0084", "GRID-0191", "GRID-0139", "GRID-0202")]
+    public async Task Result_tabs_are_named_renamed_pinned_capped_merged_and_closed_and_the_log_counts_and_reopens_statements()
+    {
+        var schema = "rt" + Guid.NewGuid().ToString("N")[..8];
+        await ExplorerUiTests.Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.rt_items (id int PRIMARY KEY, name text); INSERT INTO {schema}.rt_items VALUES (1, 'one'), (2, 'two');");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var source = pg.Add(h);
+
+            // Settings: keep three result tabs, merge the results after each run.
+            u.OpenSettingsPage(T("Settings.Page.Execution"));
+            u.SetNumber(T("Settings.MaxResultTabs"), 3);
+            u.Check(T("Settings.MergeResults"));
+            (h.Services.Settings.Current.Execution.MaxResultTabs, h.Services.Settings.Current.Execution.MergeResults).ShouldBe((3, true));
+
+            // Four results: tabs are named after their table, the oldest closes past three, all are merged into the output.
+            var console = h.ViewModel.OpenConsole(source);
+            u.Write(h, console, $"SELECT id, name FROM {schema}.rt_items ORDER BY id;\nSELECT 1 AS a;\nSELECT 2 AS b;\nSELECT name FROM {schema}.rt_items WHERE id = 2;");
+            u.Click(h.In<Button>(console, T("Console.RunScript")));
+            await Until(() => !console.IsRunning && console.Output.Any(o => o.StartsWith(Loc("Console.Merged", 3), StringComparison.Ordinal)), "the merged results");
+            console.Results.Select(r => r.Title).ShouldBe(["Result 2", "Result 3", "rt_items (2)"]);
+            console.Output.ShouldContain(o => o.Contains("== rt_items (2) (", StringComparison.Ordinal) && o.Contains("two", StringComparison.Ordinal));
+            h.Screenshot("110-console-results-merged");
+
+            // The tab menu: rename, pin, close the others, merge, close the unpinned ones, unpin and close.
+            TabItem Tab(string header) => h.ViewOf(console).GetVisualDescendants().OfType<TabItem>().First(t => t.IsEffectivelyVisible && Equals(t.Header, header));
+            u.ChooseFromMenu(Tab("Result 2"), T("Console.RenameResult"));
+            u.AnswerPrompt("Ones");
+            console.Results[0].Title.ShouldBe("Ones");
+            u.ChooseFromMenu(Tab("Ones"), T("Console.Pin"));
+            console.Results[0].IsPinned.ShouldBeTrue();
+            Tab("• Ones").ShouldNotBeNull();
+            u.ChooseFromMenu(Tab("Result 3"), T("Console.CloseOtherResults"));
+            console.Results.Select(r => r.Title).ShouldBe(["Ones", "Result 3"]);
+            u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+            u.Click(h.In<Button>(console, T("Console.MergeResults")));
+            console.Output[^1].ShouldStartWith(Loc("Console.Merged", 2));
+            u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+            u.ChooseFromMenu(Tab("• Ones"), T("Console.MergeResults"));
+            u.ChooseFromMenu(Tab("• Ones"), T("Console.CloseUnpinnedResults"));
+            console.Results.ShouldHaveSingleItem().Title.ShouldBe("Ones");
+            u.ChooseFromMenu(Tab("• Ones"), T("Console.Detach"));
+            console.Results.ShouldBeEmpty();
+            h.ViewOf(console).DetachedWindows.Single().Title.ShouldBe("Ones");
+            h.ViewOf(console).DetachedWindows.Single().Close();
+
+            // Run again: the menu unpins and closes a tab.
+            u.Write(h, console, "SELECT 1 AS a");
+            u.Press(PhysicalKey.Enter, Ctrl);
+            await Until(() => !console.IsRunning && console.Results.Count == 1, "a result");
+            u.ChooseFromMenu(Tab("Result 1"), T("Console.Pin"));
+            u.ChooseFromMenu(Tab("• Result 1"), T("Console.Unpin"));
+            console.Results[0].IsPinned.ShouldBeFalse();
+            u.ChooseFromMenu(Tab("Result 1"), T("Console.CloseResult"));
+            console.Results.ShouldBeEmpty();
+
+            // The session's operation history: counts by kind and errors, and a statement reopened in a new query.
+            u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+            u.Pick(h.In<ComboBox>(console, T("Console.OnError")), "Continue");
+            u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+            u.Write(h, console, $"INSERT INTO {schema}.rt_items VALUES (3, 'three');\nUPDATE {schema}.rt_items SET name = 'tres' WHERE id = 3;\nDELETE FROM {schema}.rt_items WHERE id = 3;\nSELECT nope FROM {schema}.rt_items;");
+            u.Click(h.In<Button>(console, T("Console.RunScript")));
+            await Until(() => !console.IsRunning && console.Log.Count > 5, "the four statements");
+            console.Log.Count.ShouldBe(9, string.Join(Environment.NewLine, console.Log.Select(l => l.Text).Concat(console.Output)));
+            u.ResultTab(h, console, T("Console.Log"));
+            h.In<TextBlock>(console, "LogCounts").Text.ShouldBe(Loc("Console.LogCounts", 5, 1, 1, 1, 1));
+            h.Screenshot("111-console-session-history");
+            var insert = h.ViewOf(console).GetVisualDescendants().OfType<ListBoxItem>().First(i => i.DataContext is ConsoleLogRow row && row.Sql.StartsWith("INSERT", StringComparison.Ordinal));
+            u.Click(insert);
+            u.Click(h.In<Button>(console, T("Console.ReopenStatement")));
+            var reopened = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+            reopened.ShouldNotBe(console);
+            reopened.Text.ShouldBe($"INSERT INTO {schema}.rt_items VALUES (3, 'three')");
+        }
+        finally
+        {
+            await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0020", "GRID-0021")]
+    public async Task Query_magics_format_columns_and_link_them_to_other_tables()
+    {
+        var schema = "mg" + Guid.NewGuid().ToString("N")[..8];
+        await ExplorerUiTests.Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.mg_items (id int PRIMARY KEY, name text); INSERT INTO {schema}.mg_items VALUES (1, 'one'), (2, 'two'), (3, 'two');");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var source = pg.Add(h);
+            File.WriteAllText(Path.Combine(h.Services.Paths.Config, "enums.json"), """[{ "name": "state", "variants": [{ "id": "1", "value": "Open" }, { "id": "2", "value": "Closed" }] }]""");
+            var console = h.ViewModel.OpenConsole(source);
+            var launched = new List<string>();
+            console.Launch = target =>
+            {
+                launched.Add(target);
+                return true;
+            };
+            u.Write(h, console, $"""
+                SELECT 'https://example.org' AS site__format__link, 'ada@example.org' AS mail__format__email,
+                       2 AS item__goto__{schema}__mg_items, 'two' AS named__goto__{schema}__mg_items__name, 1 AS ok__format__check,
+                       12.5 AS price__format__money__eur, 42 AS done__format__progress, 4 AS rating__format__stars,
+                       0 AS at__format__unixtime__utc__iso, 2 AS state__format__enum__state,
+                       decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64') AS pic__format__image__20__20,
+                       NULL AS gone__format__link
+                """);
+            u.Press(PhysicalKey.Enter, Ctrl);
+            await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Schemas.Contains(schema), "the result");
+            console.Results[0].Buffer.ShouldBeNull();
+            var grid = h.In<DataGrid>(console, console.Results[0].Title);
+            grid.Columns.Select(c => c.Header).ShouldBe(["site", "mail", "item", "named", "ok", "price", "done", "rating", "at", "state", "pic", "gone"]);
+            var texts = grid.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+            texts.ShouldContain("✓");
+            texts.ShouldContain(t => t != null && t.Contains('€', StringComparison.Ordinal) && t.Contains("12", StringComparison.Ordinal));
+            texts.ShouldContain("★★★★☆");
+            texts.ShouldContain("1970-01-01T00:00:00.000Z");
+            texts.ShouldContain("Closed");
+            texts.ShouldContain("NULL");
+            grid.GetVisualDescendants().OfType<ProgressBar>().Single().Value.ShouldBe(0.42);
+            grid.GetVisualDescendants().OfType<Image>().Single(i => Avalonia.Automation.AutomationProperties.GetName(i) == "pic").Width.ShouldBe(20);
+            h.Screenshot("112-console-query-magics");
+
+            // Links open outside; gotos open the other table at the key, or filtered by a column.
+            Button Link(string text)
+            {
+                Harness.Pump();
+                return h.In<DataGrid>(console, console.Results[0].Title).GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(b) == text);
+            }
+
+            u.Click(Link("https://example.org"));
+            u.Click(Link("ada@example.org"));
+            launched.ShouldBe(["https://example.org", "mailto:ada@example.org"]);
+            u.Click(Link("2"));
+            Harness.Pump();
+            h.ViewModel.Factory.OpenDocuments.OfType<TableEditorViewModel>().ShouldNotBeEmpty(string.Join(Environment.NewLine, h.ViewModel.Factory.OpenDocuments.Select(d => d.GetType().Name + " " + d.Title).Concat(console.Output).Concat(h.ViewModel.Toasts.Select(t => t.Title + ": " + t.Message))));
+            var atKey = h.ViewModel.Factory.OpenDocuments.OfType<TableEditorViewModel>().Single();
+            await atKey.Loaded();
+            atKey.Table.ShouldBe(new Dude.Sdk.Editing.TableRef(schema, "mg_items"));
+            atKey.Where.ShouldBe("id = 2");
+            atKey.Buffer!.Rows.Count.ShouldBe(1);
+            h.ViewModel.Factory.Show(console);
+
+            // The table is open already: the goto by column filters it there, and so does the one to its key.
+            u.Click(Link("two"));
+            var filtered = atKey;
+            await Until(() => filtered.Where == "name = 'two'" && filtered.Buffer is { Rows.Count: 2 } && !filtered.IsBusy, "the rows named two");
+            h.ViewModel.Factory.OpenDocuments.OfType<TableEditorViewModel>().ShouldHaveSingleItem();
+
+            h.ViewModel.Factory.Show(console);
+            u.Click(Link("2"));
+            await Until(() => filtered.Where == "id = 2" && filtered.Buffer is { Rows.Count: 1 } && !filtered.IsBusy, "the row with key 2");
+
+            // An unreadable enums file is reported, and the values show as they are.
+            File.WriteAllText(Path.Combine(h.Services.Paths.Config, "enums.json"), "{ not json");
+            h.ViewModel.Factory.Show(console);
+            u.Write(h, console, "SELECT 2 AS state__format__enum__state");
+            u.Press(PhysicalKey.Enter, Ctrl);
+            await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns.Count == 1, "the plain values");
+            console.Output.ShouldContain(o => o.StartsWith(Loc("Console.EnumsUnreadable", Path.Combine(h.Services.Paths.Config, "enums.json"), string.Empty).TrimEnd(), StringComparison.Ordinal));
+        }
+        finally
+        {
+            await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("IOEX-0031", "IOEX-0057", "IOEX-0058", "IOEX-0059")]
+    public async Task Scripts_export_import_and_copy_tables_with_client_commands()
+    {
+        var schema = "ex" + Guid.NewGuid().ToString("N")[..8];
+        await ExplorerUiTests.Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.ex_items (id int PRIMARY KEY, name text, note text); INSERT INTO {schema}.ex_items VALUES (1, 'one', 'a'), (2, 'two', 'b');");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var source = pg.Add(h);
+            pg.Add(h, "Other");
+            var dir = Path.Combine(h.Root, "exchange");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "in.csv"), "code;label\n10;ten\n20;twenty\n");
+            File.WriteAllText(Path.Combine(dir, "in.txt"), "code  label\n30    thirty\n");
+            File.WriteAllText(Path.Combine(dir, "in.xml"), "<rows><row><code>40</code><label>forty</label></row></rows>");
+            File.WriteAllText(Path.Combine(dir, "in.json"), "[{\"code\": 50, \"label\": \"fifty\"}]");
+            var console = h.ViewModel.OpenConsole(source);
+            u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+            u.TypeInto(h.In<TextBox>(console, T("Console.BaseDirectory")), dir);
+            u.Write(h, console, $$$"""
+                @export {"type":"csv","consumer":{"outputFolder":"out","outputFilePattern":"${table}_export"},"processor":{"delimiter":";","nullString":"-","header":"top"}}
+                SELECT id, name, NULL AS nothing FROM {{{schema}}}.ex_items ORDER BY id;
+                SELECT 'shown' AS visible;
+                @export on
+                @export set Filename="all.json" Format=json
+                SELECT id FROM {{{schema}}}.ex_items ORDER BY id;
+                SELECT name FROM {{{schema}}}.ex_items ORDER BY id;
+                @export off
+                @import on
+                @import set ImportSource="in.csv" CsvColumnDelimiter=";"
+                @import parse
+                @import target Schema="{{{schema}}}" Table="ex_in" CreateTable=true
+                @import execute
+                @import set ImportSource="in.txt" TxtColumns="0,6"
+                @import parse
+                @import target Schema="{{{schema}}}" Table="ex_in" ColumnMapping="0=code,label=label"
+                @import execute
+                @import set ImportSource="in.xml"
+                @import parse
+                @import target Schema="{{{schema}}}" Table="ex_in"
+                @import execute BatchSize=10
+                @import set ImportSource="in.json"
+                @import parse
+                @import target Schema="{{{schema}}}" Table="ex_in"
+                @import execute
+                @import off
+                @copy table SourceSchema="{{{schema}}}" SourceTable="ex_items" TargetTable="ex_copy" ExcludeColumns="note"
+                @copy table SourceSchema="{{{schema}}}" SourceTable="ex_items" TargetConnection="Other" TargetSchema="{{{schema}}}" TargetTable="ex_other"
+                SELECT (SELECT count(*) FROM {{{schema}}}.ex_in) AS imported, (SELECT string_agg(label, ',' ORDER BY code) FROM {{{schema}}}.ex_in) AS labels,
+                       (SELECT count(*) FROM {{{schema}}}.ex_copy) AS copied, (SELECT count(*) FROM {{{schema}}}.ex_other) AS other,
+                       (SELECT count(*) FROM information_schema.columns WHERE table_schema = '{{{schema}}}' AND table_name = 'ex_copy') AS copy_columns;
+                """);
+            u.Click(h.In<Button>(console, T("Console.RunScript")));
+            await Until(() => !console.IsRunning && console.Output.Any(o => o.StartsWith("29 statements", StringComparison.Ordinal) || o.Contains("statements,", StringComparison.Ordinal)), "the script");
+            console.Results.Select(r => r.Columns[0].Name).ShouldBe(["visible", "imported"], string.Join(Environment.NewLine, console.Output));
+            var counts = console.Results[1].Rows.Single();
+            counts.ShouldBe([5L, "ten,twenty,thirty,forty,fifty", 2L, 2L, 2L]);
+            File.ReadAllText(Path.Combine(dir, "out", "ex_items_export.csv")).ShouldBe("id;name;nothing\n1;one;-\n2;two;-\n");
+            File.ReadAllText(Path.Combine(dir, "all.json")).ShouldContain("\"id\": 1");
+            File.ReadAllText(Path.Combine(dir, "all-2.json")).ShouldContain("\"name\": \"two\"");
+            console.Output.ShouldContain(Loc("Script.ImportParsed", 2, 2, Path.Combine(dir, "in.csv"), "code, label"));
+            console.Output.ShouldContain(o => o.StartsWith(Loc("Script.Copied", 2, $"{schema}.ex_items", "Other: " + schema + ".ex_other"), StringComparison.Ordinal));
+            h.Screenshot("113-console-script-commands");
+
+            // Mistakes are reported (and errors continue here so each is seen).
+            u.Pick(h.In<ComboBox>(console, T("Console.OnError")), "Continue");
+            u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+            u.Write(h, console, $$"""
+                @export set Filename="x.csv"
+                @export sideways
+                @export {"type":"nope"}
+                @export {broken
+                @export on
+                SELECT 'not exported' AS still_shown;
+                @export set Format=tsv
+                @export set Filename="many.txt" AppendFile=true CsvIncludeColumnHeader=false NullText=- Encoding=utf-16 CsvColumnDelimiter=\t
+                SELECT 1 AS a;
+                SELECT 2 AS a;
+                @export off
+                @import parse
+                @import on
+                @import set Format=csv
+                @import parse
+                @import target Table="t"
+                @import execute
+                @import set ImportSource="in.csv" CsvColumnDelimiter=";"
+                @import target Table="t"
+                @import parse
+                @import target Schema="{{schema}}"
+                @import target Schema="{{schema}}" Table="ex_in" CleanData=Clear
+                @import set HeaderStartRow=1
+                @import parse
+                @import target Schema="{{schema}}" Table="ex_in" CleanData=Clear
+                @import execute FailOnInsertFailure=false
+                @import set ImportSource="missing.csv"
+                @import parse
+                @import set ImportSource="in.csv" Format=xlsx
+                @import parse
+                @import set ImportSource="in.csv" Format=csv CsvColumnDelimiter=";"
+                @import parse
+                @import target Schema="{{schema}}" Table="ex_drop" CleanData=Drop
+                @import execute
+                @import target Schema="{{schema}}" Table="ex_in" ColumnMapping="code=id"
+                @import execute
+                @import off
+                @import sideways
+                @copy view x
+                @copy table SourceTable="nope_{{schema}}"
+                @copy table
+                @copy table SourceSchema="{{schema}}" SourceTable="ex_items" TargetConnection="Nowhere"
+                @copy table SourceSchema="{{schema}}" SourceTable="ex_items" TargetTable="ex_copy"
+                SELECT (SELECT string_agg(label, ',' ORDER BY code) FROM {{schema}}.ex_in) AS labels, (SELECT count(*) FROM {{schema}}.ex_drop) AS dropped;
+                """);
+            u.Click(h.In<Button>(console, T("Console.RunScript")));
+            await Until(() => !console.IsRunning && console.Output.Count(o => o.Contains("statements,", StringComparison.Ordinal)) == 2, "the second script");
+            console.Results.Select(r => r.Columns[0].Name).ShouldBe(["still_shown", "labels"], string.Join(Environment.NewLine, console.Output));
+            console.Results[1].Rows.Single().ShouldBe(["ten,twenty", 2L]);
+            var output = string.Join(Environment.NewLine, console.Output);
+            foreach (var expected in new[]
+            {
+                Loc("Script.CommandNeeds", "@export set", "@export on"),
+                Loc("Script.CommandUnknown", "export", "sideways"),
+                Loc("Script.CommandFailed", "export", Loc("Script.UnknownFormat", "nope")),
+                Loc("Script.ExportOn"),
+                Loc("Script.ExportSet", Path.Combine(dir, "many.txt"), "Tsv"),
+                Loc("Script.ExportOff"),
+                Loc("Script.CommandNeeds", "@import parse", "@import on"),
+                Loc("Script.CommandMissing", "@import set", "ImportSource"),
+                Loc("Script.CommandNeeds", "@import parse", "@import set"),
+                Loc("Script.CommandNeeds", "@import target", "@import parse"),
+                Loc("Script.CommandMissing", "@import target", "Table"),
+                Loc("Script.CommandNeeds", "@import execute", "@import target"),
+                Loc("Script.Imported", 2, $"{schema}.ex_in", 0),
+                Loc("Script.Imported", 2, $"{schema}.ex_drop", 0),
+                Loc("Script.CommandUnknown", "import", "sideways"),
+                Loc("Script.CommandUnknown", "copy", "view x"),
+                Loc("Script.CommandMissing", "@copy table", "SourceTable"),
+                Loc("Script.NoDataSource", "Nowhere"),
+            })
+            {
+                output.ShouldContain(expected);
+            }
+
+            output.ShouldContain(Loc("Script.CommandFailed", "copy", string.Empty));
+            output.ShouldContain("@import: ");
+            var many = File.ReadAllText(Path.Combine(dir, "many.txt"), System.Text.Encoding.Unicode);
+            many.ShouldContain("1");
+            many.ShouldContain("2");
+
+            // A data source that forbids imports refuses @import and @copy; an administrator's export folders refuse other files.
+            h.Services.DataSources.Save(h.Services.DataSources.Find(source.Id)! with { Restrictions = new Dude.Core.Connections.ConnectionRestrictions { NoImport = true } });
+            var guarded = h.ViewModel.OpenConsole(h.Services.DataSources.Find(source.Id)!);
+            foreach (var (command, count) in new[] { ("@import on", 1), ("@copy table SourceTable=\"x\"", 2) })
+            {
+                u.Write(h, guarded, command);
+                u.Click(h.In<Button>(guarded, T("Console.RunScript")));
+                await Until(() => !guarded.IsRunning && guarded.Output.Count(o => o.Contains(T("Policy.Restriction.Import"), StringComparison.Ordinal)) == count, "the refusal");
+            }
+        }
+        finally
+        {
+            await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
+        }
     }
 
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);

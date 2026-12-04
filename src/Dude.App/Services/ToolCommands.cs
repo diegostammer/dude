@@ -24,6 +24,7 @@ namespace Dude.App.Services;
 public sealed class ToolCommands(AppServices services) : IClientCommands
 {
     private ExportPlan? _export;
+    private int _exported;
     private ImportSteps? _import;
 
     public bool Handles(string command) => command.ToLowerInvariant() is "export" or "import" or "copy";
@@ -44,7 +45,7 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
             };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or FormatException or InvalidOperationException
-            or JsonException or System.Xml.XmlException or ConnectionException or NotSupportedException or DocumentFormat.OpenXml.Packaging.OpenXmlPackageException)
+            or JsonException or System.Xml.XmlException or ConnectionException or NotSupportedException or InvalidDataException or DocumentFormat.OpenXml.Packaging.OpenXmlPackageException)
         {
             return Failed(Loc.Instance.Format("Script.CommandFailed", name, e.Message));
         }
@@ -62,7 +63,7 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
             _export = null;
         }
 
-        return new FileCapture(services, plan);
+        return new FileCapture(services, plan, () => ++_exported);
     }
 
     private static ClientCommandResult Done(string message) => new(message);
@@ -81,6 +82,7 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
         if (arguments.TrimStart().StartsWith('{'))
         {
             _export = FromJson(arguments, context.Directory) with { Dialect = context.Dialect };
+            _exported = 0;
             return Done(Loc.Instance.Format("Script.ExportNext", _export.File));
         }
 
@@ -95,7 +97,8 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
                 return Done(Loc.Instance["Script.ExportOff"]);
             case "set" when _export is { Once: false } plan:
                 _export = Set(plan, args, context.Directory);
-                return Done(Loc.Instance.Format("Script.ExportSet", _export.File, _export.Options.Format));
+                _exported = 0;
+                return Done(Loc.Instance.Format("Script.ExportSet", _export.File ?? "…", _export.Options.Format));
             case "set":
                 return Failed(Loc.Instance.Format("Script.CommandNeeds", "@export set", "@export on"));
             default:
@@ -107,7 +110,8 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
     private static ExportPlan Set(ExportPlan plan, ClientCommandArguments args, string directory)
     {
         var file = args["Filename"] is { } name ? Path.GetFullPath(Path.Combine(directory, name)) : plan.File;
-        var format = args["Format"] is { } given ? FormatNamed(given) : file is null ? plan.Options.Format : FormatOfFile(file, plan.Options.Format);
+        // An explicit Format stays; otherwise the file's extension says.
+        var format = args["Format"] is { } given ? FormatNamed(given) : file is null || plan.FormatGiven ? plan.Options.Format : FormatOfFile(file, plan.Options.Format);
         var options = plan.Options with
         {
             Format = format,
@@ -116,7 +120,7 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
             NullText = args["NullText"] ?? plan.Options.NullText,
             Encoding = args["Encoding"] is { } encoding ? ExportSettings.EncodingNamed(encoding) : plan.Options.Encoding,
         };
-        return plan with { File = file, Options = options, Append = args.Flag("AppendFile", plan.Append) };
+        return plan with { File = file, Options = options, Append = args.Flag("AppendFile", plan.Append), FormatGiven = plan.FormatGiven || args["Format"] is not null };
     }
 
     /// <summary>DBeaver's JSON: type, consumer (outputFolder, outputFilePattern, outputEncoding, outputEncodingBOM) and processor (extension, delimiter, header, nullString, quoteChar).</summary>
@@ -177,23 +181,25 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
         /// <summary>Only the next statement (DBeaver's JSON form).</summary>
         public bool Once { get; init; }
 
+        /// <summary>The format was named (so a file name's extension does not change it).</summary>
+        public bool FormatGiven { get; init; }
+
         /// <summary>Every result set is added to the one file instead of numbered files.</summary>
         public bool Append { get; init; }
     }
 
     /// <summary>Writes the result sets of one statement to files as they arrive.</summary>
-    private sealed class FileCapture(AppServices services, ExportPlan plan) : IResultCapture
+    private sealed class FileCapture(AppServices services, ExportPlan plan, Func<int> next) : IResultCapture
     {
         private System.Threading.Channels.Channel<object?[]>? _rows;
         private Task<long>? _writer;
         private FileStream? _stream;
         private string? _file;
         private string? _refusal;
-        private int _count;
 
         public void Start(IReadOnlyList<ColumnInfo> columns)
         {
-            _count++;
+            var count = next();
             var now = DateTime.Now;
             var table = columns.FirstOrDefault(c => c.Source is not null)?.Source!.Table ?? "export";
             var file = ExportSettings.ExpandVariables(plan.File!, new Dictionary<string, string>
@@ -202,7 +208,7 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
                 ["timestamp"] = now.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture),
                 ["date"] = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             });
-            _file = _count == 1 || plan.Append ? file : Path.Join(Path.GetDirectoryName(file), $"{Path.GetFileNameWithoutExtension(file)}-{_count}{Path.GetExtension(file)}");
+            _file = count == 1 || plan.Append ? file : Path.Join(Path.GetDirectoryName(file), $"{Path.GetFileNameWithoutExtension(file)}-{count}{Path.GetExtension(file)}");
             _refusal = services.Settings.Policy.CheckExport(_file) is { } refused ? Loc.Instance.Format("Export.Refused." + refused, string.Join(", ", services.Settings.Policy.ExportDirectories)) : null;
             if (_refusal is not null)
             {
@@ -360,8 +366,9 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
             Target = table,
             Columns = columns,
             Mode = clean == "clear" ? ImportMode.TruncateFirst : ImportMode.Append,
-            CreateTableSql = create,
-            Before = clean == "drop" ? [$"DROP TABLE IF EXISTS {table.ToSql(dialect)}"] : [],
+
+            // CleanData=Drop drops the table before creating it again.
+            CreateTableSql = clean == "drop" ? $"DROP TABLE IF EXISTS {table.ToSql(dialect)};\n{create}" : create,
         };
     }
 

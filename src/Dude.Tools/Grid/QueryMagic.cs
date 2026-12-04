@@ -161,25 +161,19 @@ public sealed record QueryMagic(string Column, MagicKind Kind, IReadOnlyList<str
         _ => null,
     };
 
-    private static readonly Dictionary<string, string> Symbols = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Symbols of common currencies; other codes show as themselves.</summary>
+    private static readonly Dictionary<string, string> Symbols = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["USD"] = "$", ["EUR"] = "€", ["GBP"] = "£", ["JPY"] = "¥", ["CNY"] = "¥", ["INR"] = "₹", ["BRL"] = "R$", ["CAD"] = "CA$",
+        ["AUD"] = "A$", ["MXN"] = "MX$", ["KRW"] = "₩", ["RUB"] = "₽", ["TRY"] = "₺", ["PLN"] = "zł", ["UAH"] = "₴", ["ILS"] = "₪",
+        ["NGN"] = "₦", ["VND"] = "₫", ["PHP"] = "₱", ["THB"] = "฿", ["CHF"] = "CHF", ["SEK"] = "kr", ["NOK"] = "kr", ["DKK"] = "kr",
+    };
 
-    /// <summary>The culture's number format with the symbol of an ISO currency code (the code itself when unknown).</summary>
+    /// <summary>The culture's number format with the symbol of an ISO currency code.</summary>
     private static NumberFormatInfo Currency(CultureInfo culture, string code)
     {
-        string symbol;
-        lock (Symbols)
-        {
-            if (!Symbols.TryGetValue(code, out symbol!))
-            {
-                symbol = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
-                    .Select(c => new RegionInfo(c.Name))
-                    .FirstOrDefault(r => string.Equals(r.ISOCurrencySymbol, code, StringComparison.OrdinalIgnoreCase))?.CurrencySymbol ?? code.ToUpperInvariant();
-                Symbols[code] = symbol;
-            }
-        }
-
         var format = (NumberFormatInfo)culture.NumberFormat.Clone();
-        format.CurrencySymbol = symbol;
+        format.CurrencySymbol = Symbols.TryGetValue(code, out var symbol) ? symbol : code.ToUpperInvariant();
         return format;
     }
 
