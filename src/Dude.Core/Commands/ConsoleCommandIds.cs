@@ -52,6 +52,7 @@ public static class ConsoleCommandIds
     public const string RunFile = "db.runFile";
     public const string SaveAsScript = "db.saveAsScript";
     public const string Morph = "editor.morph";
+    public const string EditInsertValues = "editor.editInsertValues";
     public const string NewScratch = "file.newScratch";
     public const string SelectFirstRows = "db.selectFirstRows";
     public const string CountRows = "db.countRows";

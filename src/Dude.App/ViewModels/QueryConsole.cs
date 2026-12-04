@@ -741,6 +741,77 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
+    // ---- INSERT values as a table -------------------------------------------------------------
+
+    private InsertParts? _insertParts;
+    private (int Start, int Length) _insertRange;
+
+    /// <summary>The INSERT at the caret is open as a table.</summary>
+    [ObservableProperty] public partial bool ShowInsertEditor { get; private set; }
+
+    public IReadOnlyList<string> InsertColumns => _insertParts?.Columns ?? [];
+
+    /// <summary>The rows being edited; each value is SQL (a quoted string, a number, NULL, an expression).</summary>
+    public ObservableCollection<InsertRowEdit> InsertRows { get; } = [];
+
+    [ObservableProperty] public partial InsertRowEdit? SelectedInsertRow { get; set; }
+
+    /// <summary>Opens the values of the INSERT statement at the caret as a table.</summary>
+    [RelayCommand]
+    public void EditInsertValues()
+    {
+        if (CurrentStatement is not { } statement || InsertValues.Parse(statement.Text, Dialect) is not { } parts)
+        {
+            Output.Add(Loc.Instance["Console.NoInsert"]);
+            OutputRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        _insertParts = parts;
+        _insertRange = (statement.Start, statement.Text.Length);
+        InsertRows.Clear();
+        foreach (var row in parts.Rows)
+        {
+            InsertRows.Add(new InsertRowEdit(parts.Columns.Count, row));
+        }
+
+        OnPropertyChanged(nameof(InsertColumns));
+        ShowInsertEditor = true;
+    }
+
+    [RelayCommand]
+    public void AddInsertRow()
+    {
+        var row = new InsertRowEdit(InsertColumns.Count, []);
+        InsertRows.Add(row);
+        SelectedInsertRow = row;
+    }
+
+    [RelayCommand]
+    public void RemoveInsertRow()
+    {
+        if (SelectedInsertRow is { } row)
+        {
+            InsertRows.Remove(row);
+        }
+    }
+
+    /// <summary>Writes the rows back into the statement.</summary>
+    [RelayCommand]
+    public void ApplyInsertValues()
+    {
+        if (_insertParts is { } parts && InsertRows.Count > 0)
+        {
+            var text = parts.Write(InsertRows.Select(r => r.Values));
+            Edit(_insertRange.Start, _insertRange.Length, text, _insertRange.Start, 0);
+        }
+
+        ShowInsertEditor = false;
+    }
+
+    [RelayCommand]
+    public void CloseInsertValues() => ShowInsertEditor = false;
+
     // ---- Morph selection ----------------------------------------------------------------------
 
     [ObservableProperty] public partial bool ShowMorph { get; set; }
@@ -2787,5 +2858,29 @@ public sealed record CompareChoice(string Title, Func<string> Text);
 public sealed record ConsoleSchemaChoice(string Name, int? Objects)
 {
     public string Label => Objects is { } count ? $"{Name}  ({count})" : Name;
+}
+
+/// <summary>One row of the INSERT values editor; <c>row[i]</c> is the SQL of column i.</summary>
+public sealed class InsertRowEdit : ObservableObject
+{
+    private readonly string[] _values;
+
+    public InsertRowEdit(int columns, IReadOnlyList<string> values)
+    {
+        _values = [.. Enumerable.Range(0, columns).Select(i => i < values.Count ? values[i] : "NULL")];
+    }
+
+    public IReadOnlyList<string> Values => _values;
+
+    [System.Runtime.CompilerServices.IndexerName("Item")]
+    public string this[int index]
+    {
+        get => _values[index];
+        set
+        {
+            _values[index] = value ?? string.Empty;
+            OnPropertyChanged("Item[]");
+        }
+    }
 }
 

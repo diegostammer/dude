@@ -311,6 +311,7 @@
                   <MenuItem Header="{l:Tr Console.InsertUuid}" InputGesture="Ctrl+Alt+U" Tag="editor.insertUuid" />
                   <MenuItem Header="{l:Tr Console.PasteFromStack}" InputGesture="Ctrl+Shift+V" Tag="editor.pasteFromStack" />
                   <MenuItem Header="{l:Tr Console.Morph}" Tag="editor.morph" />
+                  <MenuItem Header="{l:Tr Console.EditInsertValues}" Tag="editor.editInsertValues" />
                 </MenuItem>
                 <MenuItem Header="{l:Tr Console.MenuCopyAs}">
                   <MenuItem Header="{l:Tr Console.CopyCSharp}" Tag="editor.copyCSharp" />
@@ -382,6 +383,19 @@
             <Button Command="{Binding DeclineCommand}" Content="{l:Tr Console.Stop}" AutomationProperties.Name="{l:Tr Console.Stop}" />
           </StackPanel>
         </StackPanel>
+      </Border>
+      <!-- The values of an INSERT statement as a table -->
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowInsertEditor}" Name="InsertPanel">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
+            <Button Content="{l:Tr Console.InsertApply}" Command="{Binding ApplyInsertValuesCommand}" AutomationProperties.Name="{l:Tr Console.InsertApply}" />
+            <Button Content="{l:Tr Console.InsertAddRow}" Command="{Binding AddInsertRowCommand}" AutomationProperties.Name="{l:Tr Console.InsertAddRow}" />
+            <Button Content="{l:Tr Console.InsertRemoveRow}" Command="{Binding RemoveInsertRowCommand}" AutomationProperties.Name="{l:Tr Console.InsertRemoveRow}" />
+            <Button Content="{l:Tr Common.Close}" Command="{Binding CloseInsertValuesCommand}" AutomationProperties.Name="{l:Tr Console.InsertClose}" />
+          </StackPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="muted" FontSize="12" Text="{l:Tr Console.InsertHelp}" Margin="0,0,0,6" TextWrapping="Wrap" />
+          <ContentControl Name="InsertGridHost" MaxHeight="240" />
+        </DockPanel>
       </Border>
       <!-- Morph selection: the selection as a quoted, delimited list -->
       <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowMorph}" Name="MorphPanel">

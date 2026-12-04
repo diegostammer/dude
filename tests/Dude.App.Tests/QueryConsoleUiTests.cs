@@ -2221,5 +2221,40 @@ public class QueryConsoleUiTests(PostgresUi pg)
         await Until(() => !console.IsRunning && console.Output[^1].StartsWith(Loc("Console.ClientFailed", h.Services.Settings.Current.Explorer.PsqlPath, string.Empty), StringComparison.Ordinal), "the missing program");
     }
 
+
+    [AvaloniaFact]
+    [Feature("EDIT-0031")]
+    public void The_values_of_an_insert_are_edited_as_a_table()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "SELECT 1;\nINSERT INTO t (id, name) VALUES (1, 'anna'), (2, 'bob');");
+        u.CaretTo(15);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.EditInsertValues"));
+        console.ShowInsertEditor.ShouldBeTrue();
+        var grid = h.In<DataGrid>(console, T("Console.InsertValues"));
+        grid.Columns.Select(c => c.Header).ShouldBe(["id", "name"]);
+        u.EditCell(grid, 1, "name", "'robert'");
+        u.Click(h.In<Button>(console, T("Console.InsertAddRow")));
+        u.EditCell(grid, 2, "id", "3");
+        h.Screenshot("104-console-insert-values");
+        u.ClickCell(grid, 0, "id");
+        u.Click(h.In<Button>(console, T("Console.InsertRemoveRow")));
+        u.Click(h.In<Button>(console, T("Console.InsertApply")));
+        console.Text.ShouldBe("SELECT 1;\nINSERT INTO t (id, name) VALUES\n    (2, 'robert'),\n    (3, NULL);");
+        console.ShowInsertEditor.ShouldBeFalse();
+
+        u.Click(h.EditorOf(console));
+        u.CaretTo(15);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.EditInsertValues"));
+        u.Click(h.In<Button>(console, T("Console.InsertClose")));
+        console.ShowInsertEditor.ShouldBeFalse();
+        u.Click(h.EditorOf(console));
+        u.CaretTo(2);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.EditInsertValues"));
+        console.Output[^1].ShouldBe(T("Console.NoInsert"));
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

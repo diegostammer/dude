@@ -76,6 +76,7 @@ public static class ConsoleCommands
         Editor(Ids.Complete, "Console.Complete", c => c.RequestEditorAction(EditorAction.Complete), "autocomplete", "suggest");
         Editor(Ids.Find, "Console.Find", c => c.RequestEditorAction(EditorAction.Find), "search", "replace");
         Editor(Ids.PasteFromStack, "Console.PasteFromStack", c => c.PasteFromStack(), "clipboard history", "paste");
+        Editor(Ids.EditInsertValues, "Console.EditInsertValues", c => c.EditInsertValues(), "insert", "grid", "table");
         Editor(Ids.Morph, "Console.Morph", c => c.MorphSelection(), "list", "quote", "delimit");
         Editor(Ids.ToggleComment, "Console.ToggleComment", c => c.ToggleComment(), "uncomment");
         Editor(Ids.UpperCase, "Console.UpperCase", c => c.ChangeCase(upper: true), "case");

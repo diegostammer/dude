@@ -251,6 +251,9 @@ public sealed partial class QueryConsoleView : UserControl
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
                 break;
+            case nameof(QueryConsoleViewModel.ShowInsertEditor) when _console!.ShowInsertEditor:
+                this.FindControl<ContentControl>("InsertGridHost")!.Content = InsertGrid(_console);
+                break;
             case nameof(QueryConsoleViewModel.ResultsVisible) or nameof(QueryConsoleViewModel.ResultsMaximized) or nameof(QueryConsoleViewModel.ResultsBeside):
                 ApplyLayout();
                 break;
@@ -798,6 +801,27 @@ public sealed partial class QueryConsoleView : UserControl
         editor.IsVisible = showEditor;
         splitter.IsVisible = showEditor && showResults;
         results.IsVisible = showResults;
+    }
+
+    /// <summary>The editable grid of the INSERT values: one column per column of the statement.</summary>
+    private static DataGrid InsertGrid(QueryConsoleViewModel console)
+    {
+        var grid = new DataGrid
+        {
+            ItemsSource = console.InsertRows,
+            CanUserSortColumns = false,
+            GridLinesVisibility = DataGridGridLinesVisibility.All,
+            HeadersVisibility = DataGridHeadersVisibility.All,
+            RowHeight = 24,
+        };
+        AutomationProperties.SetName(grid, Loc.Instance["Console.InsertValues"]);
+        grid.Bind(DataGrid.SelectedItemProperty, new Binding(nameof(QueryConsoleViewModel.SelectedInsertRow)) { Source = console, Mode = BindingMode.TwoWay });
+        for (var i = 0; i < console.InsertColumns.Count; i++)
+        {
+            grid.Columns.Add(new DataGridTextColumn { Header = console.InsertColumns[i], Binding = new Binding($"[{i}]") { Mode = BindingMode.TwoWay } });
+        }
+
+        return grid;
     }
 
     /// <summary>A detached result opens in a window of its own.</summary>
