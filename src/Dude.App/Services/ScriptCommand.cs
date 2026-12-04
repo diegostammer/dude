@@ -92,6 +92,7 @@ public static class ScriptCommand
                 Permission = ExecutionPermissions.For(services.Settings.Current.Permissions, source.ConnectionType),
                 BaseDirectory = request.File == "-" ? null : Path.GetDirectoryName(Path.GetFullPath(request.File)),
                 Origin = "command line",
+                Commands = new ToolCommands(services),
             };
             var runner = new ScriptRunner(connection.Session, dialect, history: services.History, source: source);
             var writer = request.Output == RunRequest.Json ? (ResultWriter)new JsonResults(output) : new CsvResults(output);

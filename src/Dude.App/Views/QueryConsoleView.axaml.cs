@@ -669,7 +669,7 @@ public sealed partial class QueryConsoleView : UserControl
         {
             foreach (var result in results)
             {
-                var tab = new TabItem { Header = Header(result), Tag = result, Content = ResultContent(result) };
+                var tab = new TabItem { Header = Header(result), Tag = result, Content = ResultContent(result), ContextMenu = TabMenu(result) };
                 AutomationProperties.SetName(tab, result.Title);
                 _tabs.Items.Add(tab);
             }
@@ -685,6 +685,34 @@ public sealed partial class QueryConsoleView : UserControl
 
     private static string Header(ResultTabViewModel result) => (result.IsPinned ? "• " : string.Empty) + result.Title;
 
+    /// <summary>The menu of a result's tab (or title): rename, pin, close it, the others or all unpinned ones, merge them all.</summary>
+    private ContextMenu TabMenu(ResultTabViewModel result)
+    {
+        var console = _console!;
+        MenuItem Item(string key, System.Windows.Input.ICommand command, object? parameter = null)
+        {
+            var item = new MenuItem { Header = Loc.Instance[key], Command = command, CommandParameter = parameter };
+            AutomationProperties.SetName(item, Loc.Instance[key]);
+            return item;
+        }
+
+        return new ContextMenu
+        {
+            Items =
+            {
+                Item("Console.RenameResult", console.RenameResultCommand, result),
+                Item(result.IsPinned ? "Console.Unpin" : "Console.Pin", console.TogglePinCommand, result),
+                Item("Console.Detach", console.DetachResultCommand, result),
+                new Separator(),
+                Item("Console.CloseResult", console.CloseResultCommand, result),
+                Item("Console.CloseOtherResults", console.CloseOtherResultsCommand, result),
+                Item("Console.CloseUnpinnedResults", console.CloseUnpinnedResultsCommand),
+                new Separator(),
+                Item("Console.MergeResults", console.MergeResultsCommand),
+            },
+        };
+    }
+
     /// <summary>Follows a result's changes: a new edit buffer or revealed values rebuild it, pinning renames its tab.</summary>
     private void Watch(ResultTabViewModel result)
     {
@@ -695,7 +723,7 @@ public sealed partial class QueryConsoleView : UserControl
 
         result.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned))
+            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title))
             {
                 Refresh(result, content: e.PropertyName == nameof(ResultTabViewModel.Buffer));
             }
@@ -712,6 +740,8 @@ public sealed partial class QueryConsoleView : UserControl
         }
 
         tab.Header = Header(result);
+        tab.ContextMenu = TabMenu(result);
+        AutomationProperties.SetName(tab, result.Title);
         if (content)
         {
             tab.Content = ResultContent(result);
@@ -730,7 +760,7 @@ public sealed partial class QueryConsoleView : UserControl
                 Place(grid, splitter, (2 * i) - 1, sideBySide, GridLength.Auto, sideBySide ? 4 : double.NaN, sideBySide ? double.NaN : 4);
             }
 
-            var title = new TextBlock { Text = Header(results[i]), FontWeight = FontWeight.SemiBold, Margin = new Thickness(8, 4, 8, 0) };
+            var title = new TextBlock { Text = Header(results[i]), FontWeight = FontWeight.SemiBold, Margin = new Thickness(8, 4, 8, 0), Background = Brushes.Transparent, ContextMenu = TabMenu(results[i]) };
             DockPanel.SetDock(title, Avalonia.Controls.Dock.Top);
             var cell = new DockPanel { ClipToBounds = true, Children = { title, ResultContent(results[i]) } };
             AutomationProperties.SetName(cell, results[i].Title);
@@ -834,7 +864,8 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>A detached result opens in a window of its own.</summary>
     private void OnDetachRequested(object? sender, ResultTabViewModel result)
     {
-        var window = new Window { Title = result.Title, Width = 900, Height = 520, Content = ResultBody(result) };
+        var window = new Window { Width = 900, Height = 520, Content = ResultBody(result) };
+        window.Bind(Window.TitleProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         window.Closed += (_, _) => _detached.Remove(window);
         _detached.Add(window);
         window.Show();
@@ -903,6 +934,7 @@ public sealed partial class QueryConsoleView : UserControl
             bar.Children.Insert(2, BarButton("Console.Export", console.ExportResultTabCommand, result));
             bar.Children.Insert(3, BarButton("Console.PrintResult", console.PrintResultCommand, result));
             bar.Children.Add(summary);
+            bar.Children.Add(new TextBlock { Text = result.ColumnCount, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, FontSize = 12, Classes = { "muted" } });
         }
 
         return bar;
@@ -954,7 +986,7 @@ public sealed partial class QueryConsoleView : UserControl
             RowHeight = 24,
             FontFamily = (FontFamily?)Application.Current?.FindResource("DudeEditorFontFamily") ?? FontFamily.Default,
         };
-        AutomationProperties.SetName(grid, result.Title);
+        grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         foreach (var column in buffer.Columns)
         {
             var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name);
@@ -1038,11 +1070,24 @@ public sealed partial class QueryConsoleView : UserControl
             RowHeight = 24,
             FontFamily = (FontFamily?)Application.Current?.FindResource("DudeEditorFontFamily") ?? FontFamily.Default,
         };
-        AutomationProperties.SetName(grid, result.Title);
+        grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         for (var i = 0; i < result.Columns.Count; i++)
         {
             var column = result.Columns[i];
             var ordinal = i;
+            if (result.Magics[i] is { } magic && !result.Masked.Contains(i))
+            {
+                grid.Columns.Add(new DataGridTemplateColumn
+                {
+                    Header = magic.Column,
+                    CellTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<object?[]>((_, _) => new ContentControl
+                    {
+                        [!ContentControl.ContentProperty] = new Binding(".") { Converter = new FuncValueConverter<object?[], Control?>(r => r is null ? null : MagicCell(result, magic, r[ordinal])) },
+                    }),
+                });
+                continue;
+            }
+
             grid.Columns.Add(new DataGridTextColumn
             {
                 Header = column.Name,
@@ -1053,6 +1098,70 @@ public sealed partial class QueryConsoleView : UserControl
         }
 
         return grid;
+    }
+
+    /// <summary>
+    /// A value shown by its query magic: links, e-mail addresses and gotos as clickable text, a progress bar, an image,
+    /// or formatted text (check marks, money, stars, Unix time, enum labels).
+    /// </summary>
+    internal static Control MagicCell(ResultTabViewModel result, Dude.Tools.Grid.QueryMagic magic, object? value)
+    {
+        var text = magic.Text(value, CultureInfo.CurrentCulture, result.Enums);
+        TextBlock Plain(string? shown) => new() { Text = shown ?? "NULL", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(4, 0) };
+        if (text is null)
+        {
+            return Plain(null);
+        }
+
+        switch (magic.Kind)
+        {
+            case Dude.Tools.Grid.MagicKind.Link or Dude.Tools.Grid.MagicKind.Email or Dude.Tools.Grid.MagicKind.Goto:
+                var link = new Button
+                {
+                    Content = new TextBlock { Text = text, TextDecorations = TextDecorations.Underline, Foreground = Brushes.SteelBlue },
+                    Background = Brushes.Transparent,
+                    BorderThickness = new Thickness(0),
+                    Padding = new Thickness(4, 0),
+                    Cursor = new Cursor(StandardCursorType.Hand),
+                };
+                AutomationProperties.SetName(link, text);
+                link.Click += (_, _) => result.Follow?.Invoke(magic, value);
+                return link;
+            case Dude.Tools.Grid.MagicKind.Progress when magic.Fraction(value) is { } fraction:
+                var bar = new ProgressBar { Minimum = 0, Maximum = 1, Value = fraction, MinWidth = 60, Height = 14, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                AutomationProperties.SetName(bar, text);
+                return new Grid { Margin = new Thickness(4, 0), Children = { bar, new TextBlock { Text = text, FontSize = 10, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center } } };
+            case Dude.Tools.Grid.MagicKind.Image when Picture(value) is { } bitmap:
+                var image = new Image
+                {
+                    Source = bitmap,
+                    Width = magic.Arguments is [var w, ..] && double.TryParse(w, CultureInfo.InvariantCulture, out var width) ? width : double.NaN,
+                    Height = magic.Arguments is [_, var h, ..] && double.TryParse(h, CultureInfo.InvariantCulture, out var height) ? height : 22,
+                    Stretch = Stretch.Uniform,
+                };
+                AutomationProperties.SetName(image, magic.Column);
+                return image;
+            default:
+                return Plain(text);
+        }
+    }
+
+    /// <summary>The picture in a value: its bytes, or a file at its path; null when it is neither.</summary>
+    private static Avalonia.Media.Imaging.Bitmap? Picture(object? value)
+    {
+        try
+        {
+            return value switch
+            {
+                byte[] bytes => new Avalonia.Media.Imaging.Bitmap(new MemoryStream(bytes)),
+                string path when File.Exists(path) => new Avalonia.Media.Imaging.Bitmap(path),
+                _ => null,
+            };
+        }
+        catch (Exception e) when (e is ArgumentException or IOException or InvalidOperationException or NotSupportedException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Sensitive columns show a mask until the user reveals the column or one value (the cell at the grid's current position).</summary>

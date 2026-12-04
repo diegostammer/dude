@@ -490,6 +490,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             AskText = (title, text) => Prompt.AskAsync(title, text),
             Export = request => OpenExport(request),
             OpenResultTab = result => Factory.OpenDocument(new ResultDocumentViewModel(result, source.Name)),
+            OpenNewQuery = sql => OpenConsole(console!.Source, sql),
+            OpenGoto = (table, column, value) => _ = column is null
+                ? OpenTableAtKey(console!.Source, table, value)
+                : OpenTableFiltered(console!.Source, table, $"{console.Dialect.QuoteIfNeeded(column)} = {console.Dialect.Literal(value)}"),
             OpenFile = path => OpenFiles([path]),
             PickFile = async title => FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(title, false).ConfigureAwait(true) is [var file, ..] ? file : null,
             OtherTexts = () => Factory.OpenDocuments.Where(d => !ReferenceEquals(d, console)).Select(d => d switch

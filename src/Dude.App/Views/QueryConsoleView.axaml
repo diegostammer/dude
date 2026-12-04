@@ -199,6 +199,7 @@
           <TextBlock Classes="label" Text="{l:Tr Console.Layout}" />
           <CheckBox IsChecked="{Binding ResultsBeside}" Content="{l:Tr Console.ResultsBeside}" />
           <CheckBox IsChecked="{Binding InlineResults}" Content="{l:Tr Console.InlineResults}" />
+          <Button Padding="8,2" Content="{l:Tr Console.MergeResults}" Command="{Binding MergeResultsCommand}" AutomationProperties.Name="{l:Tr Console.MergeResults}" />
         </StackPanel>
         <StackPanel>
           <TextBlock Classes="label" Text="{l:Tr Console.CommitMode}" />
@@ -456,8 +457,11 @@
                 <CheckBox IsChecked="{Binding FailuresOnly}" Content="{l:Tr Console.FailuresOnly}" />
                 <Button Padding="8,2" Content="{l:Tr Console.CopyLog}" Command="{Binding CopyLogCommand}" AutomationProperties.Name="{l:Tr Console.CopyLog}" />
                 <Button Padding="8,2" Content="{l:Tr Console.SaveLog}" Command="{Binding SaveLogCommand}" AutomationProperties.Name="{l:Tr Console.SaveLog}" />
+                <Button Padding="8,2" Content="{l:Tr Console.ReopenStatement}" Command="{Binding ReopenStatementCommand}" CommandParameter="{Binding SelectedLogRow}"
+                        AutomationProperties.Name="{l:Tr Console.ReopenStatement}" />
+                <TextBlock VerticalAlignment="Center" Classes="muted" Text="{Binding LogCounts}" Name="LogCounts" />
               </StackPanel>
-              <ListBox Name="LogList" ItemsSource="{Binding VisibleLog}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Log}">
+              <ListBox Name="LogList" ItemsSource="{Binding VisibleLog}" SelectedItem="{Binding SelectedLogRow}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Log}">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:ConsoleLogRow">
                     <TextBlock Text="{Binding Text}" Classes.error="{Binding Failed}" />

@@ -214,6 +214,54 @@ public static class TabularReaders
         _ => value.GetRawText(), // objects and arrays stay as JSON text (for json/jsonb columns)
     };
 
+    /// <summary>
+    /// Fixed-width text: each line is cut at the 0-based <paramref name="starts"/> (the first column starts at the first
+    /// of them); values are trimmed and empty ones read as NULL. With <paramref name="header"/>, the first line names the columns.
+    /// </summary>
+    public static TabularData ReadFixedWidth(string text, IReadOnlyList<int> starts, bool header = true)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(starts);
+        if (starts.Count == 0)
+        {
+            throw new ArgumentException("At least one column start is needed.", nameof(starts));
+        }
+
+        var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Where(l => l.Trim().Length > 0).ToList();
+        string?[] Cut(string line) => starts.Select((start, i) =>
+        {
+            var end = i + 1 < starts.Count ? Math.Min(starts[i + 1], line.Length) : line.Length;
+            var value = start < line.Length ? line[start..Math.Max(start, end)].Trim() : string.Empty;
+            return value.Length == 0 ? null : value;
+        }).ToArray();
+        var columns = header && lines.Count > 0
+            ? Cut(lines[0]).Select((name, i) => name ?? "column" + (i + 1).ToString(CultureInfo.InvariantCulture)).ToList()
+            : starts.Select((_, i) => "column" + (i + 1).ToString(CultureInfo.InvariantCulture)).ToList();
+        var rows = lines.Skip(header ? 1 : 0).Select(l => Cut(l).Cast<object?>().ToArray()).ToList();
+        return new TabularData(columns, rows);
+    }
+
+    /// <summary>
+    /// XML whose root holds one element per row; a row's child elements (or, without children, its attributes) are its
+    /// columns. Columns are the union of all names, in first-seen order; an empty element reads as NULL.
+    /// </summary>
+    public static TabularData ReadXml(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var root = System.Xml.Linq.XDocument.Parse(text).Root!;
+        var records = root.Elements().Select(row => row.HasElements
+            ? row.Elements().Select(e => (Name: e.Name.LocalName, Value: e.IsEmpty || e.Value.Length == 0 ? null : e.Value)).ToList()
+            : row.Attributes().Select(a => (Name: a.Name.LocalName, Value: (string?)a.Value)).ToList()).ToList();
+        var columns = new List<string>();
+        foreach (var (name, _) in records.SelectMany(r => r).Where(f => !columns.Contains(f.Name)))
+        {
+            columns.Add(name);
+        }
+
+        var rows = records.Select(r => columns.Select(c => (object?)r.FirstOrDefault(f => f.Name == c).Value).ToArray()).ToList();
+        return new TabularData(columns, rows);
+    }
+
     /// <summary>Reads one sheet of an XLSX workbook (the first, or <paramref name="sheetName"/>).</summary>
     public static TabularData ReadXlsx(Stream stream, string? sheetName = null, bool header = true)
     {

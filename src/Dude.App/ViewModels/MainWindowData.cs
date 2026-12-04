@@ -26,6 +26,22 @@ public sealed partial class MainWindowViewModel
         return editor;
     }
 
+    /// <summary>Opens a data editor at the row whose key has a value (a goto query magic without a column).</summary>
+    public TableEditorViewModel OpenTableAtKey(DataSource source, TableRef table, object? value)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var editor = TableEditor(source, table);
+        editor.FilterByKey(value);
+        var opened = (TableEditorViewModel)Factory.OpenDocument(editor);
+        if (opened != editor)
+        {
+            opened.FilterByKey(value);
+            _ = opened.ReloadAsync();
+        }
+
+        return opened;
+    }
+
     /// <summary>Opens a data editor showing only the rows matching a condition (a referenced or referencing row).</summary>
     public TableEditorViewModel OpenTableFiltered(DataSource source, TableRef table, string where)
     {

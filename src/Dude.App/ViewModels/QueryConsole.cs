@@ -29,13 +29,25 @@ public sealed partial class ResultTabViewModel : ObservableObject
         Title = title;
         Columns = columns;
         Sql = sql;
+        Magics = [.. columns.Select(c => Dude.Tools.Grid.QueryMagic.Parse(c.Name))];
     }
+
+    /// <summary>The query magic of each column (from its alias), or null.</summary>
+    public IReadOnlyList<Dude.Tools.Grid.QueryMagic?> Magics { get; }
+
+    /// <summary>Custom enums for enum magics (enums.json in the settings folder).</summary>
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Enums { get; set; }
+
+    /// <summary>Follows a link, e-mail or goto magic for a value.</summary>
+    public Action<Dude.Tools.Grid.QueryMagic, object?>? Follow { get; set; }
 
     /// <summary>A tab showing an execution plan instead of rows.</summary>
     public ResultTabViewModel(string title, PlanViewModel plan, string sql)
         : this(title, [], sql) => Plan = plan;
 
-    public string Title { get; }
+    /// <summary>The tab's name: the statement's leading comment, its table, "Result n", or what the user renamed it to.</summary>
+    [ObservableProperty]
+    public partial string Title { get; set; }
 
     /// <summary>The execution plan this tab shows, for an Explain tab.</summary>
     public PlanViewModel? Plan { get; }
@@ -89,6 +101,9 @@ public sealed partial class ResultTabViewModel : ObservableObject
     public partial double ElapsedMilliseconds { get; set; }
 
     public string Summary => string.Format(CultureInfo.CurrentCulture, Loc.Instance[Truncated ? "Console.RowsTruncated" : "Console.Rows"], Rows.Count, ElapsedMilliseconds);
+
+    /// <summary>"n columns", shown next to the row count and time.</summary>
+    public string ColumnCount => Loc.Instance.Format("Console.ColumnCount", Columns.Count);
 
     internal void Refresh() => OnPropertyChanged(nameof(Summary));
 
@@ -228,6 +243,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         : base(KindName, id ?? $"{KindName}:{Guid.NewGuid():N}", DataSourceLook.Title(services, source))
     {
         _services = services;
+        _commands = new ToolCommands(services);
         _metadata = metadata ?? (() => null);
         Source = source;
         SetDefaultTitle(TitleOf(source));
@@ -1419,6 +1435,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         NextStatement();
     }
 
+    /// <summary>@export, @import and @copy (their state, e.g. an export in progress, lasts across runs like psql's settings).</summary>
+    private readonly ToolCommands _commands;
+
     private RunOptions Options() => new()
     {
         Permission = Core.Execution.ExecutionPermissions.For(_services.Settings.Current.Permissions, Source.ConnectionType),
@@ -1431,6 +1450,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         BlockStructureChanges = Source.Restrictions.NoStructureChanges,
         BlockScripts = Source.Restrictions.NoScripts,
         BaseDirectory = BaseDirectory.Trim().Length == 0 ? null : BaseDirectory.Trim(),
+        Commands = _commands,
         Execution = new ExecutionOptions { MaxRows = _sink is null ? Math.Max(0, MaxRows) : 0, TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = 100_000 },
     };
 
@@ -1505,9 +1525,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         OutputRequested?.Invoke(this, EventArgs.Empty);
                         break;
                     case StatementOutput { Event: ResultSetStarted set }:
-                        current = new ResultTabViewModel(statement?.LeadingComment ?? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Result"], Results.Count + 1), set.Columns, statement?.Text ?? script)
+                        current = new ResultTabViewModel(statement?.LeadingComment ?? ResultTitle(set.Columns), set.Columns, statement?.Text ?? script)
                         {
                             StatementEnd = statement is null ? null : _runOffset + statement.End,
+                            Enums = Enums(),
+                            Follow = FollowMagic,
                         };
                         if (execution.MaskSensitiveColumns)
                         {
@@ -1515,6 +1537,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         }
                         Results.Add(current);
                         SelectedResult ??= current;
+                        CapResults(current);
                         break;
                     case StatementOutput { Event: RowsChunk chunk } when current is not null:
                         foreach (var row in chunk.Rows)
@@ -1530,7 +1553,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                             Output.Add(await ResultText(current).ConfigureAwait(true));
                         }
 
-                        if (!IsReadOnly && !Source.Restrictions.NoDataEdits)
+                        if (!IsReadOnly && !Source.Restrictions.NoDataEdits && current.Magics.All(m => m is null))
                         {
                             current.MakeEditable();
                         }
@@ -1598,6 +1621,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             return;
         }
 
+        if (_services.Settings.Current.Execution.MergeResults && Results.Count(r => r.Plan is null) > 1)
+        {
+            await MergeResultsAsync().ConfigureAwait(true);
+        }
+
         var activation = _services.Settings.Current.Execution.ActivateOutput;
         if (activation == OutputActivation.Always
             || (failed && activation != OutputActivation.Never)
@@ -1614,6 +1642,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         var ms = finished.Elapsed.TotalMilliseconds;
         Log.Add(new ConsoleLogRow(DateTimeOffset.Now, finished.Status, ms, finished.Rows, statement.Text, at));
         OnPropertyChanged(nameof(VisibleLog));
+        OnPropertyChanged(nameof(LogCounts));
         _timings[at] = finished.Status == RunStatus.Succeeded
             ? string.Format(CultureInfo.CurrentCulture, "✓ {0:0} ms", ms)
             : "✗ " + finished.Status;
@@ -2534,6 +2563,175 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         if ((result ?? SelectedResult) is { } tab)
         {
             Results.Remove(tab);
+        }
+    }
+
+    /// <summary>Closes every result but this one (and the pinned ones).</summary>
+    [RelayCommand]
+    public void CloseOtherResults(ResultTabViewModel? result)
+    {
+        var kept = result ?? SelectedResult;
+        foreach (var other in Results.Where(r => r != kept && !r.IsPinned).ToList())
+        {
+            Results.Remove(other);
+        }
+    }
+
+    /// <summary>Closes every result that is not pinned.</summary>
+    [RelayCommand]
+    public void CloseUnpinnedResults()
+    {
+        foreach (var result in Results.Where(r => !r.IsPinned).ToList())
+        {
+            Results.Remove(result);
+        }
+    }
+
+    /// <summary>Asks for a new name for a result tab.</summary>
+    [RelayCommand]
+    public async Task RenameResultAsync(ResultTabViewModel? result)
+    {
+        if ((result ?? SelectedResult) is { } tab && AskText is { } ask
+            && await ask(Loc.Instance["Console.RenameResult"], tab.Title).ConfigureAwait(true) is { } name && name.Trim().Length > 0)
+        {
+            tab.Title = name.Trim();
+        }
+    }
+
+    /// <summary>Pins or unpins a result tab.</summary>
+    [RelayCommand]
+    public void TogglePin(ResultTabViewModel? result)
+    {
+        if ((result ?? SelectedResult) is { } tab)
+        {
+            tab.IsPinned = !tab.IsPinned;
+        }
+    }
+
+    /// <summary>A new result's name: its table when all its columns come from one, otherwise "Result n".</summary>
+    private string ResultTitle(IReadOnlyList<ColumnInfo> columns)
+    {
+        if (columns.Select(c => c.Source?.Table).Distinct().ToList() is not [{ } table])
+        {
+            return string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Result"], Results.Count + 1);
+        }
+
+        var title = table;
+        for (var n = 2; Results.Any(r => r.Title == title); n++)
+        {
+            title = $"{table} ({n})";
+        }
+
+        return title;
+    }
+
+    /// <summary>Keeps at most the configured number of result tabs: the oldest unpinned ones close first.</summary>
+    private void CapResults(ResultTabViewModel newest)
+    {
+        var cap = _services.Settings.Current.Execution.MaxResultTabs;
+        while (cap > 0 && Results.Count > cap && Results.FirstOrDefault(r => !r.IsPinned && r != newest) is { } oldest)
+        {
+            Results.Remove(oldest);
+        }
+    }
+
+    /// <summary>All result sets as one text, each under its name, in the output.</summary>
+    [RelayCommand]
+    public async Task MergeResultsAsync()
+    {
+        var results = Results.Where(r => r.Plan is null).ToList();
+        if (results.Count == 0)
+        {
+            return;
+        }
+
+        var text = new System.Text.StringBuilder();
+        foreach (var result in results)
+        {
+            text.Append("== ").Append(result.Title).Append(" (").Append(result.Summary).AppendLine(") ==");
+            text.AppendLine((await ResultText(result).ConfigureAwait(true)).TrimEnd());
+        }
+
+        Output.Add(Loc.Instance.Format("Console.Merged", results.Count) + Environment.NewLine + text.ToString().TrimEnd());
+        OutputRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    // ---- Query magics ----------------------------------------------------------------------------
+
+    /// <summary>Opens links and e-mail addresses (a test passes its own).</summary>
+    public Func<string, bool> Launch { get; set; } = ExternalLauncher.Open;
+
+    /// <summary>Opens a table of this data source at the rows whose column (null: the key) has a value.</summary>
+    public Action<Dude.Sdk.Editing.TableRef, string?, object?>? OpenGoto { get; set; }
+
+    /// <summary>Custom enums for enum magics, from enums.json in the settings folder (none when missing or unreadable).</summary>
+    private IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Enums()
+    {
+        var file = Path.Combine(_services.Paths.Config, "enums.json");
+        try
+        {
+            return File.Exists(file) ? Dude.Tools.Grid.QueryMagic.ReadEnums(File.ReadAllText(file)) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            Output.Add(Loc.Instance.Format("Console.EnumsUnreadable", file, e.Message));
+            return null;
+        }
+    }
+
+    /// <summary>A click on a magic value: a link or e-mail opens outside, a goto opens the other table.</summary>
+    public void FollowMagic(Dude.Tools.Grid.QueryMagic magic, object? value)
+    {
+        ArgumentNullException.ThrowIfNull(magic);
+        if (value is null)
+        {
+            return;
+        }
+
+        var text = Convert.ToString(value, CultureInfo.InvariantCulture)!;
+        switch (magic.Kind)
+        {
+            case Dude.Tools.Grid.MagicKind.Link:
+                Launch(text);
+                break;
+            case Dude.Tools.Grid.MagicKind.Email:
+                Launch("mailto:" + text);
+                break;
+            case Dude.Tools.Grid.MagicKind.Goto:
+                var (schema, table, column) = magic.Target(name => Schemas.Contains(name));
+                OpenGoto?.Invoke(new Dude.Sdk.Editing.TableRef(schema ?? EffectiveSchema, table), column, value);
+                break;
+        }
+    }
+
+    // ---- Session operation history ----------------------------------------------------------------
+
+    /// <summary>The statement selected in the log.</summary>
+    [ObservableProperty]
+    public partial ConsoleLogRow? SelectedLogRow { get; set; }
+
+    /// <summary>How many SELECT, INSERT, UPDATE and DELETE statements ran in this session, and how many failed.</summary>
+    public string LogCounts
+    {
+        get
+        {
+            int Count(string verb) => Log.Count(r => !r.Failed && string.Equals(Verb(r.Sql), verb, StringComparison.OrdinalIgnoreCase));
+            return Loc.Instance.Format("Console.LogCounts", Count("select"), Count("insert"), Count("update"), Count("delete"), Log.Count(r => r.Failed));
+        }
+    }
+
+    private string? Verb(string sql) => Dude.Sql.Analysis.StatementAnalyzer.Analyze(sql, Dialect).Verb;
+
+    /// <summary>Opens a new query console with the statement of a log row.</summary>
+    public Func<string, QueryConsoleViewModel>? OpenNewQuery { get; set; }
+
+    /// <summary>Reopens the selected statement of the log in a new query console.</summary>
+    [RelayCommand]
+    public void ReopenStatement(ConsoleLogRow? row)
+    {
+        if ((row ?? SelectedLogRow) is { } statement && OpenNewQuery is { } open)
+        {
+            open(statement.Sql);
         }
     }
 
