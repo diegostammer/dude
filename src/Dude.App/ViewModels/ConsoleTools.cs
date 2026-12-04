@@ -195,7 +195,9 @@ public sealed partial class PlanViewModel : ObservableObject
     public string Summary => Loc.Instance.Format(Plan.Analyzed ? "Plan.SummaryAnalyzed" : "Plan.Summary", Plan.Root.TotalCost ?? 0, Plan.PlanningMs ?? 0, Plan.ExecutionMs ?? 0);
 
     /// <summary>The selected node's properties: the measured ones first, then everything else the engine reported.</summary>
-    public IReadOnlyList<PropertyRow> Details => SelectedRow is not { } row ? [] :
+    public IReadOnlyList<PropertyRow> Details => Describe(SelectedRow!); // a plan always has a selected node (its root at first)
+
+    private static IReadOnlyList<PropertyRow> Describe(PlanRowViewModel row) =>
     [
         new(Loc.Instance["Plan.Operation"], row.Operation),
         new(Loc.Instance["Plan.Cost"], row.Cost),

@@ -2705,5 +2705,15 @@ public class QueryConsoleUiTests(PostgresUi pg)
         }
     }
 
+    [AvaloniaFact]
+    public async Task A_console_without_a_view_reports_an_error_at_its_position()
+    {
+        using var h = new Harness();
+        var console = new QueryConsoleViewModel(h.Services, pg.Add(h)) { OnError = Dude.Core.Execution.ErrorPolicy.Stop };
+        await console.ExecuteAsync("SELECT nope_column");
+        console.Log.ShouldHaveSingleItem().Status.ShouldBe(Dude.Core.History.RunStatus.Failed);
+        console.Output.ShouldContain(o => o.Contains("nope_column", StringComparison.Ordinal));
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

@@ -675,6 +675,112 @@ public class QueryConsoleUnitTests
         c.ReopenStatement(null);
         reopened.ShouldBe("SELECT 1");
     }
+
+    [AvaloniaFact]
+    public void Plans_flame_graphs_history_and_file_targets_handle_their_edges()
+    {
+        using var h = new Harness();
+
+        // A plan with a heavy branch, a light one, rows estimated too high, too low and right, and nothing selected.
+        var root = new PlanNode("Sort") { TotalCost = 100 };
+        var heavy = new PlanNode("Seq Scan") { TotalCost = 90, ActualRows = 100, EstimatedRows = 1 };
+        var light = new PlanNode("Index Scan") { TotalCost = 1, ActualRows = 1, EstimatedRows = 100 };
+        var exact = new PlanNode("Result") { TotalCost = 0, ActualRows = 5, EstimatedRows = 5 };
+        root.Children.Add(heavy);
+        root.Children.Add(light);
+        root.Children.Add(exact);
+        var plan = new PlanViewModel(new QueryPlan(root, "[]", "text")) { Threshold = 50 };
+        plan.Details[0].Value.ShouldBe("Sort");
+        plan.All.Select(r => r.IsExpensive).ShouldBe([false, true, true, false]);
+        plan.SelectedRow = plan.All[2];
+
+        // The diagram draws it zoomed; a click on a diagram without a plan does nothing.
+        var diagram = new Dude.App.Controls.PlanDiagram { Zoom = 1.5, Plan = plan };
+        var empty = new Dude.App.Controls.PlanDiagram();
+        var flame = new Dude.App.Controls.FlameGraph { ByStartup = true, Plan = new QueryPlan(new PlanNode("Result"), "{}", "json") };
+        var window = new Avalonia.Controls.Window { Width = 900, Height = 700, Content = new Avalonia.Controls.StackPanel { Children = { empty, flame, diagram } } };
+        empty.Height = 50;
+        window.Show();
+        Harness.Pump();
+        diagram.Zoom.ShouldBe(1.5);
+        flame.ByStartup.ShouldBeTrue();
+        var point = empty.TranslatePoint(new Point(5, 5), window)!.Value;
+        window.MouseDown(point, Avalonia.Input.MouseButton.Left);
+        window.MouseUp(point, Avalonia.Input.MouseButton.Left);
+        empty.Plan.ShouldBeNull();
+        window.Close();
+
+        // The query history: rows without a data source, filters cleared, and actions with nothing to act on.
+        new HistoryRow(new Dude.Core.History.HistoryEntry { Sql = "SELECT 1" }).Info.ShouldContain(" · ? · ");
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Gone", Host = "127.0.0.1", Port = 1, Database = "db", PasswordSource = PasswordSource.None });
+        var history = new HistoryToolViewModel(h.Services);
+        history.Status = null!;
+        history.Status = history.Statuses[0];
+        history.Rerun();
+        history.Selected = new HistoryRow(new Dude.Core.History.HistoryEntry { Sql = "SELECT 1" });
+        history.OpenInConsole();
+        history.Selected = new HistoryRow(new Dude.Core.History.HistoryEntry { Sql = "SELECT 1", DataSourceId = Guid.NewGuid() });
+        history.Rerun();
+        history.Selected = new HistoryRow(new Dude.Core.History.HistoryEntry { Sql = "SELECT 1", DataSourceId = source.Id });
+        history.Rerun();
+        history.OpenAudit();
+        history.Source = history.Sources.Single(s => s.Value == source.Id);
+        h.Services.DataSources.Remove(source.Id).ShouldBeTrue();
+        Harness.Pump();
+        history.Source.ShouldBe(history.Sources[0], "the chosen data source is gone");
+
+        // A SQL file's data source: before it is attached, one that is not listed, no file, nobody to open it.
+        var target = new SqlFileTarget();
+        target.Refresh();
+        target.Choices.ShouldHaveSingleItem();
+        target.Select(Guid.NewGuid());
+        target.Selected.ShouldBe(target.Choices[0]);
+        target.Run();
+        var other = h.Services.DataSources.Save(new DataSource { Name = "Files", Host = "127.0.0.1", Port = 1, Database = "db", PasswordSource = PasswordSource.None });
+        var opened = new List<(string Text, bool Run, string? Folder)>();
+        target.Attach(() => [other], (_, text, run, folder) => opened.Add((text, run, folder)), () => ("SELECT 1", null));
+        target.Select(other.Id);
+        target.Run();
+        opened.ShouldBe([("SELECT 1", true, (string?)null)]);
+        target.File = null;
+        target.OpenInConsole();
+        target.File = () => ("SELECT 2", Path.Combine(h.Root, "a.sql"));
+        target.OpenConsole = null;
+        target.Run();
+        opened.Count.ShouldBe(1);
+    }
+
+    [AvaloniaFact]
+    public void Console_edges_of_schema_counts_occurrences_and_exports()
+    {
+        using var h = new Harness();
+        var model = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Database, "db");
+        model.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "a"));
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Unit", Host = "127.0.0.1", Port = 1, Database = "db", PasswordSource = PasswordSource.None });
+        var c = new QueryConsoleViewModel(h.Services, source, () => model);
+        c.Schemas.Add("a");
+        c.Schemas.Add("b");
+        c.ShowSchemaCounts = true;
+        c.SchemaChoices.Select(s => s.Objects).ShouldBe([0, (int?)null]);
+        var bare = new QueryConsoleViewModel(h.Services, source);
+        bare.Schemas.Add("a");
+        bare.ShowSchemaCounts = true;
+        bare.SchemaChoices.Single().Objects.ShouldBeNull();
+
+        // Occurrences: part of a word has none; a whole word is found with nobody listening.
+        bare.Text = "abc abc";
+        bare.SelectionStart = 0;
+        bare.SelectionLength = 2;
+        bare.GoToOccurrence(true);
+        bare.SelectionLength = 0;
+        bare.Caret = 1;
+        bare.GoToOccurrence(true);
+
+        // Exports: nothing selected, a plan, and nobody to export to.
+        bare.ExportResultTab(null);
+        bare.ExportResultTab(new ResultTabViewModel("plan", new PlanViewModel(new QueryPlan(new PlanNode("Result"), "{}", "json")), "explain"));
+        bare.ExportResultTab(new ResultTabViewModel("r", [], "select 1"));
+    }
 }
 
 /// <summary>A value whose text is null.</summary>
