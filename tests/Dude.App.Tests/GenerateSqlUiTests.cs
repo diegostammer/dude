@@ -229,3 +229,39 @@ public class BatchExportTests
         Directory.Delete(folder, recursive: true);
     }
 }
+
+/// <summary>The generator and the batch export reached from odd selections.</summary>
+public class GenerateSqlEdgeTests
+{
+    [AvaloniaFact]
+    public async Task Odd_selections_and_a_window_without_file_dialogs()
+    {
+        using var h = new Harness();
+        var explorer = h.ViewModel.Factory.Explorer;
+        var node = new DataSourceNode(explorer, new Dude.Core.Connections.DataSource { Name = "S", SingleDatabase = true });
+        var db = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Database, "db");
+        var table = db.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "s")).Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Table, "t"));
+        node.Adopt(db);
+        explorer.Selected = null;
+        explorer.GenerateSql();
+        h.ViewModel.Factory.ActiveDocument.ShouldNotBeOfType<GenerateSqlViewModel>();
+        explorer.Selected = new ObjectNode(node, "other", table);
+        explorer.GenerateSql();
+        var generator = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<GenerateSqlViewModel>();
+        generator.Source.Database.ShouldBe("other");
+        h.ViewModel.FileDialogs = null;
+        await generator.ToFile();
+        generator.Status.ShouldBeNull();
+
+        // Export: a table not among the selected objects goes alone; a schema selected with it is left out.
+        var schemaNode = new ObjectNode(node, null, db.Find(Dude.Sdk.Metadata.ObjectKind.Schema, "s")!);
+        var tableNode = new ObjectNode(node, null, table);
+        explorer.Selected = schemaNode;
+        explorer.SetSelection([schemaNode, tableNode]);
+        h.ViewModel.ExportObject(tableNode);
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>().FilePath.ShouldEndWith("s.t.csv");
+        h.ViewModel.ExportObject(new ObjectNode(node, null, db.Find(Dude.Sdk.Metadata.ObjectKind.Schema, "s")!.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.View, "lone"))));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>().Title.ShouldContain("lone");
+        explorer.Selected = null;
+    }
+}
