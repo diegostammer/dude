@@ -43,6 +43,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.AskAppearance = Appearance.AskAsync;
         Factory.Explorer.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         WireExplorer();
+        WireTools();
         services.DataSources.Changed += (_, _) => RefreshDataSourceTabs();
         Palette = new CommandPaletteViewModel(services.Search, () => AdvancedNumber("search.maxResults", 50));
         Switcher = new SwitcherViewModel(() => Factory.RecentlyUsed, Factory.Show);
@@ -193,7 +194,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
         SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
         ServerDashboardViewModel.KindName => DataSourceFor(id) is { } source ? new ServerDashboardViewModel(_services, source, id) : null,
-        _ => null,
+        _ => CreateToolDocument(kind, id),
     };
 
     public DockFactory Factory { get; }

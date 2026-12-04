@@ -83,6 +83,8 @@
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.Sessions}" Command="{Binding OpenSessionsCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Dashboard}" Command="{Binding OpenDashboardCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.BackUp}" Command="{Binding BackUpCommand}" IsVisible="{Binding CanBackUp}" />
+            <MenuItem Header="{l:Tr Explorer.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" />
             <Separator IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.NewConnection}" Command="{Binding NewDataSourceCommand}" />
             <MenuItem Header="{l:Tr Explorer.NewFolder}" Command="{Binding NewFolderCommand}" />

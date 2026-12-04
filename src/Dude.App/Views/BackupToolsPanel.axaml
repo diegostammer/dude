@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.BackupToolsPanel"
+             x:DataType="vm:BackupToolDocument">
+  <StackPanel Spacing="6">
+    <StackPanel Spacing="6" IsVisible="{Binding IsNative}">
+      <TextBlock Classes="section" Text="{l:Tr Backup.Section.Tools}" />
+      <Grid ColumnDefinitions="180,*,Auto,90" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Classes="label" Text="{l:Tr Backup.RunIn}" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Hosts}" SelectedItem="{Binding Host}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Backup.RunIn}" />
+        <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Backup.ToolsFolder}" />
+        <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding ToolsFolder}" PlaceholderText="{l:Tr Backup.ToolsFolderHint}"
+                 AutomationProperties.Name="{l:Tr Backup.ToolsFolder}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Backup.Container}" IsVisible="{Binding IsDocker}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Container}" IsVisible="{Binding IsDocker}" AutomationProperties.Name="{l:Tr Backup.Container}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Backup.Distribution}" IsVisible="{Binding IsWsl}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Distribution}" IsVisible="{Binding IsWsl}" PlaceholderText="{l:Tr Backup.DistributionHint}"
+                 AutomationProperties.Name="{l:Tr Backup.Distribution}" />
+        <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Backup.ToolHost}" />
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ToolHostName}" PlaceholderText="{Binding Source.Host}" AutomationProperties.Name="{l:Tr Backup.ToolHost}" />
+        <TextBlock Grid.Row="3" Grid.Column="2" Classes="label" Margin="12,0" Text="{l:Tr DataSource.Port}" />
+        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding ToolPort}" AutomationProperties.Name="{l:Tr DataSource.Port}" />
+        <TextBlock Grid.Row="4" Classes="label" Text="{Binding CopyLabel}" IsVisible="{Binding IsDocker}" />
+        <TextBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding CopyPath}" IsVisible="{Binding IsDocker}" AutomationProperties.Name="{Binding CopyLabel}" />
+      </Grid>
+      <TextBlock Text="{Binding ToolStatus}" Classes="muted" TextWrapping="Wrap" />
+
+      <TextBlock Classes="section" Text="{l:Tr Backup.Section.Command}" />
+      <TextBox Text="{Binding Arguments}" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" MinHeight="54"
+               AutomationProperties.Name="{l:Tr Backup.Arguments}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="{l:Tr Backup.ResetArguments}" Command="{Binding ResetArgumentsCommand}" IsEnabled="{Binding ArgumentsEdited}"
+                AutomationProperties.Name="{l:Tr Backup.ResetArguments}" />
+        <Button Command="{Binding CopyCommandCommand}" AutomationProperties.Name="{l:Tr Backup.CopyCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <c:Icon Kind="Copy" Width="14" Height="14" />
+            <TextBlock Text="{l:Tr Backup.CopyCommand}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <Border Classes="card" Padding="8">
+        <SelectableTextBlock Text="{Binding CommandText}" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                             AutomationProperties.Name="{l:Tr Backup.Section.Command}" />
+      </Border>
+      <TextBlock Text="{l:Tr Backup.PasswordHint}" Classes="muted" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+      <Button Classes="accent" Content="{Binding RunLabel}" Command="{Binding RunCommand}" IsEnabled="{Binding CanRun}" AutomationProperties.Name="{Binding RunLabel}" />
+      <Button Content="{l:Tr Common.Cancel}" Command="{Binding CancelCommand}" IsEnabled="{Binding IsRunning}" AutomationProperties.Name="{l:Tr Common.Cancel}" />
+      <ProgressBar Width="160" Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}" IsVisible="{Binding IsRunning}"
+                   VerticalAlignment="Center" />
+      <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" />
+    </StackPanel>
+    <TextBlock Classes="section" Text="{l:Tr Backup.Log}" />
+    <TextBox Text="{Binding Log}" IsReadOnly="True" TextWrapping="NoWrap" AcceptsReturn="True" MinHeight="160" MaxHeight="360"
+             FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Backup.Log}" />
+  </StackPanel>
+</UserControl>

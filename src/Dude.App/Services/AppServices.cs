@@ -35,6 +35,7 @@ public sealed class AppServices : IDisposable
         Search.Add(new CommandSearchProvider(Commands, () => Keymap, () => Settings.Current.PreviewFeatures));
         DataSources = new DataSourceStore(Path.Combine(paths.Config, "data-sources.json"));
         History = new QueryHistory(Path.Combine(paths.Data, "history.db"));
+        SavedTasks = new SavedTaskStore(Path.Combine(paths.Config, "tasks.json"));
         Commands_ = new ShellCommandRunner(platform);
         Connections = CreateConnections();
         Settings.Changed += (_, s) => Logs.MinimumLevel = s.LogLevel;
@@ -80,6 +81,9 @@ public sealed class AppServices : IDisposable
     public NotificationCenter Notifications { get; }
 
     public BackgroundTaskManager Tasks { get; } = new();
+
+    /// <summary>Saved backup and restore tasks, and the options each tool used last.</summary>
+    public SavedTaskStore SavedTasks { get; }
 
     public WorkspaceManager Workspaces { get; }
 
