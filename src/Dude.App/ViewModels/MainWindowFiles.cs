@@ -166,7 +166,7 @@ public partial class MainWindowViewModel
             };
             if (text is { Length: > 0 } && document != Factory.ActiveDocument)
             {
-                items.Add(new SearchResult(SearchResultKind.Action, document.Title ?? document.Id, Loc.Instance["QuickLoad.Tab"], 0, () => Load(text)));
+                items.Add(new SearchResult(SearchResultKind.Action, document.Title!, Loc.Instance["QuickLoad.Tab"], 0, () => Load(text)));
             }
         }
 

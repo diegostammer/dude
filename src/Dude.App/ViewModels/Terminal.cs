@@ -17,8 +17,8 @@ namespace Dude.App.ViewModels;
 /// </summary>
 public sealed partial class TerminalToolViewModel : Tool
 {
-    /// <summary>Output kept on screen (older text scrolls away).</summary>
-    public const int MaxOutput = 200_000;
+    /// <summary>Output kept on screen, in characters (older text scrolls away).</summary>
+    public int MaxOutput { get; set; } = 200_000;
 
     private readonly AppServices _services;
     private readonly StringBuilder _output = new();
@@ -52,7 +52,7 @@ public sealed partial class TerminalToolViewModel : Tool
     {
         var keep = Profile?.Name;
         Profiles.Clear();
-        foreach (var profile in Detected(_services.Platform.Os, Find).Concat(_services.Settings.Current.Terminal.Profiles))
+        foreach (var profile in Detected(_services.Platform.Os, command => Find(_services.Platform.GetEnvironmentVariable("PATH"), command)).Concat(_services.Settings.Current.Terminal.Profiles))
         {
             Profiles.Add(profile);
         }
@@ -76,7 +76,8 @@ public sealed partial class TerminalToolViewModel : Tool
         }
     }
 
-    private string? Find(string command) => (_services.Platform.GetEnvironmentVariable("PATH") ?? string.Empty)
+    /// <summary>The first folder of <paramref name="path"/> (a PATH value) that holds <paramref name="command"/>.</summary>
+    public static string? Find(string? path, string command) => (path ?? string.Empty)
         .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
         .Select(folder => Path.Combine(folder, command))
         .FirstOrDefault(File.Exists);

@@ -78,7 +78,7 @@ public class SqlFilesUiTests
         await Until(() => h.ViewModel.Confirm.IsOpen, "the revert question");
         u.Click(u.Find<Button>(T("Common.No")));
         file.Text.ShouldEndWith("-- oops");
-        u.Click(T("File.Revert"));
+        u.RunFromPalette(T("File.Revert"));
         await Until(() => h.ViewModel.Confirm.IsOpen, "the revert question again");
         u.Click(u.Find<Button>(T("Common.Yes")));
         await Until(() => file.Text == "select 4;", "the reverted text");
@@ -88,7 +88,7 @@ public class SqlFilesUiTests
         u.Click(T("File.Rename"));
         u.Answer("taken.sql");
         await Until(() => file.Error == Loc.Instance.Format("File.Exists", "taken.sql"), "the refused name");
-        u.Click(T("File.Rename"));
+        u.RunFromPalette(T("File.Rename"));
         u.Answer("monthly.sql");
         await Until(() => file.Path!.EndsWith("monthly.sql", StringComparison.Ordinal), "the renamed file");
         File.Exists(path).ShouldBeFalse();
@@ -435,6 +435,7 @@ public class SqlFilesUiTests
         u.Press(PhysicalKey.Enter);
         await Until(() => terminal.Output.Contains(Environment.NewLine + "/" + Environment.NewLine, StringComparison.Ordinal), "the folder the shell stays in");
         h.Screenshot("103-terminal");
+        u.Click(u.Find<TextBox>(T("Terminal.Output"))); // the output can be selected and copied
         u.Click(T("Terminal.Clear"));
         terminal.Output.ShouldBeEmpty();
         u.Click(T("Terminal.Stop"));

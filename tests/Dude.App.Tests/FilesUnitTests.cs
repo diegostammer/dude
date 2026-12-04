@@ -185,4 +185,66 @@ public class FilesUnitTests
         find.SelectedMatch = new FileMatch(Path.Combine(h.Root, "gone.sql"), 1, "x");
         find.HasPreview.ShouldBeFalse();
     }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0073", "EDIT-0074", "EDIT-0016")]
+    public void Markdown_renders_every_kind_of_block_and_style()
+    {
+        var panel = Dude.App.Controls.MarkdownView.Render("# T\n\n- a\n1. b\n> q\n---\n```\ncode\n```\n**b** *i* `c` ==h== [l](u)", 13);
+        panel.Children.Count.ShouldBe(7);
+        var view = new Dude.App.Controls.MarkdownView { Markdown = "x", BaseSize = 20 };
+        view.BaseSize.ShouldBe(20);
+        view.Content.ShouldBeOfType<Avalonia.Controls.StackPanel>();
+        view.Markdown = null;
+        view.Content.ShouldBeOfType<Avalonia.Controls.StackPanel>().Children.ShouldBeEmpty();
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0012")]
+    public async Task The_terminal_keeps_only_the_newest_output_and_finds_shells_on_the_path()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The test starts a POSIX program.");
+        TerminalToolViewModel.Find(null, "sh").ShouldBeNull();
+        TerminalToolViewModel.Find("/no/such:/bin", "sh").ShouldBe("/bin/sh");
+        using var h = new Harness();
+        var terminal = h.ViewModel.Factory.Terminal;
+        terminal.Profile = new TerminalProfile { Name = "cat", Command = "/bin/cat" };
+        terminal.MaxOutput = 40;
+        terminal.Input = "a line long enough to push older text away";
+        terminal.Send();
+        await Until(() => terminal.Output.EndsWith("away" + Environment.NewLine, StringComparison.Ordinal), "the echoed line");
+        terminal.Output.Length.ShouldBeLessThanOrEqualTo(40);
+        terminal.Stop();
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0081", "EDIT-0106", "EDIT-0127", "EDIT-0044")]
+    public void Files_attach_by_folder_load_into_empty_consoles_and_settings_take_their_defaults()
+    {
+        using var h = new Harness();
+        var vm = h.ViewModel;
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Shop" });
+        var folder = Directory.CreateDirectory(h.Services.FilesFolderOf(source)).FullName;
+        var inFolder = Path.Combine(folder, "a.sql");
+        File.WriteAllText(inFolder, "-- ---\n-- datasource: Nobody\n-- ---\nselect 1;");
+        vm.OpenFiles([inFolder]);
+        ((FileDocumentViewModel)vm.Factory.ActiveDocument!).Target.Selected!.Value.ShouldBe(source.Id); // in the data source's folder
+
+        var console = vm.OpenConsole(source);
+        vm.QuickLoad();
+        vm.Palette.Results.First(r => r.Detail == T("QuickLoad.Tab")).Activate();
+        console.Text.ShouldBe("-- ---\n-- datasource: Nobody\n-- ---\nselect 1;");
+
+        var missing = new FileDocumentViewModel("x", Path.Combine(h.Root, "missing.sql"));
+        missing.Error.ShouldNotBeNull();
+        var plain = new FileDocumentViewModel("y", null, new TextSettings { UseEditorConfig = false });
+        plain.SaveAs(Path.Combine(h.Root, "plain.sql")).ShouldBeTrue();
+        plain.Rules.ShouldBe(Dude.Core.Files.EditorConfigRules.None);
+
+        h.Services.Settings.Current.Text.OfflineDialect = "nonsense";
+        vm.Settings.OfflineDialect.ShouldBe(vm.Settings.OfflineDialects[0]);
+        vm.Settings.TerminalDefault = null;
+        h.Services.Settings.Current.Terminal.DefaultProfile.ShouldBeEmpty();
+        new QuickListRowViewModel("q", string.Empty, "Ctrl+Q").Conflict.ShouldBeNull();
+    }
 }
