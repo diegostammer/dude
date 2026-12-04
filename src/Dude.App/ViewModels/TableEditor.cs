@@ -394,7 +394,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// </summary>
     private TableDataRequest Request(RowIdentity? identity) => new(Table)
     {
-        Where = Where,
+        Where = TableDataSql.And(Where, RulesWhere) ?? string.Empty,
         OrderBy = OrderBy,
         Order = Sort.Count > 0 || !string.IsNullOrWhiteSpace(OrderBy) || identity is not { IsUnique: true, UsesRowId: false }
             ? [.. Sort]

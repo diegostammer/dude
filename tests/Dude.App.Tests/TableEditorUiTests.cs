@@ -1354,4 +1354,53 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         pics.Value.Views.ShouldBe([ValueView.Image, ValueView.Hex, ValueView.Encoded]);
         Picture().Source.ShouldBeOfType<DrawingImage>();
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0161")]
+    public async Task Filter_rules_are_saved_in_groups_and_switched_one_by_one_or_together()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_rules");
+        var editor = await u.OpenTable(h, "ed_rules", "parts");
+        u.Toggle(T("Table.FilterGroups"));
+        u.Button(T("Table.SaveRule")); // no WHERE: nothing to save
+        editor.FilterGroups.ShouldBeEmpty();
+
+        async Task SaveRule(string where, string group, int rows)
+        {
+            u.TypeInto(T("Table.Where"), where);
+            u.Press(PhysicalKey.Enter);
+            await editor.Loaded();
+            u.Button(T("Table.SaveRule"));
+            await u.AnswerPrompt(h, group);
+            await Until(() => !editor.IsBusy && editor.Where.Length == 0 && editor.Rows.Count == rows, "the rule " + where);
+        }
+
+        await SaveRule("qty = 1", "Stock", 18);
+        await SaveRule("price > 100", "Price", 10);
+        await SaveRule("price < 200", "Price", 7);
+        editor.FilterGroups.Select(g => (g.Name, g.Rules.Count)).ShouldBe([("Stock", 1), ("Price", 2)]);
+        editor.RulesText.ShouldBe(string.Format(T("Table.RulesOn"), 3, 3));
+        h.Screenshot("97-filter-groups");
+
+        // A whole group off and on, or its rules one by one.
+        u.Check(string.Format(T("Table.GroupToggle"), "Price"), false);
+        await Until(() => !editor.IsBusy && editor.Rows.Count == 18, "the price group off");
+        editor.RulesText.ShouldBe(string.Format(T("Table.RulesOn"), 1, 3));
+        u.Check(string.Format(T("Table.RuleToggle"), "price > 100"));
+        await Until(() => !editor.IsBusy && editor.Rows.Count == 10, "one price rule on");
+        editor.FilterGroups[1].IsEnabled.ShouldBeNull();
+        u.Check(string.Format(T("Table.GroupToggle"), "Price"));
+        await Until(() => !editor.IsBusy && editor.Rows.Count == 7, "the price group on");
+
+        // A rule removed; an empty group answer saves nothing.
+        u.Button(string.Format(T("Table.RuleRemove"), "qty = 1"));
+        await Until(() => !editor.IsBusy && editor.Rows.Count == 49, "the stock rule removed");
+        editor.FilterGroups.ShouldHaveSingleItem().Name.ShouldBe("Price");
+        u.TypeInto(T("Table.Where"), "qty = 2");
+        u.Button(T("Table.SaveRule"));
+        await u.AnswerPrompt(h, " ");
+        editor.FilterGroups.ShouldHaveSingleItem();
+    }
 }

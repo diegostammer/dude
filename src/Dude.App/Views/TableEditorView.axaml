@@ -134,6 +134,9 @@
         <ToggleButton Classes="icon" IsChecked="{Binding IsDetailOpen}" ToolTip.Tip="{l:Tr Table.Detail}" AutomationProperties.Name="{l:Tr Table.Detail}">
           <c:Icon Kind="Rows2" />
         </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsFiltersOpen}" ToolTip.Tip="{l:Tr Table.FilterGroups}" AutomationProperties.Name="{l:Tr Table.FilterGroups}">
+          <c:Icon Kind="Funnel" />
+        </ToggleButton>
         <ToggleButton Classes="icon" IsChecked="{Binding IsMapOpen}" ToolTip.Tip="{l:Tr Table.Map}" AutomationProperties.Name="{l:Tr Table.Map}">
           <c:Icon Kind="MapPin" />
         </ToggleButton>
@@ -349,6 +352,40 @@
                         <c:Icon Kind="Funnel" />
                       </Button>
                     </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+
+          <!-- Saved filter rules in switchable groups -->
+          <DockPanel IsVisible="{Binding IsFiltersOpen}">
+            <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="{l:Tr Table.FilterGroups}" Margin="0,0,0,6" />
+            <Button DockPanel.Dock="Top" Content="{l:Tr Table.SaveRule}" Command="{Binding SaveFilterRuleCommand}" Margin="0,0,0,6" AutomationProperties.Name="{l:Tr Table.SaveRule}" />
+            <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{l:Tr Table.RulesHint}" TextWrapping="Wrap" IsVisible="{Binding RulesText, Converter={x:Static ObjectConverters.IsNull}}" />
+            <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding RulesText}" Margin="0,0,0,6" IsVisible="{Binding RulesText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding FilterGroups}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FilterRuleGroup">
+                    <StackPanel Margin="0,0,0,8">
+                      <CheckBox IsChecked="{Binding IsEnabled}" Content="{Binding Name}" FontWeight="SemiBold" AutomationProperties.Name="{Binding ToggleLabel}" />
+                      <ItemsControl ItemsSource="{Binding Rules}" Margin="20,0,0,0">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:FilterRule">
+                            <DockPanel>
+                              <Button DockPanel.Dock="Right" Classes="icon" Command="{Binding $parent[UserControl].((vm:TableEditorViewModel)DataContext).RemoveFilterRuleCommand}"
+                                      CommandParameter="{Binding}" ToolTip.Tip="{Binding RemoveLabel}" AutomationProperties.Name="{Binding RemoveLabel}">
+                                <c:Icon Kind="X" />
+                              </Button>
+                              <CheckBox IsChecked="{Binding IsEnabled}" AutomationProperties.Name="{Binding ToggleLabel}">
+                                <TextBlock Text="{Binding Condition}" FontFamily="{DynamicResource DudeEditorFontFamily}" TextWrapping="Wrap" />
+                              </CheckBox>
+                            </DockPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>

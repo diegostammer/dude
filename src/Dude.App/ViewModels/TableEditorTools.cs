@@ -23,6 +23,43 @@ public enum EditorPanel
     Groups,
     References,
     Map,
+    Filters,
+}
+
+/// <summary>A saved WHERE condition of a filter group, switched on and off.</summary>
+public sealed partial class FilterRule(string group, string condition, Action changed) : ObservableObject
+{
+    public string Group => group;
+
+    public string Condition => condition;
+
+    [ObservableProperty]
+    public partial bool IsEnabled { get; set; } = true;
+
+    public string ToggleLabel => Loc.Instance.Format("Table.RuleToggle", condition);
+
+    public string RemoveLabel => Loc.Instance.Format("Table.RuleRemove", condition);
+
+    partial void OnIsEnabledChanged(bool value) => changed();
+}
+
+/// <summary>A named group of filter rules, switched on and off together.</summary>
+public sealed partial class FilterRuleGroup(string name, IReadOnlyList<FilterRule> rules, Action<FilterRuleGroup, bool> switchAll) : ObservableObject
+{
+    public string Name => name;
+
+    public IReadOnlyList<FilterRule> Rules => rules;
+
+    /// <summary>All rules on (true), all off (false) or some (null); setting it switches every rule (a click on a mixed group switches all on).</summary>
+    public bool? IsEnabled
+    {
+        get => rules.All(r => r.IsEnabled) ? true : rules.Any(r => r.IsEnabled) ? null : false;
+        set => switchAll(this, value != false || IsEnabled is null);
+    }
+
+    public string ToggleLabel => Loc.Instance.Format("Table.GroupToggle", name);
+
+    internal void Refresh() => OnPropertyChanged(nameof(IsEnabled));
 }
 
 /// <summary>How the user set up one column: shown or hidden, pinned to the left, its display format and heatmap.</summary>
@@ -333,7 +370,7 @@ public sealed partial class TableEditorViewModel
     // ---- Side panel ------------------------------------------------------------------------------
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsValuePanelOpen), nameof(IsRecordOpen), nameof(IsColumnsOpen), nameof(IsGroupsOpen), nameof(IsReferencesOpen), nameof(IsMapOpen), nameof(IsPanelOpen))]
+    [NotifyPropertyChangedFor(nameof(IsValuePanelOpen), nameof(IsRecordOpen), nameof(IsColumnsOpen), nameof(IsGroupsOpen), nameof(IsReferencesOpen), nameof(IsMapOpen), nameof(IsFiltersOpen), nameof(IsPanelOpen))]
     public partial EditorPanel Panel { get; set; }
 
     public bool IsPanelOpen => Panel != EditorPanel.None;
@@ -367,6 +404,91 @@ public sealed partial class TableEditorViewModel
         get => Panel == EditorPanel.Map;
         set => TogglePanel(EditorPanel.Map, value);
     }
+
+    public bool IsFiltersOpen
+    {
+        get => Panel == EditorPanel.Filters;
+        set => TogglePanel(EditorPanel.Filters, value);
+    }
+
+    // ---- Filter groups ---------------------------------------------------------------------------
+
+    private readonly List<FilterRule> _rules = [];
+
+    /// <summary>Saved WHERE conditions by group; the enabled ones are added to the WHERE text.</summary>
+    public ObservableCollection<FilterRuleGroup> FilterGroups { get; } = [];
+
+    /// <summary>The enabled rules joined with AND, or null.</summary>
+    internal string? RulesWhere => TableDataSql.And([.. _rules.Where(r => r.IsEnabled).Select(r => r.Condition)]);
+
+    private bool _switching;
+
+    /// <summary>Saves the WHERE text as a rule of a group (asked for), clears the box and reads again with the rule on.</summary>
+    [RelayCommand]
+    public async Task SaveFilterRuleAsync()
+    {
+        if (Where.Trim().Length == 0
+            || await Ask("Table.RuleGroupPrompt", _rules.LastOrDefault()?.Group ?? Loc.Instance["Table.RuleGroupDefault"], typed => _rules.Select(r => r.Group).Distinct()).ConfigureAwait(true) is not { } group
+            || group.Trim().Length == 0)
+        {
+            return;
+        }
+
+        _rules.Add(new FilterRule(group.Trim(), Where.Trim(), OnRuleSwitched));
+        Where = string.Empty;
+        RebuildFilterGroups();
+        await ReloadAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Deletes a rule (its group goes when it is empty).</summary>
+    [RelayCommand]
+    public async Task RemoveFilterRuleAsync(FilterRule rule)
+    {
+        _rules.Remove(rule);
+        RebuildFilterGroups();
+        await ReloadAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Switches every rule of a group, then reads once.</summary>
+    private async void SwitchGroup(FilterRuleGroup group, bool on)
+    {
+        _switching = true;
+        foreach (var rule in group.Rules)
+        {
+            rule.IsEnabled = on;
+        }
+
+        _switching = false;
+        await ReloadAsync().ConfigureAwait(true);
+    }
+
+    private void RebuildFilterGroups()
+    {
+        FilterGroups.Clear();
+        foreach (var group in _rules.GroupBy(r => r.Group))
+        {
+            FilterGroups.Add(new FilterRuleGroup(group.Key, [.. group], SwitchGroup));
+        }
+
+        OnPropertyChanged(nameof(RulesText));
+    }
+
+    private async void OnRuleSwitched()
+    {
+        foreach (var group in FilterGroups)
+        {
+            group.Refresh();
+        }
+
+        OnPropertyChanged(nameof(RulesText));
+        if (!_switching)
+        {
+            await ReloadAsync().ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>"2 of 3 filter rules on" under the WHERE box, or null without rules.</summary>
+    public string? RulesText => _rules.Count == 0 ? null : Loc.Instance.Format("Table.RulesOn", _rules.Count(r => r.IsEnabled), _rules.Count);
 
     public bool IsReferencesOpen
     {
