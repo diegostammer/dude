@@ -1292,4 +1292,40 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         docs.Value.Tree.ShouldBeEmpty();
         docs.Value.Problem.ShouldBe(T("Value.NoTree"));
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0116")]
+    public async Task Named_format_profiles_are_saved_in_settings_and_switched_in_the_toolbar()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_profiles");
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.Button(T("Settings.GridDeleteProfile")); // nothing chosen: nothing to delete
+        u.Button(T("Settings.GridSaveProfile")); // no name: nothing saved
+        Core.Settings.DataEditorSettings Settings() => h.Services.Settings.Current.DataEditor;
+        Settings().Profiles.ShouldBeEmpty();
+        u.TypeInto(T("Settings.GridDecimal"), ",");
+        u.TypeInto(T("Settings.GridNumberFormat"), "N1");
+        u.TypeInto(T("Settings.GridProfileName"), "Comma");
+        u.Button(T("Settings.GridSaveProfile"));
+        u.TypeInto(T("Settings.GridDecimal"), ".");
+        u.TypeInto(T("Settings.GridProfileName"), "Dot");
+        u.Button(T("Settings.GridSaveProfile"));
+        u.TypeInto(T("Settings.GridProfileName"), "Spare");
+        u.Button(T("Settings.GridSaveProfile"));
+        u.Button(T("Settings.GridDeleteProfile"));
+        Settings().Profiles.Select(p => p.Name).ShouldBe(["Comma", "Dot"]);
+        u.Pick(T("Settings.GridProfile"), "Comma");
+        u.Find<TextBox>(T("Settings.GridDecimal")).Text.ShouldBe(",");
+        h.Screenshot("95-format-profiles");
+
+        var editor = await u.OpenTable(h, "ed_profiles", "parts");
+        editor.Rows[0].Display[2].ShouldBe("2,0");
+        u.Pick(T("Table.FormatProfile"), "Dot");
+        editor.Rows[0].Display[2].ShouldBe("2.0");
+        Settings().DecimalSeparator.ShouldBe(".");
+        u.Pick(T("Table.FormatProfile"), "Comma");
+        editor.Rows[0].Display[2].ShouldBe("2,0");
+    }
 }

@@ -120,6 +120,8 @@
         <ToggleButton Classes="icon" IsChecked="{Binding IsGroupsOpen}" ToolTip.Tip="{l:Tr Table.Groups}" AutomationProperties.Name="{l:Tr Table.Groups}">
           <c:Icon Kind="Layers" />
         </ToggleButton>
+        <ComboBox ItemsSource="{Binding FormatProfiles}" SelectedItem="{Binding FormatProfile}" Height="26" MinWidth="110" Margin="4,0"
+                  PlaceholderText="{l:Tr Settings.GridProfile}" ToolTip.Tip="{l:Tr Settings.GridProfile}" AutomationProperties.Name="{l:Tr Table.FormatProfile}" />
         <ToggleButton Classes="icon" IsChecked="{Binding IsTextView}" ToolTip.Tip="{l:Tr Table.TextView}" AutomationProperties.Name="{l:Tr Table.TextView}">
           <c:Icon Kind="FileText" />
         </ToggleButton>

@@ -1126,6 +1126,30 @@ public sealed partial class TableEditorViewModel
         }
     }
 
+    /// <summary>Names of the saved data format profiles, offered in the toolbar.</summary>
+    public IReadOnlyList<string> FormatProfiles => [.. Appearance.Profiles.Select(p => p.Name)];
+
+    /// <summary>The format profile chosen in the toolbar: its formats become the current ones and the cells are shown again.</summary>
+    public string? FormatProfile
+    {
+        get;
+        set
+        {
+            field = value;
+            if (Appearance.Profiles.Find(p => p.Name == value) is { } profile)
+            {
+                Appearance.Use(profile);
+                _services.Settings.Save();
+                foreach (var row in Rows)
+                {
+                    row.Refresh();
+                }
+            }
+
+            OnPropertyChanged();
+        }
+    }
+
     // ---- Format profile and hints -----------------------------------------------------------------
 
     /// <summary>Labels of referenced rows by foreign key column and key text (relation hints).</summary>

@@ -1,0 +1,60 @@
+@keys Settings.GridProfile,Settings.GridDeleteProfile,Settings.GridProfileName,Settings.GridSaveProfile,Table.FormatProfile
+en	Format profile	Delete profile	Profile name	Save as profile	Data format profile
+ar	ملف التنسيق	حذف الملف	اسم الملف الشخصي	حفظ كملف شخصي	ملف تنسيق البيانات
+az	Format profili	Profili sil	Profil adı	Profil kimi saxla	Verilənlərin format profili
+be	Профіль фармату	Выдаліць профіль	Назва профілю	Захаваць як профіль	Профіль фармату даных
+bg	Профил на формата	Изтриване на профила	Име на профила	Запазване като профил	Профил на формата на данните
+bn	বিন্যাস প্রোফাইল	প্রোফাইল মুছুন	প্রোফাইলের নাম	প্রোফাইল হিসেবে সংরক্ষণ	ডেটা বিন্যাস প্রোফাইল
+bs	Profil formata	Izbriši profil	Naziv profila	Sačuvaj kao profil	Profil formata podataka
+ca	Perfil de format	Suprimeix el perfil	Nom del perfil	Desa com a perfil	Perfil de format de dades
+cs	Profil formátu	Smazat profil	Název profilu	Uložit jako profil	Profil formátu dat
+cy	Proffil fformat	Dileu’r proffil	Enw’r proffil	Cadw fel proffil	Proffil fformat data
+da	Formatprofil	Slet profil	Profilnavn	Gem som profil	Dataformatprofil
+de	Formatprofil	Profil löschen	Profilname	Als Profil speichern	Datenformatprofil
+el	Προφίλ μορφής	Διαγραφή προφίλ	Όνομα προφίλ	Αποθήκευση ως προφίλ	Προφίλ μορφής δεδομένων
+es	Perfil de formato	Eliminar perfil	Nombre del perfil	Guardar como perfil	Perfil de formato de datos
+et	Vormingu profiil	Kustuta profiil	Profiili nimi	Salvesta profiilina	Andmevormingu profiil
+eu	Formatu-profila	Ezabatu profila	Profilaren izena	Gorde profil gisa	Datu-formatuaren profila
+fi	Muotoiluprofiili	Poista profiili	Profiilin nimi	Tallenna profiiliksi	Tietomuotoprofiili
+fo	Sniðprofilur	Strika profil	Profilnavn	Goym sum profil	Dátusniðprofilur
+fr	Profil de format	Supprimer le profil	Nom du profil	Enregistrer comme profil	Profil de format des données
+ga	Próifíl formáide	Scrios an próifíl	Ainm an phróifíl	Sábháil mar phróifíl	Próifíl formáide sonraí
+gl	Perfil de formato	Eliminar o perfil	Nome do perfil	Gardar como perfil	Perfil de formato de datos
+hi	प्रारूप प्रोफ़ाइल	प्रोफ़ाइल हटाएँ	प्रोफ़ाइल नाम	प्रोफ़ाइल के रूप में सहेजें	डेटा प्रारूप प्रोफ़ाइल
+hr	Profil formata	Izbriši profil	Naziv profila	Spremi kao profil	Profil formata podataka
+hu	Formátumprofil	Profil törlése	Profil neve	Mentés profilként	Adatformátum-profil
+hy	Ձևաչափի պրոֆիլ	Ջնջել պրոֆիլը	Պրոֆիլի անուն	Պահել որպես պրոֆիլ	Տվյալների ձևաչափի պրոֆիլ
+id	Profil format	Hapus profil	Nama profil	Simpan sebagai profil	Profil format data
+is	Sniðsnið	Eyða sniði	Heiti sniðs	Vista sem snið	Snið gagnaframsetningar
+it	Profilo di formato	Elimina profilo	Nome del profilo	Salva come profilo	Profilo di formato dei dati
+ja	書式プロファイル	プロファイルを削除	プロファイル名	プロファイルとして保存	データ書式プロファイル
+ka	ფორმატის პროფილი	პროფილის წაშლა	პროფილის სახელი	პროფილად შენახვა	მონაცემთა ფორმატის პროფილი
+ko	형식 프로필	프로필 삭제	프로필 이름	프로필로 저장	데이터 형식 프로필
+lb	Formatprofil	Profil läschen	Profilnumm	Als Profil späicheren	Dateformatprofil
+lt	Formato profilis	Šalinti profilį	Profilio pavadinimas	Įrašyti kaip profilį	Duomenų formato profilis
+lv	Formāta profils	Dzēst profilu	Profila nosaukums	Saglabāt kā profilu	Datu formāta profils
+mk	Профил на формат	Избриши профил	Име на профил	Зачувај како профил	Профил на формат на податоци
+mr	स्वरूप प्रोफाइल	प्रोफाइल हटवा	प्रोफाइलचे नाव	प्रोफाइल म्हणून जतन करा	डेटा स्वरूप प्रोफाइल
+mt	Profil tal-format	Ħassar il-profil	Isem il-profil	Issejvja bħala profil	Profil tal-format tad-dejta
+nb	Formatprofil	Slett profil	Profilnavn	Lagre som profil	Dataformatprofil
+nl	Notatieprofiel	Profiel verwijderen	Profielnaam	Opslaan als profiel	Gegevensnotatieprofiel
+pcm	Format profile	Delete profile	Profile name	Save as profile	Data format profile
+pl	Profil formatu	Usuń profil	Nazwa profilu	Zapisz jako profil	Profil formatu danych
+pt-BR	Perfil de formato	Excluir perfil	Nome do perfil	Salvar como perfil	Perfil de formato de dados
+pt-PT	Perfil de formato	Eliminar perfil	Nome do perfil	Guardar como perfil	Perfil de formato de dados
+rm	Profil da format	Stizzar il profil	Num dal profil	Memorisar sco profil	Profil da format da datas
+ro	Profil de format	Șterge profilul	Numele profilului	Salvează ca profil	Profil de format al datelor
+ru	Профиль формата	Удалить профиль	Имя профиля	Сохранить как профиль	Профиль формата данных
+sk	Profil formátu	Odstrániť profil	Názov profilu	Uložiť ako profil	Profil formátu údajov
+sl	Profil oblike	Izbriši profil	Ime profila	Shrani kot profil	Profil oblike podatkov
+sq	Profil formati	Fshi profilin	Emri i profilit	Ruaje si profil	Profil i formatit të të dhënave
+sr-Cyrl	Профил формата	Обриши профил	Назив профила	Сачувај као профил	Профил формата података
+sv	Formatprofil	Ta bort profil	Profilnamn	Spara som profil	Dataformatprofil
+ta	வடிவச் சுயவிவரம்	சுயவிவரத்தை நீக்கு	சுயவிவரப் பெயர்	சுயவிவரமாகச் சேமி	தரவு வடிவச் சுயவிவரம்
+te	ఆకృతి ప్రొఫైల్	ప్రొఫైల్ తొలగించు	ప్రొఫైల్ పేరు	ప్రొఫైల్‌గా సేవ్ చేయి	డేటా ఆకృతి ప్రొఫైల్
+tr	Biçim profili	Profili sil	Profil adı	Profil olarak kaydet	Veri biçimi profili
+uk	Профіль формату	Видалити профіль	Назва профілю	Зберегти як профіль	Профіль формату даних
+ur	فارمیٹ پروفائل	پروفائل حذف کریں	پروفائل کا نام	پروفائل کے طور پر محفوظ کریں	ڈیٹا فارمیٹ پروفائل
+vi	Hồ sơ định dạng	Xóa hồ sơ	Tên hồ sơ	Lưu thành hồ sơ	Hồ sơ định dạng dữ liệu
+zh-Hans	格式配置	删除配置	配置名称	另存为配置	数据格式配置
+zh-Hant	格式設定檔	刪除設定檔	設定檔名稱	另存為設定檔	資料格式設定檔

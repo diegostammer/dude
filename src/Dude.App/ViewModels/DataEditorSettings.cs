@@ -4,7 +4,7 @@ using Dude.Core.Settings;
 namespace Dude.App.ViewModels;
 
 /// <summary>The data editor section of Settings: page size, counting on open, long values. Saved at once; tables opened later use them.</summary>
-public sealed class DataEditorSettingsViewModel(AppServices services) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+public sealed partial class DataEditorSettingsViewModel(AppServices services) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     private DataEditorSettings S => services.Settings.Current.DataEditor;
 
@@ -190,6 +190,66 @@ public sealed class DataEditorSettingsViewModel(AppServices services) : Communit
         {
             S.DoubleClick = value;
             services.Settings.Save();
+        }
+    }
+
+    /// <summary>Names of the saved format profiles.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<string> Profiles { get; } = [.. services.Settings.Current.DataEditor.Profiles.Select(p => p.Name)];
+
+    /// <summary>The profile chosen in the list: choosing one makes its formats the current ones.</summary>
+    public string? Profile
+    {
+        get;
+        set
+        {
+            field = value;
+            if (S.Profiles.Find(p => p.Name == value) is { } profile)
+            {
+                S.Use(profile);
+                services.Settings.Save();
+                foreach (var name in (string[])[nameof(DecimalSeparator), nameof(GroupSeparator), nameof(DateFormat), nameof(NumberFormat)])
+                {
+                    OnPropertyChanged(name);
+                }
+            }
+
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Name under which "Save as profile" stores the current formats.</summary>
+    public string ProfileName { get; set; } = string.Empty;
+
+    /// <summary>Saves the current formats as a profile named <see cref="ProfileName"/>.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    public void SaveProfile()
+    {
+        var name = ProfileName.Trim();
+        if (name.Length == 0)
+        {
+            return;
+        }
+
+        S.SaveProfile(name);
+        services.Settings.Save();
+        if (!Profiles.Contains(name))
+        {
+            Profiles.Add(name);
+        }
+
+        Profile = name;
+    }
+
+    /// <summary>Deletes the chosen profile (the current formats stay).</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    public void DeleteProfile()
+    {
+        if (Profile is { } name)
+        {
+            S.Profiles.RemoveAll(p => p.Name == name);
+            services.Settings.Save();
+            Profiles.Remove(name);
+            Profile = null;
         }
     }
 }

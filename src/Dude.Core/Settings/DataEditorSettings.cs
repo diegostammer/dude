@@ -56,6 +56,39 @@ public sealed class DataEditorSettings
 
     /// <summary>.NET pattern of numbers in cells, e.g. "N2" ("" = as read).</summary>
     public string NumberFormat { get; set; } = string.Empty;
+
+    /// <summary>Named data format profiles; choosing one copies its separators and patterns into the settings above.</summary>
+    public List<FormatProfile> Profiles { get; set; } = [];
+
+    /// <summary>Makes a profile's separators and patterns the current ones.</summary>
+    public void Use(FormatProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        (DecimalSeparator, GroupSeparator, DateFormat, NumberFormat) = (profile.DecimalSeparator, profile.GroupSeparator, profile.DateFormat, profile.NumberFormat);
+    }
+
+    /// <summary>Saves the current separators and patterns under a name (replacing a profile of that name).</summary>
+    public FormatProfile SaveProfile(string name)
+    {
+        Profiles.RemoveAll(p => p.Name == name);
+        var profile = new FormatProfile { Name = name, DecimalSeparator = DecimalSeparator, GroupSeparator = GroupSeparator, DateFormat = DateFormat, NumberFormat = NumberFormat };
+        Profiles.Add(profile);
+        return profile;
+    }
+}
+
+/// <summary>A named set of number separators and date and number patterns for grid cells.</summary>
+public sealed class FormatProfile
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string DecimalSeparator { get; set; } = string.Empty;
+
+    public string GroupSeparator { get; set; } = string.Empty;
+
+    public string DateFormat { get; set; } = string.Empty;
+
+    public string NumberFormat { get; set; } = string.Empty;
 }
 
 /// <summary>Where the data editor's page buttons sit.</summary>
