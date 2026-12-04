@@ -97,6 +97,7 @@ public sealed partial class PropertiesToolViewModel : Tool
         Add("DataSource.ReadOnly", YesNo(source.ReadOnly));
         Add("Properties.Starred", YesNo(source.Starred));
         Add("DataSource.Comment", source.Comment);
+        Add("Properties.LoadTime", node.LoadTime is { } time ? Loc.Instance.Format("Properties.Milliseconds", (long)time.TotalMilliseconds) : null);
         if (node.Server is { } server)
         {
             ShowServer(server);

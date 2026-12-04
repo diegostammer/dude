@@ -11,9 +11,37 @@ public sealed partial class MainWindowViewModel
         explorer.CopyRequested += (_, text) => CopyToClipboard(text);
         explorer.DefinitionRequested += (_, request) => Factory.OpenDocument(Definition(request.Source, request.Title, request.Text));
         explorer.MonitorRequested += (_, request) => OpenMonitor(request.Source, request.Kind);
+        explorer.RunInConsoleRequested += (_, request) => OpenConsole(request.Source, request.Sql, run: true);
+        explorer.FindObjectsRequested += (_, _) => Factory.OpenDocument(FindObjects());
+        explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
+        explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));
+        explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
         explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);
+        Factory.ActiveChanged += (_, _) =>
+        {
+            MarkOpenObjects();
+            if (explorer.FollowActiveTab)
+            {
+                LocateActiveTab();
+            }
+        };
+        explorer.LocateActiveRequested += (_, _) => LocateActiveTab();
+        Factory.DocumentClosed += (_, _) => MarkOpenObjects();
     }
+
+    /// <summary>Selects the active table tab's table in the explorer.</summary>
+    private void LocateActiveTab()
+    {
+        if (Factory.ActiveDocument is TableEditorViewModel table)
+        {
+            Factory.Explorer.LocateTable(table.Source.Id, table.Table.Schema, table.Table.Name);
+        }
+    }
+
+    /// <summary>Tells the explorer which tables are open in tabs (shown in bold).</summary>
+    private void MarkOpenObjects() =>
+        Factory.Explorer.SetOpenObjects(Factory.OpenDocuments.OfType<TableEditorViewModel>().Select(t => (t.Source.Id, t.Table.Schema, t.Table.Name)));
 
     private DefinitionDocumentViewModel Definition(DataSource source, string name, string text, string? id = null)
     {
@@ -32,5 +60,55 @@ public sealed partial class MainWindowViewModel
         ArgumentNullException.ThrowIfNull(source);
         MonitorDocument document = kind == MonitorKind.Sessions ? Sessions(source) : new ServerDashboardViewModel(_services, source);
         return (MonitorDocument)Factory.OpenDocument(document);
+    }
+
+    private FindObjectsViewModel FindObjects(string? id = null) => new(Factory.Explorer, id);
+
+    private FindInDataViewModel FindInData(DataSource source, string? schema = null, string? table = null, string? id = null)
+    {
+        var document = new FindInDataViewModel(_services, source, () => DataSourceNodeOf(source)?.Model, schema, table, id);
+        document.OpenRequested += async (_, match) =>
+        {
+            var editor = OpenTable(document.Source, new Sdk.Editing.TableRef(match.Schema, match.Table));
+            editor.Where = match.Where;
+            await editor.ApplyFilterAsync().ConfigureAwait(true);
+        };
+        return document;
+    }
+
+    private T Admin<T>(T document)
+        where T : AdminDocument
+    {
+        document.Confirm = Confirm.AskAsync;
+        return document;
+    }
+
+    private RolesViewModel Roles(DataSource source, string? id = null) =>
+        Admin(new RolesViewModel(_services, source, id) { AskName = (title, text) => Prompt.AskAsync(title, text) });
+
+    private PrivilegesViewModel Privileges(DataSource source, string kind, IReadOnlyList<string> path, string? id = null) => Admin(new PrivilegesViewModel(_services, source, kind, path, id));
+
+    private ColumnUsagesViewModel Usages(DataSource source, IReadOnlyList<string> path, string? id = null) =>
+        Admin(new ColumnUsagesViewModel(_services, source, path, DataSourceNodeOf(source)?.Model, id));
+
+    /// <summary>Opens the administration tab the explorer asked for.</summary>
+    public DudeDocument OpenAdmin(string kind, ExplorerNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        var explorer = Factory.Explorer;
+        var source = explorer.SelectedSource?.Source ?? ((DataSourceNode)node).Source;
+        DudeDocument document = kind switch
+        {
+            "roles" => Roles(source),
+            "health" => Admin(new HealthViewModel(_services, source)),
+            "grants" => node switch
+            {
+                ObjectNode o => Privileges(o.EffectiveSource, o.Model.Kind.ToString(), o.Model.Path),
+                _ => Privileges(source, "Database", [((DatabaseNode)node).Info.Name]),
+            },
+            "usages" => Usages(((ObjectNode)node).EffectiveSource, ((ObjectNode)node).Model.Path),
+            _ => ObjectListViewModel.For(node),
+        };
+        return Factory.OpenDocument(document);
     }
 }

@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.HealthView"
+             x:DataType="vm:HealthViewModel">
+  <DockPanel Margin="8">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6">
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+              ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+        <c:Icon Kind="RefreshCw" />
+      </Button>
+      <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" />
+    </StackPanel>
+    <DataGrid x:Name="FindingsGrid" Margin="0,6,0,0" ItemsSource="{Binding Findings}" IsReadOnly="True" AutoGenerateColumns="False"
+              GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Health.Findings}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{l:Tr Health.Check}" Binding="{Binding Check}" x:DataType="vm:HealthFinding" />
+        <DataGridTextColumn Header="{l:Tr Health.Object}" Binding="{Binding Object}" x:DataType="vm:HealthFinding" />
+        <DataGridTextColumn Header="{l:Tr Health.Detail}" Binding="{Binding Detail}" x:DataType="vm:HealthFinding" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

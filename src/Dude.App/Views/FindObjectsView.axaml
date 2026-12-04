@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.FindObjectsView"
+             x:DataType="vm:FindObjectsViewModel">
+  <DockPanel Margin="8">
+    <StackPanel DockPanel.Dock="Top" Spacing="6">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBox Text="{Binding Text}" Watermark="{l:Tr Search.ObjectsHint}" AutomationProperties.Name="{l:Tr Search.Text}" KeyDown="OnTextKeyDown" />
+        <Button Grid.Column="1" Classes="accent" Margin="6,0,0,0" Command="{Binding SearchCommand}" Content="{l:Tr Search.Find}"
+                AutomationProperties.Name="{l:Tr Search.Find}" />
+      </Grid>
+      <WrapPanel ItemSpacing="10" LineSpacing="4">
+        <ComboBox ItemsSource="{x:Static vm:FindObjectsViewModel.Modes}" SelectedItem="{Binding Mode}" MinWidth="110"
+                  ToolTip.Tip="{l:Tr Search.Mode}" AutomationProperties.Name="{l:Tr Search.Mode}" />
+        <ComboBox ItemsSource="{x:Static vm:FindObjectsViewModel.Kinds}" SelectedItem="{Binding KindFilter}" MinWidth="130"
+                  ToolTip.Tip="{l:Tr Search.Kind}" AutomationProperties.Name="{l:Tr Search.Kind}" />
+        <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}" MinWidth="150"
+                  ToolTip.Tip="{l:Tr Search.Scope}" AutomationProperties.Name="{l:Tr Search.Scope}" />
+        <CheckBox IsChecked="{Binding CaseSensitive}" Content="{l:Tr Search.CaseSensitive}" AutomationProperties.Name="{l:Tr Search.CaseSensitive}" />
+        <CheckBox IsChecked="{Binding InComments}" Content="{l:Tr Search.InComments}" AutomationProperties.Name="{l:Tr Search.InComments}" />
+        <CheckBox IsChecked="{Binding LoadOthers}" Content="{l:Tr Search.LoadOthers}" AutomationProperties.Name="{l:Tr Search.LoadOthers}" />
+      </WrapPanel>
+      <ItemsControl ItemsSource="{Binding Recent}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel ItemSpacing="4" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Button Classes="chip" Padding="8,2" Content="{Binding}" AutomationProperties.Name="{Binding}"
+                    Command="{Binding $parent[UserControl].((vm:FindObjectsViewModel)DataContext).UseRecentCommand}" CommandParameter="{Binding}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" />
+    </StackPanel>
+    <DataGrid x:Name="ResultsGrid" Margin="0,6,0,0" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" IsReadOnly="True"
+              AutoGenerateColumns="False" GridLinesVisibility="Horizontal" DoubleTapped="OnResultDoubleTapped"
+              AutomationProperties.Name="{l:Tr Search.Results}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{l:Tr Properties.Name}" Binding="{Binding Name}" x:DataType="vm:FoundObject" />
+        <DataGridTextColumn Header="{l:Tr Properties.Kind}" Binding="{Binding Kind}" x:DataType="vm:FoundObject" />
+        <DataGridTextColumn Header="{l:Tr Search.Location}" Binding="{Binding Location}" x:DataType="vm:FoundObject" />
+        <DataGridTextColumn Header="{l:Tr Properties.DataSources}" Binding="{Binding DataSource}" x:DataType="vm:FoundObject" />
+        <DataGridTextColumn Header="{l:Tr DataSource.Comment}" Binding="{Binding Comment}" x:DataType="vm:FoundObject" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>
