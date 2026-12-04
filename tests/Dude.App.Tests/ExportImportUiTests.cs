@@ -377,6 +377,19 @@ public class ExportImportUiTests(PostgresUi pg) : IAsyncDisposable
         var file = Path.Combine(folder, "parts.csv");
         await File.WriteAllTextAsync(file, "name,price\nnew,1\n", TestContext.Current.CancellationToken);
         var editor = await u.OpenTable(h, "ed_drop", "parts");
+
+        // Text dropped on the grid is not a file: nothing happens.
+        var text = new Avalonia.Input.DataTransfer();
+        text.Add(Avalonia.Input.DataTransferItem.CreateText("just text"));
+        var grid = h.Grid();
+        var centre = grid.TranslatePoint(new Point(grid.Bounds.Width / 2, grid.Bounds.Height / 2), h.Window)!.Value;
+        foreach (var step in new[] { Avalonia.Input.Raw.RawDragEventType.DragEnter, Avalonia.Input.Raw.RawDragEventType.DragOver, Avalonia.Input.Raw.RawDragEventType.Drop })
+        {
+            h.Window.DragDrop(centre, step, text, DragDropEffects.Copy, RawInputModifiers.None);
+            Harness.Pump();
+        }
+
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(editor);
         DropFile(h, h.Grid(), file);
         await Until(() => h.ViewModel.Factory.ActiveDocument is ImportViewModel { IsLoaded: true }, "the import of the dropped file");
         var import = (ImportViewModel)h.ViewModel.Factory.ActiveDocument!;

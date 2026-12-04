@@ -655,6 +655,10 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         return AddFilterAsync(exclude ? TableDataSql.NotEqualTo(name, value, Dialect) : TableDataSql.EqualTo(name, value, Dialect));
     }
 
+    /// <summary>Filters by the current cell's value (or excludes it); nothing without a current cell.</summary>
+    public Task FilterByCurrentValueAsync(bool exclude) =>
+        SelectedCells is [var (row, column), ..] ? FilterByValueAsync(column, row[column], exclude) : Task.CompletedTask;
+
     /// <summary>Filters by the values of the selected cells of one column ("column IN (…)").</summary>
     public Task FilterBySelectedValuesAsync()
     {

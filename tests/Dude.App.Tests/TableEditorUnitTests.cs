@@ -429,4 +429,51 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         csv.Rows[1][0] = "x";
         csv.IsDirty.ShouldBeTrue();
     }
+
+    [AvaloniaFact]
+    public async Task Views_let_go_of_their_editor_and_tables_without_metadata_offer_no_lookups()
+    {
+        var (h, source, editor) = await Loaded("ed_unit_views");
+        using var _ = h;
+
+        // A view whose editor goes away while rows are selected (a tab closing) keeps calm.
+        var view = new Views.TableEditorView();
+        var window = new Window { Content = view, Width = 900, Height = 600 };
+        window.Show();
+        view.DataContext = editor;
+        Harness.Pump();
+        var grid = view.FindControl<DataGrid>("Grid")!;
+        grid.SelectedIndex = 0;
+        Harness.Pump();
+        view.DataContext = null;
+        Harness.Pump();
+        await editor.FilterByCurrentValueAsync(exclude: false); // the selection went with the view
+        window.Close();
+
+        // A CSV view moved from one file to another.
+        var first = Path.Combine(h.Root, "a.csv");
+        var second = Path.Combine(h.Root, "b.csv");
+        File.WriteAllText(first, "x\n1\n");
+        File.WriteAllText(second, "y\n2\n");
+        var csvView = new Views.CsvTableView { DataContext = new CsvTableViewModel(first) };
+        csvView.DataContext = new CsvTableViewModel(second);
+        csvView.DataContext = null;
+
+        // A table the metadata cannot describe (no schema named): no keys, choices or referenced values.
+        await h.RunSql(source, "DROP TABLE IF EXISTS public.ed_unit_nometa; CREATE TABLE public.ed_unit_nometa (id int, ref int);");
+        try
+        {
+            var bare = new TableEditorViewModel(h.Services, source, new TableRef(null, "ed_unit_nometa"));
+            await bare.ReloadAsync();
+            bare.CanEdit.ShouldBeFalse();
+            bare.ForeignKeyOf(1).ShouldBeNull();
+            bare.ChoicesFor(bare.Columns[1]).ShouldBeNull();
+            (await bare.LookupAsync(1, string.Empty)).ShouldBeEmpty();
+            await bare.CloseConnectionAsync();
+        }
+        finally
+        {
+            await h.RunSql(source, "DROP TABLE IF EXISTS public.ed_unit_nometa;");
+        }
+    }
 }

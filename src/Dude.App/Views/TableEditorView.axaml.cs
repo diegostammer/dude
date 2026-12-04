@@ -43,8 +43,8 @@ public sealed partial class TableEditorView : UserControl
         this.FindControl<Button>("CompareButton")!.Click += async (_, _) => await (_editor?.CompareWithAsync() ?? Task.CompletedTask).ConfigureAwait(true);
         this.FindControl<Button>("KeyButton")!.Click += async (_, _) => await (_editor?.ChooseKeyAsync() ?? Task.CompletedTask).ConfigureAwait(true);
         Hook("SetExpression", e => e.AskExpressionAsync());
-        Hook("FilterValue", e => Filter(e, exclude: false));
-        Hook("ExcludeValue", e => Filter(e, exclude: true));
+        Hook("FilterValue", e => e.FilterByCurrentValueAsync(exclude: false));
+        Hook("ExcludeValue", e => e.FilterByCurrentValueAsync(exclude: true));
         Hook("FilterSelected", e => e.FilterBySelectedValuesAsync());
         Hook("FilterContains", e => e.FilterContainsAsync());
         Hook("FilterLocal", e => e.FilterColumnLocallyAsync());
@@ -212,7 +212,7 @@ public sealed partial class TableEditorView : UserControl
 
         var rows = _grid.SelectedItems.OfType<GridRow>().ToList();
         _editor.SelectedRows = rows;
-        var ordinal = _grid.CurrentColumn?.Tag is string name ? _editor.Columns.FirstOrDefault(c => c.Name == name)?.Ordinal ?? -1 : -1;
+        var ordinal = _grid.CurrentColumn?.Tag is string name ? _editor.Columns.First(c => c.Name == name).Ordinal : -1;
         _editor.SelectedCells = ordinal < 0 ? [] : [.. rows.Select(r => (r, ordinal))];
         _editor.SelectionChanged();
     }
@@ -286,6 +286,4 @@ public sealed partial class TableEditorView : UserControl
         e.Handled = true;
     }
 
-    private static Task Filter(TableEditorViewModel editor, bool exclude) =>
-        editor.SelectedCells is [var (row, column), ..] ? editor.FilterByValueAsync(column, row[column], exclude) : Task.CompletedTask;
 }

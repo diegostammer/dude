@@ -509,7 +509,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.Press(PhysicalKey.F, RawInputModifiers.Control | RawInputModifiers.Shift);
         editor.IsFindOpen.ShouldBeTrue();
         u.Type("part 05");
-        u.Press(PhysicalKey.End); // other keys edit the text as usual
+        u.Press(PhysicalKey.F3); // other keys are left to the text box
         u.Press(PhysicalKey.Enter);
         editor.CurrentRow!.Row.Values[0].ShouldBe(50);
         u.Press(PhysicalKey.Enter);
