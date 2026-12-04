@@ -112,6 +112,9 @@
         <ToggleButton Classes="icon" IsChecked="{Binding IsGroupsOpen}" ToolTip.Tip="{l:Tr Table.Groups}" AutomationProperties.Name="{l:Tr Table.Groups}">
           <c:Icon Kind="Layers" />
         </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsDetailOpen}" ToolTip.Tip="{l:Tr Table.Detail}" AutomationProperties.Name="{l:Tr Table.Detail}">
+          <c:Icon Kind="Rows2" />
+        </ToggleButton>
         <ToggleButton Classes="icon" IsChecked="{Binding IsMapOpen}" ToolTip.Tip="{l:Tr Table.Map}" AutomationProperties.Name="{l:Tr Table.Map}">
           <c:Icon Kind="MapPin" />
         </ToggleButton>
@@ -351,6 +354,18 @@
           <c:Icon Kind="X" />
         </Button>
       </Panel>
+    </Border>
+
+    <!-- Detail rows: a referencing table's rows of the selected row -->
+    <Border DockPanel.Dock="Bottom" IsVisible="{Binding IsDetailOpen}" Height="300" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8,4">
+          <TextBlock Classes="panelTitle" Text="{l:Tr Table.Detail}" />
+          <ComboBox ItemsSource="{Binding DetailLinks}" SelectedItem="{Binding DetailLink}" MinWidth="200" Height="26" AutomationProperties.Name="{l:Tr Table.DetailTable}" />
+          <TextBlock Classes="muted" VerticalAlignment="Center" Text="{l:Tr Table.DetailNone}" IsVisible="{Binding !HasDetailLinks}" />
+        </StackPanel>
+        <ContentControl Content="{Binding Detail}" />
+      </DockPanel>
     </Border>
 
     <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}">

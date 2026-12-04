@@ -843,4 +843,46 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.Button(T("Table.DeleteView"));
         editor.SavedViews.ShouldBeEmpty();
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0128")]
+    public async Task The_detail_grid_follows_the_selected_row_and_edits_the_child_rows()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_detail", """
+            CREATE TABLE ed_detail.owners (id int PRIMARY KEY, name text);
+            CREATE TABLE ed_detail.pets (id int PRIMARY KEY, owner_id int REFERENCES ed_detail.owners, pet text);
+            INSERT INTO ed_detail.owners VALUES (1, 'Ada'), (2, 'Grace'), (3, 'Linus');
+            INSERT INTO ed_detail.pets VALUES (10, 1, 'Rex'), (11, 1, 'Tom'), (12, 2, 'Kit');
+            """);
+        var editor = await u.OpenTable(h, "ed_detail", "owners");
+        u.ClickCell(h.Grid(), 0, "name");
+        u.Toggle(T("Table.Detail"));
+        editor.DetailLink.ShouldNotBeNull().Table.Name.ShouldBe("pets");
+        u.Pick(T("Table.DetailTable"), editor.DetailLinks[0].Label);
+        var detail = editor.Detail.ShouldNotBeNull();
+        await Until(() => detail.Buffer is not null && !detail.IsBusy && detail.Rows.Count == 2, "Ada's pets");
+        u.ClickCell(h.Grid(), 1, "name");
+        await Until(() => !detail.IsBusy && detail.Rows.Count == 1 && detail.Rows[0][2] as string == "Kit", "Grace's pets");
+        u.ClickCell(h.Grid(), 2, "name");
+        await Until(() => !detail.IsBusy && detail.Rows.Count == 0, "Linus has none");
+        h.Screenshot("87-master-detail");
+
+        // The detail grid edits like the main one.
+        u.ClickCell(h.Grid(), 0, "name");
+        await Until(() => !detail.IsBusy && detail.Rows.Count == 2, "Ada's pets again");
+        var view = h.Window.GetVisualDescendants().OfType<Views.TableEditorView>().First(v => v.DataContext == detail);
+        var grid = view.FindControl<DataGrid>("Grid")!;
+        u.EditCell(grid, 0, "pet", "Max");
+        u.Press(PhysicalKey.Z, RawInputModifiers.Control); // the detail grid's own undo
+        detail.Rows[0][2].ShouldBe("Rex");
+        u.EditCell(grid, 0, "pet", "Max");
+        u.Click(view.GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(b) == T("Table.Submit")));
+        await Until(() => !detail.HasChanges && !detail.IsBusy, "the detail submit");
+        (await Scalar(h, source, "SELECT pet FROM ed_detail.pets WHERE id = 10")).ShouldBe("Max");
+        u.Toggle(T("Table.Detail"));
+        editor.IsDetailOpen.ShouldBeFalse();
+        await editor.CloseConnectionAsync();
+    }
 }

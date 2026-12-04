@@ -787,6 +787,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         Value.Refresh();
         RefreshReferences();
         RefreshMap();
+        _ = FollowDetailAsync();
         if (SelectedCells.Count < 2)
         {
             SelectionSummary = null;
@@ -1123,6 +1124,11 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     {
         StopAutoRefresh();
         _services.Unlocks.Changed -= OnUnlocksChanged;
+        if (Detail is { } detail)
+        {
+            await detail.CloseConnectionAsync().ConfigureAwait(true);
+        }
+
         if (_connection is { } connection)
         {
             _connection = null;

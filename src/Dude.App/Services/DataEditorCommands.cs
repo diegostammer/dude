@@ -16,7 +16,9 @@ public static class DataEditorCommands
         ArgumentNullException.ThrowIfNull(active);
         var loc = Loc.Instance;
         TableEditorViewModel? Table() => active().Factory.ActiveDocument as TableEditorViewModel;
-        TableEditorViewModel? Grid() => Table() is { IsGridFocused: true } table ? table : null;
+        TableEditorViewModel? Grid() => Table() is { } table
+            ? table.IsGridFocused ? table : table.Detail is { IsGridFocused: true } detail ? detail : null
+            : null;
         void Add(string id, string titleKey, Func<TableEditorViewModel?> target, Action<TableEditorViewModel> run, params string[] keywords) =>
             services.Commands.Register(new CommandDefinition(id, loc[titleKey], loc["Cat.Database"], () => run(target()!))
             {

@@ -88,6 +88,14 @@ public sealed record LookupItem(object? Value, string Label)
 /// <summary>A shape on the map, and whether it belongs to the current row.</summary>
 public sealed record MapShape(Dude.Tools.Values.Shape Shape, bool IsCurrent);
 
+/// <summary>A table that refers to this one through a foreign key: the detail grid can show its rows of the selected row.</summary>
+public sealed record DetailLink(TableRef Table, IReadOnlyList<string> Columns, IReadOnlyList<string> ReferencedColumns)
+{
+    public string Label => $"{Table.Name} ({string.Join(", ", Columns)})";
+
+    public override string ToString() => Label;
+}
+
 /// <summary>A row of the transposed view: a column and its values in the loaded rows.</summary>
 public sealed record TransposedRow(string Column, IReadOnlyList<string> Values);
 
@@ -175,6 +183,7 @@ public sealed partial class TableEditorViewModel
         OnPropertyChanged(nameof(HiddenText));
         OnPropertyChanged(nameof(LocalFilterText));
         LoadSavedViews();
+        LoadDetailLinks();
     }
 
     private void OnColumnSettingChanged(ColumnSetting setting, bool layout)
@@ -654,6 +663,84 @@ public sealed partial class TableEditorViewModel
                 yield return new ReferenceLink(Loc.Instance.Format("Table.ChildLink", owner.Name, where), new TableRef(owner.Ancestor(ObjectKind.Schema)?.Name, owner.Name), where, false, child.Key.Columns);
             }
         }
+    }
+
+    // ---- Master/detail -------------------------------------------------------------------------
+
+    /// <summary>Tables whose foreign keys refer to this one (from the metadata).</summary>
+    public ObservableCollection<DetailLink> DetailLinks { get; } = [];
+
+    /// <summary>Shows the detail grid under the table.</summary>
+    [ObservableProperty]
+    public partial bool IsDetailOpen { get; set; }
+
+    /// <summary>The referencing table whose rows the detail grid shows.</summary>
+    [ObservableProperty]
+    public partial DetailLink? DetailLink { get; set; }
+
+    /// <summary>The detail grid: a data editor of the referencing table, filtered to the selected row's children.</summary>
+    [ObservableProperty]
+    public partial TableEditorViewModel? Detail { get; private set; }
+
+    public bool HasDetailLinks => DetailLinks.Count > 0;
+
+    private void LoadDetailLinks()
+    {
+        DetailLinks.Clear();
+        foreach (var key in _root?.Descendants().Where(o => o.Kind == ObjectKind.ForeignKey && o.Key?.ReferencedTable == Table.Name && o.Key.ReferencedSchema == Table.Schema) ?? [])
+        {
+            var owner = key.Ancestor(ObjectKind.Table)!;
+            DetailLinks.Add(new DetailLink(new TableRef(owner.Ancestor(ObjectKind.Schema)?.Name, owner.Name), key.Key!.Columns, key.Key.ReferencedColumns));
+        }
+
+        OnPropertyChanged(nameof(HasDetailLinks));
+    }
+
+    partial void OnIsDetailOpenChanged(bool value)
+    {
+        if (value && DetailLink is null)
+        {
+            DetailLink = DetailLinks.FirstOrDefault();
+        }
+
+        _ = FollowDetailAsync();
+    }
+
+    partial void OnDetailLinkChanged(DetailLink? value)
+    {
+        Detail = value is null ? null : new TableEditorViewModel(_services, Source, value.Table, _metadata)
+        {
+            AskText = AskText,
+            Confirm = Confirm,
+            PickFile = PickFile,
+        };
+        _detailWhere = null;
+        _ = FollowDetailAsync();
+    }
+
+    private string? _detailWhere;
+
+    /// <summary>Filters the detail grid to the rows that refer to the selected row (none when no row is selected).</summary>
+    private Task FollowDetailAsync()
+    {
+        if (!IsDetailOpen || Detail is not { } detail || DetailLink is not { } link || Buffer is not { } buffer)
+        {
+            return Task.CompletedTask;
+        }
+
+        var row = CurrentRow;
+        var values = link.ReferencedColumns.Select(c => row is null ? null : row.Row.Values[buffer.Columns.First(i => i.Name == c).Ordinal]).ToList();
+        var where = values.Any(v => v is null)
+            ? "1 = 0"
+            : TableDataSql.And([.. link.Columns.Select((c, i) => TableDataSql.EqualTo(c, values[i], Dialect))])!;
+        if (where == _detailWhere)
+        {
+            return Task.CompletedTask;
+        }
+
+        _detailWhere = where;
+        detail.Where = where;
+        return detail.ApplyFilterAsync();
     }
 
     [RelayCommand]
