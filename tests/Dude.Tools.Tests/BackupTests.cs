@@ -33,6 +33,7 @@ public class CommandLineTests
         CommandLine.Split(string.Empty).ShouldBeEmpty();
         Should.Throw<FormatException>(() => CommandLine.Split("'open"));
         Should.Throw<FormatException>(() => CommandLine.Split("\"open"));
+        Should.Throw<FormatException>(() => CommandLine.Split("\"open\\"));
         Should.Throw<ArgumentNullException>(() => CommandLine.Split(null!));
     }
 }

@@ -40,7 +40,7 @@ public static class CommandLine
             var c = commandLine[i];
             switch (c)
             {
-                case ' ' or '\t' or '\r' or '\n':
+                case var space when char.IsWhiteSpace(space):
                     if (inArgument)
                     {
                         result.Add(current.ToString());

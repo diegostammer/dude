@@ -133,6 +133,7 @@ public class CommandLineConnectionTests
         CommandLineConnections.ParseTls("verify-ca").ShouldBe(TlsMode.VerifyCa);
         CommandLineConnections.ParseTls("require").ShouldBe(TlsMode.Require);
         CommandLineParser.Parse(["--port", "0"]).Errors.ShouldBe(["Invalid port '0'."]);
+        CommandLineParser.Parse(["--port", "abc"]).Errors.ShouldBe(["Invalid port 'abc'."]);
         var flags = CommandLineConnections.Resolve(Parse("--connect", "host=h|save=1|console=no", "--console"), [], Drivers)!;
         (flags.Save, flags.OpenConsole).ShouldBe((true, true));
         CommandLineConnections.Resolve(Parse("--connect", "host=h|save=no"), [], Drivers)!.Save.ShouldBeFalse();
