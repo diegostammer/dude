@@ -113,8 +113,11 @@ public class ShellFinalCoverageTests
         var asking = h.ViewModel.Prompt.AskAsync("Pick", "al", text => new[] { "alpha", "albatross" }.Where(s => s.StartsWith(text, StringComparison.Ordinal)));
         Harness.Pump();
         u.Click(h.Window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "PromptText"));
+        u.Press(PhysicalKey.End);
+        u.Type("p");
+        h.ViewModel.Prompt.Suggestions.ShouldNotBeEmpty();
         u.Press(PhysicalKey.Tab);
-        h.ViewModel.Prompt.Text.ShouldStartWith("al");
+        h.ViewModel.Prompt.Text.ShouldBe("alpha");
         u.Press(PhysicalKey.Escape);
         asking.IsCompleted.ShouldBeTrue();
     }
