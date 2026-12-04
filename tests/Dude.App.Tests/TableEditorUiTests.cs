@@ -911,6 +911,10 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.Toggle(T("Table.TextView"));
         editor.TextView.ShouldContain("part 001");
         h.Screenshot("88-text-view");
+        u.Press(PhysicalKey.X, RawInputModifiers.Control | RawInputModifiers.Alt);
+        editor.TextView.ShouldBeEmpty();
+        u.Press(PhysicalKey.X, RawInputModifiers.Control | RawInputModifiers.Alt);
+        editor.IsTextView.ShouldBeTrue();
         u.Toggle(T("Table.TextView"));
         editor.TextView.ShouldBeEmpty();
 

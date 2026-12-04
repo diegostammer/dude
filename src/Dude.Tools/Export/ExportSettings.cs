@@ -5,8 +5,19 @@ using System.Text.Json.Serialization;
 namespace Dude.Tools.Export;
 
 /// <summary>Export choices saved for next time, as JSON (the format, delimiters, NULL text, encoding…).</summary>
-public static class ExportSettings
+public static partial class ExportSettings
 {
+    /// <summary>Replaces ${name} variables (e.g. ${table}, ${date}) in a file name; unknown variables stay as written.</summary>
+    public static string ExpandVariables(string text, IReadOnlyDictionary<string, string> values)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(values);
+        return VariableRegex().Replace(text, m => values.TryGetValue(m.Groups[1].Value.ToLowerInvariant(), out var value) ? value : m.Value);
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\$\{(\w+)\}")]
+    private static partial System.Text.RegularExpressions.Regex VariableRegex();
+
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
     /// <summary>Encodings offered for export files, by their web name.</summary>
