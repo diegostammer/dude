@@ -363,7 +363,7 @@ public sealed partial class ExplorerToolViewModel
 
         var dialect = DialectOf(node);
         var copy = dialect.Qualify(node.Model.Ancestor(ObjectKind.Schema)?.Name, name.Trim());
-        var withRows = Confirm is null || await Confirm(Loc.Instance["Explorer.DuplicateTable"], Loc.Instance["Explorer.CopyRows"]).ConfigureAwait(true);
+        var withRows = Confirm is null || await Confirm(Loc.Instance["Explorer.DuplicateTable"], Loc.Instance["Explorer.CopyRowsToo"]).ConfigureAwait(true);
         var sql = $"CREATE TABLE {copy} (LIKE {ObjectSql.Name(node.Model, dialect)} INCLUDING ALL);" + (withRows ? $" INSERT INTO {copy} SELECT * FROM {ObjectSql.Name(node.Model, dialect)};" : string.Empty);
         await ChangeAsync(node, "Explorer.DuplicateTable", sql, ask: false).ConfigureAwait(true);
     }

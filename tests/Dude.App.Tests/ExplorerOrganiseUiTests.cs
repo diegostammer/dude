@@ -348,7 +348,7 @@ public class ExplorerOrganiseUiTests(PostgresUi pg)
 
             u.ChooseFromSubmenu(u.TreeRow("items"), T("Explorer.ChangeMenu"), T("Explorer.DuplicateTable"));
             u.Answer("items_copy");
-            h.ViewModel.Confirm.Message.ShouldBe(T("Explorer.CopyRows"));
+            h.ViewModel.Confirm.Message.ShouldBe(T("Explorer.CopyRowsToo"));
             u.Click(u.Find<Button>("ConfirmYes"));
             await Until(() => h.Nodes().Any(n => n.Label == "items_copy"), "the copy");
             u.ChooseFromSubmenu(u.TreeRow("items"), T("Explorer.ChangeMenu"), T("Explorer.DuplicateTable"));
