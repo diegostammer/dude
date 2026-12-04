@@ -635,5 +635,118 @@ public class QueryConsoleUiTests(PostgresUi pg)
         h.Services.History.AuditLog().ShouldNotBeEmpty();
     }
 
+    [AvaloniaFact]
+    [Feature("EDIT-0027", "EDIT-0120", "EDIT-0121", "EDIT-0088", "EXEC-0056", "EXEC-0086", "EXEC-0087", "EXEC-0119", "EDIT-0036", "EDIT-0154")]
+    public async Task Settings_pages_set_the_editor_execution_and_code_style_of_consoles()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        var settings = h.Services.Settings;
+
+        // SQL editor page.
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        foreach (var (key, value) in new[]
+        {
+            ("Settings.DangerWarnings", false), ("Settings.AutoCloseBrackets", false), ("Settings.HighlightOccurrences", false),
+            ("Settings.SplitStrings", false), ("Settings.CloseBlocks", false), ("Settings.KeywordCaseOnEnter", true),
+            ("Settings.StripCodeOnPaste", false), ("Settings.ShowWhitespace", true), ("Settings.TabSpaces", false), ("Settings.BlockComments", true),
+        })
+        {
+            u.Check(T(key), value);
+        }
+
+        u.SetNumber(T("Settings.TabSize"), 2);
+        u.SetNumber(T("Settings.ColumnGuide"), 80);
+        u.TypeInto(u.Find<TextBox>(T("Settings.ConsoleTitle")), "{datasource} #{n}");
+        h.Screenshot("74-settings-editor");
+        var editor = settings.Current.Editor;
+        (editor.DangerWarnings, editor.AutoCloseBrackets, editor.HighlightOccurrences, editor.SplitStringsOnEnter, editor.CloseBlocksOnEnter).ShouldBe((false, false, false, false, false));
+        (editor.KeywordCaseOnEnter, editor.StripCodeOnPaste, editor.ShowWhitespace, editor.TabInsertsSpaces, editor.BlockComments).ShouldBe((true, false, true, false, true));
+        (editor.TabSize, editor.ColumnGuide, editor.ConsoleTitle).ShouldBe((2, 80, "{datasource} #{n}"));
+
+        // Execution page.
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.SetNumber(T("Console.MaxRows"), 7);
+        u.SetNumber(T("Console.Timeout"), 30);
+        u.Pick(T("Console.OnError"), "Continue");
+        u.Pick(T("Console.CommitMode"), "CommitAtEnd");
+        u.Pick(T("Console.CaretStatement"), "BlankLines");
+        u.Pick(T("Settings.ActivateOutput"), "Always");
+        u.TypeInto(u.Find<TextBox>(T("Console.Delimiter")), "$");
+        u.TypeInto(u.Find<TextBox>(T("Console.BatchSeparator")), "GO");
+        u.TypeInto(u.Find<TextBox>(T("Console.CommandPrefix")), "#");
+        foreach (var (key, value) in new[]
+        {
+            ("Console.PsqlCommands", false), ("Console.StripComments", true), ("Console.SingleBatch", true), ("Console.ShowSentSql", true),
+            ("Settings.ClearOutput", true), ("Settings.NewResultTab", true), ("Console.QuestionMarks", false), ("Console.DollarMarks", false),
+            ("Console.ColonMarks", false), ("Console.AtMarks", true), ("Console.InStrings", true),
+        })
+        {
+            u.Check(T(key), value);
+        }
+
+        h.Screenshot("75-settings-execution");
+        var execution = settings.Current.Execution;
+        (execution.MaxRows, execution.TimeoutSeconds, execution.Delimiter, execution.BatchSeparator, execution.CommandPrefix).ShouldBe((7L, 30, "$", "GO", "#"));
+        (execution.OnError, execution.CommitMode, execution.CaretStatement, execution.ActivateOutput).ShouldBe(
+            (Dude.Core.Execution.ErrorPolicy.Continue, Dude.Core.Execution.ScriptCommitMode.CommitAtEnd, Dude.Sql.Scripts.CaretStatementMode.BlankLines, Dude.Core.Settings.OutputActivation.Always));
+        (execution.PsqlCommands, execution.StripComments, execution.SingleBatch, execution.ShowSentSql, execution.ClearOutput, execution.NewResultTab).ShouldBe((false, true, true, true, true, true));
+        (execution.QuestionMarkParameters, execution.DollarParameters, execution.ColonParameters, execution.AtParameters, execution.ParametersInStrings).ShouldBe((false, false, false, true, true));
+
+        // Code style page, with a live preview.
+        u.OpenSettingsPage(T("Settings.Page.CodeStyle"));
+        u.Pick(T("Settings.KeywordCase"), "Lower");
+        u.Pick(T("Settings.IdentifierCase"), "Upper");
+        u.SetNumber(T("Settings.IndentSize"), 2);
+        foreach (var (key, value) in new[]
+        {
+            ("Settings.UseTabs", true), ("Settings.OneItemPerLine", false), ("Settings.LeadingCommas", true),
+            ("Settings.BreakBeforeAndOr", false), ("Settings.BlankLines", false),
+        })
+        {
+            u.Check(T(key), value);
+        }
+
+        u.Find<SelectableTextBlock>("StylePreview").Text!.ShouldStartWith("select O.ID");
+        h.Screenshot("76-settings-code-style");
+        u.Check(T("Settings.UseTabs"), false);
+
+        // A new console takes the defaults: title, limits, splitting and parameters.
+        var console = h.ViewModel.OpenConsole(source);
+        console.Title.ShouldStartWith("Shop #");
+        (console.MaxRows, console.TimeoutSeconds, console.Delimiter, console.SingleBatch, console.AtParameters).ShouldBe((7L, 30, "$", true, true));
+        var view = h.EditorOf(console);
+        (view.Options.ShowSpaces, view.Options.ShowColumnRulers, view.Options.ConvertTabsToSpaces, view.Options.IndentationSize).ShouldBe((true, true, false, 2));
+
+        // Reformat follows the code style; comments are block comments; keywords are re-cased on Enter; nothing closes itself.
+        u.Write(h, console, "SELECT a, b FROM t WHERE x = 1 AND y = 2");
+        u.Click(h.In<Button>(console, T("Console.Format")));
+        console.Text.ShouldStartWith("select A, B\nfrom T");
+        u.Write(h, console, "a");
+        u.SelectAll();
+        u.Press(PhysicalKey.Slash, Ctrl);
+        console.Text.ShouldBe("/* a */");
+        u.Write(h, console, "SELECT 1");
+        u.Press(PhysicalKey.Enter);
+        console.Text.ShouldBe("select 1\n");
+        u.Write(h, console, "SELECT f");
+        u.Type("(");
+        console.Text.ShouldBe("SELECT f(");
+        u.Write(h, console, "DELETE FROM t");
+        console.Dangers.ShouldBeEmpty();
+
+        // One batch, sent SQL echoed, output cleared and shown, results kept in new tabs.
+        u.Write(h, console, "SELECT 1 AS a; SELECT 2 AS b");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the batch");
+        console.Log.ShouldHaveSingleItem();
+        console.Output[0].ShouldBe("> SELECT 1 AS a; SELECT 2 AS b");
+        h.ViewOf(console).GetVisualDescendants().OfType<TabControl>().First(t => t.Name == "ResultTabs").SelectedItem.ShouldBeOfType<TabItem>().Name.ShouldBe("OutputTab");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 4, "the second batch in new tabs");
+        console.Output[0].ShouldBe("> SELECT 1 AS a; SELECT 2 AS b");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }
