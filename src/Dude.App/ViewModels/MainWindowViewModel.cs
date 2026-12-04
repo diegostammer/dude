@@ -34,6 +34,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.OpenRequested += (_, node) => OpenObject(node);
         Factory.Explorer.QueryRequested += (_, node) => QueryObject(node);
         services.PasswordPrompt ??= AskPasswordAsync;
+        services.PinPrompt ??= AskPinAsync;
         services.TrustHostKey = TrustHostKey;
         Factory.Explorer.ConfirmDelete = source => Confirm.AskAsync(
             Loc.Instance["Explorer.Delete"],
@@ -51,6 +52,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         services.Notifications.Posted += (_, p) => Dispatcher.UIThread.Post(() => OnPosted(p.Notification, p.ShowToast));
         services.Commands.Executed += (_, c) => OnCommandExecuted(c);
         services.Settings.Changed += (_, _) => RefreshFromSettings();
+        Factory.DocumentClosed += (_, document) =>
+        {
+            if (document is FileDocumentViewModel)
+            {
+                Recovery.Delete(document.Id); // a tab closed on purpose is not recovered
+            }
+        };
+        _recoverySeconds = services.Settings.Current.Text.RecoverySeconds;
+        ScheduleRecovery();
+        RefreshFavorites();
+        DudeDocument.LabelPattern = services.Settings.Current.Tabs.LabelPattern;
         if (!services.Settings.Current.Startup.ShowWelcomeOnStartup)
         {
             Factory.CloseDockable(Factory.Welcome);
@@ -203,6 +215,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         FileDocumentViewModel.KindName => null, // file tabs are recreated from their saved path
         DataSourceEditorViewModel.KindName => DataSourceFor(id) is { } source ? Editor(source) : null,
         QueryConsoleViewModel.KindName => DataSourceFor(id) is { } source ? Console(source, id) : null,
+        QueryLogDocumentViewModel.KindName => new QueryLogDocumentViewModel(_services, id),
         TableEditorViewModel.KindName => DataSourceFor(id) is { } source && TableEditorViewModel.TableOf(id) is { } table ? TableEditor(source, table, id) : null,
         ConnectionTypesViewModel.KindName => ConnectionTypesTab(),
         ConnectionCatalogViewModel.KindName => Catalog(),
@@ -212,6 +225,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
         SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
         ServerDashboardViewModel.KindName => DataSourceFor(id) is { } source ? new ServerDashboardViewModel(_services, source, id) : null,
+        ExportViewModel.KindName or ImportViewModel.KindName or CompareDataViewModel.KindName => null, // a finished task, nothing to reopen
         FindObjectsViewModel.KindName => FindObjects(id),
         FindInDataViewModel.KindName => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
         SchemaScopeViewModel.KindName => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
@@ -265,7 +279,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private bool _menuBarRequested;
 
     /// <summary>The menu bar shows in the classic layout, and in any layout once asked for (F10, the ⋯ button).</summary>
-    public bool ShowMenuBar => IsClassicLayout || _menuBarRequested;
+    public bool ShowMenuBar => (IsClassicLayout || _menuBarRequested) && !IsZenMode;
 
     /// <summary>Effective zoom: the user's zoom, enlarged while presenting.</summary>
     public double EffectiveZoom => _services.Settings.Current.Appearance.Zoom * (IsPresenterMode ? _services.Settings.Current.Presentation.PresenterScale : 1);
@@ -278,10 +292,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public Avalonia.Media.FontFamily UiFont => new(UiFontFamily);
 
     public double UiFontSize => _services.Settings.Current.Appearance.UiFontSize;
-
-    public string? BackgroundImage => _services.Settings.Current.Appearance.BackgroundImageFile;
-
-    public double BackgroundOpacity => _services.Settings.Current.Appearance.BackgroundImageOpacity;
 
     /// <summary>The background image as a brush (fill, fit, stretch, centre or tile), or null.</summary>
     public Avalonia.Media.IBrush? BackgroundBrush
@@ -327,8 +337,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public string SearchShortcut => _services.Keymap.GesturesFor(CommandIds.SearchEverywhere).FirstOrDefault() ?? string.Empty;
 
-    public string SearchHint => Loc.Instance.Format("Header.Search", _services.Keymap.GesturesFor(CommandIds.SearchEverywhere).FirstOrDefault() ?? string.Empty);
-
     /// <summary>Re-reads settings-dependent properties after the settings change.</summary>
     public void RefreshFromSettings()
     {
@@ -339,15 +347,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(UiFontFamily));
         OnPropertyChanged(nameof(UiFont));
         OnPropertyChanged(nameof(UiFontSize));
-        OnPropertyChanged(nameof(BackgroundImage));
-        OnPropertyChanged(nameof(BackgroundOpacity));
         OnPropertyChanged(nameof(BackgroundBrush));
         OnPropertyChanged(nameof(AlwaysShowFocus));
-        OnPropertyChanged(nameof(SearchHint));
         OnPropertyChanged(nameof(SearchShortcut));
         OnPropertyChanged(nameof(WorkspaceName));
         OnPropertyChanged(nameof(ActiveEncoding));
+        ApplyTabLabels();
+        RefreshFavorites();
+        if (_services.Settings.Current.Text.RecoverySeconds != _recoverySeconds)
+        {
+            _recoverySeconds = _services.Settings.Current.Text.RecoverySeconds;
+            ScheduleRecovery();
+        }
     }
+
+    private int _recoverySeconds;
 
     public void SetZoom(double zoom)
     {
@@ -458,8 +472,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Opens a new query console on a data source, optionally with text that runs at once.</summary>
     public QueryConsoleViewModel OpenConsole(DataSource source, string? text = null, bool run = false)
     {
-        var console = Console(source);
-        Factory.OpenDocument(console);
+        var target = TargetFor(source);
+        var console = target.Console(source);
+        target.Factory.OpenDocument(console);
         if (text is not null)
         {
             console.Text = text;
@@ -473,7 +488,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     private TableEditorViewModel TableEditor(DataSource source, Sdk.Editing.TableRef table, string? id = null) =>
-        new(_services, source, table, () => DataSourceNodeOf(source)?.Model, id);
+        Wire(new TableEditorViewModel(_services, source, table, () => DataSourceNodeOf(source)?.Model, id));
 
     private DataSourceNode? DataSourceNodeOf(DataSource source) =>
         Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id);
@@ -482,7 +497,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         node.Model.Kind is Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable;
 
     /// <summary>Opens the data editor of a table or view.</summary>
-    public TableEditorViewModel OpenTable(DataSource source, Sdk.Editing.TableRef table) => (TableEditorViewModel)Factory.OpenDocument(TableEditor(source, table));
+    public TableEditorViewModel OpenTable(DataSource source, Sdk.Editing.TableRef table)
+    {
+        var target = TargetFor(source);
+        return (TableEditorViewModel)target.Factory.OpenDocument(target.TableEditor(source, table));
+    }
 
     /// <summary>Opens an explorer object: tables and views open in the data editor.</summary>
     public void OpenObject(ObjectNode node)
@@ -517,6 +536,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return Dispatcher.UIThread.InvokeAsync(() => Confirm.AskAsync(Loc.Instance["DataSource.Ssh"], message)).GetAwaiter().GetResult();
     }
 
+    private async Task<string?> AskPinAsync(string source, CancellationToken cancellationToken)
+    {
+        var answer = await Dispatcher.UIThread.InvokeAsync(() => Prompt.AskSecretAsync(Loc.Instance.Format("Pin.Ask", source), canSave: false)).ConfigureAwait(true);
+        return answer?.Text;
+    }
+
     private async Task<PasswordAnswer?> AskPasswordAsync(PasswordRequest request, CancellationToken cancellationToken)
     {
         var title = string.Format(System.Globalization.CultureInfo.CurrentCulture, Loc.Instance["DataSource.PasswordFor"], request.User ?? string.Empty, request.Source.Name);
@@ -535,7 +560,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             IsFocusMode = false;
         }
 
-        var tool = Factory.AllDockables().Concat(Factory.Root.HiddenDockables ?? []).First(d => d.Id == toolId);
+        var tool = Factory.AllDockables().Concat(Factory.Root.HiddenDockables!).First(d => d.Id == toolId);
         Factory.Show(tool);
         if (toolId == "notifications")
         {
@@ -699,7 +724,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
             else if (File.Exists(path))
             {
-                Factory.OpenDocument(WithTarget(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text)));
+                TargetFor(null).Factory.OpenDocument(WithTarget(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text)));
             }
             else
             {
@@ -857,13 +882,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return true;
     }
 
-    /// <summary>Files open in this window and files closed from it, for Search Everywhere.</summary>
+    /// <summary>
+    /// Files for Search Everywhere: those open in this window, those closed from it, and the scripts of the workspace
+    /// that are not open yet (by name), each with its first lines as preview.
+    /// </summary>
     public IEnumerable<SearchItem> FileItems()
     {
         var open = Factory.OpenDocuments.OfType<FileDocumentViewModel>().Where(f => f.Path is not null).ToList();
         var closed = Factory.ClosedTabs.OfType<FileDocumentViewModel>().Where(f => f.Path is not null && open.All(o => o.Path != f.Path));
+        var listed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in open.Concat(closed).DistinctBy(f => f.Path))
         {
+            listed.Add(file.Path!);
             yield return new SearchItem(Path.GetFileName(file.Path!), file.Path!, () =>
             {
                 if (Factory.OpenDocuments.Contains(file))
@@ -874,7 +904,35 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 {
                     OpenFiles([file.Path!]);
                 }
-            });
+            })
+            { Preview = () => FirstLines(file.Path!) };
+        }
+
+        foreach (var script in WorkspaceScripts().Where(listed.Add))
+        {
+            yield return new SearchItem(Path.GetFileName(script), Path.GetRelativePath(_services.Workspaces.Current!.Directory, script), () => OpenFiles([script]))
+            {
+                Preview = () => FirstLines(script),
+            };
+        }
+    }
+
+    /// <summary>The SQL scripts of the current workspace (at most 500).</summary>
+    private IEnumerable<string> WorkspaceScripts() =>
+        _services.Workspaces.Current is { } workspace
+            ? Directory.EnumerateFiles(workspace.Directory, "*.sql", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }).Order(StringComparer.Ordinal).Take(500)
+            : [];
+
+    /// <summary>The first lines of a text file, for a preview; null when it cannot be read.</summary>
+    private static string? FirstLines(string path)
+    {
+        try
+        {
+            return string.Join(Environment.NewLine, File.ReadLines(path).Take(30));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
@@ -897,15 +955,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 yield return new SearchItem(model.Name, detail, () => OpenFound(node, model))
                 {
                     Keywords = schema is null ? [] : [$"{schema}.{model.Name}"],
+                    Preview = () => ObjectPreview(model, detail),
                 };
             }
         }
     }
 
+    /// <summary>What a database object preview shows: kind and place, comment, size, and its columns with their types.</summary>
+    internal static string ObjectPreview(Sdk.Metadata.DbObject model, string detail) =>
+        string.Join(Environment.NewLine, new[]
+        {
+            $"{model.Name} ({detail})", model.Comment, model.RowEstimate is { } rows ? Loc.Instance.Format("Explorer.Rows", rows) : null,
+        }.OfType<string>().Concat(model.Children.Where(c => c.Kind == Sdk.Metadata.ObjectKind.Column).Select(c => $"  {c.Name}  {c.Column?.DataType}")));
+
     private static IEnumerable<Sdk.Metadata.DbObject> Descendants(Sdk.Metadata.DbObject model) => model.Children.SelectMany(c => Descendants(c).Prepend(c));
 
     /// <summary>A found table or view opens in the data editor; anything else is selected in the explorer.</summary>
-    private void OpenFound(DataSourceNode source, Sdk.Metadata.DbObject model)
+    internal void OpenFound(DataSourceNode source, Sdk.Metadata.DbObject model)
     {
         if (model.Kind is Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable)
         {

@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.CompareDataView"
+             x:DataType="vm:CompareDataViewModel">
+  <DockPanel Margin="20,16">
+    <StackPanel DockPanel.Dock="Top" Spacing="8">
+      <TextBlock Classes="h2" Text="{Binding Title}" />
+      <Grid ColumnDefinitions="Auto,240,Auto,240" RowDefinitions="Auto,Auto">
+        <TextBlock Text="{l:Tr Compare.Left}" VerticalAlignment="Center" Margin="0,0,8,8" />
+        <TextBox Grid.Column="1" Text="{Binding Left}" Margin="0,0,16,8" AutomationProperties.Name="{l:Tr Compare.Left}" />
+        <TextBlock Grid.Column="2" Text="{l:Tr Compare.Right}" VerticalAlignment="Center" Margin="0,0,8,8" />
+        <TextBox Grid.Column="3" Text="{Binding Right}" Margin="0,0,0,8" AutomationProperties.Name="{l:Tr Compare.Right}" />
+        <TextBlock Grid.Row="1" Text="{l:Tr Compare.Key}" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding KeyColumns}" PlaceholderText="{l:Tr Compare.KeyHint}" Margin="0,0,16,0" AutomationProperties.Name="{l:Tr Compare.Key}" />
+        <Button Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Classes="accent" HorizontalAlignment="Left" Content="{l:Tr Compare.Run}" Command="{Binding CompareCommand}"
+                AutomationProperties.Name="{l:Tr Compare.Run}" />
+      </Grid>
+      <SelectableTextBlock Text="{Binding Summary}" Classes.error="{Binding SummaryIsError}" TextWrapping="Wrap" />
+    </StackPanel>
+    <DataGrid ItemsSource="{Binding Differences}" IsReadOnly="True" GridLinesVisibility="All" HeadersVisibility="Column" Margin="0,8,0,0"
+              AutomationProperties.Name="{l:Tr Compare.Differences}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{l:Tr Compare.Kind}" Binding="{Binding Kind}" Width="200" />
+        <DataGridTextColumn Header="{l:Tr Compare.Key}" Binding="{Binding Key}" Width="200" />
+        <DataGridTextColumn Header="{l:Tr Compare.Columns}" Binding="{Binding Columns}" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

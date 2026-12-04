@@ -8,7 +8,7 @@
     <StackPanel DockPanel.Dock="Top" Spacing="6">
       <TextBlock Text="{Binding Target}" FontWeight="SemiBold" />
       <Grid ColumnDefinitions="*,Auto">
-        <TextBox Text="{Binding Text}" Watermark="{l:Tr Search.DataHint}" AutomationProperties.Name="{l:Tr Search.Value}" />
+        <TextBox Text="{Binding Text}" PlaceholderText="{l:Tr Search.DataHint}" AutomationProperties.Name="{l:Tr Search.Value}" />
         <Button Grid.Column="1" Classes="accent" Margin="6,0,0,0" Command="{Binding SearchCommand}" Content="{l:Tr Search.Find}"
                 AutomationProperties.Name="{l:Tr Search.FindData}" />
       </Grid>

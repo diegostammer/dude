@@ -109,6 +109,9 @@ public sealed class ConnectionManager(
     /// <summary>Asked before connecting a data source that has <see cref="DataSource.ConfirmScriptConnections"/> set, for scripted connects.</summary>
     public Func<DataSource, bool> ConfirmScriptConnection { get; init; } = _ => false;
 
+    /// <summary>Asked before every connect: false stops it (the PIN lock). Unlocked by default.</summary>
+    public Func<DataSource, CancellationToken, Task<bool>> Unlock { get; init; } = (_, _) => Task.FromResult(true);
+
     public SshAgent? Agent { get; init; }
 
     public SshConfig? SshConfig { get; init; }
@@ -155,6 +158,11 @@ public sealed class ConnectionManager(
         if (scripted && source.ConfirmScriptConnections && !ConfirmScriptConnection(source))
         {
             throw new ConnectionException($"{source.Name}: the connection from a script was not confirmed.");
+        }
+
+        if (!await Unlock(source, cancellationToken).ConfigureAwait(false))
+        {
+            throw new ConnectionException($"{source.Name}: DUDE is locked; the PIN was not given.");
         }
 
         var driver = drivers.Get(source.DriverId);

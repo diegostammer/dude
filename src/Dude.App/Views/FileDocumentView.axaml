@@ -28,7 +28,7 @@
       </Grid>
     </Border>
     <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Foreground="OrangeRed" Margin="8" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-    <TextBox Name="FileText" Text="{Binding Text}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+    <TextBox Name="FileText" Text="{Binding Text}" CaretIndex="{Binding CaretIndex, Mode=TwoWay}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
              FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="{DynamicResource DudeEditorFontSize}"
              BorderThickness="0" AutomationProperties.Name="{Binding Title}" />
   </DockPanel>
