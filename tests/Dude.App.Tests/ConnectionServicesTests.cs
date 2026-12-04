@@ -616,4 +616,52 @@ public class ConnectionServicesTests
         explorer.OpenInNewWindow();
         await explorer.OpenConsoleWithTemplate();
     }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0133", "CONN-0157")]
+    public async Task Tags_and_the_cloud_explorer_without_a_window_or_a_selection()
+    {
+        using var s = new Services();
+        var explorer = new ExplorerToolViewModel(s.App);
+        explorer.CanTag.ShouldBeFalse();
+        await explorer.EditTags();
+        await explorer.ChooseTagColor();
+        explorer.TagColor("anything").ShouldStartWith("#");
+        explorer.TagColor("anything").ShouldBe(explorer.TagColor("ANYTHING"));
+        Should.Throw<ArgumentNullException>(() => explorer.TagColor(null!));
+        explorer.Filter = "#";
+        explorer.TagFilter.ShouldBeNull();
+        explorer.Filter = string.Empty;
+
+        // A data source without tags, or without the window's questions, has no colour to choose.
+        s.App.DataSources.Save(new DataSource { Name = "t" });
+        explorer.Rebuild();
+        explorer.Selected = explorer.Roots.OfType<DataSourceNode>().Single();
+        await explorer.ChooseTagColor();
+        s.App.DataSources.Save(explorer.Roots.OfType<DataSourceNode>().Single().Source with { Tags = ["a"] });
+        explorer.Selected = explorer.Roots.OfType<DataSourceNode>().Single();
+        await explorer.ChooseTagColor();
+        explorer.Choose = (_, _, _) => Task.FromResult(0);
+        await explorer.ChooseTagColor();
+        explorer.Selected = explorer.Roots.OfType<DataSourceNode>().Single();
+        explorer.AskAppearance = (_, _, _, _) => Task.FromResult<Appearance?>(null);
+        await explorer.ChooseTagColor();
+        s.App.Settings.Current.Explorer.TagColors.ShouldBeEmpty();
+
+        // The cloud explorer: saved accounts come back with their AWS secret; a plain add of nothing.
+        var account = new Core.Connections.Cloud.CloudAccount { Provider = Core.Connections.Cloud.CloudProvider.Aws, Name = "a" };
+        s.App.Settings.Current.Connectivity.CloudAccounts.Add(account);
+        s.App.Secrets.Set(account.SecretKey, "secret");
+        var cloud = new CloudExplorerViewModel(s.App);
+        cloud.Accounts.Single().AwsSecretAccessKey.ShouldBe("secret");
+        cloud.Accounts.Single().Name = " ";
+        cloud.Accounts.Single().Build().Name.ShouldBe(T("Cloud.Provider.Aws"));
+        (await cloud.AskCode("x", TestContext.Current.CancellationToken)).ShouldBeNull();
+        cloud.AddSelected();
+        cloud.Status.ShouldBe(Localization.Loc.Instance.Format("Cloud.Added", 0));
+        Should.Throw<ArgumentNullException>(() => cloud.SaveAccount(null!));
+        Should.Throw<ArgumentNullException>(() => cloud.RemoveAccount(null!));
+        await Should.ThrowAsync<ArgumentNullException>(() => cloud.Discover(null!));
+        new CloudInstanceItem(new Core.Connections.Cloud.DiscoveredDatabase(account, "r", "s", "n", "h", 1)).Detail.ShouldBe("h:1 · " + T("Cloud.SignsInWithPassword"));
+    }
 }
