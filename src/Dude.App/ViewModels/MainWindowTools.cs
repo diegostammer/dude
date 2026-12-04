@@ -150,6 +150,52 @@ public sealed partial class MainWindowViewModel
         }
     }
 
+    /// <summary>
+    /// Checks the active console's script against the data source's objects and reports each problem with its fix
+    /// (SELECT of a procedure: the fix uses CALL).
+    /// </summary>
+    public async Task InspectConsoleAsync()
+    {
+        if (Factory.ActiveDocument is not QueryConsoleViewModel console)
+        {
+            return;
+        }
+
+        var title = Loc.Instance["Inspect.Title"];
+        try
+        {
+            var database = DataSourceNodeOf(console.Source)?.Model;
+            if (database is null)
+            {
+                await using var connection = await _services.Connections.OpenAsync(console.Source, _services.DataSources).ConfigureAwait(true);
+                database = await ((ISchemaInspector)connection.Session).InspectAsync(new InspectionScope { Level = IntrospectionLevel.NamesOnly }).ConfigureAwait(true);
+            }
+
+            var script = console.Text;
+            var found = Sql.Analysis.SqlInspections.Inspect(script, _services.Drivers.Get(console.Source.DriverId).Dialect, database);
+            if (found.Count == 0)
+            {
+                _services.Notifications.Post(title, Loc.Instance["Inspect.None"], Core.Notifications.NotificationSeverity.Info, "inspections");
+            }
+
+            foreach (var problem in found)
+            {
+                _services.Notifications.Post(title, Loc.Instance.Format("Inspect.SelectProcedure", problem.Subject), Core.Notifications.NotificationSeverity.Warning, "inspections",
+                    [new(Loc.Instance["Inspect.UseCall"], () =>
+                    {
+                        if (console.Text == script)
+                        {
+                            console.Text = script[..problem.Start] + problem.Fix + script[(problem.Start + problem.Length)..];
+                        }
+                    })]);
+            }
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _services.Notifications.Post(title, e.Message, Core.Notifications.NotificationSeverity.Error, "inspections");
+        }
+    }
+
     private DockerDatabaseViewModel Docker(string? id = null)
     {
         var document = new DockerDatabaseViewModel(_services, id);

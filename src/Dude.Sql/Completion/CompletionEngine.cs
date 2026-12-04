@@ -48,7 +48,7 @@ internal sealed record TableReference(string? Schema, string Name, string? Alias
 /// </summary>
 public sealed class CompletionEngine(SqlDialect dialect)
 {
-    private static readonly string[] StatementStarts = ["SELECT", "INSERT INTO", "UPDATE", "DELETE FROM", "WITH", "CREATE", "ALTER", "DROP", "TRUNCATE", "EXPLAIN", "BEGIN", "COMMIT", "ROLLBACK", "GRANT", "REVOKE", "COMMENT ON", "VACUUM", "ANALYZE", "COPY", "SET", "SHOW", "CALL"];
+    private static readonly string[] StatementStarts = ["SELECT", "INSERT INTO", "UPDATE", "DELETE FROM", "WITH", "CREATE", "ALTER", "DROP", "TRUNCATE", "EXPLAIN", "BEGIN", "COMMIT", "ROLLBACK", "GRANT", "REVOKE", "COMMENT ON", "VACUUM", "ANALYZE", "COPY", "SET", "SHOW", "CALL", "WAIT FOR LSN"];
 
     private static readonly string[] ExpressionKeywords = ["AND", "OR", "NOT", "IN", "IS", "NULL", "LIKE", "ILIKE", "BETWEEN", "EXISTS", "CASE", "WHEN", "THEN", "ELSE", "END", "AS", "DISTINCT", "TRUE", "FALSE"];
 
@@ -93,6 +93,15 @@ public sealed class CompletionEngine(SqlDialect dialect)
             {
                 // "FROM (", "IN (", "AS (": a subquery starts here.
                 items.AddRange(new[] { "SELECT", "WITH", "VALUES" }.Select(k => Keyword(k, 0)));
+            }
+            else if (before[^1].Is("do") && before.Any(t => t.Is("conflict")))
+            {
+                // ON CONFLICT DO …: PostgreSQL 19 adds DO SELECT (return the existing row).
+                items.AddRange(new[] { "NOTHING", "UPDATE SET", "SELECT" }.Select(k => Keyword(k, 0)));
+            }
+            else if (before.Count == 2 && before[0].Is("wait") && before[1].Is("for"))
+            {
+                items.Add(Keyword("LSN", 0)); // PostgreSQL 19: WAIT FOR LSN '…'
             }
             else if (context is not null && RelationKeywords.Contains(context) && !IsAfterRelation(before))
             {
