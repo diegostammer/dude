@@ -1276,14 +1276,31 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
-    private async Task MoveToAsync(DataSource source)
+    private Task _moving = Task.CompletedTask;
+
+    /// <summary>
+    /// Moves the console (to another data source or database). Moves run one after another: a second choice made while
+    /// the first is still connecting waits for it, so the console always ends where the user's last choice says.
+    /// </summary>
+    private Task MoveToAsync(DataSource source) => _moving = MoveAfterAsync(_moving, source);
+
+    private async Task MoveAfterAsync(Task previous, DataSource source)
     {
-        _metadata = () => null;
-        _schemaModel = null;
-        await SwitchSourceAsync(source).ConfigureAwait(true);
-        OnPropertyChanged(nameof(SelectedDataSource));
-        OnPropertyChanged(nameof(CurrentDatabase));
-        await GuardedAsync(async () => await ConnectionAsync().ConfigureAwait(true)).ConfigureAwait(true);
+        await previous.ConfigureAwait(true);
+        IsBusy = true;
+        try
+        {
+            _metadata = () => null;
+            _schemaModel = null;
+            await SwitchSourceAsync(source).ConfigureAwait(true);
+            OnPropertyChanged(nameof(SelectedDataSource));
+            OnPropertyChanged(nameof(CurrentDatabase));
+            await GuardedAsync(async () => await ConnectionAsync().ConfigureAwait(true)).ConfigureAwait(true);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     /// <summary>Text that narrows the schema list.</summary>

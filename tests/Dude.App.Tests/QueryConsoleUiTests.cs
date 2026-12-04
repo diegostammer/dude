@@ -1168,8 +1168,17 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.ChooseFromMenu(plain, T("Console.RevealValue"));
         console.Results[0].Revealed.ShouldHaveSingleItem();
 
-        // No data edits: results stay read-only.
-        h.Services.DataSources.Save(source with { Restrictions = source.Restrictions with { NoDataEdits = true } });
+        // No data edits (ticked in the data source editor): results stay read-only, and so does the table editor.
+        var table0 = await u.OpenTable(h, "public", table, "Guarded");
+        table0.CanEdit.ShouldBeTrue();
+        h.ViewModel.Factory.CloseTab(table0);
+        u.ChooseFromMenu(u.TreeRow("Guarded"), T("Explorer.Edit"));
+        u.Click(u.Find<TabItem>(T("DataSource.TabOptions")));
+        u.Check(T("DataSource.NoDataEdits"));
+        u.Click(u.Find<Button>(T("DataSource.Save")));
+        h.Services.DataSources.Find(source.Id)!.Restrictions.NoDataEdits.ShouldBeTrue();
+        var locked = await u.OpenTable(h, "public", table, "Guarded");
+        locked.CanEdit.ShouldBeFalse();
         var reader = h.ViewModel.OpenConsole(h.Services.DataSources.Find(source.Id)!);
         u.Write(h, reader, $"SELECT id FROM public.{table}");
         u.Press(PhysicalKey.Enter, Ctrl);
@@ -2170,7 +2179,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         await Until(() => console.Source.Database == "postgres" && !console.IsBusy, "the other database");
         console.Output.ShouldContain(Loc("Console.MovedTo", console.Source.Name));
         u.Pick(h.In<ComboBox>(console, T("Console.DataSource")), "Other");
-        await Until(() => console.Source.Id == other.Id, "the other data source");
+        await Until(() => console.Source.Id == other.Id && !console.IsBusy, "the other data source");
         console.SelectedDataSource.ShouldBe(other);
         await ExplorerUiTests.Sql(pg, $"DROP SCHEMA {schema} CASCADE");
     }
