@@ -138,35 +138,37 @@ public static class EditorConfig
         for (var i = glob.StartsWith('/') ? 1 : 0; i < glob.Length; i++)
         {
             var c = glob[i];
-            switch (c)
+            if (c == '*')
             {
-                case '*' when i + 1 < glob.Length && glob[i + 1] == '*':
-                    pattern.Append(".*");
-                    i++;
-                    break;
-                case '*':
-                    pattern.Append("[^/]*");
-                    break;
-                case '?':
-                    pattern.Append("[^/]");
-                    break;
-                case '{':
-                    braces++;
-                    pattern.Append("(?:");
-                    break;
-                case '}' when braces > 0:
-                    braces--;
-                    pattern.Append(')');
-                    break;
-                case ',' when braces > 0:
-                    pattern.Append('|');
-                    break;
-                case '[' or ']':
-                    pattern.Append(c);
-                    break;
-                default:
-                    pattern.Append(Regex.Escape(c.ToString()));
-                    break;
+                var twoStars = i + 1 < glob.Length && glob[i + 1] == '*';
+                pattern.Append(twoStars ? ".*" : "[^/]*");
+                i += twoStars ? 1 : 0;
+            }
+            else if (c == '?')
+            {
+                pattern.Append("[^/]");
+            }
+            else if (c == '{')
+            {
+                braces++;
+                pattern.Append("(?:");
+            }
+            else if (c == '}' && braces > 0)
+            {
+                braces--;
+                pattern.Append(')');
+            }
+            else if (c == ',' && braces > 0)
+            {
+                pattern.Append('|');
+            }
+            else if (c is '[' or ']')
+            {
+                pattern.Append(c);
+            }
+            else
+            {
+                pattern.Append(Regex.Escape(c.ToString()));
             }
         }
 

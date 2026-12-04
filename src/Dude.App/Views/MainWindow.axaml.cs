@@ -281,11 +281,15 @@ public sealed partial class MainWindow : Window
             prompt.Accept();
             e.Handled = true;
         }
-        else if (e.Key == Key.Tab && prompt.Suggestions.Count > 0)
+        else if (e.Key == Key.Tab)
         {
-            prompt.Complete();
-            ((TextBox)sender!).CaretIndex = prompt.Text.Length;
-            e.Handled = true;
+            // Tab completes with the first suggestion; with none it moves on as usual.
+            if (prompt.Suggestions.Count > 0)
+            {
+                prompt.Complete();
+                ((TextBox)sender!).CaretIndex = prompt.Text.Length;
+                e.Handled = true;
+            }
         }
     }
 
