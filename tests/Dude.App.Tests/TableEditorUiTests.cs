@@ -1467,4 +1467,29 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.ChooseFromCellMenu(h.Grid(), 0, "id", T("Table.ColumnTools"), T("Table.CollapseColumns"));
         await Until(() => !pets.IsBusy && pets.Columns.Count == 5, "the table's own columns");
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0119")]
+    public async Task Dragging_a_column_header_reorders_the_columns_and_saved_views_keep_the_order()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_drag");
+        var editor = await u.OpenTable(h, "ed_drag", "parts");
+        u.DragHeader(h, h.Grid(), "price", "name");
+        await Until(() => editor.VisibleColumns.Select(c => c.Name).SequenceEqual(["id", "price", "name", "qty", "note"]), "the dragged column");
+        h.Grid().Columns.OrderBy(c => c.DisplayIndex).Select(c => (string)c.Tag!).ShouldBe(["id", "price", "name", "qty", "note"]);
+        h.Screenshot("99-dragged-column");
+
+        // A saved view keeps the order; moving the column back and applying the view puts it where it was dragged.
+        u.Button(T("Table.SaveView"));
+        await u.AnswerPrompt(h, "price second");
+        u.Toggle(T("Table.Columns"));
+        u.Button(string.Format(T("Table.MoveDown"), "price"));
+        editor.VisibleColumns.Select(c => c.Name).ShouldBe(["id", "name", "price", "qty", "note"]);
+        u.Toggle(T("Table.Columns"));
+        editor.SavedView = null;
+        u.Pick(T("Table.SavedViews"), "price second");
+        await Until(() => !editor.IsBusy && editor.VisibleColumns.Select(c => c.Name).SequenceEqual(["id", "price", "name", "qty", "note"]), "the saved order");
+    }
 }

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
@@ -138,6 +139,25 @@ internal static class GridUserExtensions
     {
         u.ClickCell(grid, row, column);
         u.ChooseFromMenu(grid.Cell(row, column), item);
+    }
+
+    /// <summary>Presses on a column header, drags it in small steps onto another header and lets go (column reordering).</summary>
+    public static void DragHeader(this User u, Harness h, DataGrid grid, string column, string onto)
+    {
+        Point CentreOf(Control c) => c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), h.Window)!.Value;
+        var from = CentreOf(grid.Header(column));
+        var to = CentreOf(grid.Header(onto)) - new Point(grid.Header(onto).Bounds.Width / 4, 0); // the left half: before that column
+        h.Window.MouseMove(from);
+        h.Window.MouseDown(from, MouseButton.Left);
+        Harness.Pump();
+        for (var step = 1; step <= 10; step++)
+        {
+            h.Window.MouseMove(from + ((to - from) * step / 10), RawInputModifiers.LeftMouseButton);
+            Harness.Pump();
+        }
+
+        h.Window.MouseUp(to, MouseButton.Left);
+        Harness.Pump();
     }
 
     /// <summary>Clicks a cell, then right-clicks it, opens a submenu and chooses one of its items.</summary>
