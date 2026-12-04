@@ -9,13 +9,20 @@ public sealed partial class MainWindowViewModel
     {
         var explorer = Factory.Explorer;
         explorer.CopyRequested += (_, text) => CopyToClipboard(text);
-        explorer.DefinitionRequested += (_, request) => Factory.OpenDocument(Definition(request.Source, request.Title, request.Text));
+        explorer.DefinitionRequested += (_, request) =>
+        {
+            var document = Definition(request.Source, request.Title, request.Text);
+            document.Fetch = request.Fetch;
+            Factory.OpenDocument(document);
+        };
         explorer.MonitorRequested += (_, request) => OpenMonitor(request.Source, request.Kind);
         explorer.RunInConsoleRequested += (_, request) => OpenConsole(request.Source, request.Sql, run: true);
         explorer.FindObjectsRequested += (_, _) => Factory.OpenDocument(FindObjects());
         explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
         explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));
         explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
+        explorer.ManageFiltersRequested += (_, _) => Factory.OpenDocument(FilterSets());
+        explorer.VirtualRulesRequested += (_, node) => Factory.OpenDocument(new VirtualRulesViewModel(_services, explorer, node));
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
         explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);
         Factory.ActiveChanged += (_, _) =>
@@ -63,6 +70,8 @@ public sealed partial class MainWindowViewModel
     }
 
     private FindObjectsViewModel FindObjects(string? id = null) => new(Factory.Explorer, id);
+
+    private FilterSetsViewModel FilterSets(string? id = null) => new(Factory.Explorer, id) { AskName = (title, text) => Prompt.AskAsync(title, text) };
 
     private FindInDataViewModel FindInData(DataSource source, string? schema = null, string? table = null, string? id = null)
     {

@@ -34,6 +34,8 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(HealthViewModel)] = () => new HealthView(),
         [typeof(ObjectListViewModel)] = () => new ObjectListView(),
         [typeof(ColumnUsagesViewModel)] = () => new ColumnUsagesView(),
+        [typeof(FilterSetsViewModel)] = () => new FilterSetsView(),
+        [typeof(VirtualRulesViewModel)] = () => new VirtualRulesView(),
     };
 
     public Control? Build(object? param) =>

@@ -39,6 +39,53 @@ public enum ExplorerViewMode
 /// <summary>A database object the user pinned in the explorer.</summary>
 public sealed record ObjectBookmark(Guid DataSourceId, string? Database, IReadOnlyList<string> Path, string Kind);
 
+/// <summary>How much the explorer loads of a schema.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ExplorerLevel>))]
+public enum ExplorerLevel
+{
+    /// <summary>Names only (fastest).</summary>
+    NamesOnly,
+
+    /// <summary>Everything but view and routine sources.</summary>
+    NoSources,
+
+    /// <summary>Everything, sources included.</summary>
+    Full,
+}
+
+/// <summary>A schema's introspection level set by the user, overriding the data source's.</summary>
+public sealed record SchemaLevel(Guid DataSourceId, string Schema, ExplorerLevel Level);
+
+/// <summary>
+/// An object filter: names to keep (include) and to hide (exclude), with % and _ wildcards, for one kind or every kind,
+/// everywhere or in one data source and container ("db.schema").
+/// </summary>
+public sealed record ObjectFilter(string? Kind, string? Include, string? Exclude)
+{
+    public Guid? DataSourceId { get; init; }
+
+    /// <summary>Path of the container the filter applies under ("db" or "db.schema"); null: everywhere.</summary>
+    public string? Container { get; init; }
+}
+
+/// <summary>A named set of object filters; one set is active at a time.</summary>
+public sealed record FilterSet(string Name, IReadOnlyList<ObjectFilter> Filters);
+
+/// <summary>A label the user gave an object in the tree (its real name stays in the tooltip).</summary>
+public sealed record ObjectLabel(Guid DataSourceId, string? Database, IReadOnlyList<string> Path, string Kind, string Label);
+
+/// <summary>
+/// A virtual folder grouping databases or objects of a container (the "Databases" level, or "db.schema" for its
+/// tables, views…); "a/b" nests folders. Hidden folders hide their members.
+/// </summary>
+public sealed record VirtualFolder(Guid DataSourceId, string Container, string Name, IReadOnlyList<string> Members)
+{
+    public bool Hidden { get; init; }
+}
+
+/// <summary>Where a data source's virtual objects are kept, when not in the default place.</summary>
+public sealed record VirtualObjectsFile(Guid DataSourceId, string Path);
+
 /// <summary>Options of the database explorer.</summary>
 public sealed class ExplorerSettings
 {
@@ -117,4 +164,31 @@ public sealed class ExplorerSettings
 
     /// <summary>Select the object of the active tab in the tree when switching tabs.</summary>
     public bool FollowActiveTab { get; set; }
+
+    /// <summary>Pick each schema's level from its size (small and default schemas in full, huge ones names only).</summary>
+    public bool AutoLevel { get; set; }
+
+    /// <summary>Levels the user set on single schemas.</summary>
+    public List<SchemaLevel> SchemaLevels { get; set; } = [];
+
+    /// <summary>Show each schema's introspection level next to it.</summary>
+    public bool ShowLevels { get; set; }
+
+    /// <summary>Refresh always reloads everything instead of only what changed.</summary>
+    public bool FullReloads { get; set; }
+
+    public List<FilterSet> FilterSets { get; set; } = [];
+
+    /// <summary>Name of the filter set in use; null: none.</summary>
+    public string? ActiveFilterSet { get; set; }
+
+    public List<ObjectLabel> Labels { get; set; } = [];
+
+    public List<VirtualFolder> VirtualFolders { get; set; } = [];
+
+    /// <summary>Show the members of virtual folders without the folders.</summary>
+    public bool FlattenVirtualFolders { get; set; }
+
+    /// <summary>Virtual object files kept somewhere else than the default place.</summary>
+    public List<VirtualObjectsFile> VirtualObjectFiles { get; set; } = [];
 }

@@ -60,6 +60,9 @@ public sealed partial class DataSourceNode : ExplorerNode
     /// <summary>What the server told about itself when the explorer connected.</summary>
     public ServerProfile? Server { get; private set; }
 
+    /// <summary>Change tokens of the loaded relations, for refreshing only what changed.</summary>
+    internal Dictionary<(string Schema, string Name, ObjectKind Kind), string>? Tokens { get; set; }
+
     /// <summary>How long the last load took (introspection diagnostics).</summary>
     public TimeSpan? LoadTime { get; private set; }
 
@@ -85,7 +88,9 @@ public sealed partial class DataSourceNode : ExplorerNode
         IsConnected = true;
         Server = connection.Session.Server;
         var inspector = (ISchemaInspector)connection.Session;
-        Model = await inspector.InspectAsync(Owner.ScopeFor(Source)).ConfigureAwait(true);
+        Model = await Owner.InspectAsync(inspector, Source).ConfigureAwait(true);
+        Tokens = await ExplorerToolViewModel.TokensAsync(connection.Session, Model).ConfigureAwait(true);
+        Owner.ApplyVirtual(this);
         LoadedDatabases.Clear();
         _databases = Source.SingleDatabase ? [] : await inspector.ListDatabasesAsync().ConfigureAwait(true);
         LoadTime = clock.Elapsed;
@@ -122,7 +127,7 @@ public sealed partial class DataSourceNode : ExplorerNode
             .Select(d => d.Name == model.Name
                 ? new DatabaseNode(this, d, model, isCurrent: true)
                 : new DatabaseNode(this, d, LoadedDatabases.GetValueOrDefault(d.Name), isCurrent: false));
-        result.Add(new GroupNode(Loc.Instance["Explorer.Databases"], "Database", databases) { IsExpanded = true }.Fill());
+        result.Add(new GroupNode(Loc.Instance["Explorer.Databases"], "Database", Owner.VirtualFolders(this, ExplorerToolViewModel.DatabasesContainer, [.. databases])) { IsExpanded = true }.Fill());
         result.AddRange(ObjectNode.Groups(this, null, model, ObjectLevel.Server));
         return result;
     }
@@ -171,6 +176,7 @@ public sealed partial class DataSourceNode : ExplorerNode
         IsConnected = false;
         Model = null;
         Server = null;
+        Tokens = null;
         LoadedDatabases.Clear();
         IsExpanded = false;
         Invalidate();
@@ -225,7 +231,7 @@ public sealed class DatabaseNode : ExplorerNode
     protected override async Task<IReadOnlyList<ExplorerNode>> LoadChildrenAsync()
     {
         var connection = await Source.Owner.MetadataConnectionAsync(Source.Source, Info.Name).ConfigureAwait(true);
-        Model = await ((ISchemaInspector)connection.Session).InspectAsync(Source.Owner.ScopeFor(Source.Source)).ConfigureAwait(true);
+        Model = await Source.Owner.InspectAsync((ISchemaInspector)connection.Session, Source.Source with { Database = Info.Name }).ConfigureAwait(true);
         Source.LoadedDatabases[Info.Name] = Model;
         return ObjectNode.Groups(Source, Info.Name, Model, ObjectLevel.Database);
     }
@@ -346,9 +352,18 @@ public sealed partial class ObjectNode : ExplorerNode
     [ObservableProperty]
     public partial bool IsOpen { get; set; }
 
-    public override string Label => Model.Name;
+    /// <summary>The object's name, or the label the user gave it.</summary>
+    public override string Label => Source.Owner.LabelOf(Source, Database, Model) ?? Model.Name;
 
     public override string Icon => IconOf(Model);
+
+    /// <summary>The schema's introspection level pill ("F", "S", "N"; a dot when set on the schema itself), when shown.</summary>
+    public string? LevelPill => Source.Owner.LevelPill(this);
+
+    public bool HasLevelPill => LevelPill is not null;
+
+    /// <summary>A virtual object (defined in DUDE, not in the database).</summary>
+    public bool IsVirtual => Model.Properties.ContainsKey(VirtualObjects.Marker);
 
     internal static string IconOf(DbObject model) => model.Kind switch
     {
@@ -399,7 +414,7 @@ public sealed partial class ObjectNode : ExplorerNode
     }
 
     /// <summary>Quick documentation: kind, qualified name, comment and details.</summary>
-    public string ToolTip => string.Join('\n', new[] { $"{Model.Kind} {string.Join('.', Model.Path)}", Model.Comment, Model.Column?.DataType ?? Model.Routine?.Arguments }
+    public string ToolTip => string.Join('\n', new[] { $"{(IsVirtual ? Loc.Instance["Virtual.Prefix"] + " " : string.Empty)}{Model.Kind} {string.Join('.', Model.Path)}", Model.Comment, Model.Column?.DataType ?? Model.Routine?.Arguments }
         .Where(s => !string.IsNullOrEmpty(s)));
 
     /// <summary>Children of a database, schema, table or other object, laid out by the explorer's view options.</summary>
@@ -419,7 +434,7 @@ public sealed partial class ObjectNode : ExplorerNode
             var defaultSchema = source.Source.DefaultSchema is { Length: > 0 } named ? named : "public";
             result.AddRange(Sort(model.ChildrenOf(ObjectKind.Schema)
                 .Where(s => (!options.DefaultSchemaOnly || s.Name == defaultSchema) && source.Owner.SchemaVisible(source.Source, s.Name) && ExplorerToolViewModel.Matches(s, filter)
-                    && source.Owner.ObjectShown(source, database, s)), options)
+                    && source.Owner.ObjectShown(source, database, s) && source.Owner.FiltersPass(source, s)), options)
                 .Select(s => new ObjectNode(source, database, s)));
         }
 
@@ -431,7 +446,8 @@ public sealed partial class ObjectNode : ExplorerNode
         }) && Shown(child.Kind, options) && (options.ShowSystemObjects || !child.IsSystem)
             && !(options.NonEmptyTablesOnly && child.Kind == ObjectKind.Table && child.RowEstimate == 0)
             && (tableLike || ExplorerToolViewModel.Matches(child, filter))
-            && source.Owner.ObjectShown(source, database, child);
+            && source.Owner.ObjectShown(source, database, child)
+            && source.Owner.FiltersPass(source, child);
 
         // An index that backs a key is shown as the key.
         var keys = model.Children.Where(c => c.Kind is ObjectKind.PrimaryKey or ObjectKind.UniqueKey or ObjectKind.ExclusionConstraint).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
@@ -440,18 +456,18 @@ public sealed partial class ObjectNode : ExplorerNode
         {
             // Keys, indexes and triggers of the schema's tables, listed under the schema too.
             var elementKeys = model.Children.SelectMany(t => t.Children.Where(c => c.Kind is ObjectKind.PrimaryKey or ObjectKind.UniqueKey)).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
-            result.AddRange(Folders(source, database, [.. model.Children.SelectMany(t => t.Children)
+            result.AddRange(Folders(source, database, model, [.. model.Children.SelectMany(t => t.Children)
                 .Where(c => SchemaLevelElements.Contains(c.Kind) && !(c.Kind == ObjectKind.Index && elementKeys.Contains(c.Name)))], TableGroupOrder, options));
         }
 
         if (!tableLike && !options.GroupByKind && model.Kind is ObjectKind.Schema or ObjectKind.Database)
         {
             // Without kind folders, objects sit directly under their schema, sorted.
-            result.AddRange(PrefixFolders(Sort(candidates, options).Select(c => (ExplorerNode)new ObjectNode(source, database, c)).ToList(), options));
+            result.AddRange(PrefixFolders(source.Owner.VirtualFolders(source, string.Join('.', model.Path), [.. Sort(candidates, options).Select(c => (ExplorerNode)new ObjectNode(source, database, c))]), options));
             return result;
         }
 
-        result.InsertRange(model.Kind == ObjectKind.Database ? result.Count : 0, Folders(source, database, candidates, tableLike ? TableGroupOrder : GroupOrder, options));
+        result.InsertRange(model.Kind == ObjectKind.Database ? result.Count : 0, Folders(source, database, model, candidates, tableLike ? TableGroupOrder : GroupOrder, options));
         return result;
     }
 
@@ -463,7 +479,7 @@ public sealed partial class ObjectNode : ExplorerNode
     };
 
     /// <summary>One folder per group of kinds that has objects; a single-object folder shows the object when folders are compact.</summary>
-    private static IEnumerable<ExplorerNode> Folders(DataSourceNode source, string? database, List<DbObject> items, (ObjectKind Kind, string Key, string Icon)[] order, ExplorerSettings options)
+    private static IEnumerable<ExplorerNode> Folders(DataSourceNode source, string? database, DbObject container, List<DbObject> items, (ObjectKind Kind, string Key, string Icon)[] order, ExplorerSettings options)
     {
         foreach (var group in order.GroupBy(g => g.Key))
         {
@@ -476,7 +492,7 @@ public sealed partial class ObjectNode : ExplorerNode
             }
             else if (members.Count > 0)
             {
-                yield return new GroupNode(Loc.Instance[group.Key], group.First().Icon, PrefixFolders(members, options)).Fill();
+                yield return new GroupNode(Loc.Instance[group.Key], group.First().Icon, PrefixFolders(source.Owner.VirtualFolders(source, string.Join('.', container.Path), members), options)).Fill();
             }
         }
     }

@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.VirtualRulesView"
+             x:DataType="vm:VirtualRulesViewModel">
+  <DockPanel Margin="8">
+    <StackPanel DockPanel.Dock="Top" Spacing="6">
+      <TextBlock Text="{l:Tr Virtual.RulesExplain}" TextWrapping="Wrap" Classes="muted" />
+      <WrapPanel ItemSpacing="6" LineSpacing="4">
+        <TextBox Text="{Binding ColumnPattern}" Width="200" Watermark="{l:Tr Virtual.Pattern}" AutomationProperties.Name="{l:Tr Virtual.Pattern}" />
+        <TextBox Text="{Binding Target}" Width="200" Watermark="{l:Tr Virtual.Target}" AutomationProperties.Name="{l:Tr Virtual.Target}" />
+        <Button Content="{l:Tr Virtual.AddRule}" Command="{Binding AddRuleCommand}" AutomationProperties.Name="{l:Tr Virtual.AddRule}" />
+        <Button Content="{l:Tr Virtual.RemoveRule}" Command="{Binding RemoveRuleCommand}" AutomationProperties.Name="{l:Tr Virtual.RemoveRule}" />
+      </WrapPanel>
+      <ListBox ItemsSource="{Binding Rules}" SelectedItem="{Binding SelectedRule}" MaxHeight="140" AutomationProperties.Name="{l:Tr Virtual.RuleList}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ForeignKeyRule">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{Binding ColumnPattern}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+              <TextBlock Text="→" />
+              <TextBlock Text="{Binding Target}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock Text="{l:Tr Virtual.Matches}" FontWeight="SemiBold" />
+    </StackPanel>
+    <DataGrid ItemsSource="{Binding Matches}" IsReadOnly="True" AutoGenerateColumns="False" GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Virtual.Matches}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{l:Tr Virtual.Table}" Binding="{Binding Table}" x:DataType="vm:RuleMatch" />
+        <DataGridTextColumn Header="{l:Tr Virtual.Column}" Binding="{Binding Column}" x:DataType="vm:RuleMatch" />
+        <DataGridTextColumn Header="{l:Tr Virtual.Target}" Binding="{Binding Target}" x:DataType="vm:RuleMatch" />
+        <DataGridCheckBoxColumn Header="{l:Tr Virtual.Found}" Binding="{Binding Found}" x:DataType="vm:RuleMatch" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

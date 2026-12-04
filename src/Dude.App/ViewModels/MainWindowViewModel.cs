@@ -209,6 +209,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         HealthViewModel.KindName => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
         PrivilegesViewModel.KindName => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
         ColumnUsagesViewModel.KindName => null, // a usage list is a snapshot; it is not reopened
+        FilterSetsViewModel.KindName => FilterSets(id),
+        VirtualRulesViewModel.KindName => DataSourceFor(id) is { } source && DataSourceNodeOf(source) is { } node ? new VirtualRulesViewModel(_services, Factory.Explorer, node) : null,
         _ => null,
     };
 

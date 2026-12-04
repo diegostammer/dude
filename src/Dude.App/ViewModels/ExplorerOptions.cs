@@ -9,13 +9,13 @@ using Dude.Sdk.Metadata;
 namespace Dude.App.ViewModels;
 
 /// <summary>A checkable entry of a sub-menu (an object kind shown or hidden).</summary>
-public sealed partial class ToggleChoice(string key, System.Windows.Input.ICommand command) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+public sealed partial class ToggleChoice(string key, System.Windows.Input.ICommand command, string? parameter = null, bool translate = true) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
-    public string Title => Loc.Instance[key];
+    public string Title => translate ? Loc.Instance[key] : key;
 
     public System.Windows.Input.ICommand Command => command;
 
-    public string Parameter => key;
+    public string Parameter => parameter ?? key;
 
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
     public partial bool IsChecked { get; set; }
@@ -103,7 +103,7 @@ public sealed partial class ExplorerToolViewModel
         nameof(ShowSizes), nameof(ShowRefreshTime), nameof(GroupByKind), nameof(GroupByPrefix), nameof(CompactFolders), nameof(ShowTableChildren),
         nameof(ConstraintsUnderSchema), nameof(NonEmptyTablesOnly), nameof(DefaultSchemaOnly), nameof(BoldOpenObjects), nameof(LoadSources), nameof(SyncAfterDdl), nameof(FollowActiveTab),
         nameof(IsSortAlphabetical), nameof(IsSortNatural), nameof(IsModeAdvanced), nameof(IsModeSimple), nameof(IsModeCustom), nameof(IsDoubleClickOpen),
-        nameof(IsDoubleClickDefinition), nameof(IsDoubleClickExpand), nameof(IsRefreshOff), nameof(IsRefresh1), nameof(IsRefresh5), nameof(IsRefresh15),
+        nameof(IsDoubleClickDefinition), nameof(IsDoubleClickExpand), nameof(IsRefreshOff), nameof(IsRefresh1), nameof(IsRefresh5), nameof(IsRefresh15), nameof(AutoLevels), nameof(ShowLevels), nameof(FullReloads), nameof(FlattenVirtualFolders), nameof(FilterSetChoices),
         nameof(KindChoices), nameof(HasNoDataSources),
     ];
 
@@ -574,7 +574,7 @@ public sealed partial class ExplorerToolViewModel
     {
         foreach (var node in Roots.SelectMany(Flatten).OfType<DataSourceNode>().Where(n => n.IsConnected && !n.IsLoading).ToList())
         {
-            _ = node.RefreshAsync();
+            _ = RefreshDataSourceAsync(node);
         }
     }
 

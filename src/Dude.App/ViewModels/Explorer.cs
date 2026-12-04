@@ -261,6 +261,8 @@ public sealed partial class ExplorerToolViewModel : Tool
             nameof(SelectedSourceNodes), nameof(CanCopyName), nameof(CanStar),
             nameof(IsPinnedSelected), nameof(CanPinObject), nameof(CanLocate), nameof(IsHiddenSelected), nameof(CanHide),
             nameof(HasObjectFilters), nameof(CanEditPrivileges), nameof(IsColumnSelected), nameof(CanListObjects),
+            nameof(CanAddVirtual), nameof(HasVirtualMenu), nameof(CanAddVirtualView), nameof(IsVirtualSelected), nameof(HasVirtualColumns), nameof(CanGoToReferenced),
+            nameof(CanFilterHere), nameof(HasLabel), nameof(CanGroup), nameof(IsVirtualFolderSelected),
             nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment),
         })
         {
@@ -453,7 +455,7 @@ public sealed partial class ExplorerToolViewModel : Tool
     {
         if (SelectedSource is { } node)
         {
-            await node.RefreshAsync().ConfigureAwait(true);
+            await RefreshDataSourceAsync(node).ConfigureAwait(true);
         }
     }
 
@@ -530,10 +532,15 @@ public sealed partial class ExplorerToolViewModel : Tool
         }
     }
 
+    /// <summary>Opens the selected object: a table's data; a virtual view runs its query in a console.</summary>
     [RelayCommand]
     public void Open()
     {
-        if (Selected is ObjectNode node)
+        if (Selected is ObjectNode { IsVirtual: true, Model: { Kind: ObjectKind.View, Source: { } sql } } view)
+        {
+            RunInConsoleRequested?.Invoke(this, (view.EffectiveSource, sql));
+        }
+        else if (Selected is ObjectNode node)
         {
             OpenRequested?.Invoke(this, node);
         }

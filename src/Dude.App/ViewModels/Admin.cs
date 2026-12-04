@@ -628,6 +628,84 @@ public sealed partial class ObjectListViewModel : DudeDocument
 
     partial void OnFilterChanged(string value) => ApplyFilter();
 
+    /// <summary>Asks for the file to write (the platform's file chooser).</summary>
+    public Func<FileRequest, Task<string?>>? PickFile { get; set; }
+
+    /// <summary>Opens a file with the system's program (the browser prints the list).</summary>
+    public Func<string, bool> Launch { get; set; } = ExternalLauncher.Open;
+
+    /// <summary>The list as an HTML page with the shown columns (for printing or keeping).</summary>
+    internal string Html()
+    {
+        static string E(string text) => System.Net.WebUtility.HtmlEncode(text);
+        var columns = new List<(string Header, Func<ListedObject, string> Value)>
+        {
+            (Loc.Instance["Properties.Name"], o => o.Name),
+            (Loc.Instance["Properties.Kind"], o => o.Kind),
+        };
+        if (ShowRows)
+        {
+            columns.Add((Loc.Instance["Properties.Rows"], o => o.Rows?.ToString(CultureInfo.CurrentCulture) ?? string.Empty));
+        }
+
+        if (ShowSize)
+        {
+            columns.Add((Loc.Instance["Properties.Size"], o => o.Size));
+        }
+
+        if (ShowOwner)
+        {
+            columns.Add((Loc.Instance["Properties.Owner"], o => o.Owner));
+        }
+
+        if (ShowComment)
+        {
+            columns.Add((Loc.Instance["DataSource.Comment"], o => o.Comment));
+        }
+
+        var html = new System.Text.StringBuilder();
+        html.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>").Append(E(Title ?? string.Empty)).Append("</title>")
+            .Append("<style>body{font-family:sans-serif}table{border-collapse:collapse}th,td{border:1px solid #999;padding:2px 6px;text-align:left}</style></head><body>")
+            .Append("<h1>").Append(E(Title ?? string.Empty)).Append("</h1><table><tr>");
+        foreach (var (header, _) in columns)
+        {
+            html.Append("<th>").Append(E(header)).Append("</th>");
+        }
+
+        html.Append("</tr>");
+        foreach (var item in Items)
+        {
+            html.Append("<tr>");
+            foreach (var (_, value) in columns)
+            {
+                html.Append("<td>").Append(E(value(item))).Append("</td>");
+            }
+
+            html.Append("</tr>");
+        }
+
+        return html.Append("</table></body></html>").ToString();
+    }
+
+    /// <summary>Writes the list (shown rows and columns) to an HTML file.</summary>
+    [RelayCommand]
+    public async Task ExportHtml()
+    {
+        if (PickFile is not null && await PickFile(new FileRequest(Loc.Instance["Objects.Export"], true, "objects.html")).ConfigureAwait(true) is { } path)
+        {
+            await File.WriteAllTextAsync(path, Html()).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Opens the list as a page in the browser, ready to print.</summary>
+    [RelayCommand]
+    public void Print()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"dude-objects-{Guid.NewGuid():N}.html");
+        File.WriteAllText(file, Html());
+        Launch(file);
+    }
+
     private void ApplyFilter()
     {
         Items.Clear();
