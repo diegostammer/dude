@@ -1887,5 +1887,103 @@ public class QueryConsoleUiTests(PostgresUi pg)
         console.RunningLine.ShouldBeNull();
     }
 
+
+    [AvaloniaFact]
+    [Feature("EDIT-0098", "EDIT-0065", "EDIT-0119", "EDIT-0125", "EDIT-0129", "EXEC-0122", "EXEC-0076", "EXEC-0063")]
+    public async Task Scripts_scratch_files_morphing_comparing_bookmarks_parallel_runs_file_runs_and_flame_graphs()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var source = pg.Add(h);
+        var console = h.ViewModel.OpenConsole(source);
+
+        // The throw-away console becomes a script file.
+        u.Write(h, console, "SELECT 1 AS saved;");
+        var script = Path.Combine(h.Root, "kept.sql");
+        dialogs.SaveAs.Enqueue(script);
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.SaveAsScript"));
+        await Until(() => File.Exists(script), "the script file");
+        File.ReadAllText(script).ShouldBe("SELECT 1 AS saved;");
+        var file = h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().Single();
+        file.Path.ShouldBe(script);
+
+        // A scratch file opens from the palette.
+        u.RunFromPalette(T("Console.NewScratch"));
+        h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().Count().ShouldBe(2);
+        Path.GetFileName(h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().Last().Path).ShouldBe("scratch_1.sql");
+
+        // Compare the console with another tab.
+        h.ViewModel.Factory.Show(console);
+        u.Write(h, console, "SELECT 2 AS changed;");
+        u.ResultTab(h, console, T("Console.LocalHistory"));
+        u.Pick(h.In<ComboBox>(console, T("Console.CompareWith")), file.Title!);
+        console.Comparison.ShouldBe("+ SELECT 2 AS changed;\n- SELECT 1 AS saved;");
+
+        // Morph a list into an IN list.
+        u.Write(h, console, "anna\nbob\no'neil");
+        u.SelectAll();
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.Morph"));
+        u.Click(u.Find<CheckBox>(T("Console.MorphParentheses")));
+        h.In<SelectableTextBlock>(console, T("Console.MorphPreview")).Text.ShouldBe("('anna', 'bob', 'o''neil')");
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphPrefix")), "x");
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphPrefix")), string.Empty);
+        u.Click(h.In<Button>(console, T("Console.MorphApply")));
+        console.Text.ShouldBe("('anna', 'bob', 'o''neil')");
+        u.Write(h, console, "anna, bob, o'neil");
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.Morph"));
+        u.Click(u.Find<CheckBox>(T("Console.MorphParentheses")));
+        u.Click(u.Find<CheckBox>(T("Console.MorphOnePerLine")));
+        u.Click(h.In<Button>(console, T("Console.MorphCopy")));
+        (await h.ClipboardText()).ShouldBe("'anna',\n'bob',\n'o''neil'");
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.Morph"));
+        u.Click(h.In<Button>(console, T("Console.MorphClose")));
+        console.ShowMorph.ShouldBeFalse();
+
+        // Bookmarks of every console are found by Search everywhere.
+        u.Write(h, console, "SELECT 'first';\nSELECT 'marked';");
+        u.CaretTo(17);
+        u.Press(PhysicalKey.F2, Ctrl);
+        u.CaretTo(0);
+        u.Press(PhysicalKey.K, Ctrl);
+        u.Type("bookmark line 2");
+        h.ViewModel.Palette.Results[0].Title.ShouldBe(Loc("Console.BookmarkAt", 2, console.Title!));
+        u.Press(PhysicalKey.Enter);
+        console.Caret.ShouldBe(16);
+
+        // Statements in parallel, each on its own session.
+        u.Write(h, console, "SELECT pg_backend_pid() AS a, pg_sleep(1);\nSELECT pg_backend_pid() AS b, pg_sleep(1);\nSELECT * FROM missing_table;");
+        var started = DateTime.UtcNow;
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunParallel"));
+        await Until(() => !console.IsRunning && console.Output.Count(o => o.StartsWith("Statement", StringComparison.Ordinal)) == 3, "the parallel statements");
+        (DateTime.UtcNow - started).TotalSeconds.ShouldBeLessThan(1.9);
+        console.Results.Select(r => r.Columns[0].Name).ShouldBe(["a", "b"]);
+        console.Results[0].Rows[0][0].ShouldNotBe(console.Results[1].Rows[0][0]);
+        console.Output.ShouldContain(o => o.StartsWith(Loc("Console.ParallelFailed", 3, string.Empty), StringComparison.Ordinal));
+
+        // A script file runs from disk without being opened.
+        var big = Path.Combine(h.Root, "big.sql");
+        File.WriteAllText(big, string.Concat(Enumerable.Range(1, 200).Select(i => $"SELECT {i} AS n;\n")));
+        dialogs.Files.Enqueue([big]);
+        u.Write(h, console, "-- nothing here");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunFile"));
+        await Until(() => !console.IsRunning && console.Output.Any(o => o.Contains("200 statements", StringComparison.Ordinal)), "the file run");
+        console.Text.ShouldBe("-- nothing here");
+
+        // The flame graph of a plan.
+        console = h.ViewModel.OpenConsole(source);
+        u.Write(h, console, "SELECT * FROM generate_series(1, 10) a JOIN generate_series(1, 10) b ON a = b ORDER BY 1");
+        u.Click(h.In<Button>(console, T("Console.Explain")));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is not null), "the plan");
+        u.Click(h.In<TabItem>(console, T("Plan.FlameGraph")));
+        var flame = h.ViewOf(console).GetVisualDescendants().OfType<Dude.App.Controls.FlameGraph>().Single();
+        flame.Frames.Count.ShouldBeGreaterThan(2);
+        flame.Frames[0].Width.ShouldBe(1);
+        u.Click(h.In<CheckBox>(console, T("Plan.ByStartupCost")));
+        flame.ByStartup.ShouldBeTrue();
+        h.Screenshot("98-console-flame-graph");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

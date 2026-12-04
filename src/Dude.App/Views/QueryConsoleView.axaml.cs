@@ -1115,7 +1115,8 @@ public sealed partial class QueryConsoleView : UserControl
                 }
             }
 
-            foreach (var (offset, label) in console.Timings)
+            // Statements of included files (@run, @include) have no place in this text.
+            foreach (var (offset, label) in console.Timings.Where(t => t.Key <= textView.Document.TextLength))
             {
                 var line = textView.Document.GetLineByOffset(offset);
                 if (textView.GetVisualLine(line.LineNumber) is not { } visual)
