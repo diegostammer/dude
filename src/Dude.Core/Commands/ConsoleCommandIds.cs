@@ -1,0 +1,43 @@
+namespace Dude.Core.Commands;
+
+/// <summary>Command ids of the query console and its SQL editor; each runs on the active console.</summary>
+public static class ConsoleCommandIds
+{
+    public const string RunInNewTab = "db.runInNewTab";
+    public const string RunAndAdvance = "db.runAndAdvance";
+    public const string Explain = "db.explain";
+    public const string ExplainAnalyze = "db.explainAnalyze";
+    public const string PreviewChanges = "db.previewChanges";
+    public const string Evaluate = "db.evaluate";
+    public const string CopyOneLine = "db.copyOneLine";
+    public const string NextStatement = "db.nextStatement";
+    public const string PreviousStatement = "db.previousStatement";
+    public const string SelectStatement = "db.selectStatement";
+    public const string HistoryPrevious = "db.historyPrevious";
+    public const string HistoryNext = "db.historyNext";
+    public const string ShowHistory = "view.history";
+    public const string ShowAuditLog = "db.auditLog";
+    public const string Complete = "editor.complete";
+    public const string Find = "editor.find";
+    public const string ToggleComment = "editor.toggleComment";
+    public const string UpperCase = "editor.upperCase";
+    public const string LowerCase = "editor.lowerCase";
+    public const string TrimLines = "editor.trimLines";
+    public const string InList = "editor.inList";
+    public const string RemoveComments = "editor.removeComments";
+    public const string Compact = "editor.compact";
+    public const string InsertUuid = "editor.insertUuid";
+    public const string CopyCSharp = "editor.copyCSharp";
+    public const string CopyJava = "editor.copyJava";
+    public const string CopyJavaScript = "editor.copyJavaScript";
+    public const string CopyPython = "editor.copyPython";
+    public const string NextOccurrence = "editor.nextOccurrence";
+    public const string PreviousOccurrence = "editor.previousOccurrence";
+    public const string ToggleBookmark = "editor.toggleBookmark";
+    public const string NextBookmark = "editor.nextBookmark";
+    public const string WordPartLeft = "editor.wordPartLeft";
+    public const string WordPartRight = "editor.wordPartRight";
+    public const string LookUpObject = "editor.lookUpObject";
+    public const string VisualizePlan = "db.visualizePlan";
+    public const string OpenRecentScript = "db.openRecentScript";
+}

@@ -235,6 +235,8 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public TasksToolViewModel TasksTool { get; } = new(services.Tasks);
 
+    public HistoryToolViewModel HistoryTool { get; } = new(services);
+
     public DocumentDock Documents { get; private set; } = null!;
 
     public ToolDock LeftDock { get; private set; } = null!;
@@ -269,6 +271,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         NotificationsTool.Title = Loc.Instance["Notifications.Title"];
         LogTool.Title = Loc.Instance["Log.Title"];
         TasksTool.Title = Loc.Instance["Tasks.Title"];
+        HistoryTool.Title = Loc.Instance["History.Title"];
     }
 
     public override IRootDock CreateLayout()
@@ -276,7 +279,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         Documents = NewDocumentDock("documents", Welcome);
         LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer);
         RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool);
-        BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool);
+        BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool, HistoryTool);
         var center = new ProportionalDock
         {
             Id = "center",
@@ -669,7 +672,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     {
         "left" => [Explorer],
         "right" => [Properties, NotificationsTool],
-        _ => [LogTool, TasksTool],
+        _ => [LogTool, TasksTool, HistoryTool],
     };
 
     /// <summary>Raised when tool windows are shown or hidden (the stripes update their buttons).</summary>
@@ -835,7 +838,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     }
 
     /// <summary>Every tool window, whether shown or hidden.</summary>
-    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Properties, NotificationsTool, LogTool, TasksTool];
+    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Properties, NotificationsTool, LogTool, TasksTool, HistoryTool];
 
     /// <summary>The default window: explorer and editor; the other tool windows wait in the stripes.</summary>
     public void ApplyDefaultToolVisibility()
@@ -852,6 +855,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     {
         "notifications" => CommandIds.ShowNotifications,
         "log" => CommandIds.ShowLog,
+        "history" => ConsoleCommandIds.ShowHistory,
         _ => CommandIds.ShowTasks,
     };
 }

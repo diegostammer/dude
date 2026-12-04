@@ -156,7 +156,30 @@ public static class KeymapPresets
         (CommandIds.Rollback, ["Ctrl+Alt+Shift+Backspace"]),
         (CommandIds.RefreshExplorer, ["Ctrl+F5"]),
         (CommandIds.ReloadTable, ["F5"]),
-        (CommandIds.OpenTable, ["F4"])));
+        (CommandIds.OpenTable, ["F4"]),
+        (ConsoleCommandIds.RunInNewTab, ["Ctrl+Alt+Enter"]),
+        (ConsoleCommandIds.RunAndAdvance, ["Ctrl+Shift+Down"]),
+        (ConsoleCommandIds.Explain, ["Ctrl+E"]),
+        (ConsoleCommandIds.ExplainAnalyze, ["Ctrl+Shift+E"]),
+        (ConsoleCommandIds.Evaluate, ["Ctrl+Alt+E"]),
+        (ConsoleCommandIds.NextStatement, ["Alt+Down"]),
+        (ConsoleCommandIds.PreviousStatement, ["Alt+Up"]),
+        (ConsoleCommandIds.SelectStatement, ["Ctrl+Shift+Up"]),
+        (ConsoleCommandIds.HistoryPrevious, ["Ctrl+Alt+Up"]),
+        (ConsoleCommandIds.HistoryNext, ["Ctrl+Alt+Down"]),
+        (ConsoleCommandIds.ShowHistory, ["Ctrl+Alt+H"]),
+        (ConsoleCommandIds.Complete, ["Ctrl+Space"]),
+        (ConsoleCommandIds.Find, ["Ctrl+F"]),
+        (ConsoleCommandIds.ToggleComment, ["Ctrl+Slash"]),
+        (ConsoleCommandIds.UpperCase, ["Ctrl+Shift+U"]),
+        (ConsoleCommandIds.InsertUuid, ["Ctrl+Alt+U"]),
+        (ConsoleCommandIds.NextOccurrence, ["Ctrl+F3"]),
+        (ConsoleCommandIds.PreviousOccurrence, ["Ctrl+Shift+F3"]),
+        (ConsoleCommandIds.ToggleBookmark, ["Ctrl+F2"]),
+        (ConsoleCommandIds.NextBookmark, ["F2"]),
+        (ConsoleCommandIds.WordPartLeft, ["Alt+Left"]),
+        (ConsoleCommandIds.WordPartRight, ["Alt+Right"]),
+        (ConsoleCommandIds.LookUpObject, ["F12"])));
 
     /// <summary>Shortcuts familiar to users of JetBrains-style IDEs.</summary>
     public static readonly KeymapPreset IdeStyle = Default with

@@ -134,6 +134,14 @@ public sealed class AppServices : IDisposable
     /// <summary>Every statement run, and the audit log.</summary>
     public QueryHistory History { get; }
 
+    /// <summary>Read-only data sources unlocked for a while.</summary>
+    public WriteUnlocks Unlocks { get; } = new();
+
+    /// <summary>The last console script of each data source.</summary>
+    public RecentScripts RecentScripts => _recentScripts ??= new RecentScripts(Path.Combine(Paths.Data, "recent-scripts.json"));
+
+    private RecentScripts? _recentScripts;
+
     /// <summary>Open connections; rebuilt when the secret store changes.</summary>
     public ConnectionManager Connections { get; private set; }
 

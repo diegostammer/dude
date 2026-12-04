@@ -254,12 +254,22 @@ public sealed partial class FileDocumentViewModel : DudeDocument
         return Save();
     }
 
-    public override Dictionary<string, string> CaptureState() => Path is null
-        ? new() { ["encoding"] = EncodingName }
-        : new() { ["path"] = Path, ["encoding"] = EncodingName };
+    /// <summary>The data source the file runs on (attached from the file tab's toolbar).</summary>
+    public SqlFileTarget Target { get; } = new();
+
+    public override Dictionary<string, string> CaptureState()
+    {
+        Dictionary<string, string> state = Path is null
+            ? new() { ["encoding"] = EncodingName }
+            : new() { ["path"] = Path, ["encoding"] = EncodingName };
+        Target.Capture(state);
+        return state;
+    }
 
     public override void RestoreState(IReadOnlyDictionary<string, string> state)
     {
+        ArgumentNullException.ThrowIfNull(state);
+        Target.Restore(state);
         if (Path is not null && state.TryGetValue("encoding", out var encoding) && encoding != EncodingName)
         {
             Load(encoding);

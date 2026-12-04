@@ -65,6 +65,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         _services = services;
         _main = main;
+        Console = new ConsoleSettingsViewModel(services);
         SelectedPage = Pages[0];
         RefreshShortcuts();
         RefreshThemes();
@@ -109,7 +110,13 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         new("advanced", "Settings.Page.Advanced"),
         new("privacy", "Settings.Page.Privacy"),
         new("diagnostics", "Settings.Page.Diagnostics"),
+        new("editor", "Settings.Page.Editor"),
+        new("execution", "Settings.Page.Execution"),
+        new("codestyle", "Settings.Page.CodeStyle"),
     ];
+
+    /// <summary>The SQL editor, execution and code style pages.</summary>
+    public ConsoleSettingsViewModel Console { get; }
 
     /// <summary>
     /// The page shown. A filter that hides it clears the list's selection, which keeps the page shown rather than
@@ -166,6 +173,10 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("advanced", "Settings.Confirmations"),
         Entry("diagnostics", "Settings.SupportBundle"), Entry("diagnostics", "Settings.ClearCaches"), Entry("diagnostics", "Settings.Folders"),
         Entry("diagnostics", "Settings.ExportImport"),
+        Entry("editor", "Settings.DangerWarnings"), Entry("editor", "Settings.AutoCloseBrackets"), Entry("editor", "Settings.ShowWhitespace"),
+        Entry("editor", "Settings.ConsoleTitle"), Entry("execution", "Console.MaxRows"), Entry("execution", "Console.Timeout"),
+        Entry("execution", "Console.OnError"), Entry("execution", "Console.Delimiter"), Entry("execution", "Console.ParameterMarkers"),
+        Entry("codestyle", "Settings.KeywordCase"), Entry("codestyle", "Settings.IndentSize"), Entry("codestyle", "Settings.LeadingCommas"),
     ];
 
     private SettingsEntry Entry(string pageId, string key)
