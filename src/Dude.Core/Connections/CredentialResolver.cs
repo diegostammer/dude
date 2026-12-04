@@ -22,7 +22,8 @@ public sealed class CredentialResolver(
     ISecretStore session,
     IPlatform platform,
     ICommandRunner commands,
-    Func<PasswordRequest, CancellationToken, Task<PasswordAnswer?>>? prompt = null)
+    Func<PasswordRequest, CancellationToken, Task<PasswordAnswer?>>? prompt = null,
+    Cloud.CloudTokens? cloud = null)
 {
     /// <summary>Seconds a password command may run.</summary>
     public TimeSpan CommandTimeout { get; init; } = TimeSpan.FromSeconds(30);
@@ -31,10 +32,13 @@ public sealed class CredentialResolver(
     /// Resolves the password for <paramref name="source"/> (or for a shared credential profile's source).
     /// Returns null for "no password". Throws <see cref="ConnectionException"/> when the user cancels or a command fails.
     /// </summary>
-    public async Task<string?> ResolveAsync(DataSource source, PasswordSource how, string? user, ConnectionVariables variables, CancellationToken cancellationToken = default)
+    /// <param name="beforeAsking">Runs before the user is asked for a password (a check that the server can be reached, so nobody types a password for a server that is not there).</param>
+    public async Task<string?> ResolveAsync(DataSource source, PasswordSource how, string? user, ConnectionVariables variables, CancellationToken cancellationToken = default,
+        Func<CancellationToken, Task>? beforeAsking = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(variables);
+        _beforeAsking.Value = beforeAsking;
         switch (how)
         {
             case PasswordSource.None:
@@ -51,6 +55,9 @@ public sealed class CredentialResolver(
                     ?? await AskAsync(source, user, "pgpass has no matching line", cancellationToken).ConfigureAwait(false);
             case PasswordSource.Prompt:
                 return await AskAsync(source, user, "connect", cancellationToken).ConfigureAwait(false);
+            case PasswordSource.AwsIam or PasswordSource.AzureEntra or PasswordSource.GoogleCloud:
+                return await (cloud ?? throw new ConnectionException($"{source.Name}: cloud sign-in is not available here.")).TokenAsync(
+                    source, how, user, saved.Get, (purpose, token) => AskCodeAsync(source, user, purpose, token), cancellationToken).ConfigureAwait(false);
             default:
                 var store = source.PasswordStorage == PasswordStorage.UntilRestart ? session : saved;
                 return (source.PasswordStorage == PasswordStorage.Never ? null : store.Get(source.SecretKey))
@@ -119,11 +126,22 @@ public sealed class CredentialResolver(
         return result.Output.Split('\n')[0].TrimEnd('\r');
     }
 
+    /// <summary>Asks for a one-time code (never saved); null when cancelled.</summary>
+    private async Task<string?> AskCodeAsync(DataSource source, string? user, string purpose, CancellationToken cancellationToken) =>
+        prompt is null ? null : (await prompt(new PasswordRequest(source with { PasswordStorage = PasswordStorage.Never }, user, purpose), cancellationToken).ConfigureAwait(false))?.Password;
+
+    private readonly AsyncLocal<Func<CancellationToken, Task>?> _beforeAsking = new();
+
     private async Task<string> AskAsync(DataSource source, string? user, string purpose, CancellationToken cancellationToken)
     {
         if (prompt is null)
         {
             throw new ConnectionException($"{source.Name}: a password is required.");
+        }
+
+        if (_beforeAsking.Value is { } check)
+        {
+            await check(cancellationToken).ConfigureAwait(false);
         }
 
         var answer = await prompt(new PasswordRequest(source, user, purpose), cancellationToken).ConfigureAwait(false)

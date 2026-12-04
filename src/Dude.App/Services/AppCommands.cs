@@ -147,6 +147,7 @@ public static class AppCommands
         services.Search.Add(new ItemSearchProvider(SearchResultKind.DatabaseObject, () => active().DatabaseObjectItems()));
         ConsoleCommands.Register(services, active);
         RegisterQuickLists(services, active);
+        RunConfigurationRunner.RegisterCommands(services, active);
     }
 
     /// <summary>(Re)registers one command per quick list so each can be found and bound to a shortcut.</summary>

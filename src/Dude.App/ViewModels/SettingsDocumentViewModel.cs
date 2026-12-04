@@ -65,12 +65,19 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         _services = services;
         _main = main;
-        Console = new ConsoleSettingsViewModel(services);
+        Console = new ConsoleSettingsViewModel(services) { Dialogs = () => main.FileDialogs };
+        RunConfigurations = new RunConfigurationsViewModel(services)
+        {
+            Run = name => RunConfigurationRunner.RunAsync(main, services, name),
+            Changed = () => RunConfigurationRunner.RegisterCommands(services, () => main.Windows?.Active ?? main),
+        };
+        DataEditor = new DataEditorSettingsViewModel(services);
         SelectedPage = Pages[0];
         RefreshShortcuts();
         RefreshThemes();
         RefreshQuickLists();
         RefreshWorkspaces();
+        RefreshCertificates();
         services.Settings.Changed += (_, _) => RefreshWorkspaces();
     }
 
@@ -105,6 +112,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         new("notifications", "Settings.Page.Notifications"),
         new("passwords", "Settings.Page.Passwords"),
         new("network", "Settings.Page.Network"),
+        new("connections", "Settings.Page.Connections"),
         new("startup", "Settings.Page.Startup"),
         new("presentation", "Settings.Page.Presentation"),
         new("advanced", "Settings.Page.Advanced"),
@@ -113,10 +121,17 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         new("editor", "Settings.Page.Editor"),
         new("execution", "Settings.Page.Execution"),
         new("codestyle", "Settings.Page.CodeStyle"),
+        new("templates", "Settings.Page.Templates"),
+        new("runconfigs", "Settings.Page.RunConfigurations"),
     ];
 
     /// <summary>The SQL editor, execution and code style pages.</summary>
     public ConsoleSettingsViewModel Console { get; }
+
+    /// <summary>The data editor section (at the end of the execution page).</summary>
+    public DataEditorSettingsViewModel DataEditor { get; }
+
+    public RunConfigurationsViewModel RunConfigurations { get; }
 
     /// <summary>
     /// The page shown. A filter that hides it clears the list's selection, which keeps the page shown rather than
@@ -173,7 +188,8 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("keymap", "Settings.KeymapPreset"), Entry("keymap", "Settings.Shortcuts"), Entry("keymap", "Settings.QuickLists"),
         Entry("notifications", "Settings.AutoClose"), Entry("notifications", "Settings.ShowToasts"), Entry("notifications", "Settings.MutedGroups"),
         Entry("passwords", "Settings.PasswordStorage"),
-        Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"),
+        Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"), Entry("network", "Settings.SystemCertificates"),
+        Entry("connections", "Settings.TemplatesFolder"), Entry("connections", "Settings.SharedFolders"), Entry("tabs", "Settings.FullDataSourceNames"),
         Entry("startup", "Settings.ShowWelcome"), Entry("startup", "Settings.RestoreLayout"), Entry("startup", "Settings.MultipleInstances"),
         Entry("startup", "Settings.ReopenWorkspace"), Entry("startup", "Settings.TrustedWorkspaces"), Entry("startup", "Settings.ClearRecentWorkspaces"),
         Entry("network", "Settings.ProxyUser"), Entry("advanced", "Settings.RuntimeExtra"),
@@ -184,7 +200,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("diagnostics", "Settings.SupportBundle"), Entry("diagnostics", "Settings.ClearCaches"), Entry("diagnostics", "Settings.Folders"),
         Entry("diagnostics", "Settings.ExportImport"),
         Entry("editor", "Settings.DangerWarnings"), Entry("editor", "Settings.AutoCloseBrackets"), Entry("editor", "Settings.ShowWhitespace"),
-        Entry("editor", "Settings.ConsoleTitle"), Entry("execution", "Console.MaxRows"), Entry("execution", "Console.Timeout"),
+        Entry("editor", "Settings.ConsoleTitle"), Entry("execution", "Console.MaxRows"), Entry("execution", "Settings.DataEditor"), Entry("execution", "Console.Timeout"),
         Entry("execution", "Console.OnError"), Entry("execution", "Console.Delimiter"), Entry("execution", "Console.ParameterMarkers"),
         Entry("codestyle", "Settings.KeywordCase"), Entry("codestyle", "Settings.IndentSize"), Entry("codestyle", "Settings.LeadingCommas"),
     ];
@@ -927,7 +943,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     public string TrustedCertificates
     {
         get => string.Join(Environment.NewLine, S.Security.TrustedCertificateFiles);
-        set { S.Security.TrustedCertificateFiles = [.. value.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)]; Save(); OnPropertyChanged(); }
+        set { S.Security.TrustedCertificateFiles = [.. value.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)]; Save(); RefreshCertificates(); }
     }
 
     // ---- Startup ----------------------------------------------------------------------------

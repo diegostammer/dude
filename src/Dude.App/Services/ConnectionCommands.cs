@@ -20,6 +20,8 @@ public static class ConnectionCommands
     public const string Catalog = "connections.catalog";
     public const string FindInWorkspace = "connections.findInWorkspace";
     public const string ImportFromTool = "connections.importFromTool";
+    public const string TunnelsId = "connections.tunnels";
+    public const string Manager = "connections.manager";
 
     /// <summary>Notification group of the password vault.</summary>
     public const string Group = "vault";
@@ -40,6 +42,8 @@ public static class ConnectionCommands
         Add(FindInWorkspace, "Cmd.FindDatabases", m => _ = FindInFolderAsync(m), "scan", "docker compose", ".env", "appsettings", "project");
         Add(ImportFromTool, "Cmd.ImportConnections", m => _ = ImportFromToolAsync(m), "pgadmin", "dbeaver", "servers.json", "migrate");
         Add(Profiles, "Cmd.ConnectionProfiles", m => m.OpenConnectionProfiles(), "network profile", "credential profile", "ssh", "proxy", "shared");
+        Add(TunnelsId, "Cmd.Tunnels", m => m.OpenTunnels(), "ssh", "port forwarding", "tunnel explorer");
+        Add(Manager, "Cmd.DataSourcesManager", m => m.OpenDataSourcesManager(), "drivers", "templates", "data sources", "usages");
         services.Vault.MasterPasswordNeeded += (_, _) => Dispatcher.UIThread.Post(() => _ = UnlockAsync(active()));
     }
 

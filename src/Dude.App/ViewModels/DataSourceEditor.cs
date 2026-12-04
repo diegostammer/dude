@@ -120,7 +120,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
 
     public Guid DataSourceId => _original.Id;
 
-    private IDriver Driver => _services.Drivers.Get(_original.DriverId);
+    private IDriver Driver => _services.Drivers.Get(DriverChoice?.Value ?? _original.DriverId);
 
     // ---- Choices ----------------------------------------------------------------------------
 
@@ -245,6 +245,15 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     [ObservableProperty] public partial Option<string?> TlsVersion { get; set; } = null!;
 
     [ObservableProperty] public partial bool ReadOnly { get; set; }
+
+    // Restrictions and explain defaults (see ConnectionRestrictions, ExplainDefaults).
+    [ObservableProperty] public partial bool NoDataEdits { get; set; }
+    [ObservableProperty] public partial bool NoStructureChanges { get; set; }
+    [ObservableProperty] public partial bool NoScripts { get; set; }
+    [ObservableProperty] public partial bool NoImport { get; set; }
+    [ObservableProperty] public partial bool ExplainBuffers { get; set; }
+    [ObservableProperty] public partial bool ExplainVerbose { get; set; }
+    [ObservableProperty] public partial bool ExplainSettings { get; set; }
     [ObservableProperty] public partial Option<SafeModeLevel?> SafeMode { get; set; } = null!;
     [ObservableProperty] public partial Option<TransactionMode?> TransactionMode { get; set; } = null!;
     [ObservableProperty] public partial IsolationLevel IsolationLevel { get; set; }
@@ -425,6 +434,8 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         UseSystemTrustStore = source.Tls.UseSystemTrustStore;
         TlsVersion = TlsVersions.FirstOrDefault(v => v.Value == source.Tls.MinimumProtocol) ?? TlsVersions[0];
         ReadOnly = source.ReadOnly;
+        (NoDataEdits, NoStructureChanges, NoScripts, NoImport) = (source.Restrictions.NoDataEdits, source.Restrictions.NoStructureChanges, source.Restrictions.NoScripts, source.Restrictions.NoImport);
+        (ExplainBuffers, ExplainVerbose, ExplainSettings) = (source.Explain.Buffers, source.Explain.Verbose, source.Explain.Settings);
         SafeMode = SafeModes.First(m => m.Value == source.SafeMode);
         TransactionMode = TransactionModes.First(m => m.Value == source.TransactionMode);
         IsolationLevel = source.IsolationLevel;
@@ -444,6 +455,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         BeforeDisconnect = source.Hooks.BeforeDisconnect;
         AfterDisconnect = source.Hooks.AfterDisconnect;
         Network.Load(source.Ssh, source.Proxy, source.Tunnel, i => _services.Secrets.Get(source.SshSecretKey(i)), _services.Secrets.Get(ConnectionManager.ProxySecretKey(source)));
+        LoadExtras(source);
     }
 
     /// <summary>Splits properties into the driver's typed ones (the grid) and the rest (free text).</summary>
@@ -515,7 +527,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             DatabaseUrl = WithoutPassword(DatabaseUrl);
         }
 
-        return _original with
+        return WithExtras(_original) with
         {
             Url = UsesUrl ? NetworkSettingsEditor.Blank(DatabaseUrl) : null,
             CodeStyle = HasCodeStyle
@@ -562,6 +574,8 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             Proxy = network.Proxy,
             Tunnel = network.Tunnel,
             ReadOnly = ReadOnly,
+            Restrictions = new ConnectionRestrictions { NoDataEdits = NoDataEdits, NoStructureChanges = NoStructureChanges, NoScripts = NoScripts, NoImport = NoImport },
+            Explain = new ExplainDefaults { Buffers = ExplainBuffers, Verbose = ExplainVerbose, Settings = ExplainSettings },
             SafeMode = SafeMode.Value,
             TransactionMode = TransactionMode.Value,
             IsolationLevel = IsolationLevel,
@@ -601,6 +615,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
 
         NetworkSettingsEditor.Store(_services.Secrets, ConnectionManager.TlsKeySecretKey(source), ClientKeyPassword);
         Network.StoreSecrets(source);
+        StoreExtraSecrets(source);
     }
 
     /// <summary>The connection URL of the form, never with the password.</summary>
@@ -671,6 +686,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         }
 
         StoreSecrets(source);
+        RelocateFiles(_original, source);
         _original = _services.DataSources.Save(source);
         IsNew = false;
         SetDefaultTitle(_original.Name);

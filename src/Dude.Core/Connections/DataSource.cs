@@ -25,6 +25,144 @@ public enum PasswordSource
 
     /// <summary>No password (trust, peer, certificate or Kerberos authentication).</summary>
     None,
+
+    /// <summary>An AWS IAM authentication token for RDS and Aurora, signed with the AWS credentials of <see cref="DataSource.Cloud"/>.</summary>
+    AwsIam,
+
+    /// <summary>A Microsoft Entra ID access token for Azure Database for PostgreSQL.</summary>
+    AzureEntra,
+
+    /// <summary>A Google Cloud access token for Cloud SQL and AlloyDB IAM database users.</summary>
+    GoogleCloud,
+}
+
+/// <summary>Where an AWS IAM token's credentials come from.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<AwsCredentialSource>))]
+public enum AwsCredentialSource
+{
+    /// <summary>The default chain: AWS_* environment variables, then the AWS_PROFILE (or "default") profile.</summary>
+    Default,
+
+    /// <summary>A named profile of ~/.aws/config and ~/.aws/credentials (keys, role, MFA, IAM Identity Center or a credential process).</summary>
+    Profile,
+
+    /// <summary>An access key typed into DUDE (the secret key is kept in the secret store).</summary>
+    Keys,
+}
+
+/// <summary>How a data source signs in with a cloud identity (used by the cloud password sources).</summary>
+public sealed record CloudSignIn
+{
+    public AwsCredentialSource AwsCredentials { get; init; }
+
+    /// <summary>AWS profile for <see cref="AwsCredentialSource.Profile"/>.</summary>
+    public string? AwsProfile { get; init; }
+
+    /// <summary>AWS region; empty takes the profile's, AWS_REGION, or the region in the host name.</summary>
+    public string? AwsRegion { get; init; }
+
+    /// <summary>A role to assume with the credentials before signing (optional).</summary>
+    public string? AwsRoleArn { get; init; }
+
+    /// <summary>Access key id for <see cref="AwsCredentialSource.Keys"/>.</summary>
+    public string? AwsAccessKeyId { get; init; }
+
+    /// <summary>Microsoft Entra tenant; empty uses the signed-in account's.</summary>
+    public string? AzureTenantId { get; init; }
+
+    /// <summary>Client id of a user-assigned managed identity or app registration (optional).</summary>
+    public string? AzureClientId { get; init; }
+
+    /// <summary>Let Azure open a browser window to sign in when no other sign-in is available.</summary>
+    public bool AzureBrowser { get; init; }
+
+    /// <summary>A Google credentials file; empty uses Application Default Credentials.</summary>
+    public string? GoogleCredentialsFile { get; init; }
+}
+
+/// <summary>How many server sessions a data source's tabs use.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<SessionMode>))]
+public enum SessionMode
+{
+    /// <summary>Every console and tool tab has its own session; the explorer has one more.</summary>
+    PerConsole,
+
+    /// <summary>Consoles and tool tabs share one session; the explorer reads metadata on its own.</summary>
+    SharedWithIntrospection,
+
+    /// <summary>One physical connection for everything (one sign-in, one MFA prompt).</summary>
+    Shared,
+}
+
+/// <summary>What a session is for: work in a tab, or the explorer reading metadata.</summary>
+public enum SessionRole
+{
+    Console,
+    Introspection,
+}
+
+/// <summary>A named set of overrides for sessions opened from a data source ("session template").</summary>
+public sealed record SessionTemplate
+{
+    public string Name { get; init; } = string.Empty;
+
+    /// <summary>Another user (null keeps the data source's).</summary>
+    public string? User { get; init; }
+
+    /// <summary>Where that user's password comes from (null keeps the data source's).</summary>
+    public PasswordSource? PasswordSource { get; init; }
+
+    /// <summary>Open the session read-only.</summary>
+    public bool ReadOnly { get; init; }
+
+    /// <summary>SQL run on the session instead of the data source's startup script (null keeps it).</summary>
+    public string? StartupScript { get; init; }
+
+    /// <summary>Another driver (null keeps the data source's).</summary>
+    public string? DriverId { get; init; }
+
+    /// <summary>The data source with this template applied.</summary>
+    public DataSource ApplyTo(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return source with
+        {
+            User = User ?? source.User,
+            PasswordSource = PasswordSource ?? source.PasswordSource,
+            ReadOnly = ReadOnly || source.ReadOnly,
+            StartupScript = StartupScript ?? source.StartupScript,
+            DriverId = DriverId ?? source.DriverId,
+            SessionTemplateName = Name,
+        };
+    }
+}
+
+/// <summary>When generated SQL qualifies names with their schema.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<SchemaQualification>))]
+public enum SchemaQualification
+{
+    /// <summary>Always: sales.orders.</summary>
+    Always,
+
+    /// <summary>Except for the default schema (the data source's, else "public").</summary>
+    ExceptDefault,
+
+    /// <summary>Never: orders.</summary>
+    Never,
+}
+
+/// <summary>Which SSH program opens the tunnel.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<SshClientKind>))]
+public enum SshClientKind
+{
+    /// <summary>DUDE's own SSH client.</summary>
+    BuiltIn,
+
+    /// <summary>The OpenSSH "ssh" program (keys and agent; reads ~/.ssh/config and known_hosts).</summary>
+    OpenSsh,
+
+    /// <summary>PuTTY's "plink" program.</summary>
+    Plink,
 }
 
 /// <summary>How long a typed password is kept.</summary>
@@ -105,6 +243,9 @@ public sealed record SshSettings
 
     /// <summary>Read host aliases, users, keys and jump hosts from ~/.ssh/config.</summary>
     public bool UseSshConfig { get; init; } = true;
+
+    /// <summary>DUDE's SSH client, or an external ssh/plink program.</summary>
+    public SshClientKind Client { get; init; }
 
     /// <summary>Fixed local port (0 = any free port), and whether other machines may use the tunnel.</summary>
     public int LocalPort { get; init; }
@@ -262,6 +403,35 @@ public sealed record DataSource
     /// <summary>Command for <see cref="PasswordSource.Command"/>, or variable name for <see cref="PasswordSource.Environment"/>.</summary>
     public string? PasswordCommand { get; init; }
 
+    /// <summary>Cloud identity used by the AWS, Azure and Google password sources.</summary>
+    public CloudSignIn Cloud { get; init; } = new();
+
+    /// <summary>How many server sessions the data source's tabs use.</summary>
+    public SessionMode SessionMode { get; init; }
+
+    /// <summary>Named overrides for new sessions (another user, read-only, startup script, driver).</summary>
+    public IReadOnlyList<SessionTemplate> SessionTemplates { get; init; } = [];
+
+    /// <summary>The session template applied to this copy of the data source (not saved).</summary>
+    [JsonIgnore]
+    public string? SessionTemplateName { get; init; }
+
+    /// <summary>The shared (team) folder this data source is kept in, or null for the user's own list.</summary>
+    [JsonIgnore]
+    public string? SharedFolder { get; init; }
+
+    /// <summary>The project (workspace folder) the data source belongs to; null shows it in every project.</summary>
+    public string? Project { get; init; }
+
+    /// <summary>Quote every identifier in SQL DUDE generates (not only those that need it).</summary>
+    public bool QuoteAllIdentifiers { get; init; }
+
+    /// <summary>When SQL DUDE generates names a table's schema.</summary>
+    public SchemaQualification Qualification { get; init; }
+
+    /// <summary>Folder of the data source's own files (saved queries, backups, exports); null uses DUDE's default.</summary>
+    public string? FilesFolder { get; init; }
+
     public TlsSettings Tls { get; init; } = new();
 
     /// <summary>
@@ -285,6 +455,12 @@ public sealed record DataSource
     public ConnectionHooks Hooks { get; init; } = new();
 
     public Dictionary<string, string> Properties { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>What may not be done on this connection, each switched off separately.</summary>
+    public ConnectionRestrictions Restrictions { get; init; } = new();
+
+    /// <summary>How consoles explain statements on this connection by default.</summary>
+    public ExplainDefaults Explain { get; init; } = new();
 
     /// <summary>Default transaction mode for new consoles; null uses the connection type's.</summary>
     public TransactionMode? TransactionMode { get; init; }
@@ -330,9 +506,27 @@ public sealed record DataSource
 
     public DateTimeOffset Created { get; init; } = DateTimeOffset.UtcNow;
 
-    /// <summary>Key of the saved password in the secret store.</summary>
+    /// <summary>Key of the saved password in the secret store (each session template has its own).</summary>
     [JsonIgnore]
-    public string SecretKey => $"datasource:{Id:N}:password";
+    public string SecretKey => SessionTemplateName is null ? $"datasource:{Id:N}:password" : $"datasource:{Id:N}:template:{SessionTemplateName}:password";
+
+    /// <summary>Key of the AWS secret access key in the secret store.</summary>
+    [JsonIgnore]
+    public string AwsSecretKey => $"datasource:{Id:N}:aws-secret";
+
+    /// <summary>
+    /// The name with ${host}, ${port}, ${database}, ${user}, ${type} and ${folder} replaced by the data source's values,
+    /// as the explorer and tab titles show it.
+    /// </summary>
+    [JsonIgnore]
+    public string DisplayName => Name.Contains("${", StringComparison.Ordinal)
+        ? Name.Replace("${host}", Host, StringComparison.OrdinalIgnoreCase)
+            .Replace("${port}", Port?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("${database}", Database ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("${user}", User ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("${type}", ConnectionType, StringComparison.OrdinalIgnoreCase)
+            .Replace("${folder}", Folder, StringComparison.OrdinalIgnoreCase)
+        : Name;
 
     /// <summary>Key of the SSH password or key passphrase of hop <paramref name="index"/>.</summary>
     public string SshSecretKey(int index) => $"datasource:{Id:N}:ssh:{index}";
@@ -349,4 +543,27 @@ public sealed record DataSource
         Created = DateTimeOffset.UtcNow,
         Properties = new Dictionary<string, string>(Properties, StringComparer.OrdinalIgnoreCase),
     };
+}
+
+/// <summary>Separate blocks on one connection: editing data in grids, changing structure, running scripts, importing.</summary>
+public sealed record ConnectionRestrictions
+{
+    public bool NoDataEdits { get; init; }
+
+    public bool NoStructureChanges { get; init; }
+
+    /// <summary>Only single statements run; whole scripts and files are refused.</summary>
+    public bool NoScripts { get; init; }
+
+    public bool NoImport { get; init; }
+}
+
+/// <summary>The EXPLAIN options a console starts with on a connection.</summary>
+public sealed record ExplainDefaults
+{
+    public bool Buffers { get; init; }
+
+    public bool Verbose { get; init; }
+
+    public bool Settings { get; init; }
 }

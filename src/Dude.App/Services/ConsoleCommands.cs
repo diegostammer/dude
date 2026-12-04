@@ -61,6 +61,12 @@ public static class ConsoleCommands
         Editor(Ids.WordPartLeft, "Console.WordPartLeft", c => c.MoveByWordPart(forward: false), "camel", "caret");
         Editor(Ids.WordPartRight, "Console.WordPartRight", c => c.MoveByWordPart(forward: true), "camel", "caret");
         Editor(Ids.LookUpObject, "Console.LookUp", c => c.LookUpObject(), "go to declaration", "find in explorer", "navigate");
+        Editor(Ids.AddCaretAbove, "Console.AddCaretAbove", c => c.AddCaretVertical(-1), "multiple carets", "multi-cursor");
+        Editor(Ids.AddCaretBelow, "Console.AddCaretBelow", c => c.AddCaretVertical(1), "multiple carets", "multi-cursor");
+        Editor(Ids.SelectNextOccurrence, "Console.SelectNextOccurrence", c => c.SelectNextOccurrence(), "multiple carets", "multi-cursor");
+        Editor(Ids.InsertTemplate, "Console.InsertTemplate", c => c.RequestEditorAction(EditorAction.Templates), "snippet", "live template");
+        Editor(Ids.SaveTemplate, "Console.SaveTemplate", c => _ = c.SaveSelectionAsTemplateAsync(), "snippet", "live template");
+        Db(Ids.PrintScript, "Console.PrintScript", c => c.PrintScriptCommand.Execute(null), "pdf", "print");
         Db(Ids.VisualizePlan, "Console.VisualizePlan", c => c.VisualizePlan(), "explain", "paste", "json");
 
         // The last script of the data source selected in the explorer (or of the active tab).
@@ -76,6 +82,14 @@ public static class ConsoleCommands
         services.Commands.Register(new CommandDefinition(Ids.ShowHistory, loc["History.Title"], loc["Cat.View"], () => active().ShowTool("history"))
         {
             Keywords = ["queries", "recent", "sql log"],
+        });
+        services.Commands.Register(new CommandDefinition(Ids.ShowServices, loc["Services.Title"], loc["Cat.View"], () =>
+        {
+            active().ShowTool("services");
+            active().Factory.ServicesTool.Refresh();
+        })
+        {
+            Keywords = ["sessions", "connections", "clients"],
         });
         services.Commands.Register(new CommandDefinition(Ids.ShowAuditLog, loc["Audit.Title"], loc["Cat.Database"], () => active().OpenAuditLog())
         {

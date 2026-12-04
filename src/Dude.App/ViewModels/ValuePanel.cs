@@ -143,6 +143,74 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
 
     public ObservableCollection<RecordField> Fields { get; } = [];
 
+    /// <summary>Values of the referenced table, when the current column is a foreign key.</summary>
+    public ObservableCollection<LookupItem> Lookup { get; } = [];
+
+    [ObservableProperty]
+    public partial bool HasLookup { get; private set; }
+
+    /// <summary>Text the referenced values must contain.</summary>
+    [ObservableProperty]
+    public partial string LookupFilter { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string? FileStatus { get; private set; }
+
+    /// <summary>Reloads the referenced values (after a move to another cell or a new filter).</summary>
+    public async Task RefreshLookupAsync()
+    {
+        Lookup.Clear();
+        HasLookup = _row is not null && editor.ForeignKeyOf(_column) is not null;
+        if (HasLookup)
+        {
+            foreach (var item in await editor.LookupAsync(_column, LookupFilter).ConfigureAwait(true))
+            {
+                Lookup.Add(item);
+            }
+        }
+    }
+
+    partial void OnLookupFilterChanged(string value) => _ = RefreshLookupAsync();
+
+    /// <summary>Puts a referenced value into the cell.</summary>
+    [RelayCommand]
+    public void UseValue(LookupItem? item)
+    {
+        if (item is not null && _row is { } row && CanApply)
+        {
+            editor.SetCell(row, _column, item.Value);
+        }
+    }
+
+    /// <summary>Writes the value to a file (bytes as they are, anything else as UTF-8 text).</summary>
+    [RelayCommand]
+    public async Task SaveToFileAsync()
+    {
+        if (_value is null || editor.IsMasked(_column) || editor.PickFile is null
+            || await editor.PickFile(new FileChoice(Loc.Instance["Value.SaveFile"], true, editor.Buffer!.Columns[_column].Name + (_value is byte[]? ".bin" : ".txt"), ["*"])).ConfigureAwait(true) is not { } path)
+        {
+            return;
+        }
+
+        await (_value is byte[] bytes ? File.WriteAllBytesAsync(path, bytes) : File.WriteAllTextAsync(path, CellValues.FullText(_value))).ConfigureAwait(true);
+        FileStatus = Loc.Instance.Format("Value.SavedTo", path);
+    }
+
+    /// <summary>Reads a file into the cell: its bytes for binary columns, its text otherwise.</summary>
+    [RelayCommand]
+    public async Task LoadFromFileAsync()
+    {
+        if (_row is not { } row || !CanApply || editor.PickFile is null
+            || await editor.PickFile(new FileChoice(Loc.Instance["Value.LoadFile"], false, string.Empty, ["*"])).ConfigureAwait(true) is not { } path)
+        {
+            return;
+        }
+
+        var bytes = await File.ReadAllBytesAsync(path).ConfigureAwait(true);
+        editor.SetCell(row, _column, IsBinaryType(editor.Buffer!.Columns[_column]) ? bytes : System.Text.Encoding.UTF8.GetString(bytes));
+        FileStatus = Loc.Instance.Format("Value.LoadedFrom", path);
+    }
+
     partial void OnViewChanged(ValueView value) => Fill();
 
     partial void OnEncodingChanged(BinaryEncoding value)
@@ -200,6 +268,12 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
         }
 
         RefreshFields(row, buffer);
+        if (moved)
+        {
+            FileStatus = null;
+            _ = RefreshLookupAsync();
+        }
+
         Notify();
     }
 

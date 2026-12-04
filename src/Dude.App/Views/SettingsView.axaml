@@ -196,6 +196,7 @@
           <CheckBox IsChecked="{Binding AllowMultipleTabsPerObject}" Content="{l:Tr Settings.MultipleTabs}" c:SettingLock.Path="tabs.allowMultipleTabsPerObject" />
           <TextBlock Text="{l:Tr Settings.ClosedTabHistory}" />
           <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ClosedTabHistory}" c:SettingLock.Path="tabs.closedTabHistory" Value="{Binding ClosedTabHistory}" Minimum="0" Maximum="200" Width="160" HorizontalAlignment="Left" />
+          <CheckBox IsChecked="{Binding FullDataSourceNames}" Content="{l:Tr Settings.FullDataSourceNames}" c:SettingLock.Path="tabs.fullDataSourceNames" AutomationProperties.Name="{l:Tr Settings.FullDataSourceNames}" />
           <TextBlock Text="{l:Tr Settings.LabelPattern}" />
           <TextBox AutomationProperties.Name="{l:Tr Settings.LabelPattern}" c:SettingLock.Path="tabs.labelPattern" Text="{Binding TabLabelPattern}" Width="420" HorizontalAlignment="Left"
                    PlaceholderText="{}{title} · {connection}" />
@@ -279,6 +280,41 @@
           <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyBypass}" c:SettingLock.Path="proxy.bypass" Text="{Binding ProxyBypass}" Width="420" HorizontalAlignment="Left" />
           <TextBlock Text="{l:Tr Settings.Certificates}" />
           <TextBox AutomationProperties.Name="{l:Tr Settings.Certificates}" c:SettingLock.Path="security.trustedCertificateFiles" Text="{Binding TrustedCertificates}" AcceptsReturn="True" Height="90" Width="520" HorizontalAlignment="Left" PlaceholderText="/path/to/ca.pem" />
+          <Button Content="{l:Tr Certificates.Import}" Command="{Binding ImportCertificateCommand}" AutomationProperties.Name="{l:Tr Certificates.Import}" HorizontalAlignment="Left" />
+          <ItemsControl ItemsSource="{Binding Certificates}" MaxWidth="720" HorizontalAlignment="Left">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CertificateItem">
+                <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4" Padding="8" Margin="0,0,0,6">
+                  <Grid ColumnDefinitions="110,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
+                    <TextBlock Grid.ColumnSpan="2" Text="{Binding Alias}" FontWeight="SemiBold" />
+                    <Button Grid.Column="2" Content="{l:Tr Certificates.Remove}" AutomationProperties.Name="{l:Tr Certificates.Remove}"
+                            Command="{Binding $parent[ItemsControl].((vm:SettingsDocumentViewModel)DataContext).RemoveCertificateCommand}" CommandParameter="{Binding}" />
+                    <TextBlock Grid.Row="1" Classes="muted" Text="{l:Tr Certificates.Subject}" />
+                    <SelectableTextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Subject}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="2" Classes="muted" Text="{l:Tr Certificates.Expires}" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Expires}" />
+                    <TextBlock Grid.Row="3" Classes="muted" Text="SHA-256" />
+                    <SelectableTextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Fingerprint}" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="11" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <CheckBox IsChecked="{Binding UseSystemCertificates}" Content="{l:Tr Settings.SystemCertificates}" c:SettingLock.Path="security.useSystemCertificates" AutomationProperties.Name="{l:Tr Settings.SystemCertificates}" />
+        </StackPanel>
+
+        <!-- Connections -->
+        <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=connections}">
+          <TextBlock Text="{l:Tr Settings.TemplatesFolder}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox AutomationProperties.Name="{l:Tr Settings.TemplatesFolder}" c:SettingLock.Path="connectivity.templatesFolder" Text="{Binding TemplatesFolder}" Width="420" PlaceholderText="{Binding DefaultTemplatesFolder}" />
+            <Button Content="{l:Tr Common.Browse}" Command="{Binding BrowseTemplatesFolderCommand}" AutomationProperties.Name="{l:Tr Settings.BrowseTemplates}" />
+          </StackPanel>
+          <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.ConnectionTemplatesHelp}" />
+          <TextBlock Text="{l:Tr Settings.SharedFolders}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.SharedFolders}" c:SettingLock.Path="connectivity.sharedFolders" Text="{Binding SharedFolders}" AcceptsReturn="True" Height="80" Width="520" HorizontalAlignment="Left" PlaceholderText="/mnt/team/databases" />
+          <Button Content="{l:Tr Settings.AddSharedFolder}" Command="{Binding AddSharedFolderCommand}" AutomationProperties.Name="{l:Tr Settings.AddSharedFolder}" HorizontalAlignment="Left" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.SharedFoldersHelp}" />
         </StackPanel>
 
         <!-- Startup -->
@@ -406,9 +442,16 @@
         </StackPanel>
         <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=execution}">
           <v:ExecutionSettingsView DataContext="{Binding Console}" />
+          <v:DataEditorSettingsView DataContext="{Binding DataEditor}" />
         </StackPanel>
         <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=codestyle}">
           <v:CodeStyleSettingsView DataContext="{Binding Console}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=templates}">
+          <v:TemplatesSettingsView DataContext="{Binding Console}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=runconfigs}">
+          <v:RunConfigurationsSettingsView DataContext="{Binding RunConfigurations}" />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>

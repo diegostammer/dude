@@ -588,10 +588,40 @@ public class EditableResultTests
         result.Columns.Select(c => c.Name).ShouldBe(["id", "customer", "twice", "id2"]);
         result.Columns.Select(c => c.IsGenerated).ShouldBe([false, false, true, true]);
 
-        // Two tables (a join), no table at all, or no key: read-only.
-        EditableResult.Of([.. columns, Col(4, "x", new("sales", "items", "x"))]).ShouldBeNull();
+        // A joined table without its key in the result stays read-only; no table at all, or no key: not editable.
+        var joined = EditableResult.Of([.. columns, Col(4, "x", new("sales", "items", "x"))]).ShouldNotBeNull();
+        joined.Columns[4].IsGenerated.ShouldBeTrue();
+        joined.Sources.ShouldHaveSingleItem().Table.ShouldBe(new TableRef("sales", "orders"));
         EditableResult.Of([Col(0, "n", null)]).ShouldBeNull();
         EditableResult.Of([Col(0, "note", new(null, "notes", "note"))]).ShouldBeNull();
         Should.Throw<ArgumentNullException>(() => EditableResult.Of(null!));
+    }
+
+    [Fact]
+    [Feature("DATA-0019")]
+    public void Joined_results_update_each_table_by_its_own_key()
+    {
+        ColumnInfo[] columns =
+        [
+            Col(0, "id", new("s", "orders", "id"), key: true),
+            Col(1, "total", new("s", "orders", "total")),
+            Col(2, "id", new("s", "customers", "id"), key: true),
+            Col(3, "name", new("s", "customers", "name")),
+        ];
+        var result = EditableResult.Of(columns).ShouldNotBeNull();
+        result.Sources.Select(t => t.Table.Name).ShouldBe(["orders", "customers"]);
+        result.Sources[1].KeyOrdinals.ShouldBe([2]);
+        var buffer = new EditBuffer(result.Table, result.Columns, result.Identity) { Sources = result.Sources };
+        buffer.CanAddRows.ShouldBeFalse();
+        buffer.Load([[1, 10m, 7, "Ada"], [2, 20m, 8, "Bob"]]);
+        buffer.SetValue(buffer.Rows[0], 1, 11m);
+        buffer.SetValue(buffer.Rows[0], 3, "Ada L.");
+        buffer.SetValue(buffer.Rows[1], 3, "Bo");
+        var changes = buffer.Changes();
+        changes.Select(c => (c.Change.Table.Name, string.Join(",", c.Change.Key.Select(k => $"{k.Key}={k.Value}")), string.Join(",", c.Change.Values.Select(v => v.Column))))
+            .ShouldBe([("orders", "id=1", "total"), ("customers", "id=7", "name"), ("customers", "id=8", "name")]);
+        Should.Throw<InvalidOperationException>(() => buffer.AddRow());
+        Should.Throw<InvalidOperationException>(() => buffer.DuplicateRow(buffer.Rows[0]));
+        Should.Throw<InvalidOperationException>(() => buffer.Delete([buffer.Rows[0]]));
     }
 }

@@ -710,7 +710,8 @@ public class ConnectionServicesUiTests
             await File.WriteAllTextAsync(file, "SELECT 1;", TestContext.Current.CancellationToken);
             var instanceDir = Path.Combine(h.Root, "instance");
             using var primary = Core.Instance.SingleInstance.Acquire(instanceDir, []);
-            Services.LaunchArguments.Listen(primary, () => h.ViewModel.Windows);
+            h.ViewModel.AttachCommandLine(null, primary);
+            h.Window.WindowState = WindowState.Minimized;
 
             // "dude --workspace <folder> report.sql" started from the folder, while DUDE runs.
             var args = Services.LaunchArguments.Absolute(["--workspace", ".", "report.sql"], folder);
@@ -722,13 +723,14 @@ public class ConnectionServicesUiTests
             await Until(() => h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().Any(), "the file to open");
             h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().Single().Path.ShouldBe(file);
             h.Services.Workspaces.Current!.Directory.ShouldBe(folder);
+            await Until(() => h.Window.WindowState == WindowState.Normal, "the window to come back");
 
             // Arguments that make no sense are reported.
             using (Core.Instance.SingleInstance.Acquire(instanceDir, ["--bogus"]))
             {
             }
 
-            await Until(() => h.ViewModel.Toasts.Any(t => t.Title == T("Launch.Title")), "the warning");
+            await Until(() => h.ViewModel.Toasts.Any(t => t.Title == T("CommandLine.Title")), "the warning");
         }
         finally
         {

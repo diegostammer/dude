@@ -113,6 +113,12 @@ public sealed partial class ExplorerToolView : UserControl
             Drop(explorer, key, NodeAt(e.Source));
             e.Handled = true;
         }
+        else if (NodeAt(e.Source) is ObjectNode target && e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath()).OfType<string>().FirstOrDefault() is { } file)
+        {
+            // A data file dropped on a table or schema opens the import wizard with it.
+            _ = (TopLevel.GetTopLevel(this)?.DataContext as MainWindowViewModel)?.ImportFileAsync(target, file);
+            e.Handled = true;
+        }
     }
 
     /// <summary>Moves the dragged node (see <see cref="NodeFormat"/>) onto <paramref name="target"/>.</summary>

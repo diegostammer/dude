@@ -193,13 +193,8 @@ public sealed partial class FilesToolViewModel : Tool
 
     internal static string HomeFolder => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-    /// <summary>Where a data source's query files are kept: in the workspace when one is open, else in DUDE's data folder.</summary>
-    public string QueryFolderOf(DataSource source)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        var safe = string.Concat(source.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) || c is '/' or '\\' ? '_' : c)).Trim();
-        return Path.Combine(Services.Workspaces.Current?.Directory ?? Services.Paths.Data, "queries", safe.Length == 0 ? source.Id.ToString("N") : safe);
-    }
+    /// <summary>Where a data source's query files are kept: its files folder (set on the data source, or DUDE's default).</summary>
+    public string QueryFolderOf(DataSource source) => Services.FilesFolderOf(source);
 
     internal static string Size(long bytes) => bytes switch
     {
@@ -231,7 +226,7 @@ public sealed partial class FilesToolViewModel : Tool
             Roots.Add(new FileNode(this, mount.Path, true, mount.Path, FileRootKind.Attached));
         }
 
-        var queries = new FileNode(this, Path.Combine(Services.Workspaces.Current?.Directory ?? Services.Paths.Data, "queries"), true, string.Empty, FileRootKind.QueryFiles, Loc.Instance["Files.QueryFiles"]);
+        var queries = new FileNode(this, Path.Combine(Services.Paths.Data, "data-sources"), true, string.Empty, FileRootKind.QueryFiles, Loc.Instance["Files.QueryFiles"]);
         foreach (var source in Services.DataSources.All)
         {
             var folder = QueryFolderOf(source);

@@ -51,8 +51,9 @@ public sealed partial class MainWindowViewModel
                     return;
                 }
 
-                // A plain second launch brings this window forward.
-                _ = HandleCommandLineAsync(parsed.Options.HasActions ? parsed.Options : parsed.Options with { Focus = true });
+                // A plain second launch, or one that opens a workspace or files, brings this window forward.
+                var options = parsed.Options;
+                _ = HandleCommandLineAsync(!options.HasActions || options.Workspace is not null || options.Files.Count > 0 ? options with { Focus = true } : options);
             });
         }
     }

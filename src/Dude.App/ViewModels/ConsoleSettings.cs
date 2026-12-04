@@ -10,7 +10,7 @@ namespace Dude.App.ViewModels;
 /// The SQL editor, execution and code style pages of Settings. Each change is saved at once; open consoles take the
 /// editor options at once and the execution defaults when the next console opens.
 /// </summary>
-public sealed class ConsoleSettingsViewModel(AppServices services) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+public sealed partial class ConsoleSettingsViewModel(AppServices services) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     /// <summary>The statement the code style page formats as a preview.</summary>
     public const string Sample = "select o.id, c.name, sum(i.price) as total from sales.orders o join sales.customers c on c.id = o.customer_id " +
@@ -520,4 +520,163 @@ public sealed class ConsoleSettingsViewModel(AppServices services) : CommunityTo
             Save();
         }
     }
+
+    public bool EditorSpellCheck
+    {
+        get => S.Editor.SpellCheck;
+        set
+        {
+            S.Editor.SpellCheck = value;
+            Save();
+        }
+    }
+
+    /// <summary>The user's dictionary, one word per line.</summary>
+    public string EditorSpellingWords
+    {
+        get => string.Join('\n', S.Editor.SpellingWords);
+        set
+        {
+            S.Editor.SpellingWords = [.. (value ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(w => w.ToLowerInvariant()).Distinct()];
+            Save();
+        }
+    }
+
+    public bool EditorVimMode
+    {
+        get => S.Editor.VimMode;
+        set
+        {
+            S.Editor.VimMode = value;
+            Save();
+        }
+    }
+
+    public int EditorLocalHistoryVersions
+    {
+        get => S.Editor.LocalHistoryVersions;
+        set
+        {
+            S.Editor.LocalHistoryVersions = Math.Clamp(value, 1, 1000);
+            Save();
+        }
+    }
+
+    // ---- Live templates -----------------------------------------------------------------------
+
+    /// <summary>The OS file pickers (set by the settings tab).</summary>
+    public Func<Services.IFileDialogs?>? Dialogs { get; set; }
+
+    /// <summary>The built-in templates, for reference.</summary>
+    public IReadOnlyList<Dude.Sql.Editing.SqlTemplate> BuiltInTemplates => Dude.Sql.Editing.SqlTemplates.BuiltIn;
+
+    private System.Collections.ObjectModel.ObservableCollection<TemplateRow>? _templates;
+
+    /// <summary>The user's templates, edited in place.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<TemplateRow> Templates => _templates ??= Rows();
+
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
+    public partial TemplateRow? SelectedTemplate { get; set; }
+
+    private System.Collections.ObjectModel.ObservableCollection<TemplateRow> Rows() =>
+        [.. S.Templates.Select(t => new TemplateRow(t, SaveTemplates))];
+
+    private void SaveTemplates()
+    {
+        S.Templates = [.. Templates.Select(r => r.ToTemplate())];
+        Save();
+    }
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    public void AddTemplate()
+    {
+        var row = new TemplateRow(new Dude.Sql.Editing.SqlTemplate(Localization.Loc.Instance.Format("Settings.NewTemplate", Templates.Count + 1), string.Empty, "SELECT $END$"), SaveTemplates);
+        Templates.Add(row);
+        SelectedTemplate = row;
+        SaveTemplates();
+    }
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    public void RemoveTemplate()
+    {
+        if (SelectedTemplate is { } row)
+        {
+            Templates.Remove(row);
+            SelectedTemplate = Templates.FirstOrDefault();
+            SaveTemplates();
+        }
+    }
+
+    /// <summary>Writes the user's templates to a JSON file.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    public async Task ExportTemplatesAsync()
+    {
+        if (Dialogs?.Invoke() is { } dialogs && await dialogs.SaveFileAsync(Localization.Loc.Instance["Settings.ExportTemplates"], "templates.json").ConfigureAwait(true) is { } file)
+        {
+            await File.WriteAllTextAsync(file, Dude.Sql.Editing.SqlTemplates.Export(S.Templates)).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Adds the templates of a JSON file (replacing ones of the same name).</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    public async Task ImportTemplatesAsync()
+    {
+        if (Dialogs?.Invoke() is not { } dialogs || (await dialogs.OpenFilesAsync(Localization.Loc.Instance["Settings.ImportTemplates"], false).ConfigureAwait(true)) is not [var file, ..])
+        {
+            return;
+        }
+
+        foreach (var template in Dude.Sql.Editing.SqlTemplates.Import(await File.ReadAllTextAsync(file).ConfigureAwait(true)))
+        {
+            if (Templates.FirstOrDefault(r => string.Equals(r.Name, template.Name, StringComparison.OrdinalIgnoreCase)) is { } old)
+            {
+                Templates.Remove(old);
+            }
+
+            Templates.Add(new TemplateRow(template, SaveTemplates));
+        }
+
+        SaveTemplates();
+    }
+}
+
+/// <summary>A user template on the templates page; every change is saved.</summary>
+public sealed partial class TemplateRow : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+{
+    private readonly Action _changed;
+    private readonly string? _dialect;
+
+    public TemplateRow(Dude.Sql.Editing.SqlTemplate template, Action changed)
+    {
+        _changed = changed;
+        _dialect = template.Dialect;
+        Name = template.Name;
+        Description = template.Description;
+        Body = template.Body;
+        _ready = true;
+    }
+
+    private readonly bool _ready;
+
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] public partial string Name { get; set; }
+
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] public partial string Description { get; set; }
+
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] public partial string Body { get; set; }
+
+    partial void OnNameChanged(string value) => Changed();
+
+    partial void OnDescriptionChanged(string value) => Changed();
+
+    partial void OnBodyChanged(string value) => Changed();
+
+    private void Changed()
+    {
+        if (_ready)
+        {
+            _changed();
+        }
+    }
+
+    public Dude.Sql.Editing.SqlTemplate ToTemplate() => new(Name, Description, Body) { Dialect = _dialect };
 }

@@ -25,7 +25,7 @@ public sealed partial class DataSourceNode : ExplorerNode
 
     public DataSource Source { get; private set; }
 
-    public override string Label => Source.Name;
+    public override string Label => Source.DisplayName;
 
     /// <summary>The data source's own icon, else its connection type's, else a database.</summary>
     public override string Icon => Source.Icon ?? Type.Icon ?? "Database";

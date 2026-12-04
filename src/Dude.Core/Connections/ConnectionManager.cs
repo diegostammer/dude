@@ -34,9 +34,10 @@ public sealed class Connection : IAsyncDisposable
 {
     private readonly ConnectionManager _owner;
 
-    internal Connection(ConnectionManager owner, DataSource source, IDbSession session, IReadOnlyList<ITunnel> tunnels, DateTimeOffset now)
+    internal Connection(ConnectionManager owner, DataSource source, IDbSession session, IReadOnlyList<ITunnel> tunnels, DateTimeOffset now, SessionRole role = SessionRole.Console)
     {
         _owner = owner;
+        Role = role;
         Source = source;
         Session = session;
         Tunnels = tunnels;
@@ -46,6 +47,15 @@ public sealed class Connection : IAsyncDisposable
     }
 
     public DataSource Source { get; }
+
+    /// <summary>What the session is for (a tab's work, or the explorer's metadata).</summary>
+    public SessionRole Role { get; }
+
+    /// <summary>How many tabs use this connection (more than one when the data source shares sessions).</summary>
+    public int Users { get; internal set; } = 1;
+
+    /// <summary>The key under which the connection is shared, or null for a connection of its own.</summary>
+    internal string? SharingKey { get; set; }
 
     public IDbSession Session { get; }
 
@@ -77,6 +87,9 @@ public sealed record ConnectionEvent(Connection Connection, string Kind, string 
     public const string IdleTransactionWarning = "idle-transaction-warning";
     public const string IdleTransactionRolledBack = "idle-transaction-rolled-back";
 }
+
+/// <summary>An SSH tunnel DUDE holds open, the forward it serves and the connections that use it.</summary>
+public sealed record TunnelUse(ITunnel Tunnel, string Target, IReadOnlyList<Connection> Connections);
 
 /// <summary>A proxy to use for a connection, with its password (null: none).</summary>
 public sealed record ProxyChoice(ProxySettings Proxy, string? Password);
@@ -121,6 +134,10 @@ public sealed class ConnectionManager(
 {
     private readonly List<Connection> _open = [];
     private readonly object _lock = new();
+    private readonly Dictionary<string, Connection> _shared = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, SharedTunnel> _sshTunnels = new(StringComparer.Ordinal);
+    private readonly SemaphoreSlim _sharing = new(1, 1);
+    private readonly SemaphoreSlim _tunnelGate = new(1, 1);
 
     /// <summary>Asked when an SSH host key is seen for the first time: (host, fingerprint) → trust.</summary>
     public Func<string, string, bool> TrustNewHostKey { get; init; } = (_, _) => false;
@@ -140,10 +157,19 @@ public sealed class ConnectionManager(
 
     public string? WorkspaceDirectory { get; init; }
 
+    /// <summary>
+    /// The known-hosts file the external ssh program records new host keys in (the user's ~/.ssh/known_hosts is read
+    /// too); null leaves it to ssh.
+    /// </summary>
+    public string? KnownHostsFile { get; init; }
+
     public TimeSpan HookTimeout { get; init; } = TimeSpan.FromMinutes(2);
 
     /// <summary>Certificate authority files trusted for every connection (the user's security settings), read at connect time.</summary>
     public Func<IReadOnlyList<string>> TrustedCertificates { get; init; } = () => [];
+
+    /// <summary>Whether the operating system's certificate store may be trusted at all (the user's security setting).</summary>
+    public Func<bool> UseSystemCertificates { get; init; } = () => true;
 
     /// <summary>
     /// The proxy to reach a host through when the data source has no proxy (and no tunnel command) of its own: the
@@ -169,12 +195,28 @@ public sealed class ConnectionManager(
 
     public bool IsConnected(Guid dataSourceId) => Open.Any(c => c.Source.Id == dataSourceId);
 
+    /// <summary>The SSH tunnels open now, each with the connections that use it (the tunnel explorer).</summary>
+    public IReadOnlyList<TunnelUse> SshTunnels
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _sshTunnels.Values.Select(t => new TunnelUse(t, t.Target, [.. _open.Where(c => c.Tunnels.Contains(t))]))];
+            }
+        }
+    }
+
     /// <summary>
     /// Opens a new connection. <paramref name="trusted"/> is false for data sources from an untrusted workspace: then
     /// no command (hooks, password command, tunnel command) may run. <paramref name="scripted"/> marks connects started
     /// by scripts or the command line, which may require confirmation.
     /// </summary>
-    public async Task<Connection> OpenAsync(DataSource source, DataSourceStore? store = null, bool trusted = true, bool scripted = false, CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// Per the data source's <see cref="SessionMode"/>, a tab (or, with <see cref="SessionMode.Shared"/>, the explorer
+    /// too) may get the connection other tabs already use; disposing it then only lets go of it.
+    /// </remarks>
+    public async Task<Connection> OpenAsync(DataSource source, DataSourceStore? store = null, bool trusted = true, bool scripted = false, CancellationToken cancellationToken = default, SessionRole role = SessionRole.Console)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (scripted && source.ConfirmScriptConnections && !ConfirmScriptConnection(source))
@@ -187,6 +229,49 @@ public sealed class ConnectionManager(
             throw new ConnectionException($"{source.Name}: DUDE is locked; the PIN was not given.");
         }
 
+        if (SharingKey(source, role) is not { } key)
+        {
+            return await OpenNewAsync(source, store, trusted, role, cancellationToken).ConfigureAwait(false);
+        }
+
+        await _sharing.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            lock (_lock)
+            {
+                if (_shared.TryGetValue(key, out var existing) && !existing.IsStale && existing.Session.IsOpen)
+                {
+                    existing.Users++;
+                    existing.Touch();
+                    return existing;
+                }
+            }
+
+            var connection = await OpenNewAsync(source, store, trusted, role, cancellationToken).ConfigureAwait(false);
+            connection.SharingKey = key;
+            lock (_lock)
+            {
+                _shared[key] = connection;
+            }
+
+            return connection;
+        }
+        finally
+        {
+            _sharing.Release();
+        }
+    }
+
+    /// <summary>The key a session is shared under, or null when it gets its own.</summary>
+    private static string? SharingKey(DataSource source, SessionRole role) => source.SessionMode switch
+    {
+        SessionMode.Shared => $"{source.Id:N}|{source.Database}|{source.User}|{source.SessionTemplateName}|all",
+        SessionMode.SharedWithIntrospection when role == SessionRole.Console => $"{source.Id:N}|{source.Database}|{source.User}|{source.SessionTemplateName}|tabs",
+        _ => null,
+    };
+
+    private async Task<Connection> OpenNewAsync(DataSource source, DataSourceStore? store, bool trusted, SessionRole role, CancellationToken cancellationToken)
+    {
         var driver = drivers.Get(source.DriverId);
         var effective = FromUrl(Effective(source, store), driver, platform, WorkspaceDirectory);
         var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
@@ -209,7 +294,7 @@ public sealed class ConnectionManager(
                 await session.SetCurrentSchemaAsync(effective.DefaultSchema, cancellationToken).ConfigureAwait(false);
             }
 
-            var connection = new Connection(this, effective, session, tunnels, DateTimeOffset.UtcNow);
+            var connection = new Connection(this, effective, session, tunnels, DateTimeOffset.UtcNow, role);
             if (!string.IsNullOrWhiteSpace(effective.StartupScript))
             {
                 await RunStartupScriptAsync(connection, variables.Expand(effective.StartupScript)!, cancellationToken).ConfigureAwait(false);
@@ -224,7 +309,7 @@ public sealed class ConnectionManager(
             OpenChanged?.Invoke(this, EventArgs.Empty);
             return connection;
         }
-        catch
+        catch (Exception e)
         {
             if (session is not null)
             {
@@ -236,7 +321,13 @@ public sealed class ConnectionManager(
                 await tunnel.DisposeAsync().ConfigureAwait(false);
             }
 
-            throw;
+            // Driver and network failures (unreachable server, refused login) reach callers as one exception type.
+            if (e is ConnectionException or OperationCanceledException)
+            {
+                throw;
+            }
+
+            throw new ConnectionException(e.Message, e);
         }
     }
 
@@ -281,7 +372,7 @@ public sealed class ConnectionManager(
         }
         else if (effective.Ssh.Enabled)
         {
-            var tunnel = await Tunnels.OpenSshAsync(SshRequest(source, effective, ProxyFor(source, effective, effective.Ssh.Hops.FirstOrDefault()?.Host ?? host)), host, port, cancellationToken).ConfigureAwait(false);
+            var tunnel = await SshTunnelAsync(source, effective, variables, host, port, cancellationToken).ConfigureAwait(false);
             tunnels.Add(tunnel);
             (host, port) = (tunnel.Host, tunnel.Port);
         }
@@ -292,7 +383,11 @@ public sealed class ConnectionManager(
             (host, port) = (tunnel.Host, tunnel.Port);
         }
 
-        var password = await credentials.ResolveAsync(effective, effective.PasswordSource, effective.User, variables, cancellationToken).ConfigureAwait(false);
+        var (probeHost, probePort) = (host, port);
+        Func<CancellationToken, Task>? reachable = effective.Transport == Transport.Socket && tunnels.Count == 0
+            ? null
+            : token => ReachableAsync(probeHost, probePort, effective.ConnectTimeoutSeconds, token);
+        var password = await credentials.ResolveAsync(effective, effective.PasswordSource, effective.User, variables, cancellationToken, reachable).ConfigureAwait(false);
         return Settings(effective, variables, host, port, password, tunnels.Count > 0);
     }
 
@@ -307,7 +402,7 @@ public sealed class ConnectionManager(
         log.AppendLine(CultureInfo.InvariantCulture, $"OS: {System.Runtime.InteropServices.RuntimeInformation.OSDescription}; .NET {Environment.Version}");
         try
         {
-            await using var connection = await OpenAsync(source, store, trusted, false, cancellationToken).ConfigureAwait(false);
+            await using var connection = await OpenNewAsync(source, store, trusted, SessionRole.Console, cancellationToken).ConfigureAwait(false);
             foreach (var tunnel in connection.Tunnels)
             {
                 log.AppendLine(CultureInfo.InvariantCulture, $"Tunnel: {tunnel.Description}");
@@ -339,7 +434,7 @@ public sealed class ConnectionManager(
     {
         foreach (var connection in Open.Where(c => c.Source.Id == dataSourceId))
         {
-            await CloseAsync(connection).ConfigureAwait(false);
+            await CloseAsync(connection, force: true).ConfigureAwait(false);
         }
     }
 
@@ -347,7 +442,7 @@ public sealed class ConnectionManager(
     {
         foreach (var connection in Open)
         {
-            await CloseAsync(connection).ConfigureAwait(false);
+            await CloseAsync(connection, force: true).ConfigureAwait(false);
         }
     }
 
@@ -363,7 +458,7 @@ public sealed class ConnectionManager(
             if (source.IdleDisconnectMinutes > 0 && now - connection.LastUsed >= TimeSpan.FromMinutes(source.IdleDisconnectMinutes))
             {
                 Background?.Invoke(this, new ConnectionEvent(connection, ConnectionEvent.IdleDisconnect, $"{source.Name} was idle for {source.IdleDisconnectMinutes} minutes and was disconnected."));
-                await CloseAsync(connection).ConfigureAwait(false);
+                await CloseAsync(connection, force: true).ConfigureAwait(false);
                 continue;
             }
 
@@ -400,16 +495,29 @@ public sealed class ConnectionManager(
     {
         ArgumentNullException.ThrowIfNull(connection);
         await CloseAsync(connection).ConfigureAwait(false);
-        return await OpenAsync(connection.Source, store, trusted, false, cancellationToken).ConfigureAwait(false);
+        return await OpenAsync(connection.Source, store, trusted, false, cancellationToken, connection.Role).ConfigureAwait(false);
     }
 
-    internal async ValueTask CloseAsync(Connection connection)
+    /// <summary>Lets go of a connection: closes it when nobody else uses it (or always, with <paramref name="force"/>).</summary>
+    internal async ValueTask CloseAsync(Connection connection, bool force = false)
     {
         lock (_lock)
         {
-            if (!_open.Remove(connection))
+            if (!_open.Contains(connection))
             {
                 return;
+            }
+
+            if (connection.Users > 1 && !force)
+            {
+                connection.Users--;
+                return;
+            }
+
+            _open.Remove(connection);
+            if (connection.SharingKey is { } key && _shared.TryGetValue(key, out var shared) && shared == connection)
+            {
+                _shared.Remove(key);
             }
         }
 
@@ -426,6 +534,109 @@ public sealed class ConnectionManager(
     }
 
     public async ValueTask DisposeAsync() => await DisconnectAllAsync().ConfigureAwait(false);
+
+    /// <summary>
+    /// An SSH tunnel to <paramref name="host"/>:<paramref name="port"/>: the one already open with the same SSH settings
+    /// and target, or a new one (DUDE's client, or the external ssh/plink program).
+    /// </summary>
+    private async Task<ITunnel> SshTunnelAsync(DataSource original, DataSource effective, ConnectionVariables variables, string host, int port, CancellationToken cancellationToken)
+    {
+        var proxy = ProxyFor(original, effective, effective.Ssh.Hops.FirstOrDefault()?.Host ?? host);
+        var key = $"{System.Text.Json.JsonSerializer.Serialize(effective.Ssh)}|{System.Text.Json.JsonSerializer.Serialize(proxy.Proxy)}|{host}:{port}";
+        await _tunnelGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            lock (_lock)
+            {
+                if (_sshTunnels.TryGetValue(key, out var open) && open.IsAlive)
+                {
+                    open.Users++;
+                    return open;
+                }
+            }
+
+            var tunnel = effective.Ssh.Client == SshClientKind.BuiltIn
+                ? await Tunnels.OpenSshAsync(SshRequest(original, effective, proxy), host, port, cancellationToken).ConfigureAwait(false)
+                : await Tunnels.StartCommandAsync(
+                    ExternalSsh.Command(effective.Ssh, host, port, i => secrets.Get(original.SshSecretKey(i)), platform.HomeDirectory, KnownHostsFile),
+                    commands, variables, cancellationToken, effective.Ssh.LocalPort).ConfigureAwait(false);
+            var shared = new SharedTunnel(this, key, tunnel, $"{host}:{port}");
+            lock (_lock)
+            {
+                _sshTunnels[key] = shared;
+            }
+
+            return shared;
+        }
+        finally
+        {
+            _tunnelGate.Release();
+        }
+    }
+
+    private async ValueTask ReleaseAsync(SharedTunnel tunnel)
+    {
+        lock (_lock)
+        {
+            if (--tunnel.Users > 0)
+            {
+                return;
+            }
+
+            if (_sshTunnels.TryGetValue(tunnel.Key, out var current) && current == tunnel)
+            {
+                _sshTunnels.Remove(tunnel.Key);
+            }
+        }
+
+        await tunnel.Inner.DisposeAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>An SSH tunnel used by several connections; the last one to let go closes it.</summary>
+    private sealed class SharedTunnel(ConnectionManager owner, string key, ITunnel inner, string target) : ITunnel
+    {
+        public string Key => key;
+
+        public ITunnel Inner => inner;
+
+        public string Target => target;
+
+        public int Users { get; set; } = 1;
+
+        public string Host => inner.Host;
+
+        public int Port => inner.Port;
+
+        public bool IsAlive => inner.IsAlive;
+
+        public string Description => inner.Description;
+
+        public ValueTask DisposeAsync() => owner.ReleaseAsync(this);
+    }
+
+    /// <summary>
+    /// Fails at once when nothing listens on <paramref name="host"/>:<paramref name="port"/> (refused), or when it does not
+    /// answer within the connect timeout (15 seconds when none is set).
+    /// </summary>
+    internal static async Task ReachableAsync(string host, int port, int timeoutSeconds, CancellationToken cancellationToken)
+    {
+        var seconds = timeoutSeconds > 0 ? timeoutSeconds : 15;
+        using var client = new System.Net.Sockets.TcpClient();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
+        try
+        {
+            await client.ConnectAsync(host, port, timeout.Token).ConfigureAwait(false);
+        }
+        catch (System.Net.Sockets.SocketException e)
+        {
+            throw new ConnectionException($"Cannot reach {host}:{port}: {e.Message}", e);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new ConnectionException($"{host}:{port} did not answer within {seconds} seconds.");
+        }
+    }
 
     /// <summary>Key of the proxy password of a data source in the secret store.</summary>
     public static string ProxySecretKey(DataSource source)
@@ -552,6 +763,7 @@ public sealed class ConnectionManager(
                 ClientKey = Path(source.Tls.ClientKey),
                 ClientKeyPassword = source.Tls.ClientKeyPassword ?? secrets.Get(TlsKeySecretKey(source)),
                 TrustedCertificates = [.. TrustedCertificates().Select(Path).OfType<string>()],
+                UseSystemTrustStore = source.Tls.UseSystemTrustStore && UseSystemCertificates(),
             },
             ConnectTimeoutSeconds = source.ConnectTimeoutSeconds,
             CommandTimeoutSeconds = source.QueryTimeoutSeconds,

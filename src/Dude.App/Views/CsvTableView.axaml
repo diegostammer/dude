@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.CsvTableView"
+             x:DataType="vm:CsvTableViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <StackPanel Orientation="Horizontal" Margin="6,3" Spacing="4">
+        <Button Width="26" Height="26" Padding="4" Command="{Binding LoadCommand}" ToolTip.Tip="{l:Tr Csv.Reload}" AutomationProperties.Name="{l:Tr Csv.Reload}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <Button Width="26" Height="26" Padding="4" Command="{Binding AddRowCommand}" ToolTip.Tip="{l:Tr Csv.AddRow}" AutomationProperties.Name="{l:Tr Csv.AddRow}">
+          <c:Icon Kind="Plus" />
+        </Button>
+        <Button Width="26" Height="26" Padding="4" Command="{Binding DeleteRowsCommand}" ToolTip.Tip="{l:Tr Csv.DeleteRows}" AutomationProperties.Name="{l:Tr Csv.DeleteRows}">
+          <c:Icon Kind="Minus" />
+        </Button>
+        <Button Classes="accent" Height="26" Padding="10,0" Command="{Binding SaveCommand}" IsEnabled="{Binding IsDirty}" Content="{l:Tr Csv.Save}" AutomationProperties.Name="{l:Tr Csv.Save}" />
+        <TextBlock Text="{Binding Path}" Classes="muted" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </Border>
+    <TextBlock DockPanel.Dock="Bottom" Margin="8,3" Text="{Binding Status}" Classes.error="{Binding StatusIsError}" />
+    <DataGrid Name="Grid" ItemsSource="{Binding Rows}" SelectionMode="Extended" GridLinesVisibility="All" HeadersVisibility="All" RowHeight="24"
+              FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{Binding Title}" />
+  </DockPanel>
+</UserControl>
