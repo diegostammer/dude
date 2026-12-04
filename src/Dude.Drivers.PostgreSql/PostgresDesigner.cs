@@ -48,35 +48,35 @@ public sealed partial class PostgresDesigner : IObjectDesigner
         _ => [],
     };
 
-    public DesignForm NewForm(string kind, DbObject? context)
+    // Fields of a new object, by the kind's id.
+    private static readonly Dictionary<string, Func<DbObject?, IReadOnlyList<DesignField>>> NewFields = new(StringComparer.Ordinal)
     {
-        IReadOnlyList<DesignField> fields = kind switch
-        {
-            Database =>
-            [
-                Name(), new("owner", DesignFieldType.Text), new("template", DesignFieldType.Text, "template1"), new("encoding", DesignFieldType.Text, "UTF8"),
-                new("tablespace", DesignFieldType.Text), new("allowConnections", DesignFieldType.Check, "true"), new("connectionLimit", DesignFieldType.Text, "-1"),
-                new("isTemplate", DesignFieldType.Check, "false"),
-            ],
-            Schema => [Name(), new("owner", DesignFieldType.Text), new("comment", DesignFieldType.Text)],
-            MaterializedView =>
-            [
-                Name(), new("query", DesignFieldType.Multiline, "SELECT 1 AS id") { Required = true }, new("tablespace", DesignFieldType.Text),
-                new("withData", DesignFieldType.Check, "true"),
-            ],
-            Function => FunctionFields(string.Empty, string.Empty, "trigger", "plpgsql", "volatile", "BEGIN\n    RETURN NEW;\nEND;"),
-            Trigger => TriggerFields(context, string.Empty, "BEFORE", ["INSERT"], "ROW", string.Empty, null),
-            PartitionedTable =>
-            [
-                Name(), new("columns", DesignFieldType.Multiline, "id bigint NOT NULL,\ncreated_at timestamptz NOT NULL") { Required = true },
-                new("strategy", DesignFieldType.Choice, "RANGE") { Choices = ["RANGE", "LIST", "HASH"] },
-                new("partitionKey", DesignFieldType.Text, "created_at") { Required = true },
-            ],
-            Partition => PartitionFields(context, string.Empty, null),
-            _ => throw new ArgumentException($"PostgreSQL cannot design a {kind}.", nameof(kind)),
-        };
-        return new DesignForm(kind, fields) { Context = context };
-    }
+        [Database] = _ =>
+        [
+            Name(), new("owner", DesignFieldType.Text), new("template", DesignFieldType.Text, "template1"), new("encoding", DesignFieldType.Text, "UTF8"),
+            new("tablespace", DesignFieldType.Text), new("allowConnections", DesignFieldType.Check, "true"), new("connectionLimit", DesignFieldType.Text, "-1"),
+            new("isTemplate", DesignFieldType.Check, "false"),
+        ],
+        [Schema] = _ => [Name(), new("owner", DesignFieldType.Text), new("comment", DesignFieldType.Text)],
+        [MaterializedView] = _ =>
+        [
+            Name(), new("query", DesignFieldType.Multiline, "SELECT 1 AS id") { Required = true }, new("tablespace", DesignFieldType.Text),
+            new("withData", DesignFieldType.Check, "true"),
+        ],
+        [Function] = _ => FunctionFields(string.Empty, string.Empty, "trigger", "plpgsql", "volatile", "BEGIN\n    RETURN NEW;\nEND;"),
+        [Trigger] = context => TriggerFields(context, string.Empty, "BEFORE", ["INSERT"], "ROW", string.Empty, null),
+        [PartitionedTable] = _ =>
+        [
+            Name(), new("columns", DesignFieldType.Multiline, "id bigint NOT NULL,\ncreated_at timestamptz NOT NULL") { Required = true },
+            new("strategy", DesignFieldType.Choice, "RANGE") { Choices = ["RANGE", "LIST", "HASH"] },
+            new("partitionKey", DesignFieldType.Text, "created_at") { Required = true },
+        ],
+        [Partition] = context => PartitionFields(context, string.Empty, null),
+    };
+
+    public DesignForm NewForm(string kind, DbObject? context) => NewFields.TryGetValue(kind, out var fields)
+        ? new DesignForm(kind, fields(context)) { Context = context }
+        : throw new ArgumentException($"PostgreSQL cannot design a {kind}.", nameof(kind));
 
     public DesignForm? EditForm(DbObject target)
     {

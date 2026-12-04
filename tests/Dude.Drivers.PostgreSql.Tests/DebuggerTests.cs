@@ -100,6 +100,9 @@ public class DebuggerCallTests
         debugger.CanDebug(Routine(string.Empty, language: "sql")).ShouldBeFalse();
         debugger.CanDebug(new DbObject(ObjectKind.Function, "no id") { Routine = new RoutineDetails(string.Empty, null) { Language = "plpgsql" } }).ShouldBeFalse();
         debugger.CanDebug(new DbObject(ObjectKind.Table, "t")).ShouldBeFalse();
+        debugger.CanDebug(new DbObject(ObjectKind.Procedure, "no details") { Id = "1" }).ShouldBeFalse();
+        new PostgresDriver().Debugger.ShouldBe(debugger);
+        new PostgresDriver().Designer.ShouldBe(PostgresDesigner.Instance);
         PostgresDriver.Instance.Debugger.ShouldBe(debugger);
         Should.Throw<ArgumentNullException>(() => debugger.CanDebug(null!));
         Should.Throw<ArgumentNullException>(() => debugger.Parameters(null!));
