@@ -405,6 +405,8 @@ public class ProtectedDataSourceTests : IDisposable
         File.WriteAllText(Path.Combine(admin, "a.json"), $$"""{ "dataSources": [ { "id": "{{id}}", "name": "warehouse", "folder": "Company", "host": "${env:WAREHOUSE_HOST}" }, { "name": " " } ] }""");
         File.WriteAllText(Path.Combine(admin, "b.json"), "{ not json");
         File.WriteAllText(Path.Combine(admin, "notes.txt"), "ignored");
+        new Dude.Core.Platform.AppPaths("c", "d", "e", "f", false).ProvisionedDataSources.ShouldBeNull();
+        new Dude.Core.Platform.AppPaths("c", "d", "e", "f", false, "/etc/dude").ProvisionedDataSources.ShouldBePath("/etc/dude/data-sources");
         var file = _dir.Combine("data-sources.json");
         var store = new DataSourceStore(file);
         var mine = store.Save(new DataSource { Name = "mine", Folder = "Company" });

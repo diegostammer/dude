@@ -224,4 +224,37 @@ public class AdminSecurityUiTests
         again.Services.Notifications.History.ShouldContain(n => n.Title == T("Policy.Provisioned"));
         again.Services.DataSources.FindByName("Warehouse").ShouldNotBeNull().Managed.ShouldBeTrue();
     }
+
+    private sealed class Nameless
+    {
+        public override string? ToString() => null;
+    }
+
+    [AvaloniaFact]
+    [Feature("ADMN-0039", "ADMN-0028")]
+    public void The_runner_checks_every_statement_first_and_prints_values_plainly()
+    {
+        var dialect = Dude.Drivers.PostgreSql.PostgresDriver.Instance.Dialect;
+        var read = new Dude.Core.Cli.RunRequest("Shop", "-");
+        ScriptCommand.Refusal("select 1; @echo hi", dialect, read).ShouldBeNull();
+        ScriptCommand.Refusal("select 1; drop table t", dialect, read).ShouldNotBeNull().ShouldContain("DROP");
+        ScriptCommand.Refusal("drop table t", dialect, read with { AllowWrites = true }).ShouldNotBeNull().ShouldContain("--allow-ddl");
+        ScriptCommand.Refusal("drop table t; delete from t", dialect, read with { AllowDdl = true }).ShouldBeNull();
+        ScriptCommand.Refusal("delete from t", dialect, read).ShouldNotBeNull().ShouldContain("DELETE");
+        ScriptCommand.Refusal("delete from t", dialect, read with { AllowWrites = true }).ShouldBeNull();
+        Should.Throw<ArgumentNullException>(() => ScriptCommand.Refusal("select 1", dialect, null!));
+
+        ScriptCommand.Text(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.FromHours(1))).ShouldBe("2026-01-02T03:04:05.0000000+01:00");
+        ScriptCommand.Text(new Nameless()).ShouldBeEmpty();
+        ScriptCommand.Text(1.5m).ShouldBe("1.5");
+        ScriptCommand.Text("text").ShouldBe("text");
+
+        using var h = new Harness();
+        var source = new DataSource { Name = "Mine", Restrictions = new ConnectionRestrictions { NoImport = true } };
+        h.Services.Refusal(Restriction.Export, source).ShouldBeNull();
+        h.Services.Refusal(Restriction.Import, source).ShouldBe(Loc.Instance.Format("Policy.SourceBlocked", "Mine", T("Policy.Restriction.Import")));
+        h.Services.Allows(Restriction.Copy).ShouldBeTrue();
+        Should.Throw<ArgumentNullException>(() => PolicyGuard.Refusal(null!, Restriction.Copy, source));
+        Should.Throw<ArgumentNullException>(() => PolicyGuard.Allows(null!, Restriction.Copy));
+    }
 }

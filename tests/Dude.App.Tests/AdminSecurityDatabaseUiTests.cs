@@ -297,6 +297,7 @@ public class AdminSecurityDatabaseUiTests(PostgresUi pg) : IAsyncDisposable
 
         var (code, text, error) = await Run($"select n, b, d from {table}.t");
         code.ShouldBe(ScriptCommand.Ok, error);
+        (await Run("select 1 as a; select 2 as b")).Output.ShouldBe("a\n1\n\nb\n2\n".ReplaceLineEndings());
         text.ShouldContain("1,\\x0102,2026-01-02T03:04:05");
         (code, text, _) = await Run($"select n, b, 1.5::numeric as x, null as z, false as f, 'q\"' as s from {table}.t", output: RunRequest.Json);
         text.ShouldContain("[1,\"\\\\x0102\",1.5,null,false,\"q\\u0022\"]");
