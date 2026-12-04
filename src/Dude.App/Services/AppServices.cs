@@ -38,6 +38,7 @@ public sealed class AppServices : IDisposable
         Search.Add(new CommandSearchProvider(Commands, () => Keymap, () => Settings.Current.PreviewFeatures));
         DataSources = new DataSourceStore(Path.Combine(paths.Config, "data-sources.json"));
         History = new QueryHistory(Path.Combine(paths.Data, "history.db"));
+        SavedTasks = new SavedTaskStore(Path.Combine(paths.Config, "tasks.json"));
         Commands_ = new ShellCommandRunner(platform);
         Vault = new PasswordVault(paths, platform, () => Settings.Current.Security.PasswordStorage);
         _secrets = Vault;
@@ -109,6 +110,12 @@ public sealed class AppServices : IDisposable
 
     /// <summary>DUDE's own performance: startup time, freezes, memory and CPU.</summary>
     public PerformanceMonitor Performance { get; } = new();
+
+    /// <summary>Set once the data sources an earlier command line left behind were removed (the first window does it).</summary>
+    public bool CommandLineSourcesForgotten { get; set; }
+
+    /// <summary>Saved backup and restore tasks, and the options each tool used last.</summary>
+    public SavedTaskStore SavedTasks { get; }
 
     public WorkspaceManager Workspaces { get; }
 

@@ -14,6 +14,13 @@
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>@APPID@.link</string>
+      <key>CFBundleURLSchemes</key><array><string>dude</string></array>
+    </dict>
+  </array>
   <key>NSHumanReadableCopyright</key><string>Copyright (C) 2026 Diego Stammer and DUDE contributors. GPL-3.0-or-later.</string>
 </dict>
 </plist>
