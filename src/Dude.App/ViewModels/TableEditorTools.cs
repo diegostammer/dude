@@ -690,7 +690,7 @@ public sealed partial class TableEditorViewModel
         foreach (var key in _root?.Descendants().Where(o => o.Kind == ObjectKind.ForeignKey && o.Key?.ReferencedTable == Table.Name && o.Key.ReferencedSchema == Table.Schema) ?? [])
         {
             var owner = key.Ancestor(ObjectKind.Table)!;
-            DetailLinks.Add(new DetailLink(new TableRef(owner.Ancestor(ObjectKind.Schema)?.Name, owner.Name), key.Key!.Columns, key.Key.ReferencedColumns));
+            DetailLinks.Add(new DetailLink(new TableRef(owner.Ancestor(ObjectKind.Schema)!.Name, owner.Name), key.Key!.Columns, key.Key.ReferencedColumns));
         }
 
         OnPropertyChanged(nameof(HasDetailLinks));

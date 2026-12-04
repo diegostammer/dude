@@ -120,7 +120,7 @@ internal static class EditableGrid
     private static readonly HashSet<Type> NumberTypes = [typeof(short), typeof(int), typeof(long), typeof(decimal), typeof(double), typeof(float)];
 
     /// <summary>A drop-down entry: the value as text, NULL for null; choosing NULL stages NULL.</summary>
-    private sealed class ChoiceText : IValueConverter
+    internal sealed class ChoiceText : IValueConverter
     {
         public static readonly ChoiceText Instance = new();
 
@@ -135,7 +135,7 @@ internal static class EditableGrid
     }
 
     /// <summary>A date for the picker; a picked date is staged as ISO text.</summary>
-    private sealed class DateValue : IValueConverter
+    internal sealed class DateValue : IValueConverter
     {
         public static readonly DateValue Instance = new();
 
@@ -151,7 +151,7 @@ internal static class EditableGrid
     }
 
     /// <summary>A number for the number box; a typed number is staged as invariant text.</summary>
-    private sealed class NumberValue : IValueConverter
+    internal sealed class NumberValue : IValueConverter
     {
         public static readonly NumberValue Instance = new();
 

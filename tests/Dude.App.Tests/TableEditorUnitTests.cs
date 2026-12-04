@@ -476,4 +476,106 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
             await h.RunSql(source, "DROP TABLE IF EXISTS public.ed_unit_nometa;");
         }
     }
+
+    [AvaloniaFact]
+    public async Task Last_branches_of_the_editor_panels_converters_and_files()
+    {
+        var (h, source, editor) = await Loaded("ed_unit_last", """
+            CREATE TABLE ed_unit_last.child (id int PRIMARY KEY, t_id int REFERENCES ed_unit_last.t);
+            """);
+        using var _ = h;
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+
+        // Filtering by the current value, with and without excluding it; nothing set on a read-only editor.
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        await editor.FilterByCurrentValueAsync(exclude: true);
+        editor.Where.ShouldBe("name <> 'a'");
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        await editor.FilterByCurrentValueAsync(exclude: false);
+        await editor.ClearFilterAsync();
+        editor.SelectedCells = [];
+        editor.RevealCurrentColumn();
+        using (var h2 = new Harness())
+        {
+            var bare = new TableEditorViewModel(h2.Services, Nowhere, new TableRef(null, "t")) { SelectedCells = [(editor.Rows[0], 1)] };
+            bare.SetNull();
+            bare.Status.ShouldBe(T("Table.ReadOnly"));
+        }
+
+        // The detail grid can be cleared.
+        editor.DetailLink = editor.DetailLinks.ShouldHaveSingleItem();
+        editor.Detail.ShouldNotBeNull();
+        editor.DetailLink = null;
+        editor.Detail.ShouldBeNull();
+
+        // Value panel: an out-of-range UNIX time, the encoding of a value that is not binary, record fields.
+        editor.Panel = EditorPanel.Value;
+        editor.SelectedCells = [(editor.Rows[0], 0)];
+        editor.SelectionChanged();
+        editor.Value.View = ValueView.Encoded;
+        editor.Value.Encoding = Tools.Values.BinaryEncoding.Utf16BigEndian;
+        editor.Rows[0][0] = long.MaxValue.ToString(culture);
+        editor.Value.View = ValueView.UnixTime;
+        editor.RevertAll();
+        editor.Panel = EditorPanel.Record;
+        editor.SelectionChanged();
+        var name = editor.Value.Fields.Single(f => f.Name == "name");
+        name.Text = "a"; // the same text: no edit
+        name.Text = "b";
+        editor.Rows[0][1].ShouldBe("b");
+        editor.RevertAll();
+
+        // Typed editors' converters.
+        var choice = new Views.EditableGrid.ChoiceText();
+        choice.Convert(false, typeof(object), null, culture).ShouldBe("false");
+        choice.ConvertBack("x", typeof(object), null, culture).ShouldBe("x");
+        var date = new Views.EditableGrid.DateValue();
+        date.Convert(new DateTime(2026, 1, 2, 3, 4, 5), typeof(object), null, culture).ShouldBe(new DateTime(2026, 1, 2, 3, 4, 5));
+        date.Convert(new DateOnly(2026, 1, 2), typeof(object), null, culture).ShouldBe(new DateTime(2026, 1, 2));
+        date.Convert("x", typeof(object), null, culture).ShouldBeNull();
+        date.ConvertBack(null, typeof(object), null, culture).ShouldBeNull();
+        var number = new Views.EditableGrid.NumberValue();
+        number.ConvertBack(null, typeof(object), null, culture).ShouldBeNull();
+        Views.EditableGrid.Editor(new ColumnInfo { Ordinal = 0, Name = "at", TypeName = "timestamp", ClrType = typeof(DateTime) }, null).ShouldBeOfType<CalendarDatePicker>();
+        Views.EditableGrid.Editor(new ColumnInfo { Ordinal = 0, Name = "d", TypeName = "date", ClrType = typeof(DateOnly) }, null).ShouldBeOfType<CalendarDatePicker>();
+        DataConverters.Text(Tools.Values.BinaryEncoding.Ascii).ShouldBe("ASCII");
+        DataConverters.Text(ValueView.Xml).ShouldBe("XML");
+        DataConverters.Text(ExportFormat.Tsv).ShouldBe("TSV");
+
+        // Export: saved CRLF line endings come back; a second start while running is ignored.
+        File.WriteAllText(Path.Combine(h.Services.Paths.Config, "export.json"), ExportSettings.ToJson(new ExportOptions { LineEnding = "\r\n" }));
+        var export = new ExportViewModel(h.Services, new ExportRequest(source, "t", [new ColumnInfo { Ordinal = 0, Name = "a", TypeName = "text" }], _ => SlowRows()));
+        export.LineEnding.ShouldBe("CRLF");
+        export.FilePath = Path.Combine(h.Root, "slow.csv");
+        export.Export();
+        export.IsRunning.ShouldBeTrue();
+        export.Export();
+        export.Cancel();
+        await Until(() => !export.IsRunning, "the cancelled export");
+
+        // CSV: TSV files are tables too; a row added without a selection goes last.
+        CsvTableViewModel.Handles("x.TSV").ShouldBeTrue();
+        CsvTableViewModel.Handles("x.txt").ShouldBeFalse();
+        var csvFile = Path.Combine(h.Root, "c.csv");
+        File.WriteAllText(csvFile, "a\n1\n");
+        var csv = new CsvTableViewModel(csvFile);
+        csv.AddRow();
+        csv.Rows.Count.ShouldBe(2);
+
+        // Import into an object outside any schema (an extension): no schema.
+        await new User(h).ExpandSource(h, "Shop");
+        var outside = h.Nodes().OfType<ObjectNode>().First(n => n.Model.Kind != Sdk.Metadata.ObjectKind.Schema && n.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema) is null);
+        h.ViewModel.ImportInto(outside);
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ImportViewModel>().TableName.ShouldBeEmpty();
+        await editor.CloseConnectionAsync();
+    }
+
+    private static async IAsyncEnumerable<object?[]> SlowRows([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        for (var i = 0; ; i++)
+        {
+            await Task.Delay(20, cancellationToken);
+            yield return [i];
+        }
+    }
 }
