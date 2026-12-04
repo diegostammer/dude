@@ -44,6 +44,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.AskAppearance = Appearance.AskAsync;
         Factory.Explorer.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         WireExplorer();
+        WireTools();
         services.DataSources.Changed += (_, _) => RefreshDataSourceTabs();
         Palette = new CommandPaletteViewModel(services.Search, () => AdvancedNumber("search.maxResults", 50));
         Switcher = new SwitcherViewModel(() => Factory.RecentlyUsed, Factory.Show);
@@ -235,7 +236,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         HealthViewModel.KindName => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
         PrivilegesViewModel.KindName => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
         ColumnUsagesViewModel.KindName => null, // a usage list is a snapshot; it is not reopened
-        _ => null,
+        _ => CreateToolDocument(kind, id),
     };
 
     public DockFactory Factory { get; }

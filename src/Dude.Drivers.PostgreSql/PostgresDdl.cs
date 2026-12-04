@@ -16,7 +16,13 @@ public static class PostgresDdl
     }
 
     /// <summary>CREATE TABLE with columns, constraints, partitioning, options, then indexes, triggers and comments.</summary>
-    public static string Table(DbObject table)
+    public static string Table(DbObject table) => TableBody(table) + TableExtras(table);
+
+    /// <summary>
+    /// CREATE TABLE with columns, constraints (foreign keys only when <paramref name="foreignKeys"/>), partitioning, options
+    /// and, when <paramref name="owner"/>, its owner.
+    /// </summary>
+    public static string TableBody(DbObject table, bool foreignKeys = true, bool owner = true)
     {
         ArgumentNullException.ThrowIfNull(table);
         var name = Name(table);
@@ -42,9 +48,10 @@ public static class PostgresDdl
                 lines.Add("    " + ColumnDefinition(column));
             }
 
-            foreach (var constraint in table.Children.Where(c => c.Kind is ObjectKind.PrimaryKey or ObjectKind.UniqueKey or ObjectKind.ForeignKey or ObjectKind.CheckConstraint or ObjectKind.ExclusionConstraint))
+            foreach (var constraint in table.Children.Where(c => c.Kind is ObjectKind.PrimaryKey or ObjectKind.UniqueKey or ObjectKind.CheckConstraint or ObjectKind.ExclusionConstraint
+                || (foreignKeys && c.Kind == ObjectKind.ForeignKey)))
             {
-                lines.Add($"    CONSTRAINT {D.QuoteIfNeeded(constraint.Name)} {constraint.Source ?? ConstraintBody(constraint)}");
+                lines.Add($"    CONSTRAINT {D.QuoteIfNeeded(constraint.Name)} {Constraint(constraint)}");
             }
 
             sql.Append(string.Join(",\n", lines)).Append("\n)");
@@ -65,11 +72,19 @@ public static class PostgresDdl
         }
 
         sql.Append(";\n");
-        if (table.Owner is { } owner)
+        if (owner && table.Owner is { } tableOwner)
         {
-            sql.Append(CultureInfo.InvariantCulture, $"\nALTER TABLE {name} OWNER TO {D.QuoteIfNeeded(owner)};\n");
+            sql.Append(CultureInfo.InvariantCulture, $"\nALTER TABLE {name} OWNER TO {D.QuoteIfNeeded(tableOwner)};\n");
         }
 
+        return sql.ToString();
+    }
+
+    /// <summary>What follows a table's CREATE: its indexes (other than those of constraints), triggers and comments.</summary>
+    public static string TableExtras(DbObject table)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        var sql = new StringBuilder();
         foreach (var index in table.ChildrenOf(ObjectKind.Index).Where(i => !IsConstraintIndex(table, i)))
         {
             sql.Append(CultureInfo.InvariantCulture, $"\n{index.Source};\n");
@@ -80,8 +95,15 @@ public static class PostgresDdl
             sql.Append(CultureInfo.InvariantCulture, $"\n{trigger.Source};\n");
         }
 
-        AppendComments(sql, table, name);
+        AppendComments(sql, table, Name(table));
         return sql.ToString();
+    }
+
+    /// <summary>The body of a constraint: the server's definition, or one built from the key's columns.</summary>
+    public static string Constraint(DbObject constraint)
+    {
+        ArgumentNullException.ThrowIfNull(constraint);
+        return constraint.Source ?? ConstraintBody(constraint);
     }
 
     public static string ColumnDefinition(DbObject column)
@@ -100,7 +122,9 @@ public static class PostgresDdl
         }
         else if (details.GeneratedExpression is not null)
         {
-            text.Append(CultureInfo.InvariantCulture, $" GENERATED ALWAYS AS ({details.GeneratedExpression}) STORED");
+            // PostgreSQL 18 adds virtual generated columns (computed when read); stored ones are the default before it.
+            var kind = column.Properties.GetValueOrDefault("generated") == "virtual" ? "VIRTUAL" : "STORED";
+            text.Append(CultureInfo.InvariantCulture, $" GENERATED ALWAYS AS ({details.GeneratedExpression}) {kind}");
         }
         else if (details.Default is not null)
         {

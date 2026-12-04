@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:core="using:Dude.Core.Connections"
+             x:Class="Dude.App.Views.TransferView"
+             x:DataType="vm:TransferDocumentViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="24,16" MaxWidth="760" HorizontalAlignment="Left" Spacing="6">
+      <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" />
+      <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Text="{l:Tr Transfer.Target}" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Targets}" SelectedItem="{Binding TargetSource}" HorizontalAlignment="Stretch"
+                  AutomationProperties.Name="{l:Tr Transfer.Target}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:DataSource">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Grid.Row="1" Text="{l:Tr Transfer.Table}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TargetTable}" AutomationProperties.Name="{l:Tr Transfer.Table}" />
+        <TextBlock Grid.Row="2" Text="{l:Tr Transfer.Mode}" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Transfer.Mode}" />
+        <TextBlock Grid.Row="3" Text="{l:Tr Transfer.Keys}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding KeyColumns}" AutomationProperties.Name="{l:Tr Transfer.Keys}" />
+        <TextBlock Grid.Row="4" Text="{l:Tr Transfer.Batch}" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+          <NumericUpDown Value="{Binding BatchSize}" Minimum="1" Maximum="100000" Increment="100" FormatString="0" Width="140" AutomationProperties.Name="{l:Tr Transfer.Batch}" />
+          <CheckBox IsChecked="{Binding CommitEachBatch}" Content="{l:Tr Transfer.CommitEach}" AutomationProperties.Name="{l:Tr Transfer.CommitEach}" />
+        </StackPanel>
+        <TextBlock Grid.Row="5" Text="{l:Tr Transfer.Filter}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Filter}" PlaceholderText="id &gt; 100" AutomationProperties.Name="{l:Tr Transfer.Filter}" />
+      </Grid>
+      <TextBlock Classes="section" Text="{l:Tr Transfer.Columns}" />
+      <Grid ColumnDefinitions="180,*,*" ColumnSpacing="8">
+        <TextBlock Grid.Column="1" Classes="muted" Text="{l:Tr Transfer.SourceColumn}" />
+        <TextBlock Grid.Column="2" Classes="muted" Text="{l:Tr Transfer.TargetColumn}" />
+      </Grid>
+      <ItemsControl ItemsSource="{Binding Columns}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:TransferColumn">
+            <Grid ColumnDefinitions="180,*,*" ColumnSpacing="8" Margin="0,2">
+              <CheckBox IsChecked="{Binding Include}" AutomationProperties.Name="{Binding Column}">
+                <TextBlock Text="{Binding Column}" />
+              </CheckBox>
+              <TextBox Grid.Column="1" Text="{Binding Source}" IsEnabled="{Binding Include}" AutomationProperties.Name="{Binding FromLabel}" />
+              <TextBox Grid.Column="2" Text="{Binding Target}" IsEnabled="{Binding Include}" AutomationProperties.Name="{Binding IntoLabel}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+        <Button Classes="accent" Content="{l:Tr Transfer.Run}" Command="{Binding RunCommand}" IsEnabled="{Binding CanRun}" AutomationProperties.Name="{l:Tr Transfer.Run}" />
+        <ProgressBar Width="160" Minimum="0" Maximum="100" Value="{Binding Progress}" IsVisible="{Binding IsRunning}" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
