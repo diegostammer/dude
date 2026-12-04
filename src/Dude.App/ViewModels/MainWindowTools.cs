@@ -217,21 +217,23 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
-    /// <summary>Recreates a tool tab from the session.</summary>
-    private DudeDocument? CreateToolDocument(string kind, string id) => (kind, DataSourceFor(id)) switch
+    /// <summary>How each tool tab comes back from the session: from its data source (null when it is gone) and its id.</summary>
+    private static readonly Dictionary<string, Func<MainWindowViewModel, DataSource?, string, DudeDocument?>> ToolDocuments = new(StringComparer.Ordinal)
     {
-        (BackupDocumentViewModel.KindName, { } source) => Backup(source, id: id),
-        (RestoreDocumentViewModel.KindName, { } source) => Restore(source, id),
-        (ConnectionDiagnosticsViewModel.KindName, { } source) => Diagnostics(source, id),
-        (DockerDatabaseViewModel.KindName, _) => Docker(id),
-        (DebuggerDocumentViewModel.KindName, { } source) when _services.Drivers.Get(source.DriverId).Debugger is { } debugger
-            && DataSourceNodeOf(source)?.Model?.Descendants().FirstOrDefault(r => r.Id is not null && r.Id == DebuggerDocumentViewModel.RoutineIdOf(id)
-                && r.Kind is ObjectKind.Function or ObjectKind.Procedure) is { } routine => Debugger(source, debugger, routine, id: id),
-        (TransferDocumentViewModel.KindName, { } source) when TransferDocumentViewModel.TableOf(id) is { } table
-            => Wire(new TransferDocumentViewModel(_services, source, table, [], [], id)),
-        (DesignDocumentViewModel.KindName, { } source) when _services.Drivers.Get(source.DriverId).Designer is { } designer
-            && DesignDocumentViewModel.FormFromId(designer, id) is { } form => Design(source, designer, form, id),
-        _ => null,
+        [BackupDocumentViewModel.KindName] = (w, source, id) => source is null ? null : w.Backup(source, id: id),
+        [RestoreDocumentViewModel.KindName] = (w, source, id) => source is null ? null : w.Restore(source, id),
+        [ConnectionDiagnosticsViewModel.KindName] = (w, source, id) => source is null ? null : w.Diagnostics(source, id),
+        [DockerDatabaseViewModel.KindName] = (w, _, id) => w.Docker(id),
+        [DebuggerDocumentViewModel.KindName] = (w, source, id) => source is not null && w._services.Drivers.Get(source.DriverId).Debugger is { } debugger
+            && w.DataSourceNodeOf(source)?.Model?.Descendants().FirstOrDefault(r => r.Id is not null && r.Id == DebuggerDocumentViewModel.RoutineIdOf(id)
+                && r.Kind is ObjectKind.Function or ObjectKind.Procedure) is { } routine ? w.Debugger(source, debugger, routine, id: id) : null,
+        [TransferDocumentViewModel.KindName] = (w, source, id) => source is not null && TransferDocumentViewModel.TableOf(id) is { } table
+            ? w.Wire(new TransferDocumentViewModel(w._services, source, table, [], [], id)) : null,
+        [DesignDocumentViewModel.KindName] = (w, source, id) => source is not null && w._services.Drivers.Get(source.DriverId).Designer is { } designer
+            && DesignDocumentViewModel.FormFromId(designer, id) is { } form ? w.Design(source, designer, form, id) : null,
     };
+
+    /// <summary>Recreates a tool tab from the session.</summary>
+    private DudeDocument? CreateToolDocument(string kind, string id) => ToolDocuments.TryGetValue(kind, out var create) ? create(this, DataSourceFor(id), id) : null;
 
 }

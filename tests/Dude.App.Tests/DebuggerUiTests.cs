@@ -108,6 +108,14 @@ public class DebuggerUiTests(DebuggerUi server)
         var debugger = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DebuggerDocumentViewModel>();
         debugger.Lines.Select(l => l.Text.Trim()).ShouldContain("RETURN total;", "the source shows before starting");
 
+        // The tab comes back with the session while the tree is loaded; an id of no routine brings nothing back.
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, debugger.Id!).ShouldBeOfType<DebuggerDocumentViewModel>().Routine.Name.ShouldBe("add_up");
+        var model = h.ViewModel.Factory.Explorer.Roots.OfType<DataSourceNode>().Single().Model!;
+        var other = model.Descendants().Prepend(model).First(o => o.Id is not null && o.Kind is not (Sdk.Metadata.ObjectKind.Function or Sdk.Metadata.ObjectKind.Procedure));
+        var prefix = debugger.Id![..(debugger.Id!.LastIndexOf(':') + 1)];
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, prefix + other.Id).ShouldBeNull("not a routine");
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, prefix + "0").ShouldBeNull("no such routine");
+
         // Arguments, with NULL as an option; a breakpoint on RETURN set before starting.
         u.Check(T("Debugger.NullOf").Replace("{0}", "n", StringComparison.Ordinal));
         debugger.CallSql.ShouldBe($"SELECT * FROM {DebuggerUi.Schema}.add_up(NULL)");

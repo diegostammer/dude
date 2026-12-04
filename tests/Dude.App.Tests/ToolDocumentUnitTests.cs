@@ -6,8 +6,13 @@ using Dude.Core.Connections;
 using Dude.Core.Tasks;
 using Dude.Drivers.PostgreSql;
 using Dude.Sdk.Backup;
+using Dude.Sdk.Connections;
+using Dude.Sdk.Debugging;
+using Dude.Sdk.Drivers;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Sessions;
+using static Dude.App.Tests.ConnectionUserExtensions;
 
 namespace Dude.App.Tests;
 
@@ -164,5 +169,272 @@ public class ToolDocumentUnitTests
         await h.ViewModel.HandleCommandLineAsync(new CommandLineOptions());
         Should.Throw<ArgumentNullException>(() => h.ViewModel.HandleCommandLineAsync(null!));
         h.ViewModel.AttachCommandLine(null, null);
+    }
+
+    [AvaloniaFact]
+    [Feature("BKUP-0010", "DSGN-0020", "XFER-0053", "PLAT-0018")]
+    public async Task Tool_tabs_work_without_listeners_ports_databases_or_driver_tools()
+    {
+        using var h = new Harness();
+        h.Services.Drivers.Register(new PlainDriver());
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Portless", Host = "localhost", User = "dude" });
+        var backup = new BackupDocumentViewModel(h.Services, source) { FilePath = "{database}-{source}.dump" };
+        backup.CommandText.ShouldContain("PGPORT=5432");
+        var dialogs = new FakeFileDialogs();
+        backup.FileDialogs = dialogs;
+        await backup.Browse();
+        dialogs.Asked.ShouldHaveSingleItem().ShouldEndWith(": -Portless.dump", Case.Sensitive, "no database to name the file after");
+        backup.CopyCommand();
+        var restore = new RestoreDocumentViewModel(h.Services, source);
+        restore.RestoreState(new Dictionary<string, string> { ["jobs"] = "3" });
+        restore.Jobs.ShouldBe(3);
+        var plain = h.Services.DataSources.Save(new DataSource { Name = "Plain", DriverId = "plain", Host = "localhost", Port = 1 });
+        var restorePlain = new RestoreDocumentViewModel(h.Services, plain) { FilePath = Path.Combine(h.Root, "any.dump") };
+        restorePlain.Format.Value.ShouldBe(DumpFormat.Custom, "a driver without tools reads no file formats");
+        new ConnectionDiagnosticsViewModel(h.Services, source).CopyReport();
+        var designer = PostgresDesigner.Instance;
+        var design = new DesignDocumentViewModel(h.Services, source, designer, designer.NewForm(PostgresDesigner.Schema, null));
+        design.Fields.Single(f => f.Id == "name").Value = "crm";
+        design.OpenInConsole();
+        var window = new Avalonia.Controls.Window { Content = new ConnectionDiagnosticsView() };
+        window.Show();
+        window.Close();
+
+        var transfer = new TransferDocumentViewModel(h.Services, source, new TableRef("sales", "orders"), ["id"], ["id"]) { TargetSource = null, CommitEachBatch = false };
+        var state = transfer.CaptureState();
+        (state["target"], state["commitEach"]).ShouldBe((string.Empty, "false"));
+        var empty = new TransferDocumentViewModel(h.Services, source, new TableRef("sales", "orders"), [], []);
+        empty.RestoreState(new Dictionary<string, string>());
+        empty.RestoreState(new Dictionary<string, string> { ["columns"] = string.Empty });
+        empty.RestoreState(new Dictionary<string, string> { ["columns"] = "broken\u001ea\u001f1\u001fa\u001fa" });
+        empty.Columns.ShouldHaveSingleItem().Column.ShouldBe("a");
+        var table = new DbObject(ObjectKind.Table, "orders");
+        table.Add(new DbObject(ObjectKind.Column, "bare"));
+        table.Add(new DbObject(ObjectKind.PrimaryKey, "orders_pkey"));
+        var shape = TransferDocumentViewModel.Shape(table);
+        (shape.Columns.Single(), shape.Keys.Count).ShouldBe(("bare", 0));
+        var keyed = new DbObject(ObjectKind.Table, "keyed");
+        keyed.Add(new DbObject(ObjectKind.PrimaryKey, "keyed_pkey") { Key = new KeyDetails(["id"]) });
+        TransferDocumentViewModel.Shape(keyed).Keys.ShouldBe(["id"]);
+
+        // Design tabs of a table context, with or without a partition key.
+        string DesignId(string json) => $"design:{source.Id:N}:x:{Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))}";
+        DesignDocumentViewModel.FormFromId(designer, DesignId("""{"kind":"trigger","context":"shop\u001fsales\u001fevents","contextKind":"Table"}"""))!
+            .Context!.Properties.ContainsKey("partition_key").ShouldBeFalse();
+        DesignDocumentViewModel.FormFromId(designer, DesignId("""{"kind":"trigger","context":"shop\u001fsales\u001fevents","contextKind":"Table","partitionKey":""}"""))!
+            .Context!.Properties.ContainsKey("partition_key").ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
+    [Feature("BKUP-0010", "DSGN-0020", "XFER-0053", "DBUG-0012")]
+    public void Tools_open_for_databases_and_loose_objects_and_saved_tabs_need_their_source()
+    {
+        using var h = new Harness();
+        h.Services.Drivers.Register(new PlainDriver());
+        var source = Source(h);
+        h.ViewModel.OpenTool(new ToolRequest(ExplorerToolViewModel.BackupTool, source, "other", null)).ShouldBeOfType<BackupDocumentViewModel>();
+        foreach (var model in new DbObject?[] { new DbObject(ObjectKind.Table, "loose"), new DbObject(ObjectKind.Column, "c"), null })
+        {
+            h.ViewModel.OpenTool(new ToolRequest(ExplorerToolViewModel.BackupTool, source, null, model)).ShouldBeOfType<BackupDocumentViewModel>();
+        }
+
+        h.ViewModel.OpenTool(new ToolRequest(ExplorerToolViewModel.TransferTool, source, null, new DbObject(ObjectKind.Table, "loose"))).ShouldBeOfType<TransferDocumentViewModel>();
+
+        var gone = Guid.NewGuid().ToString("N");
+        foreach (var kind in new[] { RestoreDocumentViewModel.KindName, ConnectionDiagnosticsViewModel.KindName, DebuggerDocumentViewModel.KindName, TransferDocumentViewModel.KindName, DesignDocumentViewModel.KindName })
+        {
+            h.ViewModel.CreateDocument(kind, $"{kind}:{gone}:x:1").ShouldBeNull($"{kind} without its data source");
+        }
+
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, $"debugger:{source.Id:N}:x:1").ShouldBeNull("the tree is not loaded");
+        h.ViewModel.CreateDocument(TransferDocumentViewModel.KindName, $"transfer:{source.Id:N}:x").ShouldBeNull();
+        h.ViewModel.CreateDocument(DesignDocumentViewModel.KindName, $"design:{source.Id:N}:x").ShouldBeNull();
+        var plain = h.Services.DataSources.Save(new DataSource { Name = "Plain", DriverId = "plain", Host = "localhost", Port = 1 });
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, $"debugger:{plain.Id:N}:x:1").ShouldBeNull("the driver debugs nothing");
+        h.ViewModel.CreateDocument(DesignDocumentViewModel.KindName, DesignDocumentViewModel.IdFor(plain, PostgresDesigner.Instance.NewForm(PostgresDesigner.Schema, null)))
+            .ShouldBeNull("the driver designs nothing");
+        h.ViewModel.Factory.Explorer.ShowOnlyFavourites = true;
+        h.ViewModel.CreateDocument(DebuggerDocumentViewModel.KindName, $"debugger:{source.Id:N}:x:1").ShouldBeNull("the data source is not in the tree");
+    }
+
+    [AvaloniaFact]
+    [Feature("PLAT-0025", "DSGN-0020", "DBUG-0012")]
+    public async Task Explorer_tool_requests_without_listeners_and_command_lines_for_hidden_sources()
+    {
+        using var h = new Harness();
+        h.Services.Drivers.Register(new PlainDriver());
+        var source = Source(h);
+        var explorer = new ExplorerToolViewModel(h.Services);
+        var sourceNode = new DataSourceNode(explorer, source);
+        explorer.Selected = sourceNode;
+        explorer.BackUp();
+        explorer.Restore();
+        explorer.Diagnose();
+        explorer.RunInDocker();
+        explorer.NewObject(PostgresDesigner.Schema);
+        explorer.InsertTemplate("table");
+        await explorer.RunObjectAction("drop");
+        explorer.Selected = new DatabaseNode(sourceNode, new DbObject(ObjectKind.Database, "shop"));
+        explorer.NewObject(PostgresDesigner.Schema);
+        var listened = new ExplorerToolViewModel(h.Services);
+        DbObject? context = null;
+        listened.DesignRequested += (_, request) => context = request.Form.Context;
+        var loaded = new DbObject(ObjectKind.Database, "shop");
+        listened.Selected = new DatabaseNode(new DataSourceNode(listened, source), new DbObject(ObjectKind.Database, "shop"), loaded);
+        listened.NewObject(PostgresDesigner.Schema);
+        context.ShouldBeSameAs(loaded, "a loaded database is the context");
+        var info = new DbObject(ObjectKind.Database, "other");
+        listened.Selected = new DatabaseNode(new DataSourceNode(listened, source), info);
+        listened.NewObject(PostgresDesigner.Schema);
+        context.ShouldBeSameAs(info, "an unloaded database is the context as the server lists it");
+        explorer.Selected = new ObjectNode(sourceNode, "shop", new DbObject(ObjectKind.Function, "f") { Id = "1", Routine = new RoutineDetails(string.Empty, "int") { Language = "plpgsql" } });
+        explorer.CanDebug.ShouldBeTrue();
+        var plain = new DataSourceNode(explorer, new DataSource { Name = "Plain", DriverId = "plain" });
+        explorer.Selected = new ObjectNode(plain, null, new DbObject(ObjectKind.Function, "f") { Id = "1" });
+        explorer.CanDebug.ShouldBeFalse("the driver has no debugger");
+        explorer.Selected = new FolderNode("folder", null, null);
+        await explorer.RunObjectAction("drop");
+
+        // A second window forgets nothing more; a saved command-line source keeps its password; a hidden one is not selected.
+        _ = new MainWindowViewModel(h.Services);
+        h.Services.DataSources.Save(new DataSource { Name = "Starred", Host = "localhost", Starred = true });
+        h.ViewModel.Factory.Explorer.ShowOnlyFavourites = true;
+        await h.ViewModel.HandleCommandLineAsync(CommandLineParser.Parse(["--connect", "host=127.0.0.1|port=1|database=x|user=u|password=secret|name=Kept|save=true"]).Options);
+        var kept = h.Services.DataSources.All.Single(s => s.Name == "Kept");
+        h.Services.Secrets.Get(kept.SecretKey).ShouldBe("secret");
+        h.ViewModel.Factory.Explorer.Selected.ShouldBeNull();
+        h.ViewModel.Factory.Explorer.ShowOnlyFavourites = false;
+        await h.ViewModel.HandleCommandLineAsync(CommandLineParser.Parse(["--connect", "host=127.0.0.1|port=1|database=x|user=u|name=Shown"]).Options);
+        h.ViewModel.Factory.Explorer.Selected.ShouldBeOfType<DataSourceNode>().Source.Name.ShouldBe("Shown");
+    }
+
+    [AvaloniaFact]
+    [Feature("DBUG-0012")]
+    public async Task The_debugger_tab_handles_unnamed_and_missing_arguments_saved_values_and_a_lost_session()
+    {
+        using var h = new Harness();
+        var source = Source(h);
+        h.Services.Secrets.Set(source.SecretKey, "unused");
+        var fake = new FakeDebugger();
+        var routine = new DbObject(ObjectKind.Function, "f");
+        DebuggerDocumentViewModel.BodyOf("no body").ShouldBe("no body");
+        var debugger = new DebuggerDocumentViewModel(h.Services, source, fake, routine, [null]);
+        debugger.Id!.ShouldEndWith(":", Case.Sensitive, "a routine without an id");
+        debugger.Lines.ShouldHaveSingleItem().Text.ShouldBeEmpty();
+        var (named, unnamed) = (debugger.Arguments[0], debugger.Arguments[1]);
+        (named.Name, named.Type, named.Label, named.IsNull).ShouldBe(("n", "integer", "n (integer)", true));
+        (unnamed.Label, unnamed.Value, unnamed.IsNull).ShouldBe(("text", string.Empty, false));
+        unnamed.ValueLabel.ShouldContain("text");
+        unnamed.NullLabel.ShouldContain("text");
+        debugger.CallSql.ShouldBe("NULL,");
+
+        // Nothing runs before a session starts.
+        await debugger.StepInto();
+        await debugger.SetVariable(null);
+        fake.Calls.ShouldBeEmpty();
+
+        // Saved values: NULL markers and fewer values than arguments.
+        unnamed.Value = "x";
+        var state = debugger.CaptureState();
+        var again = new DebuggerDocumentViewModel(h.Services, source, fake, routine, id: debugger.Id);
+        again.RestoreState(state);
+        (again.Arguments[0].IsNull, again.Arguments[1].Value).ShouldBe((true, "x"));
+        again.RestoreState(new Dictionary<string, string> { ["values"] = "7" });
+        (again.Arguments[0].IsNull, again.Arguments[0].Value, again.Arguments[1].Value).ShouldBe((false, "7", "x"));
+        again.RestoreState(new Dictionary<string, string>());
+        Should.Throw<ArgumentNullException>(() => again.RestoreState(null!));
+        DebuggerDocumentViewModel.RoutineIdOf("debugger:x").ShouldBeNull();
+
+        await debugger.Start();
+        debugger.IsPaused.ShouldBeTrue(debugger.Status);
+        debugger.Stack.Select(f => f.ToString()).ShouldBe([debugger.Stack[0].Label, debugger.Stack[1].Label]);
+        debugger.Stack[0].Label.ShouldBe("f()  " + Dude.App.Localization.Loc.Instance.Format("Debugger.Line", 1));
+        debugger.Stack[1].Label.ShouldContain("(n=1)");
+        debugger.Variables.Single().Variable.Name.ShouldBe("v");
+        debugger.Variables.Single().Value.ShouldBe("NULL");
+        await debugger.SetVariable(debugger.Variables.Single());
+        await debugger.ToggleBreakpoint(debugger.Lines[0]);
+        await debugger.ToggleBreakpoint(debugger.Lines[0]);
+        debugger.SelectedFrame = debugger.Stack[1];
+        await Until(() => !debugger.IsRunning, "the frame to load");
+        fake.Calls.ShouldBe(["set v", "break 9:1", "clear 9:1", "frame 1"]);
+
+        // The session is lost while paused: the commands do nothing.
+        await debugger.CloseSessionAsync();
+        await debugger.CloseSessionAsync();
+        await debugger.StepOver();
+        fake.Calls.Count.ShouldBe(4);
+    }
+
+    /// <summary>PostgreSQL's dialect under another id, with no backup tools, designer or debugger.</summary>
+    private sealed class PlainDriver : IDriver
+    {
+        public DriverInfo Info { get; } = PostgresDriver.Instance.Info with { Id = "plain", Name = "Plain" };
+
+        public Sdk.Dialects.SqlDialect Dialect => PostgresDriver.Instance.Dialect;
+
+        public ConnectionSettings ParseUrl(string url) => throw new NotSupportedException();
+
+        public string BuildUrl(ConnectionSettings settings) => "plain://";
+
+        public Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    /// <summary>A debugger whose session pauses in a two-frame stack and records what it is asked.</summary>
+    private sealed class FakeDebugger : IRoutineDebugger, IDebugSession
+    {
+        private static readonly DebugState Paused = new()
+        {
+            Stack = [new DebugFrame(0, "f()", "9", 1, string.Empty), new DebugFrame(1, "g(n integer)", "8", 2, "n=1")],
+            Variables = [new DebugVariable("v", false, "integer", null, 1)],
+            Source = "BEGIN\nEND",
+        };
+
+        public List<string> Calls { get; } = [];
+
+        public DebugState State => Paused;
+
+        public bool CanDebug(DbObject routine) => true;
+
+        public IReadOnlyList<(string Name, string Type)> Parameters(DbObject routine) => [("n", "integer"), (string.Empty, "text")];
+
+        public string CallSql(DbObject routine, IReadOnlyList<string?> arguments) => string.Join(',', arguments.Select(a => a ?? "NULL"));
+
+        public Task<IDebugSession> StartAsync(ConnectionSettings settings, DbObject routine, IReadOnlyList<string?> arguments, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IDebugSession>(this);
+
+        private Task<DebugState> Record(string call)
+        {
+            Calls.Add(call);
+            return Task.FromResult(Paused);
+        }
+
+        public Task<DebugState> StepIntoAsync(CancellationToken cancellationToken = default) => Record("into");
+
+        public Task<DebugState> StepOverAsync(CancellationToken cancellationToken = default) => Record("over");
+
+        public Task<DebugState> StepOutAsync(CancellationToken cancellationToken = default) => Record("out");
+
+        public Task<DebugState> ContinueAsync(CancellationToken cancellationToken = default) => Record("continue");
+
+        public Task<DebugState> SelectFrameAsync(int level, CancellationToken cancellationToken = default) => Record($"frame {level}");
+
+        public Task<bool> SetBreakpointAsync(string routineId, int line, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"break {routineId}:{line}");
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> ClearBreakpointAsync(string routineId, int line, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"clear {routineId}:{line}");
+            return Task.FromResult(true);
+        }
+
+        public Task<DebugState> SetVariableAsync(string name, string value, CancellationToken cancellationToken = default) => Record($"set {name}");
+
+        public Task<DebugState> StopAsync(CancellationToken cancellationToken = default) => Record("stop");
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }

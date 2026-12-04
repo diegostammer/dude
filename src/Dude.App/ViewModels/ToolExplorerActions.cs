@@ -42,8 +42,7 @@ public sealed partial class ExplorerToolViewModel
     public event EventHandler<(DataSource Source, Sdk.Debugging.IRoutineDebugger Debugger, DbObject Routine)>? DebugRequested;
 
     /// <summary>A routine the driver can debug is selected.</summary>
-    public bool CanDebug => Selected is ObjectNode node && ToolTarget is { } target
-        && Services.Drivers.Get(target.Source.DriverId).Debugger?.CanDebug(node.Model) == true;
+    public bool CanDebug => Selected is ObjectNode node && Services.Drivers.Get(node.Source.Source.DriverId).Debugger?.CanDebug(node.Model) == true;
 
     /// <summary>Opens the debugger on the selected routine, loading its source first when the tree has none.</summary>
     [RelayCommand]
@@ -145,7 +144,7 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public void NewObject(string? kind)
     {
-        if (kind is not null && SelectedDesigner is { } designer && DesignSource is { } source)
+        if (kind is not null && DesignSource is { } source && SelectedDesigner is { } designer)
         {
             DesignRequested?.Invoke(this, new DesignRequest(source, designer, designer.NewForm(kind, DesignContext)));
         }
@@ -197,7 +196,7 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public async Task RunObjectAction(string? id)
     {
-        if (SelectedDesigner is not { } designer || DesignContext is not { } model || designer.Actions(model).FirstOrDefault(a => a.Id == id) is not { } action
+        if (DesignContext is not { } model || SelectedDesigner is not { } designer || designer.Actions(model).FirstOrDefault(a => a.Id == id) is not { } action
             || SelectedSource is not { } node)
         {
             return;
