@@ -30,17 +30,17 @@
       <TabItem Header="{l:Tr Plan.Tree}">
         <Grid ColumnDefinitions="*,4,280">
           <DockPanel>
-            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,130,110,100,60" Margin="28,4,8,2">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,120,130,100,56" Margin="28,4,8,2">
               <TextBlock Text="{l:Tr Plan.Operation}" Classes="muted" FontSize="11" />
               <TextBlock Grid.Column="1" Text="{l:Tr Plan.Cost}" Classes="muted" FontSize="11" />
-              <TextBlock Grid.Column="2" Text="{l:Tr Plan.Rows}" Classes="muted" FontSize="11" />
+              <TextBlock Grid.Column="2" Text="{l:Tr Plan.Rows}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
               <TextBlock Grid.Column="3" Text="{l:Tr Plan.Time}" Classes="muted" FontSize="11" />
               <TextBlock Grid.Column="4" Text="{l:Tr Plan.Share}" Classes="muted" FontSize="11" />
             </Grid>
             <TreeView Name="PlanTree" ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedRow}" AutomationProperties.Name="{l:Tr Plan.Tree}">
               <TreeView.ItemTemplate>
                 <TreeDataTemplate x:DataType="vm:PlanRowViewModel" ItemsSource="{Binding Children}">
-                  <Grid ColumnDefinitions="*,130,110,100,60" Classes.expensive="{Binding IsExpensive}">
+                  <Grid ColumnDefinitions="*,120,130,100,56" Classes.expensive="{Binding IsExpensive}">
                     <TextBlock Text="{Binding Operation}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Grid.Column="1" Text="{Binding Cost}" />
                     <TextBlock Grid.Column="2" Text="{Binding Rows}" />

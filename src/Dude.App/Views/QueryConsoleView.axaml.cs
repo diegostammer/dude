@@ -1,23 +1,32 @@
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
+using AvaloniaEdit.Folding;
 using AvaloniaEdit.Rendering;
+using AvaloniaEdit.Search;
+using Dude.App.Localization;
 using Dude.App.ViewModels;
+using Dude.Core.Settings;
 using Dude.Sdk.Dialects;
-using Dude.Sdk.Sessions;
 using Dude.Sql.Completion;
+using Dude.Sql.Editing;
 using Dude.Sql.Lexing;
+using Dude.Tools.Export;
 
 namespace Dude.App.Views;
 
@@ -25,7 +34,12 @@ public sealed partial class QueryConsoleView : UserControl
 {
     private readonly TextEditor _editor;
     private readonly TabControl _tabs;
+    private readonly List<TabItem> _fixedTabs;
+    private readonly StatementMargin _margin;
+    private readonly ConsoleDecorations _decorations;
+    private readonly SearchPanel _search;
     private QueryConsoleViewModel? _console;
+    private FoldingManager? _folding;
     private bool _syncing;
     private CompletionWindow? _completion;
 
@@ -34,6 +48,12 @@ public sealed partial class QueryConsoleView : UserControl
         AvaloniaXamlLoader.Load(this);
         _editor = this.FindControl<TextEditor>("Editor")!;
         _tabs = this.FindControl<TabControl>("ResultTabs")!;
+        _fixedTabs = [.. _tabs.Items.OfType<TabItem>()];
+        _search = SearchPanel.Install(_editor);
+        _margin = new StatementMargin(this);
+        _editor.TextArea.LeftMargins.Insert(0, _margin);
+        _decorations = new ConsoleDecorations(this);
+        _editor.TextArea.TextView.BackgroundRenderers.Add(_decorations);
         _tabs.SelectionChanged += (_, _) =>
         {
             if (_console is not null && _tabs.SelectedItem is TabItem { Tag: ResultTabViewModel result })
@@ -48,12 +68,32 @@ public sealed partial class QueryConsoleView : UserControl
                 _syncing = true;
                 _console.Text = _editor.Text;
                 _syncing = false;
+                UpdateFoldings();
             }
         };
         _editor.TextArea.Caret.PositionChanged += (_, _) => SyncCaret();
         _editor.TextArea.SelectionChanged += (_, _) => SyncCaret();
-        _editor.TextArea.KeyDown += OnEditorKeyDown;
+        _editor.TextArea.GotFocus += (_, _) => SetFocused(true);
+        _editor.TextArea.LostFocus += (_, _) => SetFocused(false);
+        _editor.TextArea.TextEntering += OnTextEntering;
+        _editor.TextArea.TextEntered += OnTextEntered;
+        _editor.TextArea.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
+        this.FindControl<ListBox>("LogList")!.SelectionChanged += (sender, _) =>
+        {
+            if (sender is ListBox { SelectedItem: ConsoleLogRow row })
+            {
+                _console?.GoToLog(row);
+            }
+        };
+        foreach (var item in this.FindControl<ContextMenu>("EditorMenu")!.Items.OfType<MenuItem>())
+        {
+            item.Click += (_, _) => _console?.Services.Commands.TryExecute((string)item.Tag!);
+        }
     }
+
+    internal QueryConsoleViewModel? Console => _console;
+
+    private EditorSettings EditorOptions => _console?.Services.Settings.Current.Editor ?? new EditorSettings();
 
     protected override void OnDataContextChanged(EventArgs e)
     {
@@ -62,6 +102,13 @@ public sealed partial class QueryConsoleView : UserControl
         {
             _console.PropertyChanged -= OnConsoleChanged;
             _console.Results.CollectionChanged -= OnResultsChanged;
+            _console.CaretRequested -= OnCaretRequested;
+            _console.CopyRequested -= OnCopyRequested;
+            _console.OutputRequested -= OnOutputRequested;
+            _console.EditRequested -= OnEditRequested;
+            _console.EditorActionRequested -= OnEditorAction;
+            _console.Bookmarks.CollectionChanged -= OnBookmarksChanged;
+            _console.Services.Settings.Changed -= OnSettingsChanged;
         }
 
         _console = DataContext as QueryConsoleViewModel;
@@ -77,16 +124,65 @@ public sealed partial class QueryConsoleView : UserControl
         _editor.TextArea.TextView.LineTransformers.Add(new SqlColorizer(_console.Dialect));
         _console.PropertyChanged += OnConsoleChanged;
         _console.Results.CollectionChanged += OnResultsChanged;
+        _console.CaretRequested += OnCaretRequested;
+        _console.CopyRequested += OnCopyRequested;
+        _console.OutputRequested += OnOutputRequested;
+        _console.EditRequested += OnEditRequested;
+        _console.EditorActionRequested += OnEditorAction;
+        _console.Bookmarks.CollectionChanged += OnBookmarksChanged;
+        _console.Services.Settings.Changed += OnSettingsChanged;
+        ApplyEditorSettings();
         RebuildResultTabs();
+        UpdateFoldings();
     }
 
-    private void OnConsoleChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void OnSettingsChanged(object? sender, AppSettings settings) => Avalonia.Threading.Dispatcher.UIThread.Post(ApplyEditorSettings);
+
+    /// <summary>Whitespace, column guide and tab options from Settings > Editor.</summary>
+    private void ApplyEditorSettings()
     {
-        if (e.PropertyName == nameof(QueryConsoleViewModel.Text) && !_syncing && _console!.Text != _editor.Text)
+        var settings = EditorOptions;
+        var options = _editor.Options;
+        options.ShowSpaces = options.ShowTabs = options.ShowEndOfLine = settings.ShowWhitespace;
+        options.ShowColumnRulers = settings.ColumnGuide > 0;
+        options.ColumnRulerPositions = settings.ColumnGuide > 0 ? [settings.ColumnGuide] : [80];
+        options.ConvertTabsToSpaces = settings.TabInsertsSpaces;
+        options.IndentationSize = Math.Clamp(settings.TabSize, 1, 16);
+        options.HighlightCurrentLine = false;
+        _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+    }
+
+    private void OnConsoleChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
         {
-            _syncing = true;
-            _editor.Text = _console.Text;
-            _syncing = false;
+            case nameof(QueryConsoleViewModel.Text) when !_syncing && _console!.Text != _editor.Text:
+                _syncing = true;
+                _editor.Text = _console.Text;
+                _syncing = false;
+                UpdateFoldings();
+                break;
+            case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement):
+                _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+                _margin.InvalidateVisual();
+                break;
+            case nameof(QueryConsoleViewModel.SelectedResult) when _console!.SelectedResult is { } result:
+                if (_tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Tag == result) is { } tab)
+                {
+                    _tabs.SelectedItem = tab;
+                }
+
+                break;
+        }
+    }
+
+    private void OnBookmarksChanged(object? sender, NotifyCollectionChangedEventArgs e) => _margin.InvalidateVisual();
+
+    private void SetFocused(bool focused)
+    {
+        if (_console is not null)
+        {
+            _console.IsEditorFocused = focused || _editor.TextArea.IsKeyboardFocusWithin;
         }
     }
 
@@ -97,29 +193,163 @@ public sealed partial class QueryConsoleView : UserControl
             return;
         }
 
-        _console.Caret = _editor.CaretOffset;
         _console.SelectionStart = _editor.SelectionStart;
         _console.SelectionLength = _editor.SelectionLength;
+        _console.Caret = _editor.CaretOffset;
+        _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
     }
 
-    private void OnEditorKeyDown(object? sender, KeyEventArgs e)
+    private void OnCaretRequested(object? sender, (int Start, int Length) target)
+    {
+        var start = Math.Clamp(target.Start, 0, _editor.Document.TextLength);
+        var length = Math.Clamp(target.Length, 0, _editor.Document.TextLength - start);
+        _editor.Select(start, length);
+        _editor.CaretOffset = start + length;
+        _editor.TextArea.Caret.BringCaretToView();
+        _editor.TextArea.Focus();
+        SyncCaret();
+    }
+
+    private void OnEditRequested(object? sender, ConsoleEdit edit)
+    {
+        _editor.Document.Replace(edit.Start, edit.Length, edit.Text);
+        OnCaretRequested(this, (edit.SelectionStart, edit.SelectionLength));
+    }
+
+    private async void OnCopyRequested(object? sender, string text)
+    {
+        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync(text).ConfigureAwait(true);
+        }
+    }
+
+    private void OnOutputRequested(object? sender, EventArgs e) => _tabs.SelectedItem = _fixedTabs[0];
+
+    private void OnEditorAction(object? sender, EditorAction action)
+    {
+        if (action == EditorAction.Find)
+        {
+            _search.Open();
+        }
+        else
+        {
+            ShowCompletion();
+        }
+    }
+
+    /// <summary>Keys of the editor that are not commands: paste without program-code quoting.</summary>
+    private async void OnEditorKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_console is null || e.Key != Key.V || e.KeyModifiers != KeyModifiers.Control || !EditorOptions.StripCodeOnPaste
+            || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var text = await clipboard.TryGetTextAsync().ConfigureAwait(true) ?? string.Empty;
+        var stripped = SqlEditing.StripCode(text);
+        _editor.Document.Replace(_editor.SelectionStart, _editor.SelectionLength, stripped);
+    }
+
+    /// <summary>Typing over a closing bracket or quote steps over it; Enter inside a string splits it.</summary>
+    private void OnTextEntering(object? sender, TextInputEventArgs e)
+    {
+        if (_console is null || e.Text is not { Length: 1 } typed)
+        {
+            return;
+        }
+
+        var document = _editor.Document;
+        var caret = _editor.CaretOffset;
+        if (EditorOptions.AutoCloseBrackets && typed[0] is ')' or ']' or '\'' or '"' && caret < document.TextLength && document.GetCharAt(caret) == typed[0] && _editor.SelectionLength == 0)
+        {
+            _editor.CaretOffset = caret + 1;
+            e.Handled = true;
+        }
+        else if (typed == "\n" && EditorOptions.SplitStringsOnEnter
+                 && SqlEditing.SplitString(document.Text, caret, _console.Dialect, Indent(document.GetLineByOffset(caret))) is { } split)
+        {
+            document.Insert(caret, split);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Closing brackets and quotes; on Enter, re-cased keywords and the END of an opened block.</summary>
+    private void OnTextEntered(object? sender, TextInputEventArgs e)
+    {
+        if (_console is null || e.Text is not { Length: 1 } typed)
+        {
+            return;
+        }
+
+        var document = _editor.Document;
+        var caret = _editor.CaretOffset;
+        var settings = EditorOptions;
+        var closing = typed[0] switch { '(' => ")", '[' => "]", '\'' => "'", '"' => "\"", _ => null };
+        if (closing is not null && settings.AutoCloseBrackets && (caret == document.TextLength || char.IsWhiteSpace(document.GetCharAt(caret)) || document.GetCharAt(caret) is ')' or ',' or ';'))
+        {
+            // A quote only opens a string at the start of a value, not inside a word (it's, don't).
+            if (typed[0] is not ('\'' or '"') || caret < 2 || !char.IsLetterOrDigit(document.GetCharAt(caret - 2)))
+            {
+                document.Insert(caret, closing);
+                _editor.CaretOffset = caret;
+            }
+        }
+        else if (typed == "\n")
+        {
+            var current = document.GetLineByOffset(caret);
+            if (current.PreviousLine is not { } previous)
+            {
+                return;
+            }
+
+            if (settings.KeywordCaseOnEnter)
+            {
+                var text = document.GetText(previous);
+                var recased = SqlEditing.Recase(text, _console.Dialect, _console.Services.Settings.Current.CodeStyle.KeywordCase);
+                if (recased != text)
+                {
+                    document.Replace(previous.Offset, previous.Length, recased);
+                }
+            }
+
+            if (settings.CloseBlocksOnEnter && SqlEditing.BlockEnd(document.GetText(previous)) is { } end)
+            {
+                var indent = Indent(previous);
+                var at = _editor.CaretOffset;
+                document.Insert(at, Environment.NewLine.Length > 0 ? "\n" + indent + end : end);
+                _editor.CaretOffset = at;
+            }
+        }
+    }
+
+    private string Indent(DocumentLine line)
+    {
+        var text = _editor.Document.GetText(line);
+        return text[..(text.Length - text.TrimStart().Length)];
+    }
+
+    /// <summary>Folds every statement and block comment that spans several lines.</summary>
+    private void UpdateFoldings()
     {
         if (_console is null)
         {
             return;
         }
 
-        if (e.Key == Key.Space && e.KeyModifiers.HasFlag(KeyModifiers.Control))
-        {
-            ShowCompletion();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter && e.KeyModifiers.HasFlag(KeyModifiers.Control))
-        {
-            SyncCaret();
-            _console.RunCommand.Execute(null);
-            e.Handled = true;
-        }
+        _folding ??= FoldingManager.Install(_editor.TextArea);
+        var text = _editor.Text;
+        var folds = _console.Outline
+            .Where(o => o.End <= text.Length && text.AsSpan(o.Start, o.End - o.Start).Contains('\n'))
+            .Select(o => new NewFolding(o.Start, o.End) { Name = o.Label.Length > 40 ? o.Label[..40] + "…" : o.Label })
+            .Concat(SqlLexer.Tokenize(text, _console.Dialect)
+                .Where(t => t.Kind == TokenKind.BlockComment && t.Text.Contains('\n', StringComparison.Ordinal))
+                .Select(t => new NewFolding(t.Start, t.End) { Name = "/* … */" }))
+            .OrderBy(f => f.StartOffset)
+            .ToList();
+        _folding.UpdateFoldings(folds, -1);
     }
 
     /// <summary>Opens the completion list at the caret.</summary>
@@ -150,31 +380,113 @@ public sealed partial class QueryConsoleView : UserControl
         _completion.Show();
     }
 
+    // ---- Result tabs ----------------------------------------------------------------------------
+
     private void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildResultTabs();
 
-    /// <summary>One tab per result set before the Output tab.</summary>
+    /// <summary>One tab per result set (or plan) before the fixed tabs (Output, Log, Changes, Variables, Outline).</summary>
     private void RebuildResultTabs()
     {
-        var output = _tabs.Items.OfType<TabItem>().Last();
         _tabs.Items.Clear();
         foreach (var result in _console?.Results ?? [])
         {
-            var tab = new TabItem { Header = result.Title, Tag = result, Content = ResultContent(result) };
+            var tab = new TabItem { Header = Header(result), Tag = result, Content = ResultContent(result) };
+            AutomationProperties.SetName(tab, result.Title);
             result.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(ResultTabViewModel.Buffer))
                 {
                     tab.Content = ResultContent(result);
                 }
+                else if (e.PropertyName == nameof(ResultTabViewModel.IsPinned))
+                {
+                    tab.Header = Header(result);
+                }
             };
             _tabs.Items.Add(tab);
         }
 
-        _tabs.Items.Add(output);
-        _tabs.SelectedIndex = 0;
+        foreach (var tab in _fixedTabs)
+        {
+            _tabs.Items.Add(tab);
+        }
+
+        _tabs.SelectedItem = _tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Tag is not null && t.Tag == _console?.SelectedResult) ?? _tabs.Items[0];
     }
 
-    private Control ResultContent(ResultTabViewModel result) => result.Buffer is null ? BuildGrid(result) : BuildEditableGrid(result);
+    private static string Header(ResultTabViewModel result) => (result.IsPinned ? "📌 " : string.Empty) + result.Title;
+
+    private Control ResultContent(ResultTabViewModel result)
+    {
+        Control body;
+        if (result.Plan is { } plan)
+        {
+            var view = new PlanView { DataContext = plan };
+            view.CopyRequested += (_, _) => _console?.CopyPlan(plan);
+            body = view;
+        }
+        else
+        {
+            body = result.Buffer is null ? BuildGrid(result) : BuildEditableGrid(result);
+        }
+
+        var bar = ResultBar(result);
+        DockPanel.SetDock(bar, Avalonia.Controls.Dock.Top);
+        return new DockPanel { Children = { bar, body } };
+    }
+
+    private static Button BarButton(string key, System.Windows.Input.ICommand command, object parameter)
+    {
+        var button = new Button { Content = Loc.Instance[key], Command = command, CommandParameter = parameter, Padding = new Thickness(8, 1), FontSize = 12 };
+        AutomationProperties.SetName(button, Loc.Instance[key]);
+        return button;
+    }
+
+    /// <summary>Pin, show the query, close: above every result.</summary>
+    private StackPanel ResultBar(ResultTabViewModel result)
+    {
+        var console = _console!;
+        var pin = new ToggleButton { Content = Loc.Instance["Console.Pin"], Padding = new Thickness(8, 1), FontSize = 12 };
+        pin.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(ResultTabViewModel.IsPinned)) { Source = result, Mode = BindingMode.TwoWay });
+        AutomationProperties.SetName(pin, Loc.Instance["Console.Pin"]);
+        var summary = new TextBlock { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(6, 0), FontSize = 12, Classes = { "muted" } };
+        summary.Bind(TextBlock.TextProperty, new Binding(nameof(ResultTabViewModel.Summary)) { Source = result });
+        var bar = new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
+            Spacing = 6,
+            Margin = new Thickness(6, 3),
+            Children = { pin, BarButton("Console.ShowQuery", console.ShowQueryCommand, result), BarButton("Console.CloseResult", console.CloseResultCommand, result) },
+        };
+        if (result.Plan is null)
+        {
+            bar.Children.Add(summary);
+        }
+
+        return bar;
+    }
+
+    /// <summary>Copy menu of a result grid: the selected rows (or all) as TSV, CSV, JSON or INSERT statements.</summary>
+    private ContextMenu CopyMenu(ResultTabViewModel result, DataGrid grid, Func<object, object?[]> row)
+    {
+        MenuItem Item(string key, ExportFormat format)
+        {
+            var item = new MenuItem { Header = Loc.Instance[key] };
+            item.Click += (_, _) => _ = _console?.CopyRowsAsync(result, [.. grid.SelectedItems.OfType<object>().Select(row)], format);
+            return item;
+        }
+
+        return new ContextMenu
+        {
+            Items =
+            {
+                Item("Table.Copy", ExportFormat.Tsv),
+                Item("Console.CopyCsv", ExportFormat.Csv),
+                Item("Table.CopyJson", ExportFormat.Json),
+                Item("Table.CopyInsert", ExportFormat.SqlInsert),
+            },
+        };
+    }
 
     /// <summary>An editable result: the grid of the data editor, with Submit and Revert above it while edits are pending.</summary>
     private Control BuildEditableGrid(ResultTabViewModel result)
@@ -198,6 +510,7 @@ public sealed partial class QueryConsoleView : UserControl
             grid.Columns.Add(EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name));
         }
 
+        grid.ContextMenu = CopyMenu(result, grid, r => ((GridRow)r).Row.Values);
         grid.LoadingRow += (_, e) => EditableGrid.StyleRow(e.Row);
         grid.KeyDown += (_, e) =>
         {
@@ -219,17 +532,17 @@ public sealed partial class QueryConsoleView : UserControl
             }
         };
 
-        var submit = new Button { Content = Localization.Loc.Instance["Table.Submit"], Classes = { "accent" }, Command = _console!.SubmitResultCommand, CommandParameter = result };
-        var revert = new Button { Content = Localization.Loc.Instance["Table.RevertAll"], Command = _console.RevertResultCommand, CommandParameter = result };
-        AutomationProperties.SetName(submit, Localization.Loc.Instance["Table.Submit"]);
-        AutomationProperties.SetName(revert, Localization.Loc.Instance["Table.RevertAll"]);
+        var submit = new Button { Content = Loc.Instance["Table.Submit"], Classes = { "accent" }, Command = _console!.SubmitResultCommand, CommandParameter = result };
+        var revert = new Button { Content = Loc.Instance["Table.RevertAll"], Command = _console.RevertResultCommand, CommandParameter = result };
+        AutomationProperties.SetName(submit, Loc.Instance["Table.Submit"]);
+        AutomationProperties.SetName(revert, Loc.Instance["Table.RevertAll"]);
         var bar = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 6, Margin = new Thickness(6, 4), Children = { submit, revert } };
         bar.Bind(IsVisibleProperty, new Binding(nameof(ResultTabViewModel.HasChanges)) { Source = result });
         DockPanel.SetDock(bar, Avalonia.Controls.Dock.Top);
         return new DockPanel { Children = { bar, grid } };
     }
 
-    private static DataGrid BuildGrid(ResultTabViewModel result)
+    private DataGrid BuildGrid(ResultTabViewModel result)
     {
         var grid = new DataGrid
         {
@@ -238,6 +551,7 @@ public sealed partial class QueryConsoleView : UserControl
             CanUserReorderColumns = true,
             CanUserResizeColumns = true,
             CanUserSortColumns = false,
+            SelectionMode = DataGridSelectionMode.Extended,
             GridLinesVisibility = DataGridGridLinesVisibility.All,
             HeadersVisibility = DataGridHeadersVisibility.All,
             RowHeight = 24,
@@ -254,6 +568,7 @@ public sealed partial class QueryConsoleView : UserControl
             });
         }
 
+        grid.ContextMenu = CopyMenu(result, grid, r => (object?[])r);
         return grid;
     }
 
@@ -287,6 +602,170 @@ public sealed partial class QueryConsoleView : UserControl
 
         public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs) =>
             textArea.Document.Replace(completionSegment, item.InsertText);
+    }
+
+    /// <summary>
+    /// Draws behind the text: the statement at the caret, the other occurrences of the word at the caret, the matching
+    /// bracket, dangerous statements (red underline) and the run time of each statement of the last run.
+    /// </summary>
+    private sealed class ConsoleDecorations(QueryConsoleView view) : IBackgroundRenderer
+    {
+        private static readonly IBrush Statement = new SolidColorBrush(Color.Parse("#0F7F7F7F"));
+        private static readonly IBrush Occurrence = new SolidColorBrush(Color.Parse("#40E3B341"));
+        private static readonly IPen Bracket = new Pen(new SolidColorBrush(Color.Parse("#B07F7F7F")), 1);
+        private static readonly IPen Danger = new Pen(new SolidColorBrush(Color.Parse("#E5534B")), 1.5);
+        private static readonly IBrush Timing = new SolidColorBrush(Color.Parse("#8A8A8A"));
+
+        public KnownLayer Layer => KnownLayer.Background;
+
+        public void Draw(TextView textView, DrawingContext drawingContext)
+        {
+            if (view.Console is not { } console || !textView.VisualLinesValid)
+            {
+                return;
+            }
+
+            var text = textView.Document.Text;
+            void Fill(IBrush? brush, IPen? pen, int start, int length)
+            {
+                var builder = new BackgroundGeometryBuilder { CornerRadius = 2 };
+                builder.AddSegment(textView, new TextSegment { StartOffset = start, Length = Math.Max(0, Math.Min(length, text.Length - start)) });
+                if (builder.CreateGeometry() is { } geometry)
+                {
+                    drawingContext.DrawGeometry(brush, pen, geometry);
+                }
+            }
+
+            if (console.CurrentStatement is { } statement && statement.End <= text.Length && console.Outline.Count > 1)
+            {
+                Fill(Statement, null, statement.Start, statement.Text.Length);
+            }
+
+            if (view.EditorOptions.HighlightOccurrences)
+            {
+                foreach (var (start, length) in Occurrences(console, text))
+                {
+                    Fill(Occurrence, null, start, length);
+                }
+            }
+
+            if (SqlEditing.MatchingBracket(text, console.Caret, console.Dialect) is { } pair)
+            {
+                Fill(null, Bracket, pair.Open, 1);
+                Fill(null, Bracket, pair.Close, 1);
+            }
+
+            foreach (var mark in console.Dangers.Where(d => d.Start + d.Length <= text.Length))
+            {
+                foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, new TextSegment { StartOffset = mark.Start, Length = mark.Length }))
+                {
+                    drawingContext.DrawLine(Danger, rect.BottomLeft, rect.BottomRight);
+                }
+            }
+
+            foreach (var (offset, label) in console.Timings)
+            {
+                if (offset >= text.Length)
+                {
+                    continue;
+                }
+
+                var line = textView.Document.GetLineByOffset(offset);
+                if (textView.GetVisualLine(line.LineNumber) is not { } visual)
+                {
+                    continue;
+                }
+
+                var end = visual.GetVisualPosition(visual.VisualLength, VisualYPosition.TextTop) - textView.ScrollOffset;
+                var formatted = new FormattedText(label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(view._editor.FontFamily), Math.Max(9, view._editor.FontSize - 2), Timing);
+                drawingContext.DrawText(formatted, new Point(end.X + 18, end.Y));
+            }
+        }
+
+        /// <summary>The selection's other occurrences, or the word at the caret's.</summary>
+        private static IEnumerable<(int Start, int Length)> Occurrences(QueryConsoleViewModel console, string text)
+        {
+            string? word = null;
+            if (console.SelectionLength > 1 && console.SelectionStart + console.SelectionLength <= text.Length)
+            {
+                word = text.Substring(console.SelectionStart, console.SelectionLength);
+            }
+            else if (console.SelectionLength == 0 && SqlEditing.WordAt(text, console.Caret) is { } at)
+            {
+                word = text.Substring(at.Start, at.Length);
+            }
+
+            if (word is null || word.Contains('\n', StringComparison.Ordinal))
+            {
+                return [];
+            }
+
+            var found = SqlEditing.Occurrences(text, word);
+            return found.Count < 2 ? [] : found.Select(i => (i, word.Length));
+        }
+    }
+
+    /// <summary>The gutter of statements: a run marker on each statement's first line (click to run it) and bookmarks.</summary>
+    private sealed class StatementMargin(QueryConsoleView view) : AbstractMargin
+    {
+        private static readonly IBrush Run = new SolidColorBrush(Color.Parse("#3FB950"));
+        private static readonly IBrush Mark = new SolidColorBrush(Color.Parse("#4F8FE8"));
+
+        protected override Size MeasureOverride(Size availableSize) => new(14, 0);
+
+        public override void Render(DrawingContext context)
+        {
+            context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
+            if (TextView is not { VisualLinesValid: true } textView || view.Console is not { } console)
+            {
+                return;
+            }
+
+            var starts = console.Outline.Select(o => o.Line).ToHashSet();
+            foreach (var line in textView.VisualLines)
+            {
+                var number = line.FirstDocumentLine.LineNumber;
+                var y = line.VisualTop - textView.ScrollOffset.Y + (line.Height / 2);
+                if (console.Bookmarks.Contains(number))
+                {
+                    context.DrawEllipse(Mark, null, new Point(7, y), 4, 4);
+                }
+                else if (starts.Contains(number))
+                {
+                    var triangle = new StreamGeometry();
+                    using (var g = triangle.Open())
+                    {
+                        g.BeginFigure(new Point(4, y - 4), true);
+                        g.LineTo(new Point(10, y));
+                        g.LineTo(new Point(4, y + 4));
+                        g.EndFigure(true);
+                    }
+
+                    context.DrawGeometry(Run, null, triangle);
+                }
+            }
+        }
+
+        /// <summary>A click on a statement's marker runs that statement.</summary>
+        protected override void OnPointerPressed(PointerPressedEventArgs e)
+        {
+            base.OnPointerPressed(e);
+            if (TextView is not { } textView || view.Console is not { } console)
+            {
+                return;
+            }
+
+            var y = e.GetPosition(textView).Y + textView.ScrollOffset.Y;
+            if (textView.GetVisualLineFromVisualTop(y) is { } line
+                && console.Outline.FirstOrDefault(o => o.Line == line.FirstDocumentLine.LineNumber) is { } statement)
+            {
+                view._editor.Select(statement.Start, 0);
+                view._editor.CaretOffset = statement.Start;
+                view.SyncCaret();
+                console.RunCommand.Execute(null);
+                e.Handled = true;
+            }
+        }
     }
 
     /// <summary>Colours SQL with DUDE's own lexer, so highlighting follows the dialect exactly.</summary>

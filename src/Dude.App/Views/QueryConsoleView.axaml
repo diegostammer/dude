@@ -31,7 +31,7 @@
     <!-- Toolbar: run, explain, transaction, session, format, limits -->
     <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
       <WrapPanel Orientation="Horizontal" Margin="6,3">
-        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RunCommand}" HotKey="Ctrl+Enter"
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RunCommand}"
                 ToolTip.Tip="{l:Tr Console.Run}" AutomationProperties.Name="{l:Tr Console.Run}">
           <c:Icon Kind="Play" Foreground="#3FB950" />
         </Button>
@@ -72,7 +72,7 @@
           <TextBlock Text="{l:Tr Console.InTransaction}" FontSize="11" />
         </Border>
         <Border Width="1" Height="18" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
-        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding FormatCommand}" HotKey="Ctrl+Alt+L"
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding FormatCommand}"
                 ToolTip.Tip="{l:Tr Console.Format}" AutomationProperties.Name="{l:Tr Console.Format}">
           <c:Icon Kind="ListTree" />
         </Button>
@@ -84,10 +84,10 @@
                   PlaceholderText="{l:Tr Console.Schema}" ToolTip.Tip="{l:Tr Console.Schema}" AutomationProperties.Name="{l:Tr Console.Schema}" />
         <Border Width="1" Height="18" Margin="6,4" Background="{DynamicResource DudeBorderBrush}" />
         <TextBlock Text="{l:Tr Console.MaxRows}" Classes="muted" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0" />
-        <NumericUpDown Value="{Binding MaxRows}" Minimum="0" Maximum="10000000" Increment="100" FormatString="0" Width="110" Height="26"
+        <NumericUpDown Value="{Binding MaxRows}" Minimum="0" Maximum="10000000" Increment="100" FormatString="0" Width="80" Height="26" ShowButtonSpinner="False"
                        ToolTip.Tip="{l:Tr Console.MaxRows}" AutomationProperties.Name="{l:Tr Console.MaxRows}" />
         <TextBlock Text="{l:Tr Console.Timeout}" Classes="muted" FontSize="11" VerticalAlignment="Center" Margin="8,0,4,0" />
-        <NumericUpDown Value="{Binding TimeoutSeconds}" Minimum="0" Maximum="86400" Increment="5" FormatString="0" Width="96" Height="26"
+        <NumericUpDown Value="{Binding TimeoutSeconds}" Minimum="0" Maximum="86400" Increment="5" FormatString="0" Width="56" Height="26" ShowButtonSpinner="False"
                        ToolTip.Tip="{l:Tr Console.Timeout}" AutomationProperties.Name="{l:Tr Console.Timeout}" />
         <ToggleButton Classes="icon" Width="26" Height="26" Padding="4" Margin="6,0,0,0" IsChecked="{Binding ShowOptions}"
                       ToolTip.Tip="{l:Tr Console.Options}" AutomationProperties.Name="{l:Tr Console.Options}">
@@ -165,34 +165,34 @@
                          FontSize="{DynamicResource DudeEditorFontSize}" Padding="4,2" AutomationProperties.Name="{l:Tr Console.Editor}">
             <ae:TextEditor.ContextMenu>
               <ContextMenu x:Name="EditorMenu">
-                <MenuItem Header="{l:Tr Console.RunAndAdvance}" InputGesture="Ctrl+Shift+Enter" Tag="run-advance" />
-                <MenuItem Header="{l:Tr Console.SelectStatement}" InputGesture="Ctrl+Shift+Up" Tag="select-statement" />
-                <MenuItem Header="{l:Tr Console.NextStatement}" InputGesture="Alt+Down" Tag="next-statement" />
-                <MenuItem Header="{l:Tr Console.PreviousStatement}" InputGesture="Alt+Up" Tag="previous-statement" />
-                <MenuItem Header="{l:Tr Console.PreviewChanges}" Tag="preview" />
-                <MenuItem Header="{l:Tr Console.Evaluate}" InputGesture="Ctrl+Alt+E" Tag="evaluate" />
+                <MenuItem Header="{l:Tr Console.RunAndAdvance}" InputGesture="Ctrl+Shift+Down" Tag="db.runAndAdvance" />
+                <MenuItem Header="{l:Tr Console.SelectStatement}" InputGesture="Ctrl+Shift+Up" Tag="db.selectStatement" />
+                <MenuItem Header="{l:Tr Console.NextStatement}" InputGesture="Alt+Down" Tag="db.nextStatement" />
+                <MenuItem Header="{l:Tr Console.PreviousStatement}" InputGesture="Alt+Up" Tag="db.previousStatement" />
+                <MenuItem Header="{l:Tr Console.PreviewChanges}" Tag="db.previewChanges" />
+                <MenuItem Header="{l:Tr Console.Evaluate}" InputGesture="Ctrl+Alt+E" Tag="db.evaluate" />
                 <Separator />
-                <MenuItem Header="{l:Tr Console.ToggleComment}" InputGesture="Ctrl+OemQuestion" Tag="comment" />
-                <MenuItem Header="{l:Tr Console.UpperCase}" InputGesture="Ctrl+Shift+U" Tag="upper" />
-                <MenuItem Header="{l:Tr Console.LowerCase}" Tag="lower" />
-                <MenuItem Header="{l:Tr Console.TrimLines}" Tag="trim" />
-                <MenuItem Header="{l:Tr Console.InList}" Tag="in-list" />
-                <MenuItem Header="{l:Tr Console.RemoveComments}" Tag="strip-comments" />
-                <MenuItem Header="{l:Tr Console.Compact}" Tag="compact" />
-                <MenuItem Header="{l:Tr Console.InsertUuid}" InputGesture="Ctrl+Alt+G" Tag="uuid" />
+                <MenuItem Header="{l:Tr Console.ToggleComment}" InputGesture="Ctrl+OemQuestion" Tag="editor.toggleComment" />
+                <MenuItem Header="{l:Tr Console.UpperCase}" InputGesture="Ctrl+Shift+U" Tag="editor.upperCase" />
+                <MenuItem Header="{l:Tr Console.LowerCase}" Tag="editor.lowerCase" />
+                <MenuItem Header="{l:Tr Console.TrimLines}" Tag="editor.trimLines" />
+                <MenuItem Header="{l:Tr Console.InList}" Tag="editor.inList" />
+                <MenuItem Header="{l:Tr Console.RemoveComments}" Tag="editor.removeComments" />
+                <MenuItem Header="{l:Tr Console.Compact}" Tag="editor.compact" />
+                <MenuItem Header="{l:Tr Console.InsertUuid}" InputGesture="Ctrl+Alt+G" Tag="editor.insertUuid" />
                 <Separator />
-                <MenuItem Header="{l:Tr Console.CopyCSharp}" Tag="copy-csharp" />
-                <MenuItem Header="{l:Tr Console.CopyJava}" Tag="copy-java" />
-                <MenuItem Header="{l:Tr Console.CopyJavaScript}" Tag="copy-javascript" />
-                <MenuItem Header="{l:Tr Console.CopyPython}" Tag="copy-python" />
+                <MenuItem Header="{l:Tr Console.CopyCSharp}" Tag="editor.copyCSharp" />
+                <MenuItem Header="{l:Tr Console.CopyJava}" Tag="editor.copyJava" />
+                <MenuItem Header="{l:Tr Console.CopyJavaScript}" Tag="editor.copyJavaScript" />
+                <MenuItem Header="{l:Tr Console.CopyPython}" Tag="editor.copyPython" />
                 <Separator />
-                <MenuItem Header="{l:Tr Console.NextOccurrence}" InputGesture="Ctrl+F3" Tag="next-occurrence" />
-                <MenuItem Header="{l:Tr Console.PreviousOccurrence}" InputGesture="Ctrl+Shift+F3" Tag="previous-occurrence" />
-                <MenuItem Header="{l:Tr Console.ToggleBookmark}" InputGesture="Ctrl+F2" Tag="bookmark" />
-                <MenuItem Header="{l:Tr Console.NextBookmark}" InputGesture="F2" Tag="next-bookmark" />
-                <MenuItem Header="{l:Tr Console.HistoryPrevious}" InputGesture="Ctrl+Alt+Up" Tag="history-previous" />
-                <MenuItem Header="{l:Tr Console.HistoryNext}" InputGesture="Ctrl+Alt+Down" Tag="history-next" />
-                <MenuItem Header="{l:Tr Console.Find}" InputGesture="Ctrl+F" Tag="find" />
+                <MenuItem Header="{l:Tr Console.NextOccurrence}" InputGesture="Ctrl+F3" Tag="editor.nextOccurrence" />
+                <MenuItem Header="{l:Tr Console.PreviousOccurrence}" InputGesture="Ctrl+Shift+F3" Tag="editor.previousOccurrence" />
+                <MenuItem Header="{l:Tr Console.ToggleBookmark}" InputGesture="Ctrl+F2" Tag="editor.toggleBookmark" />
+                <MenuItem Header="{l:Tr Console.NextBookmark}" InputGesture="F2" Tag="editor.nextBookmark" />
+                <MenuItem Header="{l:Tr Console.HistoryPrevious}" InputGesture="Ctrl+Alt+Up" Tag="db.historyPrevious" />
+                <MenuItem Header="{l:Tr Console.HistoryNext}" InputGesture="Ctrl+Alt+Down" Tag="db.historyNext" />
+                <MenuItem Header="{l:Tr Console.Find}" InputGesture="Ctrl+F" Tag="editor.find" />
               </ContextMenu>
             </ae:TextEditor.ContextMenu>
           </ae:TextEditor>

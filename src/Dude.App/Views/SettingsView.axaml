@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:v="using:Dude.App.Views"
              xmlns:l="using:Dude.App.Localization"
              xmlns:txt="using:Dude.Core.Text"
              xmlns:c="using:Dude.App.Controls"
@@ -328,6 +329,17 @@
             <Button Content="{l:Tr Cmd.ImportSettings}" Command="{Binding ImportSettingsCommand}" AutomationProperties.Name="{l:Tr Cmd.ImportSettings}" />
             <Button Content="{l:Tr Settings.Reset}" Command="{Binding ConfirmResetSettingsCommand}" AutomationProperties.Name="{l:Tr Settings.Reset}" />
           </StackPanel>
+        </StackPanel>
+
+        <!-- SQL editor, execution and code style (query console) -->
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=editor}">
+          <v:EditorSettingsView DataContext="{Binding Console}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=execution}">
+          <v:ExecutionSettingsView DataContext="{Binding Console}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=codestyle}">
+          <v:CodeStyleSettingsView DataContext="{Binding Console}" />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>

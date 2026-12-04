@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.EditorSettingsView"
+             x:DataType="vm:ConsoleSettingsViewModel">
+  <StackPanel Spacing="12">
+    <CheckBox IsChecked="{Binding EditorDangerWarnings}" Content="{l:Tr Settings.DangerWarnings}" />
+    <CheckBox IsChecked="{Binding EditorAutoCloseBrackets}" Content="{l:Tr Settings.AutoCloseBrackets}" />
+    <CheckBox IsChecked="{Binding EditorHighlightOccurrences}" Content="{l:Tr Settings.HighlightOccurrences}" />
+    <CheckBox IsChecked="{Binding EditorSplitStringsOnEnter}" Content="{l:Tr Settings.SplitStrings}" />
+    <CheckBox IsChecked="{Binding EditorCloseBlocksOnEnter}" Content="{l:Tr Settings.CloseBlocks}" />
+    <CheckBox IsChecked="{Binding EditorKeywordCaseOnEnter}" Content="{l:Tr Settings.KeywordCaseOnEnter}" />
+    <CheckBox IsChecked="{Binding EditorStripCodeOnPaste}" Content="{l:Tr Settings.StripCodeOnPaste}" />
+    <CheckBox IsChecked="{Binding EditorShowWhitespace}" Content="{l:Tr Settings.ShowWhitespace}" />
+    <CheckBox IsChecked="{Binding EditorTabInsertsSpaces}" Content="{l:Tr Settings.TabSpaces}" />
+    <CheckBox IsChecked="{Binding EditorBlockComments}" Content="{l:Tr Settings.BlockComments}" />
+    <TextBlock Text="{l:Tr Settings.TabSize}" />
+    <NumericUpDown Value="{Binding EditorTabSize}" Minimum="1" Maximum="16" Increment="1" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.TabSize}" />
+    <TextBlock Text="{l:Tr Settings.ColumnGuide}" />
+    <NumericUpDown Value="{Binding EditorColumnGuide}" Minimum="0" Maximum="400" Increment="1" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.ColumnGuide}" />
+    <TextBlock Text="{l:Tr Settings.ConsoleTitle}" />
+    <TextBox Text="{Binding EditorConsoleTitle}" Width="320" HorizontalAlignment="Left" PlaceholderText="{}{datasource} ({n})" AutomationProperties.Name="{l:Tr Settings.ConsoleTitle}" />
+    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.ConsoleTitleHelp}" />
+  </StackPanel>
+</UserControl>

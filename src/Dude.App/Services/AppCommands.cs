@@ -109,6 +109,7 @@ public static class AppCommands
             services.Settings.Current.RecentWorkspaces.Select(path => new SearchItem(Path.GetFileName(Path.TrimEndingDirectorySeparator(path)), path, () => active().OpenWorkspaceFolder(path)))));
         services.Search.Add(new ItemSearchProvider(SearchResultKind.File, () => active().FileItems()));
         services.Search.Add(new ItemSearchProvider(SearchResultKind.DatabaseObject, () => active().DatabaseObjectItems()));
+        ConsoleCommands.Register(services, active);
         RegisterQuickLists(services, active);
     }
 

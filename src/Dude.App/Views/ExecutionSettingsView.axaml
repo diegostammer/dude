@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.ExecutionSettingsView"
+             x:DataType="vm:ConsoleSettingsViewModel">
+  <StackPanel Spacing="12">
+    <TextBlock Text="{l:Tr Console.MaxRows}" />
+    <NumericUpDown Value="{Binding MaxRows}" Minimum="0" Maximum="10000000" Increment="100" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Console.MaxRows}" />
+    <TextBlock Text="{l:Tr Console.Timeout}" />
+    <NumericUpDown Value="{Binding TimeoutSeconds}" Minimum="0" Maximum="86400" Increment="5" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Console.Timeout}" />
+    <TextBlock Text="{l:Tr Console.OnError}" />
+    <ComboBox ItemsSource="{Binding ErrorPolicies}" SelectedItem="{Binding OnError}" MinWidth="200" AutomationProperties.Name="{l:Tr Console.OnError}" />
+    <TextBlock Text="{l:Tr Console.CommitMode}" />
+    <ComboBox ItemsSource="{Binding CommitModes}" SelectedItem="{Binding CommitMode}" MinWidth="200" AutomationProperties.Name="{l:Tr Console.CommitMode}" />
+    <TextBlock Text="{l:Tr Console.CaretStatement}" />
+    <ComboBox ItemsSource="{Binding CaretModes}" SelectedItem="{Binding CaretStatement}" MinWidth="200" AutomationProperties.Name="{l:Tr Console.CaretStatement}" />
+    <TextBlock Text="{l:Tr Settings.ActivateOutput}" />
+    <ComboBox ItemsSource="{Binding Activations}" SelectedItem="{Binding ActivateOutput}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.ActivateOutput}" />
+    <TextBlock Text="{l:Tr Console.Delimiter}" />
+    <TextBox Text="{Binding Delimiter}" Width="80" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Console.Delimiter}" />
+    <TextBlock Text="{l:Tr Console.BatchSeparator}" />
+    <TextBox Text="{Binding BatchSeparator}" Width="120" HorizontalAlignment="Left" PlaceholderText="GO" AutomationProperties.Name="{l:Tr Console.BatchSeparator}" />
+    <TextBlock Text="{l:Tr Console.CommandPrefix}" />
+    <TextBox Text="{Binding CommandPrefix}" Width="80" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Console.CommandPrefix}" />
+    <CheckBox IsChecked="{Binding PsqlCommands}" Content="{l:Tr Console.PsqlCommands}" />
+    <CheckBox IsChecked="{Binding StripComments}" Content="{l:Tr Console.StripComments}" />
+    <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" />
+    <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" />
+    <CheckBox IsChecked="{Binding ClearOutput}" Content="{l:Tr Settings.ClearOutput}" />
+    <CheckBox IsChecked="{Binding NewResultTab}" Content="{l:Tr Settings.NewResultTab}" />
+    <TextBlock Text="{l:Tr Console.ParameterMarkers}" />
+    <CheckBox IsChecked="{Binding QuestionMarkParameters}" Content="{l:Tr Console.QuestionMarks}" />
+    <CheckBox IsChecked="{Binding DollarParameters}" Content="{l:Tr Console.DollarMarks}" />
+    <CheckBox IsChecked="{Binding ColonParameters}" Content="{l:Tr Console.ColonMarks}" />
+    <CheckBox IsChecked="{Binding AtParameters}" Content="{l:Tr Console.AtMarks}" />
+    <CheckBox IsChecked="{Binding ParametersInStrings}" Content="{l:Tr Console.InStrings}" />
+  </StackPanel>
+</UserControl>

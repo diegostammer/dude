@@ -151,6 +151,16 @@ public sealed partial class QuestionField(string name) : ObservableObject
     public partial string Value { get; set; } = string.Empty;
 }
 
+/// <summary>Editor actions that only the view can perform.</summary>
+public enum EditorAction
+{
+    Complete,
+    Find,
+}
+
+/// <summary>A change of the editor text: replace <c>Length</c> characters at <c>Start</c>, then select a range.</summary>
+public sealed record ConsoleEdit(int Start, int Length, string Text, int SelectionStart, int SelectionLength);
+
 /// <summary>
 /// A query console: an editor bound to a data source with its own session. Runs the statement at the caret, the
 /// selection or the whole script; streams results into tabs; explains plans; tracks the transaction, the run log and
@@ -381,8 +391,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// <summary>The view brings the Output tab to the front.</summary>
     public event EventHandler? OutputRequested;
 
-    /// <summary>Asks the user for a line of text (title, initial value); set by the window.</summary>
-    public Func<string, string, Task<string?>>? AskText { get; set; }
+    /// <summary>Asks where to save a file (title, suggested name); set by the window.</summary>
+    public Func<string, string, Task<string?>>? SaveFile { get; set; }
 
     partial void OnTransactionStatusChanged(TransactionStatus value) => OnPropertyChanged(nameof(InTransaction));
 
@@ -1018,6 +1028,163 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
+    // ---- Editor operations (commands of the SQL editor) ---------------------------------------
+
+    /// <summary>The SQL editor has the keyboard focus (editor commands only run then).</summary>
+    [ObservableProperty] public partial bool IsEditorFocused { get; set; }
+
+    /// <summary>The view applies an edit to the document (so it can be undone) and selects the result.</summary>
+    public event EventHandler<ConsoleEdit>? EditRequested;
+
+    /// <summary>The view opens the completion list or the find panel.</summary>
+    public event EventHandler<EditorAction>? EditorActionRequested;
+
+    public void RequestEditorAction(EditorAction action) => EditorActionRequested?.Invoke(this, action);
+
+    private void Edit(int start, int length, string text, int? selectionStart = null, int selectionLength = 0)
+    {
+        var edit = new ConsoleEdit(start, length, text, selectionStart ?? start + text.Length, selectionLength);
+        if (EditRequested is { } apply)
+        {
+            apply(this, edit);
+            return;
+        }
+
+        Text = Text[..start] + text + Text[(start + length)..];
+        SelectionStart = edit.SelectionStart;
+        SelectionLength = edit.SelectionLength;
+        Caret = edit.SelectionStart + edit.SelectionLength;
+    }
+
+    private (int Start, int Length) SelectionOrWord() =>
+        SelectionLength > 0 ? (SelectionStart, SelectionLength) : SqlEditing.WordAt(Text, Caret) ?? (Caret, 0);
+
+    /// <summary>The whole lines touched by the selection (or the caret's line).</summary>
+    private (int Start, int End) Lines()
+    {
+        var from = SelectionLength > 0 ? SelectionStart : Caret;
+        var to = SelectionLength > 0 ? SelectionStart + SelectionLength : Caret;
+        if (to > from && Text[to - 1] == '\n')
+        {
+            to--;
+        }
+
+        var start = from == 0 ? 0 : Text.LastIndexOf('\n', from - 1) + 1;
+        var end = Text.IndexOf('\n', to);
+        return (start, end < 0 ? Text.Length : end);
+    }
+
+    private void EditLines(Func<string, string> change)
+    {
+        var (start, end) = Lines();
+        var text = change(Text[start..end]);
+        Edit(start, end - start, text, start, text.Length);
+    }
+
+    /// <summary>Comments the selected lines out (or back in); block comments when Settings ask for them.</summary>
+    public void ToggleComment()
+    {
+        if (!_services.Settings.Current.Editor.BlockComments)
+        {
+            EditLines(SqlEditing.ToggleLineComments);
+        }
+        else if (SelectionLength > 0)
+        {
+            var text = SqlEditing.ToggleBlockComment(Text.Substring(SelectionStart, SelectionLength));
+            Edit(SelectionStart, SelectionLength, text, SelectionStart, text.Length);
+        }
+        else
+        {
+            EditLines(SqlEditing.ToggleBlockComment);
+        }
+    }
+
+    /// <summary>Upper case for the selection or the word at the caret (lower case when it already is upper case).</summary>
+    public void ChangeCase(bool upper)
+    {
+        var (start, length) = SelectionOrWord();
+        var text = Text.Substring(start, length);
+        var changed = upper && text != text.ToUpperInvariant() ? text.ToUpperInvariant() : text.ToLowerInvariant();
+        Edit(start, length, changed, start, changed.Length);
+    }
+
+    public void TrimLines() => EditLines(SqlEditing.TrimLines);
+
+    /// <summary>The selected values as an IN list.</summary>
+    public void ToInList()
+    {
+        if (SelectionLength > 0)
+        {
+            var text = SqlEditing.ToInList(Text.Substring(SelectionStart, SelectionLength), Dialect);
+            Edit(SelectionStart, SelectionLength, text, SelectionStart, text.Length);
+        }
+    }
+
+    /// <summary>Removes the comments of the selection, or of the whole text.</summary>
+    public void RemoveComments()
+    {
+        var (start, length) = SelectionLength > 0 ? (SelectionStart, SelectionLength) : (0, Text.Length);
+        Edit(start, length, SqlEditing.StripComments(Text.Substring(start, length), Dialect));
+    }
+
+    /// <summary>Puts the selection, or the statement at the caret, on one line.</summary>
+    public void Compact()
+    {
+        if (Target() is { } target)
+        {
+            var text = SqlFormatter.Minify(target.Text, Dialect);
+            Edit(target.Offset, target.Text.Length, text, target.Offset, text.Length);
+        }
+    }
+
+    public void InsertUuid() => Edit(SelectionLength > 0 ? SelectionStart : Caret, SelectionLength, Guid.NewGuid().ToString());
+
+    /// <summary>Copies the selection, or the statement at the caret, as a string literal of a programming language.</summary>
+    public void CopyAsCode(CodeLanguage language)
+    {
+        if (Target() is { } target)
+        {
+            CopyRequested?.Invoke(this, SqlEditing.QuoteFor(target.Text, language));
+        }
+    }
+
+    /// <summary>Selects the next (or previous) occurrence of the selection or the word at the caret.</summary>
+    public void GoToOccurrence(bool forward)
+    {
+        var (start, length) = SelectionOrWord();
+        if (length == 0)
+        {
+            return;
+        }
+
+        var word = Text.Substring(start, length);
+        if (SqlEditing.NextOccurrence(Text, word, start, forward) is { } found)
+        {
+            CaretRequested?.Invoke(this, (found, length));
+        }
+    }
+
+    private int LineOf(int offset) => Text.AsSpan(0, Math.Clamp(offset, 0, Text.Length)).Count('\n') + 1;
+
+    public void ToggleBookmarkAtCaret() => ToggleBookmark(LineOf(Caret));
+
+    public void GoToNextBookmark()
+    {
+        if (NextBookmark(LineOf(Caret)) is { } line)
+        {
+            var offset = 0;
+            for (var i = 1; i < line && offset >= 0; i++)
+            {
+                offset = Text.IndexOf('\n', offset) + 1;
+            }
+
+            CaretRequested?.Invoke(this, (Math.Max(0, offset), 0));
+        }
+    }
+
+    /// <summary>Moves the caret to the next or previous part of an identifier (underscores, camelCase humps).</summary>
+    public void MoveByWordPart(bool forward) => CaretRequested?.Invoke(this, (SqlEditing.WordPartBoundary(Text, Caret, forward), 0));
+
     // ---- Panels -------------------------------------------------------------------------------
 
     private void RefreshVariables() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -1063,7 +1230,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [RelayCommand]
     public async Task SaveLogAsync()
     {
-        if (AskText is not { } ask || await ask(Loc.Instance["Console.SaveLog"], Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "console-log.txt")).ConfigureAwait(true) is not { Length: > 0 } file)
+        if (SaveFile is not { } ask || await ask(Loc.Instance["Console.SaveLog"], "console-log.txt").ConfigureAwait(true) is not { Length: > 0 } file)
         {
             return;
         }

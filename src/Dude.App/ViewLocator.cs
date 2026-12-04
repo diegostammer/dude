@@ -25,6 +25,8 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(DefinitionDocumentViewModel)] = () => new DefinitionView(),
         [typeof(SessionsDocumentViewModel)] = () => new SessionsView(),
         [typeof(ServerDashboardViewModel)] = () => new ServerDashboardView(),
+        [typeof(HistoryToolViewModel)] = () => new HistoryToolView(),
+        [typeof(AuditLogViewModel)] = () => new AuditLogView(),
     };
 
     public Control? Build(object? param) =>
