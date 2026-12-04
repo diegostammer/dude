@@ -4,9 +4,9 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
+using Dude.App.Controls;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
-using Dude.App.Controls;
 using Npgsql;
 using static Dude.App.Tests.ExplorerUserExtensions;
 
@@ -497,6 +497,14 @@ public class ExplorerDataSourceUiTests
         Explorer(h).Roots.Count.ShouldBe(3);
         u.ChooseFromMenu(u.TreeRow("two"), T("Explorer.Unstar"));
         store.All.Any(s => s.Starred).ShouldBeFalse();
+
+        // Double-clicking an empty folder opens and closes it.
+        u.Click(u.Find<Button>(T("Explorer.NewFolder")));
+        u.Answer("Empty");
+        var empty = h.Nodes().OfType<FolderNode>().Single(f => f.Label == "Empty");
+        var open = empty.IsExpanded;
+        u.DoubleClick(u.TreeRow("Empty"));
+        empty.IsExpanded.ShouldBe(!open);
 
         // Forgetting the saved password removes it from the secret store.
         h.Services.Secrets.Set(one.SecretKey, "hunter2");

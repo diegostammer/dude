@@ -15,13 +15,4 @@ public sealed partial class SessionsView : UserControl
         base.OnAttachedToVisualTree(e);
         (DataContext as MonitorDocument)?.EnsureStarted();
     }
-
-    protected override void OnDataContextChanged(EventArgs e)
-    {
-        base.OnDataContextChanged(e);
-        if (TopLevel.GetTopLevel(this) is not null)
-        {
-            (DataContext as MonitorDocument)?.EnsureStarted();
-        }
-    }
 }

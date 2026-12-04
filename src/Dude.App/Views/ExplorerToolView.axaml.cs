@@ -1,11 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
-using System.Diagnostics.CodeAnalysis;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
 
@@ -117,13 +117,7 @@ public sealed partial class ExplorerToolView : UserControl
     /// <summary>Moves the dragged node (see <see cref="NodeFormat"/>) onto <paramref name="target"/>.</summary>
     internal static void Drop(ExplorerToolViewModel explorer, string key, ExplorerNode? target)
     {
-        var folder = target switch
-        {
-            FolderNode f => f.Path,
-            DataSourceNode d => d.Source.Folder,
-            ObjectNode o => o.Source.Source.Folder,
-            _ => string.Empty,
-        };
+        var folder = target is FolderNode f ? f.Path : SourceOf(target)?.Source.Folder ?? string.Empty;
         if (key.StartsWith("source:", StringComparison.Ordinal) && Guid.TryParse(key["source:".Length..], out var id))
         {
             if (target is DataSourceNode before)
@@ -139,6 +133,17 @@ public sealed partial class ExplorerToolView : UserControl
         {
             explorer.MoveFolder(key["folder:".Length..], folder);
         }
+    }
+
+    /// <summary>The data source a node belongs to (itself, or the one above an object, database or group).</summary>
+    private static DataSourceNode? SourceOf(ExplorerNode? node)
+    {
+        while (node is not null and not DataSourceNode)
+        {
+            node = node.Parent;
+        }
+
+        return node as DataSourceNode;
     }
 
     /// <summary>

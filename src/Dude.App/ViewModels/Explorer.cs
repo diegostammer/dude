@@ -559,7 +559,7 @@ public sealed partial class ExplorerToolViewModel : Tool
         {
             nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(IsSourceSelected), nameof(IsObjectSelected),
             nameof(CanChangeAppearance), nameof(CanMove), nameof(IsSingleDataSourceSelected), nameof(HasDefinition), nameof(IsStarredSelected),
-            nameof(SelectedSourceNodes), nameof(IsDatabaseSelected), nameof(CanCopyName), nameof(CanStar),
+            nameof(SelectedSourceNodes), nameof(CanCopyName), nameof(CanStar),
         })
         {
             OnPropertyChanged(name);
@@ -589,8 +589,6 @@ public sealed partial class ExplorerToolViewModel : Tool
     public bool IsSourceSelected => SelectedSource is not null;
 
     public bool IsObjectSelected => Selected is ObjectNode;
-
-    public bool IsDatabaseSelected => Selected is DatabaseNode;
 
     /// <summary>An object or a database: it may have DDL.</summary>
     public bool HasDefinition => Selected is ObjectNode or DatabaseNode;
