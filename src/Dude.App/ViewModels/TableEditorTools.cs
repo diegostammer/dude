@@ -51,6 +51,27 @@ public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSettin
     [ObservableProperty]
     public partial bool Heatmap { get; set; }
 
+    /// <summary>Text columns: the language their values are highlighted as in the value panel.</summary>
+    [ObservableProperty]
+    public partial Tools.Values.CodeLanguage Language { get; set; }
+
+    public bool HasLanguages => column.ClrType == typeof(string);
+
+    public static IReadOnlyList<Tools.Values.CodeLanguage> Languages => ValuePanelViewModel.Languages;
+
+    public string LanguageLabel => Loc.Instance.Format("Table.LanguageColumn", Name);
+
+    /// <summary>What the server says about the column: type, size, NULLs allowed, key, generated.</summary>
+    public string Details => string.Join(" · ", new[]
+    {
+        column.TypeName,
+        column.Length is { } length and > 0 ? Loc.Instance.Format("Table.MetaLength", length) : null,
+        column.Precision is { } precision and > 0 ? Loc.Instance.Format("Table.MetaPrecision", precision, column.Scale ?? 0) : null,
+        column.IsNullable switch { false => Loc.Instance["Table.MetaNotNull"], true => Loc.Instance["Table.MetaNullable"], null => null },
+        column.IsKey ? Loc.Instance["Table.MetaKey"] : null,
+        column.IsGenerated ? Loc.Instance["Table.MetaGenerated"] : null,
+    }.OfType<string>());
+
     public string ShowLabel => Loc.Instance.Format("Table.ShowColumn", Name);
 
     public string PinLabel => Loc.Instance.Format("Table.PinColumn", Name);
@@ -164,6 +185,12 @@ public sealed partial class TableEditorViewModel
 
     /// <summary>Background of cells holding the same value as the current cell (in its column).</summary>
     public const string Occurrence = "#40E3B341";
+
+    /// <summary>A text column's loaded values, offered while typing in its cells.</summary>
+    public IEnumerable<string> SuggestionsFor(int ordinal) => Rows.Select(r => r.Row.Values[ordinal]).OfType<string>().Distinct().Order(StringComparer.CurrentCulture).Take(500);
+
+    /// <summary>The language a column's values are highlighted as (None: detected from the value).</summary>
+    public Tools.Values.CodeLanguage LanguageOf(int ordinal) => SettingOf(ordinal)?.Language ?? Tools.Values.CodeLanguage.None;
 
     private ColumnSetting? SettingOf(int ordinal) => ColumnSettings.FirstOrDefault(s => s.Column.Ordinal == ordinal);
 

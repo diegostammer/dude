@@ -1175,4 +1175,76 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.Select"), T("Table.ShrinkSelection"));
         docs.SelectedCells.Count.ShouldBe(4);
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0064", "DATA-0064", "GRID-0106", "DATA-0013", "DATA-0010")]
+    public async Task Columns_get_a_language_and_details_typing_suggests_values_and_rows_paste_across_tables()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_lang", """
+            CREATE TABLE ed_lang.pages (id int PRIMARY KEY, body text, css text, n int NOT NULL DEFAULT 0);
+            INSERT INTO ed_lang.pages VALUES (1, '<p class="x">hi</p>', '.a { color: red }', 1), (2, 'alpha', 'b { }', 2);
+            CREATE TABLE ed_lang.copy (id bigint PRIMARY KEY, name varchar(20), price text, qty numeric, note text);
+            """);
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.Check(T("Settings.GridSuggest"));
+        var pages = await u.OpenTable(h, "ed_lang", "pages");
+
+        // The columns panel lists what the server says about each column, and sets a language for text columns.
+        u.Toggle(T("Table.Columns"));
+        var details = pages.ColumnSettings[3].Details;
+        details.ShouldBe($"integer · {T("Table.MetaNotNull")}");
+        u.Find<TextBlock>(details).IsEffectivelyVisible.ShouldBeTrue();
+        pages.ColumnSettings[0].Details.ShouldContain(T("Table.MetaKey"));
+        u.Pick(string.Format(T("Table.LanguageColumn"), "css"), "CSS");
+        h.Screenshot("92-column-details");
+        u.Toggle(T("Table.Columns"));
+
+        // The value panel colours a value as its column's language, or as the language it looks like.
+        u.ClickCell(h.Grid(), 0, "css");
+        u.Toggle(T("Table.ValuePanel"));
+        await Until(() => pages.Value.View == ValueView.Highlighted, "the highlighted view");
+        pages.Value.Language.ShouldBe(Tools.Values.CodeLanguage.Css);
+        pages.Value.Tokens.ShouldContain(new Tools.Values.Token("color", Tools.Values.TokenKind.Attribute));
+        u.Find<SelectableTextBlock>(T("Value.Highlighted")).Inlines!.Count.ShouldBeGreaterThan(3);
+        u.ClickCell(h.Grid(), 0, "body");
+        pages.Value.View.ShouldBe(ValueView.Xml);
+        u.Pick(T("Value.ViewAs"), T("Enum.ValueView.Highlighted"));
+        pages.Value.Language.ShouldBe(Tools.Values.CodeLanguage.Xml);
+        u.Pick(T("Value.Language"), "HTML");
+        pages.Value.Tokens.ShouldContain(new Tools.Values.Token("class", Tools.Values.TokenKind.Attribute));
+        h.Screenshot("93-highlighted-value");
+        u.Toggle(T("Table.ValuePanel"));
+
+        // Typing in a text cell offers the column's loaded values.
+        var grid = h.Grid();
+        u.ClickCell(grid, 1, "body");
+        u.Press(PhysicalKey.F2);
+        u.SelectAllAndType("al");
+        var box = grid.GetVisualDescendants().OfType<AutoCompleteBox>().Single();
+        box.ItemsSource!.Cast<string>().ShouldBe(["<p class=\"x\">hi</p>", "alpha"]);
+        box.Text.ShouldBe("al");
+        box.IsKeyboardFocusWithin.ShouldBeTrue();
+        await Until(() => box.IsDropDownOpen, "the suggestions");
+        u.Type("pha2");
+        u.Press(PhysicalKey.Enter);
+        await Until(() => pages.Rows[1][1] as string == "alpha2", "the typed value");
+        u.Button(T("Table.RevertAll"));
+
+        // Rows copied from one table paste into another, the server converting the types.
+        var parts = await u.OpenTable(h, "ed_lang", "parts");
+        u.ClickCell(h.Grid(), 0, "name");
+        u.Press(PhysicalKey.C, RawInputModifiers.Control);
+        await Until(() => h.ClipboardText().Result?.StartsWith("1\tpart 001", StringComparison.Ordinal) == true, "the copied row");
+        var copy = await u.OpenTable(h, "ed_lang", "copy");
+        u.Button(T("Table.AddRow"));
+        u.ClickCell(h.Grid(), 0, "id");
+        u.Press(PhysicalKey.V, RawInputModifiers.Control);
+        await Until(() => copy.Rows[0][1] as string == "part 001", "the pasted row");
+        u.Button(T("Table.Submit"));
+        await Until(() => !copy.HasChanges && !copy.IsBusy, "the submit");
+        (await Scalar(h, source, "SELECT id || ' ' || name || ' ' || price || ' ' || qty FROM ed_lang.copy")).ShouldBe("1 part 001 2.00 1");
+        parts.Rows.Count.ShouldBe(120);
+    }
 }

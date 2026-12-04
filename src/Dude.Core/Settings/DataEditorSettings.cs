@@ -36,6 +36,9 @@ public sealed class DataEditorSettings
     /// <summary>A table read as one row opens in the record (transposed) layout.</summary>
     public bool AutoRecordMode { get; set; }
 
+    /// <summary>Typing in a text cell offers the column's other loaded values.</summary>
+    public bool SuggestValues { get; set; }
+
     /// <summary>What double-clicking a cell does.</summary>
     public GridDoubleClick DoubleClick { get; set; }
 

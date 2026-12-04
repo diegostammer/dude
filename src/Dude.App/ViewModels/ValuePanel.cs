@@ -24,6 +24,9 @@ public enum ValueView
     /// <summary>A number read as a UNIX timestamp.</summary>
     UnixTime,
     Array,
+
+    /// <summary>Text coloured as JSON, XML, HTML or CSS (read-only).</summary>
+    Highlighted,
 }
 
 /// <summary>An item of the array editor.</summary>
@@ -81,7 +84,7 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
     public ObservableCollection<ValueView> Views { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SelectedView), nameof(IsTextView), nameof(IsHexView), nameof(IsImageView), nameof(IsUnixView), nameof(IsArrayView), nameof(IsEncodedView), nameof(CanFormat), nameof(CanApply))]
+    [NotifyPropertyChangedFor(nameof(SelectedView), nameof(IsTextView), nameof(IsHexView), nameof(IsImageView), nameof(IsUnixView), nameof(IsArrayView), nameof(IsEncodedView), nameof(IsHighlightView), nameof(CanFormat), nameof(CanApply))]
     public partial ValueView View { get; set; }
 
     /// <summary>The view chosen in the "View as" list (the list briefly has no selection while it is refilled).</summary>
@@ -98,6 +101,21 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
     }
 
     public bool IsTextView => View is ValueView.Text or ValueView.Json or ValueView.Xml or ValueView.Encoded;
+
+    public bool IsHighlightView => View == ValueView.Highlighted;
+
+    /// <summary>Languages the highlighted view offers.</summary>
+    public static IReadOnlyList<CodeLanguage> Languages { get; } = Enum.GetValues<CodeLanguage>();
+
+    /// <summary>The language the highlighted view colours the value as.</summary>
+    [ObservableProperty]
+    public partial CodeLanguage Language { get; set; }
+
+    /// <summary>The value's coloured pieces in the highlighted view.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<Token> Tokens { get; private set; } = [];
+
+    partial void OnLanguageChanged(CodeLanguage value) => Tokens = Highlighter.Tokens(_value is null ? string.Empty : CellValues.FullText(_value), value);
 
     public bool IsEncodedView => View == ValueView.Encoded;
 
@@ -296,11 +314,12 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
         _ when IsArrayType(column) => [ValueView.Array, ValueView.Text],
         ValueKind.Number when column.ClrType == typeof(long) || column.ClrType == typeof(int) => [ValueView.Text, ValueView.UnixTime],
         ValueKind.Number or ValueKind.Boolean or ValueKind.Temporal => [ValueView.Text],
-        _ => [ValueView.Text, ValueView.Json, ValueView.Xml],
+        _ => [ValueView.Text, ValueView.Json, ValueView.Xml, ValueView.Highlighted],
     };
 
-    private static ValueView Default(ValueKind kind, ColumnInfo column) => kind switch
+    private ValueView Default(ValueKind kind, ColumnInfo column) => kind switch
     {
+        _ when editor.LanguageOf(column.Ordinal) != CodeLanguage.None && ViewsFor(kind, column).Contains(ValueView.Highlighted) => ValueView.Highlighted,
         ValueKind.Json => ValueView.Json,
         ValueKind.Xml => ValueView.Xml,
         ValueKind.Image => ValueView.Image,
@@ -330,6 +349,12 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
                 break;
             case ValueView.Image:
                 ImageBytes = value as byte[];
+                break;
+            case ValueView.Highlighted:
+                var full = value is null ? string.Empty : CellValues.FullText(value);
+                var language = editor.LanguageOf(_column) is var chosen and not CodeLanguage.None ? chosen : Highlighter.Detect(full);
+                Language = language;
+                Tokens = Highlighter.Tokens(full, language);
                 break;
             case ValueView.UnixTime:
                 UnixText = value is null ? null : CellValues.FromUnixTime(Convert.ToInt64(value, CultureInfo.InvariantCulture)) is { } time

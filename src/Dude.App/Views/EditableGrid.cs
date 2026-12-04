@@ -22,7 +22,9 @@ internal static class EditableGrid
     /// <param name="header">Shown name when it differs from the column's (a query alias).</param>
     /// <param name="choices">Values offered in a drop-down (booleans, enum labels); null for free typing.</param>
     /// <param name="look">Text colour and alignment by the column's type (grid appearance settings), or null.</param>
-    public static DataGridTemplateColumn Column(ColumnInfo column, bool readOnly, string? header = null, IReadOnlyList<string>? choices = null, CellLook? look = null)
+    /// <param name="suggestions">Values offered while typing (the column's other loaded values), or null.</param>
+    public static DataGridTemplateColumn Column(ColumnInfo column, bool readOnly, string? header = null, IReadOnlyList<string>? choices = null, CellLook? look = null,
+        Func<IEnumerable<string>>? suggestions = null)
     {
         var ordinal = column.Ordinal;
         return new DataGridTemplateColumn
@@ -50,7 +52,7 @@ internal static class EditableGrid
                 border.Bind(ToolTip.TipProperty, new Binding($"{nameof(GridRow.Tips)}[{ordinal}]"));
                 return border;
             }),
-            CellEditingTemplate = new FuncDataTemplate<GridRow>((_, _) => Editor(column, choices)),
+            CellEditingTemplate = new FuncDataTemplate<GridRow>((_, _) => Editor(column, choices, suggestions)),
         };
     }
 
@@ -92,7 +94,7 @@ internal static class EditableGrid
     /// The editor of a cell, by the column's type: a drop-down of the allowed values (with NULL), a date picker, a
     /// number box, or a text box. Every editor stages text that the server converts to the column's type.
     /// </summary>
-    internal static Control Editor(ColumnInfo column, IReadOnlyList<string>? choices)
+    internal static Control Editor(ColumnInfo column, IReadOnlyList<string>? choices, Func<IEnumerable<string>>? suggestions = null)
     {
         var value = $"[{column.Ordinal}]";
         Control editor;
@@ -113,6 +115,29 @@ internal static class EditableGrid
             var number = new NumericUpDown { MinHeight = 22, ShowButtonSpinner = false, FormatString = "G29", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
             number.Bind(NumericUpDown.ValueProperty, new Binding(value) { Mode = BindingMode.TwoWay, Converter = NumberValue.Instance });
             editor = number;
+        }
+        else if (suggestions is not null)
+        {
+            var complete = new AutoCompleteBox
+            {
+                MinHeight = 22,
+                MinimumPrefixLength = 1,
+                FilterMode = AutoCompleteFilterMode.StartsWith,
+                ItemsSource = suggestions().ToList(),
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            };
+            complete.Bind(AutoCompleteBox.TextProperty, new Binding(value) { Mode = BindingMode.TwoWay, Converter = EditText.Instance, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus });
+            complete.TemplateApplied += (_, e) =>
+            {
+                // The grid focuses the editor it shows; typing goes to the box's text field.
+                var text = e.NameScope.Find<TextBox>("PART_TextBox")!;
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    text.Focus();
+                    text.SelectAll();
+                });
+            };
+            editor = complete;
         }
         else
         {

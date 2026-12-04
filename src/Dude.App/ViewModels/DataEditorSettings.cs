@@ -108,6 +108,16 @@ public sealed class DataEditorSettingsViewModel(AppServices services) : Communit
         }
     }
 
+    public bool SuggestValues
+    {
+        get => S.SuggestValues;
+        set
+        {
+            S.SuggestValues = value;
+            services.Settings.Save();
+        }
+    }
+
     public bool AutoRecordMode
     {
         get => S.AutoRecordMode;

@@ -251,7 +251,8 @@ public sealed partial class TableEditorView : UserControl
         var settings = _editor!.Appearance;
         foreach (var column in _editor.VisibleColumns)
         {
-            _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer!.IsReadOnly(column.Ordinal), choices: _editor.ChoicesFor(column), look: EditableGrid.LookOf(column, settings))); // columns exist once rows were read
+            _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer!.IsReadOnly(column.Ordinal), choices: _editor.ChoicesFor(column), look: EditableGrid.LookOf(column, settings),
+                suggestions: settings.SuggestValues && column.ClrType == typeof(string) ? () => _editor.SuggestionsFor(column.Ordinal) : null)); // columns exist once rows were read
         }
 
         if (settings.FontFamily.Length > 0)

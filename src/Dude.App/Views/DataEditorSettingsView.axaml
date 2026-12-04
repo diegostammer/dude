@@ -25,6 +25,7 @@
     <CheckBox IsChecked="{Binding RightAlignNumbers}" Content="{l:Tr Settings.GridRightNumbers}" AutomationProperties.Name="{l:Tr Settings.GridRightNumbers}" />
     <CheckBox IsChecked="{Binding ShowColumnTypes}" Content="{l:Tr Settings.GridHeaderTypes}" AutomationProperties.Name="{l:Tr Settings.GridHeaderTypes}" />
     <CheckBox IsChecked="{Binding ShowHints}" Content="{l:Tr Settings.GridHints}" AutomationProperties.Name="{l:Tr Settings.GridHints}" />
+    <CheckBox IsChecked="{Binding SuggestValues}" Content="{l:Tr Settings.GridSuggest}" AutomationProperties.Name="{l:Tr Settings.GridSuggest}" />
     <CheckBox IsChecked="{Binding AutoRecordMode}" Content="{l:Tr Settings.GridAutoRecord}" AutomationProperties.Name="{l:Tr Settings.GridAutoRecord}" />
     <TextBlock Text="{l:Tr Settings.GridDoubleClick}" />
     <ComboBox ItemsSource="{Binding DoubleClickChoices}" SelectedItem="{Binding DoubleClick}" Width="220" AutomationProperties.Name="{l:Tr Settings.GridDoubleClick}">

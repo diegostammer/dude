@@ -260,11 +260,11 @@
               <Button Content="{l:Tr Table.ResetWidths}" Command="{Binding ResetColumnWidthsCommand}" Margin="0,0,4,4" AutomationProperties.Name="{l:Tr Table.ResetWidths}" />
             </WrapPanel>
             <ScrollViewer>
-              <ItemsControl ItemsSource="{Binding ColumnSettings}">
+              <ItemsControl ItemsSource="{Binding ColumnSettings}" Margin="0,0,14,0">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ColumnSetting">
                     <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="0,4">
-                      <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
+                      <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto">
                         <CheckBox IsChecked="{Binding IsVisible}" AutomationProperties.Name="{Binding ShowLabel}" ToolTip.Tip="{Binding ShowLabel}">
                           <TextBlock>
                             <Run Text="{Binding Name}" />
@@ -290,7 +290,16 @@
                               </DataTemplate>
                             </ComboBox.ItemTemplate>
                           </ComboBox>
+                          <ComboBox ItemsSource="{x:Static vm:ColumnSetting.Languages}" SelectedItem="{Binding Language}" IsVisible="{Binding HasLanguages}" MinWidth="90" Height="26"
+                                    AutomationProperties.Name="{Binding LanguageLabel}">
+                            <ComboBox.ItemTemplate>
+                              <DataTemplate>
+                                <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+                              </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                          </ComboBox>
                         </StackPanel>
+                        <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Classes="muted" Text="{Binding Details}" TextWrapping="Wrap" Margin="24,2,0,0" />
                       </Grid>
                     </Border>
                   </DataTemplate>
