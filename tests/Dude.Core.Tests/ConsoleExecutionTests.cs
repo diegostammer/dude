@@ -96,6 +96,8 @@ public class ConsoleExecutionTests : IDisposable
         var last = history.AuditLog()[^1];
         (last.Actor, last.Target).ShouldBe((Environment.UserName, "shop"));
         new RunOptions().SingleBatch.ShouldBeFalse();
+        history.Dispose();
+        history.Search().ShouldBeEmpty();
     }
 
     [Fact]

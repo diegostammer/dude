@@ -172,7 +172,7 @@ public static class KeymapPresets
         (ConsoleCommandIds.Find, ["Ctrl+F"]),
         (ConsoleCommandIds.ToggleComment, ["Ctrl+Slash"]),
         (ConsoleCommandIds.UpperCase, ["Ctrl+Shift+U"]),
-        (ConsoleCommandIds.InsertUuid, ["Ctrl+Alt+G"]),
+        (ConsoleCommandIds.InsertUuid, ["Ctrl+Alt+U"]),
         (ConsoleCommandIds.NextOccurrence, ["Ctrl+F3"]),
         (ConsoleCommandIds.PreviousOccurrence, ["Ctrl+Shift+F3"]),
         (ConsoleCommandIds.ToggleBookmark, ["Ctrl+F2"]),

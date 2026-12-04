@@ -308,11 +308,7 @@ public sealed partial class QueryConsoleView : UserControl
         }
         else if (typed == "\n")
         {
-            var current = document.GetLineByOffset(caret);
-            if (current.PreviousLine is not { } previous)
-            {
-                return;
-            }
+            var previous = document.GetLineByOffset(caret).PreviousLine!; // Enter just made the line before
 
             if (settings.KeywordCaseOnEnter)
             {
@@ -677,11 +673,6 @@ public sealed partial class QueryConsoleView : UserControl
 
             foreach (var (offset, label) in console.Timings)
             {
-                if (offset >= text.Length)
-                {
-                    continue;
-                }
-
                 var line = textView.Document.GetLineByOffset(offset);
                 if (textView.GetVisualLine(line.LineNumber) is not { } visual)
                 {

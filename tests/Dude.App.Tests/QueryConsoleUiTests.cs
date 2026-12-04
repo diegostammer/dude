@@ -230,7 +230,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
 
     [AvaloniaFact]
     [Feature("EDIT-0155", "EDIT-0094", "EDIT-0244", "EDIT-0131", "EDIT-0103", "EDIT-0158", "EDIT-0061", "EDIT-0086", "EDIT-0240", "EXEC-0078", "EXEC-0115",
-        "EXEC-0107", "EDIT-0087", "EDIT-0047", "EDIT-0048", "EDIT-0089", "EDIT-0076", "EDIT-0085", "EDIT-0157", "EDIT-0084", "EDIT-0055")]
+        "EXEC-0107", "EXEC-0020", "EDIT-0087", "EDIT-0047", "EDIT-0048", "EDIT-0089", "EDIT-0076", "EDIT-0085", "EDIT-0157", "EDIT-0084", "EDIT-0055")]
     public async Task The_sql_editor_transforms_text_navigates_statements_and_helps_while_typing()
     {
         using var h = new Harness();
@@ -271,7 +271,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Click(h.In<Button>(console, T("Console.CopyOneLine")));
         (await h.ClipboardText()).ShouldBe("SELECT a,b FROM t");
         u.Write(h, console, "SELECT ");
-        u.Press(PhysicalKey.G, Ctrl | Alt);
+        u.Press(PhysicalKey.U, Ctrl | Alt);
         console.Text.ShouldMatch("^SELECT [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
         u.ChooseFromMenu(editor, T("Console.InsertUuid"));
         console.Text.Length.ShouldBe("SELECT ".Length + 72);
@@ -440,6 +440,14 @@ public class QueryConsoleUiTests(PostgresUi pg)
         var margin = editor.TextArea.LeftMargins.OfType<Avalonia.Controls.Control>().First();
         u.Click(margin);
         await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name.StartsWith('n'), "the statement of the gutter marker");
+
+        // The run time of the first statement is drawn on its line, which scrolls away at the end.
+        u.Click(editor);
+        u.Press(PhysicalKey.Home, Ctrl);
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Timings.ContainsKey(0), "the first statement");
+        u.Press(PhysicalKey.End, Ctrl);
+        h.Screenshot("79-console-end-of-script");
     }
 
     [AvaloniaFact]

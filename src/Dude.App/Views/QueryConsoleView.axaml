@@ -179,7 +179,7 @@
                 <MenuItem Header="{l:Tr Console.InList}" Tag="editor.inList" />
                 <MenuItem Header="{l:Tr Console.RemoveComments}" Tag="editor.removeComments" />
                 <MenuItem Header="{l:Tr Console.Compact}" Tag="editor.compact" />
-                <MenuItem Header="{l:Tr Console.InsertUuid}" InputGesture="Ctrl+Alt+G" Tag="editor.insertUuid" />
+                <MenuItem Header="{l:Tr Console.InsertUuid}" InputGesture="Ctrl+Alt+U" Tag="editor.insertUuid" />
                 <Separator />
                 <MenuItem Header="{l:Tr Console.CopyCSharp}" Tag="editor.copyCSharp" />
                 <MenuItem Header="{l:Tr Console.CopyJava}" Tag="editor.copyJava" />

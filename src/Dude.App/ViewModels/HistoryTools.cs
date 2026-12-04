@@ -109,9 +109,6 @@ public sealed partial class HistoryToolViewModel : Tool
         Source = Sources.FirstOrDefault(s => s.Value == selected) ?? Sources[0];
     }
 
-    /// <summary>Shows only what a data source ran.</summary>
-    public void FilterBy(Guid dataSourceId) => Source = Sources.FirstOrDefault(s => s.Value == dataSourceId) ?? Source;
-
     [RelayCommand]
     public void Refresh()
     {

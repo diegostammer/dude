@@ -475,11 +475,6 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     {
         _syncingSession = true;
         TransactionStatus = connection.Session.TransactionStatus;
-        if (connection.Session.CurrentSchema is { } schema && !Schemas.Contains(schema))
-        {
-            Schemas.Add(schema);
-        }
-
         CurrentSchema = connection.Session.CurrentSchema;
         _syncingSession = false;
     }
@@ -681,8 +676,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             Output.Add(Loc.Instance["Console.Cancelled"]);
         }
-        catch (ConnectionException e)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
+            // Connection failures (unreachable server, wrong password) end the run with their message.
             Output.Add(e.Message);
             failed = true;
         }
@@ -915,7 +911,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             Output.Add(error ?? $"{expression} = {Convert.ToString(value, CultureInfo.CurrentCulture) ?? "NULL"}");
             SyncSession(connection);
         }
-        catch (ConnectionException e)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
             Output.Add(e.Message);
         }
@@ -949,15 +945,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     private void Analyze()
     {
-        IReadOnlyList<ScriptStatement> statements;
-        try
-        {
-            statements = ScriptSplitter.Split(Text, Dialect, Split);
-        }
-        catch (FormatException)
-        {
-            statements = [];
-        }
+        var statements = ScriptSplitter.Split(Text, Dialect, Split);
 
         Outline.Clear();
         foreach (var s in statements)
@@ -1173,12 +1161,19 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         if (NextBookmark(LineOf(Caret)) is { } line)
         {
             var offset = 0;
-            for (var i = 1; i < line && offset >= 0; i++)
+            for (var i = 1; i < line; i++)
             {
-                offset = Text.IndexOf('\n', offset) + 1;
+                var next = Text.IndexOf('\n', offset);
+                if (next < 0)
+                {
+                    offset = Text.Length; // the line went away: its bookmark leads to the end
+                    break;
+                }
+
+                offset = next + 1;
             }
 
-            CaretRequested?.Invoke(this, (Math.Max(0, offset), 0));
+            CaretRequested?.Invoke(this, (offset, 0));
         }
     }
 
@@ -1258,9 +1253,6 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     [RelayCommand]
     public void ClearOutput() => Output.Clear();
-
-    [RelayCommand]
-    public void ToggleOptions() => ShowOptions = !ShowOptions;
 
     // ---- Result tabs --------------------------------------------------------------------------
 
