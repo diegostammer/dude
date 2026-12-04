@@ -188,3 +188,39 @@ public class SqlGeneratorTests
         Should.Throw<ArgumentNullException>(() => new GenerateSqlViewModel(new Dude.Core.Connections.DataSource(), null!, Dude.Drivers.PostgreSql.PostgresDialect.Instance, () => Task.FromResult<string?>(null)));
     }
 }
+
+/// <summary>The export dialog with several tables: zipped files and folders that are not there.</summary>
+public class BatchExportTests
+{
+    private static async IAsyncEnumerable<object?[]> Rows(int n)
+    {
+        for (var i = 0; i < n; i++)
+        {
+            await Task.Yield();
+            yield return [i];
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Several_tables_zip_one_file_each_and_need_an_existing_folder()
+    {
+        using var h = new Harness();
+        var source = new Dude.Core.Connections.DataSource { Name = "S" };
+        IReadOnlyList<Dude.Sdk.Sessions.ColumnInfo> columns = [new Dude.Sdk.Sessions.ColumnInfo { Ordinal = 0, Name = "n", TypeName = "int" }];
+        var request = new ExportRequest(source, "a", columns, _ => Rows(2)) { More = [new ExportRequest(source, "b", columns, _ => Rows(3))] };
+        var export = new ExportViewModel(h.Services, request);
+        var folder = Directory.CreateDirectory(Path.Combine(Harness.RepoRoot, "artifacts", "batch-export", Guid.NewGuid().ToString("N"))).FullName;
+        export.FilePath = Path.Combine(folder, "missing", "${table}.csv");
+        export.Export();
+        export.Status.ShouldBe(T("Export.BadFile"));
+        export.FilePath = Path.Combine(folder, "${table}.csv");
+        export.Zip = true;
+        export.Export();
+        await Until(() => !export.IsRunning, "the export");
+        export.StatusIsError.ShouldBeFalse(export.Status);
+        File.Exists(Path.Combine(folder, "a.csv.zip")).ShouldBeTrue();
+        File.Exists(Path.Combine(folder, "b.csv.zip")).ShouldBeTrue();
+        export.Status.ShouldBe(Dude.App.Localization.Loc.Instance.Format("Export.DoneMany", 5, 2, folder));
+        Directory.Delete(folder, recursive: true);
+    }
+}
