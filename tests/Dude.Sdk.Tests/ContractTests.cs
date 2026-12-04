@@ -496,5 +496,27 @@ public class DriverContractTests
         builder.ParameterMarker(1).ShouldBe("@p1");
         driver.Dialect.RowIdColumn.ShouldBeNull();
         driver.Dialect.RowIdSelect.ShouldBeNull();
+        driver.BackupTools.ShouldBeNull("drivers without native dump tools have none");
+    }
+}
+
+public class BackupContractTests
+{
+    [Fact]
+    [Feature("BKUP-0010")]
+    public void Dump_objects_name_a_schema_or_one_of_its_tables_and_commands_keep_secrets_apart()
+    {
+        new Backup.DumpObject("sales").ToString().ShouldBe("sales");
+        new Backup.DumpObject("sales", "orders").ToString().ShouldBe("sales.orders");
+        var options = new Backup.DumpOptions { File = "a.sql" };
+        (options.Format, options.Content, options.Consistency, options.Jobs).ShouldBe((Backup.DumpFormat.Plain, Backup.DumpContent.SchemaAndData, Backup.DumpConsistency.SingleTransaction, 1));
+        new Backup.RestoreOptions { File = "a" }.ExitOnError.ShouldBeTrue();
+        new Backup.GlobalsOptions { File = "g" }.RolesOnly.ShouldBeFalse();
+        var command = new Backup.NativeCommand("pg_dump", ["--file=/tmp/a b"]);
+        (command.Environment.Count, command.Secrets.Count, command.PathArguments.Count).ShouldBe((0, 0, 0));
+        Backup.NativeCommand.SplitPath("--file=/tmp/a b").ShouldBe(("--file=", "/tmp/a b"));
+        Backup.NativeCommand.SplitPath("/tmp/a=b").ShouldBe((string.Empty, "/tmp/a=b"));
+        Backup.NativeCommand.SplitPath("--verbose").ShouldBe((string.Empty, "--verbose"));
+        Should.Throw<ArgumentNullException>(() => Backup.NativeCommand.SplitPath(null!));
     }
 }

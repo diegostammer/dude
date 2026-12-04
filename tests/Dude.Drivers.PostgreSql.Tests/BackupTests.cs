@@ -290,13 +290,24 @@ public class BuiltInDumpTests(PostgresFixture pg) : IAsyncLifetime
     public async Task The_whole_database_dumps_with_extensions_and_excluded_tables()
     {
         var probe = $"probe_{Guid.NewGuid():N}"[..14];
-        await PostgresFixture.OkAsync(Session, $"CREATE TABLE public.{probe} (id int)");
+        await PostgresFixture.OkAsync(Session, $"""
+            CREATE TABLE public.{probe} (id int);
+            CREATE VIEW public.{probe}_v AS SELECT id FROM public.{probe};
+            CREATE MATERIALIZED VIEW public.{probe}_m AS SELECT id FROM public.{probe};
+            CREATE SEQUENCE public.{probe}_s;
+            CREATE DOMAIN public.{probe}_d AS int;
+            CREATE TYPE public.{probe}_t AS ENUM ('a');
+            """);
         var script = await DumpAsync(new DumpOptions { File = "all.sql", ExcludeTables = ["cat.scratch"], NoOwner = true, Clean = true });
-        await PostgresFixture.OkAsync(Session, $"DROP TABLE public.{probe}");
+        await PostgresFixture.OkAsync(Session, $"DROP TABLE public.{probe} CASCADE; DROP SEQUENCE public.{probe}_s; DROP DOMAIN public.{probe}_d; DROP TYPE public.{probe}_t;");
         script.ShouldContain("CREATE EXTENSION IF NOT EXISTS pgcrypto;");
         script.ShouldNotContain("CREATE UNLOGGED TABLE cat.scratch");
         script.ShouldContain("CREATE SCHEMA cat;");
         script.ShouldContain($"DROP TABLE public.{probe} CASCADE;");
+        foreach (var (kind, suffix) in new[] { ("VIEW", "_v"), ("MATERIALIZED VIEW", "_m"), ("SEQUENCE", "_s"), ("DOMAIN", "_d"), ("TYPE", "_t") })
+        {
+            script.ShouldContain($"DROP {kind} public.{probe}{suffix} CASCADE;");
+        }
         await Should.ThrowAsync<ArgumentNullException>(() => Session.DumpAsync(null!, TextWriter.Null, cancellationToken: Ct));
         await Should.ThrowAsync<ArgumentNullException>(() => Session.DumpAsync(new DumpOptions { File = "x" }, null!, cancellationToken: Ct));
     }
