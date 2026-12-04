@@ -11,6 +11,8 @@
       <CheckBox IsChecked="{Binding ShowSize}" Content="{l:Tr Properties.Size}" AutomationProperties.Name="{l:Tr Properties.Size}" />
       <CheckBox IsChecked="{Binding ShowOwner}" Content="{l:Tr Properties.Owner}" AutomationProperties.Name="{l:Tr Properties.Owner}" />
       <CheckBox IsChecked="{Binding ShowComment}" Content="{l:Tr DataSource.Comment}" AutomationProperties.Name="{l:Tr DataSource.Comment}" />
+      <Button Content="{l:Tr Objects.Export}" Command="{Binding ExportHtmlCommand}" AutomationProperties.Name="{l:Tr Objects.Export}" />
+      <Button Content="{l:Tr Objects.Print}" Command="{Binding PrintCommand}" AutomationProperties.Name="{l:Tr Objects.Print}" />
     </WrapPanel>
     <DataGrid x:Name="ObjectsGrid" Margin="0,6,0,0" ItemsSource="{Binding Items}" IsReadOnly="True" AutoGenerateColumns="False"
               CanUserSortColumns="True" GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Objects.List}">

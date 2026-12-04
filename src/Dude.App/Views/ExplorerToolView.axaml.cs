@@ -184,6 +184,12 @@ public sealed partial class ExplorerToolView : UserControl
             return;
         }
 
+        if (node is FileNode { IsDirectory: false })
+        {
+            explorer.OpenFileCommand.Execute(null);
+            return;
+        }
+
         var action = explorer.Options.DoubleClick;
         if (action != Core.Settings.ExplorerDoubleClick.Expand
             && (node is ObjectNode { Children.Count: 0 } or ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable }))

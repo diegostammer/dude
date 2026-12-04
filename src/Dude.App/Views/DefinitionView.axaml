@@ -17,7 +17,12 @@
                 ToolTip.Tip="{l:Tr Ddl.OpenInConsole}" AutomationProperties.Name="{l:Tr Ddl.OpenInConsole}">
           <c:Icon Kind="SquareTerminal" />
         </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ReloadCommand}" IsVisible="{Binding CanReload}"
+                ToolTip.Tip="{l:Tr Ddl.Reload}" AutomationProperties.Name="{l:Tr Ddl.Reload}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
         <TextBlock Text="{l:Tr Ddl.ReadOnly}" Classes="muted" VerticalAlignment="Center" Margin="8,0" />
+        <TextBlock Text="{Binding Status}" VerticalAlignment="Center" Margin="8,0" />
       </StackPanel>
     </Border>
     <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}">

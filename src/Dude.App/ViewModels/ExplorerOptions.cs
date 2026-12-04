@@ -9,13 +9,13 @@ using Dude.Sdk.Metadata;
 namespace Dude.App.ViewModels;
 
 /// <summary>A checkable entry of a sub-menu (an object kind shown or hidden).</summary>
-public sealed partial class ToggleChoice(string key, System.Windows.Input.ICommand command) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+public sealed partial class ToggleChoice(string key, System.Windows.Input.ICommand command, string? parameter = null, bool translate = true) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
-    public string Title => Loc.Instance[key];
+    public string Title => translate ? Loc.Instance[key] : key;
 
     public System.Windows.Input.ICommand Command => command;
 
-    public string Parameter => key;
+    public string Parameter => parameter ?? key;
 
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
     public partial bool IsChecked { get; set; }
@@ -72,7 +72,7 @@ public sealed partial class ExplorerToolViewModel
     {
         var selected = Selected?.PathBelow(null);
         Rebuild();
-        foreach (var node in Roots.SelectMany(Flatten).OfType<DataSourceNode>().Where(n => n.Model is not null).ToList())
+        foreach (var node in AllNodes.OfType<DataSourceNode>().Where(n => n.Model is not null).ToList())
         {
             node.Update(node.Source);
             if (reload)
@@ -86,7 +86,7 @@ public sealed partial class ExplorerToolViewModel
         }
 
         MarkOpenObjects();
-        if (selected is not null && Roots.SelectMany(Flatten).FirstOrDefault(n => n.PathBelow(null) == selected) is { } again)
+        if (selected is not null && AllNodes.FirstOrDefault(n => n.PathBelow(null) == selected) is { } again)
         {
             Selected = again; // the same row, laid out anew
         }
@@ -103,7 +103,7 @@ public sealed partial class ExplorerToolViewModel
         nameof(ShowSizes), nameof(ShowRefreshTime), nameof(GroupByKind), nameof(GroupByPrefix), nameof(CompactFolders), nameof(ShowTableChildren),
         nameof(ConstraintsUnderSchema), nameof(NonEmptyTablesOnly), nameof(DefaultSchemaOnly), nameof(BoldOpenObjects), nameof(LoadSources), nameof(SyncAfterDdl), nameof(FollowActiveTab),
         nameof(IsSortAlphabetical), nameof(IsSortNatural), nameof(IsModeAdvanced), nameof(IsModeSimple), nameof(IsModeCustom), nameof(IsDoubleClickOpen),
-        nameof(IsDoubleClickDefinition), nameof(IsDoubleClickExpand), nameof(IsRefreshOff), nameof(IsRefresh1), nameof(IsRefresh5), nameof(IsRefresh15),
+        nameof(IsDoubleClickDefinition), nameof(IsDoubleClickExpand), nameof(IsRefreshOff), nameof(IsRefresh1), nameof(IsRefresh5), nameof(IsRefresh15), nameof(AutoLevels), nameof(ShowLevels), nameof(FullReloads), nameof(FlattenVirtualFolders), nameof(FilterSetChoices), nameof(BundledChoices),
         nameof(KindChoices), nameof(HasNoDataSources),
     ];
 
@@ -229,7 +229,7 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>Selects a table of a loaded data source in the tree (the object of a tab).</summary>
     public bool LocateTable(Guid source, string? schema, string table)
     {
-        var node = Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source && n.Model is not null);
+        var node = AllNodes.OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source && n.Model is not null);
         return node is not null && Locate(node, null, schema is null ? [node.Model!.Name, table] : [node.Model!.Name, schema, table]);
     }
 
@@ -320,7 +320,7 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public void CollapseAll()
     {
-        foreach (var node in Roots.SelectMany(Flatten))
+        foreach (var node in AllNodes)
         {
             node.IsExpanded = false;
         }
@@ -374,9 +374,9 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public void Pin()
     {
-        if (SelectedBookmark is { } bookmark && Selected is ObjectNode node && !IsPinnedSelected)
+        if (Selected is ObjectNode node && !IsPinnedSelected)
         {
-            Options.Bookmarks.Add(bookmark);
+            Options.Bookmarks.Add(SelectedBookmark!);
             Services.Settings.Save();
             node.Source.Regroup();
             MarkOpenObjects();
@@ -386,8 +386,9 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public void Unpin()
     {
-        if (SelectedBookmark is { } bookmark && Selected is ObjectNode node)
+        if (Selected is ObjectNode node)
         {
+            var bookmark = SelectedBookmark!;
             Options.Bookmarks.RemoveAll(b => Same(b, bookmark));
             Services.Settings.Save();
             Selected = null;
@@ -549,7 +550,7 @@ public sealed partial class ExplorerToolViewModel
 
     private void MarkOpenObjects()
     {
-        foreach (var node in Roots.SelectMany(Flatten).OfType<ObjectNode>())
+        foreach (var node in AllNodes.OfType<ObjectNode>())
         {
             node.IsOpen = Options.BoldOpenObjects && _open.Contains((node.Source.Source.Id, node.Model.Ancestor(ObjectKind.Schema)?.Name, node.Model.Name));
         }
@@ -572,9 +573,9 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>The periodic reload: every connected data source loads its metadata again.</summary>
     internal void RefreshTick()
     {
-        foreach (var node in Roots.SelectMany(Flatten).OfType<DataSourceNode>().Where(n => n.IsConnected && !n.IsLoading).ToList())
+        foreach (var node in AllNodes.OfType<DataSourceNode>().Where(n => n.IsConnected && !n.IsLoading).ToList())
         {
-            _ = node.RefreshAsync();
+            _ = RefreshDataSourceAsync(node);
         }
     }
 
@@ -596,7 +597,7 @@ public sealed partial class ExplorerToolViewModel
     internal void StatementRan(HistoryEntry entry)
     {
         if (Options.SyncAfterDdl && entry.Status == RunStatus.Succeeded && entry.DataSourceId is { } id && Ddl().IsMatch(entry.Sql)
-            && Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == id && n.IsConnected && !n.IsLoading) is { } node)
+            && AllNodes.OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == id && n.IsConnected && !n.IsLoading) is { } node)
         {
             _ = node.RefreshAsync();
         }

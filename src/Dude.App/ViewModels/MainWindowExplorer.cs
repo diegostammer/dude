@@ -9,13 +9,24 @@ public sealed partial class MainWindowViewModel
     {
         var explorer = Factory.Explorer;
         explorer.CopyRequested += (_, text) => CopyToClipboard(text);
-        explorer.DefinitionRequested += (_, request) => Factory.OpenDocument(Definition(request.Source, request.Title, request.Text));
+        explorer.DefinitionRequested += (_, request) =>
+        {
+            var document = Definition(request.Source, request.Title, request.Text);
+            document.Fetch = request.Fetch;
+            Factory.OpenDocument(document);
+        };
         explorer.MonitorRequested += (_, request) => OpenMonitor(request.Source, request.Kind);
         explorer.RunInConsoleRequested += (_, request) => OpenConsole(request.Source, request.Sql, run: true);
         explorer.FindObjectsRequested += (_, _) => Factory.OpenDocument(FindObjects());
         explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
         explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));
         explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
+        explorer.ManageFiltersRequested += (_, _) => Factory.OpenDocument(FilterSets());
+        WireFiles();
+        explorer.CliRequested += (_, source) =>
+            ((CliConsoleViewModel)Factory.OpenDocument(new CliConsoleViewModel(_services, source) { AskText = (title, text) => Prompt.AskAsync(title, text) })).Start();
+        Factory.DocumentClosed += (_, document) => (document as CliConsoleViewModel)?.Dispose();
+        explorer.VirtualRulesRequested += (_, node) => Factory.OpenDocument(new VirtualRulesViewModel(_services, explorer, node));
         explorer.Choose = Choice.AskAsync;
         explorer.CatalogRequested += (_, _) => OpenCatalog();
         explorer.NewWindowRequested += (_, source) => OpenInNewWindow(source);
@@ -31,6 +42,27 @@ public sealed partial class MainWindowViewModel
         };
         explorer.LocateActiveRequested += (_, _) => LocateActiveTab();
         Factory.DocumentClosed += (_, _) => MarkOpenObjects();
+    }
+
+    /// <summary>The Files tool window: prompts, opening files and tabs, workspaces and windows.</summary>
+    private void WireFiles()
+    {
+        var files = Factory.Files;
+        Factory.Explorer.Files = files;
+        files.AskText = (title, text) => Prompt.AskAsync(title, text);
+        files.Confirm = Confirm.AskAsync;
+        files.OpenFileRequested += (_, path) => OpenFiles([path]);
+        files.DocumentRequested += (_, document) => Factory.OpenDocument(document);
+        files.WorkspaceRequested += (_, request) => OpenWorkspaceFolder(request.Folder, request.Create);
+        files.NewWindowRequested += (_, _) => NewWindow();
+        files.QueryFilesOptionChanged += (_, _) => Factory.Explorer.ApplyOptions();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(WorkspaceName))
+            {
+                files.Rebuild();
+            }
+        };
     }
 
     /// <summary>Selects the active table tab's table in the explorer.</summary>
@@ -76,6 +108,8 @@ public sealed partial class MainWindowViewModel
 
     private FindObjectsViewModel FindObjects(string? id = null) => new(Factory.Explorer, id);
 
+    private FilterSetsViewModel FilterSets(string? id = null) => new(Factory.Explorer, id) { AskName = (title, text) => Prompt.AskAsync(title, text) };
+
     private FindInDataViewModel FindInData(DataSource source, string? schema = null, string? table = null, string? id = null)
     {
         var document = new FindInDataViewModel(_services, source, () => DataSourceNodeOf(source)?.Model, schema, table, id);
@@ -108,7 +142,12 @@ public sealed partial class MainWindowViewModel
     {
         ArgumentNullException.ThrowIfNull(node);
         var explorer = Factory.Explorer;
-        var source = explorer.SelectedSource?.Source ?? ((DataSourceNode)node).Source;
+        var source = explorer.SelectedSource?.Source ?? node switch
+        {
+            ObjectNode o => o.Source.Source,
+            DatabaseNode d => d.Source.Source,
+            _ => ((DataSourceNode)node).Source,
+        };
         DudeDocument document = kind switch
         {
             "roles" => Roles(source),

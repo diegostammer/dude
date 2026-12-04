@@ -6,6 +6,20 @@
              x:Class="Dude.App.Views.ExplorerToolView"
              x:DataType="vm:ExplorerToolViewModel">
   <UserControl.Styles>
+    <Style Selector="MenuItem#FilterSetMenu > MenuItem" x:DataType="vm:ToggleChoice">
+      <Setter Property="Header" Value="{Binding Title}" />
+      <Setter Property="ToggleType" Value="Radio" />
+      <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
+      <Setter Property="Command" Value="{Binding Command}" />
+      <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+    </Style>
+    <Style Selector="MenuItem#BundledMenu > MenuItem" x:DataType="vm:ToggleChoice">
+      <Setter Property="Header" Value="{Binding Title}" />
+      <Setter Property="ToggleType" Value="CheckBox" />
+      <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
+      <Setter Property="Command" Value="{Binding Command}" />
+      <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+    </Style>
     <Style Selector="MenuItem#KindMenu > MenuItem" x:DataType="vm:ToggleChoice">
       <Setter Property="Header" Value="{Binding Title}" />
       <Setter Property="ToggleType" Value="CheckBox" />
@@ -61,6 +75,10 @@
               ToolTip.Tip="{l:Tr Explorer.LocateTab}" AutomationProperties.Name="{l:Tr Explorer.LocateTab}">
         <c:Icon Kind="Locate" />
       </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ManageFiltersCommand}"
+              ToolTip.Tip="{l:Tr Filters.Manage}" AutomationProperties.Name="{l:Tr Filters.Manage}">
+        <c:Icon Kind="Funnel" />
+      </Button>
       <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CollapseAllCommand}"
               ToolTip.Tip="{l:Tr Explorer.CollapseAll}" AutomationProperties.Name="{l:Tr Explorer.CollapseAll}">
         <c:Icon Kind="ListCollapse" />
@@ -87,6 +105,7 @@
           <MenuItem Header="{l:Tr Explorer.KeysUnderSchema}" ToggleType="CheckBox" IsChecked="{Binding ConstraintsUnderSchema, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.NonEmptyTables}" ToggleType="CheckBox" IsChecked="{Binding NonEmptyTablesOnly, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.DefaultSchemaOnly}" ToggleType="CheckBox" IsChecked="{Binding DefaultSchemaOnly, Mode=TwoWay}" />
+          <MenuItem x:Name="FilterSetMenu" Header="{l:Tr Filters.Sets}" ItemsSource="{Binding FilterSetChoices}" />
           <Separator />
           <MenuItem Header="{l:Tr Explorer.Mode}">
             <MenuItem Header="{l:Tr Explorer.ModeAdvanced}" ToggleType="Radio" IsChecked="{Binding IsModeAdvanced, Mode=OneWay}" Command="{Binding SetViewModeCommand}" CommandParameter="Advanced" />
@@ -105,6 +124,13 @@
           </MenuItem>
           <Separator />
           <MenuItem Header="{l:Tr Explorer.LoadSources}" ToggleType="CheckBox" IsChecked="{Binding LoadSources, Mode=TwoWay}" />
+          <MenuItem Header="{l:Tr Explorer.Advanced}">
+            <MenuItem Header="{l:Tr Explorer.AutoLevels}" ToggleType="CheckBox" IsChecked="{Binding AutoLevels, Mode=TwoWay}" />
+            <MenuItem Header="{l:Tr Explorer.ShowLevels}" ToggleType="CheckBox" IsChecked="{Binding ShowLevels, Mode=TwoWay}" />
+            <MenuItem Header="{l:Tr Explorer.FullReloads}" ToggleType="CheckBox" IsChecked="{Binding FullReloads, Mode=TwoWay}" />
+            <MenuItem x:Name="BundledMenu" Header="{l:Tr Explorer.Bundled}" ItemsSource="{Binding BundledChoices}" />
+            <MenuItem Header="{l:Tr Explorer.FlattenVirtual}" ToggleType="CheckBox" IsChecked="{Binding FlattenVirtualFolders, Mode=TwoWay}" />
+          </MenuItem>
           <MenuItem Header="{l:Tr Explorer.SyncAfterDdl}" ToggleType="CheckBox" IsChecked="{Binding SyncAfterDdl, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.FollowTab}" ToggleType="CheckBox" IsChecked="{Binding FollowActiveTab, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.AutoReload}">
@@ -129,7 +155,7 @@
         <Button Classes="accent" HorizontalAlignment="Center" Command="{Binding NewDataSourceCommand}" Content="{l:Tr Explorer.NewConnection}"
                 AutomationProperties.Name="{l:Tr Explorer.NewConnection}" />
       </StackPanel>
-      <TreeView x:Name="Tree" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Explorer.Title}"
+      <TreeView x:Name="Tree" Padding="0,0,0,20" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Explorer.Title}"
                 IsVisible="{Binding !HasNoDataSources}" DragDrop.AllowDrop="True"
                 SelectionMode="Multiple">
         <TreeView.Styles>
@@ -140,6 +166,9 @@
           </Style>
           <Style Selector="TextBlock.open">
             <Setter Property="FontWeight" Value="Bold" />
+          </Style>
+          <Style Selector="TextBlock.virtual">
+            <Setter Property="FontStyle" Value="Italic" />
           </Style>
           <Style Selector="MenuItem#NewObjectMenu > MenuItem, MenuItem#ObjectActionsMenu > MenuItem, MenuItem#TemplateMenu > MenuItem" x:DataType="vm:MenuChoice">
             <Setter Property="Header" Value="{Binding Title}" />
@@ -155,12 +184,15 @@
         <TreeView.ContextMenu>
           <ContextMenu>
             <MenuItem Header="{l:Tr Explorer.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Files.Open}" Command="{Binding OpenFileCommand}" IsVisible="{Binding IsFileSelected}" />
             <MenuItem Header="{l:Tr Explorer.QueryInConsole}" Command="{Binding QueryInConsoleCommand}" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.ExportData}" Click="OnExportData" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.ImportData}" Click="OnImportData" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.RunRoutine}" Command="{Binding RunRoutineCommand}" IsVisible="{Binding IsRoutineSelected}" />
             <MenuItem Header="{l:Tr Explorer.ShowDdl}" Command="{Binding ShowDefinitionCommand}" IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.RefreshObject}" Command="{Binding RefreshObjectCommand}" IsVisible="{Binding HasDefinition}" />
+            <MenuItem Header="{l:Tr Explorer.CountRows}" Command="{Binding CountRowsCommand}" IsVisible="{Binding IsTableSelected}" />
+            <MenuItem Header="{l:Tr Virtual.GoToReferenced}" Command="{Binding GoToReferencedCommand}" IsVisible="{Binding CanGoToReferenced}" />
             <MenuItem Header="{l:Tr Explorer.CopyMenu}" IsVisible="{Binding CanCopyName}">
               <MenuItem Header="{l:Tr Explorer.CopyDdl}" Command="{Binding CopyDefinitionCommand}" IsVisible="{Binding HasDefinition}" />
               <MenuItem Header="{l:Tr Explorer.CopyReference}" Command="{Binding CopyReferenceCommand}" IsVisible="{Binding HasDefinition}" />
@@ -169,6 +201,8 @@
             <MenuItem Header="{l:Tr Explorer.ChangeMenu}" IsVisible="{Binding CanEditComment}">
               <MenuItem Header="{l:Tr Explorer.Rename}" Command="{Binding RenameObjectCommand}" IsVisible="{Binding CanRenameObject}" />
               <MenuItem Header="{l:Tr Explorer.EditComment}" Command="{Binding EditCommentCommand}" />
+              <MenuItem Header="{l:Tr Explorer.AddColumn}" Command="{Binding AddColumnCommand}" IsVisible="{Binding IsTableSelected}" />
+              <MenuItem Header="{l:Tr Explorer.DuplicateTable}" Command="{Binding DuplicateTableCommand}" IsVisible="{Binding IsTableSelected}" />
               <MenuItem Header="{l:Tr Explorer.Truncate}" Command="{Binding TruncateCommand}" IsVisible="{Binding IsTableSelected}" />
               <MenuItem Header="{l:Tr Explorer.DeleteAllRows}" Command="{Binding DeleteAllRowsCommand}" IsVisible="{Binding IsTableSelected}" />
               <MenuItem Header="{l:Tr Explorer.Drop}" Command="{Binding DropObjectCommand}" IsVisible="{Binding CanDropObject}" />
@@ -179,6 +213,28 @@
               <MenuItem Header="{l:Tr Explorer.Locate}" Command="{Binding LocateCommand}" IsVisible="{Binding CanLocate}" />
               <MenuItem Header="{l:Tr Explorer.HideObject}" Command="{Binding HideObjectCommand}" />
               <MenuItem Header="{l:Tr Explorer.ShowOnly}" Command="{Binding ShowOnlyObjectCommand}" />
+              <MenuItem Header="{l:Tr Explorer.SetLabel}" Command="{Binding SetLabelCommand}" />
+              <MenuItem Header="{l:Tr Explorer.RemoveLabel}" Command="{Binding RemoveLabelCommand}" IsVisible="{Binding HasLabel}" />
+            </MenuItem>
+            <MenuItem Header="{l:Tr Explorer.VirtualFolder}" Command="{Binding MoveToVirtualFolderCommand}" IsVisible="{Binding CanGroup}" />
+            <MenuItem Header="{l:Tr Explorer.RenameVirtualFolder}" Command="{Binding RenameVirtualFolderCommand}" IsVisible="{Binding IsVirtualFolderSelected}" />
+            <MenuItem Header="{l:Tr Explorer.HideVirtualFolder}" Command="{Binding ToggleVirtualFolderHiddenCommand}" IsVisible="{Binding IsVirtualFolderSelected}" />
+            <MenuItem Header="{l:Tr Explorer.RemoveVirtualFolder}" Command="{Binding RemoveVirtualFolderCommand}" IsVisible="{Binding IsVirtualFolderSelected}" />
+            <MenuItem Header="{l:Tr Filters.Here}" Command="{Binding FilterHereCommand}" IsVisible="{Binding CanFilterHere}" />
+            <MenuItem Header="{l:Tr Explorer.Level}" IsVisible="{Binding IsSchemaSelected}">
+              <MenuItem Header="{l:Tr Explorer.LevelInherit}" Command="{Binding SetSchemaLevelCommand}" CommandParameter="Inherit" />
+              <MenuItem Header="{l:Tr Explorer.LevelNames}" Command="{Binding SetSchemaLevelCommand}" CommandParameter="NamesOnly" />
+              <MenuItem Header="{l:Tr Explorer.LevelNoSources}" Command="{Binding SetSchemaLevelCommand}" CommandParameter="NoSources" />
+              <MenuItem Header="{l:Tr Explorer.LevelFull}" Command="{Binding SetSchemaLevelCommand}" CommandParameter="Full" />
+            </MenuItem>
+            <MenuItem Header="{l:Tr Virtual.Menu}" IsVisible="{Binding HasVirtualMenu}">
+              <MenuItem Header="{l:Tr Virtual.AddKey}" Command="{Binding AddVirtualForeignKeyCommand}" IsVisible="{Binding CanAddVirtual}" />
+              <MenuItem Header="{l:Tr Virtual.AddColumn}" Command="{Binding AddVirtualColumnCommand}" IsVisible="{Binding CanAddVirtual}" />
+              <MenuItem Header="{l:Tr Virtual.Query}" Command="{Binding QueryWithVirtualColumnsCommand}" IsVisible="{Binding HasVirtualColumns}" />
+              <MenuItem Header="{l:Tr Virtual.AddView}" Command="{Binding AddVirtualViewCommand}" IsVisible="{Binding CanAddVirtualView}" />
+              <MenuItem Header="{l:Tr Virtual.Remove}" Command="{Binding RemoveVirtualObjectCommand}" IsVisible="{Binding IsVirtualSelected}" />
+              <MenuItem Header="{l:Tr Virtual.Rules}" Command="{Binding EditVirtualRulesCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+              <MenuItem Header="{l:Tr Virtual.File}" Command="{Binding SetVirtualFileCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             </MenuItem>
             <MenuItem Header="{l:Tr Explorer.ShowAllObjects}" Command="{Binding ShowAllObjectsCommand}" IsVisible="{Binding HasObjectFilters}" />
             <MenuItem Header="{l:Tr Explorer.Privileges}" Command="{Binding EditPrivilegesCommand}" IsVisible="{Binding CanEditPrivileges}" />
@@ -197,7 +253,12 @@
             <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.ConsoleWithTemplate}" Command="{Binding OpenConsoleWithTemplateCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
-            <MenuItem Header="{l:Tr Scope.Choose}" Command="{Binding ChooseSchemasCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.More}" IsVisible="{Binding IsDataSourceNodeSelected}">
+              <MenuItem Header="{l:Tr Cli.Open}" Command="{Binding OpenCliCommand}" IsVisible="{Binding CanOpenCli}" />
+              <MenuItem Header="{l:Tr Files.NewQueryFile}" Command="{Binding NewQueryFileCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+              <MenuItem Header="{l:Tr Files.RevealDatabase}" Command="{Binding RevealDatabaseFileCommand}" IsVisible="{Binding HasDatabaseFile}" />
+              <MenuItem Header="{l:Tr Scope.Choose}" Command="{Binding ChooseSchemasCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
+            </MenuItem>
             <MenuItem Header="{l:Tr Explorer.AdminMenu}" IsVisible="{Binding IsSourceSelected}">
               <MenuItem Header="{l:Tr Explorer.ManageRoles}" Command="{Binding ManageRolesCommand}" />
               <MenuItem Header="{l:Tr Explorer.HealthChecks}" Command="{Binding HealthChecksCommand}" />
@@ -280,7 +341,11 @@
           <TreeDataTemplate DataType="vm:ObjectNode" ItemsSource="{Binding Children}">
             <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
               <c:Icon Kind="{Binding Icon}" Width="14" Height="14" Classes="muted" />
-              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Classes.open="{Binding IsOpen}" />
+              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Classes.open="{Binding IsOpen}" Classes.virtual="{Binding IsVirtual}" />
+              <Border IsVisible="{Binding HasLevelPill}" CornerRadius="3" Padding="3,0" VerticalAlignment="Center"
+                      Background="{DynamicResource DudeBorderBrush}" ToolTip.Tip="{l:Tr Explorer.Level}">
+                <TextBlock Text="{Binding LevelPill}" FontSize="10" />
+              </Border>
               <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
             </StackPanel>
           </TreeDataTemplate>

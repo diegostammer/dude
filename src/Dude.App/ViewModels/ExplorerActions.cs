@@ -8,7 +8,11 @@ using Dude.Sdk.Metadata;
 namespace Dude.App.ViewModels;
 
 /// <summary>DDL shown in a read-only tab: the data source it came from, a title and the text.</summary>
-public sealed record DefinitionRequest(DataSource Source, string Title, string Text);
+public sealed record DefinitionRequest(DataSource Source, string Title, string Text)
+{
+    /// <summary>Reads the DDL from the server again (the tab's "Reload").</summary>
+    public Func<Task<string?>>? Fetch { get; init; }
+}
 
 /// <summary>Which live monitor of a server to open.</summary>
 public enum MonitorKind
@@ -78,13 +82,10 @@ public sealed partial class ExplorerToolViewModel
     };
 
     /// <summary>The server's DDL of the selected object, or null (with a notification) when there is none.</summary>
-    private async Task<string?> DefinitionAsync()
-    {
-        if (SelectedObject is not { } target)
-        {
-            return null;
-        }
+    private Task<string?> DefinitionAsync() => SelectedObject is { } target ? DefinitionAsync(target) : Task.FromResult<string?>(null);
 
+    private async Task<string?> DefinitionAsync((DataSourceNode Source, string? Database, DbObject Model) target)
+    {
         var title = Loc.Instance["Explorer.ShowDdl"];
         try
         {
@@ -96,6 +97,15 @@ public sealed partial class ExplorerToolViewModel
             {
                 // Trees load without sources: a trigger's or index's definition comes with its table loaded in full.
                 model = full.Children.FirstOrDefault(c => c.Kind == model.Kind && c.Name == model.Name) ?? model;
+            }
+
+            model = await CheckOutdatedAsync(inspector, model).ConfigureAwait(true);
+            if (model.Children.Any(c => c.Properties.ContainsKey(VirtualObjects.Marker))
+                && await inspector.InspectObjectAsync(model).ConfigureAwait(true) is { } real)
+            {
+                // Virtual keys and columns are not the database's: the DDL comes from the object as the server has it.
+                new DbObject(ObjectKind.Schema, model.Ancestor(ObjectKind.Schema)!.Name).Add(real);
+                model = real;
             }
 
             if (await inspector.GetDefinitionAsync(model).ConfigureAwait(true) is { } ddl)
@@ -117,9 +127,16 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public async Task ShowDefinition()
     {
-        if (SelectedObject is { } target && await DefinitionAsync().ConfigureAwait(true) is { } ddl)
+        if (SelectedObject is not { } target)
         {
-            DefinitionRequested?.Invoke(this, new DefinitionRequest(target.Source.Source, target.Model.Name, ddl));
+            return;
+        }
+
+        // Where the object is, taken now: showing the DDL may reload it.
+        var (kind, path) = (target.Model.Kind, target.Model.Path.ToList());
+        if (await DefinitionAsync(target).ConfigureAwait(true) is { } ddl)
+        {
+            DefinitionRequested?.Invoke(this, new DefinitionRequest(target.Source.Source, target.Model.Name, ddl) { Fetch = () => DefinitionAsync(Current(target, kind, path)) });
         }
     }
 
@@ -210,6 +227,11 @@ public sealed partial class ExplorerToolViewModel
         }
 
         model.Parent?.Replace(fresh);
+        if (node.Database is null)
+        {
+            ApplyVirtual(node.Source);
+        }
+
         var expanded = target.SelfAndDescendants().Where(n => n.IsExpanded).Select(n => n.PathBelow(target)).ToHashSet(StringComparer.Ordinal);
         var replacement = new ObjectNode(node.Source, node.Database, fresh);
         foreach (var child in replacement.SelfAndDescendants().Where(n => expanded.Contains(n.PathBelow(replacement))))
@@ -240,11 +262,11 @@ public sealed partial class ExplorerToolViewModel
 
     public bool IsSchemaSelected => SelectedObjectNode?.Model.Kind == ObjectKind.Schema;
 
-    public bool CanRenameObject => SelectedObjectNode is { } node && ObjectSql.CanRename(node.Model);
+    public bool CanRenameObject => SelectedObjectNode is { IsVirtual: false } node && ObjectSql.CanRename(node.Model);
 
-    public bool CanDropObject => SelectedObjectNode is { } node && ObjectSql.CanDrop(node.Model);
+    public bool CanDropObject => SelectedObjectNode is { IsVirtual: false } node && ObjectSql.CanDrop(node.Model);
 
-    public bool CanEditComment => SelectedObjectNode is { } node && ObjectSql.CanComment(node.Model);
+    public bool CanEditComment => SelectedObjectNode is { IsVirtual: false } node && ObjectSql.CanComment(node.Model);
 
     /// <summary>Runs a function or procedure in a new console, asking for its arguments first.</summary>
     [RelayCommand]
@@ -304,6 +326,56 @@ public sealed partial class ExplorerToolViewModel
             && await Ask(Loc.Instance["Explorer.EditComment"], node.Model.Comment ?? string.Empty).ConfigureAwait(true) is { } text)
         {
             await ChangeAsync(node, "Explorer.EditComment", ObjectSql.Comment(node.Model, text.Trim(), DialectOf(node)), ask: false).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Counts the selected table's rows exactly (the tree shows the server's estimate).</summary>
+    [RelayCommand]
+    public async Task CountRows()
+    {
+        if (SelectedObjectNode is not { } node || !IsTableSelected)
+        {
+            return;
+        }
+
+        var title = Loc.Instance["Explorer.CountRows"];
+        try
+        {
+            var connection = await MetadataConnectionAsync(node.Source.Source, node.Database).ConfigureAwait(true);
+            var rows = await ObjectSql.QueryAsync(connection.Session, $"SELECT count(*) FROM {ObjectSql.Name(node.Model, DialectOf(node))}").ConfigureAwait(true);
+            Notify(title, Loc.Instance.Format("Explorer.RowCount", node.Model.Name, Convert.ToInt64(rows[0][0], System.Globalization.CultureInfo.InvariantCulture)));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Notify(title, e.Message, NotificationSeverity.Error);
+        }
+    }
+
+    /// <summary>Copies the selected table's structure (columns, defaults, keys, indexes) to a new table, with or without its rows.</summary>
+    [RelayCommand]
+    public async Task DuplicateTable()
+    {
+        if (SelectedObjectNode is not { } node || !IsTableSelected
+            || await Ask(Loc.Instance["Explorer.DuplicateTable"], node.Model.Name + "_copy").ConfigureAwait(true) is not { Length: > 0 } name)
+        {
+            return;
+        }
+
+        var dialect = DialectOf(node);
+        var copy = dialect.Qualify(node.Model.Ancestor(ObjectKind.Schema)?.Name, name.Trim());
+        var withRows = Confirm is null || await Confirm(Loc.Instance["Explorer.DuplicateTable"], Loc.Instance["Explorer.CopyRowsToo"]).ConfigureAwait(true);
+        var sql = $"CREATE TABLE {copy} (LIKE {ObjectSql.Name(node.Model, dialect)} INCLUDING ALL);" + (withRows ? $" INSERT INTO {copy} SELECT * FROM {ObjectSql.Name(node.Model, dialect)};" : string.Empty);
+        await ChangeAsync(node, "Explorer.DuplicateTable", sql, ask: false).ConfigureAwait(true);
+    }
+
+    /// <summary>Adds a column to the selected table: "name type" (e.g. "note text").</summary>
+    [RelayCommand]
+    public async Task AddColumn()
+    {
+        if (SelectedObjectNode is { } node && IsTableSelected
+            && await Ask(Loc.Instance["Explorer.AddColumn"], string.Empty).ConfigureAwait(true) is { Length: > 0 } definition)
+        {
+            await ChangeAsync(node, "Explorer.AddColumn", $"ALTER TABLE {ObjectSql.Name(node.Model, DialectOf(node))} ADD COLUMN {definition.Trim()};", ask: false).ConfigureAwait(true);
         }
     }
 

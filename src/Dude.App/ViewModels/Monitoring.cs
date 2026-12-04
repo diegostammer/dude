@@ -77,6 +77,27 @@ public sealed partial class DefinitionDocumentViewModel : SourceDocument
     /// <summary>Raised to open a console with the DDL on the data source.</summary>
     public event EventHandler<string>? ConsoleRequested;
 
+    /// <summary>Reads the DDL from the server again; null for a tab restored from an earlier session.</summary>
+    public Func<Task<string?>>? Fetch { get; set; }
+
+    public bool CanReload => Fetch is not null;
+
+    [ObservableProperty]
+    public partial string? Status { get; set; }
+
+    /// <summary>Reads the DDL again; when the server's differs from the tab's, warns that the shown DDL was outdated.</summary>
+    [RelayCommand]
+    public async Task ReloadAsync()
+    {
+        if (Fetch is null || await Fetch().ConfigureAwait(true) is not { } fresh)
+        {
+            return;
+        }
+
+        Status = fresh == Text ? Loc.Instance["Ddl.Unchanged"] : Loc.Instance["Ddl.Changed"];
+        Text = fresh;
+    }
+
     [RelayCommand]
     public void Copy() => CopyRequested?.Invoke(this, Text);
 

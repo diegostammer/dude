@@ -22,6 +22,13 @@ public sealed partial class DefinitionView : UserControl
         base.OnDataContextChanged(e);
         if (DataContext is DefinitionDocumentViewModel document)
         {
+            document.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(DefinitionDocumentViewModel.Text))
+                {
+                    _editor.Text = document.Text;
+                }
+            };
             _editor.Text = document.Text;
             _editor.TextArea.TextView.LineTransformers.Clear();
             _editor.TextArea.TextView.LineTransformers.Add(new SqlColorizer(document.Dialect));

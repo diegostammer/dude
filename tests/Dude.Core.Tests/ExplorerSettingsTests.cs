@@ -43,6 +43,18 @@ public class ExplorerSettingsTests
             RefreshMinutes = 5,
             SyncAfterDdl = false,
             FollowActiveTab = true,
+            AutoLevel = true,
+            SchemaLevels = [new SchemaLevel(id, "s", ExplorerLevel.Full)],
+            ShowLevels = true,
+            FullReloads = true,
+            FilterSets = [new FilterSet("mine", [new ObjectFilter("Table", "a%", "b_") { DataSourceId = id, Container = "db.s" }])],
+            ActiveFilterSet = "mine",
+            Labels = [new ObjectLabel(id, null, ["db", "s", "t"], "Table", "Orders")],
+            VirtualFolders = [new VirtualFolder(id, "db.s", "a/b", ["t"]) { Hidden = true }],
+            FlattenVirtualFolders = true,
+            BundledCatalogs = ["pg_catalog"],
+            PsqlPath = "/opt/pg/bin/psql",
+            VirtualObjectFiles = [new VirtualObjectsFile(id, "/tmp/v.xml")],
             HiddenObjects = [new ObjectBookmark(id, null, ["db", "x"], "Table")],
             OnlyObjects = [new ObjectBookmark(id, null, ["db", "y"], "Schema")],
             Bookmarks = [new ObjectBookmark(id, "db", ["db", "public", "t"], "Table")],
@@ -51,6 +63,20 @@ public class ExplorerSettingsTests
         back.HiddenDataSources.ShouldBe([id]);
         back.HiddenKinds.ShouldBe(["Sequence"]);
         back.FollowActiveTab.ShouldBeTrue();
+        (back.AutoLevel, back.ShowLevels, back.FullReloads, back.FlattenVirtualFolders, back.ActiveFilterSet).ShouldBe((true, true, true, true, "mine"));
+        back.SchemaLevels.Single().ShouldBe(new SchemaLevel(id, "s", ExplorerLevel.Full));
+        var filter = back.FilterSets.Single().Filters.Single();
+        (filter.Kind, filter.Include, filter.Exclude, filter.DataSourceId, filter.Container).ShouldBe(("Table", "a%", "b_", (Guid?)id, "db.s"));
+        back.Labels.Single().Label.ShouldBe("Orders");
+        back.VirtualObjectFiles.Single().Path.ShouldBe("/tmp/v.xml");
+        (back.BundledCatalogs.Single(), back.PsqlPath).ShouldBe(("pg_catalog", "/opt/pg/bin/psql"));
+        (e.BundledCatalogs.Count, e.PsqlPath).ShouldBe((0, "psql"));
+        e.VirtualObjectFiles.ShouldBeEmpty();
+        var folder = back.VirtualFolders.Single();
+        (folder.Name, folder.Container, folder.Hidden, folder.Members.Single()).ShouldBe(("a/b", "db.s", true, "t"));
+        (e.AutoLevel, e.ShowLevels, e.FullReloads, e.FlattenVirtualFolders, e.ActiveFilterSet).ShouldBe((false, false, false, false, null));
+        (e.SchemaLevels.Count + e.FilterSets.Count + e.Labels.Count + e.VirtualFolders.Count).ShouldBe(0);
+        ((int)ExplorerLevel.NamesOnly).ShouldBeLessThan((int)ExplorerLevel.NoSources);
         back.HiddenObjects.Single().Path.ShouldBe(["db", "x"]);
         back.OnlyObjects.Single().Kind.ShouldBe("Schema");
         (e.HiddenObjects.Count, e.OnlyObjects.Count).ShouldBe((0, 0));

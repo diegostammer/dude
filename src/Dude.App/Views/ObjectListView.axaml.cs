@@ -22,6 +22,7 @@ public sealed partial class ObjectListView : UserControl
         if (DataContext is ObjectListViewModel list)
         {
             list.PropertyChanged += OnListChanged;
+            list.PickFile ??= request => FilePicking.PickAsync(this, request);
             ShowColumns(list);
         }
     }

@@ -224,7 +224,7 @@ public class SearchUiTests(PostgresUi pg)
             var u = new User(h);
             pg.Add(h);
             var shop = await u.ExpandSource(h, "Shop");
-            u.ChooseFromMenu(u.TreeRow("Shop"), T("Scope.Choose"));
+            u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.More"), T("Scope.Choose"));
             var scope = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SchemaScopeViewModel>();
             await Until(() => scope.Schemas.Count > 0, "the schema list");
             scope.Schemas.Select(s => s.Name).ShouldContain($"{prefix}_a");

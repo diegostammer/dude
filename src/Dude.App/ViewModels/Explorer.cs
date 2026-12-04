@@ -217,7 +217,7 @@ public sealed partial class ExplorerToolViewModel : Tool
         ApplyOptions();
         if (value.Length > 0)
         {
-            foreach (var node in Roots.SelectMany(Flatten).Where(n => n is not DataSourceNode { Model: null } && n.Children.Count > 0 && n is not DatabaseNode { Model: null }))
+            foreach (var node in AllNodes.Where(n => n is not DataSourceNode { Model: null } && n.Children.Count > 0 && n is not DatabaseNode { Model: null }))
             {
                 node.IsExpanded = true;
             }
@@ -261,6 +261,8 @@ public sealed partial class ExplorerToolViewModel : Tool
             nameof(SelectedSourceNodes), nameof(CanCopyName), nameof(CanStar),
             nameof(IsPinnedSelected), nameof(CanPinObject), nameof(CanLocate), nameof(IsHiddenSelected), nameof(CanHide),
             nameof(HasObjectFilters), nameof(CanEditPrivileges), nameof(IsColumnSelected), nameof(CanListObjects),
+            nameof(IsFileSelected), nameof(HasDatabaseFile), nameof(CanOpenCli), nameof(CanAddVirtual), nameof(HasVirtualMenu), nameof(CanAddVirtualView), nameof(IsVirtualSelected), nameof(HasVirtualColumns), nameof(CanGoToReferenced),
+            nameof(CanFilterHere), nameof(HasLabel), nameof(CanGroup), nameof(IsVirtualFolderSelected),
             nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment),
         })
         {
@@ -327,7 +329,7 @@ public sealed partial class ExplorerToolViewModel : Tool
     /// <summary>Rebuilds folders and data sources from the store, keeping loaded nodes and collapsed folders.</summary>
     public void Rebuild()
     {
-        var flat = Roots.SelectMany(Flatten).ToList();
+        var flat = AllNodes.ToList();
         var existing = flat.OfType<DataSourceNode>().ToDictionary(d => d.Source.Id);
         var collapsed = flat.OfType<FolderNode>().Where(f => !f.IsExpanded).Select(f => f.Path).ToHashSet(StringComparer.Ordinal);
         Roots.Clear();
@@ -396,7 +398,20 @@ public sealed partial class ExplorerToolViewModel : Tool
         }
     }
 
-    private static IEnumerable<ExplorerNode> Flatten(ExplorerNode node) => node.Children.SelectMany(Flatten).Prepend(node);
+    /// <summary>Every node of the tree, each root followed by the nodes below it.</summary>
+    private IEnumerable<ExplorerNode> AllNodes
+    {
+        get
+        {
+            foreach (var root in Roots)
+            {
+                foreach (var node in root.SelfAndDescendants())
+                {
+                    yield return node;
+                }
+            }
+        }
+    }
 
     /// <summary>The explorer's own connection to a data source (separate from consoles), opened on demand.</summary>
     /// <summary>
@@ -454,7 +469,7 @@ public sealed partial class ExplorerToolViewModel : Tool
     {
         if (SelectedSource is { } node)
         {
-            await node.RefreshAsync().ConfigureAwait(true);
+            await RefreshDataSourceAsync(node).ConfigureAwait(true);
         }
     }
 
@@ -522,10 +537,15 @@ public sealed partial class ExplorerToolViewModel : Tool
         }
     }
 
+    /// <summary>Opens the selected object: a table's data; a virtual view runs its query in a console.</summary>
     [RelayCommand]
     public void Open()
     {
-        if (Selected is ObjectNode node)
+        if (Selected is ObjectNode { IsVirtual: true, Model: { Kind: ObjectKind.View, Source: { } sql } } view)
+        {
+            RunInConsoleRequested?.Invoke(this, (view.EffectiveSource, sql));
+        }
+        else if (Selected is ObjectNode node)
         {
             OpenRequested?.Invoke(this, node);
         }
@@ -651,7 +671,7 @@ public sealed partial class ExplorerToolViewModel : Tool
 
     private void SelectFolder(string path)
     {
-        if (Roots.SelectMany(Flatten).OfType<FolderNode>().FirstOrDefault(f => f.Path == path) is { } node)
+        if (AllNodes.OfType<FolderNode>().FirstOrDefault(f => f.Path == path) is { } node)
         {
             Selected = node;
         }

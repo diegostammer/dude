@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.FilterSetsView"
+             x:DataType="vm:FilterSetsViewModel">
+  <Grid ColumnDefinitions="220,*" Margin="8">
+    <DockPanel Margin="0,0,8,0">
+      <StackPanel DockPanel.Dock="Top" Spacing="6">
+        <TextBlock Text="{l:Tr Filters.Explain}" TextWrapping="Wrap" Classes="muted" />
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="{l:Tr Filters.Active}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Active}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+        <WrapPanel ItemSpacing="4" LineSpacing="4">
+          <Button Content="{l:Tr Filters.NewSet}" Command="{Binding NewSetCommand}" AutomationProperties.Name="{l:Tr Filters.NewSet}" />
+          <Button Content="{l:Tr Filters.DeleteSet}" Command="{Binding DeleteSetCommand}" AutomationProperties.Name="{l:Tr Filters.DeleteSet}" />
+          <Button Classes="accent" Content="{l:Tr Filters.Use}" Command="{Binding UseSetCommand}" AutomationProperties.Name="{l:Tr Filters.Use}" />
+          <Button Content="{l:Tr Filters.None}" Command="{Binding UseNoneCommand}" AutomationProperties.Name="{l:Tr Filters.None}" />
+        </WrapPanel>
+      </StackPanel>
+      <ListBox ItemsSource="{Binding Sets}" SelectedItem="{Binding SelectedSet}" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr Filters.Sets}" />
+    </DockPanel>
+    <DockPanel Grid.Column="1">
+      <WrapPanel DockPanel.Dock="Top" ItemSpacing="6" LineSpacing="4">
+        <ComboBox ItemsSource="{x:Static vm:FilterSetsViewModel.Kinds}" SelectedItem="{Binding FilterKind}" Width="160" AutomationProperties.Name="{l:Tr Filters.Kind}" />
+        <TextBox Text="{Binding Include}" Width="180" PlaceholderText="{l:Tr Filters.Include}" AutomationProperties.Name="{l:Tr Filters.Include}" />
+        <TextBox Text="{Binding Exclude}" Width="180" PlaceholderText="{l:Tr Filters.Exclude}" AutomationProperties.Name="{l:Tr Filters.Exclude}" />
+        <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}" Width="180" AutomationProperties.Name="{l:Tr Filters.Scope}" />
+        <Button Content="{l:Tr Filters.Add}" Command="{Binding AddFilterCommand}" AutomationProperties.Name="{l:Tr Filters.Add}" />
+        <Button Content="{l:Tr Filters.Remove}" Command="{Binding RemoveFilterCommand}" AutomationProperties.Name="{l:Tr Filters.Remove}" />
+      </WrapPanel>
+      <DataGrid ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" Margin="0,6,0,0" IsReadOnly="True" AutoGenerateColumns="False"
+                GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Filters.List}">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="{l:Tr Filters.Kind}" Binding="{Binding Kind}" x:DataType="vm:FilterRow" />
+          <DataGridTextColumn Header="{l:Tr Filters.Include}" Binding="{Binding Include}" x:DataType="vm:FilterRow" />
+          <DataGridTextColumn Header="{l:Tr Filters.Exclude}" Binding="{Binding Exclude}" x:DataType="vm:FilterRow" />
+          <DataGridTextColumn Header="{l:Tr Filters.Scope}" Binding="{Binding Scope}" x:DataType="vm:FilterRow" Width="*" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </DockPanel>
+  </Grid>
+</UserControl>

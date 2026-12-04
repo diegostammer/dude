@@ -221,6 +221,8 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public PropertiesToolViewModel Properties { get; } = new();
 
+    public FilesToolViewModel Files { get; } = new(services);
+
     public NotificationsToolViewModel NotificationsTool { get; } = new(services.Notifications);
 
     public LogToolViewModel LogTool { get; } = new(services.Logs);
@@ -261,6 +263,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     public void RelocalizeTools()
     {
         Explorer.Title = Loc.Instance["Explorer.Title"];
+        Files.Title = Loc.Instance["Files.Title"];
         Properties.Title = Loc.Instance["Properties.Title"];
         NotificationsTool.Title = Loc.Instance["Notifications.Title"];
         LogTool.Title = Loc.Instance["Log.Title"];
@@ -272,7 +275,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     public override IRootDock CreateLayout()
     {
         Documents = NewDocumentDock("documents", Welcome);
-        LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer);
+        LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer, Files);
         RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool);
         BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool, HistoryTool, ServicesTool);
         var center = new ProportionalDock
@@ -660,7 +663,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     /// <summary>The tool windows of a side, visible or hidden, in their stripe order.</summary>
     public IReadOnlyList<IDockable> ToolsOf(string side) => side switch
     {
-        "left" => [Explorer],
+        "left" => [Explorer, Files],
         "right" => [Properties, NotificationsTool],
         _ => [LogTool, TasksTool, HistoryTool, ServicesTool],
     };
@@ -828,12 +831,12 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     }
 
     /// <summary>Every tool window, whether shown or hidden.</summary>
-    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Properties, NotificationsTool, LogTool, TasksTool, HistoryTool, ServicesTool];
+    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, Properties, NotificationsTool, LogTool, TasksTool, HistoryTool, ServicesTool];
 
     /// <summary>The default window: explorer and editor; the other tool windows wait in the stripes.</summary>
     public void ApplyDefaultToolVisibility()
     {
-        foreach (var tool in ToolsOf("right").Concat(ToolsOf("bottom")))
+        foreach (var tool in ToolsOf("right").Concat(ToolsOf("bottom")).Append(Files))
         {
             HideTool(tool);
         }
