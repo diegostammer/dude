@@ -1098,5 +1098,93 @@ public class QueryConsoleUiTests(PostgresUi pg)
         recent.Text.ShouldBe($"SELECT login, password_hash FROM public.{table}");
     }
 
+    [AvaloniaFact]
+    [Feature("ADMN-0020", "MONI-0034", "ADMN-0043", "ADMN-0153")]
+    public async Task Restrictions_explain_defaults_custom_watermarks_and_masked_editable_results()
+    {
+        var table = Unique("restrict");
+        await ExplorerUiTests.Sql(pg, $"CREATE TABLE public.{table} (id int PRIMARY KEY, api_token text); INSERT INTO public.{table} VALUES (1, 'tok-1'), (2, 'tok-2');");
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h, "Guarded");
+
+        // The data source editor: restrictions and explain defaults on the Options tab.
+        u.ChooseFromMenu(u.TreeRow("Guarded"), T("Explorer.Edit"));
+        u.Click(u.Find<TabItem>(T("DataSource.TabOptions")));
+        foreach (var key in new[] { "DataSource.NoStructure", "DataSource.NoScripts", "DataSource.NoImport", "DataSource.ExplainBuffers", "DataSource.ExplainVerbose", "DataSource.ExplainSettings" })
+        {
+            u.Check(T(key));
+        }
+
+        h.Screenshot("85-data-source-restrictions");
+        u.Click(u.Find<Button>(T("DataSource.Save")));
+        source = h.Services.DataSources.Find(source.Id)!;
+        (source.Restrictions.NoStructureChanges, source.Restrictions.NoScripts, source.Restrictions.NoImport, source.Restrictions.NoDataEdits).ShouldBe((true, true, true, false));
+        source.Explain.ShouldBe(new Dude.Core.Connections.ExplainDefaults { Buffers = true, Verbose = true, Settings = true });
+
+        // The console honours them: explain options preset, structure changes and scripts refused.
+        var console = h.ViewModel.OpenConsole(source);
+        (console.ExplainBuffers, console.ExplainVerbose, console.ExplainSettings).ShouldBe((true, true, true));
+        u.Write(h, console, $"ALTER TABLE public.{table} ADD COLUMN extra int");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning, "the refused change");
+        console.Log[^1].Status.ShouldBe(Dude.Core.History.RunStatus.Blocked);
+        u.Write(h, console, "SELECT 1; SELECT 2;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning, "the refused script");
+        console.Results.ShouldBeEmpty();
+
+        // A sensitive column of an editable result: masked, one value revealed, then the column; editing still works.
+        u.Write(h, console, $"SELECT id, api_token FROM public.{table} ORDER BY id");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Buffer is not null, "the editable masked rows");
+        var result = console.Results[0];
+        DataGridRow Row(int i) => h.ViewOf(console).GetVisualDescendants().OfType<DataGridRow>().Where(r => r.IsEffectivelyVisible).ElementAt(i);
+        string Shown(int row) => Row(row).GetVisualDescendants().OfType<DataGridCell>().ElementAt(1).GetVisualDescendants().OfType<TextBlock>().First().Text!;
+        Shown(0).ShouldBe(Dude.Core.Connections.ColumnMasking.Mask);
+        var cell = Row(0).GetVisualDescendants().OfType<DataGridCell>().ElementAt(1);
+        u.Click(cell);
+        u.ChooseFromMenu(cell, T("Console.RevealValue"));
+        Shown(0).ShouldBe("tok-1");
+        Shown(1).ShouldBe(Dude.Core.Connections.ColumnMasking.Mask);
+        u.ChooseFromMenu(Row(1).GetVisualDescendants().OfType<DataGridCell>().ElementAt(1), T("Console.RevealColumn"));
+        Shown(1).ShouldBe("tok-2");
+        result.Masked.ShouldBeEmpty();
+
+        // A read-only result: one value revealed.
+        u.Write(h, console, $"SELECT api_token FROM public.{table} ORDER BY id");
+        h.ViewModel.Settings.Console.MaskSensitiveColumns.ShouldBeTrue();
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Buffer is null, "the read-only masked rows");
+        var plain = h.ViewOf(console).GetVisualDescendants().OfType<DataGridCell>().First(c => c.IsEffectivelyVisible);
+        u.Click(plain);
+        u.ChooseFromMenu(plain, T("Console.RevealValue"));
+        console.Results[0].Revealed.ShouldHaveSingleItem();
+
+        // No data edits: results stay read-only.
+        h.Services.DataSources.Save(source with { Restrictions = source.Restrictions with { NoDataEdits = true } });
+        var reader = h.ViewModel.OpenConsole(h.Services.DataSources.Find(source.Id)!);
+        u.Write(h, reader, $"SELECT id FROM public.{table}");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !reader.IsRunning && reader.Results.Count == 1, "the rows");
+        reader.Results[0].Buffer.ShouldBeNull();
+
+        // The connection type's watermark: own text, size and colour.
+        h.ViewModel.OpenConnectionTypes();
+        var types = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ConnectionTypesViewModel>();
+        types.Selected = types.Types.First(t => t.Name == "Production");
+        Harness.Pump();
+        u.TypeInto(u.Find<TextBox>(T("Types.WatermarkText")), "LIVE DATA");
+        u.SetNumber(T("Types.WatermarkSize"), 60);
+        u.TypeInto(u.Find<TextBox>(T("Types.WatermarkColor")), "#aa0000");
+        u.Click(u.Find<Button>(T("Types.Save")));
+        var production = h.Services.DataSources.AllConnectionTypes.Single(t => t.Name == "Production");
+        (production.WatermarkText, production.WatermarkSize, production.WatermarkColor).ShouldBe(("LIVE DATA", 60d, "#AA0000"));
+        var live = h.ViewModel.OpenConsole(h.Services.DataSources.Save(pg.Add(h, "Live") with { ConnectionType = Dude.Core.Connections.ConnectionTypes.Production }));
+        var mark = h.In<TextBlock>(live, "EditorWatermark");
+        (mark.Text, mark.FontSize).ShouldBe(("LIVE DATA", 60d));
+        h.Screenshot("86-console-custom-watermark");
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }
