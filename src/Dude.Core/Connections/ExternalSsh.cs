@@ -89,7 +89,7 @@ public static class ExternalSsh
             command.Append(" -J ").Append(Quote(string.Join(',', hops.Take(hops.Count - 1).Select(Target))));
         }
 
-        return Done(command.Append(' ').Append(Quote(Target(last))), ssh);
+        return Done(command.Append(' ').Append(Quote((last.User is { Length: > 0 } login ? login + "@" : string.Empty) + last.Host)), ssh);
     }
 
     private static TunnelCommand Done(StringBuilder command, SshSettings ssh) => new()
