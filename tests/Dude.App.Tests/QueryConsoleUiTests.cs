@@ -2409,8 +2409,8 @@ public class QueryConsoleUiTests(PostgresUi pg)
             h.ViewOf(console).DetachedWindows.Single().Title.ShouldBe("Ones");
             h.ViewOf(console).DetachedWindows.Single().Close();
 
-            // Run again: the menu unpins and closes a tab.
-            u.Write(h, console, "SELECT 1 AS a");
+            // Run again (columns of two tables: a numbered name): the menu unpins and closes a tab.
+            u.Write(h, console, $"SELECT a.id, n.nspname FROM {schema}.rt_items a CROSS JOIN pg_namespace n LIMIT 1");
             u.Press(PhysicalKey.Enter, Ctrl);
             await Until(() => !console.IsRunning && console.Results.Count == 1, "a result");
             u.ChooseFromMenu(Tab("Result 1"), T("Console.Pin"));
@@ -2519,9 +2519,17 @@ public class QueryConsoleUiTests(PostgresUi pg)
             // An unreadable enums file is reported, and the values show as they are.
             File.WriteAllText(Path.Combine(h.Services.Paths.Config, "enums.json"), "{ not json");
             h.ViewModel.Factory.Show(console);
-            u.Write(h, console, "SELECT 2 AS state__format__enum__state");
+            // Values a magic cannot show stay text: no number for a bar, no picture in the bytes; a picture file shows.
+            var png = Path.Combine(h.Root, "pixel.png");
+            File.WriteAllBytes(png, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="));
+            u.Write(h, console, $"SELECT 2 AS state__format__enum__state, 'lots' AS done__format__progress, decode('00', 'hex') AS bad__format__image, 'nowhere' AS none__format__image, '{png}' AS file__format__image");
             u.Press(PhysicalKey.Enter, Ctrl);
-            await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns.Count == 1, "the plain values");
+            await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns.Count == 5, "the plain values");
+            var plain = h.In<DataGrid>(console, console.Results[0].Title);
+            plain.GetVisualDescendants().OfType<ProgressBar>().ShouldBeEmpty();
+            var picture = plain.GetVisualDescendants().OfType<Image>().ShouldHaveSingleItem();
+            (picture.Width, picture.Height).ShouldBe((double.NaN, 22));
+            plain.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ShouldContain("lots");
             console.Output.ShouldContain(o => o.StartsWith(Loc("Console.EnumsUnreadable", Path.Combine(h.Services.Paths.Config, "enums.json"), string.Empty).TrimEnd(), StringComparison.Ordinal));
         }
         finally

@@ -47,11 +47,16 @@ public class QueryMagicTests
         Show("a__format__money", 12.5m).ShouldBe("$12.50");
         Show("a__format__money__eur", 3).ShouldBe("€3.00");
         Show("a__format__money__xyz", 3).ShouldBe("XYZ3.00");
-                Show("a__format__progress", 42).ShouldBe((0.42).ToString("P0", En));
+        Show("a__format__progress", 42).ShouldBe((0.42).ToString("P0", En));
         Show("a__format__progress__10", 4).ShouldBe("4 / 10");
         Show("a__format__stars", 3.6).ShouldBe("★★★★☆");
         Show("a__format__stars__3", 9).ShouldBe("★★★");
         Show("a__format__stars", -1).ShouldBe("☆☆☆☆☆");
+        foreach (var magic in new[] { "money", "progress", "stars" })
+        {
+            Show("a__format__" + magic, "lots").ShouldBe("lots");
+        }
+
         Show("a__format__unixtime__iso", 1).ShouldBe("1970-01-01T00:00:01.000Z");
         Show("a__format__unixtime__ms__iso", 1500L).ShouldBe("1970-01-01T00:00:01.500Z");
         Show("a__format__unixtime__us__iso", 2_000_000).ShouldBe("1970-01-01T00:00:02.000Z");
@@ -59,13 +64,14 @@ public class QueryMagicTests
         Show("a__format__unixtime__utc", 0).ShouldBe("01/01/1970 00:00:00");
         Show("a__format__unixtime", 0).ShouldBe(DateTimeOffset.UnixEpoch.LocalDateTime.ToString("G", En));
         Show("a__format__unixtime", DateTime.MinValue).ShouldBe(Convert.ToString(DateTime.MinValue, CultureInfo.InvariantCulture));
-        var enums = QueryMagic.ReadEnums("""[{ "name": "status", "variants": [{ "id": "1", "value": "Open" }, { "id": 2, "value": "Closed" }, { "id": 2, "value": "again" }, { "id": 3 }, 5] }, { "name": "x" }, 7]""");
+        var enums = QueryMagic.ReadEnums("""[{ "name": "status", "variants": [{ "id": "1", "value": "Open" }, { "id": 2, "value": "Closed" }, { "id": 2, "value": "again" }, { "id": 3 }, 5] }, { "name": "x" }, { "name": null, "variants": [] }, 7]""");
         Show("a__format__enum__status", 1, enums).ShouldBe("Open");
         Show("a__format__enum__STATUS", 2, enums).ShouldBe("Closed");
         Show("a__format__enum__status", 3, enums).ShouldBe("3");
         Show("a__format__enum__other", 1, enums).ShouldBe("1");
         Show("a__format__enum__status", 1).ShouldBe("1");
         Show("a__format__enum", 1, enums).ShouldBe("1");
+        enums[string.Empty].ShouldBeEmpty();
         Should.Throw<ArgumentNullException>(() => QueryMagic.Parse("a__format__link")!.Text(1, null!));
         Should.Throw<ArgumentNullException>(() => QueryMagic.ReadEnums(null!));
     }
@@ -81,6 +87,7 @@ public class QueryMagicTests
         progress.Fraction(25).ShouldBe(0.5);
         progress.Fraction(500).ShouldBe(1);
         progress.Fraction("x").ShouldBeNull();
+        progress.Fraction(null).ShouldBeNull();
         progress.Fraction(new object()).ShouldBeNull();
         QueryMagic.Parse("a__format__link")!.Fraction(1).ShouldBeNull();
     }

@@ -624,6 +624,57 @@ public class QueryConsoleUnitTests
         view.AnimatedCaret.ShouldBeNull();
         view.UpdateStickyLines();
     }
+
+    [AvaloniaFact]
+    public async Task Round_five_actions_work_without_listeners_and_handle_edge_cases()
+    {
+        using var h = new Harness();
+        var c = Console(h);
+
+        // Result tab actions with nothing selected or nobody listening.
+        c.CloseOtherResults(null);
+        c.TogglePin(null);
+        await c.RenameResultAsync(null);
+        await c.MergeResultsAsync();
+        var tab = new ResultTabViewModel("r", [], "select 1");
+        c.Results.Add(tab);
+        c.Results.Add(new ResultTabViewModel("plan", new PlanViewModel(new QueryPlan(new PlanNode("Result"), "{}", "json")), "explain") { IsPinned = true });
+        c.SelectedResult = tab;
+        await c.RenameResultAsync(null);
+        c.AskText = (_, _) => Task.FromResult<string?>("  ");
+        await c.RenameResultAsync(null);
+        tab.Title.ShouldBe("r");
+        c.TogglePin(null);
+        tab.IsPinned.ShouldBeTrue();
+        c.CloseOtherResults(null);
+        c.Results.Count.ShouldBe(2, "a pinned result stays when the others close");
+
+        // Magics: no value, a kind without an action, a goto nobody opens or without a schema.
+        var check = Dude.Tools.Grid.QueryMagic.Parse("a__format__check")!;
+        c.FollowMagic(check, null);
+        c.FollowMagic(check, 1);
+        var gotoMagic = Dude.Tools.Grid.QueryMagic.Parse("a__goto__items")!;
+        c.FollowMagic(gotoMagic, 1);
+        Dude.Sdk.Editing.TableRef? opened = null;
+        c.OpenGoto = (table, _, _) => opened = table;
+        c.FollowMagic(gotoMagic, 1);
+        opened.ShouldBe(new Dude.Sdk.Editing.TableRef(c.EffectiveSchema, "items"));
+        Should.Throw<ArgumentNullException>(() => c.FollowMagic(null!, 1));
+
+        // The log: nothing to reopen, or nobody to open it.
+        c.ReopenStatement(null);
+        var row = new ConsoleLogRow(DateTimeOffset.Now, Dude.Core.History.RunStatus.Succeeded, 1, 1, "SELECT 1", 0);
+        c.ReopenStatement(row);
+        string? reopened = null;
+        c.OpenNewQuery = sql =>
+        {
+            reopened = sql;
+            return c;
+        };
+        c.SelectedLogRow = row;
+        c.ReopenStatement(null);
+        reopened.ShouldBe("SELECT 1");
+    }
 }
 
 /// <summary>A value whose text is null.</summary>

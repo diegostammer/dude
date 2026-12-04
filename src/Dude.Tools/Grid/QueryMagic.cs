@@ -111,7 +111,7 @@ public sealed record QueryMagic(string Column, MagicKind Kind, IReadOnlyList<str
             return null;
         }
 
-        var raw = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+        var raw = string.Create(CultureInfo.InvariantCulture, $"{value}");
         var number = Number(value);
         return Kind switch
         {
@@ -164,9 +164,30 @@ public sealed record QueryMagic(string Column, MagicKind Kind, IReadOnlyList<str
     /// <summary>Symbols of common currencies; other codes show as themselves.</summary>
     private static readonly Dictionary<string, string> Symbols = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["USD"] = "$", ["EUR"] = "€", ["GBP"] = "£", ["JPY"] = "¥", ["CNY"] = "¥", ["INR"] = "₹", ["BRL"] = "R$", ["CAD"] = "CA$",
-        ["AUD"] = "A$", ["MXN"] = "MX$", ["KRW"] = "₩", ["RUB"] = "₽", ["TRY"] = "₺", ["PLN"] = "zł", ["UAH"] = "₴", ["ILS"] = "₪",
-        ["NGN"] = "₦", ["VND"] = "₫", ["PHP"] = "₱", ["THB"] = "฿", ["CHF"] = "CHF", ["SEK"] = "kr", ["NOK"] = "kr", ["DKK"] = "kr",
+        ["USD"] = "$",
+        ["EUR"] = "€",
+        ["GBP"] = "£",
+        ["JPY"] = "¥",
+        ["CNY"] = "¥",
+        ["INR"] = "₹",
+        ["BRL"] = "R$",
+        ["CAD"] = "CA$",
+        ["AUD"] = "A$",
+        ["MXN"] = "MX$",
+        ["KRW"] = "₩",
+        ["RUB"] = "₽",
+        ["TRY"] = "₺",
+        ["PLN"] = "zł",
+        ["UAH"] = "₴",
+        ["ILS"] = "₪",
+        ["NGN"] = "₦",
+        ["VND"] = "₫",
+        ["PHP"] = "₱",
+        ["THB"] = "฿",
+        ["CHF"] = "CHF",
+        ["SEK"] = "kr",
+        ["NOK"] = "kr",
+        ["DKK"] = "kr",
     };
 
     /// <summary>The culture's number format with the symbol of an ISO currency code.</summary>
