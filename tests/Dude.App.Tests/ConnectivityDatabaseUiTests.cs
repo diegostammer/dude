@@ -203,6 +203,7 @@ public class ConnectivityDatabaseUiTests(PostgresUi pg)
             // The Production type gets production protection.
             h.ViewModel.OpenConnectionTypes();
             u.Click(u.Find<TextBlock>(ConnectionTypes.Production));
+            u.Pick(T("Types.TransactionMode"), nameof(Sdk.Sessions.TransactionMode.Manual));
             u.Pick(T("Types.SafeMode"), nameof(SafeModeLevel.ProtectData));
             u.Click(T("Types.Save"));
             ConnectionTypes.SafeModeOf(h.Services.DataSources.Find(source.Id)!, h.Services.DataSources.ConnectionTypes).ShouldBe(SafeModeLevel.ProtectData);
