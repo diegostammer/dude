@@ -219,4 +219,24 @@ public class ConnectionDefaultsTests
         config.Hosts.ShouldBe(["prod-db", "bastion"]);
         new SshConfig(string.Empty).Hosts.ShouldBeEmpty();
     }
+
+    [Fact]
+    [Feature("ADMN-0007")]
+    public async Task A_locked_manager_refuses_to_connect_until_unlocked()
+    {
+        var platform = new FakePlatform();
+        var driver = new RecordingDriver();
+        var secrets = new SessionSecretStore();
+        var runner = new ShellCommandRunner(platform);
+        var unlocked = false;
+        await using var manager = new ConnectionManager(new DriverRegistry().Register(driver), new CredentialResolver(secrets, new SessionSecretStore(), platform, runner), runner, platform, secrets)
+        {
+            Unlock = (_, _) => Task.FromResult(unlocked),
+        };
+        (await Should.ThrowAsync<ConnectionException>(() => manager.OpenAsync(Source(), cancellationToken: TestContext.Current.CancellationToken))).Message.ShouldContain("PIN");
+        driver.Opened.ShouldBeEmpty();
+        unlocked = true;
+        await using var connection = await manager.OpenAsync(Source(), cancellationToken: TestContext.Current.CancellationToken);
+        driver.Opened.ShouldHaveSingleItem();
+    }
 }

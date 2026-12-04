@@ -143,6 +143,28 @@ public sealed class AppServices : IDisposable
     /// <summary>Asks the user for a password (set by the main window).</summary>
     public Func<PasswordRequest, CancellationToken, Task<PasswordAnswer?>>? PasswordPrompt { get; set; }
 
+    /// <summary>Asks for the PIN before connecting (data source name → the PIN, or null when cancelled; set by the main window).</summary>
+    public Func<string, CancellationToken, Task<string?>>? PinPrompt { get; set; }
+
+    private bool _pinGiven;
+
+    /// <summary>
+    /// The PIN lock (Settings → Passwords, or the administrator's policy): before the first connection of the session
+    /// the PIN is asked; a wrong or missing PIN stops the connection.
+    /// </summary>
+    internal async Task<bool> UnlockAsync(DataSource source, CancellationToken cancellationToken)
+    {
+        var security = Settings.Current.Security;
+        if (_pinGiven || !security.RequirePin || security.PinHash is null)
+        {
+            return true;
+        }
+
+        var pin = PinPrompt is { } ask ? await ask(source.Name, cancellationToken).ConfigureAwait(false) : null;
+        _pinGiven = pin is not null && Dude.Core.Secrets.PinLock.Verify(pin, security.PinHash);
+        return _pinGiven;
+    }
+
     /// <summary>Asks whether to trust an SSH host key seen for the first time (host, fingerprint).</summary>
     public Func<string, string, bool> TrustHostKey { get; set; } = (_, _) => false;
 
@@ -154,6 +176,7 @@ public sealed class AppServices : IDisposable
         Commands_, Platform, _secrets, DataSources.ConnectionTypes)
     {
         TrustNewHostKey = TrustNewHostKey,
+        Unlock = UnlockAsync,
         HostKeySeen = OnHostKeySeen,
         SshConfig = SshConfig,
         Agent = SshAgent,

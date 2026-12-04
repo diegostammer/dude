@@ -1,4 +1,5 @@
 using Dude.Core.Connections;
+using Dude.Core.Secrets;
 using Dude.Core.Settings;
 using Dude.Core.Text;
 
@@ -83,5 +84,26 @@ public class LinkAndRecoveryTests
         s.Favorites.ShouldBeEmpty();
         new Favorite().Name.ShouldBeEmpty();
         new Favorite().Target.ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Feature("ADMN-0007")]
+    public void A_pin_is_kept_as_a_salted_hash_and_verified()
+    {
+        var stored = PinLock.Hash("1234");
+        stored.ShouldStartWith("pbkdf2-sha256$100000$");
+        stored.ShouldNotContain("1234");
+        PinLock.Hash("1234").ShouldNotBe(stored, "a new salt each time");
+        PinLock.Verify("1234", stored).ShouldBeTrue();
+        PinLock.Verify("4321", stored).ShouldBeFalse();
+        PinLock.Verify("1234", null).ShouldBeFalse();
+        PinLock.Verify("1234", "md5$1$a$b").ShouldBeFalse();
+        PinLock.Verify("1234", "pbkdf2-sha256$x$a$b").ShouldBeFalse();
+        PinLock.Verify("1234", "pbkdf2-sha256$1$***$b").ShouldBeFalse();
+        Should.Throw<ArgumentNullException>(() => PinLock.Hash(null!));
+        Should.Throw<ArgumentNullException>(() => PinLock.Verify(null!, stored));
+        new SecuritySettings().PinMinLength.ShouldBe(4);
+        new SecuritySettings().RequirePin.ShouldBeFalse();
+        new SecuritySettings().PinHash.ShouldBeNull();
     }
 }

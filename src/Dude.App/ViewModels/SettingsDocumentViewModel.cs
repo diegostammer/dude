@@ -128,6 +128,10 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
                 {
                     RefreshDiagnostics(); // what the page shows is read when it opens
                 }
+                else if (value.Id == "passwords")
+                {
+                    RefreshSavedSecrets();
+                }
             }
         }
     }
@@ -777,6 +781,83 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         set { S.Security.PasswordStorage = value; Save(); OnPropertyChanged(); }
     }
 
+    /// <summary>Ask for the PIN before the first connection of a session.</summary>
+    public bool RequirePin
+    {
+        get => S.Security.RequirePin;
+        set { S.Security.RequirePin = value; Save(); OnPropertyChanged(); }
+    }
+
+    public int PinMinLength
+    {
+        get => S.Security.PinMinLength;
+        set { S.Security.PinMinLength = Math.Clamp(value, 1, 64); Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>Asks for a new PIN and keeps its hash; a PIN shorter than allowed is refused.</summary>
+    [RelayCommand]
+    public async Task SetPinAsync()
+    {
+        if (await _main.Prompt.AskSecretAsync(Loc.Instance["Pin.New"], canSave: false).ConfigureAwait(true) is not { } answer)
+        {
+            return;
+        }
+
+        if (answer.Text.Length < S.Security.PinMinLength)
+        {
+            _services.Notifications.Post(Loc.Instance["Settings.SetPin"], Loc.Instance.Format("Pin.TooShort", S.Security.PinMinLength), NotificationSeverity.Warning, "settings");
+            return;
+        }
+
+        S.Security.PinHash = Dude.Core.Secrets.PinLock.Hash(answer.Text);
+        Save();
+        _services.Notifications.Post(Loc.Instance["Settings.SetPin"], Loc.Instance["Pin.Set"], NotificationSeverity.Success, "settings");
+    }
+
+    /// <summary>The saved passwords (data source passwords, SSH and TLS key passphrases, proxy passwords), each with "Forget".</summary>
+    public ObservableCollection<SavedSecretRowViewModel> SavedSecrets { get; } = [];
+
+    public bool HasSavedSecrets => SavedSecrets.Count > 0;
+
+    /// <summary>Reads the secret store's entries again.</summary>
+    public void RefreshSavedSecrets()
+    {
+        SavedSecrets.Clear();
+        foreach (var key in _services.Secrets.Keys.Order(StringComparer.Ordinal))
+        {
+            var label = SecretLabel(key);
+            SavedSecrets.Add(new SavedSecretRowViewModel(label, Loc.Instance.Format("Settings.ForgetSecret", label), () =>
+            {
+                _services.Secrets.Delete(key);
+                RefreshSavedSecrets();
+            }));
+        }
+
+        OnPropertyChanged(nameof(HasSavedSecrets));
+    }
+
+    /// <summary>What a secret is for, in words: "Shop: password", "Shop: SSH hop 1", "Proxy password"…</summary>
+    private string SecretLabel(string key)
+    {
+        if (key == Dude.Core.Connections.GlobalProxy.SecretKey)
+        {
+            return Loc.Instance["Settings.ProxyPassword"];
+        }
+
+        if (key.Split(':') is ["datasource", var id, var kind, ..] parts && Guid.TryParseExact(id, "N", out var guid) && _services.DataSources.Find(guid) is { } source)
+        {
+            return kind switch
+            {
+                "password" => Loc.Instance.Format("Settings.SecretPassword", source.Name),
+                "ssh" => Loc.Instance.Format("Settings.SecretSsh", source.Name, parts.Length > 3 ? int.Parse(parts[3], System.Globalization.CultureInfo.InvariantCulture) + 1 : 1),
+                "proxy" => Loc.Instance.Format("Settings.SecretProxy", source.Name),
+                _ => Loc.Instance.Format("Settings.SecretOther", source.Name, kind),
+            };
+        }
+
+        return key;
+    }
+
     // ---- Network ----------------------------------------------------------------------------
 
     public IReadOnlyList<ProxyMode> ProxyModes { get; } = Enum.GetValues<ProxyMode>();
@@ -1177,6 +1258,16 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         RefreshQuickLists();
         OnPropertyChanged(string.Empty);
     }
+}
+
+/// <summary>A saved password on the Passwords page, with its "Forget" button.</summary>
+public sealed class SavedSecretRowViewModel(string label, string forgetName, Action forget)
+{
+    public string Label => label;
+
+    public string ForgetName => forgetName;
+
+    public System.Windows.Input.ICommand Forget { get; } = new RelayCommand(forget);
 }
 
 /// <summary>A database driver on the Diagnostics page: its state and a button that closes its connections.</summary>

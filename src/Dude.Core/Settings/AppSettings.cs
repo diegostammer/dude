@@ -237,6 +237,15 @@ public sealed class SecuritySettings
 
     /// <summary>Extra trusted certificate authority files (PEM).</summary>
     public List<string> TrustedCertificateFiles { get; set; } = [];
+
+    /// <summary>Ask for the PIN before the first connection of a session (an administrator can require it).</summary>
+    public bool RequirePin { get; set; }
+
+    /// <summary>The PIN's salted hash (<see cref="Secrets.PinLock"/>); null when no PIN is set.</summary>
+    public string? PinHash { get; set; }
+
+    /// <summary>The shortest PIN accepted (an administrator can raise it).</summary>
+    public int PinMinLength { get; set; } = 4;
 }
 
 public sealed class PresentationSettings

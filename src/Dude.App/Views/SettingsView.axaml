@@ -241,6 +241,26 @@
           <TextBlock Text="{l:Tr Settings.PasswordStorage}" />
           <ComboBox AutomationProperties.Name="{l:Tr Settings.PasswordStorage}" c:SettingLock.Path="security.passwordStorage" ItemsSource="{Binding PasswordStorages}" SelectedItem="{Binding PasswordStorage}" MinWidth="240" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.PasswordStorageHelp}" />
+          <CheckBox IsChecked="{Binding RequirePin}" Content="{l:Tr Settings.RequirePin}" c:SettingLock.Path="security.requirePin" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Settings.SetPin}" Command="{Binding SetPinCommand}" AutomationProperties.Name="{l:Tr Settings.SetPin}" c:SettingLock.Path="security.pinHash" />
+            <TextBlock Text="{l:Tr Settings.PinMinLength}" VerticalAlignment="Center" Margin="8,0,0,0" />
+            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.PinMinLength}" c:SettingLock.Path="security.pinMinLength" Value="{Binding PinMinLength}" Minimum="1" Maximum="64"
+                           Width="120" />
+          </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Settings.SavedSecrets}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.Encryption}" />
+          <TextBlock Classes="muted" Text="{l:Tr Settings.NoSavedSecrets}" IsVisible="{Binding !HasSavedSecrets}" />
+          <ItemsControl Name="SavedSecretList" ItemsSource="{Binding SavedSecrets}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SavedSecretRowViewModel">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Content="{l:Tr Settings.Forget}" Command="{Binding Forget}" AutomationProperties.Name="{Binding ForgetName}" Margin="8,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
 
         <!-- Network -->

@@ -34,6 +34,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.OpenRequested += (_, node) => OpenObject(node);
         Factory.Explorer.QueryRequested += (_, node) => QueryObject(node);
         services.PasswordPrompt ??= AskPasswordAsync;
+        services.PinPrompt ??= AskPinAsync;
         services.TrustHostKey = TrustHostKey;
         Factory.Explorer.ConfirmDelete = source => Confirm.AskAsync(
             Loc.Instance["Explorer.Delete"],
@@ -499,6 +500,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         var message = string.Format(System.Globalization.CultureInfo.CurrentCulture, Loc.Instance["DataSource.TrustHost"], host, fingerprint);
         return Dispatcher.UIThread.InvokeAsync(() => Confirm.AskAsync(Loc.Instance["DataSource.Ssh"], message)).GetAwaiter().GetResult();
+    }
+
+    private async Task<string?> AskPinAsync(string source, CancellationToken cancellationToken)
+    {
+        var answer = await Dispatcher.UIThread.InvokeAsync(() => Prompt.AskSecretAsync(Loc.Instance.Format("Pin.Ask", source), canSave: false)).ConfigureAwait(true);
+        return answer?.Text;
     }
 
     private async Task<PasswordAnswer?> AskPasswordAsync(PasswordRequest request, CancellationToken cancellationToken)
