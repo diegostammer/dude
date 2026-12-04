@@ -289,11 +289,18 @@ public class DesignerServerTests(PostgresFixture pg)
         await PostgresFixture.OkAsync(session, designer.Actions(schema.Find(ObjectKind.Table, "events_rest")!).Single(a => a.Id == "detach").Sql);
         await PostgresFixture.OkAsync(session, designer.Actions(schema).Single(a => a.Id == "drop-cascade").Sql);
 
-        // Every template is valid SQL as it is (the table template creates the table the others use).
+        // Every template is valid SQL as it is: the table template creates the table the others use; right after it the
+        // key templates get their placeholder column and referenced table, and the table gives up its own primary key.
         await PostgresFixture.OkAsync(session, "BEGIN");
         foreach (var template in designer.Templates(null).Where(t => t.Id is not ("index" or "extension")))
         {
             await PostgresFixture.OkAsync(session, template.Sql);
+            if (template.Id == "table")
+            {
+                await PostgresFixture.OkAsync(session, "ALTER TABLE public.table_name ADD COLUMN column_name integer");
+                await PostgresFixture.OkAsync(session, "ALTER TABLE public.table_name DROP CONSTRAINT table_name_pkey");
+                await PostgresFixture.OkAsync(session, "CREATE TABLE public.referenced_table (id integer PRIMARY KEY)");
+            }
         }
 
         await PostgresFixture.OkAsync(session, "ROLLBACK");
