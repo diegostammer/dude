@@ -3,7 +3,6 @@ using Avalonia.Headless.XUnit;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
-using DotNet.Testcontainers.Networks;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
 using Testcontainers.PostgreSql;
@@ -11,24 +10,24 @@ using static Dude.App.Tests.ConnectionUserExtensions;
 
 namespace Dude.App.Tests;
 
-/// <summary>A PostgreSQL server ("db") reachable only through an SSH bastion published on the host.</summary>
+/// <summary>A PostgreSQL server (its port not published) reachable through an SSH bastion published on the host.</summary>
 public sealed class SshUi : IAsyncLifetime
 {
     public const string SshPassword = "tunnel-pass";
 
     private readonly string _id = Guid.NewGuid().ToString("N")[..8];
-    private INetwork _network = null!;
     private PostgreSqlContainer _db = null!;
     private IContainer _bastion = null!;
 
     public string BastionHost => _bastion.Hostname;
 
+    /// <summary>The database's address on Docker's default bridge, as the bastion reaches it.</summary>
+    public string DbAddress => _db.IpAddress;
+
     public int BastionPort => _bastion.GetMappedPublicPort(22);
 
     public async ValueTask InitializeAsync()
     {
-        _network = new NetworkBuilder().WithName($"dude-test-uinet-{_id}").Build();
-        await _network.CreateAsync();
         var image = new ImageFromDockerfileBuilder()
             .WithDockerfileDirectory(Path.Combine(Harness.RepoRoot, "tests", "Dude.Integration.Tests", "sshd"))
             .WithName("dude-test-sshd:2")
@@ -37,12 +36,10 @@ public sealed class SshUi : IAsyncLifetime
         await image.CreateAsync();
         _db = new PostgreSqlBuilder("postgres:18-alpine")
             .WithName($"dude-test-uidb-{_id}")
-            .WithNetwork(_network).WithNetworkAliases("db")
             .WithDatabase("shop").WithUsername("dude").WithPassword(PostgresUi.Password)
             .Build();
         _bastion = new ContainerBuilder(image)
             .WithName($"dude-test-uissh-{_id}")
-            .WithNetwork(_network).WithNetworkAliases("bastion")
             .WithPortBinding(22, true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server listening"))
             .Build();
@@ -52,7 +49,6 @@ public sealed class SshUi : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         await Task.WhenAll(_db.DisposeAsync().AsTask(), _bastion.DisposeAsync().AsTask());
-        await _network.DisposeAsync();
     }
 }
 
@@ -74,7 +70,7 @@ public class SshHostKeyUiTests(SshUi ssh)
         var u = new User(h);
         var editor = u.NewDataSource(h);
         u.FillField(T("DataSource.Name"), "tunnelled");
-        u.FillField(T("DataSource.Host"), "db");
+        u.FillField(T("DataSource.Host"), ssh.DbAddress);
         u.FillField(T("DataSource.Database"), "shop");
         u.FillField(T("DataSource.User"), "dude");
         u.FillField(T("DataSource.Password"), PostgresUi.Password);
@@ -137,7 +133,7 @@ public class SshHostKeyUiTests(SshUi ssh)
         h.Services.TrustHostKey = (_, _) => true;
         u.NewDataSource(h);
         u.FillField(T("DataSource.Name"), "pinned");
-        u.FillField(T("DataSource.Host"), "db");
+        u.FillField(T("DataSource.Host"), ssh.DbAddress);
         u.FillField(T("DataSource.Database"), "shop");
         u.FillField(T("DataSource.User"), "dude");
         u.FillField(T("DataSource.Password"), PostgresUi.Password);

@@ -54,12 +54,14 @@ public class ConnectivityDatabaseUiTests(PostgresUi pg)
         // A transaction left open: disconnecting asks; cancel keeps it, roll back undoes it.
         u.Pick(T("Console.TransactionMode"), nameof(Sdk.Sessions.TransactionMode.Manual));
         await u.RunInConsole(h, $"INSERT INTO sales.{table} VALUES (1);");
+        u.Click(u.TreeRow("Alpha"));
         u.ChooseFromMenu(u.TreeRow("Alpha"), T("Explorer.Disconnect"));
         await Until(() => h.ViewModel.Choice.IsOpen, "the question");
         h.ViewModel.Choice.Message.ShouldContain("Alpha");
         h.Screenshot("80-open-transaction");
         u.Answer(h, T("Common.Cancel"));
         Node(h, "Alpha").IsConnected.ShouldBeTrue();
+        u.Click(u.TreeRow("Alpha"));
         u.ChooseFromMenu(u.TreeRow("Alpha"), T("Explorer.Disconnect"));
         await Until(() => h.ViewModel.Choice.IsOpen, "the question");
         u.Answer(h, T("Console.Rollback"));
@@ -69,6 +71,7 @@ public class ConnectivityDatabaseUiTests(PostgresUi pg)
         // Reconnecting with an open transaction: commit keeps the row.
         h.ViewModel.Factory.Show(h.ViewModel.Factory.OpenDocuments.OfType<QueryConsoleViewModel>().First(c => c.Source.Name == "Alpha"));
         await u.RunInConsole(h, $"INSERT INTO sales.{table} VALUES (2);");
+        u.Click(u.TreeRow("Alpha"));
         u.ChooseFromMenu(u.TreeRow("Alpha"), T("Explorer.Reconnect"));
         await Until(() => h.ViewModel.Choice.IsOpen, "the question");
         u.Answer(h, T("Console.Commit"));
@@ -76,6 +79,7 @@ public class ConnectivityDatabaseUiTests(PostgresUi pg)
         (await ScalarAsync($"SELECT count(*) FROM sales.{table}")).ShouldBe(1L);
 
         // Without a transaction nobody is asked.
+        u.Click(u.TreeRow("Beta"));
         u.ChooseFromMenu(u.TreeRow("Beta"), T("Explorer.Disconnect"));
         await Until(() => !Node(h, "Beta").IsConnected, "the disconnect");
         h.ViewModel.Choice.IsOpen.ShouldBeFalse();

@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
-using DotNet.Testcontainers.Networks;
 using Dude.App.ViewModels;
 using Testcontainers.PostgreSql;
 using static Dude.App.Tests.ConnectionUserExtensions;
@@ -15,7 +14,6 @@ public sealed class CompatibleServers : IAsyncLifetime
     public const string Password = "compat-pass";
 
     private readonly string _id = Guid.NewGuid().ToString("N")[..8];
-    private INetwork _network = null!;
     private PostgreSqlContainer _timescale = null!;
     private PostgreSqlContainer _db = null!;
     private IContainer _bouncer = null!;
@@ -30,35 +28,32 @@ public sealed class CompatibleServers : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _network = new NetworkBuilder().WithName($"dude-test-compat-{_id}").Build();
-        await _network.CreateAsync();
         _timescale = new PostgreSqlBuilder("timescale/timescaledb:2.17.2-pg17")
             .WithName($"dude-test-tsdb-{_id}")
             .WithDatabase("metrics").WithUsername("postgres").WithPassword(Password)
             .Build();
         _db = new PostgreSqlBuilder("postgres:18-alpine")
             .WithName($"dude-test-pooled-{_id}")
-            .WithNetwork(_network).WithNetworkAliases("db")
             .WithDatabase("shop").WithUsername("dude").WithPassword(Password)
             .Build();
+        await Task.WhenAll(_timescale.StartAsync(), _db.StartAsync());
+
+        // Both containers sit on Docker's default bridge: the pooler reaches the server by its address there.
         _bouncer = new ContainerBuilder("edoburu/pgbouncer:v1.23.1-p3")
             .WithName($"dude-test-bouncer-{_id}")
-            .WithNetwork(_network)
-            .WithEnvironment("DATABASE_URL", $"postgres://dude:{Password}@db:5432/shop")
+            .WithEnvironment("DATABASE_URL", $"postgres://dude:{Password}@{_db.IpAddress}:5432/shop")
             .WithEnvironment("POOL_MODE", "transaction")
             .WithEnvironment("AUTH_TYPE", "scram-sha-256")
             .WithEnvironment("MAX_PREPARED_STATEMENTS", "0")
             .WithPortBinding(5432, true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("process up"))
             .Build();
-        await Task.WhenAll(_timescale.StartAsync(), _db.StartAsync());
         await _bouncer.StartAsync();
     }
 
     public async ValueTask DisposeAsync()
     {
         await Task.WhenAll(_timescale.DisposeAsync().AsTask(), _bouncer.DisposeAsync().AsTask(), _db.DisposeAsync().AsTask());
-        await _network.DisposeAsync();
     }
 }
 
