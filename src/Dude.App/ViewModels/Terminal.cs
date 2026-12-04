@@ -52,7 +52,7 @@ public sealed partial class TerminalToolViewModel : Tool
     {
         var keep = Profile?.Name;
         Profiles.Clear();
-        foreach (var profile in Detected().Concat(_services.Settings.Current.Terminal.Profiles))
+        foreach (var profile in Detected(_services.Platform.Os, Find).Concat(_services.Settings.Current.Terminal.Profiles))
         {
             Profiles.Add(profile);
         }
@@ -61,15 +61,15 @@ public sealed partial class TerminalToolViewModel : Tool
     }
 
     /// <summary>The shells this computer has, found on the PATH.</summary>
-    internal IEnumerable<TerminalProfile> Detected()
+    public static IEnumerable<TerminalProfile> Detected(Core.Platform.OsFamily os, Func<string, string?> find)
     {
-        var windows = _services.Platform.Os == Core.Platform.OsFamily.Windows;
+        var windows = os == Core.Platform.OsFamily.Windows;
         var shells = windows
             ? new[] { ("cmd", "cmd.exe", "/Q"), ("PowerShell", "powershell.exe", "-NoLogo -NoProfile -Command -"), ("PowerShell 7", "pwsh.exe", "-NoLogo -NoProfile -Command -") }
             : [("sh", "sh", "-s"), ("bash", "bash", "--noprofile --norc -s"), ("zsh", "zsh", "-f -s"), ("PowerShell 7", "pwsh", "-NoLogo -NoProfile -Command -")];
         foreach (var (name, command, arguments) in shells)
         {
-            if (Find(command) is { } path)
+            if (find(command) is { } path)
             {
                 yield return new TerminalProfile { Name = name, Command = path, Arguments = arguments };
             }

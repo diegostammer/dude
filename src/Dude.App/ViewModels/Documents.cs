@@ -148,21 +148,26 @@ public sealed partial class FileDocumentViewModel : DudeDocument
     public const string KindName = "file";
 
     /// <summary>What a big file shows of itself (its beginning) when it is bigger than the large-file limit.</summary>
-    public const int PreviewBytes = 256 * 1024;
+    public const int PreviewBytes = 64 * 1024;
 
-    private readonly TextSettings _settings;
+    private readonly TextSettings _initial;
     private bool _loading;
+
+    /// <summary>The current text settings (they are replaced when saved); set by the window, else those given at creation.</summary>
+    public Func<TextSettings>? SettingsSource { get; set; }
+
+    private TextSettings TextSettings => SettingsSource?.Invoke() ?? _initial;
     private (DateTime Written, long Length) _stamp;
 
     /// <param name="path">The file, or null for a new, unsaved file.</param>
     public FileDocumentViewModel(string id, string? path, TextSettings? settings = null)
         : base(KindName, id, path is null ? Loc.Instance["File.Untitled"] : System.IO.Path.GetFileName(path))
     {
-        _settings = settings ?? new TextSettings();
+        _initial = settings ?? new TextSettings();
         Path = path;
         if (path is null)
         {
-            EncodingName = TextEncodings.Resolve(_settings.DefaultEncoding).WebName;
+            EncodingName = TextEncodings.Resolve(TextSettings.DefaultEncoding).WebName;
         }
         else
         {
@@ -278,7 +283,7 @@ public sealed partial class FileDocumentViewModel : DudeDocument
     public partial Core.Files.EditorConfigRules Rules { get; private set; } = Core.Files.EditorConfigRules.None;
 
     /// <summary>The whole file's text: the shown text, or for a truncated file the file on disk.</summary>
-    public string FullText => IsTruncated && Path is not null ? TextEncodings.Decode(File.ReadAllBytes(Path), _settings.FallbackEncoding).Text : Text;
+    public string FullText => IsTruncated && Path is not null ? TextEncodings.Decode(File.ReadAllBytes(Path), TextSettings.FallbackEncoding).Text : Text;
 
     /// <summary>Reads the file; with an encoding name, decodes it that way ("reopen with encoding").</summary>
     public void Load(string? encodingName)
@@ -287,18 +292,18 @@ public sealed partial class FileDocumentViewModel : DudeDocument
         try
         {
             var bytes = File.ReadAllBytes(Path!);
-            var limit = Math.Max(1, _settings.LargeFileMegabytes) * 1024L * 1024L;
+            var limit = Math.Max(1, TextSettings.LargeFileMegabytes) * 1024L * 1024L;
             IsTruncated = bytes.LongLength > limit;
             _stamp = Stamp(Path!);
             var shown = IsTruncated ? bytes[..PreviewBytes] : bytes;
             (Text, var encoding) = encodingName is null
-                ? TextEncodings.Decode(shown, _settings.FallbackEncoding)
+                ? TextEncodings.Decode(shown, TextSettings.FallbackEncoding)
                 : (TextEncodings.Resolve(encodingName).GetString(shown), TextEncodings.Resolve(encodingName));
             EncodingName = encoding.WebName;
             Error = null;
             IsModified = false;
             FrontMatter = Core.Files.FrontMatter.Parse(Text);
-            Rules = _settings.UseEditorConfig ? Core.Files.EditorConfig.Resolve(Path!) : Core.Files.EditorConfigRules.None;
+            Rules = TextSettings.UseEditorConfig ? Core.Files.EditorConfig.Resolve(Path!) : Core.Files.EditorConfigRules.None;
             SetDefaultTitle(FrontMatter.Title ?? System.IO.Path.GetFileName(Path!));
             OnPropertyChanged(nameof(TruncatedNotice));
         }
@@ -335,7 +340,7 @@ public sealed partial class FileDocumentViewModel : DudeDocument
             return false;
         }
 
-        var text = _settings.FormatSqlOnSave && IsSql && Dialect is { } dialect ? Dude.Sql.Formatting.SqlFormatter.Format(Text, dialect()) : Text;
+        var text = TextSettings.FormatSqlOnSave && IsSql && Dialect is { } dialect ? Dude.Sql.Formatting.SqlFormatter.Format(Text, dialect()) : Text;
         text = Rules.Apply(text);
         if (text != Text)
         {
@@ -346,7 +351,7 @@ public sealed partial class FileDocumentViewModel : DudeDocument
 
         try
         {
-            TextEncodings.WriteAllText(Path, Text, EncodingName, _settings.WriteBom);
+            TextEncodings.WriteAllText(Path, Text, EncodingName, TextSettings.WriteBom);
             _stamp = Stamp(Path);
             IsModified = false;
             Error = null;
@@ -365,7 +370,7 @@ public sealed partial class FileDocumentViewModel : DudeDocument
         Path = System.IO.Path.GetFullPath(path);
         SetDefaultTitle(System.IO.Path.GetFileName(Path));
         OnPropertyChanged(nameof(Path));
-        Rules = _settings.UseEditorConfig ? Core.Files.EditorConfig.Resolve(Path) : Core.Files.EditorConfigRules.None;
+        Rules = TextSettings.UseEditorConfig ? Core.Files.EditorConfig.Resolve(Path) : Core.Files.EditorConfigRules.None;
         return Save();
     }
 

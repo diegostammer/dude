@@ -17,6 +17,7 @@ public partial class MainWindowViewModel
     /// <summary>Gives a file tab what it needs from the window: questions, its dialect and its data source.</summary>
     private void PrepareFile(FileDocumentViewModel file)
     {
+        file.SettingsSource = () => _services.Settings.Current.Text;
         file.Confirm = Confirm.AskAsync;
         file.AskText = (title, text) => Prompt.AskAsync(title, text);
         file.Dialect = () => file.Target.Selected?.Value is { } id && _services.DataSources.Find(id) is { } source

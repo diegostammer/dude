@@ -924,7 +924,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
 
         var shortcut = Keymap.Normalize(row.Shortcut);
         var titles = _services.Keymap.CommandsFor(shortcut)
-            .Where(id => id != CommandIds.QuickListNamed(row.Name.Trim()))
+            .Where(id => !id.StartsWith(CommandIds.QuickListNamed(string.Empty), StringComparison.Ordinal)) // quick lists are listed below, by name
             .Select(id => _services.Commands.Find(id)?.Title ?? id)
             .Concat(QuickLists.Where(q => q != row && !string.IsNullOrWhiteSpace(q.Shortcut) && Keymap.Normalize(q.Shortcut) == shortcut).Select(q => q.Name))
             .ToList();
