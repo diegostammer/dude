@@ -187,6 +187,21 @@ public class DesignerFormTests
     }
 }
 
+public class TemplateTests
+{
+    [Fact]
+    [Feature("CODE-0036")]
+    public void Templates_cover_the_object_kinds_and_use_the_selected_names()
+    {
+        var designer = PostgresDesigner.Instance;
+        designer.Templates(null).Select(t => t.Id).ShouldBe(["table", "view", "materialized-view", "index", "function", "procedure", "trigger", "sequence", "type", "domain", "policy", "schema", "role", "extension"]);
+        designer.Templates(null).Single(t => t.Id == "index").Sql.ShouldContain("ON public.table_name");
+        var table = new DbObject(ObjectKind.Schema, "Sales").Add(new DbObject(ObjectKind.Table, "orders"));
+        designer.Templates(table).Single(t => t.Id == "trigger").Sql.ShouldContain("BEFORE INSERT OR UPDATE ON \"Sales\".orders");
+        designer.Templates(table.Parent).Single(t => t.Id == "view").Sql.ShouldContain("FROM \"Sales\".table_name");
+    }
+}
+
 [Collection(PostgresCollection.Name)]
 public class DesignerServerTests(PostgresFixture pg)
 {
@@ -244,5 +259,14 @@ public class DesignerServerTests(PostgresFixture pg)
         schema.Find(ObjectKind.Table, "events")!.Find(ObjectKind.Trigger, "stamp_rows")!.Source.ShouldNotBeNull().ShouldContain("AFTER INSERT OR DELETE");
         await PostgresFixture.OkAsync(session, designer.Actions(schema.Find(ObjectKind.Table, "events_rest")!).Single(a => a.Id == "detach").Sql);
         await PostgresFixture.OkAsync(session, designer.Actions(schema).Single(a => a.Id == "drop-cascade").Sql);
+
+        // Every template is valid SQL as it is (the table template creates the table the others use).
+        await PostgresFixture.OkAsync(session, "BEGIN");
+        foreach (var template in designer.Templates(null).Where(t => t.Id is not ("index" or "extension")))
+        {
+            await PostgresFixture.OkAsync(session, template.Sql);
+        }
+
+        await PostgresFixture.OkAsync(session, "ROLLBACK");
     }
 }

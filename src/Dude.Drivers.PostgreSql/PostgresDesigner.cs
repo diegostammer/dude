@@ -257,6 +257,29 @@ public sealed partial class PostgresDesigner : IObjectDesigner
         return actions;
     }
 
+    public IReadOnlyList<DesignAction> Templates(DbObject? context)
+    {
+        var schema = D.QuoteIfNeeded(context?.Ancestor(ObjectKind.Schema)?.Name ?? "public");
+        var table = context?.Kind is ObjectKind.Table or ObjectKind.View ? PostgresDdl.Name(context) : $"{schema}.table_name";
+        return
+        [
+            new("table", $"CREATE TABLE {schema}.table_name (\n    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n    name text NOT NULL,\n    created_at timestamptz NOT NULL DEFAULT now()\n);\n"),
+            new("view", $"CREATE OR REPLACE VIEW {schema}.view_name AS\nSELECT *\nFROM {table};\n"),
+            new("materialized-view", $"CREATE MATERIALIZED VIEW {schema}.materialized_view_name AS\nSELECT *\nFROM {table}\nWITH DATA;\n"),
+            new("index", $"CREATE INDEX CONCURRENTLY index_name\n    ON {table} USING btree (column_name);\n"),
+            new("function", $"CREATE OR REPLACE FUNCTION {schema}.function_name(p_value integer)\nRETURNS integer\nLANGUAGE plpgsql\nSTABLE\nAS $function$\nBEGIN\n    RETURN p_value;\nEND;\n$function$;\n"),
+            new("procedure", $"CREATE OR REPLACE PROCEDURE {schema}.procedure_name(p_id bigint)\nLANGUAGE plpgsql\nAS $procedure$\nBEGIN\n    -- statements\nEND;\n$procedure$;\n"),
+            new("trigger", $"CREATE OR REPLACE FUNCTION {schema}.trigger_function()\nRETURNS trigger\nLANGUAGE plpgsql\nAS $function$\nBEGIN\n    RETURN NEW;\nEND;\n$function$;\n\nCREATE TRIGGER trigger_name\n    BEFORE INSERT OR UPDATE ON {table}\n    FOR EACH ROW EXECUTE FUNCTION {schema}.trigger_function();\n"),
+            new("sequence", $"CREATE SEQUENCE {schema}.sequence_name\n    AS bigint INCREMENT BY 1 START WITH 1 CACHE 1;\n"),
+            new("type", $"CREATE TYPE {schema}.type_name AS ENUM ('first', 'second');\n"),
+            new("domain", $"CREATE DOMAIN {schema}.domain_name AS integer\n    CHECK (VALUE > 0);\n"),
+            new("policy", $"CREATE POLICY policy_name ON {table}\n    FOR SELECT TO PUBLIC\n    USING (true);\n"),
+            new("schema", "CREATE SCHEMA schema_name;\n"),
+            new("role", "CREATE ROLE role_name WITH LOGIN PASSWORD 'change me';\n"),
+            new("extension", "CREATE EXTENSION IF NOT EXISTS extension_name;\n"),
+        ];
+    }
+
     /// <summary>RANGE, LIST or HASH from the parent's partition key ("RANGE (created_at)").</summary>
     private static string PartitionStrategy(DbObject? parent) =>
         (parent?.Properties.GetValueOrDefault("partition_key") ?? "RANGE").Split(' ', 2)[0].ToUpperInvariant();

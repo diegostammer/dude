@@ -88,4 +88,10 @@ public interface IObjectDesigner
 
     /// <summary>One-step actions on <paramref name="target"/>.</summary>
     IReadOnlyList<DesignAction> Actions(DbObject target);
+
+    /// <summary>
+    /// CREATE statement templates to start from in a console (function, index, trigger, view, …), filled with the names of
+    /// <paramref name="context"/> where they fit. Each is a <see cref="DesignAction"/> whose id names the kind.
+    /// </summary>
+    IReadOnlyList<DesignAction> Templates(DbObject? context);
 }
