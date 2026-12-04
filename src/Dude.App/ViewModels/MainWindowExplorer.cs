@@ -142,7 +142,12 @@ public sealed partial class MainWindowViewModel
     {
         ArgumentNullException.ThrowIfNull(node);
         var explorer = Factory.Explorer;
-        var source = explorer.SelectedSource?.Source ?? ((DataSourceNode)node).Source;
+        var source = explorer.SelectedSource?.Source ?? node switch
+        {
+            ObjectNode o => o.Source.Source,
+            DatabaseNode d => d.Source.Source,
+            _ => ((DataSourceNode)node).Source,
+        };
         DudeDocument document = kind switch
         {
             "roles" => Roles(source),

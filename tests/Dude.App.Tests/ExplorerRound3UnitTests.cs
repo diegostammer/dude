@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Dude.App.ViewModels;
 using Dude.App.Views;
 using Dude.Core.Connections;
@@ -417,5 +418,132 @@ public class ExplorerRound3UnitTests
         Harness.Pump();
         view.FindControl<TextBlock>("ImageSize")!.Text.ShouldNotBeNullOrEmpty();
         window.Close();
+    }
+}
+
+/// <summary>Edge cases of the explorer's older actions and documents (events nobody listens to, odd selections, empty paths).</summary>
+public class ExplorerEdgeUnitTests
+{
+    private static (ExplorerToolViewModel Explorer, DataSourceNode Node, DbObject Model) Explorer(Harness h, DataSource? source = null)
+    {
+        var explorer = new ExplorerToolViewModel(h.Services);
+        var node = new DataSourceNode(explorer, source ?? new DataSource { Name = "S", SingleDatabase = true });
+        var db = new DbObject(ObjectKind.Database, "db");
+        var schema = db.Add(new DbObject(ObjectKind.Schema, "s"));
+        schema.Add(new DbObject(ObjectKind.Table, "t")).Add(new DbObject(ObjectKind.Column, "c"));
+        node.Adopt(db);
+        return (explorer, node, db);
+    }
+
+    [AvaloniaFact]
+    public void Requests_nobody_listens_to_go_nowhere()
+    {
+        using var h = new Harness();
+        var (explorer, node, db) = Explorer(h);
+        var schema = db.Find(ObjectKind.Schema, "s")!;
+        var table = schema.Find(ObjectKind.Table, "t")!;
+        node.IsConnected = true;
+        explorer.Selected = node;
+        explorer.ManageRoles();
+        explorer.HealthChecks();
+        explorer.ListObjects();
+        explorer.FindInData();
+        explorer.ChooseSchemas();
+        explorer.FindObjects();
+        explorer.EditPrivileges();
+        explorer.Selected = new ObjectNode(node, null, schema);
+        explorer.FindInData();
+        explorer.Selected = new ObjectNode(node, null, table);
+        explorer.FindInData();
+        explorer.UseAsDefaultSchema(); // a table is no schema
+        explorer.Selected = new ObjectNode(node, null, new DbObject(ObjectKind.Table, "loose"));
+        explorer.FindInData();
+        explorer.Selected = new ObjectNode(node, null, table.Find(ObjectKind.Column, "c")!);
+        explorer.FindUsages();
+        explorer.Selected = new ObjectNode(node, "other", table);
+        explorer.CanFindInData.ShouldBeFalse("objects of other databases are searched from their own data source");
+        var view = new DbObject(ObjectKind.View, "v") { Source = "SELECT 1" };
+        view.Properties[VirtualObjects.Marker] = "true";
+        explorer.Selected = new ObjectNode(node, null, view);
+        explorer.Open();
+        explorer.LocateActive();
+        explorer.LocateTable(Guid.NewGuid(), null, "t").ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
+    public void Tree_nodes_name_their_database_and_default_schema()
+    {
+        using var h = new Harness();
+        var (explorer, node, db) = Explorer(h, new DataSource { Name = "S", SingleDatabase = true, DefaultSchema = "s" });
+        new DatabaseNode(node, new DbObject(ObjectKind.Database, "other")).Database.ShouldBe("other");
+        new DatabaseNode(node, new DbObject(ObjectKind.Database, "db"), db, isCurrent: true).Database.ShouldBeNull();
+        h.Services.Settings.Current.Explorer.DefaultSchemaOnly = true;
+        h.Services.Settings.Current.Explorer.ShowRefreshTime = true;
+        ObjectNode.Groups(node, null, db, ObjectLevel.All).OfType<ObjectNode>().Single().Detail.ShouldBeNull("never loaded: no time to show");
+        db.Add(new DbObject(ObjectKind.Schema, "public"));
+        ObjectNode.Groups(node, null, db, ObjectLevel.All).OfType<ObjectNode>().Select(n => n.Label).ShouldBe(["s"]);
+        explorer.Selected = null;
+    }
+
+    [AvaloniaFact]
+    public void Documents_restore_and_title_themselves_from_little()
+    {
+        using var h = new Harness();
+        var source = new DataSource { Name = "S" };
+        foreach (var (kind, first) in new[] { ("Table", "SELECT"), ("View", "SELECT"), ("MaterializedView", "SELECT"), ("ForeignTable", "SELECT"), ("Sequence", "USAGE"), ("Schema", "USAGE"), ("Function", "EXECUTE"), ("Procedure", "EXECUTE"), ("Database", "CONNECT") })
+        {
+            new PrivilegesViewModel(h.Services, source, kind, ["db", "x"]).Available[0].ShouldBe(first);
+        }
+
+        var grants = new PrivilegesViewModel(h.Services, source, "Table", []) { NewGrantee = "a" };
+        grants.AddGrantee();
+        grants.AddGrantee(); // already there
+        grants.Grantees.Count.ShouldBe(1);
+        grants.RestoreState(new Dictionary<string, string>());
+        grants.Title.ShouldBe(Dude.App.Localization.Loc.Instance.Format("Grants.Title", string.Empty));
+        new ColumnUsagesViewModel(h.Services, source, [], null).Title.ShouldBe(Dude.App.Localization.Loc.Instance.Format("Usages.Title", string.Empty));
+        new RolesViewModel(h.Services, source).DropRoleAsync().IsCompleted.ShouldBeTrue();
+        var dashboard = new ServerDashboardViewModel(h.Services, source);
+        var interval = dashboard.Interval;
+        dashboard.RestoreState(new Dictionary<string, string> { ["interval"] = "7" });
+        dashboard.Interval.ShouldBe(interval, "an interval it does not offer is ignored");
+        var properties = new PropertiesToolViewModel();
+        properties.Show(new Dock.Model.Mvvm.Controls.Tool());
+        properties.Rows.Take(2).Select(r => r.Value).ShouldBe([string.Empty, string.Empty]);
+        var routine = new DbObject(ObjectKind.Function, "f") { Routine = new RoutineDetails(string.Empty, null) };
+        ObjectSql.Call(routine, string.Empty, Dude.Drivers.PostgreSql.PostgresDialect.Instance).ShouldBe("SELECT * FROM f();");
+        var find = new FindInDataViewModel(h.Services, source, () => null) { Text = "x", Mode = MatchMode.Exact, CaseSensitive = true };
+        find.Condition(new DbObject(ObjectKind.Column, "c")).ShouldBe("c::text = 'x'");
+        find.Selected = new DataMatch("s", "t", "c", 1);
+        find.OpenMatch();
+    }
+
+    [AvaloniaFact]
+    public void Views_without_their_document_do_nothing()
+    {
+        using var h = new Harness();
+        foreach (var view in new Control[] { new SessionsView(), new ServerDashboardView(), new RolesView(), new PrivilegesView(), new HealthView(), new ColumnUsagesView(), new SchemaScopeView() })
+        {
+            var window = new Window { Content = view };
+            window.Show();
+            Harness.Pump();
+            window.Close();
+        }
+
+        var tree = h.Window.GetVisualDescendants().OfType<TreeView>().First(t => t.Name == "Tree");
+        tree.RaiseEvent(new Avalonia.Input.TextInputEventArgs { RoutedEvent = Avalonia.Input.InputElement.TextInputEvent, Text = string.Empty });
+        Harness.Pump();
+    }
+
+    [AvaloniaFact]
+    public void Administration_tabs_open_for_data_sources_outside_the_tree()
+    {
+        using var h = new Harness();
+        var (_, node, db) = Explorer(h);
+        h.ViewModel.Factory.Explorer.Selected = null;
+        h.ViewModel.OpenAdmin("roles", node).ShouldBeOfType<RolesViewModel>();
+        var column = new ObjectNode(node, null, db.Find(ObjectKind.Schema, "s")!.Find(ObjectKind.Table, "t")!.Find(ObjectKind.Column, "c")!);
+        h.ViewModel.OpenAdmin("usages", column).ShouldBeOfType<ColumnUsagesViewModel>();
+        h.ViewModel.OpenAdmin("grants", new DatabaseNode(node, new DbObject(ObjectKind.Database, "other"))).ShouldBeOfType<PrivilegesViewModel>();
     }
 }
