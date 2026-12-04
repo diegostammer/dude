@@ -431,4 +431,90 @@ public class TableEditorUiTests(PostgresUi pg)
         u.ChooseFromCellMenu(grid, 0, "price", T("Table.HeatmapToggle"));
         editor.Rows[0].Backgrounds[2].ShouldBeNull();
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0041", "GRID-0042", "GRID-0043", "GRID-0044", "GRID-0094", "GRID-0118", "GRID-0144", "GRID-0159", "GRID-0068", "GRID-0164", "GRID-0039", "GRID-0244", "GRID-0147", "GRID-0245", "GRID-0098", "GRID-0168")]
+    public async Task Columns_are_managed_rows_transposed_and_cells_found()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg, "ed_columns");
+        var editor = await u.OpenTable(h, "ed_columns", "parts");
+        var grid = h.Grid();
+
+        // The column manager: hide, show all, pin, move, format and heatmap; fit and reset widths.
+        u.Toggle(T("Table.Columns"));
+        editor.IsColumnsOpen.ShouldBeTrue();
+        u.Check(string.Format(T("Table.ShowColumn"), "note"), false);
+        grid.Columns.Select(c => c.Tag).ShouldBe(["id", "name", "price", "qty"]);
+        editor.HiddenText.ShouldBe(string.Format(T("Table.HiddenColumns"), 1));
+        u.Button(T("Table.ShowAll"));
+        grid.Columns.Count.ShouldBe(5);
+        u.Check(string.Format(T("Table.PinColumn"), "price"));
+        grid.Columns[0].Tag.ShouldBe("price");
+        grid.FrozenColumnCount.ShouldBe(1);
+        u.Check(string.Format(T("Table.PinColumn"), "price"), false);
+        u.Button(string.Format(T("Table.MoveDown"), "id"));
+        grid.Columns.Select(c => c.Tag).ShouldBe(["name", "id", "price", "qty", "note"]);
+        u.Button(string.Format(T("Table.MoveUp"), "id"));
+        grid.Columns[0].Tag.ShouldBe("id");
+        u.Pick(string.Format(T("Table.FormatColumn"), "price"), "1,234.50");
+        editor.Rows[0].Display[2].ShouldBe(2m.ToString("N2", System.Globalization.CultureInfo.CurrentCulture));
+        u.Pick(string.Format(T("Table.FormatColumn"), "qty"), "12.5 %");
+        editor.Rows[0].Display[3].ShouldBe("100 %");
+        u.Check(string.Format(T("Table.HeatmapColumn"), "qty"));
+        editor.Rows[0].Backgrounds[3].ShouldNotBeNull();
+        h.Screenshot("67-table-editor-columns");
+        u.Button(T("Table.FitColumns"));
+        grid.Columns.ShouldAllBe(c => c.Width.IsStar);
+        u.Button(T("Table.ResetWidths"));
+        grid.Columns.ShouldAllBe(c => c.Width.IsAuto);
+        u.Button(T("Table.ClosePanel"));
+        editor.IsPanelOpen.ShouldBeFalse();
+
+        // The cell menu hides and pins the current column too.
+        u.ChooseFromCellMenu(grid, 0, "note", T("Table.HideColumn"));
+        grid.Columns.Count.ShouldBe(4);
+        u.ChooseFromCellMenu(grid, 0, "qty", T("Table.PinToggle"));
+        grid.Columns[0].Tag.ShouldBe("qty");
+
+        // The transposed view shows columns as rows.
+        u.Toggle(T("Table.Transpose"));
+        editor.TransposedRows.Select(r => r.Column).ShouldBe(["qty", "id", "name", "price"]);
+        h.Screenshot("68-table-editor-transposed");
+        u.Toggle(T("Table.Transpose"));
+
+        // Find in the loaded cells: Ctrl+F, Enter and Shift+Enter, the buttons, Escape.
+        u.ClickCell(h.Grid(), 0, "name");
+        u.Press(PhysicalKey.F, RawInputModifiers.Control);
+        editor.IsFindOpen.ShouldBeTrue();
+        u.Type("part 05");
+        u.Press(PhysicalKey.Enter);
+        editor.CurrentRow!.Row.Values[0].ShouldBe(50);
+        u.Press(PhysicalKey.Enter);
+        editor.CurrentRow!.Row.Values[0].ShouldBe(51);
+        u.Press(PhysicalKey.Enter, RawInputModifiers.Shift);
+        editor.CurrentRow!.Row.Values[0].ShouldBe(50);
+        u.Button(T("Table.FindNext"));
+        editor.CurrentRow!.Row.Values[0].ShouldBe(51);
+        u.Button(T("Table.FindPrevious"));
+        editor.CurrentRow!.Row.Values[0].ShouldBe(50);
+        u.TypeInto(T("Table.FindText"), "no such text");
+        u.Press(PhysicalKey.Enter);
+        editor.FindStatus.ShouldBe(T("Table.NoMatch"));
+        u.Press(PhysicalKey.Escape);
+        editor.IsFindOpen.ShouldBeFalse();
+        u.Button(T("Table.Find"));
+        editor.IsFindOpen.ShouldBeTrue();
+        u.Button(T("Table.CloseFind"));
+        editor.IsFindOpen.ShouldBeFalse();
+
+        // Auto-refresh reloads every few seconds, and stops.
+        await h.RunSql(editor.Source, "UPDATE ed_columns.parts SET note = 'later' WHERE id = 1");
+        u.Pick(T("Table.AutoRefresh"), TableEditorViewModel.IntervalText(5));
+        editor.AutoRefreshSeconds.ShouldBe(5);
+        await Until(() => editor.Rows.First(r => (int)r.Row.Values[0]! == 1).Row.Values[4] as string == "later", "the automatic reload", 20);
+        u.Pick(T("Table.AutoRefresh"), T("Table.AutoRefreshOff"));
+        editor.AutoRefreshSeconds.ShouldBe(0);
+    }
 }
