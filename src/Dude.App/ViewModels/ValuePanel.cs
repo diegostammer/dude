@@ -1,0 +1,365 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Dude.App.Localization;
+using Dude.Sdk.Sessions;
+using Dude.Tools.Editing;
+using Dude.Tools.Values;
+
+namespace Dude.App.ViewModels;
+
+/// <summary>Ways the value panel shows a cell.</summary>
+public enum ValueView
+{
+    Text,
+    Json,
+    Xml,
+    Hex,
+
+    /// <summary>Binary as text in a chosen encoding.</summary>
+    Encoded,
+    Image,
+
+    /// <summary>A number read as a UNIX timestamp.</summary>
+    UnixTime,
+    Array,
+}
+
+/// <summary>An item of the array editor.</summary>
+public sealed partial class ArrayItem(string? text) : ObservableObject
+{
+    [ObservableProperty]
+    public partial string? Text { get; set; } = text;
+
+    public string Label => Loc.Instance["Value.Item"];
+}
+
+/// <summary>A field of the record view: one column of the current row, editable in place.</summary>
+public sealed partial class RecordField(ValuePanelViewModel panel, ColumnInfo column, object? current, bool readOnly) : ObservableObject
+{
+    public string Name => column.Name;
+
+    public string TypeName => column.TypeName;
+
+    public int Ordinal => column.Ordinal;
+
+    public bool IsReadOnly => readOnly;
+
+    public bool IsNull => current is null;
+
+    /// <summary>The value as text; typing a new text stages it as an edit of the cell.</summary>
+    public string Text
+    {
+        get => current is null ? string.Empty : CellValues.FullText(current);
+        set
+        {
+            if (value != Text && !(current is null && value.Length == 0))
+            {
+                panel.SetField(this, value);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// The value panel of the data editor: the current cell as text, JSON, XML, hex, text in an encoding, an image, a
+/// UNIX time or an array, editable where it makes sense; and the record view of the current row.
+/// </summary>
+public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : ObservableObject
+{
+    private GridRow? _row;
+    private int _column = -1;
+    private object? _value;
+
+    /// <summary>A cell is shown.</summary>
+    public bool HasCell => _row is not null && _column >= 0;
+
+    /// <summary>"name · type · size".</summary>
+    [ObservableProperty]
+    public partial string Header { get; private set; } = string.Empty;
+
+    public ObservableCollection<ValueView> Views { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTextView), nameof(IsHexView), nameof(IsImageView), nameof(IsUnixView), nameof(IsArrayView), nameof(IsEncodedView), nameof(CanFormat), nameof(CanApply))]
+    public partial ValueView View { get; set; }
+
+    public bool IsTextView => View is ValueView.Text or ValueView.Json or ValueView.Xml or ValueView.Encoded;
+
+    public bool IsEncodedView => View == ValueView.Encoded;
+
+    public bool IsHexView => View == ValueView.Hex;
+
+    public bool IsImageView => View == ValueView.Image;
+
+    public bool IsUnixView => View == ValueView.UnixTime;
+
+    public bool IsArrayView => View == ValueView.Array;
+
+    public bool CanFormat => View is ValueView.Json or ValueView.Xml;
+
+    public bool CanApply => HasCell && editor.CanEdit && View is not (ValueView.Image or ValueView.UnixTime) && editor.Buffer?.IsReadOnly(_column) == false;
+
+    /// <summary>The text being edited (text, JSON, XML, binary decoded in <see cref="Encoding"/>).</summary>
+    [ObservableProperty]
+    public partial string Text { get; set; } = string.Empty;
+
+    /// <summary>The hex digits being edited (binary).</summary>
+    [ObservableProperty]
+    public partial string HexText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string HexDump { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial byte[]? ImageBytes { get; private set; }
+
+    [ObservableProperty]
+    public partial string? UnixText { get; private set; }
+
+    public static IReadOnlyList<BinaryEncoding> Encodings { get; } = Enum.GetValues<BinaryEncoding>();
+
+    [ObservableProperty]
+    public partial BinaryEncoding Encoding { get; set; }
+
+    /// <summary>A problem with the text (invalid JSON, bad hex), or null.</summary>
+    [ObservableProperty]
+    public partial string? Problem { get; private set; }
+
+    public ObservableCollection<ArrayItem> Items { get; } = [];
+
+    public ObservableCollection<RecordField> Fields { get; } = [];
+
+    partial void OnViewChanged(ValueView value) => Fill();
+
+    partial void OnEncodingChanged(BinaryEncoding value)
+    {
+        if (View == ValueView.Encoded && _value is byte[] bytes)
+        {
+            Text = CellValues.Decode(bytes, value);
+        }
+    }
+
+    /// <summary>Follows the editor's current cell and its value (after a selection change, an edit or a reload).</summary>
+    public void Refresh()
+    {
+        var row = editor.Panel is EditorPanel.Value or EditorPanel.Record ? editor.CurrentRow : null;
+        var column = editor.CurrentColumn ?? editor.VisibleColumns.FirstOrDefault()?.Ordinal ?? -1;
+        if (row is null || editor.Buffer is not { } buffer || !buffer.Rows.Contains(row.Row) || column < 0)
+        {
+            _row = null;
+            _column = -1;
+            Header = Loc.Instance["Value.NoCell"];
+            Views.Clear();
+            Fields.Clear();
+            Notify();
+            return;
+        }
+
+        var value = row.Row.Values[column];
+        var moved = row != _row || column != _column;
+        var changed = moved || !Equals(value, _value);
+        (_row, _column, _value) = (row, column, value);
+        var info = buffer.Columns[column];
+        Header = $"{info.Name} · {info.TypeName}" + (value is null ? " · NULL" : value is byte[] b ? " · " + CellValues.Size(b.Length) : value is string s ? " · " + Loc.Instance.Format("Value.Chars", s.Length) : string.Empty);
+        if (changed)
+        {
+            var kind = CellValues.Detect(value, info.TypeName);
+            var views = ViewsFor(kind, info);
+            Views.Clear();
+            foreach (var view in views)
+            {
+                Views.Add(view);
+            }
+
+            var preferred = moved || !Views.Contains(View) ? Default(kind, info) : View;
+            if (preferred == View)
+            {
+                Fill();
+            }
+            else
+            {
+                View = preferred;
+            }
+        }
+
+        RefreshFields(row, buffer);
+        Notify();
+    }
+
+    private void Notify()
+    {
+        OnPropertyChanged(nameof(HasCell));
+        OnPropertyChanged(nameof(CanApply));
+    }
+
+    private static bool IsBinaryType(ColumnInfo column) => column.ClrType == typeof(byte[]) || column.TypeName is "bytea";
+
+    private static bool IsArrayType(ColumnInfo column) => column.TypeName.EndsWith("[]", StringComparison.Ordinal);
+
+    private static IReadOnlyList<ValueView> ViewsFor(ValueKind kind, ColumnInfo column) => kind switch
+    {
+        ValueKind.Image => [ValueView.Image, ValueView.Hex, ValueView.Encoded],
+        ValueKind.Binary => [ValueView.Hex, ValueView.Encoded],
+        _ when IsBinaryType(column) => [ValueView.Hex, ValueView.Encoded],
+        ValueKind.Array => [ValueView.Array, ValueView.Text],
+        _ when IsArrayType(column) => [ValueView.Array, ValueView.Text],
+        ValueKind.Number when column.ClrType == typeof(long) || column.ClrType == typeof(int) => [ValueView.Text, ValueView.UnixTime],
+        ValueKind.Number or ValueKind.Boolean or ValueKind.Temporal => [ValueView.Text],
+        _ => [ValueView.Text, ValueView.Json, ValueView.Xml],
+    };
+
+    private static ValueView Default(ValueKind kind, ColumnInfo column) => kind switch
+    {
+        ValueKind.Json => ValueView.Json,
+        ValueKind.Xml => ValueView.Xml,
+        ValueKind.Image => ValueView.Image,
+        _ => ViewsFor(kind, column)[0],
+    };
+
+    /// <summary>Fills the editors of the current view from the cell's value.</summary>
+    private void Fill()
+    {
+        Problem = null;
+        var value = _value;
+        switch (View)
+        {
+            case ValueView.Json when value is string json && CellValues.CheckJson(json) is { IsValid: true } ok:
+                Text = ok.Formatted!;
+                break;
+            case ValueView.Xml when value is string xml && CellValues.CheckXml(xml) is { IsValid: true } ok:
+                Text = ok.Formatted!;
+                break;
+            case ValueView.Hex:
+                var bytes = value as byte[] ?? [];
+                HexDump = CellValues.HexDump(bytes);
+                HexText = Convert.ToHexString(bytes);
+                break;
+            case ValueView.Encoded:
+                Text = value is byte[] raw ? CellValues.Decode(raw, Encoding) : string.Empty;
+                break;
+            case ValueView.Image:
+                ImageBytes = value as byte[];
+                break;
+            case ValueView.UnixTime:
+                UnixText = value is null ? null : CellValues.FromUnixTime(Convert.ToInt64(value, CultureInfo.InvariantCulture)) is { } time
+                    ? time.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture) + "\n" + time.ToLocalTime().ToString("F", CultureInfo.CurrentCulture)
+                    : Loc.Instance["Value.NotATime"];
+                break;
+            case ValueView.Array:
+                Items.Clear();
+                foreach (var item in CellValues.Items(value) ?? [])
+                {
+                    Items.Add(new ArrayItem(item is null ? null : CellValues.FullText(item)));
+                }
+
+                break;
+            default:
+                Text = value is null ? string.Empty : CellValues.FullText(value);
+                break;
+        }
+    }
+
+    /// <summary>Pretty-prints the JSON or XML being edited, or tells where it is broken.</summary>
+    [RelayCommand]
+    public void Format()
+    {
+        var check = View == ValueView.Json ? CellValues.CheckJson(Text) : CellValues.CheckXml(Text);
+        if (check.IsValid)
+        {
+            Text = check.Formatted!;
+            Problem = null;
+        }
+        else
+        {
+            Problem = Loc.Instance.Format("Value.Invalid", check.Line, check.Column, check.Error);
+        }
+    }
+
+    /// <summary>Writes the edited value into the cell (a staged edit, like typing in the grid).</summary>
+    [RelayCommand]
+    public void Apply()
+    {
+        if (_row is not { } row || !CanApply)
+        {
+            return;
+        }
+
+        object? value;
+        switch (View)
+        {
+            case ValueView.Json or ValueView.Xml:
+                var check = View == ValueView.Json ? CellValues.CheckJson(Text) : CellValues.CheckXml(Text);
+                if (!check.IsValid)
+                {
+                    Problem = Loc.Instance.Format("Value.Invalid", check.Line, check.Column, check.Error);
+                    return;
+                }
+
+                value = Text;
+                break;
+            case ValueView.Hex:
+                if (CellValues.ParseHex(HexText) is not { } bytes)
+                {
+                    Problem = Loc.Instance["Value.BadHex"];
+                    return;
+                }
+
+                value = bytes;
+                break;
+            case ValueView.Encoded:
+                value = CellValues.Encode(Text, Encoding);
+                break;
+            case ValueView.Array:
+                value = CellValues.ArrayText(Items.Select(i => i.Text));
+                break;
+            default:
+                value = Text;
+                break;
+        }
+
+        Problem = null;
+        editor.SetCell(row, _column, value);
+    }
+
+    [RelayCommand]
+    public void SetNull()
+    {
+        if (_row is { } row && CanApply)
+        {
+            editor.SetCell(row, _column, null);
+        }
+    }
+
+    [RelayCommand]
+    public void AddItem() => Items.Add(new ArrayItem(string.Empty));
+
+    [RelayCommand]
+    public void RemoveItem(ArrayItem? item)
+    {
+        if (item is not null)
+        {
+            Items.Remove(item);
+        }
+    }
+
+    // ---- Record view ---------------------------------------------------------------------------
+
+    private void RefreshFields(GridRow row, EditBuffer buffer)
+    {
+        Fields.Clear();
+        foreach (var column in editor.VisibleColumns)
+        {
+            Fields.Add(new RecordField(this, column, row.Row.Values[column.Ordinal], !editor.CanEdit || buffer.IsReadOnly(column.Ordinal)));
+        }
+    }
+
+    internal void SetField(RecordField field, string text)
+    {
+        if (_row is { } row && !field.IsReadOnly)
+        {
+            editor.SetCell(row, field.Ordinal, text);
+        }
+    }
+}

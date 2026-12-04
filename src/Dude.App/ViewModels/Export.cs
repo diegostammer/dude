@@ -1,0 +1,346 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Dude.App.Localization;
+using Dude.App.Services;
+using Dude.Core.Tasks;
+using Dude.Tools.Export;
+
+namespace Dude.App.ViewModels;
+
+/// <summary>A file the user is asked to choose: to save (export) or to open (import).</summary>
+public sealed record FileChoice(string Title, bool Save, string SuggestedName, IReadOnlyList<string> Patterns);
+
+/// <summary>
+/// The export dialog (a tab): the rows of a table, a query result or a selection written to a file in one of eleven
+/// formats, with the format's options. The export runs as a background task with progress and can be cancelled; the
+/// choices can be saved as the defaults for next time.
+/// </summary>
+public sealed partial class ExportViewModel : DudeDocument
+{
+    public const string KindName = "export";
+
+    /// <summary>Every export, import or comparison is a tab of its own.</summary>
+    public override string ObjectKey => Id;
+
+    private readonly AppServices _services;
+    private readonly ExportRequest _request;
+    private BackgroundTask? _task;
+
+    public ExportViewModel(AppServices services, ExportRequest request)
+        : base(KindName, $"{KindName}:{Guid.NewGuid():N}", Loc.Instance.Format("Export.Title", request?.Name))
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(request);
+        _services = services;
+        _request = request;
+        var saved = File.Exists(SettingsFile) ? ExportSettings.FromJson(File.ReadAllText(SettingsFile)) : null;
+        Load(saved ?? new ExportOptions());
+        TableName = request.Name;
+        SelectionOnly = request.Selection.Count > 0;
+        FilePath = Path.Combine(services.Platform.HomeDirectory, SafeName(request.Name) + ExportSettings.Extension(Format));
+    }
+
+    /// <summary>Where saved export settings live.</summary>
+    public string SettingsFile => Path.Combine(_services.Paths.Config, "export.json");
+
+    public string Source => _request.Source.Name;
+
+    public string Description => _request.Count is { } count
+        ? Loc.Instance.Format("Export.RowsKnown", _request.Name, count)
+        : Loc.Instance.Format("Export.Rows", _request.Name);
+
+    public static IReadOnlyList<ExportFormat> Formats { get; } = Enum.GetValues<ExportFormat>();
+
+    public static IReadOnlyList<QuoteMode> QuoteModes { get; } = Enum.GetValues<QuoteMode>();
+
+    public static IReadOnlyList<BinaryFormat> BinaryFormats { get; } = Enum.GetValues<BinaryFormat>();
+
+    public static IReadOnlyList<string> LineEndings { get; } = ["LF", "CRLF"];
+
+    public static IReadOnlyList<string> Encodings => ExportSettings.Encodings;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDelimited), nameof(IsDsv), nameof(IsSql), nameof(IsTextFile), nameof(HasPretty), nameof(HasHeader))]
+    public partial ExportFormat Format { get; set; }
+
+    public bool IsDelimited => Format is ExportFormat.Csv or ExportFormat.Tsv or ExportFormat.Dsv;
+
+    public bool IsDsv => Format == ExportFormat.Dsv;
+
+    public bool IsSql => Format == ExportFormat.SqlInsert;
+
+    public bool IsTextFile => Format != ExportFormat.Xlsx;
+
+    public bool HasPretty => Format is ExportFormat.Json or ExportFormat.Xml;
+
+    public bool HasHeader => Format is ExportFormat.Csv or ExportFormat.Tsv or ExportFormat.Dsv or ExportFormat.Text or ExportFormat.Xlsx;
+
+    [ObservableProperty]
+    public partial string FilePath { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Delimiter { get; set; } = ",";
+
+    [ObservableProperty]
+    public partial QuoteMode Quoting { get; set; }
+
+    [ObservableProperty]
+    public partial bool Header { get; set; }
+
+    [ObservableProperty]
+    public partial string NullText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string LineEnding { get; set; } = "LF";
+
+    [ObservableProperty]
+    public partial string EncodingName { get; set; } = "utf-8";
+
+    [ObservableProperty]
+    public partial bool ByteOrderMark { get; set; }
+
+    /// <summary>.NET date format for date-time values (empty: ISO 8601).</summary>
+    [ObservableProperty]
+    public partial string DateFormat { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial BinaryFormat Binary { get; set; }
+
+    [ObservableProperty]
+    public partial bool Pretty { get; set; }
+
+    [ObservableProperty]
+    public partial string RowsPerInsert { get; set; } = "1";
+
+    [ObservableProperty]
+    public partial string TableName { get; set; } = string.Empty;
+
+    public bool HasSelection => _request.Selection.Count > 0;
+
+    public string SelectionText => Loc.Instance.Format("Export.SelectionOnly", _request.Selection.Count);
+
+    [ObservableProperty]
+    public partial bool SelectionOnly { get; set; }
+
+    /// <summary>Saves these choices as the defaults of the next export.</summary>
+    [ObservableProperty]
+    public partial bool SaveSettings { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsIdle))]
+    public partial bool IsRunning { get; private set; }
+
+    public bool IsIdle => !IsRunning;
+
+    /// <summary>0–1 while the row count is known, else null.</summary>
+    [ObservableProperty]
+    public partial double Progress { get; private set; }
+
+    [ObservableProperty]
+    public partial string? Status { get; private set; }
+
+    [ObservableProperty]
+    public partial bool StatusIsError { get; private set; }
+
+    /// <summary>Asks for a file (set by the view: the platform's file chooser).</summary>
+    public Func<FileChoice, Task<string?>>? PickFile { get; set; }
+
+    partial void OnFormatChanged(ExportFormat value)
+    {
+        if (FilePath.Length > 0)
+        {
+            FilePath = Path.ChangeExtension(FilePath, ExportSettings.Extension(value));
+        }
+    }
+
+    private static string SafeName(string name) => string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) || c == '"' ? '_' : c));
+
+    private void Load(ExportOptions options)
+    {
+        Format = options.Format;
+        Delimiter = options.Delimiter;
+        Quoting = options.Quoting;
+        Header = options.Header;
+        NullText = options.NullText;
+        LineEnding = options.LineEnding == "\r\n" ? "CRLF" : "LF";
+        EncodingName = options.Encoding.WebName;
+        ByteOrderMark = options.ByteOrderMark;
+        DateFormat = options.DateTimeFormat ?? string.Empty;
+        Binary = options.Binary;
+        Pretty = options.Pretty;
+        RowsPerInsert = options.RowsPerInsert.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The options as chosen (null with a message when one is not valid).</summary>
+    public ExportOptions? Options()
+    {
+        if (!int.TryParse(RowsPerInsert, NumberStyles.Integer, CultureInfo.InvariantCulture, out var perInsert) || perInsert < 1)
+        {
+            Fail(Loc.Instance["Export.BadRowsPerInsert"]);
+            return null;
+        }
+
+        if (IsDsv && Delimiter.Length == 0)
+        {
+            Fail(Loc.Instance["Export.NoDelimiter"]);
+            return null;
+        }
+
+        return new ExportOptions
+        {
+            Format = Format,
+            Delimiter = Delimiter,
+            Quoting = Quoting,
+            Header = Header,
+            NullText = NullText,
+            LineEnding = LineEnding == "CRLF" ? "\r\n" : "\n",
+            Encoding = ExportSettings.EncodingNamed(EncodingName),
+            ByteOrderMark = ByteOrderMark,
+            DateTimeFormat = DateFormat.Length == 0 ? null : DateFormat,
+            Binary = Binary,
+            Pretty = Pretty,
+            RowsPerInsert = perInsert,
+            TableName = TableName.Length == 0 ? _request.Name : TableName,
+        };
+    }
+
+    private void Fail(string message)
+    {
+        Status = message;
+        StatusIsError = true;
+    }
+
+    [RelayCommand]
+    public async Task BrowseAsync()
+    {
+        if (PickFile is not null && await PickFile(new FileChoice(Title ?? string.Empty, true, Path.GetFileName(FilePath), ["*" + ExportSettings.Extension(Format)])).ConfigureAwait(true) is { } path)
+        {
+            FilePath = path;
+        }
+    }
+
+    /// <summary>Starts the export as a background task.</summary>
+    [RelayCommand]
+    public void Export()
+    {
+        if (IsRunning || Options() is not { } options)
+        {
+            return;
+        }
+
+        if (FilePath.Trim().Length == 0 || Path.GetDirectoryName(Path.GetFullPath(FilePath)) is not { } folder || !Directory.Exists(folder))
+        {
+            Fail(Loc.Instance["Export.BadFile"]);
+            return;
+        }
+
+        if (SaveSettings)
+        {
+            File.WriteAllText(SettingsFile, ExportSettings.ToJson(options));
+        }
+
+        var path = Path.GetFullPath(FilePath);
+        var selection = SelectionOnly && HasSelection ? _request.Selection : null;
+        var total = selection?.Count ?? _request.Count;
+        IsRunning = true;
+        Progress = 0;
+        StatusIsError = false;
+        Status = Loc.Instance["Export.Running"];
+        var dialect = _services.Drivers.Get(_request.Source.DriverId).Dialect;
+        _task = _services.Tasks.Run(Loc.Instance.Format("Export.Task", _request.Name), async (progress, cancellationToken) =>
+        {
+            await using var file = File.Create(path);
+            var rows = Counted(selection is null ? _request.Rows(cancellationToken) : selection.ToAsyncEnumerable(), total, progress, cancellationToken);
+            var count = await RowExporter.WriteAsync(file, _request.Columns, rows, options, dialect, cancellationToken).ConfigureAwait(false);
+            Dispatcher.UIThread.Post(() => Finish(Loc.Instance.Format("Export.Done", count, path), false));
+        });
+        _ = WatchAsync(_task, path);
+    }
+
+    /// <summary>Counts rows as they are written and reports progress (when the total is known) to the task and the dialog.</summary>
+    private async IAsyncEnumerable<object?[]> Counted(IAsyncEnumerable<object?[]> rows, long? total, IProgress<double> progress, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        long count = 0;
+        await foreach (var row in rows.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            yield return row;
+            count++;
+            if (total is > 0 && count % 100 == 0)
+            {
+                var done = Math.Min(1, (double)count / total.Value);
+                progress.Report(done);
+                Dispatcher.UIThread.Post(() => Progress = done);
+            }
+        }
+    }
+
+    private async Task WatchAsync(BackgroundTask task, string path)
+    {
+        await task.Completion.ConfigureAwait(true);
+        switch (task.State)
+        {
+            case BackgroundTaskState.Cancelled:
+                Finish(Loc.Instance["Export.Cancelled"], true);
+                TryDelete(path);
+                break;
+            case BackgroundTaskState.Failed:
+                Finish(task.Error ?? string.Empty, true);
+                break;
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (IOException)
+        {
+            // A partial file that cannot be removed stays; the message says the export was cancelled.
+        }
+    }
+
+    private void Finish(string message, bool error)
+    {
+        IsRunning = false;
+        Progress = error ? 0 : 1;
+        Status = message;
+        StatusIsError = error;
+    }
+
+    [RelayCommand]
+    public void Cancel() => _task?.Cancel();
+
+    /// <summary>Waits for the running export (tests and closing).</summary>
+    public Task Completion => _task?.Completion ?? Task.CompletedTask;
+}
+
+/// <summary>Reads every row of a query on a connection of its own (an export runs while the editor stays usable).</summary>
+public static class TableRows
+{
+    /// <param name="ordinals">The columns to keep, by ordinal (null keeps all).</param>
+    public static async IAsyncEnumerable<object?[]> ReadAsync(AppServices services, Core.Connections.DataSource source, string sql, IReadOnlyList<int>? ordinals, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        await using var connection = await services.Connections.OpenAsync(source, services.DataSources, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var e in connection.Session.ExecuteAsync(sql, new Sdk.Sessions.ExecutionOptions(), cancellationToken).ConfigureAwait(false))
+        {
+            switch (e)
+            {
+                case Sdk.Sessions.RowsChunk chunk:
+                    foreach (var row in chunk.Rows)
+                    {
+                        yield return ordinals is null ? row : [.. ordinals.Select(i => row[i])];
+                    }
+
+                    break;
+                case Sdk.Sessions.RequestCompleted { Error: { } failed }:
+                    throw new InvalidOperationException(failed.Text);
+            }
+        }
+    }
+}

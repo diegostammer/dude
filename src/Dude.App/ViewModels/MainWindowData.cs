@@ -1,0 +1,79 @@
+using Dude.Core.Connections;
+using Dude.Sdk.Editing;
+using Dude.Sdk.Metadata;
+using Dude.Sdk.Sessions;
+
+namespace Dude.App.ViewModels;
+
+/// <summary>The main window's side of the data tools: export and import tabs, and the data editor's links to other tables.</summary>
+public sealed partial class MainWindowViewModel
+{
+    /// <summary>Connects a data editor to the window: prompts, confirmations, export, related tables and comparisons.</summary>
+    private TableEditorViewModel Wire(TableEditorViewModel editor)
+    {
+        editor.AskText = Prompt.AskAsync;
+        editor.Confirm = Confirm.AskAsync;
+        editor.ExportRequested += (_, request) => OpenExport(request);
+        editor.OpenTableRequested += (_, target) => OpenTableFiltered(editor.Source, target.Table, target.Where);
+        editor.CompareRequested += (_, other) => OpenCompare(editor.Source, editor.Table, other);
+        return editor;
+    }
+
+    /// <summary>Opens a data editor showing only the rows matching a condition (a referenced or referencing row).</summary>
+    public TableEditorViewModel OpenTableFiltered(DataSource source, TableRef table, string where)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var editor = TableEditor(source, table);
+        editor.RestoreState(new Dictionary<string, string> { ["where"] = where });
+        var opened = (TableEditorViewModel)Factory.OpenDocument(editor);
+        if (opened != editor)
+        {
+            // The table was open already: show the rows there.
+            opened.Where = where;
+            _ = opened.ApplyFilterAsync();
+        }
+
+        return opened;
+    }
+
+    /// <summary>Opens the export dialog for rows (a table, a query result, a selection). The query console calls this for its results.</summary>
+    public ExportViewModel OpenExport(ExportRequest request) => (ExportViewModel)Factory.OpenDocument(new ExportViewModel(_services, request));
+
+    /// <summary>Opens the import wizard for a data source, aimed at a table (or a new table in a schema).</summary>
+    public ImportViewModel OpenImport(DataSource source, string? schema, string? table) =>
+        (ImportViewModel)Factory.OpenDocument(new ImportViewModel(_services, source, schema, table));
+
+    /// <summary>Opens the comparison of two tables' rows.</summary>
+    public CompareDataViewModel OpenCompare(DataSource source, TableRef left, TableRef right) =>
+        (CompareDataViewModel)Factory.OpenDocument(new CompareDataViewModel(_services, source, left, right));
+
+    /// <summary>Explorer "Export data…": every row of the selected table or view.</summary>
+    public void ExportObject(ExplorerNode? node)
+    {
+        if (node is ObjectNode objectNode && IsTableLike(objectNode))
+        {
+            var dialect = _services.Drivers.Get(objectNode.Source.Source.DriverId).Dialect;
+            var name = dialect.Qualify([.. objectNode.Model.Path.Skip(1)]);
+            var columns = objectNode.Model.ChildrenOf(ObjectKind.Column).OrderBy(c => c.Column!.Position)
+                .Select((c, i) => new ColumnInfo { Ordinal = i, Name = c.Name, TypeName = c.Column!.DataType }).ToList();
+            var source = objectNode.EffectiveSource;
+            var select = $"SELECT {dialect.ColumnList(columns.Select(c => c.Name))} FROM {name}";
+            OpenExport(new ExportRequest(source, name, columns, ct => TableRows.ReadAsync(_services, source, select, null, ct))
+            {
+                Table = new TableRef(objectNode.Model.Ancestor(ObjectKind.Schema)?.Name, objectNode.Model.Name),
+            });
+        }
+    }
+
+    /// <summary>Explorer "Import data…": into the selected table, or a new table in the selected schema.</summary>
+    public void ImportInto(ExplorerNode? node)
+    {
+        if (node is not ObjectNode objectNode)
+        {
+            return;
+        }
+
+        var schema = objectNode.Model.Kind == ObjectKind.Schema ? objectNode.Model.Name : objectNode.Model.Ancestor(ObjectKind.Schema)?.Name;
+        OpenImport(objectNode.EffectiveSource, schema, objectNode.Model.Kind == ObjectKind.Table ? objectNode.Model.Name : null);
+    }
+}
