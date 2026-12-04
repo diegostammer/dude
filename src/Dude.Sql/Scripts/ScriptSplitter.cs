@@ -55,7 +55,10 @@ public sealed record SplitOptions
     public bool StripComments { get; init; }
 }
 
-/// <summary>Splits scripts into statements, respecting strings, comments, dollar quotes and procedural blocks.</summary>
+/// <summary>
+/// Splits scripts into statements, respecting strings, comments, dollar quotes and procedural blocks. A line
+/// <c>-- @block</c> starts a block that is sent as one statement, delimiters and all, up to a line <c>-- @endblock</c>.
+/// </summary>
 public static class ScriptSplitter
 {
     public static IReadOnlyList<ScriptStatement> Split(string script, SqlDialect dialect, SplitOptions? options = null)
@@ -70,6 +73,7 @@ public static class ScriptSplitter
         var gap = 0;
         var previousEndLine = 0;
         var blockDepth = 0;
+        var marked = false;
         var significant = new List<Token>();
 
         void Flush(int end)
@@ -124,6 +128,17 @@ public static class ScriptSplitter
                 continue;
             }
 
+            if (atLineStart && token.Kind == TokenKind.LineComment && Marker(token.Text) is { } marker)
+            {
+                if (marker == !marked)
+                {
+                    Flush(token.Start);
+                    marked = marker;
+                }
+
+                continue;
+            }
+
             if (atLineStart && options.BatchSeparator is { } separator && token.Is(separator) && LineIsOnly(script, token, separator))
             {
                 Flush(token.Start);
@@ -142,7 +157,7 @@ public static class ScriptSplitter
                 blockDepth = BlockDepth(significant, blockDepth, dialect, delimiter);
             }
 
-            if (delimiter is not null && blockDepth == 0 && token.Kind is not (TokenKind.String or TokenKind.QuotedIdentifier) && !token.IsTrivia && Matches(script, token.Start, delimiter))
+            if (delimiter is not null && !marked && blockDepth == 0 && token.Kind is not (TokenKind.String or TokenKind.QuotedIdentifier) && !token.IsTrivia && Matches(script, token.Start, delimiter))
             {
                 // Multi-character delimiters may span several tokens ("$$", "//"): consume them.
                 var end = token.Start + delimiter.Length;
@@ -154,6 +169,14 @@ public static class ScriptSplitter
         Flush(script.Length);
         return statements;
     }
+
+    /// <summary>True for a <c>-- @block</c> line, false for <c>-- @endblock</c>, null for other comments.</summary>
+    private static bool? Marker(string comment) => comment.TrimStart('-', '#').Trim().ToLowerInvariant() switch
+    {
+        "@block" => true,
+        "@endblock" => false,
+        _ => null,
+    };
 
     /// <summary>The statement at <paramref name="caret"/>, or null when the script is empty.</summary>
     public static ScriptStatement? StatementAt(string script, int caret, SqlDialect dialect, CaretStatementMode mode = CaretStatementMode.Delimiters, SplitOptions? options = null)
