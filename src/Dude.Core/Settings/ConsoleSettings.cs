@@ -98,6 +98,12 @@ public sealed class ExecutionSettings
     /// <summary>How new consoles show several results.</summary>
     public ResultLayout ResultLayout { get; set; }
 
+    /// <summary>Whether SET search_path statements in a script change how the names after them resolve.</summary>
+    public Dude.Sql.Editing.ResolveMode ResolveMode { get; set; }
+
+    /// <summary>Results to the right of the script instead of below it.</summary>
+    public bool ResultsBeside { get; set; }
+
     /// <summary>Rows read per result set (the rest are counted, not kept); 0 reads all.</summary>
     public long MaxRows { get; set; } = 500;
 

@@ -24,6 +24,28 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
 
     public IReadOnlyList<ResultLayout> ResultLayouts { get; } = Enum.GetValues<ResultLayout>();
 
+    public IReadOnlyList<Dude.Sql.Editing.ResolveMode> ResolveModes { get; } = Enum.GetValues<Dude.Sql.Editing.ResolveMode>();
+
+    public Dude.Sql.Editing.ResolveMode ResolveMode
+    {
+        get => S.Execution.ResolveMode;
+        set
+        {
+            S.Execution.ResolveMode = value;
+            Save();
+        }
+    }
+
+    public bool ResultsBeside
+    {
+        get => S.Execution.ResultsBeside;
+        set
+        {
+            S.Execution.ResultsBeside = value;
+            Save();
+        }
+    }
+
     public ResultLayout ResultLayout
     {
         get => S.Execution.ResultLayout;

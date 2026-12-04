@@ -209,7 +209,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     private static int _opened;
 
     private readonly AppServices _services;
-    private readonly Func<DbObject?> _metadata;
+    private Func<DbObject?> _metadata;
     private readonly ScriptVariables _variables = new();
     private readonly Dictionary<int, string> _timings = [];
     private readonly int _number = Interlocked.Increment(ref _opened);
@@ -234,6 +234,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         TimeoutSeconds = execution.TimeoutSeconds;
         OnError = execution.OnError;
         ResultLayout = execution.ResultLayout;
+        ResolveMode = execution.ResolveMode;
+        ResultsBeside = execution.ResultsBeside;
         CommitMode = execution.CommitMode;
         Delimiter = execution.Delimiter;
         BatchSeparator = execution.BatchSeparator;
@@ -1056,11 +1058,136 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             database = await inspector.InspectAsync(new InspectionScope { Level = IntrospectionLevel.NamesOnly }).ConfigureAwait(true);
         }
 
+        _schemaModel = database;
         Schemas.Clear();
         foreach (var schema in (database?.Children ?? []).Where(c => c.Kind == ObjectKind.Schema).Select(c => c.Name).Order(StringComparer.Ordinal))
         {
             Schemas.Add(schema);
         }
+
+        OnPropertyChanged(nameof(SchemaChoices));
+        if (session is ISchemaInspector lister)
+        {
+            var databases = await lister.ListDatabasesAsync().ConfigureAwait(true);
+            Databases.Clear();
+            foreach (var name in databases.Select(d => d.Name).Order(StringComparer.Ordinal))
+            {
+                Databases.Add(name);
+            }
+        }
+    }
+
+    private DbObject? _schemaModel;
+
+    // ---- Commander: data source, database and schema selectors --------------------------------
+
+    public IReadOnlyList<DataSource> DataSourceChoices => _services.DataSources.All;
+
+    /// <summary>The data source the console runs on; choosing another moves the console there.</summary>
+    public DataSource? SelectedDataSource
+    {
+        get => _services.DataSources.All.FirstOrDefault(s => s.Id == Source.Id);
+        set
+        {
+            if (value is not null && value.Id != Source.Id)
+            {
+                _ = MoveToAsync(value);
+            }
+        }
+    }
+
+    /// <summary>The databases of the server (filled when connected).</summary>
+    public ObservableCollection<string> Databases { get; } = [];
+
+    /// <summary>The database the console works in; choosing another moves the console to it.</summary>
+    public string? CurrentDatabase
+    {
+        get => Source.Database;
+        set
+        {
+            if (!string.IsNullOrEmpty(value) && value != Source.Database)
+            {
+                _ = MoveToAsync(Source with { Database = value });
+            }
+        }
+    }
+
+    private async Task MoveToAsync(DataSource source)
+    {
+        _metadata = () => null;
+        _schemaModel = null;
+        await SwitchSourceAsync(source).ConfigureAwait(true);
+        OnPropertyChanged(nameof(SelectedDataSource));
+        OnPropertyChanged(nameof(CurrentDatabase));
+        await GuardedAsync(async () => await ConnectionAsync().ConfigureAwait(true)).ConfigureAwait(true);
+    }
+
+    /// <summary>Text that narrows the schema list.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SchemaChoices))]
+    public partial string SchemaFilter { get; set; } = string.Empty;
+
+    /// <summary>Show how many tables and views each schema has.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SchemaChoices))]
+    public partial bool ShowSchemaCounts { get; set; }
+
+    /// <summary>The schemas matching the filter (with their object counts when asked).</summary>
+    public IReadOnlyList<ConsoleSchemaChoice> SchemaChoices => [.. Schemas
+        .Where(s => SchemaFilter.Length == 0 || s.Contains(SchemaFilter, StringComparison.OrdinalIgnoreCase))
+        .Select(s => new ConsoleSchemaChoice(s, ShowSchemaCounts ? CountObjects(s) : null))];
+
+    private int? CountObjects(string schema) =>
+        (_metadata() ?? _schemaModel)?.Children.FirstOrDefault(c => c.Kind == ObjectKind.Schema && c.Name == schema)?.Children
+            .Count(c => c.Kind is ObjectKind.Table or ObjectKind.View);
+
+    [RelayCommand]
+    public void PickSchema(ConsoleSchemaChoice? choice)
+    {
+        if (choice is not null)
+        {
+            CurrentSchema = choice.Name;
+            SchemaFilter = string.Empty;
+        }
+    }
+
+    // ---- Resolve mode and layout --------------------------------------------------------------
+
+    public IReadOnlyList<ResolveMode> ResolveModes { get; } = Enum.GetValues<ResolveMode>();
+
+    [ObservableProperty] public partial ResolveMode ResolveMode { get; set; }
+
+    /// <summary>The results pane is shown.</summary>
+    [ObservableProperty] public partial bool ResultsVisible { get; set; } = true;
+
+    /// <summary>The results pane fills the console (the script is hidden).</summary>
+    [ObservableProperty] public partial bool ResultsMaximized { get; set; }
+
+    /// <summary>Results to the right of the script instead of below it.</summary>
+    [ObservableProperty] public partial bool ResultsBeside { get; set; }
+
+    /// <summary>The view should move the keyboard focus to the results.</summary>
+    public event EventHandler? FocusResultsRequested;
+
+    [RelayCommand]
+    public void ToggleResults()
+    {
+        ResultsVisible = !ResultsVisible;
+        ResultsMaximized &= ResultsVisible;
+    }
+
+    [RelayCommand]
+    public void MaximizeResults()
+    {
+        ResultsMaximized = !ResultsMaximized;
+        ResultsVisible |= ResultsMaximized;
+    }
+
+    [RelayCommand]
+    public void FocusResults()
+    {
+        ResultsVisible = true;
+        FocusResultsRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Notices and notifications that arrive outside a request (LISTEN/NOTIFY), from any thread.</summary>
@@ -2376,7 +2503,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public void RevertResult(ResultTabViewModel? result = null) => (result ?? SelectedResult)?.Buffer?.RevertAll();
 
     /// <summary>Completion at the caret, from the explorer's metadata of this data source.</summary>
-    public CompletionResult Complete() => new CompletionEngine(Dialect).Complete(Text, Caret, _metadata(), CurrentSchema);
+    public CompletionResult Complete() => new CompletionEngine(Dialect).Complete(Text, Caret, _metadata() ?? _schemaModel, EffectiveSchema);
+
+    /// <summary>The schema names at the caret resolve against: in Script mode the last SET search_path before it.</summary>
+    public string? EffectiveSchema => ResolveMode == ResolveMode.Script ? Resolution.SchemaAt(Text, Caret, Dialect) ?? CurrentSchema : CurrentSchema;
 
     public async ValueTask CloseConnectionAsync()
     {
@@ -2561,4 +2691,10 @@ internal sealed class ResultFileSink(string path)
 
 /// <summary>Another open tab whose text the console can be compared with.</summary>
 public sealed record CompareChoice(string Title, Func<string> Text);
+
+/// <summary>A schema in the console's schema selector, with its table and view count when shown.</summary>
+public sealed record ConsoleSchemaChoice(string Name, int? Objects)
+{
+    public string Label => Objects is { } count ? $"{Name}  ({count})" : Name;
+}
 

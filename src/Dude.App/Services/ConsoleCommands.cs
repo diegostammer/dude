@@ -102,6 +102,9 @@ public static class ConsoleCommands
         Editor(Ids.InsertTemplate, "Console.InsertTemplate", c => c.RequestEditorAction(EditorAction.Templates), "snippet", "live template");
         Editor(Ids.SaveTemplate, "Console.SaveTemplate", c => _ = c.SaveSelectionAsTemplateAsync(), "snippet", "live template");
         Db(Ids.PrintScript, "Console.PrintScript", c => c.PrintScriptCommand.Execute(null), "pdf", "print");
+        Db(Ids.ToggleResults, "Console.ToggleResults", c => c.ToggleResults(), "results pane", "hide", "show");
+        Db(Ids.MaximizeResults, "Console.MaximizeResults", c => c.MaximizeResults(), "results pane", "full");
+        Db(Ids.FocusResults, "Console.FocusResults", c => c.FocusResults(), "results pane", "keyboard");
         Db(Ids.RunToFile, "Console.RunToFile", c => c.RunToFileCommand.Execute(null), "csv", "stream", "save results");
         Db(Ids.RunParallel, "Console.RunParallel", c => c.RunParallelCommand.Execute(null), "concurrent", "parallel");
         Db(Ids.RunFile, "Console.RunFile", c => c.RunFileCommand.Execute(null), "large file", "script file");

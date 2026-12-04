@@ -86,7 +86,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.SetNumber(T("Console.Timeout"), 0);
         u.Pick(h.In<ComboBox>(console, T("Console.Isolation")), nameof(IsolationLevel.Serializable));
         await Until(() => console.Output.Contains(Loc("Console.IsolationSet", "Serializable")), "the isolation level");
-        u.Pick(h.In<ComboBox>(console, T("Console.Schema")), "sales");
+        u.PickSchema(h, console, "sal", "sales");
         await Until(() => console.Output.Contains(Loc("Console.SchemaSet", "sales")), "the schema");
         u.Write(h, console, "SELECT count(*) FROM customers");
         u.Press(PhysicalKey.Enter, Ctrl);
@@ -2096,6 +2096,77 @@ public class QueryConsoleUiTests(PostgresUi pg)
             u.ChooseFromSubmenu(u.TreeRow("orders"), T("Explorer.Templates"), T("Design.Template." + template));
             ((QueryConsoleViewModel)h.ViewModel.Factory.ActiveDocument!).Text.ShouldContain("ADD CONSTRAINT " + name);
         }
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EDIT-0083", "EDIT-0112", "EDIT-0029", "EDIT-0046", "UIUX-0055")]
+    public async Task The_console_moves_between_data_sources_databases_and_schemas_resolves_scripts_and_arranges_its_panes()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var schema = "cmd" + Guid.NewGuid().ToString("N")[..8];
+        await ExplorerUiTests.Sql(pg, $"CREATE SCHEMA {schema}; CREATE TABLE {schema}.orders (id serial PRIMARY KEY); CREATE TABLE {schema}.order_items (id int)");
+        var shop = pg.Add(h);
+        var other = pg.Add(h, "Other");
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.Pick(u.Find<ComboBox>(T("Settings.ResolveMode")), T("Enum.ResolveMode.Script"));
+        u.Check(T("Settings.ResultsBeside"));
+        h.Services.Settings.Current.Execution.ResolveMode.ShouldBe(Dude.Sql.Editing.ResolveMode.Script);
+        var console = h.ViewModel.OpenConsole(shop);
+        console.ResolveMode.ShouldBe(Dude.Sql.Editing.ResolveMode.Script);
+        console.ResultsBeside.ShouldBeTrue();
+        u.Write(h, console, "SELECT 1");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Databases.Count > 0, "the connection");
+
+        // The schema selector searches and shows object counts.
+        u.Click(h.In<Button>(console, "SchemaButton"));
+        Harness.Pump();
+        u.Check(T("Console.SchemaCounts"));
+        u.TypeInto(u.Find<TextBox>(T("Console.SchemaSearch")), schema[..6]);
+        console.SchemaChoices.Select(c => c.Label).ShouldContain($"{schema}  (2)");
+        u.TypeInto(u.Find<TextBox>(T("Console.SchemaSearch")), schema);
+        h.Screenshot("101-console-schema-search");
+        u.Click(u.Find<ListBox>(T("Console.SchemaList")).GetVisualDescendants().OfType<ListBoxItem>().Single());
+        await Until(() => console.CurrentSchema == schema, "the schema");
+
+        // Script mode: a SET search_path earlier in the script decides how names resolve.
+        u.Write(h, console, $"SET search_path TO public;\nSET search_path TO {schema};\nSELECT * FROM order");
+        console.EffectiveSchema.ShouldBe(schema);
+        console.Complete().Items.Select(i => i.Label).ShouldContain("order_items");
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Pick(h.In<ComboBox>(console, T("Console.ResolveMode")), T("Enum.ResolveMode.Playground"));
+        u.Write(h, console, "SET search_path TO public;\nSELECT 1");
+        console.EffectiveSchema.ShouldBe(schema);
+
+        // Layout: results beside the script, hidden, maximized, focused, below again.
+        var results = h.ViewOf(console).GetVisualDescendants().OfType<Panel>().Single(p => p.Name == "ResultsPanel");
+        var editorArea = h.ViewOf(console).GetVisualDescendants().OfType<Border>().Single(b => b.Name == "EditorArea");
+        Avalonia.VisualExtensions.TranslatePoint(results, default, editorArea)!.Value.X.ShouldBeGreaterThan(0);
+        u.Click(h.In<CheckBox>(console, T("Console.ResultsBeside")));
+        Avalonia.VisualExtensions.TranslatePoint(results, default, editorArea)!.Value.Y.ShouldBeGreaterThan(0);
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Click(h.In<Button>(console, T("Console.ToggleResults")));
+        results.IsVisible.ShouldBeFalse();
+        u.Press(PhysicalKey.R, Ctrl | Alt);
+        results.IsVisible.ShouldBeTrue();
+        u.Click(h.In<Button>(console, T("Console.MaximizeResults")));
+        editorArea.IsVisible.ShouldBeFalse();
+        h.Screenshot("102-console-results-maximized");
+        u.Press(PhysicalKey.M, Ctrl | Shift);
+        editorArea.IsVisible.ShouldBeTrue();
+        u.Click(h.EditorOf(console));
+        u.Press(PhysicalKey.F12, Alt);
+        h.ViewOf(console).GetVisualDescendants().OfType<TabControl>().First().IsKeyboardFocusWithin.ShouldBeTrue();
+
+        // The commander: another database of the server, then another data source.
+        u.Pick(h.In<ComboBox>(console, T("Console.Database")), "postgres");
+        await Until(() => console.Source.Database == "postgres" && !console.IsBusy, "the other database");
+        console.Output.ShouldContain(Loc("Console.MovedTo", console.Source.Name));
+        u.Pick(h.In<ComboBox>(console, T("Console.DataSource")), "Other");
+        await Until(() => console.Source.Id == other.Id, "the other data source");
+        console.SelectedDataSource.ShouldBe(other);
     }
 
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);

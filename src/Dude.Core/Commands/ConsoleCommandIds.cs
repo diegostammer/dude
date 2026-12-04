@@ -43,6 +43,9 @@ public static class ConsoleCommandIds
     public const string InsertTemplate = "editor.insertTemplate";
     public const string PrintScript = "db.printScript";
     public const string RunToFile = "db.runToFile";
+    public const string ToggleResults = "db.toggleResults";
+    public const string MaximizeResults = "db.maximizeResults";
+    public const string FocusResults = "db.focusResults";
     public const string RunParallel = "db.runParallel";
     public const string RunFile = "db.runFile";
     public const string SaveAsScript = "db.saveAsScript";
