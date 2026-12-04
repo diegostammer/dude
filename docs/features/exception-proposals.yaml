@@ -88,3 +88,19 @@ PLAT-0044: {decision: approved, proposal: out-of-scope, reason: "DUDE is free so
 PLAT-0051: {decision: approved, proposal: equivalent, reason: "Native installers per OS (Velopack, MSI/NSIS, dmg, deb/rpm/AppImage, AUR)."}
 PLAT-0059: {decision: approved, proposal: out-of-scope, reason: "Owner decision: DUDE is desktop-only (no iPhone/iPad app)."}
 PLAT-0063: {decision: approved, proposal: equivalent, reason: "Auto-update via Velopack; no subscription licensing."}
+
+# M2 triage (2026-12-04): new exception candidates, awaiting the owner's decision.
+ADMN-0029: {decision: proposed, proposal: out-of-scope, reason: "web/team-edition server features of a hosted product; DUDE is desktop-only."}
+ADMN-0030: {decision: proposed, proposal: out-of-scope, reason: "web/team-edition server features of a hosted product; DUDE is desktop-only."}
+ADMN-0031: {decision: proposed, proposal: out-of-scope, reason: "web/team-edition server features of a hosted product; DUDE is desktop-only."}
+ADMN-0032: {decision: proposed, proposal: out-of-scope, reason: "web/team-edition server features of a hosted product; DUDE is desktop-only."}
+ADMN-0045: {decision: proposed, proposal: out-of-scope, reason: "web/team-edition server features of a hosted product; DUDE is desktop-only."}
+CMPR-0039: {decision: proposed, proposal: out-of-scope, reason: "Liquibase schema compare is a vendor's paid-edition integration of a third-party tool; DUDE's own schema compare and sync is M7."}
+CONN-0198: {decision: proposed, proposal: out-of-scope, reason: "managed JRE per driver is Java-specific; .NET driver packages need no runtime."}
+CONN-0204: {decision: proposed, proposal: out-of-scope, reason: "PHP tunnel script on the web server; generic HTTP CONNECT and SOCKS proxies and tunnel commands are built."}
+CONN-0248: {decision: proposed, proposal: out-of-scope, reason: "HTTP tunnel through an uploaded PHP script; see CONN-0204."}
+EDIT-0128: {decision: proposed, proposal: out-of-scope, reason: "a browser editor component (Monaco/CodeMirror); DUDE uses its own native SQL editor with the same capabilities."}
+EDIT-0243: {decision: proposed, proposal: out-of-scope, reason: "a browser editor component (Monaco/CodeMirror); DUDE uses its own native SQL editor with the same capabilities."}
+EXPL-0037: {decision: proposed, proposal: out-of-scope, reason: "JDBC metadata fallback; DUDE drivers are .NET (generic ADO.NET/ODBC adapters come in M8)."}
+GRID-0107: {decision: proposed, proposal: out-of-scope, reason: "no tile layer: the map draws vector shapes offline; tile servers mean a third-party service and its terms."}
+MONI-0120: {decision: proposed, proposal: out-of-scope, reason: "a vendor Query Insights cloud service."}

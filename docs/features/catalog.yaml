@@ -457,7 +457,7 @@
   source_urls:
   - https://www.beekeeperstudio.io/pricing
   variants: []
-  milestone: M2
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -1229,7 +1229,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/data-sources-and-drivers-dialog.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: equivalent
@@ -1336,7 +1336,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/jdbc-drivers.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1352,7 +1352,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/jdbc-drivers.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1368,7 +1368,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/jdbc-drivers.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1384,7 +1384,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/data-sources-and-drivers-dialog.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1403,7 +1403,7 @@
   - https://www.jetbrains.com/help/datagrip/jdbc-drivers.html
   variants:
   - Automatic driver download from Maven
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1501,7 +1501,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/other-databases.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1632,7 +1632,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/managing-data-sources.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -1979,7 +1979,7 @@
   - https://www.jetbrains.com/help/datagrip/managing-data-sources.html
   variants:
   - Broad engine support
-  milestone: M2
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -2221,7 +2221,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Create-Connection/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -2566,7 +2566,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Proxy-configuration/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -2640,7 +2640,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Driver-Manager/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -2657,7 +2657,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Driver-Manager/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -2674,7 +2674,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Driver-Manager/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -2691,7 +2691,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Driver-Manager/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -2708,7 +2708,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Driver-Manager/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -3114,7 +3114,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/database-connection-options/managing-database-drivers/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -3130,7 +3130,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/database-connection-options/managing-database-drivers/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -3516,7 +3516,7 @@
   source_urls:
   - https://github.com/t8y2/dbx
   variants: []
-  milestone: M2
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -3532,7 +3532,7 @@
   source_urls:
   - https://dbxio.com/en/docs/driver-management
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -3549,7 +3549,7 @@
   source_urls:
   - https://dbxio.com/en/docs/driver-management
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -3568,7 +3568,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CONN-0199
   key: connectivity|connection url parsing
   title: Connection URL parsing
@@ -3669,7 +3669,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CONN-0205
   key: connectivity|remote sqlite over ssh
   title: Remote SQLite over SSH
@@ -3725,7 +3725,7 @@
   source_urls:
   - https://github.com/t8y2/dbx
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -3752,7 +3752,7 @@
   source_urls:
   - https://www.heidisql.com/
   variants: []
-  milestone: M2
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -4369,7 +4369,7 @@
   source_urls:
   - https://www.navicat.com/en/products/navicat-premium
   variants: []
-  milestone: M2
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -4428,7 +4428,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CONN-0249
   key: connectivity|ssh http tunnel mutually exclusive
   title: SSH and HTTP tunnels are mutually exclusive
@@ -4711,7 +4711,7 @@
   source_urls:
   - https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
   variants: []
-  milestone: M2
+  milestone: M12
   acceptance: null
   tests: []
   status: planned
@@ -4743,7 +4743,7 @@
   source_urls:
   - https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
   variants: []
-  milestone: M2
+  milestone: M12
   acceptance: null
   tests: []
   status: planned
@@ -4759,7 +4759,7 @@
   source_urls:
   - https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -5546,7 +5546,7 @@
   - https://github.com/TabularisDB/tabularis
   variants:
   - Built-in drivers plus plugin drivers
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -6058,7 +6058,7 @@
   source_urls:
   - https://support-public.cfm.quest.com/80563_ToadDataPoint_2025_R2_ReleaseNotes.pdf
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -6699,7 +6699,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: EXPL-0038
   key: explorer|database tree data source object
   title: Database tree of data sources and objects
@@ -8269,7 +8269,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-tables/viewing-table-relationships/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -8285,7 +8285,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-schemas/viewing-entity-relationships/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -8301,7 +8301,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-schemas/viewing-entity-relationships/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -8318,7 +8318,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-tables/navigating-table-relationships/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -9050,7 +9050,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/main_window.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -9067,7 +9067,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/main_window.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11689,7 +11689,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Visual-Query-Builder/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11709,7 +11709,7 @@
   - https://support-public.cfm.quest.com/76384_ToadDataPoint_6.3_ReleaseNotes.pdf
   variants:
   - Query Builder with grouped AND/OR conditions
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11817,7 +11817,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11833,7 +11833,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11849,7 +11849,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11865,7 +11865,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -12160,7 +12160,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: EDIT-0129
   key: sql-editor|bookmark acros sql tabs
   title: Bookmarks across SQL tabs
@@ -12683,7 +12683,7 @@
   source_urls:
   - https://www.navicat.com/en/products/query-editing?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -14016,7 +14016,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: EDIT-0244
   key: sql-editor|text transform list conversion
   title: Text transforms and IN-list conversion
@@ -14048,7 +14048,7 @@
   source_urls:
   - https://tabularis.dev/wiki/notebooks
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -14065,7 +14065,7 @@
   source_urls:
   - https://tabularis.dev/wiki/notebooks
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -18706,7 +18706,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/cross-database-queries.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -18722,7 +18722,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/cross-database-queries.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -19354,7 +19354,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Multi-Source-Database-Driver/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -19517,7 +19517,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-sql/using-the-log-tab/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -20464,7 +20464,7 @@
   source_urls:
   - https://tabularis.dev/wiki/notebooks
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -20754,7 +20754,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/sanddance-extension
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -21083,7 +21083,7 @@
   variants:
   - Row as JSON
   - Row editor sidebar
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -21588,7 +21588,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/tables-view-data.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -22432,7 +22432,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: GRID-0108
   key: results-grid|curved geometry display
   title: Curved geometry display
@@ -22462,7 +22462,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Virtual-column-expressions/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -22872,7 +22872,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/working-with-data/perspectives/index.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -22888,7 +22888,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/working-with-data/perspectives/index.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -22905,7 +22905,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/working-with-data/perspectives/index.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -23180,7 +23180,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-result-sets/exporting-a-grid/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -23375,7 +23375,7 @@
   source_urls:
   - https://dbxio.com/en/docs/data-grid
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -23841,7 +23841,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_filter_wizard.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -25303,7 +25303,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/working-with-the-data-editor.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -25568,7 +25568,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Mock-Data-Generation/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26137,7 +26137,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_masking.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26153,7 +26153,7 @@
   source_urls:
   - https://www.navicat.com/en/products/data-masking?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26170,7 +26170,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_masking_substitution.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26186,7 +26186,7 @@
   source_urls:
   - https://www.navicat.com/en/products/data-masking?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26202,7 +26202,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_generate.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26218,7 +26218,7 @@
   source_urls:
   - https://www.navicat.com/en/products/data-generation?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26235,7 +26235,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_generate_generic.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26251,7 +26251,7 @@
   source_urls:
   - https://www.navicat.com/en/products/data-generation?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26333,7 +26333,7 @@
   source_urls:
   - https://tablepro.app/features/data-editing
   variants: []
-  milestone: M2
+  milestone: M6
   acceptance: null
   tests: []
   status: planned
@@ -26429,7 +26429,7 @@
   source_urls:
   - https://support-public.cfm.quest.com/43280_ToadDataPoint_4.3_ReleaseNotes.pdf
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26638,7 +26638,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/data-extractors.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -26738,7 +26738,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/export-data.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -26755,7 +26755,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/export-data.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -26821,7 +26821,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/data-loaders.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -27124,7 +27124,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Data-transfer-external-storage/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -27246,7 +27246,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/working-with-data/export-import/index.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -27379,7 +27379,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-schemas/exporting-a-schema/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -27432,7 +27432,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-tables/copying-a-table/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -27772,7 +27772,7 @@
   source_urls:
   - https://www.navicat.com/en/products/import-export?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -33182,7 +33182,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CMPR-0040
   key: compare-sync|schema compare create alter drop toggle
   title: Schema compare create/alter/drop toggles
@@ -34464,7 +34464,7 @@
   source_urls:
   - https://dev.mysql.com/doc/workbench/en/wb-migration-overview-supported.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -34486,7 +34486,7 @@
   source_urls:
   - https://dev.mysql.com/doc/workbench/en/wb-migration-overview-supported.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -35460,7 +35460,7 @@
   variants:
   - Backup and restore with native tools
   - Built-in SQL Server and MySQL/MariaDB backup and restore
-  milestone: M2
+  milestone: M4
   acceptance: null
   tests: []
   status: planned
@@ -35537,7 +35537,7 @@
   - https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise-backup-online-backup.html
   variants:
   - Scheduled full and incremental backups
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -36557,7 +36557,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0030
   key: admin-security|multiple sign method team premium
   title: Multiple sign-in methods (Team Premium)
@@ -36574,7 +36574,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0031
   key: admin-security|fine grained database table permission team premium
   title: Fine-grained database and table permissions (Team Premium)
@@ -36591,7 +36591,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0032
   key: admin-security|environment variable configuration web deployment
   title: Environment-variable configuration for web deployments
@@ -36608,7 +36608,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0033
   key: admin-security|export path remote download hardening
   title: Export path and remote download hardening
@@ -36827,7 +36827,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0046
   key: admin-security|table maintenance optimize check analyze repair
   title: Table maintenance (optimize, check, analyze, repair)
@@ -40875,7 +40875,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: MONI-0121
   key: monitoring-performance|table health check
   title: Table health checks
@@ -45601,7 +45601,7 @@
   source_urls:
   - https://www.dbgate.io/news/2026-08-18-7-2-5-server-chat/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -48151,7 +48151,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-sql-kernel
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -53332,7 +53332,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/azure-arc-extension
   variants: []
-  milestone: M2
+  milestone: M4
   acceptance: null
   tests: []
   status: equivalent

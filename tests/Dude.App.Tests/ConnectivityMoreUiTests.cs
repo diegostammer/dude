@@ -215,7 +215,7 @@ public class ConnectivityMoreUiTests
     }
 
     [AvaloniaFact]
-    [Feature("CONN-0155")]
+    [Feature("CONN-0155", "CONN-0178")]
     public async Task Certificates_are_imported_under_an_alias_inspected_and_removed_and_the_system_store_can_be_left_out()
     {
         using var h = new Harness();

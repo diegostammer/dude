@@ -68,3 +68,109 @@ PLAT-0055: {milestone: M13, reason: "In-product updates (M13)."}
 PLAT-0057: {status: equivalent, reason: "DUDE is cross-platform rather than Windows-only."}
 PLAT-0058: {milestone: M13, reason: "Local help content is the bundled user guide (M13)."}
 PLAT-0060: {milestone: null, status: out-of-scope, reason: "Owner decision: DUDE is desktop-only (same as PLAT-0029)."}
+
+# M2 triage (2026-12-04): items that need a later subsystem, another engine or a vendor service.
+# Milestone moves are scheduling corrections; exception candidates await the owner's decision
+# (see exception-proposals.yaml, decision: proposed) and stay out of the M2 gate until then.
+ADMN-0029: {status: exception-candidate, reason: "Proposed exception: web/team-edition server features of a hosted product; DUDE is desktop-only."}
+ADMN-0030: {status: exception-candidate, reason: "Proposed exception: web/team-edition server features of a hosted product; DUDE is desktop-only."}
+ADMN-0031: {status: exception-candidate, reason: "Proposed exception: web/team-edition server features of a hosted product; DUDE is desktop-only."}
+ADMN-0032: {status: exception-candidate, reason: "Proposed exception: web/team-edition server features of a hosted product; DUDE is desktop-only."}
+ADMN-0045: {status: exception-candidate, reason: "Proposed exception: web/team-edition server features of a hosted product; DUDE is desktop-only."}
+AI-0062: {milestone: M9, reason: "Chat across databases is part of the AI assistant, M9."}
+BKUP-0025: {milestone: M4, reason: "SQL Server native BACKUP/RESTORE needs the SQL Server driver."}
+BKUP-0029: {milestone: M9, reason: "Scheduled backups need the scheduler, planned in M9; the saved backup tasks of M2 are what it will run."}
+CMPR-0039: {status: exception-candidate, reason: "Proposed exception: Liquibase schema compare is a vendor's paid-edition integration of a third-party tool; DUDE's own schema compare and sync is M7."}
+CONN-0025: {milestone: M13, reason: "Engine coverage across tiers is the sum of the engine milestones M3-M12; checked at 1.0."}
+CONN-0067: {milestone: M8, reason: "Separate driver process options: the .NET equivalent is the plugin host running versioned driver packages."}
+CONN-0072: {milestone: M8, reason: "Downloadable drivers = versioned .NET driver packages fetched by the plugin host."}
+CONN-0073: {milestone: M8, reason: "Choosing a driver version = choosing a driver package version."}
+CONN-0074: {milestone: M8, reason: "User drivers = user-installed driver packages / generic ADO.NET adapter."}
+CONN-0075: {milestone: M8, reason: "URL templates belong to driver package definitions; PostgreSQL's URL handling is built in for M2."}
+CONN-0076: {milestone: M8, reason: "Package mirror / private feed for driver downloads."}
+CONN-0082: {milestone: M8, reason: "Generic connectivity for any database = generic ADO.NET and ODBC adapters."}
+CONN-0090: {milestone: M9, reason: "Data sources created by AI agents over MCP."}
+CONN-0109: {milestone: M13, reason: "The full engine list is reached across M3-M12."}
+CONN-0123: {milestone: M9, reason: "AI chat creating connections."}
+CONN-0143: {milestone: M8, reason: "Separate proxy for driver package downloads."}
+CONN-0147: {milestone: M8, reason: "Driver manager over driver packages; M2 already lists drivers and their usages in 'Data sources and drivers'."}
+CONN-0148: {milestone: M8, reason: "Custom driver definitions = generic ADO.NET adapter configuration."}
+CONN-0149: {milestone: M8, reason: "Driver libraries = driver package contents and dependencies."}
+CONN-0150: {milestone: M8, reason: "Automatic driver download and version switching = package updates."}
+CONN-0151: {milestone: M8, reason: "Dialect tuning of generic drivers belongs to the generic ADO.NET/ODBC adapters."}
+CONN-0173: {milestone: M8, reason: "Driver manager with status and updates."}
+CONN-0174: {milestone: M8, reason: "Several versions of one driver package side by side."}
+CONN-0195: {milestone: M13, reason: "100+ engines across M3-M12 and plugins."}
+CONN-0196: {milestone: M8, reason: "Vendor driver import = third-party driver packages / ADO.NET adapter."}
+CONN-0197: {milestone: M8, reason: "One-click installs and updates of driver packages."}
+CONN-0198: {status: exception-candidate, reason: "Proposed exception: managed JRE per driver is Java-specific; .NET driver packages need no runtime."}
+CONN-0204: {status: exception-candidate, reason: "Proposed exception: PHP tunnel script on the web server; generic HTTP CONNECT and SOCKS proxies and tunnel commands are built."}
+CONN-0207: {milestone: M9, reason: "Separate proxy settings for AI traffic."}
+CONN-0208: {milestone: M13, reason: "Multi-engine connectivity across M3-M12."}
+CONN-0245: {milestone: M13, reason: "Single client for many engines: reached with M3-M12."}
+CONN-0248: {status: exception-candidate, reason: "Proposed exception: HTTP tunnel through an uploaded PHP script; see CONN-0204."}
+CONN-0265: {milestone: M12, reason: "Third-party engines for browsing and migration: Sybase, Db2, Teradata, Hive arrive with M4/M11/M12."}
+CONN-0267: {milestone: M12, reason: "Oracle NoSQL and other cloud NoSQL services."}
+CONN-0268: {milestone: M8, reason: "Third-party drivers for dictionary import = driver packages."}
+CONN-0314: {milestone: M8, reason: "Built-in and plugin drivers: plugin host with driver packages."}
+CONN-0344: {milestone: M9, reason: "BI, Excel and Access sources as data sources."}
+DATA-0021: {milestone: M7, reason: "The table designer; the data editor will open it once it exists."}
+DATA-0037: {milestone: M9, reason: "Data generator."}
+DATA-0071: {milestone: M9, reason: "Data masking/anonymisation jobs; display masking is built."}
+DATA-0072: {milestone: M9, reason: "Data masking/anonymisation jobs; display masking is built."}
+DATA-0073: {milestone: M9, reason: "Data masking/anonymisation jobs; display masking is built."}
+DATA-0074: {milestone: M9, reason: "Data masking/anonymisation jobs; display masking is built."}
+DATA-0075: {milestone: M9, reason: "Data generator."}
+DATA-0076: {milestone: M9, reason: "Data generator."}
+DATA-0077: {milestone: M9, reason: "Data generator."}
+DATA-0078: {milestone: M9, reason: "Data generator."}
+DATA-0083: {milestone: M6, reason: "Data rewind is local history of values."}
+DATA-0089: {milestone: M9, reason: "Transform and cleanse data preparation."}
+EDIT-0101: {milestone: M7, reason: "Visual query builder."}
+EDIT-0102: {milestone: M7, reason: "Visual query builder."}
+EDIT-0108: {milestone: M7, reason: "Visual query builder."}
+EDIT-0109: {milestone: M7, reason: "Visual query builder."}
+EDIT-0110: {milestone: M7, reason: "Visual query builder."}
+EDIT-0111: {milestone: M7, reason: "Visual query builder."}
+EDIT-0128: {status: exception-candidate, reason: "Proposed exception: a browser editor component (Monaco/CodeMirror); DUDE uses its own native SQL editor with the same capabilities."}
+EDIT-0161: {milestone: M7, reason: "Visual query builder."}
+EDIT-0243: {status: exception-candidate, reason: "Proposed exception: a browser editor component (Monaco/CodeMirror); DUDE uses its own native SQL editor with the same capabilities."}
+EDIT-0245: {milestone: M9, reason: "Notebooks."}
+EDIT-0246: {milestone: M9, reason: "Notebooks."}
+EXEC-0057: {milestone: M9, reason: "Federated and cross-database queries (multi-server query)."}
+EXEC-0058: {milestone: M9, reason: "Federated and cross-database queries (multi-server query)."}
+EXEC-0095: {milestone: M9, reason: "Federated and cross-database queries (multi-server query)."}
+EXEC-0105: {milestone: M9, reason: "AI: fixing errors with the AI assistant."}
+EXEC-0163: {milestone: M9, reason: "Notebooks."}
+EXPL-0037: {status: exception-candidate, reason: "Proposed exception: JDBC metadata fallback; DUDE drivers are .NET (generic ADO.NET/ODBC adapters come in M8)."}
+EXPL-0129: {milestone: M7, reason: "ER and relationship diagrams are modelling work."}
+EXPL-0130: {milestone: M7, reason: "ER and relationship diagrams are modelling work."}
+EXPL-0131: {milestone: M7, reason: "ER and relationship diagrams are modelling work."}
+EXPL-0132: {milestone: M7, reason: "ER and relationship diagrams are modelling work."}
+EXPL-0177: {milestone: M7, reason: "ER and relationship diagrams are modelling work."}
+EXPL-0178: {milestone: M7, reason: "ER and relationship diagrams are modelling work."}
+GRID-0011: {milestone: M9, reason: "SandDance-style visualisation is charts/dashboards."}
+GRID-0030: {milestone: M9, reason: "Row as nested JSON with referenced rows expanded inline belongs with perspectives; the record panel, value tree and JSON copy are built."}
+GRID-0058: {milestone: M8, reason: "Custom aggregator scripts need the plugin/script host."}
+GRID-0107: {status: exception-candidate, reason: "Proposed exception: no tile layer: the map draws vector shapes offline; tile servers mean a third-party service and its terms."}
+GRID-0109: {milestone: M9, reason: "Client-side computed columns need an expression engine: math, JSON path, XPath, WKT functions."}
+GRID-0134: {milestone: M9, reason: "Perspectives: nested read-only views with summaries, cross-database joins; analysis feature."}
+GRID-0135: {milestone: M9, reason: "Perspectives: nested read-only views with summaries, cross-database joins; analysis feature."}
+GRID-0136: {milestone: M9, reason: "Perspectives: nested read-only views with summaries, cross-database joins; analysis feature."}
+GRID-0154: {milestone: M9, reason: "Test data generation belongs to the data generator."}
+GRID-0166: {milestone: M8, reason: "Codec plugins need the plugin SDK."}
+GRID-0195: {milestone: M7, reason: "Visual multi-condition filter builder shares the visual query builder; text WHERE, menus and value picker are built."}
+IOEX-0011: {milestone: M8, reason: "Scripted extractors and loaders need the script/plugin host."}
+IOEX-0017: {milestone: M7, reason: "DDL generator and schema export with data: dump/designers."}
+IOEX-0018: {milestone: M7, reason: "DDL generator and schema export with data: dump/designers."}
+IOEX-0022: {milestone: M8, reason: "Scripted extractors and loaders need the script/plugin host."}
+IOEX-0039: {milestone: M9, reason: "Cloud targets, saved jobs, schedules and e-mail."}
+IOEX-0045: {milestone: M9, reason: "Cloud targets, saved jobs, schedules and e-mail."}
+IOEX-0053: {milestone: M7, reason: "DDL generator and schema export with data: dump/designers."}
+IOEX-0056: {milestone: M7, reason: "Table copy between connections is data transfer."}
+IOEX-0077: {milestone: M9, reason: "Cloud targets, saved jobs, schedules and e-mail."}
+MONI-0120: {status: exception-candidate, reason: "Proposed exception: a vendor Query Insights cloud service."}
+NOSQ-0002: {milestone: M9, reason: "SQL kernel notebooks are part of notebooks, M9."}
+PLAT-0002: {milestone: M4, reason: "Azure Arc data services are SQL Managed Instance (Arc-enabled PostgreSQL was retired by Microsoft): needs the SQL Server driver."}
+XFER-0022: {milestone: M7, reason: "Migration wizard between engines: needs a second engine (M3+) and belongs with transfer and compare/sync in M7."}
+XFER-0023: {milestone: M7, reason: "Migration sources are other engines (MySQL, SQL Server, Oracle, ...): none exists before M3-M5; the wizard is M7."}
