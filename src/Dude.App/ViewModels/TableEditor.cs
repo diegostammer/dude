@@ -153,6 +153,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         PageSize = DefaultPageSize;
         Value = new ValuePanelViewModel(this);
         InitTools();
+        services.Unlocks.Changed += OnUnlocksChanged;
     }
 
     public DataSource Source { get; private set; }
@@ -170,6 +171,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         OnPropertyChanged(nameof(Source));
         OnPropertyChanged(nameof(Color));
         OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(Watermark));
         NotifyTabLook();
     }
 
@@ -195,8 +197,22 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
 
     public string Color => DataSourceLook.Color(_services, Source);
 
-    /// <summary>The statement guard of the data source: read-only blocks edits, the confirming levels ask before a submit.</summary>
-    public SafeModeLevel SafeMode => ConnectionTypes.SafeModeOf(Source, _services.DataSources.ConnectionTypes);
+    /// <summary>
+    /// The statement guard of the data source: read-only blocks edits (unless unlocked for a while), the confirming
+    /// levels ask before a submit.
+    /// </summary>
+    public SafeModeLevel SafeMode => _services.Unlocks.Effective(Source, _services.DataSources.ConnectionTypes);
+
+    /// <summary>The connection type's name drawn faintly behind the rows (production, test…), or null.</summary>
+    public string? Watermark => ConnectionTypes.Find(Source.ConnectionType, _services.DataSources.ConnectionTypes) is { Watermark: true } type ? type.Name : null;
+
+    private void OnUnlocksChanged(object? sender, Guid id)
+    {
+        if (id == Source.Id)
+        {
+            OnPropertyChanged(nameof(CanEdit));
+        }
+    }
 
     /// <summary>The loaded page; null until the first load.</summary>
     [ObservableProperty]
@@ -848,7 +864,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// <summary>The selected rows (or all) as text in a format: TSV for spreadsheets, SQL INSERTs, JSON, Markdown, …</summary>
     public Task<string> CopyAsync(ExportFormat format = ExportFormat.Tsv, bool header = true)
     {
-        var rows = (SelectedRows.Count > 0 ? SelectedRows : Rows).Select(r => r.Row.Values);
+        var rows = (SelectedRows.Count > 0 ? SelectedRows : Rows).Select(r => Masked(r.Row.Values));
         return RowExporter.ToTextAsync(Buffer?.Columns ?? [], rows, ExportOptions.For(format) with
         {
             TableName = Dialect.Qualify(Table.Schema, Table.Name),
@@ -891,12 +907,21 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     {
         var request = Request(null) with { PageSize = 0, Offset = 0 };
         var ordinals = Columns.Select(c => c.Ordinal).ToArray();
-        ExportRequested?.Invoke(this, new ExportRequest(Source, Dialect.Qualify(Table.Schema, Table.Name), [.. Columns.Select((c, i) => c with { Ordinal = i })], ct => TableRows.ReadAsync(_services, Source, TableDataSql.Select(request, Dialect), ordinals, ct))
+        ExportRequested?.Invoke(this, new ExportRequest(Source, Dialect.Qualify(Table.Schema, Table.Name), [.. Columns.Select((c, i) => c with { Ordinal = i })], ct => MaskedAsync(TableRows.ReadAsync(_services, Source, TableDataSql.Select(request, Dialect), ordinals, ct), ordinals))
         {
             Count = TotalRows,
-            Selection = [.. SelectedRows.Select(r => (object?[])[.. ordinals.Select(i => r.Row.Values[i])])],
+            Selection = [.. SelectedRows.Select(r => (object?[])[.. ordinals.Select(i => Masked(r.Row.Values)[i])])],
             Table = Table,
         });
+    }
+
+    /// <summary>Exported rows (in the order of <paramref name="ordinals"/>) with hidden columns masked.</summary>
+    private async IAsyncEnumerable<object?[]> MaskedAsync(IAsyncEnumerable<object?[]> rows, int[] ordinals)
+    {
+        await foreach (var row in rows.ConfigureAwait(false))
+        {
+            yield return [.. row.Select((v, i) => IsMasked(ordinals[i]) ? Core.Connections.ColumnMasking.Mask : v)];
+        }
     }
 
     /// <summary>Runs the pending changes (in auto-commit mode they are committed; in a manual transaction they join it).</summary>
@@ -1019,6 +1044,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     public async ValueTask CloseConnectionAsync()
     {
         StopAutoRefresh();
+        _services.Unlocks.Changed -= OnUnlocksChanged;
         if (_connection is { } connection)
         {
             _connection = null;

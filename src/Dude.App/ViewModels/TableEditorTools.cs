@@ -49,9 +49,6 @@ public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSettin
     [ObservableProperty]
     public partial bool Heatmap { get; set; }
 
-    /// <summary>Width chosen by the user (null: automatic).</summary>
-    public double? Width { get; set; }
-
     public string ShowLabel => Loc.Instance.Format("Table.ShowColumn", Name);
 
     public string PinLabel => Loc.Instance.Format("Table.PinColumn", Name);
@@ -119,9 +116,29 @@ public sealed partial class TableEditorViewModel
         var culture = CultureInfo.CurrentCulture;
         Look = new GridLook
         {
-            Format = (ordinal, value) => SettingOf(ordinal) is { Format: not DisplayFormat.Default } s ? ValueDisplay.Format(value, s.Format, culture) : null,
+            Format = (ordinal, value) => _masked.Contains(ordinal) ? Core.Connections.ColumnMasking.Mask
+                : SettingOf(ordinal) is { Format: not DisplayFormat.Default } s ? ValueDisplay.Format(value, s.Format, culture) : null,
             Background = (ordinal, value) => _heat.TryGetValue(ordinal, out var scale) && scale(value) is { } position ? Heatmap.Color(position) : null,
         };
+    }
+
+    /// <summary>Ordinals of columns whose values are hidden (their names look sensitive) until revealed.</summary>
+    private readonly HashSet<int> _masked = [];
+
+    /// <summary>True when a column's values are hidden.</summary>
+    public bool IsMasked(int ordinal) => _masked.Contains(ordinal);
+
+    /// <summary>Row values with the hidden columns' values replaced by the mask (copies, exports).</summary>
+    internal object?[] Masked(object?[] values) => _masked.Count == 0 ? values : [.. values.Select((v, i) => _masked.Contains(i) ? Core.Connections.ColumnMasking.Mask : v)];
+
+    /// <summary>Shows the values of the current cell's column.</summary>
+    public void RevealCurrentColumn()
+    {
+        if (CurrentColumn is { } ordinal && _masked.Remove(ordinal))
+        {
+            RefreshTools();
+            Value.Refresh();
+        }
     }
 
     private ColumnSetting? SettingOf(int ordinal) => ColumnSettings.FirstOrDefault(s => s.Column.Ordinal == ordinal);
@@ -137,6 +154,13 @@ public sealed partial class TableEditorViewModel
         GroupColumn = null;
         GroupValueColumn = null;
         _columnFilters.Clear();
+        _masked.Clear();
+        var execution = _services.Settings.Current.Execution;
+        if (execution.MaskSensitiveColumns)
+        {
+            _masked.UnionWith(Columns.Where(c => Core.Connections.ColumnMasking.IsSensitive(c.Name, execution.SensitiveColumns)).Select(c => c.Ordinal));
+        }
+
         OnPropertyChanged(nameof(VisibleColumns));
         OnPropertyChanged(nameof(HiddenText));
         OnPropertyChanged(nameof(LocalFilterText));
@@ -230,15 +254,7 @@ public sealed partial class TableEditorViewModel
     public void FitColumns() => FitColumnsRequested?.Invoke(this, true);
 
     [RelayCommand]
-    public void ResetColumnWidths()
-    {
-        foreach (var setting in ColumnSettings)
-        {
-            setting.Width = null;
-        }
-
-        FitColumnsRequested?.Invoke(this, false);
-    }
+    public void ResetColumnWidths() => FitColumnsRequested?.Invoke(this, false);
 
     /// <summary>The ordinal of the current cell's column, or null.</summary>
     public int? CurrentColumn => SelectedCells is [var (_, column), ..] ? column : null;

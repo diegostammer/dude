@@ -69,6 +69,7 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
     private GridRow? _row;
     private int _column = -1;
     private object? _value;
+    private bool _masked;
 
     /// <summary>A cell is shown.</summary>
     public bool HasCell => _row is not null && _column >= 0;
@@ -110,7 +111,7 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
 
     public bool CanFormat => View is ValueView.Json or ValueView.Xml;
 
-    public bool CanApply => HasCell && editor.CanEdit && View is not (ValueView.Image or ValueView.UnixTime) && editor.Buffer?.IsReadOnly(_column) == false;
+    public bool CanApply => HasCell && !editor.IsMasked(_column) && editor.CanEdit && View is not (ValueView.Image or ValueView.UnixTime) && editor.Buffer?.IsReadOnly(_column) == false;
 
     /// <summary>The text being edited (text, JSON, XML, binary decoded in <see cref="Encoding"/>).</summary>
     [ObservableProperty]
@@ -170,7 +171,9 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
 
         var value = row.Row.Values[column];
         var moved = row != _row || column != _column;
-        var changed = moved || !Equals(value, _value);
+        var masked = editor.IsMasked(column);
+        var changed = moved || !Equals(value, _value) || masked != _masked;
+        _masked = masked;
         (_row, _column, _value) = (row, column, value);
         var info = buffer.Columns[column];
         Header = $"{info.Name} · {info.TypeName}" + (value is null ? " · NULL" : value is byte[] b ? " · " + CellValues.Size(b.Length) : value is string s ? " · " + Loc.Instance.Format("Value.Chars", s.Length) : string.Empty);
@@ -234,7 +237,7 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
     private void Fill()
     {
         Problem = null;
-        var value = _value;
+        var value = editor.IsMasked(_column) ? Core.Connections.ColumnMasking.Mask : _value;
         switch (View)
         {
             case ValueView.Json when value is string json && CellValues.CheckJson(json) is { IsValid: true } ok:
@@ -365,7 +368,8 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
         Fields.Clear();
         foreach (var column in editor.VisibleColumns)
         {
-            Fields.Add(new RecordField(this, column, row.Row.Values[column.Ordinal], !editor.CanEdit || buffer.IsReadOnly(column.Ordinal)));
+            var masked = editor.IsMasked(column.Ordinal);
+            Fields.Add(new RecordField(this, column, masked ? Core.Connections.ColumnMasking.Mask : row.Row.Values[column.Ordinal], masked || !editor.CanEdit || buffer.IsReadOnly(column.Ordinal)));
         }
     }
 

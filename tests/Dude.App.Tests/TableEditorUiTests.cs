@@ -20,7 +20,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
     }
 
     /// <summary>A schema of its own with a 120-row table, so other tests' data stays untouched.</summary>
-    private static async Task<DataSource> Setup(Harness h, PostgresUi pg, string schema)
+    private static async Task<DataSource> Setup(Harness h, PostgresUi pg, string schema, string extra = "")
     {
         var source = pg.Add(h);
         await h.RunSql(source, $"""
@@ -28,6 +28,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
             CREATE SCHEMA {schema};
             CREATE TABLE {schema}.parts (id serial PRIMARY KEY, name text NOT NULL, price numeric(8,2), qty int, note text);
             INSERT INTO {schema}.parts (name, price, qty) SELECT 'part ' || lpad(i::text, 3, '0'), i * 2, i % 7 FROM generate_series(1, 120) i;
+            {extra}
             """);
         return source;
     }
@@ -329,6 +330,13 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         editor.HasChanges.ShouldBeFalse();
         h.Screenshot("63-table-editor-read-only");
 
+        // Unlocked for a while (from a console), the read-only source can be edited, with confirmations.
+        h.Services.Unlocks.Unlock(source.Id, TimeSpan.FromMinutes(5));
+        editor.CanEdit.ShouldBeTrue();
+        editor.SafeMode.ShouldBe(SafeModeLevel.ConfirmChanges);
+        h.Services.Unlocks.Lock(source.Id);
+        editor.CanEdit.ShouldBeFalse();
+
         // Confirm changes: No keeps them pending, Yes saves them.
         h.Services.DataSources.Save(h.Services.DataSources.Find(source.Id)! with { ReadOnly = false, SafeMode = SafeModeLevel.ConfirmChanges });
         u.Button(T("Table.Reload"));
@@ -501,6 +509,7 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         u.Press(PhysicalKey.F, RawInputModifiers.Control | RawInputModifiers.Shift);
         editor.IsFindOpen.ShouldBeTrue();
         u.Type("part 05");
+        u.Press(PhysicalKey.End); // other keys edit the text as usual
         u.Press(PhysicalKey.Enter);
         editor.CurrentRow!.Row.Values[0].ShouldBe(50);
         u.Press(PhysicalKey.Enter);
@@ -616,5 +625,28 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         await Until(() => compare.SummaryIsError && compare.Summary!.Contains("missing", StringComparison.Ordinal), "the missing table");
         u.TypeInto(u.Find<TextBox>(T("Compare.Left")), "ed_links.parts");
         parts.Table.Name.ShouldBe("parts");
+    }
+
+    [AvaloniaFact]
+    [Feature("DATA-0018")]
+    public async Task Sensitive_columns_stay_hidden_until_revealed()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_mask", "CREATE TABLE ed_mask.users (id int PRIMARY KEY, name text, password text); INSERT INTO ed_mask.users VALUES (1, 'ada', 's3cret');");
+        h.Services.DataSources.Save(source with { ConnectionType = "Production" });
+        var editor = await u.OpenTable(h, "ed_mask", "users");
+        editor.Watermark.ShouldNotBeNull();
+        var grid = h.Grid();
+        editor.Rows[0].Display[2].ShouldBe(Core.Connections.ColumnMasking.Mask);
+        u.ChooseFromCellMenu(grid, 0, "password", T("Table.Copy"));
+        await Until(() => h.ClipboardText().Result?.Contains(Core.Connections.ColumnMasking.Mask, StringComparison.Ordinal) == true, "the masked copy");
+        u.Toggle(T("Table.ValuePanel"));
+        editor.Value.Text.ShouldBe(Core.Connections.ColumnMasking.Mask);
+        editor.Value.CanApply.ShouldBeFalse();
+        h.Screenshot("76-table-editor-masked");
+        u.ChooseFromCellMenu(grid, 0, "password", T("Console.RevealColumn"));
+        editor.Rows[0].Display[2].ShouldBe("s3cret");
+        editor.Value.Text.ShouldBe("s3cret");
     }
 }

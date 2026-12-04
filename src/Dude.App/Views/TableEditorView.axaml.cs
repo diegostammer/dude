@@ -50,6 +50,7 @@ public sealed partial class TableEditorView : UserControl
         Hook("PinColumn", e => Run(e.TogglePinCurrentColumn));
         Hook("HideColumn", e => Run(e.HideCurrentColumn));
         Hook("OpenReferenced", e => Run(e.OpenReferencedRow));
+        Hook("RevealColumn", e => Run(e.RevealCurrentColumn));
         Hook("CopyTsv", e => e.CopyToClipboardAsync(ExportFormat.Tsv));
         Hook("CopyInsert", e => e.CopyToClipboardAsync(ExportFormat.SqlInsert));
         Hook("CopyJson", e => e.CopyToClipboardAsync(ExportFormat.Json));
@@ -147,13 +148,7 @@ public sealed partial class TableEditorView : UserControl
         _grid.Columns.Clear();
         foreach (var column in _editor!.VisibleColumns)
         {
-            var gridColumn = EditableGrid.Column(column, _editor.Buffer?.IsReadOnly(column.Ordinal) ?? true);
-            if (_editor.ColumnSettings.FirstOrDefault(s => s.Column == column)?.Width is { } width)
-            {
-                gridColumn.Width = new DataGridLength(width);
-            }
-
-            _grid.Columns.Add(gridColumn);
+            _grid.Columns.Add(EditableGrid.Column(column, _editor.Buffer!.IsReadOnly(column.Ordinal))); // columns exist once rows were read
         }
 
         _grid.FrozenColumnCount = _editor.PinnedCount;
@@ -186,10 +181,7 @@ public sealed partial class TableEditorView : UserControl
     private void OnSorting(object? sender, DataGridColumnEventArgs e)
     {
         e.Handled = true;
-        if (_editor is not null && e.Column.Tag is string name)
-        {
-            _ = _editor.ToggleSortAsync(name, add: _shiftDown);
-        }
+        _ = _editor!.ToggleSortAsync((string)e.Column.Tag!, add: _shiftDown);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)

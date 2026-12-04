@@ -354,6 +354,7 @@
               <MenuItem Name="PinColumn" Header="{l:Tr Table.PinToggle}" />
               <MenuItem Name="HideColumn" Header="{l:Tr Table.HideColumn}" />
               <MenuItem Name="OpenReferenced" Header="{l:Tr Table.OpenReferenced}" />
+              <MenuItem Name="RevealColumn" Header="{l:Tr Console.RevealColumn}" />
               <Separator />
               <MenuItem Name="CopyTsv" Header="{l:Tr Table.Copy}" InputGesture="Ctrl+C" />
               <MenuItem Name="CopyInsert" Header="{l:Tr Table.CopyInsert}" />
@@ -369,6 +370,8 @@
             </ContextMenu>
           </DataGrid.ContextMenu>
         </DataGrid>
+        <TextBlock Text="{Binding Watermark}" IsVisible="{Binding Watermark, Converter={x:Static ObjectConverters.IsNotNull}}" IsHitTestVisible="False"
+                   FontSize="44" FontWeight="Bold" Opacity="0.09" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,12" />
         <DataGrid Name="TransposedGrid" ItemsSource="{Binding TransposedRows}" IsReadOnly="True" IsVisible="{Binding IsTransposed}" GridLinesVisibility="All"
                   HeadersVisibility="Column" RowHeight="24" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Table.Transposed}" />
       </Panel>
