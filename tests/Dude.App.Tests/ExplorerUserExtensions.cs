@@ -69,6 +69,26 @@ internal static class ExplorerUserExtensions
     /// <summary>Right-clicks a control, opens a sub-menu (and the sub-menus below it) and clicks the last entry.</summary>
     public static void ChooseFromSubmenu(this User u, Control target, string menu, params string[] items)
     {
+        // A sub-menu still closing can lie over the next one for a moment: close the menus and choose again.
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Choose(u, target, menu, items);
+                return;
+            }
+            catch (InvalidOperationException e) when (attempt < 3 && e.Message.Contains(" is covered by ", StringComparison.Ordinal))
+            {
+                for (var i = 0; i < 3; i++)
+                {
+                    u.Press(PhysicalKey.Escape);
+                }
+            }
+        }
+    }
+
+    private static void Choose(User u, Control target, string menu, string[] items)
+    {
         u.ChooseFromMenu(target, menu);
         var parent = menu;
         foreach (var item in items)

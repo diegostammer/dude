@@ -164,6 +164,10 @@ public class SqlGeneratorTests
         single.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Column, "id"));
         single.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.PrimaryKey, "pk") { Key = new Dude.Sdk.Metadata.KeyDetails(["id"]) });
         SqlGenerator.Statement(GeneratedStatement.Update, single, d).ShouldBe("UPDATE s.one\nSET id = :id\nWHERE id = :id;");
+        var keyless = schema.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Table, "nokey"));
+        keyless.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Column, "a"));
+        keyless.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.PrimaryKey, "pk"));
+        SqlGenerator.Statement(GeneratedStatement.Delete, keyless, d).ShouldBe("DELETE FROM s.nokey\nWHERE a = :a;", "a key without columns finds rows by every column");
         var function = schema.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Function, "f") { Routine = new Dude.Sdk.Metadata.RoutineDetails("a integer, b text", "int") });
         SqlGenerator.Statement(GeneratedStatement.Call, function, d).ShouldBe("SELECT * FROM s.f(:a, :b);");
         var procedure = schema.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Procedure, "p"));
