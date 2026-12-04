@@ -646,4 +646,33 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         TableEditorViewModel.IsLink("file:///etc").ShouldBeFalse();
         TableEditorViewModel.IsLink("no link").ShouldBeFalse();
     }
+
+    [AvaloniaFact]
+    public async Task Column_details_format_profiles_and_highlight_colours_cover_their_cases()
+    {
+        var (h, _, editor) = await Loaded("ed_unit_look");
+        using var _h = h;
+        static ColumnSetting Setting(ColumnInfo column) => new(column, (_, _) => { });
+        Setting(new ColumnInfo { Ordinal = 0, Name = "a", TypeName = "varchar(5)", Length = 5, IsNullable = true }).Details
+            .ShouldBe($"varchar(5) · {string.Format(T("Table.MetaLength"), 5)} · {T("Table.MetaNullable")}");
+        Setting(new ColumnInfo { Ordinal = 0, Name = "b", TypeName = "numeric", Precision = 8, IsGenerated = true }).Details
+            .ShouldBe($"numeric · {string.Format(T("Table.MetaPrecision"), 8, 0)} · {T("Table.MetaGenerated")}");
+        editor.LanguageOf(99).ShouldBe(Tools.Values.CodeLanguage.None);
+
+        // A decimal separator alone (no number pattern, no group separator) still applies.
+        var settings = h.Services.Settings.Current.DataEditor;
+        settings.DecimalSeparator = ",";
+        editor.Rows[0].Refresh();
+        editor.Rows[0].Display[2].ShouldBe("1,5");
+        settings.DecimalSeparator = string.Empty;
+        settings.GroupSeparator = "'";
+        settings.NumberFormat = "N0";
+        editor.Rows[0].Refresh();
+        editor.Rows[0].Display[0].ShouldBe("1");
+
+        foreach (var kind in Enum.GetValues<Tools.Values.TokenKind>())
+        {
+            (Views.ValuePanelView.BrushOf(kind) is null).ShouldBe(kind == Tools.Values.TokenKind.Text);
+        }
+    }
 }
