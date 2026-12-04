@@ -1,4 +1,5 @@
 using Dude.Core.Commands;
+using Dude.Core.Connections;
 using Dude.Core.Search;
 
 namespace Dude.Core.Tests;
@@ -126,5 +127,47 @@ public class SearchTests
         search.Search("1+1").First().Kind.ShouldBe(SearchResultKind.Calculation);
         search.Search("command", SearchResultKind.Setting).ShouldBeEmpty();
         search.Search("command").Select(r => r.Title).ShouldBe(["Command 0", "Command 1", "Command 2", "Command 3", "Command 4"]);
+    }
+
+    [Fact]
+    [Feature("UIUX-0018", "UIUX-0019")]
+    public void Items_are_found_by_title_detail_or_keyword()
+    {
+        var opened = new List<string>();
+        var items = new[]
+        {
+            new SearchItem("orders", "Table · sales", () => opened.Add("orders")) { Keywords = ["purchases"] },
+            new SearchItem("customers", "Table · sales", () => opened.Add("customers")),
+        };
+        var search = new SearchEverywhere([new ItemSearchProvider(SearchResultKind.DatabaseObject, () => items)]);
+        search.Search("ordrs").Single().Title.ShouldBe("orders");
+        search.Search("purchases").Single().Activate();
+        opened.ShouldBe(["orders"]);
+        search.Search("sales").Count.ShouldBe(2);
+        search.Search("sales").ShouldAllBe(r => r.Kind == SearchResultKind.DatabaseObject);
+        search.Search("zzz").ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Feature("UIUX-0018")]
+    public void Data_sources_are_found_by_name_or_any_field()
+    {
+        using var dir = new TempDir();
+        var store = new DataSourceStore(dir.Combine("ds.json"));
+        var shop = store.Save(new DataSource { Name = "Shop", Host = "db1", Database = "shop" });
+        store.Save(new DataSource { Name = "Crm", Host = "crm.internal", Comment = "customer data" });
+        var opened = new List<DataSource>();
+        var search = new SearchEverywhere([new DataSourceSearchProvider(store, opened.Add)]);
+        var hit = search.Search("shp").Single();
+        hit.Kind.ShouldBe(SearchResultKind.DataSource);
+        hit.Detail.ShouldBe("shop@db1");
+        hit.Activate();
+        opened.Single().Id.ShouldBe(shop.Id);
+        var byComment = search.Search("customer").Single();
+        byComment.Title.ShouldBe("Crm");
+        byComment.Detail.ShouldBe("crm.internal");
+        byComment.Score.ShouldBe(0);
+        search.Search("nothing like it").ShouldBeEmpty();
+        Should.Throw<ArgumentNullException>(() => new DataSourceSearchProvider(store, _ => { }).Search(null!).ToList());
     }
 }

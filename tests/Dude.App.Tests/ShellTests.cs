@@ -504,6 +504,8 @@ public class KeyRouterTests
     [InlineData(Key.OemMinus, "Minus")]
     [InlineData(Key.OemPeriod, "Period")]
     [InlineData(Key.Return, "Enter")]
+    [InlineData(Key.Back, "Backspace")]
+    [InlineData(Key.OemPipe, "Backslash")]
     [InlineData(Key.F5, "F5")]
     public void Keys_are_named_like_the_keymap(Key key, string name) => KeyRouter.KeyName(key).ShouldBe(name);
 

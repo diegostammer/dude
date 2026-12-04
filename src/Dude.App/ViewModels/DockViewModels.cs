@@ -102,14 +102,14 @@ public sealed partial class NotificationsToolViewModel : Tool
         Id = "notifications";
         Title = Loc.Instance["Notifications.Title"];
         CanClose = false;
-        center.Posted += (_, p) => Items.Insert(0, p.Notification);
+        center.Posted += (_, p) => Items.Insert(0, new NotificationRowViewModel(p.Notification));
         foreach (var n in center.History)
         {
-            Items.Add(n);
+            Items.Add(new NotificationRowViewModel(n));
         }
     }
 
-    public ObservableCollection<Notification> Items { get; } = [];
+    public ObservableCollection<NotificationRowViewModel> Items { get; } = [];
 
     [RelayCommand]
     private void ClearAll()
@@ -117,6 +117,24 @@ public sealed partial class NotificationsToolViewModel : Tool
         _center.Clear();
         Items.Clear();
     }
+}
+
+/// <summary>A row of the notifications window: the notification and its buttons.</summary>
+public sealed class NotificationRowViewModel(Notification notification)
+{
+    public Notification Notification => notification;
+
+    public string Title => notification.Title;
+
+    public string Message => notification.Message;
+
+    public NotificationSeverity Severity => notification.Severity;
+
+    public DateTimeOffset Timestamp => notification.Timestamp;
+
+    /// <summary>The notification's actions; their accessible names carry the title, so they differ from the toast's.</summary>
+    public IReadOnlyList<NotificationActionViewModel> Actions { get; } =
+        [.. notification.Actions.Select(a => new NotificationActionViewModel(a.Key, $"{a.Key} · {notification.Title}", a.Value))];
 }
 
 /// <summary>Live application log with a level filter.</summary>
@@ -189,6 +207,9 @@ public sealed partial class TaskRowViewModel(BackgroundTask task) : ObservableOb
     public bool IsIndeterminate => task.Progress is null && task.State == BackgroundTaskState.Running;
 
     public bool CanCancel => task.State == BackgroundTaskState.Running;
+
+    /// <summary>The cancel button's accessible name, unique per task ("Cancel Export orders").</summary>
+    public string CancelName => Loc.Instance.Format("Tasks.CancelTask", task.Title);
 
     public string? Error => task.Error;
 

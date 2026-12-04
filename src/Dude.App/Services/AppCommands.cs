@@ -17,6 +17,10 @@ public static class AppCommands
         void Add(string id, string titleKey, string categoryKey, Action<MainWindowViewModel> run, params string[] keywords) =>
             services.Commands.Register(new CommandDefinition(id, loc[titleKey], loc[categoryKey], () => run(active())) { Keywords = keywords });
 
+        // Database actions run on the active tab or the explorer's selection, and only when there is one.
+        void AddDb(string id, string titleKey, Func<MainWindowViewModel, bool> can, Action<MainWindowViewModel> run, params string[] keywords) =>
+            services.Commands.Register(new CommandDefinition(id, loc[titleKey], loc["Cat.Database"], () => run(active())) { Keywords = keywords, CanExecute = () => can(active()) });
+
         Add(CommandIds.CommandPalette, "Cmd.CommandPalette", "Cat.View", m => m.OpenPalette(PaletteMode.All), "commands", "actions");
         Add(CommandIds.SearchEverywhere, "Cmd.SearchEverywhere", "Cat.View", m => m.OpenPalette(PaletteMode.All), "find", "open quickly", "go to");
         Add(CommandIds.FindAction, "Cmd.FindAction", "Cat.View", m => m.OpenPalette(PaletteMode.Actions), "feature search");
@@ -33,7 +37,10 @@ public static class AppCommands
         Add(CommandIds.ShowTasks, "Cmd.ShowTasks", "Cat.View", m => m.ShowTool("tasks"), "background", "jobs");
         Add(CommandIds.ShowProperties, "Cmd.ShowProperties", "Cat.View", m => m.ShowTool("properties"), "inspector", "details");
         Add(CommandIds.ShowWelcome, "Cmd.ShowWelcome", "Cat.Help", m => m.ShowWelcome(), "home", "start");
-        Add(CommandIds.OpenWorkspace, "Cmd.OpenWorkspace", "Cat.File", m => m.RequestOpenWorkspace(), "project", "folder");
+        Add(CommandIds.OpenWorkspace, "Cmd.OpenWorkspace", "Cat.File", m => _ = m.RequestOpenWorkspaceAsync(), "project", "folder");
+        Add(CommandIds.NewFile, "Cmd.NewFile", "Cat.File", m => m.NewFile(), "script", "untitled");
+        Add(CommandIds.SaveFile, "Cmd.SaveFile", "Cat.File", m => _ = m.SaveFileAsync(), "write");
+        Add(CommandIds.SaveFileAs, "Cmd.SaveFileAs", "Cat.File", m => _ = m.SaveFileAsAsync(), "write", "copy");
         Add(CommandIds.OpenFile, "Cmd.OpenFile", "Cat.File", m => m.PromptOpenFile(), "file chooser", "browse");
         Add(CommandIds.QuickList, "Cmd.QuickList", "Cat.View", m => m.OpenQuickLists());
         Add(CommandIds.Exit, "Cmd.Exit", "Cat.App", m => m.RequestExit(), "quit", "close");
@@ -62,13 +69,46 @@ public static class AppCommands
         Add(CommandIds.PreviousPane, "Cmd.PreviousPane", "Cat.View", m => m.Factory.CyclePane(-1), "focus");
         Add(CommandIds.ShowMenu, "Cmd.ShowMenu", "Cat.View", m => m.RequestMenu(), "menu bar");
         Add(CommandIds.ShowContextMenu, "Cmd.ShowContextMenu", "Cat.View", m => m.RequestContextMenu());
-        Add("app.settings.keymap", "Cmd.Keymap", "Cat.App", m => m.Settings.Open("keymap"), "shortcuts", "hotkeys");
-        Add("app.settings.appearance", "Cmd.Appearance", "Cat.App", m => m.Settings.Open("appearance"), "theme", "dark", "light", "font");
-        Add("app.diagnostics.bundle", "Cmd.SupportBundle", "Cat.Help", m => m.Settings.CreateSupportBundle(), "troubleshooting", "logs");
-        Add("app.diagnostics.clearCaches", "Cmd.ClearCaches", "Cat.Help", m => m.Settings.ClearCaches(), "invalidate", "repair");
+        Add(CommandIds.KeymapSettings, "Cmd.Keymap", "Cat.App", m => m.Settings.Open("keymap"), "shortcuts", "hotkeys");
+        Add(CommandIds.AppearanceSettings, "Cmd.Appearance", "Cat.App", m => m.Settings.Open("appearance"), "theme", "dark", "light", "font");
+        Add(CommandIds.ExportSettings, "Cmd.ExportSettings", "Cat.App", m => _ = m.Settings.ExportSettingsAsync(), "backup", "share");
+        Add(CommandIds.ImportSettings, "Cmd.ImportSettings", "Cat.App", m => _ = m.Settings.ImportSettingsAsync(), "restore");
+        Add(CommandIds.SupportBundle, "Cmd.SupportBundle", "Cat.Help", m => m.Settings.CreateSupportBundle(), "troubleshooting", "logs");
+        Add(CommandIds.ClearCaches, "Cmd.ClearCaches", "Cat.Help", m => m.Settings.ClearCaches(), "invalidate", "repair");
+        Add(CommandIds.CopySystemInfo, "Cmd.CopySystemInfo", "Cat.Help", m => m.CopySystemInfo(), "about", "version", "bug report");
+        Add(CommandIds.OpenLogFile, "Cmd.OpenLogFile", "Cat.Help", m => m.OpenLogFile(), "logs", "diagnostics");
+
+        static QueryConsoleViewModel? Console(MainWindowViewModel m) => m.Factory.ActiveDocument as QueryConsoleViewModel;
+        static TableEditorViewModel? Table(MainWindowViewModel m) => m.Factory.ActiveDocument as TableEditorViewModel;
+        static ExplorerToolViewModel Explorer(MainWindowViewModel m) => m.Factory.Explorer;
+        static Dude.Core.Connections.DataSource? SourceOf(MainWindowViewModel m) =>
+            Explorer(m).SelectedSource?.Source ?? (m.Factory.ActiveDocument as IDataSourceDocument)?.Source;
+        AddDb(CommandIds.RunStatement, "Cmd.RunStatement", m => Console(m) is not null, m => Console(m)!.RunCommand.Execute(null), "execute", "query");
+        AddDb(CommandIds.RunScript, "Console.RunScript", m => Console(m) is not null, m => Console(m)!.RunScriptCommand.Execute(null), "execute", "script");
+        AddDb(CommandIds.CancelQuery, "Console.Cancel", m => Console(m) is not null, m => Console(m)!.CancelCommand.Execute(null), "stop", "abort");
+        AddDb(CommandIds.NewConsole, "Explorer.Console", m => SourceOf(m) is not null, m => m.OpenConsole(SourceOf(m)!), "query", "editor", "sql");
+        AddDb(CommandIds.FormatSql, "Console.Format", m => Console(m) is not null, m => Console(m)!.Format(), "beautify", "reformat");
+        AddDb(CommandIds.Commit, "Console.Commit", m => Console(m) is not null || Table(m) is not null,
+            m => (Console(m)?.CommitCommand ?? Table(m)!.CommitCommand).Execute(null), "transaction");
+        AddDb(CommandIds.Rollback, "Console.Rollback", m => Console(m) is not null || Table(m) is not null,
+            m => (Console(m)?.RollbackCommand ?? Table(m)!.RollbackCommand).Execute(null), "transaction", "undo");
+        AddDb(CommandIds.SubmitChanges, "Cmd.SubmitChanges", m => Console(m) is not null || Table(m) is not null,
+            m => ((System.Windows.Input.ICommand?)Console(m)?.SubmitResultCommand ?? Table(m)!.SubmitCommand).Execute(null), "save", "apply");
+        AddDb(CommandIds.ReloadTable, "Cmd.ReloadTable", m => Table(m) is not null, m => Table(m)!.ReloadCommand.Execute(null), "refresh", "data");
+        AddDb(CommandIds.RefreshExplorer, "Cmd.RefreshExplorer", m => Explorer(m).SelectedSource is not null, m => Explorer(m).RefreshCommand.Execute(null), "reload", "metadata");
+        AddDb(CommandIds.OpenTable, "Cmd.OpenTable", m => Explorer(m).IsObjectSelected, m => Explorer(m).OpenCommand.Execute(null), "data editor", "view");
+        AddDb(CommandIds.QueryTable, "Explorer.QueryInConsole", m => Explorer(m).IsObjectSelected, m => Explorer(m).QueryInConsoleCommand.Execute(null), "select");
+        AddDb(CommandIds.NewDataSource, "Explorer.NewConnection", _ => true, m => Explorer(m).NewDataSource(), "connection", "add");
+        AddDb(CommandIds.EditDataSource, "Explorer.Edit", m => Explorer(m).IsSourceSelected, m => Explorer(m).EditCommand.Execute(null), "connection", "properties");
+        AddDb(CommandIds.Disconnect, "Explorer.Disconnect", m => Explorer(m).SelectedSource?.IsConnected == true, m => Explorer(m).DisconnectCommand.Execute(null), "close connection");
 
         services.Search.Add(new SettingsSearchProvider(() => active().Settings.SearchEntries));
         services.Search.Add(new CalculatorSearchProvider(text => active().CopyToClipboard(text)));
+        services.Search.Add(new DataSourceSearchProvider(services.DataSources, source => active().RevealDataSource(source)));
+        services.Search.Add(new ItemSearchProvider(SearchResultKind.Workspace, () =>
+            services.Settings.Current.RecentWorkspaces.Select(path => new SearchItem(Path.GetFileName(Path.TrimEndingDirectorySeparator(path)), path, () => active().OpenWorkspaceFolder(path)))));
+        services.Search.Add(new ItemSearchProvider(SearchResultKind.File, () => active().FileItems()));
+        services.Search.Add(new ItemSearchProvider(SearchResultKind.DatabaseObject, () => active().DatabaseObjectItems()));
         RegisterQuickLists(services, active);
     }
 

@@ -32,6 +32,11 @@ public class NotificationTests
         center.UnreadCount.ShouldBe(0);
         center.Clear();
         center.History.ShouldBeEmpty();
+        var trusted = false;
+        var withAction = center.Post("Untrusted", "Trust it?", NotificationSeverity.Warning, "workspace", [new("Trust", () => trusted = true)]);
+        withAction.Actions.Single().Key.ShouldBe("Trust");
+        withAction.Actions.Single().Value();
+        trusted.ShouldBeTrue();
     }
 
     [Fact]

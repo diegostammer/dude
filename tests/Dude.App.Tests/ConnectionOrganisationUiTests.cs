@@ -176,6 +176,7 @@ public class ConnectionOrganisationUiTests
         u.Click(u.Find<Button>(T("Types.Save")));
         types.Status.ShouldBe(T("Types.BadMinutes"));
         u.TypeInto(u.Find<TextBox>(T("Types.IdleMinutes")), "30");
+        u.Pick(T("Types.TransactionMode"), nameof(Dude.Sdk.Sessions.TransactionMode.Manual));
         u.Pick(T("Types.SafeMode"), nameof(SafeModeLevel.ConfirmDestructive));
         u.Check(T("Types.Watermark"));
         u.Click(u.Find<Button>(T("Types.Save")));
@@ -185,6 +186,7 @@ public class ConnectionOrganisationUiTests
             Name = "Staging",
             Color = "#39C5CF",
             Icon = "FlaskConical",
+            TransactionMode = Dude.Sdk.Sessions.TransactionMode.Manual,
             SafeMode = SafeModeLevel.ConfirmDestructive,
             Watermark = true,
             IdleTransactionMinutes = 30,

@@ -37,6 +37,16 @@
         </DataTemplate>
       </Setter>
     </Style>
+    <!-- Accessibility: the buttons of tab and tool window frames say which tab or tool window they act on. -->
+    <Style Selector="dock|DocumentTabStripItem /template/ ContentPresenter#PART_ClosePresenter Button">
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding Title, Converter={x:Static c:NameWith.Title}, ConverterParameter=Cmd.CloseTab}" />
+    </Style>
+    <Style Selector="dock|ToolChromeControl /template/ Button#PART_PinButton">
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding ActiveDockable.Title, Converter={x:Static c:NameWith.Title}, ConverterParameter=Tool.AutoHide}" />
+    </Style>
+    <Style Selector="dock|ToolChromeControl /template/ Button#PART_MenuButton">
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding ActiveDockable.Title, Converter={x:Static c:NameWith.Title}, ConverterParameter=Tool.Options}" />
+    </Style>
     <!-- Accessibility: a strong focus rectangle on every focused control. -->
     <Style Selector="Window.alwaysFocus Button:focus, Window.alwaysFocus ToggleButton:focus, Window.alwaysFocus TextBox:focus, Window.alwaysFocus ComboBox:focus, Window.alwaysFocus CheckBox:focus, Window.alwaysFocus ListBox:focus">
       <Setter Property="BorderBrush" Value="{DynamicResource DudeAccentBrush}" />
@@ -46,11 +56,14 @@
   <Panel>
     <Grid RowDefinitions="Auto,Auto,*,Auto">
       <!-- Classic layout: full menu bar -->
-      <Menu Grid.Row="0" Name="ClassicMenu" IsVisible="{Binding IsClassicLayout}">
+      <Menu Grid.Row="0" Name="ClassicMenu" IsVisible="{Binding ShowMenuBar}">
         <MenuItem Header="{l:Tr Menu.File}">
           <MenuItem Header="{l:Tr Cmd.NewWindow}" Command="{Binding RunCommandCommand}" CommandParameter="window.new" />
           <MenuItem Header="{l:Tr Cmd.OpenWorkspace}" Command="{Binding RunCommandCommand}" CommandParameter="file.openWorkspace" />
           <MenuItem Header="{l:Tr Cmd.OpenFile}" Command="{Binding RunCommandCommand}" CommandParameter="file.open" />
+          <MenuItem Header="{l:Tr Cmd.NewFile}" Command="{Binding RunCommandCommand}" CommandParameter="file.new" />
+          <MenuItem Header="{l:Tr Cmd.SaveFile}" Command="{Binding RunCommandCommand}" CommandParameter="file.save" />
+          <MenuItem Header="{l:Tr Cmd.SaveFileAs}" Command="{Binding RunCommandCommand}" CommandParameter="file.saveAs" />
           <Separator />
           <MenuItem Header="{l:Tr Cmd.OpenSettings}" Command="{Binding OpenSettingsCommand}" />
           <Separator />
@@ -99,6 +112,8 @@
           <MenuItem Header="{l:Tr Cmd.ShowWelcome}" Command="{Binding ShowWelcomeCommand}" />
           <MenuItem Header="{l:Tr Cmd.FindAction}" Command="{Binding OpenPaletteCommand}" CommandParameter="{x:Static vm:PaletteMode.Actions}" />
           <MenuItem Header="{l:Tr Cmd.SupportBundle}" Command="{Binding RunCommandCommand}" CommandParameter="app.diagnostics.bundle" />
+          <MenuItem Header="{l:Tr Cmd.CopySystemInfo}" Command="{Binding RunCommandCommand}" CommandParameter="app.diagnostics.copySystemInfo" />
+          <MenuItem Header="{l:Tr Cmd.OpenLogFile}" Command="{Binding RunCommandCommand}" CommandParameter="app.diagnostics.openLog" />
         </MenuItem>
       </Menu>
 
@@ -115,7 +130,7 @@
             <TextBlock Text="DUDE" FontWeight="Bold" VerticalAlignment="Center" />
           </StackPanel>
           <Button Grid.Column="2" Name="WorkspaceButton" Classes="icon" Width="NaN" Padding="8,0" Command="{Binding RunCommandCommand}"
-                  CommandParameter="file.openWorkspace" ToolTip.Tip="{l:Tr Cmd.OpenWorkspace}" AutomationProperties.Name="{l:Tr Cmd.OpenWorkspace}">
+                  CommandParameter="file.openWorkspace" ToolTip.Tip="{l:Tr Cmd.OpenWorkspace}" AutomationProperties.Name="{l:Tr Header.SwitchWorkspace}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <c:Icon Kind="FolderOpen" Classes="muted" />
               <TextBlock Name="WorkspaceLabel" Text="{Binding WorkspaceName}" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -189,7 +204,7 @@
           </StackPanel>
           <Button Grid.Column="1" Classes="link" FontSize="12" Margin="12,0" Command="{Binding ZoomResetCommand}" VerticalAlignment="Center"
                   Content="{Binding ZoomText}" ToolTip.Tip="{l:Tr Cmd.ZoomReset}" AutomationProperties.Name="{l:Tr Cmd.ZoomReset}" />
-          <TextBlock Grid.Column="2" Text="UTF-8" Classes="muted" FontSize="12" Margin="12,0" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Name="StatusEncoding" Text="{Binding ActiveEncoding}" Classes="muted" FontSize="12" Margin="12,0" VerticalAlignment="Center" />
           <TextBlock Grid.Column="3" Text="{Binding Source={x:Static l:Loc.Instance}, Path=Language}" Classes="muted" FontSize="12" Margin="12,0" VerticalAlignment="Center" />
           <TextBlock Grid.Column="4" Text="{Binding Version, StringFormat='DUDE {0}'}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
         </Grid>
@@ -203,15 +218,15 @@
         <DockPanel>
           <TextBlock DockPanel.Dock="Top" Classes="h2" Margin="12,10,12,0" Text="{Binding Palette.QuickListName}" IsVisible="{Binding Palette.IsQuickList}" />
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="10,8,10,0" IsVisible="{Binding !Palette.IsQuickList}">
-            <ToggleButton Content="{l:Tr Palette.All}" IsChecked="{Binding Palette.Mode, Converter={x:Static c:Converters.EnumEquals}, ConverterParameter={x:Static vm:PaletteMode.All}}"
+            <ToggleButton Content="{l:Tr Palette.All}" AutomationProperties.Name="{l:Tr Palette.ShowAll}" IsChecked="{Binding Palette.Mode, Converter={x:Static c:Converters.EnumEquals}, ConverterParameter={x:Static vm:PaletteMode.All}}"
                           Command="{Binding Palette.SetModeCommand}" CommandParameter="{x:Static vm:PaletteMode.All}" />
-            <ToggleButton Content="{l:Tr Palette.Actions}" IsChecked="{Binding Palette.Mode, Converter={x:Static c:Converters.EnumEquals}, ConverterParameter={x:Static vm:PaletteMode.Actions}}"
+            <ToggleButton Content="{l:Tr Palette.Actions}" AutomationProperties.Name="{l:Tr Palette.ShowActions}" IsChecked="{Binding Palette.Mode, Converter={x:Static c:Converters.EnumEquals}, ConverterParameter={x:Static vm:PaletteMode.Actions}}"
                           Command="{Binding Palette.SetModeCommand}" CommandParameter="{x:Static vm:PaletteMode.Actions}" />
-            <ToggleButton Content="{l:Tr Palette.Settings}" IsChecked="{Binding Palette.Mode, Converter={x:Static c:Converters.EnumEquals}, ConverterParameter={x:Static vm:PaletteMode.Settings}}"
+            <ToggleButton Content="{l:Tr Palette.Settings}" AutomationProperties.Name="{l:Tr Palette.ShowSettings}" IsChecked="{Binding Palette.Mode, Converter={x:Static c:Converters.EnumEquals}, ConverterParameter={x:Static vm:PaletteMode.Settings}}"
                           Command="{Binding Palette.SetModeCommand}" CommandParameter="{x:Static vm:PaletteMode.Settings}" />
           </StackPanel>
           <TextBox DockPanel.Dock="Top" Name="PaletteQuery" Margin="10,8,10,8" Text="{Binding Palette.Query}"
-                   PlaceholderText="{l:Tr Palette.Watermark}" KeyDown="OnPaletteKeyDown" AutomationProperties.Name="{l:Tr Cmd.SearchEverywhere}" />
+                   PlaceholderText="{l:Tr Palette.Watermark}" KeyDown="OnPaletteKeyDown" AutomationProperties.Name="{l:Tr Palette.Watermark}" />
           <ListBox Name="PaletteResults" MaxHeight="420" Margin="6,0,6,6" ItemsSource="{Binding Palette.Results}" AutomationProperties.Name="{l:Tr Palette.Results}"
                    SelectedIndex="{Binding Palette.SelectedIndex}" DoubleTapped="OnPaletteDoubleTapped">
             <ListBox.ItemTemplate>
@@ -264,15 +279,16 @@
           <Grid ColumnDefinitions="*,Auto">
             <TextBox Name="PromptText" Text="{Binding Prompt.Text}" KeyDown="OnPromptKeyDown" AutomationProperties.Name="{Binding Prompt.Title}"
                      RevealPassword="{Binding !Prompt.IsSecret}" PasswordChar="•" />
-            <Button Grid.Column="1" Margin="8,0,0,0" Content="{l:Tr Prompt.Browse}" Command="{Binding Prompt.BrowseCommand}" IsVisible="{Binding Prompt.CanBrowse}" />
+            <Button Grid.Column="1" Margin="8,0,0,0" Content="{l:Tr Prompt.Browse}" Command="{Binding Prompt.BrowseCommand}" IsVisible="{Binding Prompt.CanBrowse}"
+                    AutomationProperties.Name="{l:Tr Prompt.Browse}" />
           </Grid>
           <CheckBox IsChecked="{Binding Prompt.Save}" IsVisible="{Binding Prompt.CanSave}" Content="{l:Tr DataSource.SavePassword}"
                     AutomationProperties.Name="{l:Tr DataSource.SavePassword}" />
           <ListBox Name="PromptSuggestions" ItemsSource="{Binding Prompt.Suggestions}" SelectedItem="{Binding Prompt.SelectedSuggestion}"
                    MaxHeight="240" IsVisible="{Binding Prompt.Suggestions.Count}" AutomationProperties.Name="{l:Tr Prompt.Suggestions}" />
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-            <Button Content="{l:Tr Common.Cancel}" Command="{Binding Prompt.CancelCommand}" />
-            <Button Content="{l:Tr Common.Ok}" Command="{Binding Prompt.AcceptCommand}" Classes="accent" />
+            <Button Content="{l:Tr Common.Cancel}" Command="{Binding Prompt.CancelCommand}" AutomationProperties.Name="{l:Tr Common.Cancel}" />
+            <Button Content="{l:Tr Common.Ok}" Command="{Binding Prompt.AcceptCommand}" Classes="accent" AutomationProperties.Name="{l:Tr Common.Ok}" />
           </StackPanel>
         </StackPanel>
       </Border>
@@ -284,9 +300,11 @@
         <StackPanel Spacing="10">
           <TextBlock Classes="h2" Text="{Binding Confirm.Title}" />
           <SelectableTextBlock Text="{Binding Confirm.Message}" TextWrapping="Wrap" />
+          <CheckBox Name="ConfirmDontAsk" IsChecked="{Binding Confirm.Suppress}" IsVisible="{Binding Confirm.CanSuppress}" Content="{l:Tr Confirm.DontAsk}"
+                    AutomationProperties.Name="{l:Tr Confirm.DontAsk}" />
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-            <Button Name="ConfirmNo" Content="{l:Tr Common.No}" Command="{Binding Confirm.NoCommand}" IsCancel="True" />
-            <Button Name="ConfirmYes" Content="{l:Tr Common.Yes}" Command="{Binding Confirm.YesCommand}" Classes="accent" />
+            <Button Name="ConfirmNo" Content="{l:Tr Common.No}" Command="{Binding Confirm.NoCommand}" IsCancel="True" AutomationProperties.Name="{l:Tr Common.No}" />
+            <Button Name="ConfirmYes" Content="{l:Tr Common.Yes}" Command="{Binding Confirm.YesCommand}" Classes="accent" AutomationProperties.Name="{l:Tr Common.Yes}" />
           </StackPanel>
         </StackPanel>
       </Border>
@@ -345,12 +363,14 @@
             </ItemsControl>
           </ScrollViewer>
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="{l:Tr Appearance.DefaultIcon}" Command="{Binding Appearance.PickIconCommand}" CommandParameter="{x:Null}" />
+            <Button Content="{l:Tr Appearance.DefaultIcon}" Command="{Binding Appearance.PickIconCommand}" CommandParameter="{x:Null}"
+                    AutomationProperties.Name="{l:Tr Appearance.DefaultIcon}" />
             <Panel HorizontalAlignment="Stretch" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-            <Button Content="{l:Tr Common.Cancel}" Command="{Binding Appearance.CancelCommand}" IsCancel="True" />
-            <Button Name="AppearanceOk" Content="{l:Tr Common.Ok}" Command="{Binding Appearance.AcceptCommand}" Classes="accent" />
+            <Button Content="{l:Tr Common.Cancel}" Command="{Binding Appearance.CancelCommand}" IsCancel="True" AutomationProperties.Name="{l:Tr Common.Cancel}" />
+            <Button Name="AppearanceOk" Content="{l:Tr Common.Ok}" Command="{Binding Appearance.AcceptCommand}" Classes="accent"
+                    AutomationProperties.Name="{l:Tr Common.Ok}" />
           </StackPanel>
         </StackPanel>
       </Border>
@@ -365,6 +385,18 @@
               <StackPanel Spacing="2">
                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Classes="muted" />
+                <ItemsControl ItemsSource="{Binding Actions}" Margin="0,6,0,0" IsVisible="{Binding Actions.Count}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" Spacing="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:NotificationActionViewModel">
+                      <Button Content="{Binding Label}" Command="{Binding Run}" AutomationProperties.Name="{Binding AccessibleName}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
               </StackPanel>
               <Button Grid.Column="1" Classes="link" Content="✕" Command="{Binding DismissCommand}" VerticalAlignment="Top"
                       AutomationProperties.Name="{l:Tr Common.Dismiss}" />

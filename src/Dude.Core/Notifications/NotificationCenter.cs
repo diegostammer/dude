@@ -34,9 +34,10 @@ public sealed class NotificationCenter(Func<NotificationSettings> settings, Time
 
     public int UnreadCount => _unread.Count;
 
-    public Notification Post(string title, string message, NotificationSeverity severity = NotificationSeverity.Info, string group = "general")
+    public Notification Post(string title, string message, NotificationSeverity severity = NotificationSeverity.Info, string group = "general",
+        IReadOnlyList<KeyValuePair<string, Action>>? actions = null)
     {
-        var notification = new Notification(title, message, severity, group, _clock.GetUtcNow());
+        var notification = new Notification(title, message, severity, group, _clock.GetUtcNow()) { Actions = actions ?? [] };
         _history.Insert(0, notification);
         if (_history.Count > MaxHistory)
         {
