@@ -158,7 +158,7 @@ public sealed partial class FilesToolViewModel : Tool
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsFileSelected), nameof(IsQueryFolderSelected), nameof(IsFolderSelected), nameof(IsMountSelected), nameof(CanChange), nameof(IsBookmarkedSelected), nameof(CanBookmark),
-        nameof(IsExcludedSelected), nameof(CanExclude), nameof(IsImageSelected))]
+        nameof(IsExcludedSelected), nameof(CanExclude), nameof(IsImageSelected), nameof(IsSqlFileSelected))]
     public partial FileNode? Selected { get; set; }
 
     /// <summary>Quick filter: only files whose names contain this text are listed.</summary>

@@ -293,6 +293,17 @@ public class ToolDocumentUnitTests
         var plain = new DataSourceNode(explorer, new DataSource { Name = "Plain", DriverId = "plain" });
         explorer.Selected = new ObjectNode(plain, null, new DbObject(ObjectKind.Function, "f") { Id = "1" });
         explorer.CanDebug.ShouldBeFalse("the driver has no debugger");
+        var sales = new DbObject(ObjectKind.Schema, "sales");
+        foreach (var model in new[] { sales.Add(new DbObject(ObjectKind.View, "v")), new DbObject(ObjectKind.Table, "loose"), sales.Add(new DbObject(ObjectKind.Sequence, "seq")) })
+        {
+            var wired = h.ViewModel.Factory.Explorer;
+            wired.Selected = new ObjectNode(new DataSourceNode(wired, source), "shop", model);
+            wired.InsertTemplate("table"); // key names follow the selected table or view, and its schema
+        }
+
+        h.ViewModel.Factory.Explorer.Selected = new DataSourceNode(h.ViewModel.Factory.Explorer, source);
+        h.ViewModel.Factory.Explorer.InsertTemplate("table"); // nothing loaded: placeholder names
+
         explorer.Selected = new FolderNode("folder", null, null);
         await explorer.RunObjectAction("drop");
 
@@ -462,6 +473,60 @@ public class ToolDocumentUnitTests
         u.Write(h, empty, "SELECT f(1);");
         await h.ViewModel.RunRoutineFromConsoleAsync();
         h.Services.Notifications.History.ShouldContain(n => n.Group == "routines" && n.Severity == Core.Notifications.NotificationSeverity.Error);
+    }
+
+    [AvaloniaFact]
+    [Feature("IOEX-0030")]
+    public async Task Sql_files_outside_a_data_source_ask_which_one_to_import_into()
+    {
+        using var h = new Harness();
+        var file = Path.Combine(h.Root, "loose.sql");
+        await File.WriteAllTextAsync(file, "SELECT 1;", TestContext.Current.CancellationToken);
+        var prompt = h.ViewModel.Prompt;
+        var asking = h.ViewModel.ImportDumpAsync(file, null);
+        (prompt.IsOpen, prompt.Text).ShouldBe((true, string.Empty), "no data sources to offer");
+        prompt.Cancel();
+        (await asking).ShouldBeNull();
+
+        var source = Source(h);
+        h.ViewModel.Factory.Explorer.Selected = null;
+        asking = h.ViewModel.ImportDumpAsync(file, null);
+        (prompt.Title, prompt.Text).ShouldBe((T("Restore.ImportInto"), "Local"));
+        prompt.Text = "loc";
+        prompt.Suggestions.ShouldBe(["Local"]);
+        prompt.Text = " local ";
+        prompt.Accept();
+        var restore = (await asking).ShouldNotBeNull();
+        (restore.Source.Id, restore.FilePath).ShouldBe((source.Id, file));
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(restore);
+
+        asking = h.ViewModel.ImportDumpAsync(file, null);
+        prompt.Text = "nowhere";
+        prompt.Accept();
+        (await asking).ShouldBeNull();
+        h.Services.Notifications.History.ShouldContain(n => n.Message == T("Restore.NoDataSource").Replace("{0}", "nowhere", StringComparison.Ordinal));
+        await Should.ThrowAsync<ArgumentNullException>(() => h.ViewModel.ImportDumpAsync(null!, source));
+
+        // The explorer's selected data source is used without asking; the Files tool runs .sql files only.
+        var explorer = h.ViewModel.Factory.Explorer;
+        explorer.Selected = explorer.Roots.OfType<DataSourceNode>().Single();
+        var files = h.ViewModel.Factory.Files;
+        files.Selected = null;
+        files.ImportDump();
+        files.Selected = new FileNode(files, Path.Combine(h.Root, "notes.txt"), false, h.Root);
+        files.IsSqlFileSelected.ShouldBeFalse();
+        files.ImportDump();
+        files.Selected = new FileNode(files, h.Root, true, h.Root);
+        files.IsSqlFileSelected.ShouldBeFalse();
+        restore.FilePath = "other.sql";
+        files.Selected = new FileNode(files, file, false, h.Root);
+        files.IsSqlFileSelected.ShouldBeTrue();
+        files.ImportDump();
+        await Until(() => restore.FilePath == file, "the open restore tab to take the file");
+        prompt.IsOpen.ShouldBeFalse();
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(restore);
+        var unwired = new FilesToolViewModel(h.Services) { Selected = new FileNode(files, file, false, h.Root) };
+        unwired.ImportDump();
     }
 
     /// <summary>PostgreSQL's dialect under another id, with no backup tools, designer or debugger.</summary>

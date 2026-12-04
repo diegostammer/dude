@@ -244,6 +244,23 @@ public class SqlScriptRestoreTests
     }
 
     [Fact]
+    [Feature("IOEX-0030")]
+    public async Task A_cancelled_statement_ends_the_run_even_when_errors_do_not()
+    {
+        using var cancel = new CancellationTokenSource();
+        var session = new RecordingSession
+        {
+            Fail = (_, _) =>
+            {
+                cancel.Cancel(); // the server reports the cancelled statement as its error
+                return "canceling statement due to user request";
+            },
+        };
+        await Should.ThrowAsync<OperationCanceledException>(() => SqlScriptRestore.RunAsync(session, "SELECT pg_sleep(60);\nSELECT 2;", PostgresDialect.Instance, Options(stop: false), cancellationToken: cancel.Token));
+        session.Executed.Count.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task Refuses_copy_from_stdin_and_checks_arguments()
     {
         (await Should.ThrowAsync<NotSupportedException>(() => SqlScriptRestore.RunAsync(new RecordingSession(), "COPY a (id) FROM stdin;\n1\n\\.\n", PostgresDialect.Instance, Options(), cancellationToken: Ct)))

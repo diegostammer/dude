@@ -18,6 +18,7 @@ public sealed partial class MainWindowViewModel
         explorer.DesignRequested += (_, request) => Factory.OpenDocument(Design(request.Source, request.Designer, request.Form));
         explorer.TemplateRequested += (_, request) => OpenConsole(request.Source, request.Sql);
         explorer.DebugRequested += (_, request) => Factory.OpenDocument(Debugger(request.Source, request.Debugger, request.Routine));
+        Factory.Files.ImportDumpRequested += (_, request) => _ = ImportDumpAsync(request.File, request.Source);
         explorer.RunRoutineWithArguments = (source, routine) => RunRoutineAsync(source, routine, null, sql => OpenConsole(source, sql, run: true));
         Factory.DocumentClosed += (_, document) =>
         {
@@ -86,6 +87,40 @@ public sealed partial class MainWindowViewModel
         Wire(new BackupDocumentViewModel(_services, source, model, preselect, id));
 
     private RestoreDocumentViewModel Restore(DataSource source, string? id = null) => Wire(new RestoreDocumentViewModel(_services, source, id));
+
+    /// <summary>
+    /// Opens the restore tab on a SQL file (a plain pg_dump or built-in dump, or any script) to run it against a data
+    /// source: the one whose query files hold it, else the one selected in the explorer, else the one the user names.
+    /// </summary>
+    public async Task<RestoreDocumentViewModel?> ImportDumpAsync(string file, DataSource? source)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        source ??= Factory.Explorer.SelectedSource?.Source;
+        if (source is null)
+        {
+            var names = _services.DataSources.All.Select(s => s.Name).ToList();
+            var name = await Prompt.AskAsync(Loc.Instance["Restore.ImportInto"], names.FirstOrDefault() ?? string.Empty,
+                text => names.Where(n => n.Contains(text, StringComparison.OrdinalIgnoreCase))).ConfigureAwait(true);
+            source = _services.DataSources.All.FirstOrDefault(s => string.Equals(s.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (source is null)
+            {
+                if (name is not null)
+                {
+                    _services.Notifications.Post(Loc.Instance["Restore.ImportInto"], Loc.Instance.Format("Restore.NoDataSource", name),
+                        Core.Notifications.NotificationSeverity.Warning, "restore");
+                }
+
+                return null;
+            }
+        }
+
+        // The data source's restore tab (the open one, when there is one) takes the file.
+        var restore = (RestoreDocumentViewModel)Factory.OpenDocument(Restore(source));
+        restore.FilePath = file;
+        (restore.Status, restore.StatusIsError) = (string.Empty, false); // the last run's outcome was about another file
+
+        return restore;
+    }
 
     private TransferDocumentViewModel Transfer(DataSource source, DbObject table)
     {
