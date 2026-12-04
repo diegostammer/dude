@@ -56,7 +56,7 @@ internal static class ConnectionUserExtensions
     }
 
     /// <summary>Types into the text box (or auto-complete box) with this accessible name, replacing its text.</summary>
-    public static void Fill(this User u, string name, string text)
+    public static void FillField(this User u, string name, string text)
     {
         Control box = (Control?)u.TryFind<TextBox>(name) ?? u.Find<AutoCompleteBox>(name);
         u.TypeInto(box, text);

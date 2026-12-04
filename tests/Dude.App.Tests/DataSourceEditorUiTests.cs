@@ -26,21 +26,21 @@ public class DataSourceEditorFormUiTests
         var editor = u.NewDataSource(h);
         u.Tab("DataSource.TabGeneral");
 
-        u.Fill(T("DataSource.Name"), "orders");
+        u.FillField(T("DataSource.Name"), "orders");
         u.Check(T("DataSource.Starred"));
-        u.Fill(T("DataSource.Folder"), "Clients/Acme");
+        u.FillField(T("DataSource.Folder"), "Clients/Acme");
         u.Pick(T("DataSource.Type"), "Staging");
-        u.Fill(T("DataSource.OwnColor"), "#3fb950");
-        u.Fill(T("DataSource.Tags"), "billing, eu, billing");
-        u.Fill(T("DataSource.Host"), "db.example.com");
-        u.Fill(T("DataSource.Port"), "6543");
-        u.Fill(T("DataSource.Database"), "shop");
-        u.Fill(T("DataSource.User"), "app");
+        u.FillField(T("DataSource.OwnColor"), "#3fb950");
+        u.FillField(T("DataSource.Tags"), "billing, eu, billing");
+        u.FillField(T("DataSource.Host"), "db.example.com");
+        u.FillField(T("DataSource.Port"), "6543");
+        u.FillField(T("DataSource.Database"), "shop");
+        u.FillField(T("DataSource.User"), "app");
         u.Pick(T("DataSource.PasswordSource"), T("PasswordSource.Saved"));
-        u.Fill(T("DataSource.Password"), "s3cret");
+        u.FillField(T("DataSource.Password"), "s3cret");
         u.Pick(T("DataSource.SavePassword"), T("PasswordStorage.UntilRestart"));
-        u.Fill(T("DataSource.Comment"), "Orders of Acme");
-        u.Fill(T("DataSource.Notes"), "Owned by the billing team");
+        u.FillField(T("DataSource.Comment"), "Orders of Acme");
+        u.FillField(T("DataSource.Notes"), "Owned by the billing team");
         h.Screenshot("60-data-source-general");
         u.Click(T("DataSource.Save"));
 
@@ -65,7 +65,7 @@ public class DataSourceEditorFormUiTests
 
         // "Never save" keeps no password at all; a socket folder as host connects through the socket.
         u.Pick(T("DataSource.SavePassword"), T("PasswordStorage.Never"));
-        u.Fill(T("DataSource.Host"), "/run/postgresql");
+        u.FillField(T("DataSource.Host"), "/run/postgresql");
         u.Click(T("DataSource.Save"));
         h.Services.SessionSecrets.Get(saved.SecretKey).ShouldBeNull();
         store.Find(saved.Id)!.ShouldSatisfyAllConditions(s => s.Transport.ShouldBe(Transport.Socket), s => s.SocketPath.ShouldBe("/run/postgresql"));
@@ -89,7 +89,7 @@ public class DataSourceEditorFormUiTests
         var u = new User(h);
         var editor = u.NewDataSource(h);
 
-        u.Fill(T("DataSource.Url"), "postgresql://app@db.example.com:6543/shop?sslmode=verify-full&sslrootcert=~/ca.pem&sslcert=~/me.crt&sslkey=~/me.key&search_path=sales&target_session_attrs=read-write&application_name=etl&connect_timeout=7");
+        u.FillField(T("DataSource.Url"), "postgresql://app@db.example.com:6543/shop?sslmode=verify-full&sslrootcert=~/ca.pem&sslcert=~/me.crt&sslkey=~/me.key&search_path=sales&target_session_attrs=read-write&application_name=etl&connect_timeout=7");
         editor.Status.ShouldBe(T("DataSource.UrlRead"));
         u.TextOf(T("DataSource.Host")).ShouldBe("db.example.com");
         u.TextOf(T("DataSource.Port")).ShouldBe("6543");
@@ -109,26 +109,26 @@ public class DataSourceEditorFormUiTests
 
         // A URL that cannot be read says why and changes nothing.
         u.Tab("DataSource.TabGeneral");
-        u.Fill(T("DataSource.Url"), "postgresql://host:notaport/db");
+        u.FillField(T("DataSource.Url"), "postgresql://host:notaport/db");
         editor.StatusIsError.ShouldBeTrue();
         u.TextOf(T("DataSource.Host")).ShouldBe("db.example.com");
 
         // Saving needs a name and whole numbers.
-        u.Fill(T("DataSource.Name"), " ");
+        u.FillField(T("DataSource.Name"), " ");
         u.Click(T("DataSource.Save"));
         editor.Status.ShouldBe(T("DataSource.NameRequired"));
-        u.Fill(T("DataSource.Name"), "shop");
-        u.Fill(T("DataSource.Port"), "port");
+        u.FillField(T("DataSource.Name"), "shop");
+        u.FillField(T("DataSource.Port"), "port");
         u.Click(T("DataSource.Save"));
         editor.StatusIsError.ShouldBeTrue();
         editor.Status!.ShouldContain(T("DataSource.Port"));
         h.Services.DataSources.All.ShouldBeEmpty();
-        u.Fill(T("DataSource.Port"), "6543");
+        u.FillField(T("DataSource.Port"), "6543");
         u.Tab("DataSource.TabOptions");
-        u.Fill(T("DataSource.QueryTimeout"), "-1");
+        u.FillField(T("DataSource.QueryTimeout"), "-1");
         u.Click(T("DataSource.Save"));
         editor.Status!.ShouldContain(T("DataSource.QueryTimeout"));
-        u.Fill(T("DataSource.QueryTimeout"), "0");
+        u.FillField(T("DataSource.QueryTimeout"), "0");
         u.Click(T("DataSource.Save"));
         editor.StatusIsError.ShouldBeFalse(editor.Status);
 
@@ -180,7 +180,7 @@ public class DataSourceEditorFormUiTests
         proxy.Bypass = ["*.internal"];
         h.Services.Secrets.Set(GlobalProxy.SecretKey, "proxy-pw");
         var editor = u.NewDataSource(h);
-        u.Fill(T("DataSource.Host"), "db.example.com");
+        u.FillField(T("DataSource.Host"), "db.example.com");
         u.Pick(T("DataSource.PasswordSource"), T("PasswordSource.None"));
 
         u.Tab("DataSource.TabTls");
@@ -192,10 +192,10 @@ public class DataSourceEditorFormUiTests
         u.Click(T("DataSource.BrowseKey"));
         u.AnswerPrompt("~/me.key");
         u.TextOf(T("DataSource.ClientKey")).ShouldBe("~/me.key");
-        u.Fill(T("DataSource.RootCertificate"), "~/ca.pem");
-        u.Fill(T("DataSource.ClientCertificate"), "~/me.crt");
-        u.Fill(T("DataSource.ClientKey"), "~/me.key");
-        u.Fill(T("DataSource.ClientKeyPassword"), "key-pw");
+        u.FillField(T("DataSource.RootCertificate"), "~/ca.pem");
+        u.FillField(T("DataSource.ClientCertificate"), "~/me.crt");
+        u.FillField(T("DataSource.ClientKey"), "~/me.key");
+        u.FillField(T("DataSource.ClientKeyPassword"), "key-pw");
         u.Check(T("DataSource.SystemTrust"), false);
         u.Pick(T("DataSource.TlsVersion"), "TLS 1.3");
         h.Screenshot("61-data-source-tls");
@@ -216,7 +216,7 @@ public class DataSourceEditorFormUiTests
 
         // A host on the bypass list connects directly.
         u.Tab("DataSource.TabGeneral");
-        u.Fill(T("DataSource.Host"), "pg.internal");
+        u.FillField(T("DataSource.Host"), "pg.internal");
         u.Click(T("DataSource.Test"));
         await Until(() => !editor.IsBusy, "the connection test");
         driver.Opened[^1].Host.ShouldBe("pg.internal");
@@ -224,7 +224,7 @@ public class DataSourceEditorFormUiTests
         // The URL to share has the TLS settings and never the password.
         u.Tab("DataSource.TabGeneral");
         u.Pick(T("DataSource.PasswordSource"), T("PasswordSource.Saved"));
-        u.Fill(T("DataSource.Password"), "never-in-url");
+        u.FillField(T("DataSource.Password"), "never-in-url");
         u.Click(T("DataSource.CopyUrl"));
         editor.Status.ShouldBe(T("DataSource.UrlCopied"));
         var copied = await Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(h.Window.Clipboard!);
@@ -262,27 +262,27 @@ public class DataSourceEditorFormUiTests
         u.Find<Button>(T("Ssh.ForgetKey")).IsEffectivelyEnabled.ShouldBeFalse();
 
         // The first hop's details, then a second hop that reaches the database.
-        u.Fill(T("Ssh.Host"), "bastion.example.com");
-        u.Fill(T("DataSource.SshPort"), "2222");
-        u.Fill(T("Ssh.User"), "ops");
+        u.FillField(T("Ssh.Host"), "bastion.example.com");
+        u.FillField(T("DataSource.SshPort"), "2222");
+        u.FillField(T("Ssh.User"), "ops");
         u.Pick(T("DataSource.SshAuth"), nameof(SshAuth.Password));
-        u.Fill(T("DataSource.SshSecret"), "hop-pw");
+        u.FillField(T("DataSource.SshSecret"), "hop-pw");
         u.Click(T("Ssh.AddHop"));
-        u.Fill(T("Ssh.Host"), "inner");
-        u.Fill(T("Ssh.User"), "deploy");
+        u.FillField(T("Ssh.Host"), "inner");
+        u.FillField(T("Ssh.User"), "deploy");
         u.Pick(T("DataSource.SshAuth"), nameof(SshAuth.KeyFile));
-        u.Fill(T("DataSource.SshKey"), "~/.ssh/typo");
+        u.FillField(T("DataSource.SshKey"), "~/.ssh/typo");
         u.Click(T("Ssh.BrowseKey"));
         u.AnswerPrompt("~/.ssh/id_inner");
         u.TextOf(T("DataSource.SshKey")).ShouldBe("~/.ssh/id_inner");
-        u.Fill(T("DataSource.SshSecret"), "key-pass");
+        u.FillField(T("DataSource.SshSecret"), "key-pass");
         u.Pick(T("DataSource.SshAuth"), nameof(SshAuth.Agent));
         u.Find<TextBlock>(h.Services.SshAgent is null ? T("Ssh.NoAgent") : editor.Network.AgentKeys).ShouldNotBeNull("agent authentication lists the agent's keys");
         u.Pick(T("DataSource.SshAuth"), nameof(SshAuth.KeyFile));
 
         // A third hop added by mistake is removed again.
         u.Click(T("Ssh.AddHop"));
-        u.Fill(T("Ssh.Host"), "mistake");
+        u.FillField(T("Ssh.Host"), "mistake");
         u.Click(T("Ssh.RemoveHop"));
         u.Find<ListBox>(T("Ssh.Hops")).ItemCount.ShouldBe(2);
 
@@ -293,9 +293,9 @@ public class DataSourceEditorFormUiTests
         u.TextOf(T("Ssh.User")).ShouldBe("deploy");
 
         u.Check(T("Ssh.UseConfig"), false);
-        u.Fill(T("Ssh.KeepAlive"), "20");
-        u.Fill(T("Ssh.Timeout"), "9");
-        u.Fill(T("Ssh.LocalPort"), "15432");
+        u.FillField(T("Ssh.KeepAlive"), "20");
+        u.FillField(T("Ssh.Timeout"), "9");
+        u.FillField(T("Ssh.LocalPort"), "15432");
         u.Check(T("Ssh.Expose"));
         u.Check(T("DataSource.SshUse"), false);
         u.Check(T("DataSource.SshUse"));
@@ -316,7 +316,7 @@ public class DataSourceEditorFormUiTests
         h.Services.Secrets.Get(existing.SshSecretKey(1)).ShouldBe("key-pass");
 
         // A port that is not a number is refused.
-        u.Fill(T("Ssh.Timeout"), "soon");
+        u.FillField(T("Ssh.Timeout"), "soon");
         u.Click(T("DataSource.Save"));
         editor.StatusIsError.ShouldBeTrue();
         editor.Status!.ShouldContain(T("Ssh.Timeout"));
@@ -338,7 +338,7 @@ public class DataSourceEditorFormUiTests
             u.Click(T("Ssh.AddHop"));
             var host = u.Find<AutoCompleteBox>(T("Ssh.Host"));
             host.ItemsSource.ShouldBe(new[] { "prod-bastion" });
-            u.Fill(T("Ssh.Host"), "prod-bastion");
+            u.FillField(T("Ssh.Host"), "prod-bastion");
             u.Press(PhysicalKey.Escape); // closes the suggestions
             u.Find<TextBlock>(Loc("Ssh.FromConfig", "ops@10.0.0.5:2200 · ~/.ssh/prod · " + Loc("Ssh.Via", "jump.example.com"))).ShouldNotBeNull();
             u.Check(T("Ssh.UseConfig"), false);
@@ -359,14 +359,14 @@ public class DataSourceEditorFormUiTests
         using var h = new Harness();
         var u = new User(h);
         var editor = u.NewDataSource(h);
-        u.Fill(T("DataSource.Name"), "via proxy");
+        u.FillField(T("DataSource.Name"), "via proxy");
         u.Tab("DataSource.TabProxy");
         u.Find<TextBox>(T("Proxy.Host")).IsEffectivelyEnabled.ShouldBeFalse("no proxy yet");
         u.Pick(T("Proxy.Kind"), nameof(ProxyKind.Http));
-        u.Fill(T("Proxy.Host"), "proxy.corp");
-        u.Fill(T("Proxy.Port"), "3128");
-        u.Fill(T("Proxy.User"), "me");
-        u.Fill(T("Proxy.Password"), "proxy-pw");
+        u.FillField(T("Proxy.Host"), "proxy.corp");
+        u.FillField(T("Proxy.Port"), "3128");
+        u.FillField(T("Proxy.User"), "me");
+        u.FillField(T("Proxy.Password"), "proxy-pw");
 
         // A template fills the command; its placeholders are then edited.
         u.Pick(T("Tunnel.Template"), T("Tunnel.CloudSql"));
@@ -375,9 +375,9 @@ public class DataSourceEditorFormUiTests
         u.TextOf(T("Tunnel.Ready")).ShouldBe("Waiting for connections");
         u.Pick(T("Tunnel.Template"), T("Tunnel.Kubernetes"));
         u.Find<CheckBox>(T("Tunnel.Use")).IsChecked.ShouldBe(true);
-        u.Fill(T("Tunnel.Command"), "kubectl port-forward -n prod service/orders-db ${localPort}:5432");
-        u.Fill(T("Tunnel.Ready"), "Forwarding from");
-        u.Fill(T("Tunnel.Timeout"), "45");
+        u.FillField(T("Tunnel.Command"), "kubectl port-forward -n prod service/orders-db ${localPort}:5432");
+        u.FillField(T("Tunnel.Ready"), "Forwarding from");
+        u.FillField(T("Tunnel.Timeout"), "45");
         u.Check(T("Tunnel.Use"), false);
         u.Check(T("Tunnel.Use"));
         h.Screenshot("63-data-source-proxy");
@@ -388,7 +388,7 @@ public class DataSourceEditorFormUiTests
         h.Services.Secrets.Get(ConnectionManager.ProxySecretKey(saved)).ShouldBe("proxy-pw");
         saved.Tunnel.ShouldBe(new TunnelCommand { Enabled = true, Command = "kubectl port-forward -n prod service/orders-db ${localPort}:5432", ReadyText = "Forwarding from", StartTimeoutSeconds = 45 });
 
-        u.Fill(T("Proxy.Port"), "x");
+        u.FillField(T("Proxy.Port"), "x");
         u.Click(T("DataSource.Save"));
         editor.Status!.ShouldContain(T("Proxy.Port"));
     }
@@ -400,34 +400,34 @@ public class DataSourceEditorFormUiTests
         using var h = new Harness();
         var u = new User(h);
         u.NewDataSource(h);
-        u.Fill(T("DataSource.Name"), "tuned");
+        u.FillField(T("DataSource.Name"), "tuned");
         u.Tab("DataSource.TabOptions");
         u.Check(T("DataSource.ReadOnly"));
         u.Pick(T("DataSource.SafeMode"), nameof(SafeModeLevel.ConfirmChanges));
         u.Pick(T("DataSource.TransactionMode"), nameof(TransactionMode.Manual));
         u.Pick(T("DataSource.Isolation"), nameof(IsolationLevel.Serializable));
-        u.Fill(T("DataSource.DefaultSchema"), "sales");
-        u.Fill(T("DataSource.Startup"), "SET work_mem = '64MB'");
-        u.Fill(T("DataSource.KeepAlive"), "60");
-        u.Fill(T("DataSource.IdleDisconnect"), "30");
-        u.Fill(T("DataSource.IdleTransaction"), "10");
-        u.Fill(T("DataSource.ConnectTimeout"), "5");
-        u.Fill(T("DataSource.QueryTimeout"), "120");
+        u.FillField(T("DataSource.DefaultSchema"), "sales");
+        u.FillField(T("DataSource.Startup"), "SET work_mem = '64MB'");
+        u.FillField(T("DataSource.KeepAlive"), "60");
+        u.FillField(T("DataSource.IdleDisconnect"), "30");
+        u.FillField(T("DataSource.IdleTransaction"), "10");
+        u.FillField(T("DataSource.ConnectTimeout"), "5");
+        u.FillField(T("DataSource.QueryTimeout"), "120");
         u.Check(T("DataSource.ConfirmScripts"));
         u.Check(T("DataSource.SingleDatabase"));
-        u.Fill(T("DataSource.VisibleSchemas"), "sales, public");
+        u.FillField(T("DataSource.VisibleSchemas"), "sales, public");
         h.Screenshot("64-data-source-options");
 
         u.Tab("DataSource.TabAdvanced");
-        u.Fill("search_path", "sales, public");
+        u.FillField("search_path", "sales, public");
         u.Pick("target_session_attrs", "read-only");
         u.Check("pgbouncer");
-        u.Fill("keepalives_idle", "30");
-        u.Fill(T("DataSource.OtherProperties"), "application_name=etl\nbroken line");
-        u.Fill(T("DataSource.BeforeConnect"), "echo before");
-        u.Fill(T("DataSource.AfterConnect"), "echo after");
-        u.Fill(T("DataSource.BeforeDisconnect"), "echo leaving");
-        u.Fill(T("DataSource.AfterDisconnect"), "echo gone");
+        u.FillField("keepalives_idle", "30");
+        u.FillField(T("DataSource.OtherProperties"), "application_name=etl\nbroken line");
+        u.FillField(T("DataSource.BeforeConnect"), "echo before");
+        u.FillField(T("DataSource.AfterConnect"), "echo after");
+        u.FillField(T("DataSource.BeforeDisconnect"), "echo leaving");
+        u.FillField(T("DataSource.AfterDisconnect"), "echo gone");
         h.Screenshot("65-data-source-advanced");
         u.Click(T("DataSource.Save"));
 
@@ -459,7 +459,7 @@ public class DataSourceEditorFormUiTests
         // Back to the defaults: the type's guard and transaction mode, the driver's property values.
         u.Pick("target_session_attrs", T("DataSource.DefaultChoice"));
         u.Check("pgbouncer", false);
-        u.Fill("search_path", string.Empty);
+        u.FillField("search_path", string.Empty);
         u.Tab("DataSource.TabOptions");
         u.Pick(T("DataSource.SafeMode"), T("DataSource.TypeDefault"));
         u.Pick(T("DataSource.TransactionMode"), T("DataSource.TypeDefault"));
@@ -484,20 +484,20 @@ public class ConnectionServicesUiTests
         var u = new User(h);
         var store = h.Services.DataSources;
         var editor = u.NewDataSource(h);
-        u.Fill(T("DataSource.Name"), "orders");
+        u.FillField(T("DataSource.Name"), "orders");
         u.Click(T("DataSource.ManageProfiles"));
         var profiles = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ConnectionProfilesViewModel>();
 
         // A network profile: a jump host and a SOCKS proxy; secrets stay with each data source.
         u.Tab("Profiles.Network");
         u.Click(T("Profiles.AddNetwork"));
-        u.Fill(T("Profiles.NetworkName"), "EU bastion");
+        u.FillField(T("Profiles.NetworkName"), "EU bastion");
         u.Click(T("Ssh.AddHop"));
-        u.Fill(T("Ssh.Host"), "bastion.eu");
-        u.Fill(T("Ssh.User"), "ops");
+        u.FillField(T("Ssh.Host"), "bastion.eu");
+        u.FillField(T("Ssh.User"), "ops");
         u.TryFind<TextBox>(T("DataSource.SshSecret")).ShouldBeNull("a profile has no secrets of its own");
         u.Pick(T("Proxy.Kind"), nameof(ProxyKind.Socks5));
-        u.Fill(T("Proxy.Host"), "socks.eu");
+        u.FillField(T("Proxy.Host"), "socks.eu");
         u.TryFind<TextBox>(T("Proxy.Password")).ShouldBeNull();
         h.Screenshot("66-connection-profiles");
         u.Click(T("Profiles.SaveNetwork"));
@@ -510,11 +510,11 @@ public class ConnectionServicesUiTests
         // A second profile gets its own name; a name is required.
         u.Click(T("Profiles.AddNetwork"));
         store.NetworkProfiles.Select(p => p.Name).ShouldBe(["EU bastion", T("Profiles.NewNetwork")]);
-        u.Fill(T("Profiles.NetworkName"), " ");
+        u.FillField(T("Profiles.NetworkName"), " ");
         u.Click(T("Profiles.SaveNetwork"));
         profiles.Status.ShouldBe(T("Profiles.NameRequired"));
-        u.Fill(T("Ssh.Timeout"), "never");
-        u.Fill(T("Profiles.NetworkName"), "Spare");
+        u.FillField(T("Ssh.Timeout"), "never");
+        u.FillField(T("Profiles.NetworkName"), "Spare");
         u.Click(T("Profiles.SaveNetwork"));
         profiles.StatusIsError.ShouldBeTrue("a bad number is refused");
         u.Click(T("Profiles.DeleteNetwork"));
@@ -526,16 +526,16 @@ public class ConnectionServicesUiTests
         // A credential profile.
         u.Tab("Profiles.Credentials");
         u.Click(T("Profiles.AddCredential"));
-        u.Fill(T("Profiles.CredentialName"), "Read-only");
-        u.Fill(T("Profiles.User"), "reader");
+        u.FillField(T("Profiles.CredentialName"), "Read-only");
+        u.FillField(T("Profiles.User"), "reader");
         u.Pick(T("Profiles.PasswordSource"), T("PasswordSource.Prompt"));
         u.Click(T("Profiles.SaveCredential"));
         store.CredentialProfiles.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             p => p.Name.ShouldBe("Read-only"), p => p.User.ShouldBe("reader"), p => p.PasswordSource.ShouldBe(PasswordSource.Prompt));
-        u.Fill(T("Profiles.CredentialName"), " ");
+        u.FillField(T("Profiles.CredentialName"), " ");
         u.Click(T("Profiles.SaveCredential"));
         profiles.Status.ShouldBe(T("Profiles.NameRequired"));
-        u.Fill(T("Profiles.CredentialName"), "Read-only");
+        u.FillField(T("Profiles.CredentialName"), "Read-only");
         u.Click(u.Find<TextBlock>("Read-only"));
 
         // The data source uses both: its own user and SSH fields are then not editable.
@@ -594,8 +594,8 @@ public class ConnectionServicesUiTests
             {
                 var u = new User(h);
                 u.NewDataSource(h);
-                u.Fill(T("DataSource.Name"), "kept");
-                u.Fill(T("DataSource.Password"), "forever-pw");
+                u.FillField(T("DataSource.Name"), "kept");
+                u.FillField(T("DataSource.Password"), "forever-pw");
                 u.Click(T("DataSource.Save"));
                 id = h.Services.DataSources.All.Single().Id;
                 h.Services.Vault.State.ShouldBe(Services.VaultState.Open);
@@ -645,14 +645,14 @@ public class ConnectionServicesUiTests
         try
         {
             Guid id;
-            using (var h = new Harness(NoKeychain, root))
+            using (var h = new Harness(NoKeychain, root: root))
             {
                 var u = new User(h);
                 h.Services.Vault.State.ShouldBe(Services.VaultState.Locked, "nothing to unlock yet: no question at start-up");
                 h.ViewModel.Prompt.IsOpen.ShouldBeFalse();
                 u.NewDataSource(h);
-                u.Fill(T("DataSource.Name"), "guarded");
-                u.Fill(T("DataSource.Password"), "db-pw");
+                u.FillField(T("DataSource.Name"), "guarded");
+                u.FillField(T("DataSource.Password"), "db-pw");
                 u.Click(T("DataSource.Save"));
                 id = h.Services.DataSources.All.Single().Id;
 
@@ -668,7 +668,7 @@ public class ConnectionServicesUiTests
                 h.Services.Vault.State.ShouldBe(Services.VaultState.Open);
             }
 
-            using (var h = new Harness(NoKeychain, root))
+            using (var h = new Harness(NoKeychain, root: root))
             {
                 var u = new User(h);
                 Harness.Pump();
@@ -745,11 +745,11 @@ public class DataSourceEditorUiTests(PostgresUi pg)
     private DataSourceEditorViewModel NewShop(Harness h, User u, string name)
     {
         var editor = u.NewDataSource(h);
-        u.Fill(T("DataSource.Name"), name);
-        u.Fill(T("DataSource.Host"), pg.Host);
-        u.Fill(T("DataSource.Port"), pg.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        u.Fill(T("DataSource.Database"), "shop");
-        u.Fill(T("DataSource.User"), "dude");
+        u.FillField(T("DataSource.Name"), name);
+        u.FillField(T("DataSource.Host"), pg.Host);
+        u.FillField(T("DataSource.Port"), pg.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        u.FillField(T("DataSource.Database"), "shop");
+        u.FillField(T("DataSource.User"), "dude");
         return editor;
     }
 
@@ -790,7 +790,7 @@ public class DataSourceEditorUiTests(PostgresUi pg)
         try
         {
             u.Pick(T("DataSource.PasswordSource"), T("PasswordSource.Environment"));
-            u.Fill(T("DataSource.PasswordVariable"), variable);
+            u.FillField(T("DataSource.PasswordVariable"), variable);
             await Test(u, editor);
             editor.StatusIsError.ShouldBeFalse(editor.Status);
         }
@@ -801,7 +801,7 @@ public class DataSourceEditorUiTests(PostgresUi pg)
 
         // The output of a command.
         u.Pick(T("DataSource.PasswordSource"), T("PasswordSource.Command"));
-        u.Fill(T("DataSource.PasswordCommand"), $"echo {PostgresUi.Password}");
+        u.FillField(T("DataSource.PasswordCommand"), $"echo {PostgresUi.Password}");
         await Test(u, editor);
         editor.StatusIsError.ShouldBeFalse(editor.Status);
 
@@ -836,10 +836,10 @@ public class DataSourceEditorUiTests(PostgresUi pg)
         using var h = new Harness();
         var u = new User(h);
         var editor = NewShop(h, u, "Shop E2E");
-        u.Fill(T("DataSource.Password"), PostgresUi.Password);
+        u.FillField(T("DataSource.Password"), PostgresUi.Password);
         u.Tab("DataSource.TabOptions");
-        u.Fill(T("DataSource.DefaultSchema"), "sales");
-        u.Fill(T("DataSource.Startup"), "SET application_name = 'dude-e2e-startup'");
+        u.FillField(T("DataSource.DefaultSchema"), "sales");
+        u.FillField(T("DataSource.Startup"), "SET application_name = 'dude-e2e-startup'");
         u.Click(T("DataSource.Save"));
         editor.StatusIsError.ShouldBeFalse(editor.Status);
 

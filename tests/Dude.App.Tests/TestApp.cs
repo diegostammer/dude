@@ -28,12 +28,14 @@ public sealed class Harness : IDisposable
     private static readonly string ScreenshotDir = Path.Combine(RepoRoot, "artifacts", "screenshots");
 
     /// <param name="configure">Changes the services before the window opens.</param>
+    /// <param name="paths">Changes the folders before the services start (an administrator's folder, for example).</param>
     /// <param name="root">The folder of settings and data; given, it is kept on dispose (a later harness "restarts" on it).</param>
-    public Harness(Action<AppServices>? configure = null, string? root = null)
+    public Harness(Action<AppServices>? configure = null, Func<AppPaths, AppPaths>? paths = null, string? root = null)
     {
         _keepRoot = root is not null;
         Root = root ?? Path.Combine(Path.GetTempPath(), "dude-ui-tests", Guid.NewGuid().ToString("N"));
-        Services = new AppServices(AppPaths.Resolve(new HostPlatform(), Root), new HostPlatform(), "0.1.0-test");
+        var resolved = AppPaths.Resolve(new HostPlatform(), Root);
+        Services = new AppServices(paths?.Invoke(resolved) ?? resolved, new HostPlatform(), "0.1.0-test");
         Services.Vault.Protectors = TestKeychain.Protectors(Services.Paths); // never the real OS keychain
         configure?.Invoke(Services);
         Localization.Loc.Instance.SetLanguage("en");

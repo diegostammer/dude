@@ -11,6 +11,7 @@ public enum SearchResultKind
     Workspace,
     DatabaseObject,
     File,
+    DataSource,
 }
 
 /// <summary>One result row. <paramref name="Activate"/> runs when the user picks it.</summary>
@@ -20,7 +21,7 @@ public sealed record SearchResult(SearchResultKind Kind, string Title, string De
     public string? Shortcut { get; init; }
 }
 
-/// <summary>Contributes results to Search Everywhere. Later milestones add database objects and files.</summary>
+/// <summary>Contributes results to Search Everywhere: actions, settings, data sources, workspaces, files and database objects.</summary>
 public interface ISearchProvider
 {
     IEnumerable<SearchResult> Search(string query);
@@ -100,5 +101,45 @@ public sealed class CalculatorSearchProvider(Action<string> copyToClipboard) : I
         var text = Calculator.Format(value);
         yield return new SearchResult(SearchResultKind.Calculation, $"= {text}", query.Trim(), int.MaxValue,
             () => copyToClipboard(text));
+    }
+}
+
+/// <summary>Something a provider offers: a title, a detail line, extra words that also match, and what opening it does.</summary>
+public sealed record SearchItem(string Title, string Detail, Action Open)
+{
+    public IReadOnlyList<string> Keywords { get; init; } = [];
+}
+
+/// <summary>Finds items of one kind (workspaces, files, database objects) by title, detail or keywords.</summary>
+public sealed class ItemSearchProvider(SearchResultKind kind, Func<IEnumerable<SearchItem>> items) : ISearchProvider
+{
+    public IEnumerable<SearchResult> Search(string query) =>
+        from item in items()
+        let score = new[] { item.Title, item.Detail }.Concat(item.Keywords).Select(text => FuzzyMatcher.Score(query, text)).Max()
+        where score is not null
+        select new SearchResult(kind, item.Title, item.Detail, score.Value, item.Open);
+}
+
+/// <summary>
+/// Finds saved data sources: by name (fuzzy), or by any field the store searches (folder, host, database, user,
+/// comment, tags).
+/// </summary>
+public sealed class DataSourceSearchProvider(Connections.DataSourceStore store, Action<Connections.DataSource> open) : ISearchProvider
+{
+    public IEnumerable<SearchResult> Search(string query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var matches = store.Search(query.Trim()).Select(d => d.Id).ToHashSet();
+        foreach (var source in store.All)
+        {
+            var score = FuzzyMatcher.Score(query, source.Name) ?? (matches.Contains(source.Id) ? 0 : null);
+            if (score is null)
+            {
+                continue;
+            }
+
+            var detail = source.Database is null ? source.Host : $"{source.Database}@{source.Host}";
+            yield return new SearchResult(SearchResultKind.DataSource, source.Name, detail, score.Value, () => open(source));
+        }
     }
 }

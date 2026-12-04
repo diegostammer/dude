@@ -144,7 +144,19 @@ public static class KeymapPresets
         (CommandIds.ToggleBottomPanel, ["Ctrl+J"]),
         (CommandIds.ShowProperties, ["Alt+Enter"]),
         (CommandIds.NextPane, ["F6"]),
-        (CommandIds.PreviousPane, ["Shift+F6"])));
+        (CommandIds.PreviousPane, ["Shift+F6"]),
+        (CommandIds.NewFile, ["Ctrl+N"]),
+        (CommandIds.SaveFile, ["Ctrl+S"]),
+        (CommandIds.SaveFileAs, ["Ctrl+Shift+S"]),
+        (CommandIds.RunStatement, ["Ctrl+Enter"]),
+        (CommandIds.RunScript, ["Ctrl+Shift+Enter"]),
+        (CommandIds.NewConsole, ["Ctrl+Shift+Q"]),
+        (CommandIds.FormatSql, ["Ctrl+Alt+L"]),
+        (CommandIds.Commit, ["Ctrl+Alt+Shift+Enter"]),
+        (CommandIds.Rollback, ["Ctrl+Alt+Shift+Backspace"]),
+        (CommandIds.RefreshExplorer, ["Ctrl+F5"]),
+        (CommandIds.ReloadTable, ["F5"]),
+        (CommandIds.OpenTable, ["F4"])));
 
     /// <summary>Shortcuts familiar to users of JetBrains-style IDEs.</summary>
     public static readonly KeymapPreset IdeStyle = Default with
@@ -268,6 +280,34 @@ public static class CommandIds
     public const string PreviousPane = "view.previousPane";
     public const string ShowMenu = "view.menu";
     public const string ShowContextMenu = "view.contextMenu";
+    public const string NewFile = "file.new";
+    public const string SaveFile = "file.save";
+    public const string SaveFileAs = "file.saveAs";
+    public const string KeymapSettings = "app.settings.keymap";
+    public const string AppearanceSettings = "app.settings.appearance";
+    public const string ExportSettings = "app.settings.export";
+    public const string ImportSettings = "app.settings.import";
+    public const string SupportBundle = "app.diagnostics.bundle";
+    public const string ClearCaches = "app.diagnostics.clearCaches";
+    public const string CopySystemInfo = "app.diagnostics.copySystemInfo";
+    public const string OpenLogFile = "app.diagnostics.openLog";
+
+    // Database actions: each runs on the active tab (console or table editor) or the explorer's selection.
+    public const string RunStatement = "db.runStatement";
+    public const string RunScript = "db.runScript";
+    public const string CancelQuery = "db.cancelQuery";
+    public const string NewConsole = "db.newConsole";
+    public const string FormatSql = "db.format";
+    public const string Commit = "db.commit";
+    public const string Rollback = "db.rollback";
+    public const string SubmitChanges = "db.submitChanges";
+    public const string ReloadTable = "db.reloadTable";
+    public const string RefreshExplorer = "db.refreshExplorer";
+    public const string OpenTable = "db.openTable";
+    public const string QueryTable = "db.queryTable";
+    public const string NewDataSource = "db.newDataSource";
+    public const string EditDataSource = "db.editDataSource";
+    public const string Disconnect = "db.disconnect";
 
     /// <summary>Command id that opens the user's quick list called <paramref name="name"/>.</summary>
     public static string QuickListNamed(string name) => "quickList." + name;

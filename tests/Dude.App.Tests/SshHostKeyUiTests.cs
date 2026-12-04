@@ -73,19 +73,19 @@ public class SshHostKeyUiTests(SshUi ssh)
         using var h = new Harness();
         var u = new User(h);
         var editor = u.NewDataSource(h);
-        u.Fill(T("DataSource.Name"), "tunnelled");
-        u.Fill(T("DataSource.Host"), "db");
-        u.Fill(T("DataSource.Database"), "shop");
-        u.Fill(T("DataSource.User"), "dude");
-        u.Fill(T("DataSource.Password"), PostgresUi.Password);
+        u.FillField(T("DataSource.Name"), "tunnelled");
+        u.FillField(T("DataSource.Host"), "db");
+        u.FillField(T("DataSource.Database"), "shop");
+        u.FillField(T("DataSource.User"), "dude");
+        u.FillField(T("DataSource.Password"), PostgresUi.Password);
         u.Tab("DataSource.TabSsh");
         u.Click(T("Ssh.AddHop"));
-        u.Fill(T("Ssh.Host"), ssh.BastionHost);
+        u.FillField(T("Ssh.Host"), ssh.BastionHost);
         u.Press(Avalonia.Input.PhysicalKey.Escape);
-        u.Fill(T("DataSource.SshPort"), ssh.BastionPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        u.Fill(T("Ssh.User"), "tunnel");
+        u.FillField(T("DataSource.SshPort"), ssh.BastionPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        u.FillField(T("Ssh.User"), "tunnel");
         u.Pick(T("DataSource.SshAuth"), nameof(SshAuth.Password));
-        u.Fill(T("DataSource.SshSecret"), SshUi.SshPassword);
+        u.FillField(T("DataSource.SshSecret"), SshUi.SshPassword);
         u.Click(T("DataSource.Save"));
 
         async Task Test(bool expectQuestion, bool trust)
