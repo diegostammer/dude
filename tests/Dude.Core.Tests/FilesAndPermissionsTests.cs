@@ -315,3 +315,48 @@ public class PermissionRunTests
         (await Run("update t set a = 1 where a = 2;", host, _ => PermissionAction.Confirm)).OfType<StatementFinished>().Single().Status.ShouldBe(RunStatus.Succeeded);
     }
 }
+
+public class CoverageEdgeTests : IDisposable
+{
+    private readonly TempDir _dir = new();
+
+    public void Dispose() => _dir.Dispose();
+
+    [Fact]
+    [Feature("EDIT-0044")]
+    public void Editorconfig_reads_tab_widths_and_plain_commas_and_braces()
+    {
+        File.WriteAllText(_dir.Combine(".editorconfig"), "root = true\n[*]\nindent_size = tab\ntab_width = 8\n");
+        EditorConfig.Resolve(_dir.Combine("a.sql")).IndentSize.ShouldBe(8);
+        File.WriteAllText(_dir.Combine(".editorconfig"), "root = true\n[*]\nindent_size = tab\n");
+        EditorConfig.Resolve(_dir.Combine("a.sql")).IndentSize.ShouldBeNull();
+        EditorConfig.Matches("a,b", "a,b").ShouldBeTrue(); // a comma outside braces is a comma
+        EditorConfig.Matches("a}b", "a}b").ShouldBeTrue(); // so is a closing brace without an opening one
+        EditorConfig.Matches("**.sql", "x/y.sql").ShouldBeTrue();
+    }
+
+    [Fact]
+    [Feature("ADMN-0028")]
+    public void A_policy_read_without_a_problem_list_still_skips_bad_entries()
+    {
+        var policy = Settings.AdminPolicy.From(System.Text.Json.Nodes.JsonNode.Parse("""{ "restrictions": ["nonsense", "copy"], "exportDirectories": "/x" }""")!.AsObject());
+        policy.Blocked.ShouldBe([Settings.Restriction.Copy]);
+        policy.ExportDirectories.ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Feature("ADMN-0026", "ADMN-0027")]
+    public void Unlocking_and_provisioning_tell_listeners_only_when_there_are_any()
+    {
+        var file = _dir.Combine("ds.json");
+        var store = new Connections.DataSourceStore(file);
+        store.Save(new Connections.DataSource { Name = "a" });
+        store.Protect("pw");
+        new Connections.DataSourceStore(file).Unlock("pw").ShouldBeTrue(); // nobody listening
+        var admin = Directory.CreateDirectory(_dir.Combine("admin")).FullName;
+        var changes = 0;
+        store.Changed += (_, _) => changes++;
+        store.LoadProvisioned(admin);
+        changes.ShouldBe(1);
+    }
+}

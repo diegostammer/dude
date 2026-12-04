@@ -212,4 +212,26 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
         await Until(() => console.Results.Count == 1 && !console.IsRunning, "the query");
         (h.Services.Secrets.Get(source.SecretKey) ?? h.Services.SessionSecrets.Get(source.SecretKey)).ShouldBe(PostgresUi.Password);
     }
+
+    [AvaloniaFact]
+    [Feature("UIUX-0092")]
+    public async Task A_link_to_a_database_has_no_schema()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        pg.Add(h, "Links");
+        var node = await u.ExpandSource(h, "Links");
+        var database = Flatten(node).OfType<ObjectNode>().FirstOrDefault(n => n.Model.Kind == Dude.Sdk.Metadata.ObjectKind.Database);
+        if (database is null)
+        {
+            return; // this server shows the database's schemas directly
+        }
+
+        u.Click(u.TreeRow(database.Label));
+        var link = h.ViewModel.CurrentLink().ShouldNotBeNull();
+        link.Schema.ShouldBeNull();
+        link.Name.ShouldBe("shop");
+    }
+
+    private static IEnumerable<ExplorerNode> Flatten(ExplorerNode node) => node.Children.SelectMany(Flatten).Prepend(node);
 }
