@@ -79,6 +79,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         PasswordSources = [.. Enum.GetValues<PasswordSource>().Select(p => new Option<PasswordSource>(p, Loc.Instance["PasswordSource." + p]))];
         StorageOptions = [.. Enum.GetValues<PasswordStorage>().Select(p => new Option<PasswordStorage>(p, Loc.Instance["PasswordStorage." + p]))];
         Load(_original);
+        WatchProblems();
         services.DataSources.Changed += (_, _) => OnStoreChanged();
         services.HostKeyRemembered += (_, seen) => OnHostKeyRemembered(seen);
     }
@@ -161,6 +162,30 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     [ObservableProperty] public partial string Tags { get; set; } = string.Empty;
     [ObservableProperty] public partial string? Comment { get; set; }
     [ObservableProperty] public partial string? Notes { get; set; }
+
+    /// <summary>Connect with a URL instead of the server fields ("URL only").</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UsesFields))]
+    public partial bool UsesUrl { get; set; }
+
+    /// <summary>The URL of a "URL only" data source (its password moves to the password field).</summary>
+    [ObservableProperty] public partial string DatabaseUrl { get; set; } = string.Empty;
+
+    /// <summary>"Host and port" or "URL only".</summary>
+    public IReadOnlyList<Option<bool>> ConnectByOptions { get; } =
+        [new(false, Loc.Instance["DataSource.ByFields"]), new(true, Loc.Instance["DataSource.ByUrl"])];
+
+    public Option<bool> ConnectBy
+    {
+        get => ConnectByOptions[UsesUrl ? 1 : 0];
+        set => UsesUrl = value?.Value ?? false;
+    }
+
+    partial void OnUsesUrlChanged(bool value) => OnPropertyChanged(nameof(ConnectBy));
+
+    public bool UsesFields => !UsesUrl;
+
+    [ObservableProperty] public partial bool SendApplicationName { get; set; } = true;
 
     [ObservableProperty] public partial string Host { get; set; } = "localhost";
     [ObservableProperty] public partial string Port { get; set; } = string.Empty;
@@ -353,6 +378,9 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         Host = source.Transport == Transport.Socket ? source.SocketPath ?? source.Host : source.Host;
         Port = source.Port?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         Database = source.Database;
+        UsesUrl = source.Url is not null;
+        DatabaseUrl = source.Url ?? string.Empty;
+        SendApplicationName = source.SendApplicationName;
         User = source.User;
         Password = _services.Secrets.Get(source.SecretKey) ?? _services.SessionSecrets.Get(source.SecretKey);
         StorageChoice = StorageOptions.First(o => o.Value == source.PasswordStorage);
@@ -450,8 +478,17 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         }
 
         var socket = Host.StartsWith('/');
+        if (UsesUrl && UrlPassword(DatabaseUrl) is { } fromUrl)
+        {
+            // A password typed into the URL is kept like any other password, never in the saved URL.
+            Password = fromUrl;
+            DatabaseUrl = WithoutPassword(DatabaseUrl);
+        }
+
         return _original with
         {
+            Url = UsesUrl ? NetworkSettingsEditor.Blank(DatabaseUrl) : null,
+            SendApplicationName = SendApplicationName,
             Name = Name.Trim(),
             Folder = Folder,
             ConnectionType = ConnectionType,
@@ -528,7 +565,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
 
     /// <summary>The connection URL of the form, never with the password.</summary>
     public string? ConnectionUrl() => Build() is { } source
-        ? Driver.BuildUrl(new ConnectionSettings
+        ? source.Url ?? Driver.BuildUrl(new ConnectionSettings
         {
             DriverId = source.DriverId,
             Transport = source.Transport,

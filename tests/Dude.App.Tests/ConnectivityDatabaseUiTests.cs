@@ -145,4 +145,35 @@ public class ConnectivityDatabaseUiTests(PostgresUi pg)
             await ScalarAsync($"DROP ROLE IF EXISTS {role}");
         }
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0045", "CONN-0168", "CONN-0080")]
+    public async Task A_url_only_data_source_connects_and_tells_the_server_its_name_only_when_asked()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        u.NewDataSource(h);
+        u.FillField(T("DataSource.Name"), "Shop by URL");
+        u.Pick(T("DataSource.ConnectBy"), T("DataSource.ByUrl"));
+        u.FillField(T("DataSource.DatabaseUrl"), $"postgresql://dude:{PostgresUi.Password}@{pg.Host}:{pg.Port}/shop?sslmode=disable");
+        u.Tab("DataSource.TabOptions");
+        u.Check(T("DataSource.SendAppName"), false);
+        u.Click(T("DataSource.Save"));
+
+        u.Click(u.TreeRow("Shop by URL"));
+        u.Click(u.Find<Button>(T("Explorer.Console")));
+        var console = await u.RunInConsole(h, "SELECT current_database(), current_setting('application_name');");
+        console.Results.Single().Rows.Single().ShouldBe(["shop", string.Empty]);
+
+        // Sending the name again: new sessions show DUDE.
+        h.ViewModel.Factory.Show(h.ViewModel.Factory.OpenDocuments.OfType<DataSourceEditorViewModel>().Single());
+        u.Tab("DataSource.TabOptions");
+        u.Check(T("DataSource.SendAppName"));
+        u.Click(T("DataSource.Save"));
+        await h.Services.Connections.DisconnectAllAsync();
+        u.Click(u.TreeRow("Shop by URL"));
+        u.Click(u.Find<Button>(T("Explorer.Console")));
+        (await u.RunInConsole(h, "SELECT current_setting('application_name');")).Results.Single().Rows.Single()[0].ShouldBe("DUDE");
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }

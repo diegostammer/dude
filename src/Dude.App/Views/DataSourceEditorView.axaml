@@ -50,7 +50,29 @@
           <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="836" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
           <StackPanel Spacing="6" Margin="0,0,16,0">
-            <TextBox Text="{Binding Url}" PlaceholderText="{l:Tr DataSource.UrlHint}" AutomationProperties.Name="{l:Tr DataSource.Url}" />
+            <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4" Padding="10,8" IsVisible="{Binding HasProblems}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="{l:Tr Problem.Title}" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding Problems}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProblemItem">
+                      <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                        <c:Icon Kind="Info" Classes="muted" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Margin="8,0,0,0" Content="{Binding FixLabel}" Command="{Binding FixCommand}" IsVisible="{Binding HasFix}"
+                                AutomationProperties.Name="{Binding FixLabel}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+            <Grid ColumnDefinitions="170,*">
+              <TextBlock Classes="label" Text="{l:Tr DataSource.ConnectBy}" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding ConnectByOptions}" SelectedItem="{Binding ConnectBy}" HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="{l:Tr DataSource.ConnectBy}" />
+            </Grid>
+            <TextBox Text="{Binding Url}" PlaceholderText="{l:Tr DataSource.UrlHint}" IsVisible="{Binding UsesFields}" AutomationProperties.Name="{l:Tr DataSource.Url}" />
             <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
               <TextBlock Classes="label" Text="{l:Tr DataSource.Name}" />
               <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
@@ -78,7 +100,12 @@
             </Grid>
 
             <TextBlock Classes="section" Text="{l:Tr DataSource.Server}" />
-            <Grid ColumnDefinitions="170,*,Auto,90" RowDefinitions="Auto,Auto" RowSpacing="6">
+            <Grid ColumnDefinitions="170,*" IsVisible="{Binding UsesUrl}">
+              <TextBlock Classes="label" Text="{l:Tr DataSource.DatabaseUrl}" />
+              <TextBox Grid.Column="1" Text="{Binding DatabaseUrl}" PlaceholderText="postgresql://host:5432/database?sslmode=require" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                       AutomationProperties.Name="{l:Tr DataSource.DatabaseUrl}" />
+            </Grid>
+            <Grid ColumnDefinitions="170,*,Auto,90" RowDefinitions="Auto,Auto" RowSpacing="6" IsVisible="{Binding UsesFields}">
               <TextBlock Classes="label" Text="{l:Tr DataSource.Host}" />
               <TextBox Grid.Column="1" Text="{Binding Host}" PlaceholderText="{l:Tr DataSource.HostHint}" AutomationProperties.Name="{l:Tr DataSource.Host}" />
               <TextBlock Grid.Column="2" Classes="label" Margin="12,0" Text="{l:Tr DataSource.Port}" />
@@ -130,7 +157,8 @@
           <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="836" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
           <StackPanel Spacing="6" Margin="0,0,16,0">
-            <Grid ColumnDefinitions="190,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+            <TextBlock Text="{l:Tr DataSource.TlsFromUrl}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding UsesUrl}" />
+            <Grid ColumnDefinitions="190,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" IsEnabled="{Binding UsesFields}">
               <TextBlock Classes="label" Text="{l:Tr DataSource.Ssl}" />
               <ComboBox Grid.Column="1" ItemsSource="{Binding TlsModes}" SelectedItem="{Binding Tls}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr DataSource.Ssl}" />
               <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr DataSource.RootCertificate}" />
@@ -219,6 +247,7 @@
               <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding QueryTimeout}" AutomationProperties.Name="{l:Tr DataSource.QueryTimeout}" />
             </Grid>
             <CheckBox IsChecked="{Binding ConfirmScriptConnections}" Content="{l:Tr DataSource.ConfirmScripts}" AutomationProperties.Name="{l:Tr DataSource.ConfirmScripts}" />
+            <CheckBox IsChecked="{Binding SendApplicationName}" Content="{l:Tr DataSource.SendAppName}" AutomationProperties.Name="{l:Tr DataSource.SendAppName}" />
 
             <TextBlock Classes="section" Text="{l:Tr DataSource.ExplorerScope}" />
             <CheckBox IsChecked="{Binding SingleDatabase}" Content="{l:Tr DataSource.SingleDatabase}" AutomationProperties.Name="{l:Tr DataSource.SingleDatabase}" />

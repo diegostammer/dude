@@ -157,10 +157,10 @@ public sealed class ConnectionManager(
             throw new ConnectionException($"{source.Name}: the connection from a script was not confirmed.");
         }
 
-        var effective = Effective(source, store);
+        var driver = drivers.Get(source.DriverId);
+        var effective = FromUrl(Effective(source, store), driver, platform, WorkspaceDirectory);
         var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
         RequireTrust(effective, trusted);
-        var driver = drivers.Get(effective.DriverId);
         await RunHookAsync(effective.Hooks.BeforeConnect, variables, "before-connect", cancellationToken).ConfigureAwait(false);
         var tunnels = new List<ITunnel>();
         IDbSession? session = null;
@@ -370,6 +370,49 @@ public sealed class ConnectionManager(
         return $"datasource:{source.Id:N}:proxy";
     }
 
+    /// <summary>
+    /// A data source in "URL only" mode with its URL read into the server fields (host, port, database, socket, TLS
+    /// and properties; the data source's own properties win). The user comes from the URL when the data source has none.
+    /// </summary>
+    public static DataSource FromUrl(DataSource source, IDriver driver, IPlatform platform, string? workspace = null)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(driver);
+        if (string.IsNullOrWhiteSpace(source.Url))
+        {
+            return source;
+        }
+
+        ConnectionSettings url;
+        try
+        {
+            url = driver.ParseUrl(new ConnectionVariables(platform, source, workspace).Expand(source.Url.Trim())!);
+        }
+        catch (FormatException e)
+        {
+            throw new ConnectionException($"{source.Name}: the URL cannot be read: {e.Message}", e);
+        }
+
+        var properties = new Dictionary<string, string>(url.Properties.ToDictionary(), StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in source.Properties)
+        {
+            properties[key] = value;
+        }
+
+        return source with
+        {
+            Transport = url.Transport,
+            Host = url.Host,
+            Port = url.Port,
+            SocketPath = url.SocketPath,
+            Database = url.Database,
+            User = source.User ?? url.User,
+            Tls = url.Tls,
+            ConnectTimeoutSeconds = url.ConnectTimeoutSeconds,
+            Properties = properties,
+        };
+    }
+
     /// <summary>Key of the password of a data source's TLS client key in the secret store.</summary>
     public static string TlsKeySecretKey(DataSource source)
     {
@@ -448,6 +491,7 @@ public sealed class ConnectionManager(
             },
             ConnectTimeoutSeconds = source.ConnectTimeoutSeconds,
             CommandTimeoutSeconds = source.QueryTimeoutSeconds,
+            ApplicationName = source.SendApplicationName ? new ConnectionSettings { DriverId = source.DriverId }.ApplicationName : null,
             Properties = properties,
         };
     }

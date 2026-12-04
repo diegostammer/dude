@@ -259,6 +259,15 @@ public sealed record DataSource
 
     public TlsSettings Tls { get; init; } = new();
 
+    /// <summary>
+    /// Connect with this URL instead of the host, port, database and TLS fields ("URL only"); the user and password
+    /// still come from the data source. Supports ${variables}.
+    /// </summary>
+    public string? Url { get; init; }
+
+    /// <summary>Tell the server the client is DUDE (PostgreSQL's application_name); off sends no name.</summary>
+    public bool SendApplicationName { get; init; } = true;
+
     public SshSettings Ssh { get; init; } = new();
 
     public ProxySettings Proxy { get; init; } = new();

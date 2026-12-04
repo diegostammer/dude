@@ -39,4 +39,121 @@ public class ConnectivityUiTests
         u.Press(PhysicalKey.A, RawInputModifiers.Control | RawInputModifiers.Shift);
         h.ViewModel.Palette.IsOpen.ShouldBeTrue();
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0083")]
+    public void The_editor_lists_configuration_problems_and_fixes_them()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var editor = u.NewDataSource(h);
+        editor.HasProblems.ShouldBeFalse();
+        h.ViewModel.Prompt.IsOpen.ShouldBeFalse();
+        bool Shows(string text) => u.TryFind<TextBlock>(text) is not null;
+
+        u.FillField(T("DataSource.Host"), string.Empty);
+        Shows(T("Problem.NoHost")).ShouldBeTrue();
+        u.FillField(T("DataSource.Host"), "db");
+        Shows(T("Problem.NoHost")).ShouldBeFalse();
+
+        u.Pick(T("DataSource.PasswordSource"), T("PasswordSource.Command"));
+        Shows(T("Problem.NoCommand")).ShouldBeTrue();
+        u.Pick(T("DataSource.PasswordSource"), T("PasswordSource.Environment"));
+        Shows(T("Problem.NoVariable")).ShouldBeTrue();
+        u.FillField(T("DataSource.PasswordVariable"), "DUDE_SURELY_UNSET_VARIABLE");
+        Shows(Dude.App.Localization.Loc.Instance.Format("Problem.VariableNotSet", "DUDE_SURELY_UNSET_VARIABLE")).ShouldBeTrue();
+        u.Pick(T("DataSource.PasswordSource"), T("PasswordSource.Saved"));
+
+        // TLS that nothing can verify, fixed with one click; a certificate file that does not exist.
+        u.Tab("DataSource.TabTls");
+        u.Pick(T("DataSource.Ssl"), nameof(TlsMode.VerifyFull));
+        u.Check(T("DataSource.SystemTrust"), false);
+        u.FillField(T("DataSource.ClientCertificate"), "/no/such/client.crt");
+        u.Tab("DataSource.TabGeneral");
+        Shows(T("Problem.NothingTrusted")).ShouldBeTrue();
+        Shows(Dude.App.Localization.Loc.Instance.Format("Problem.FileNotFound", "/no/such/client.crt")).ShouldBeTrue();
+        h.Screenshot("81-data-source-problems");
+        u.Click(T("Problem.TrustSystem"));
+        editor.UseSystemTrustStore.ShouldBeTrue();
+        Shows(T("Problem.NothingTrusted")).ShouldBeFalse();
+
+        // SSH without a hop, an empty tunnel command, a proxy without host: each fixed from the panel.
+        u.Tab("DataSource.TabSsh");
+        u.Check(T("DataSource.SshUse"));
+        u.Tab("DataSource.TabGeneral");
+        u.Click(T("Ssh.AddHop"));
+        editor.Network.Hops.Count.ShouldBe(1);
+        u.Tab("DataSource.TabSsh");
+        u.FillField(T("Ssh.Host"), "bastion");
+        u.Press(PhysicalKey.Escape);
+        u.Pick(T("DataSource.SshAuth"), nameof(SshAuth.KeyFile));
+        u.FillField(T("DataSource.SshKey"), "~/.ssh/no-such-key");
+        u.Tab("DataSource.TabProxy");
+        u.Check(T("Tunnel.Use"));
+        u.Pick(T("Proxy.Kind"), nameof(ProxyKind.Socks5));
+        u.Tab("DataSource.TabGeneral");
+        Shows(Dude.App.Localization.Loc.Instance.Format("Problem.FileNotFound", "~/.ssh/no-such-key")).ShouldBeFalse("the SSH tunnel was turned off by the tunnel command");
+        u.Click(T("Problem.TurnOff"));
+        editor.Network.TunnelEnabled.ShouldBeFalse();
+        u.Click(T("Problem.NoProxy"));
+        editor.Network.ProxyKind.ShouldBe(ProxyKind.None);
+        u.Tab("DataSource.TabSsh");
+        u.Check(T("DataSource.SshUse"));
+        u.Tab("DataSource.TabGeneral");
+        Shows(Dude.App.Localization.Loc.Instance.Format("Problem.FileNotFound", "~/.ssh/no-such-key")).ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0249")]
+    public void An_ssh_tunnel_and_a_tunnel_command_exclude_each_other()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var editor = u.NewDataSource(h);
+        u.Tab("DataSource.TabSsh");
+        u.Check(T("DataSource.SshUse"));
+        u.Tab("DataSource.TabProxy");
+        u.Check(T("Tunnel.Use"));
+        editor.Network.SshEnabled.ShouldBeFalse();
+        u.Tab("DataSource.TabSsh");
+        u.Check(T("DataSource.SshUse"));
+        editor.Network.TunnelEnabled.ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0045", "CONN-0168")]
+    public void A_url_only_data_source_keeps_its_url_and_moves_the_password_out_of_it()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var editor = u.NewDataSource(h);
+        u.FillField(T("DataSource.Name"), "by url");
+        u.Pick(T("DataSource.ConnectBy"), T("DataSource.ByUrl"));
+        u.TryFind<TextBox>(T("DataSource.Host")).ShouldBeNull("the server fields give way to the URL");
+        u.Find<TextBlock>(T("Problem.NoUrl")).ShouldNotBeNull();
+        u.FillField(T("DataSource.DatabaseUrl"), "postgresql://host:notaport/db");
+        u.Find<TextBlock>(Dude.App.Localization.Loc.Instance.Format("Problem.BadUrl", editor.Problems.Single().Text[(T("Problem.BadUrl").IndexOf('{', StringComparison.Ordinal))..])).ShouldNotBeNull();
+        u.FillField(T("DataSource.DatabaseUrl"), "postgresql://app:s3cret@db.example.com:6543/shop?sslmode=require&password=other&application_name=etl");
+        editor.HasProblems.ShouldBeFalse();
+        u.FillField(T("DataSource.User"), "app");
+        u.Tab("DataSource.TabTls");
+        u.Find<TextBlock>(T("DataSource.TlsFromUrl")).ShouldNotBeNull();
+        u.Tab("DataSource.TabGeneral");
+        h.Screenshot("82-data-source-url-only");
+        u.Click(T("DataSource.Save"));
+
+        var saved = h.Services.DataSources.All.Single();
+        saved.Url.ShouldBe("postgresql://app@db.example.com:6543/shop?sslmode=require&application_name=etl");
+        h.Services.Secrets.Get(saved.SecretKey).ShouldBe("other", "the password parameter wins over the user info");
+        u.Click(T("DataSource.CopyUrl"));
+        editor.Status.ShouldBe(T("DataSource.UrlCopied"));
+
+        // Back to the fields: the URL is dropped.
+        u.Pick(T("DataSource.ConnectBy"), T("DataSource.ByFields"));
+        u.Click(T("DataSource.Save"));
+        h.Services.DataSources.All.Single().Url.ShouldBeNull();
+        DataSourceEditorViewModel.WithoutPassword("postgresql://h/db?password=x").ShouldBe("postgresql://h/db");
+        DataSourceEditorViewModel.WithoutPassword("postgresql://h/db?password=x&a=1").ShouldBe("postgresql://h/db?a=1");
+        DataSourceEditorViewModel.WithoutPassword("postgresql://h/db?a=1&password=x&b=2").ShouldBe("postgresql://h/db?a=1&b=2");
+    }
 }
