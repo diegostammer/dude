@@ -90,6 +90,14 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
             h.ViewModel.Palette.Results[0].Kind.ShouldBe(SearchResultKind.DatabaseObject);
             u.Press(PhysicalKey.Escape);
 
+            // Objects that are not tables are shown in the explorer.
+            u.Press(PhysicalKey.K, Ctrl);
+            u.Type("order_count");
+            h.ViewModel.Palette.Results[0].Detail.ShouldStartWith("Function · sales");
+            u.Press(PhysicalKey.Enter);
+            f.IsToolVisible(f.Explorer).ShouldBeTrue();
+            f.Explorer.Selected.ShouldNotBeNull();
+
             // Search Everywhere opens a table in the data editor; F5 reloads it; submit, commit and roll back data changes.
             u.Press(PhysicalKey.K, Ctrl);
             u.Type(table);
