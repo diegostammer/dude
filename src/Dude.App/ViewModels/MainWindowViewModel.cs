@@ -442,6 +442,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null),
             RevealObject = RevealObject,
             AskText = (title, text) => Prompt.AskAsync(title, text),
+            Export = request => OpenExport(request),
         };
 
     /// <summary>Opens (or brings forward) the audit log.</summary>

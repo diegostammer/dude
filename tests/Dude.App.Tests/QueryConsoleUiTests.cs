@@ -1295,5 +1295,49 @@ public class QueryConsoleUiTests(PostgresUi pg)
         h.Screenshot("88-settings-templates");
     }
 
+    [AvaloniaFact]
+    [Feature("IOEX-0006", "CONN-0121")]
+    public async Task Results_open_the_export_and_an_unreachable_server_only_reports_in_the_output()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "SELECT 1 AS a, 'secret' AS password UNION ALL SELECT 2, 'other'");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the rows");
+
+        // Export… from the result's bar: every row; from the grid's menu: the selected rows offered as a selection.
+        u.Click(h.In<Button>(console, T("Console.Export")));
+        var export = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>();
+        export.HasSelection.ShouldBeFalse();
+        h.ViewModel.Factory.Show(console);
+        var cell = h.ViewOf(console).GetVisualDescendants().OfType<DataGridCell>().First(c => c.IsEffectivelyVisible);
+        u.Click(cell);
+        u.ChooseFromMenu(cell, T("Console.Export"));
+        var selected = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>();
+        selected.HasSelection.ShouldBeTrue();
+        selected.SelectionOnly.ShouldBeTrue();
+
+        // A data source on a dead port: every action reports in the output, nothing escapes.
+        var dead = h.Services.DataSources.Save(new Dude.Core.Connections.DataSource
+        {
+            Name = "Dead",
+            Host = "127.0.0.1",
+            Port = 1,
+            Database = "x",
+            User = "x",
+            PasswordSource = Dude.Core.Connections.PasswordSource.None,
+        });
+        var lost = h.ViewModel.OpenConsole(dead);
+        u.Write(h, lost, "SELECT 1");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !lost.IsRunning && lost.Output.Count > 0, "the failed run");
+        u.Press(PhysicalKey.E, Ctrl);
+        await Until(() => !lost.IsRunning && lost.Output.Count > 1, "the failed explain");
+        u.Click(h.In<Button>(lost, T("Console.Commit")).IsEnabled ? h.In<Button>(lost, T("Console.Commit")) : h.In<Button>(lost, T("Console.Run")));
+        await Until(() => !lost.IsRunning && lost.Output.Count > 2, "another failed run");
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(lost);
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

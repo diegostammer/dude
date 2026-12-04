@@ -19,8 +19,11 @@ internal static class QueryConsoleUserExtensions
         return h.Window.GetVisualDescendants().OfType<TextEditor>().Single(e => e.IsEffectivelyVisible && e.DataContext == console);
     }
 
-    public static QueryConsoleView ViewOf(this Harness h, QueryConsoleViewModel console) =>
-        h.Window.GetVisualDescendants().OfType<QueryConsoleView>().Single(v => v.DataContext == console);
+    public static QueryConsoleView ViewOf(this Harness h, QueryConsoleViewModel console)
+    {
+        Harness.Pump();
+        return h.Window.GetVisualDescendants().OfType<QueryConsoleView>().Single(v => v.DataContext == console);
+    }
 
     /// <summary>Clicks into the console's SQL editor and replaces its text by typing (the caret ends after the text).</summary>
     public static void Write(this User u, Harness h, QueryConsoleViewModel console, string sql)

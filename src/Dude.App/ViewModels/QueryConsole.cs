@@ -567,10 +567,27 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
-    private async Task ApplyModeAsync(Connection connection, TransactionMode mode)
+    private Task ApplyModeAsync(Connection connection, TransactionMode mode) => GuardedAsync(async () =>
     {
         await connection.Session.SetTransactionModeAsync(mode).ConfigureAwait(true);
         TransactionStatus = connection.Session.TransactionStatus;
+    });
+
+    /// <summary>
+    /// Runs a database action of a button or a command: a failure (no connection, a dropped one, a refused login)
+    /// is shown in the Output tab instead of escaping to the dispatcher.
+    /// </summary>
+    private async Task GuardedAsync(Func<Task> action)
+    {
+        try
+        {
+            await action().ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Output.Add(e.Message);
+            OutputRequested?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private async Task ApplyIsolationAsync(Connection connection, IsolationLevel level)
@@ -914,17 +931,17 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     }
 
     [RelayCommand]
-    public async Task CancelAsync()
+    public Task CancelAsync() => GuardedAsync(async () =>
     {
         Question?.Decline();
         if (_connection is { } connection)
         {
             await connection.Session.CancelAsync().ConfigureAwait(true);
         }
-    }
+    });
 
     [RelayCommand]
-    public async Task CommitAsync()
+    public Task CommitAsync() => GuardedAsync(async () =>
     {
         if (_connection is { } connection)
         {
@@ -933,10 +950,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             SettleChanges(connection, committed: true);
             Output.Add(Loc.Instance["Console.Committed"]);
         }
-    }
+    });
 
     [RelayCommand]
-    public async Task RollbackAsync()
+    public Task RollbackAsync() => GuardedAsync(async () =>
     {
         if (_connection is { } connection)
         {
@@ -945,7 +962,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             SettleChanges(connection, committed: false);
             Output.Add(Loc.Instance["Console.RolledBack"]);
         }
-    }
+    });
 
     // ---- Several targets ----------------------------------------------------------------------
 
@@ -1575,6 +1592,32 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         CopyRequested?.Invoke(this, text);
     }
 
+    /// <summary>Opens the export of a result (set by the window); masked values stay masked.</summary>
+    public Action<ExportRequest>? Export { get; set; }
+
+    /// <summary>Exports a result (the given rows offered as "selection only").</summary>
+    public void ExportResult(ResultTabViewModel result, IReadOnlyList<object?[]> selection)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        object?[] Shown(object?[] row) => result.Masked.Count == 0 ? row : [.. row.Select((v, i) => result.IsHidden(row, i) ? ColumnMasking.Mask : v)];
+        var rows = result.Rows.Select(Shown).ToList();
+        Export?.Invoke(new ExportRequest(Source, result.Title, result.Columns, _ => rows.ToAsyncEnumerable())
+        {
+            Count = rows.Count,
+            Selection = [.. selection.Select(Shown)],
+            Table = result.Editable?.Table,
+        });
+    }
+
+    [RelayCommand]
+    public void ExportResultTab(ResultTabViewModel? result)
+    {
+        if ((result ?? SelectedResult) is { Plan: null } tab)
+        {
+            ExportResult(tab, []);
+        }
+    }
+
     /// <summary>Copies the plan's raw output.</summary>
     [RelayCommand]
     public void CopyPlan(PlanViewModel? plan)
@@ -1587,7 +1630,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     /// <summary>Saves the pending edits of a result (the selected one by default) on this console's session.</summary>
     [RelayCommand]
-    public async Task SubmitResultAsync(ResultTabViewModel? result = null)
+    public Task SubmitResultAsync(ResultTabViewModel? result = null) => GuardedAsync(() => SubmitAsync(result));
+
+    private async Task SubmitAsync(ResultTabViewModel? result)
     {
         if ((result ?? SelectedResult) is not { Buffer: { HasChanges: true } buffer } || IsRunning)
         {

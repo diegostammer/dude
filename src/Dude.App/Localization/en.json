@@ -182,6 +182,7 @@
   "Console.ExplainOptions": "Explain options",
   "Console.ExplainSettings": "Explain with settings",
   "Console.ExplainVerbose": "Explain verbose",
+  "Console.Export": "Export…",
   "Console.FailuresOnly": "Failures only",
   "Console.Find": "Find and replace",
   "Console.Format": "Reformat code",

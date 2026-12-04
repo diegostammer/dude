@@ -554,6 +554,7 @@ public sealed partial class QueryConsoleView : UserControl
         };
         if (result.Plan is null)
         {
+            bar.Children.Insert(2, BarButton("Console.Export", console.ExportResultTabCommand, result));
             bar.Children.Add(summary);
         }
 
@@ -578,8 +579,16 @@ public sealed partial class QueryConsoleView : UserControl
                 Item("Console.CopyCsv", ExportFormat.Csv),
                 Item("Table.CopyJson", ExportFormat.Json),
                 Item("Table.CopyInsert", ExportFormat.SqlInsert),
+                Export(),
             },
         };
+
+        MenuItem Export()
+        {
+            var item = new MenuItem { Header = Loc.Instance["Console.Export"] };
+            item.Click += (_, _) => _console?.ExportResult(result, [.. grid.SelectedItems.OfType<object>().Select(row)]);
+            return item;
+        }
     }
 
     /// <summary>An editable result: the grid of the data editor, with Submit and Revert above it while edits are pending.</summary>
