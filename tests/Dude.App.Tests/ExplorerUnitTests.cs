@@ -299,7 +299,7 @@ public class ExplorerUnitTests
         table.PathBelow(new MessageNode("elsewhere", "Loader")).ShouldBe("F/quiet/t", "a node that is not above gives the whole path");
 
         // A loaded database is the data source's own; a document nobody listens to copies nothing.
-        new DatabaseNode(node, new DbObject(ObjectKind.Database, "db"), new DbObject(ObjectKind.Database, "db")).Database.ShouldBeNull();
+        new DatabaseNode(node, new DbObject(ObjectKind.Database, "db"), new DbObject(ObjectKind.Database, "db"), isCurrent: true).Database.ShouldBeNull();
         var document = new DefinitionDocumentViewModel(h.Services, source, "t", "x");
         document.Copy();
         document.OpenInConsole();
@@ -320,5 +320,118 @@ public class ExplorerUnitTests
         typeof(DataSourceNode).GetProperty(nameof(DataSourceNode.Server))!.SetValue(node, new ServerProfile { Product = "P", Version = new Version(1, 2) });
         properties.ShowNode(node);
         properties.Rows.ShouldContain(new PropertyRow(T("Properties.Version"), "1.2"));
+    }
+
+    [Fact]
+    public void Object_statements_name_every_kind_the_explorer_changes()
+    {
+        var d = Dude.Drivers.PostgreSql.PostgresDialect.Instance;
+        var db = new DbObject(ObjectKind.Database, "db");
+        var schema = db.Add(new DbObject(ObjectKind.Schema, "s"));
+        var table = schema.Add(new DbObject(ObjectKind.Table, "t"));
+        var column = table.Add(new DbObject(ObjectKind.Column, "c"));
+        var trigger = table.Add(new DbObject(ObjectKind.Trigger, "tr"));
+        var key = table.Add(new DbObject(ObjectKind.ForeignKey, "fk"));
+        var function = schema.Add(new DbObject(ObjectKind.Function, "f") { Routine = new RoutineDetails("a int", "int") });
+        var procedure = schema.Add(new DbObject(ObjectKind.Procedure, "p"));
+        foreach (var kind in Enum.GetValues<ObjectKind>())
+        {
+            var keyword = ObjectSql.Keyword(kind);
+            var target = new DbObject(kind, "x");
+            (ObjectSql.CanRename(target), ObjectSql.CanDrop(target), ObjectSql.CanComment(target)).ShouldBe(
+                (keyword is not null && kind != ObjectKind.Extension, keyword is not null && kind != ObjectKind.Column, keyword is not null));
+        }
+
+        ObjectSql.Name(new DbObject(ObjectKind.Role, "Big Role"), d).ShouldBe("\"Big Role\"");
+        ObjectSql.Name(function, d).ShouldBe("s.f(a int)");
+        ObjectSql.Rename(column, "d", d).ShouldBe("ALTER TABLE s.t RENAME COLUMN c TO d;");
+        ObjectSql.Rename(trigger, "u", d).ShouldBe("ALTER TRIGGER tr ON s.t RENAME TO u;");
+        ObjectSql.Rename(key, "k", d).ShouldBe("ALTER TABLE s.t RENAME CONSTRAINT fk TO k;");
+        ObjectSql.Rename(table, "u", d).ShouldBe("ALTER TABLE s.t RENAME TO u;");
+        ObjectSql.Drop(trigger, d).ShouldBe("DROP TRIGGER tr ON s.t;");
+        ObjectSql.Drop(key, d).ShouldBe("ALTER TABLE s.t DROP CONSTRAINT fk;");
+        ObjectSql.Drop(schema, d).ShouldBe("DROP SCHEMA s;");
+        ObjectSql.Comment(column, "it's", d).ShouldBe("COMMENT ON COLUMN s.t.c IS 'it''s';");
+        ObjectSql.Comment(trigger, null, d).ShouldBe("COMMENT ON TRIGGER tr ON s.t IS NULL;");
+        ObjectSql.Comment(key, string.Empty, d).ShouldBe("COMMENT ON CONSTRAINT fk ON s.t IS NULL;");
+        ObjectSql.Comment(new DbObject(ObjectKind.MaterializedView, "m"), "x", d).ShouldBe("COMMENT ON MATERIALIZED VIEW m IS 'x';");
+        ObjectSql.Empty(table, truncate: false, d).ShouldBe("DELETE FROM s.t;");
+        ObjectSql.Call(procedure, "1", d).ShouldBe("CALL s.p(1);");
+        ObjectSql.Call(function, string.Empty, d).ShouldBe("SELECT * FROM s.f();");
+        Should.Throw<ArgumentNullException>(() => ObjectSql.Name(null!, d));
+        Should.Throw<ArgumentNullException>(() => ObjectSql.Name(table, null!));
+        Should.Throw<ArgumentNullException>(() => ObjectSql.Rename(null!, "x", d));
+        Should.Throw<ArgumentNullException>(() => ObjectSql.Drop(null!, d));
+        Should.Throw<ArgumentNullException>(() => ObjectSql.Comment(null!, null, d));
+        Should.Throw<ArgumentNullException>(() => ObjectSql.Call(null!, string.Empty, d));
+        Should.ThrowAsync<ArgumentNullException>(() => ObjectSql.QueryAsync(null!, "x", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Schema_patterns_names_and_matching_modes()
+    {
+        SchemaScope.IsPlain(["a", "b"]).ShouldBeTrue();
+        SchemaScope.IsPlain(["a*"]).ShouldBeFalse();
+        SchemaScope.IsPlain(["/x/"]).ShouldBeFalse();
+        SchemaScope.IsPlain(["/"]).ShouldBeTrue();
+        SchemaScope.Matches([], "any").ShouldBeTrue();
+        SchemaScope.Matches(["sales_*"], "sales_eu").ShouldBeTrue();
+        SchemaScope.Matches(["tmp?"], "tmp12").ShouldBeFalse();
+        SchemaScope.Matches(["/^app_/"], "app_x").ShouldBeTrue();
+        SchemaScope.Matches(["/(/"], "app_x").ShouldBeFalse("a broken expression matches nothing");
+
+        NaturalComparer.Instance.Compare("t2", "t10").ShouldBeLessThan(0);
+        NaturalComparer.Instance.Compare("t010", "t10").ShouldBeLessThan(0, "same number, the shorter text first");
+        NaturalComparer.Instance.Compare("a", "B").ShouldBeLessThan(0);
+        NaturalComparer.Instance.Compare(null, "a").ShouldBeLessThan(0);
+        NaturalComparer.Instance.Compare("ab", null).ShouldBeGreaterThan(0);
+        NaturalComparer.Instance.Compare("A", "a").ShouldNotBe(0);
+        NaturalComparer.Instance.Compare("x1", "x1").ShouldBe(0);
+
+        FindObjectsViewModel.Matcher("Ord", MatchMode.Contains, caseSensitive: false)("order").ShouldBe(1);
+        FindObjectsViewModel.Matcher("ord", MatchMode.Contains, caseSensitive: false)("ORD").ShouldBe(2);
+        FindObjectsViewModel.Matcher("Ord", MatchMode.Contains, caseSensitive: true)("order").ShouldBeNull();
+        FindObjectsViewModel.Matcher("^o", MatchMode.Regex, caseSensitive: true)("Order").ShouldBeNull();
+        FindObjectsViewModel.Matcher("ordr", MatchMode.Fuzzy, caseSensitive: false)("order").ShouldNotBeNull();
+        Should.Throw<ArgumentException>(() => FindObjectsViewModel.Matcher("(", MatchMode.Regex, caseSensitive: false));
+    }
+
+    [AvaloniaFact]
+    public void Explorer_jumps_locates_and_lays_out_only_what_is_loaded()
+    {
+        using var h = new Harness();
+        h.Services.DataSources.Save(new DataSource { Name = "alpha" });
+        var explorer = h.ViewModel.Factory.Explorer;
+        var node = h.Nodes().OfType<DataSourceNode>().Single();
+        node.Regroup(); // nothing loaded: nothing to lay out
+        node.Children.ShouldHaveSingleItem().ShouldBeOfType<MessageNode>();
+        explorer.JumpTo("zzz").ShouldBeFalse();
+        explorer.JumpTo("al").ShouldBeTrue();
+        explorer.Locate(node, null, ["db", "nothing"]).ShouldBeFalse();
+        explorer.LocateTable(node.Source.Id, "s", "t").ShouldBeFalse();
+        explorer.ToggleHidden(); // a data source is selected
+        explorer.Options.HiddenDataSources.ShouldContain(node.Source.Id);
+        explorer.Selected = null;
+        explorer.ToggleHidden(); // nothing selected: nothing changes
+        explorer.Options.HiddenDataSources.Count.ShouldBe(1);
+        explorer.HasObjectFilters.ShouldBeFalse();
+        explorer.CanFindInData.ShouldBeFalse();
+
+        var source = h.Services.DataSources.All.Single();
+        var find = new FindInDataViewModel(h.Services, source, () => null);
+        find.Columns().ShouldBeEmpty();
+        find.Preview.ShouldBeEmpty();
+        find.RestoreState(new Dictionary<string, string> { ["schema"] = "s", ["table"] = "t", ["text"] = "x" });
+        (find.Schema, find.Table, find.Target, find.Text).ShouldBe(("s", "t", "s.t", "x"));
+        find.CaptureState()["table"].ShouldBe("t");
+        find.RestoreState(new Dictionary<string, string>());
+        (find.Schema, find.Table, find.Target).ShouldBe((null, null, "alpha"));
+        var grants = new PrivilegesViewModel(h.Services, source, "Table", ["db", "s", "t"]);
+        grants.RestoreState(new Dictionary<string, string> { ["kind"] = "Schema", ["path"] = "db\u001fs" });
+        (grants.ObjectKind, grants.Target).ShouldBe(("Schema", "Schema db.s"));
+        grants.CaptureState()["kind"].ShouldBe("Schema");
+        grants.RestoreState(new Dictionary<string, string>());
+        grants.Path.ShouldBe(["db", "s"]);
+        new PrivilegesViewModel(h.Services, source, "Sequence", []).Title.ShouldBe(string.Format(System.Globalization.CultureInfo.InvariantCulture, T("Grants.Title"), string.Empty));
     }
 }

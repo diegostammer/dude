@@ -250,6 +250,9 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     /// <summary>Creates a document of a kind for session restore, reopen and duplicate (set by the window).</summary>
     public Func<string, string, DudeDocument?>? DocumentCreator { get; set; }
 
+    /// <summary>Raised when a tab closes.</summary>
+    public event EventHandler<DudeDocument>? DocumentClosed;
+
     /// <summary>Raised when the active tab or tool window changes.</summary>
     public event EventHandler<IDockable?>? ActiveChanged;
 
@@ -423,8 +426,14 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
             _ = monitor.CloseConnectionAsync().AsTask();
         }
 
+        if (dockable is AdminDocument admin)
+        {
+            _ = admin.CloseConnectionAsync().AsTask();
+        }
+
         if (dockable is DudeDocument document)
         {
+            DocumentClosed?.Invoke(this, document);
             _closed.Remove(document);
             _closed.AddFirst(document);
             while (_closed.Count > Math.Max(0, services.Settings.Current.Tabs.ClosedTabHistory))

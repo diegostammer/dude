@@ -89,7 +89,16 @@ public sealed partial class ExplorerToolViewModel
         try
         {
             var connection = await MetadataConnectionAsync(target.Source.Source, target.Database).ConfigureAwait(true);
-            if (await ((ISchemaInspector)connection.Session).GetDefinitionAsync(target.Model).ConfigureAwait(true) is { } ddl)
+            var inspector = (ISchemaInspector)connection.Session;
+            var model = target.Model;
+            if (model.Source is null && SubObjects.Contains(model.Kind) && model.Parent is { Kind: not ObjectKind.ForeignServer } table
+                && await inspector.InspectObjectAsync(table).ConfigureAwait(true) is { } full)
+            {
+                // Trees load without sources: a trigger's or index's definition comes with its table loaded in full.
+                model = full.Children.FirstOrDefault(c => c.Kind == model.Kind && c.Name == model.Name) ?? model;
+            }
+
+            if (await inspector.GetDefinitionAsync(model).ConfigureAwait(true) is { } ddl)
             {
                 return ddl;
             }
@@ -154,9 +163,7 @@ public sealed partial class ExplorerToolViewModel
         switch (Selected)
         {
             case DatabaseNode { IsCurrent: false } database:
-                database.Invalidate();
-                database.IsExpanded = true;
-                await database.LoadAsync().ConfigureAwait(true);
+                await database.ReloadAsync().ConfigureAwait(true);
                 break;
             case DatabaseNode database:
                 await database.Source.RefreshAsync().ConfigureAwait(true);
@@ -217,6 +224,135 @@ public sealed partial class ExplorerToolViewModel
 
     /// <summary>The object node a sub-object (column, key) is shown under, skipping its group node.</summary>
     private static ObjectNode? OwnerOf(ObjectNode node) => node.Parent?.Parent as ObjectNode;
+
+    // ---- Changing objects --------------------------------------------------------------------------
+
+    /// <summary>Raised to open a console with SQL on a data source, run at once.</summary>
+    public event EventHandler<(DataSource Source, string Sql)>? RunInConsoleRequested;
+
+    private ObjectNode? SelectedObjectNode => Selected as ObjectNode;
+
+    private Sdk.Dialects.SqlDialect DialectOf(ObjectNode node) => Services.Drivers.Get(node.Source.Source.DriverId).Dialect;
+
+    public bool IsRoutineSelected => SelectedObjectNode?.Model.Kind is ObjectKind.Function or ObjectKind.Procedure;
+
+    public bool IsTableSelected => SelectedObjectNode?.Model.Kind == ObjectKind.Table;
+
+    public bool IsSchemaSelected => SelectedObjectNode?.Model.Kind == ObjectKind.Schema;
+
+    public bool CanRenameObject => SelectedObjectNode is { } node && ObjectSql.CanRename(node.Model);
+
+    public bool CanDropObject => SelectedObjectNode is { } node && ObjectSql.CanDrop(node.Model);
+
+    public bool CanEditComment => SelectedObjectNode is { } node && ObjectSql.CanComment(node.Model);
+
+    /// <summary>Runs a function or procedure in a new console, asking for its arguments first.</summary>
+    [RelayCommand]
+    public async Task RunRoutine()
+    {
+        if (SelectedObjectNode is not { Model.Routine: { } routine } node || !IsRoutineSelected)
+        {
+            return;
+        }
+
+        var arguments = routine.Arguments.Length == 0 ? string.Empty
+            : await Ask(Loc.Instance.Format("Explorer.RoutineArguments", $"{node.Model.Name}({routine.Arguments})"), string.Empty).ConfigureAwait(true);
+        if (arguments is not null)
+        {
+            RunInConsoleRequested?.Invoke(this, (node.EffectiveSource, ObjectSql.Call(node.Model, arguments, DialectOf(node))));
+        }
+    }
+
+    [RelayCommand]
+    public Task Truncate() => EmptyTableAsync(truncate: true);
+
+    [RelayCommand]
+    public Task DeleteAllRows() => EmptyTableAsync(truncate: false);
+
+    private async Task EmptyTableAsync(bool truncate)
+    {
+        if (SelectedObjectNode is { } node && IsTableSelected)
+        {
+            var sql = ObjectSql.Empty(node.Model, truncate, DialectOf(node));
+            await ChangeAsync(node, truncate ? "Explorer.Truncate" : "Explorer.DeleteAllRows", sql, ask: true).ConfigureAwait(true);
+        }
+    }
+
+    [RelayCommand]
+    public async Task RenameObject()
+    {
+        if (SelectedObjectNode is { } node && CanRenameObject
+            && await Ask(Loc.Instance["Explorer.Rename"], node.Model.Name).ConfigureAwait(true) is { Length: > 0 } name && name != node.Model.Name)
+        {
+            await ChangeAsync(node, "Explorer.Rename", ObjectSql.Rename(node.Model, name.Trim(), DialectOf(node)), ask: false).ConfigureAwait(true);
+        }
+    }
+
+    [RelayCommand]
+    public async Task DropObject()
+    {
+        if (SelectedObjectNode is { } node && CanDropObject)
+        {
+            await ChangeAsync(node, "Explorer.Drop", ObjectSql.Drop(node.Model, DialectOf(node)), ask: true).ConfigureAwait(true);
+        }
+    }
+
+    [RelayCommand]
+    public async Task EditComment()
+    {
+        if (SelectedObjectNode is { } node && CanEditComment
+            && await Ask(Loc.Instance["Explorer.EditComment"], node.Model.Comment ?? string.Empty).ConfigureAwait(true) is { } text)
+        {
+            await ChangeAsync(node, "Explorer.EditComment", ObjectSql.Comment(node.Model, text.Trim(), DialectOf(node)), ask: false).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Makes the selected schema the data source's default (its consoles start in it, from the next connection on).</summary>
+    [RelayCommand]
+    public void UseAsDefaultSchema()
+    {
+        if (SelectedObjectNode is { } node && IsSchemaSelected)
+        {
+            Services.DataSources.Save(node.Source.Source with { DefaultSchema = node.Model.Name });
+            Notify(Loc.Instance["Explorer.DefaultSchema"], Loc.Instance.Format("Explorer.DefaultSchemaSet", node.Model.Name, node.Source.Source.Name));
+        }
+    }
+
+    /// <summary>Runs a statement that changes an object (after showing it when <paramref name="ask"/>), then reloads the object's database.</summary>
+    private async Task ChangeAsync(ObjectNode node, string titleKey, string sql, bool ask)
+    {
+        var title = Loc.Instance[titleKey];
+        if (ask && Confirm is { } confirm && !await confirm(title, Loc.Instance.Format("Explorer.RunConfirm", sql)).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        try
+        {
+            var connection = await MetadataConnectionAsync(node.Source.Source, node.Database).ConfigureAwait(true);
+            if (connection.Session.TransactionMode != Sdk.Sessions.TransactionMode.Auto)
+            {
+                await connection.Session.SetTransactionModeAsync(Sdk.Sessions.TransactionMode.Auto).ConfigureAwait(true);
+            }
+
+            await ObjectSql.QueryAsync(connection.Session, sql).ConfigureAwait(true);
+            Notify(title, sql);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Notify(title, e.Message, NotificationSeverity.Error);
+            return;
+        }
+
+        if (node.Database is { } name && node.Source.SelfAndDescendants().OfType<DatabaseNode>().FirstOrDefault(d => d.Database == name) is { } database)
+        {
+            await database.ReloadAsync().ConfigureAwait(true);
+        }
+        else
+        {
+            await node.Source.RefreshAsync().ConfigureAwait(true);
+        }
+    }
 
     // ---- Data sources: favourites, passwords, bulk edit -----------------------------------------
 
@@ -382,6 +518,181 @@ public sealed partial class ExplorerToolViewModel
 
     private void Imported(string title, IReadOnlyList<DataSource> added) =>
         Notify(title, Loc.Instance.Format("Explorer.Imported", added.Count, string.Join(", ", added.Select(s => s.Name))));
+
+    // ---- Administration --------------------------------------------------------------------------
+
+    /// <summary>Raised to open an administration tab: "roles", "health", "grants", "usages" or "objects", with the node it is about.</summary>
+    public event EventHandler<(string Kind, ExplorerNode Node)>? AdminRequested;
+
+    public bool CanEditPrivileges => Selected is ObjectNode { Model.Kind: ObjectKind.Table or ObjectKind.View or ObjectKind.MaterializedView or ObjectKind.ForeignTable or ObjectKind.Sequence or ObjectKind.Schema or ObjectKind.Function or ObjectKind.Procedure }
+        or DatabaseNode;
+
+    public bool IsColumnSelected => SelectedObjectNode?.Model.Kind == ObjectKind.Column;
+
+    public bool CanListObjects => Selected is DataSourceNode { IsConnected: true } || IsSchemaSelected;
+
+    [RelayCommand]
+    public void ManageRoles()
+    {
+        if (SelectedSource is { } node)
+        {
+            AdminRequested?.Invoke(this, ("roles", node));
+        }
+    }
+
+    [RelayCommand]
+    public void HealthChecks()
+    {
+        if (SelectedSource is { } node)
+        {
+            AdminRequested?.Invoke(this, ("health", node));
+        }
+    }
+
+    [RelayCommand]
+    public void EditPrivileges()
+    {
+        if (CanEditPrivileges)
+        {
+            AdminRequested?.Invoke(this, ("grants", Selected!));
+        }
+    }
+
+    [RelayCommand]
+    public void FindUsages()
+    {
+        if (IsColumnSelected)
+        {
+            AdminRequested?.Invoke(this, ("usages", Selected!));
+        }
+    }
+
+    [RelayCommand]
+    public void ListObjects()
+    {
+        if (CanListObjects)
+        {
+            AdminRequested?.Invoke(this, ("objects", Selected!));
+        }
+    }
+
+    /// <summary>VACUUM, VACUUM FULL, VACUUM ANALYZE, ANALYZE or REINDEX of the selected table, or of the whole database for a data source.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    public async Task Maintain(string? operation)
+    {
+        if (operation is null)
+        {
+            return;
+        }
+
+        if (SelectedObjectNode is { } node && IsTableSelected)
+        {
+            var name = ObjectSql.Name(node.Model, DialectOf(node));
+            await ChangeAsync(node, "Explorer.Maintenance", operation == "REINDEX" ? $"REINDEX TABLE {name};" : $"{operation} {name};", ask: true).ConfigureAwait(true);
+        }
+        else if (Selected is DataSourceNode source)
+        {
+            var sql = operation == "REINDEX" ? $"REINDEX DATABASE {Services.Drivers.Get(source.Source.DriverId).Dialect.QuoteIfNeeded(source.Model?.Name ?? source.Source.Database ?? "postgres")};" : $"{operation};";
+            if (Confirm is { } confirm && !await confirm(Loc.Instance["Explorer.Maintenance"], Loc.Instance.Format("Explorer.RunConfirm", sql)).ConfigureAwait(true))
+            {
+                return;
+            }
+
+            try
+            {
+                var connection = await MetadataConnectionAsync(source.Source).ConfigureAwait(true);
+                await ObjectSql.QueryAsync(connection.Session, sql).ConfigureAwait(true);
+                Notify(Loc.Instance["Explorer.Maintenance"], sql);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                Notify(Loc.Instance["Explorer.Maintenance"], e.Message, NotificationSeverity.Error);
+            }
+        }
+    }
+
+    /// <summary>Changes the connected user's own password (asked twice) and updates the saved one.</summary>
+    [RelayCommand]
+    public async Task ChangePassword()
+    {
+        if (Selected is not DataSourceNode node || AskSecret is null)
+        {
+            return;
+        }
+
+        var title = Loc.Instance["Explorer.ChangePassword"];
+        if (await AskSecret(Loc.Instance["Explorer.NewPassword"]).ConfigureAwait(true) is not { Length: > 0 } password
+            || await AskSecret(Loc.Instance["Explorer.RepeatPassword"]).ConfigureAwait(true) is not { } again)
+        {
+            return;
+        }
+
+        if (password != again)
+        {
+            Notify(title, Loc.Instance["Explorer.PasswordsDiffer"], NotificationSeverity.Warning);
+            return;
+        }
+
+        try
+        {
+            var connection = await MetadataConnectionAsync(node.Source).ConfigureAwait(true);
+            var dialect = Services.Drivers.Get(node.Source.DriverId).Dialect;
+            await ObjectSql.QueryAsync(connection.Session, $"ALTER ROLE CURRENT_USER PASSWORD {dialect.StringLiteral(password)}").ConfigureAwait(true);
+            if (Services.Secrets.Get(node.Source.SecretKey) is not null)
+            {
+                Services.Secrets.Set(node.Source.SecretKey, password);
+            }
+
+            Notify(title, Loc.Instance["Explorer.PasswordChanged"]);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Notify(title, e.Message, NotificationSeverity.Error);
+        }
+    }
+
+    // ---- Search ------------------------------------------------------------------------------------
+
+    /// <summary>Raised to open the object search.</summary>
+    public event EventHandler? FindObjectsRequested;
+
+    /// <summary>Raised to search the data of a data source, schema or table (data source node, schema, table).</summary>
+    public event EventHandler<(DataSourceNode Source, string? Schema, string? Table)>? FindInDataRequested;
+
+    /// <summary>Raised to choose which schemas a data source shows.</summary>
+    public event EventHandler<DataSource>? SchemaScopeRequested;
+
+    [RelayCommand]
+    public void FindObjects() => FindObjectsRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Searches the data under the selected data source, schema or table.</summary>
+    [RelayCommand]
+    public void FindInData()
+    {
+        switch (Selected)
+        {
+            case ObjectNode { Model.Kind: ObjectKind.Table } table:
+                FindInDataRequested?.Invoke(this, (table.Source, table.Model.Ancestor(ObjectKind.Schema)?.Name, table.Model.Name));
+                break;
+            case ObjectNode { Model.Kind: ObjectKind.Schema } schema:
+                FindInDataRequested?.Invoke(this, (schema.Source, schema.Model.Name, null));
+                break;
+            case DataSourceNode source:
+                FindInDataRequested?.Invoke(this, (source, null, null));
+                break;
+        }
+    }
+
+    public bool CanFindInData => Selected is DataSourceNode or ObjectNode { Model.Kind: ObjectKind.Table or ObjectKind.Schema, Database: null };
+
+    [RelayCommand]
+    public void ChooseSchemas()
+    {
+        if (Selected is DataSourceNode node)
+        {
+            SchemaScopeRequested?.Invoke(this, node.Source);
+        }
+    }
 
     // ---- Monitoring -----------------------------------------------------------------------------
 

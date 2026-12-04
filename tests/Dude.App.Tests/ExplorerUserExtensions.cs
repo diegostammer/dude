@@ -58,11 +58,23 @@ internal static class ExplorerUserExtensions
         }
     }
 
-    /// <summary>Right-clicks a control, opens a sub-menu and clicks one of its entries.</summary>
-    public static void ChooseFromSubmenu(this User u, Control target, string menu, string item)
+    /// <summary>Right-clicks a control, opens a sub-menu (and the sub-menus below it) and clicks the last entry.</summary>
+    public static void ChooseFromSubmenu(this User u, Control target, string menu, params string[] items)
     {
         u.ChooseFromMenu(target, menu);
-        u.Click(u.Find<MenuItem>(item));
+        var parent = menu;
+        foreach (var item in items)
+        {
+            // A sub-menu may already have opened when the pointer passed over it, and the click closed it: open it again.
+            Harness.Pump();
+            if (u.TryFind<MenuItem>(item) is null)
+            {
+                u.Click(u.Find<MenuItem>(parent));
+            }
+
+            u.Click(u.Find<MenuItem>(item));
+            parent = item;
+        }
     }
 
     /// <summary>The text on the clipboard.</summary>

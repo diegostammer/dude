@@ -43,6 +43,12 @@ public sealed record TlsSettings
 
     /// <summary>Lowest accepted protocol version, e.g. "1.2".</summary>
     public string? MinimumProtocol { get; init; }
+
+    /// <summary>
+    /// More certificate authority files (PEM) trusted to verify the server besides <see cref="RootCertificate"/>:
+    /// the user's globally trusted certificates. Paths are already expanded.
+    /// </summary>
+    public IReadOnlyList<string> TrustedCertificates { get; init; } = [];
 }
 
 /// <summary>

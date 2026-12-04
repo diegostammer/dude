@@ -172,6 +172,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public ConnectionTypesViewModel OpenConnectionTypes() =>
         (ConnectionTypesViewModel)Factory.OpenDocument(ConnectionTypesTab());
 
+    /// <summary>Opens (or brings forward) the shared connection profiles manager.</summary>
+    public ConnectionProfilesViewModel OpenConnectionProfiles() =>
+        (ConnectionProfilesViewModel)Factory.OpenDocument(new ConnectionProfilesViewModel(_services) { Confirm = Confirm.AskAsync, AskPath = AskPathAsync });
+
+    /// <summary>Asks for a file path with completion (certificates, keys); null when cancelled or empty.</summary>
+    public async Task<string?> AskPathAsync(string title, string? current) =>
+        await Prompt.AskAsync(title, current ?? "~/", CompletePath).ConfigureAwait(true) is { } path && path.Trim().Length > 0 ? path.Trim() : null;
+
     private ConnectionTypesViewModel ConnectionTypesTab()
     {
         var tab = new ConnectionTypesViewModel(_services) { Confirm = Confirm.AskAsync, AskAppearance = Appearance.AskAsync };
@@ -195,9 +203,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         TableEditorViewModel.KindName => DataSourceFor(id) is { } source && TableEditorViewModel.TableOf(id) is { } table ? TableEditor(source, table, id) : null,
         ConnectionTypesViewModel.KindName => ConnectionTypesTab(),
         AuditLogViewModel.KindName => new AuditLogViewModel(_services, id),
+        ConnectionProfilesViewModel.KindName => new ConnectionProfilesViewModel(_services) { Confirm = Confirm.AskAsync, AskPath = AskPathAsync },
         DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
         SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
         ServerDashboardViewModel.KindName => DataSourceFor(id) is { } source ? new ServerDashboardViewModel(_services, source, id) : null,
+        FindObjectsViewModel.KindName => FindObjects(id),
+        FindInDataViewModel.KindName => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
+        SchemaScopeViewModel.KindName => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
+        RolesViewModel.KindName => DataSourceFor(id) is { } source ? Roles(source, id) : null,
+        HealthViewModel.KindName => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
+        PrivilegesViewModel.KindName => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
+        ColumnUsagesViewModel.KindName => null, // a usage list is a snapshot; it is not reopened
         _ => null,
     };
 
@@ -391,8 +407,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private DataSourceEditorViewModel Editor(DataSource? source)
     {
-        var editor = new DataSourceEditorViewModel(_services, source) { AskAppearance = Appearance.AskAsync };
+        var editor = new DataSourceEditorViewModel(_services, source) { AskAppearance = Appearance.AskAsync, AskPath = AskPathAsync };
         editor.ManageTypesRequested += (_, _) => OpenConnectionTypes();
+        editor.ManageProfilesRequested += (_, _) => OpenConnectionProfiles();
+        editor.CopyRequested += (_, text) => CopyToClipboard(text);
         editor.Saved += (_, saved) => Factory.Explorer.Rebuild();
         return editor;
     }

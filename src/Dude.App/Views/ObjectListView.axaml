@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.ObjectListView"
+             x:DataType="vm:ObjectListViewModel">
+  <DockPanel Margin="8">
+    <WrapPanel DockPanel.Dock="Top" ItemSpacing="12" LineSpacing="4">
+      <TextBox Text="{Binding Filter}" Width="220" Watermark="{l:Tr Objects.Filter}" AutomationProperties.Name="{l:Tr Objects.Filter}" />
+      <CheckBox IsChecked="{Binding ShowRows}" Content="{l:Tr Properties.Rows}" AutomationProperties.Name="{l:Tr Properties.Rows}" />
+      <CheckBox IsChecked="{Binding ShowSize}" Content="{l:Tr Properties.Size}" AutomationProperties.Name="{l:Tr Properties.Size}" />
+      <CheckBox IsChecked="{Binding ShowOwner}" Content="{l:Tr Properties.Owner}" AutomationProperties.Name="{l:Tr Properties.Owner}" />
+      <CheckBox IsChecked="{Binding ShowComment}" Content="{l:Tr DataSource.Comment}" AutomationProperties.Name="{l:Tr DataSource.Comment}" />
+    </WrapPanel>
+    <DataGrid x:Name="ObjectsGrid" Margin="0,6,0,0" ItemsSource="{Binding Items}" IsReadOnly="True" AutoGenerateColumns="False"
+              CanUserSortColumns="True" GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Objects.List}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{l:Tr Properties.Name}" Binding="{Binding Name}" x:DataType="vm:ListedObject" />
+        <DataGridTextColumn Header="{l:Tr Properties.Kind}" Binding="{Binding Kind}" x:DataType="vm:ListedObject" />
+        <DataGridTextColumn Header="{l:Tr Properties.Rows}" Binding="{Binding Rows}" x:DataType="vm:ListedObject" />
+        <DataGridTextColumn Header="{l:Tr Properties.Size}" Binding="{Binding Size}" SortMemberPath="SizeBytes" x:DataType="vm:ListedObject" />
+        <DataGridTextColumn Header="{l:Tr Properties.Owner}" Binding="{Binding Owner}" x:DataType="vm:ListedObject" />
+        <DataGridTextColumn Header="{l:Tr DataSource.Comment}" Binding="{Binding Comment}" x:DataType="vm:ListedObject" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>
