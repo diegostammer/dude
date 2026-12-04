@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Issejvja din il-veduta…",
   "Table.SaveViewPrompt": "Isem din il-veduta (filtru, ordni, kolonni)",
   "Table.SavedViews": "Veduti ssejvjati",
-  "Table.Select": "Agħżel",
   "Table.SelectColumn": "Agħżel il-kolonna",
   "Table.SetDefault": "Issettja DEFAULT",
   "Table.SetExpression": "Issettja għal espressjoni SQL…",

@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Uložit toto zobrazení…",
   "Table.SaveViewPrompt": "Název zobrazení (filtr, řazení, sloupce)",
   "Table.SavedViews": "Uložená zobrazení",
-  "Table.Select": "Vybrat",
   "Table.SelectColumn": "Vybrat sloupec",
   "Table.SetDefault": "Nastavit DEFAULT",
   "Table.SetExpression": "Nastavit výraz SQL…",

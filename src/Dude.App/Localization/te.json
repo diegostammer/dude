@@ -1818,7 +1818,6 @@
   "Table.SaveView": "ఈ వీక్షణను సేవ్ చేయి…",
   "Table.SaveViewPrompt": "ఈ వీక్షణ పేరు (ఫిల్టర్, క్రమం, నిలువు వరుసలు)",
   "Table.SavedViews": "సేవ్ చేసిన వీక్షణలు",
-  "Table.Select": "ఎంచుకో",
   "Table.SelectColumn": "నిలువు వరుసను ఎంచుకో",
   "Table.SetDefault": "DEFAULT సెట్ చేయండి",
   "Table.SetExpression": "SQL వ్యక్తీకరణగా సెట్ చేయి…",

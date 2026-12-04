@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Сохранить это представление…",
   "Table.SaveViewPrompt": "Имя представления (фильтр, порядок, столбцы)",
   "Table.SavedViews": "Сохранённые представления",
-  "Table.Select": "Выделить",
   "Table.SelectColumn": "Выделить столбец",
   "Table.SetDefault": "Установить DEFAULT",
   "Table.SetExpression": "Задать выражение SQL…",

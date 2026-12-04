@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Goym hesa sýningina…",
   "Table.SaveViewPrompt": "Navn á sýningini (filtur, raðfylgja, teigar)",
   "Table.SavedViews": "Goymdar sýningar",
-  "Table.Select": "Vel",
   "Table.SelectColumn": "Vel teig",
   "Table.SetDefault": "Set DEFAULT",
   "Table.SetExpression": "Set til SQL-orðing…",

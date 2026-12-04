@@ -1818,7 +1818,6 @@
   "Table.SaveView": "यह दृश्य सहेजें…",
   "Table.SaveViewPrompt": "इस दृश्य का नाम (फ़िल्टर, क्रम, कॉलम)",
   "Table.SavedViews": "सहेजे गए दृश्य",
-  "Table.Select": "चुनें",
   "Table.SelectColumn": "कॉलम चुनें",
   "Table.SetDefault": "DEFAULT सेट करें",
   "Table.SetExpression": "SQL व्यंजक सेट करें…",

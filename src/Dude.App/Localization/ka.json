@@ -1818,7 +1818,6 @@
   "Table.SaveView": "ამ ხედის შენახვა…",
   "Table.SaveViewPrompt": "ხედის სახელი (ფილტრი, რიგი, სვეტები)",
   "Table.SavedViews": "შენახული ხედები",
-  "Table.Select": "მონიშვნა",
   "Table.SelectColumn": "სვეტის მონიშვნა",
   "Table.SetDefault": "DEFAULT-ის დაყენება",
   "Table.SetExpression": "SQL გამოსახულების დაყენება…",

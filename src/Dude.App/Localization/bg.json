@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Запазване на този изглед…",
   "Table.SaveViewPrompt": "Име на изгледа (филтър, ред, колони)",
   "Table.SavedViews": "Запазени изгледи",
-  "Table.Select": "Избор",
   "Table.SelectColumn": "Избор на колона",
   "Table.SetDefault": "Задаване на DEFAULT",
   "Table.SetExpression": "Задаване на SQL израз…",

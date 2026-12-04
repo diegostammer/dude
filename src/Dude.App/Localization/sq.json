@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Ruaje këtë pamje…",
   "Table.SaveViewPrompt": "Emri i pamjes (filtri, renditja, kolonat)",
   "Table.SavedViews": "Pamje të ruajtura",
-  "Table.Select": "Përzgjidh",
   "Table.SelectColumn": "Përzgjidh kolonën",
   "Table.SetDefault": "Cakto DEFAULT",
   "Table.SetExpression": "Cakto shprehje SQL…",

@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Захаваць гэта прадстаўленне…",
   "Table.SaveViewPrompt": "Назва прадстаўлення (фільтр, парадак, слупкі)",
   "Table.SavedViews": "Захаваныя прадстаўленні",
-  "Table.Select": "Вылучыць",
   "Table.SelectColumn": "Вылучыць слупок",
   "Table.SetDefault": "Задаць DEFAULT",
   "Table.SetExpression": "Задаць выраз SQL…",

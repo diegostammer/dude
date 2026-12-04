@@ -1818,7 +1818,6 @@
   "Table.SaveView": "儲存此檢視…",
   "Table.SaveViewPrompt": "此檢視的名稱（篩選、排序、欄）",
   "Table.SavedViews": "已儲存的檢視",
-  "Table.Select": "選取",
   "Table.SelectColumn": "選取欄",
   "Table.SetDefault": "設為 DEFAULT",
   "Table.SetExpression": "設為 SQL 運算式…",

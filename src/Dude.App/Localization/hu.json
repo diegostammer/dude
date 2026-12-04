@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Nézet mentése…",
   "Table.SaveViewPrompt": "A nézet neve (szűrő, sorrend, oszlopok)",
   "Table.SavedViews": "Mentett nézetek",
-  "Table.Select": "Kijelölés",
   "Table.SelectColumn": "Oszlop kijelölése",
   "Table.SetDefault": "DEFAULT beállítása",
   "Table.SetExpression": "SQL-kifejezés beállítása…",

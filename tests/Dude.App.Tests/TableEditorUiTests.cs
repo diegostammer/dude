@@ -1177,15 +1177,15 @@ public class TableEditorUiTests(PostgresUi pg) : IAsyncDisposable
         // Selection steps: the cell, its column, the whole grid, and back.
         grid = h.Grid();
         u.ClickCell(grid, 1, "n");
-        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.Select"), T("Table.SelectColumn"));
+        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.ColumnTools"), T("Table.SelectColumn"));
         docs.SelectedCells.Count.ShouldBe(4);
-        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.Select"), T("Table.ShrinkSelection"));
+        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.ColumnTools"), T("Table.ShrinkSelection"));
         docs.SelectedCells.Count.ShouldBe(1);
-        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.Select"), T("Table.ExtendSelection"));
+        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.ColumnTools"), T("Table.ExtendSelection"));
         docs.SelectedCells.Count.ShouldBe(4);
-        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.Select"), T("Table.ExtendSelection"));
+        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.ColumnTools"), T("Table.ExtendSelection"));
         docs.SelectedCells.Count.ShouldBe(24);
-        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.Select"), T("Table.ShrinkSelection"));
+        u.ChooseFromSubmenu(grid.Cell(1, "n"), T("Table.ColumnTools"), T("Table.ShrinkSelection"));
         docs.SelectedCells.Count.ShouldBe(4);
     }
 

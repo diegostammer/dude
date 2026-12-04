@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Tallenna tämä näkymä…",
   "Table.SaveViewPrompt": "Näkymän nimi (suodatin, järjestys, sarakkeet)",
   "Table.SavedViews": "Tallennetut näkymät",
-  "Table.Select": "Valitse",
   "Table.SelectColumn": "Valitse sarake",
   "Table.SetDefault": "Aseta DEFAULT",
   "Table.SetExpression": "Aseta SQL-lausekkeeksi…",

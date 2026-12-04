@@ -1818,7 +1818,6 @@
   "Table.SaveView": "இந்தக் காட்சியைச் சேமி…",
   "Table.SaveViewPrompt": "இந்தக் காட்சியின் பெயர் (வடிகட்டி, வரிசை, நெடுவரிசைகள்)",
   "Table.SavedViews": "சேமித்த காட்சிகள்",
-  "Table.Select": "தேர்ந்தெடு",
   "Table.SelectColumn": "நெடுவரிசையைத் தேர்ந்தெடு",
   "Table.SetDefault": "DEFAULT அமை",
   "Table.SetExpression": "SQL கோவையாக அமை…",

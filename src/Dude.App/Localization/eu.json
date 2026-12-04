@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Gorde ikuspegi hau…",
   "Table.SaveViewPrompt": "Ikuspegiaren izena (iragazkia, ordena, zutabeak)",
   "Table.SavedViews": "Gordetako ikuspegiak",
-  "Table.Select": "Hautatu",
   "Table.SelectColumn": "Hautatu zutabea",
   "Table.SetDefault": "Ezarri DEFAULT",
   "Table.SetExpression": "Ezarri SQL adierazpena…",

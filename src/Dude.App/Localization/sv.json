@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Spara den här vyn…",
   "Table.SaveViewPrompt": "Namn på vyn (filter, ordning, kolumner)",
   "Table.SavedViews": "Sparade vyer",
-  "Table.Select": "Markera",
   "Table.SelectColumn": "Markera kolumn",
   "Table.SetDefault": "Sätt DEFAULT",
   "Table.SetExpression": "Sätt till SQL-uttryck…",

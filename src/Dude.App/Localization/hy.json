@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Պահել այս տեսքը…",
   "Table.SaveViewPrompt": "Տեսքի անունը (զտիչ, կարգ, սյունակներ)",
   "Table.SavedViews": "Պահված տեսքեր",
-  "Table.Select": "Ընտրել",
   "Table.SelectColumn": "Ընտրել սյունակը",
   "Table.SetDefault": "Սահմանել DEFAULT",
   "Table.SetExpression": "Սահմանել SQL արտահայտություն…",

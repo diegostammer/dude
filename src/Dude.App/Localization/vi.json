@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Lưu dạng xem này…",
   "Table.SaveViewPrompt": "Tên dạng xem (lọc, thứ tự, cột)",
   "Table.SavedViews": "Dạng xem đã lưu",
-  "Table.Select": "Chọn",
   "Table.SelectColumn": "Chọn cột",
   "Table.SetDefault": "Đặt DEFAULT",
   "Table.SetExpression": "Đặt thành biểu thức SQL…",

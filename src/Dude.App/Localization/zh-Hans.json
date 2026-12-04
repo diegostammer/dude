@@ -1818,7 +1818,6 @@
   "Table.SaveView": "保存此视图…",
   "Table.SaveViewPrompt": "此视图的名称（筛选、排序、列）",
   "Table.SavedViews": "已保存的视图",
-  "Table.Select": "选择",
   "Table.SelectColumn": "选择列",
   "Table.SetDefault": "设为 DEFAULT",
   "Table.SetExpression": "设为 SQL 表达式…",

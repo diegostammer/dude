@@ -1818,7 +1818,6 @@
   "Table.SaveView": "이 보기 저장…",
   "Table.SaveViewPrompt": "이 보기의 이름(필터, 순서, 열)",
   "Table.SavedViews": "저장된 보기",
-  "Table.Select": "선택",
   "Table.SelectColumn": "열 선택",
   "Table.SetDefault": "DEFAULT로 설정",
   "Table.SetExpression": "SQL 식으로 설정…",

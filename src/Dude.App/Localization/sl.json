@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Shrani ta pogled…",
   "Table.SaveViewPrompt": "Ime pogleda (filter, vrstni red, stolpci)",
   "Table.SavedViews": "Shranjeni pogledi",
-  "Table.Select": "Izberi",
   "Table.SelectColumn": "Izberi stolpec",
   "Table.SetDefault": "Nastavi DEFAULT",
   "Table.SetExpression": "Nastavi na izraz SQL…",

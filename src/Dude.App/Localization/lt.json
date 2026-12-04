@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Įrašyti šį rodinį…",
   "Table.SaveViewPrompt": "Rodinio pavadinimas (filtras, tvarka, stulpeliai)",
   "Table.SavedViews": "Įrašyti rodiniai",
-  "Table.Select": "Žymėti",
   "Table.SelectColumn": "Žymėti stulpelį",
   "Table.SetDefault": "Nustatyti DEFAULT",
   "Table.SetExpression": "Nustatyti SQL išraišką…",

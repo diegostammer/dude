@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Dës Usiicht späicheren…",
   "Table.SaveViewPrompt": "Numm vun der Usiicht (Filter, Reiefolleg, Kolonnen)",
   "Table.SavedViews": "Gespäichert Usiichten",
-  "Table.Select": "Auswielen",
   "Table.SelectColumn": "Kolonn auswielen",
   "Table.SetDefault": "Op DEFAULT setzen",
   "Table.SetExpression": "Op SQL-Ausdrock setzen…",

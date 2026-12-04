@@ -1818,7 +1818,6 @@
   "Table.SaveView": "এই দৃশ্য সংরক্ষণ…",
   "Table.SaveViewPrompt": "এই দৃশ্যের নাম (ফিল্টার, ক্রম, কলাম)",
   "Table.SavedViews": "সংরক্ষিত দৃশ্য",
-  "Table.Select": "নির্বাচন",
   "Table.SelectColumn": "কলাম নির্বাচন",
   "Table.SetDefault": "DEFAULT সেট করুন",
   "Table.SetExpression": "SQL এক্সপ্রেশন সেট করুন…",

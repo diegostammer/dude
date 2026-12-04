@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Bu görünümü kaydet…",
   "Table.SaveViewPrompt": "Görünümün adı (filtre, sıra, sütunlar)",
   "Table.SavedViews": "Kayıtlı görünümler",
-  "Table.Select": "Seç",
   "Table.SelectColumn": "Sütunu seç",
   "Table.SetDefault": "DEFAULT ata",
   "Table.SetExpression": "SQL ifadesine ayarla…",

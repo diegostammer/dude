@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Gardar esta vista…",
   "Table.SaveViewPrompt": "Nome desta vista (filtro, orde, columnas)",
   "Table.SavedViews": "Vistas gardadas",
-  "Table.Select": "Seleccionar",
   "Table.SelectColumn": "Seleccionar columna",
   "Table.SetDefault": "Establecer DEFAULT",
   "Table.SetExpression": "Definir como expresión SQL…",

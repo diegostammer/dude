@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Αποθήκευση αυτής της προβολής…",
   "Table.SaveViewPrompt": "Όνομα προβολής (φίλτρο, σειρά, στήλες)",
   "Table.SavedViews": "Αποθηκευμένες προβολές",
-  "Table.Select": "Επιλογή",
   "Table.SelectColumn": "Επιλογή στήλης",
   "Table.SetDefault": "Ορισμός DEFAULT",
   "Table.SetExpression": "Ορισμός σε έκφραση SQL…",

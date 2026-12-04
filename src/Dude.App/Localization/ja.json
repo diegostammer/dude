@@ -1818,7 +1818,6 @@
   "Table.SaveView": "このビューを保存…",
   "Table.SaveViewPrompt": "ビューの名前 (フィルター、並び順、列)",
   "Table.SavedViews": "保存したビュー",
-  "Table.Select": "選択",
   "Table.SelectColumn": "列を選択",
   "Table.SetDefault": "DEFAULT を設定",
   "Table.SetExpression": "SQL 式を設定…",

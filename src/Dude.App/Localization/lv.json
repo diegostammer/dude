@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Saglabāt šo skatu…",
   "Table.SaveViewPrompt": "Skata nosaukums (filtrs, kārtība, kolonnas)",
   "Table.SavedViews": "Saglabātie skati",
-  "Table.Select": "Atlasīt",
   "Table.SelectColumn": "Atlasīt kolonnu",
   "Table.SetDefault": "Iestatīt DEFAULT",
   "Table.SetExpression": "Iestatīt SQL izteiksmi…",

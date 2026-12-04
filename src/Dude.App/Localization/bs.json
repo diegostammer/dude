@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Sačuvaj ovaj prikaz…",
   "Table.SaveViewPrompt": "Naziv prikaza (filter, redoslijed, kolone)",
   "Table.SavedViews": "Sačuvani prikazi",
-  "Table.Select": "Odaberi",
   "Table.SelectColumn": "Odaberi kolonu",
   "Table.SetDefault": "Postavi DEFAULT",
   "Table.SetExpression": "Postavi na SQL izraz…",

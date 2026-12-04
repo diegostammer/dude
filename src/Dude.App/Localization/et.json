@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Salvesta see vaade…",
   "Table.SaveViewPrompt": "Vaate nimi (filter, järjekord, veerud)",
   "Table.SavedViews": "Salvestatud vaated",
-  "Table.Select": "Vali",
   "Table.SelectColumn": "Vali veerg",
   "Table.SetDefault": "Määra DEFAULT",
   "Table.SetExpression": "Määra SQL-avaldiseks…",

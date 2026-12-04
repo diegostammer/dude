@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Lagre denne visningen…",
   "Table.SaveViewPrompt": "Navn på visningen (filter, rekkefølge, kolonner)",
   "Table.SavedViews": "Lagrede visninger",
-  "Table.Select": "Merk",
   "Table.SelectColumn": "Merk kolonne",
   "Table.SetDefault": "Sett DEFAULT",
   "Table.SetExpression": "Sett til SQL-uttrykk…",

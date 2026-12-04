@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Simpan tampilan ini…",
   "Table.SaveViewPrompt": "Nama tampilan (filter, urutan, kolom)",
   "Table.SavedViews": "Tampilan tersimpan",
-  "Table.Select": "Pilih",
   "Table.SelectColumn": "Pilih kolom",
   "Table.SetDefault": "Setel DEFAULT",
   "Table.SetExpression": "Atur ke ekspresi SQL…",

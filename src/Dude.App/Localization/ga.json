@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Sábháil an t-amharc seo…",
   "Table.SaveViewPrompt": "Ainm an amhairc (scagaire, ord, colúin)",
   "Table.SavedViews": "Amhairc shábháilte",
-  "Table.Select": "Roghnaigh",
   "Table.SelectColumn": "Roghnaigh colún",
   "Table.SetDefault": "Socraigh DEFAULT",
   "Table.SetExpression": "Socraigh mar shlonn SQL…",

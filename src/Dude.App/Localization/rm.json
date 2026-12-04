@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Memorisar questa vista…",
   "Table.SaveViewPrompt": "Num da questa vista (filter, urden, colonnas)",
   "Table.SavedViews": "Vistas memorisadas",
-  "Table.Select": "Tscherner",
   "Table.SelectColumn": "Tscherner la colonna",
   "Table.SetDefault": "Definir DEFAULT",
   "Table.SetExpression": "Definir ina expressiun SQL…",

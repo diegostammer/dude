@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Salvează această vizualizare…",
   "Table.SaveViewPrompt": "Numele vizualizării (filtru, ordine, coloane)",
   "Table.SavedViews": "Vizualizări salvate",
-  "Table.Select": "Selectează",
   "Table.SelectColumn": "Selectează coloana",
   "Table.SetDefault": "Setează DEFAULT",
   "Table.SetExpression": "Setează expresie SQL…",

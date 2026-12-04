@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Зберегти це подання…",
   "Table.SaveViewPrompt": "Назва подання (фільтр, порядок, стовпці)",
   "Table.SavedViews": "Збережені подання",
-  "Table.Select": "Виділити",
   "Table.SelectColumn": "Виділити стовпець",
   "Table.SetDefault": "Установити DEFAULT",
   "Table.SetExpression": "Задати вираз SQL…",

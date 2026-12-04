@@ -1818,7 +1818,6 @@
   "Table.SaveView": "حفظ هذا العرض…",
   "Table.SaveViewPrompt": "اسم العرض (التصفية والترتيب والأعمدة)",
   "Table.SavedViews": "العروض المحفوظة",
-  "Table.Select": "تحديد",
   "Table.SelectColumn": "تحديد العمود",
   "Table.SetDefault": "تعيين DEFAULT",
   "Table.SetExpression": "التعيين إلى تعبير SQL…",

@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Deze weergave opslaan…",
   "Table.SaveViewPrompt": "Naam van deze weergave (filter, volgorde, kolommen)",
   "Table.SavedViews": "Opgeslagen weergaven",
-  "Table.Select": "Selecteren",
   "Table.SelectColumn": "Kolom selecteren",
   "Table.SetDefault": "DEFAULT instellen",
   "Table.SetExpression": "Instellen op SQL-expressie…",

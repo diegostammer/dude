@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Save this view…",
   "Table.SaveViewPrompt": "Name of this view (filter, order, columns)",
   "Table.SavedViews": "Saved views",
-  "Table.Select": "Select",
   "Table.SelectColumn": "Select column",
   "Table.SetDefault": "Set DEFAULT",
   "Table.SetExpression": "Set to SQL expression…",

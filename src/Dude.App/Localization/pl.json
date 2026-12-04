@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Zapisz ten widok…",
   "Table.SaveViewPrompt": "Nazwa widoku (filtr, kolejność, kolumny)",
   "Table.SavedViews": "Zapisane widoki",
-  "Table.Select": "Zaznacz",
   "Table.SelectColumn": "Zaznacz kolumnę",
   "Table.SetDefault": "Ustaw DEFAULT",
   "Table.SetExpression": "Ustaw wyrażenie SQL…",

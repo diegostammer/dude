@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Spremi ovaj prikaz…",
   "Table.SaveViewPrompt": "Naziv prikaza (filtar, redoslijed, stupci)",
   "Table.SavedViews": "Spremljeni prikazi",
-  "Table.Select": "Odaberi",
   "Table.SelectColumn": "Odaberi stupac",
   "Table.SetDefault": "Postavi DEFAULT",
   "Table.SetExpression": "Postavi na SQL izraz…",

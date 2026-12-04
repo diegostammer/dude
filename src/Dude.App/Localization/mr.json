@@ -1818,7 +1818,6 @@
   "Table.SaveView": "हे दृश्य जतन करा…",
   "Table.SaveViewPrompt": "या दृश्याचे नाव (फिल्टर, क्रम, स्तंभ)",
   "Table.SavedViews": "जतन केलेली दृश्ये",
-  "Table.Select": "निवडा",
   "Table.SelectColumn": "स्तंभ निवडा",
   "Table.SetDefault": "DEFAULT सेट करा",
   "Table.SetExpression": "SQL अभिव्यक्ती सेट करा…",

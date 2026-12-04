@@ -442,6 +442,10 @@
                 <MenuItem Name="StripeColumn" Header="{l:Tr Table.StripeColumn}" />
                 <MenuItem Name="HighlightRows" Header="{l:Tr Table.Highlight}" />
                 <MenuItem Name="ClearHighlights" Header="{l:Tr Table.ClearHighlights}" />
+                <Separator />
+                <MenuItem Name="SelectColumn" Header="{l:Tr Table.SelectColumn}" />
+                <MenuItem Name="ExtendSelection" Header="{l:Tr Table.ExtendSelection}" />
+                <MenuItem Name="ShrinkSelection" Header="{l:Tr Table.ShrinkSelection}" />
               </MenuItem>
               <MenuItem Name="OpenReferenced" Header="{l:Tr Table.OpenReferenced}" />
               <MenuItem Name="RevealColumn" Header="{l:Tr Console.RevealColumn}" />
@@ -457,11 +461,6 @@
                 <MenuItem Name="SavePng" Header="{l:Tr Table.SavePng}" />
                 <MenuItem Name="OpenSpreadsheet" Header="{l:Tr Table.OpenSpreadsheet}" />
                 <MenuItem Name="OpenBrowser" Header="{l:Tr Table.OpenBrowser}" />
-              </MenuItem>
-              <MenuItem Header="{l:Tr Table.Select}">
-                <MenuItem Name="SelectColumn" Header="{l:Tr Table.SelectColumn}" />
-                <MenuItem Name="ExtendSelection" Header="{l:Tr Table.ExtendSelection}" />
-                <MenuItem Name="ShrinkSelection" Header="{l:Tr Table.ShrinkSelection}" />
               </MenuItem>
               <MenuItem Header="{l:Tr Table.CopyMore}">
                 <MenuItem Name="CopyNames" Header="{l:Tr Table.CopyNames}" />

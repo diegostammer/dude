@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Cadw’r olwg hon…",
   "Table.SaveViewPrompt": "Enw’r olwg (hidl, trefn, colofnau)",
   "Table.SavedViews": "Golygon wedi’u cadw",
-  "Table.Select": "Dewis",
   "Table.SelectColumn": "Dewis colofn",
   "Table.SetDefault": "Gosod DEFAULT",
   "Table.SetExpression": "Gosod i fynegiad SQL…",

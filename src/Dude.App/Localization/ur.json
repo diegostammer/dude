@@ -1818,7 +1818,6 @@
   "Table.SaveView": "یہ منظر محفوظ کریں…",
   "Table.SaveViewPrompt": "منظر کا نام (فلٹر، ترتیب، کالم)",
   "Table.SavedViews": "محفوظ منظر",
-  "Table.Select": "منتخب کریں",
   "Table.SelectColumn": "کالم منتخب کریں",
   "Table.SetDefault": "DEFAULT مقرر کریں",
   "Table.SetExpression": "SQL اظہار مقرر کریں…",

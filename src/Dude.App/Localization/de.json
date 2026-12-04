@@ -1818,7 +1818,6 @@
   "Table.SaveView": "Diese Ansicht speichern…",
   "Table.SaveViewPrompt": "Name dieser Ansicht (Filter, Sortierung, Spalten)",
   "Table.SavedViews": "Gespeicherte Ansichten",
-  "Table.Select": "Auswählen",
   "Table.SelectColumn": "Spalte auswählen",
   "Table.SetDefault": "Auf DEFAULT setzen",
   "Table.SetExpression": "Auf SQL-Ausdruck setzen…",
