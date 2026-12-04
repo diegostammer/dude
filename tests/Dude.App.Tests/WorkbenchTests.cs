@@ -277,12 +277,12 @@ public class SwitcherAndQuickListTests
         settings.AddQuickList();
         settings.QuickLists[0].Name = "Panels";
         settings.QuickLists[0].Commands = $"{CommandIds.ShowLog}, {CommandIds.ShowTasks}, unknown.command";
-        settings.QuickLists[0].Shortcut = "ctrl+alt+1";
+        settings.QuickLists[0].Shortcut = "ctrl+alt+7";
         settings.SaveQuickLists();
-        h.Services.Settings.Current.QuickLists.Single().Shortcut.ShouldBe("Ctrl+Alt+D1");
+        h.Services.Settings.Current.QuickLists.Single().Shortcut.ShouldBe("Ctrl+Alt+D7");
         h.Services.Commands.Find(CommandIds.QuickListNamed("Panels")).ShouldNotBeNull();
 
-        h.Window.KeyPressQwerty(PhysicalKey.Digit1, RawInputModifiers.Control | RawInputModifiers.Alt);
+        h.Window.KeyPressQwerty(PhysicalKey.Digit7, RawInputModifiers.Control | RawInputModifiers.Alt);
         Harness.Pump();
         var palette = h.ViewModel.Palette;
         palette.IsOpen.ShouldBeTrue();

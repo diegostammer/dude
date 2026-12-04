@@ -291,11 +291,11 @@ public class KeyboardAndTabsUiTests
         u.Click(T("Settings.QuickListAdd"));
         u.Fill(T("Settings.QuickListNameLabel"), "Panels");
         u.Fill(T("Settings.QuickListCommands"), $"{CommandIds.ShowLog}, {CommandIds.ShowTasks}");
-        u.Fill(T("Settings.QuickListShortcut"), "ctrl+alt+1");
+        u.Fill(T("Settings.QuickListShortcut"), "ctrl+alt+7");
         u.Click(T("Settings.SaveQuickLists"));
-        h.Services.Settings.Current.QuickLists.Single().Shortcut.ShouldBe("Ctrl+Alt+D1");
+        h.Services.Settings.Current.QuickLists.Single().Shortcut.ShouldBe("Ctrl+Alt+D7");
 
-        u.Press(PhysicalKey.Digit1, Ctrl | Alt);
+        u.Press(PhysicalKey.Digit7, Ctrl | Alt);
         h.ViewModel.Palette.QuickListName.ShouldBe("Panels");
         h.Screenshot("48-quick-list");
         u.Press(PhysicalKey.Digit2);

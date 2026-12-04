@@ -216,6 +216,9 @@ public sealed class AppServices : IDisposable
 
     private RecentScripts? _recentScripts;
 
+    /// <summary>Text copied or cut in SQL editors, newest first (Ctrl+Shift+V pastes from it).</summary>
+    public List<string> ClipboardStack { get; } = [];
+
     /// <summary>Earlier versions of each console's text.</summary>
     public LocalHistory LocalHistory => _localHistory ??= new LocalHistory(Path.Combine(Paths.Data, "local-history"), () => Settings.Current.Editor.LocalHistoryVersions);
 

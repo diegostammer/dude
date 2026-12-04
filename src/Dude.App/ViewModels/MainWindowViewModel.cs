@@ -78,7 +78,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
         LeftStripe = [Stripe(Factory.Explorer, "Database", CommandIds.ToggleLeftSidebar), Stripe(Factory.Files, "FolderTree", CommandIds.ShowFiles)];
         LeftBottomStripe = [Stripe(Factory.LogTool, "ScrollText", CommandIds.ShowLog), Stripe(Factory.TasksTool, "ListChecks", CommandIds.ShowTasks),
             Stripe(Factory.HistoryTool, "FileClock", ConsoleCommandIds.ShowHistory),
-            Stripe(Factory.ServicesTool, "Server", ConsoleCommandIds.ShowServices)];
+            Stripe(Factory.ServicesTool, "Server", ConsoleCommandIds.ShowServices),
+            Stripe(Factory.TodoTool, "ListChecks", ConsoleCommandIds.ShowTodo)];
+        Factory.TodoTool.Tabs = () => Factory.OpenDocuments.Select<DudeDocument, (Dock.Model.Core.IDockable, string, string)?>(d => d switch
+        {
+            QueryConsoleViewModel console => (console, console.Title ?? console.Id, console.Text),
+            FileDocumentViewModel { Path: var path } file when path is null || path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) => (file, file.Title ?? file.Id, file.Text),
+            _ => null,
+        }).OfType<(Dock.Model.Core.IDockable, string, string)>();
+        Factory.TodoTool.Reveal = (tab, line) =>
+        {
+            Factory.Show(tab);
+            if (tab is QueryConsoleViewModel console)
+            {
+                console.GoToLine(line);
+            }
+            else if (tab is FileDocumentViewModel file)
+            {
+                file.GoTo(line.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+        };
         Factory.ServicesTool.Clients = () => Factory.OpenDocuments.OfType<IDataSourceDocument>();
         Factory.HistoryTool.OpenConsole = (source, sql, run) => OpenConsole(source, sql, run);
         Factory.HistoryTool.Confirm = Confirm.AskAsync;
@@ -453,8 +472,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return editor;
     }
 
-    private QueryConsoleViewModel Console(DataSource source, string? id = null) =>
-        new(_services, source, () => Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id)?.Model,
+    private QueryConsoleViewModel Console(DataSource source, string? id = null)
+    {
+        QueryConsoleViewModel? console = null;
+        console = new(_services, source, () => Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id)?.Model,
             id ?? $"{QueryConsoleViewModel.KindName}:{source.Id:N}:{Guid.NewGuid():N}")
         {
             MaxRows = AdvancedNumber("grid.maxRows", (int)Math.Min(int.MaxValue, _services.Settings.Current.Execution.MaxRows)),
@@ -462,7 +483,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
             RevealObject = RevealObject,
             AskText = (title, text) => Prompt.AskAsync(title, text),
             Export = request => OpenExport(request),
+            OpenResultTab = result => Factory.OpenDocument(new ResultDocumentViewModel(result, source.Name)),
+            OpenFile = path => OpenFiles([path]),
+            PickFile = async title => FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(title, false).ConfigureAwait(true) is [var file, ..] ? file : null,
+            OtherTexts = () => Factory.OpenDocuments.Where(d => !ReferenceEquals(d, console)).Select(d => d switch
+            {
+                QueryConsoleViewModel other => new CompareChoice(other.Title ?? other.Id, () => other.Text),
+                FileDocumentViewModel file => new CompareChoice(file.Title ?? file.Id, () => file.Text),
+                _ => null,
+            }).OfType<CompareChoice>(),
         };
+        return console;
+    }
 
     /// <summary>Opens (or brings forward) the audit log.</summary>
     public AuditLogViewModel OpenAuditLog() => (AuditLogViewModel)Factory.OpenDocument(new AuditLogViewModel(_services));

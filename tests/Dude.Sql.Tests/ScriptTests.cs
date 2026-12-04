@@ -118,6 +118,17 @@ public class LexerTests
 public class SplitterTests
 {
     [Fact]
+    [Feature("EXEC-0099")]
+    public void Block_markers_send_their_lines_as_one_statement()
+    {
+        const string sql = "select 1;\n-- @block\ncreate table t (a int);\ninsert into t values (1);\n--@EndBlock\nselect 2;\n-- @endblock\n-- @block\nselect 3; select 4;";
+        var statements = ScriptSplitter.Split(sql, Dialects.Pg);
+        statements.Select(s => s.Text).ShouldBe(["select 1", "create table t (a int);\ninsert into t values (1);", "select 2", "select 3; select 4;"]);
+        statements[1].Line.ShouldBe(3);
+        ScriptSplitter.Split("-- @other\nselect 1", Dialects.Pg).Single().Text.ShouldBe("select 1");
+    }
+
+    [Fact]
     [Feature("EXEC-0016", "EXEC-0161", "EXEC-0153")]
     public void Splits_on_semicolons_outside_strings_comments_and_dollar_quotes()
     {

@@ -91,6 +91,7 @@ public sealed partial class QueryConsoleView : UserControl
             }
         };
         this.FindControl<ContextMenu>("EditorMenu")!.Opening += OnEditorMenuOpening;
+        this.FindControl<ComboBox>("CompareWith")!.DropDownOpened += (_, _) => _console?.RefreshCompareChoices();
         foreach (var item in this.FindControl<ContextMenu>("EditorMenu")!.Items.OfType<MenuItem>().SelectMany(m => m.Items.OfType<MenuItem>().Prepend(m)).Where(m => m.Tag is string))
         {
             item.Click += (_, _) =>
@@ -175,6 +176,7 @@ public sealed partial class QueryConsoleView : UserControl
             _console.Bookmarks.CollectionChanged -= OnBookmarksChanged;
             _console.ExtraCarets.CollectionChanged -= OnCaretsChanged;
             _console.Services.Settings.Changed -= OnSettingsChanged;
+            _console.DetachRequested -= OnDetachRequested;
         }
 
         _console = DataContext as QueryConsoleViewModel;
@@ -198,6 +200,7 @@ public sealed partial class QueryConsoleView : UserControl
         _console.Bookmarks.CollectionChanged += OnBookmarksChanged;
         _console.ExtraCarets.CollectionChanged += OnCaretsChanged;
         _console.Services.Settings.Changed += OnSettingsChanged;
+        _console.DetachRequested += OnDetachRequested;
         ApplyEditorSettings();
         RebuildResultTabs();
         UpdateFoldings();
@@ -236,6 +239,12 @@ public sealed partial class QueryConsoleView : UserControl
             case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Misspellings) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement):
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
+                break;
+            case nameof(QueryConsoleViewModel.RunningLine):
+                _margin.InvalidateVisual();
+                break;
+            case nameof(QueryConsoleViewModel.ResultLayout):
+                RebuildResultTabs();
                 break;
             case nameof(QueryConsoleViewModel.SelectedResult) when _console!.SelectedResult is { } result:
                 if (_tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Tag == result) is { } tab)
@@ -399,6 +408,12 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>Keys of the editor that are not commands: Tab after a template's name, paste without program-code quoting.</summary>
     private async void OnEditorKeyDown(object? sender, KeyEventArgs e)
     {
+        // Copies and cuts go on the clipboard stack (Ctrl+Shift+V pastes from it).
+        if (_console is not null && e.KeyModifiers == KeyModifiers.Control && e.Key is Key.C or Key.X or Key.Insert)
+        {
+            _console.RememberCopy(_editor.SelectedText);
+        }
+
         if (_console is { VimEnabled: true } vim && VimKeyOf(e) is { } vimKey && (vim.Vim.Mode != VimMode.Insert || vimKey == "Escape") && vim.VimKey(vimKey))
         {
             e.Handled = true;
@@ -603,26 +618,36 @@ public sealed partial class QueryConsoleView : UserControl
 
     private void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildResultTabs();
 
-    /// <summary>One tab per result set (or plan) before the fixed tabs (Output, Log, Changes, Variables, Outline).</summary>
+    private readonly HashSet<ResultTabViewModel> _watched = [];
+
+    private readonly List<Window> _detached = [];
+
+    /// <summary>Windows of results the user detached from this console.</summary>
+    internal IReadOnlyList<Window> DetachedWindows => _detached;
+
+    /// <summary>
+    /// One tab per result set (or plan), or one "Results" tab with all of them stacked or side by side, before the fixed
+    /// tabs (Output, Log, Changes, Variables, Local history, Outline).
+    /// </summary>
     private void RebuildResultTabs()
     {
         _tabs.Items.Clear();
-        foreach (var result in _console?.Results ?? [])
+        var results = _console?.Results.ToList() ?? [];
+        results.ForEach(Watch);
+        if (_console is { ResultLayout: not ResultLayout.Tabs } console && results.Count > 0)
         {
-            var tab = new TabItem { Header = Header(result), Tag = result, Content = ResultContent(result) };
-            AutomationProperties.SetName(tab, result.Title);
-            result.PropertyChanged += (_, e) =>
+            var all = new TabItem { Header = Loc.Instance["Console.AllResults"], Content = ResultPanel(results, console.ResultLayout == ResultLayout.SideBySide) };
+            AutomationProperties.SetName(all, Loc.Instance["Console.AllResults"]);
+            _tabs.Items.Add(all);
+        }
+        else
+        {
+            foreach (var result in results)
             {
-                if (e.PropertyName == nameof(ResultTabViewModel.Buffer))
-                {
-                    tab.Content = ResultContent(result);
-                }
-                else if (e.PropertyName == nameof(ResultTabViewModel.IsPinned))
-                {
-                    tab.Header = Header(result);
-                }
-            };
-            _tabs.Items.Add(tab);
+                var tab = new TabItem { Header = Header(result), Tag = result, Content = ResultContent(result) };
+                AutomationProperties.SetName(tab, result.Title);
+                _tabs.Items.Add(tab);
+            }
         }
 
         foreach (var tab in _fixedTabs)
@@ -634,6 +659,92 @@ public sealed partial class QueryConsoleView : UserControl
     }
 
     private static string Header(ResultTabViewModel result) => (result.IsPinned ? "• " : string.Empty) + result.Title;
+
+    /// <summary>Follows a result's changes: a new edit buffer or revealed values rebuild it, pinning renames its tab.</summary>
+    private void Watch(ResultTabViewModel result)
+    {
+        if (!_watched.Add(result))
+        {
+            return;
+        }
+
+        result.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned))
+            {
+                Refresh(result, content: e.PropertyName == nameof(ResultTabViewModel.Buffer));
+            }
+        };
+        result.MaskChanged += (_, _) => Refresh(result, content: true);
+    }
+
+    private void Refresh(ResultTabViewModel result, bool content)
+    {
+        if (_tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Tag == result) is not { } tab)
+        {
+            RebuildResultTabs();
+            return;
+        }
+
+        tab.Header = Header(result);
+        if (content)
+        {
+            tab.Content = ResultContent(result);
+        }
+    }
+
+    /// <summary>All results in one grid: one above the other, or next to each other, with splitters between.</summary>
+    private Grid ResultPanel(IReadOnlyList<ResultTabViewModel> results, bool sideBySide)
+    {
+        var grid = new Grid();
+        for (var i = 0; i < results.Count; i++)
+        {
+            if (i > 0)
+            {
+                var splitter = new GridSplitter { Background = Brushes.Transparent, ResizeDirection = sideBySide ? GridResizeDirection.Columns : GridResizeDirection.Rows };
+                Place(grid, splitter, (2 * i) - 1, sideBySide, GridLength.Auto, sideBySide ? 4 : double.NaN, sideBySide ? double.NaN : 4);
+            }
+
+            var title = new TextBlock { Text = Header(results[i]), FontWeight = FontWeight.SemiBold, Margin = new Thickness(8, 4, 8, 0) };
+            DockPanel.SetDock(title, Avalonia.Controls.Dock.Top);
+            var cell = new DockPanel { ClipToBounds = true, Children = { title, ResultContent(results[i]) } };
+            AutomationProperties.SetName(cell, results[i].Title);
+            Place(grid, cell, 2 * i, sideBySide, new GridLength(1, GridUnitType.Star), double.NaN, double.NaN);
+        }
+
+        return grid;
+    }
+
+    private static void Place(Grid grid, Control control, int index, bool sideBySide, GridLength size, double width, double height)
+    {
+        if (sideBySide)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition(size));
+            Grid.SetColumn(control, index);
+        }
+        else
+        {
+            grid.RowDefinitions.Add(new RowDefinition(size));
+            Grid.SetRow(control, index);
+        }
+
+        control.Width = width;
+        control.Height = height;
+        grid.Children.Add(control);
+    }
+
+    /// <summary>A detached result opens in a window of its own.</summary>
+    private void OnDetachRequested(object? sender, ResultTabViewModel result)
+    {
+        var window = new Window { Title = result.Title, Width = 900, Height = 520, Content = ResultBody(result) };
+        window.Closed += (_, _) => _detached.Remove(window);
+        _detached.Add(window);
+        window.Show();
+    }
+
+    /// <summary>A result on its own (in its own tab or window): its plan, or its rows read-only.</summary>
+    internal static Control ResultBody(ResultTabViewModel result) =>
+        result.Plan is { } plan ? new PlanView { DataContext = plan } : ReadOnlyGrid(result);
 
     private Control ResultContent(ResultTabViewModel result)
     {
@@ -670,7 +781,7 @@ public sealed partial class QueryConsoleView : UserControl
     }
 
     /// <summary>Pin, show the query, close: above every result.</summary>
-    private StackPanel ResultBar(ResultTabViewModel result)
+    private WrapPanel ResultBar(ResultTabViewModel result)
     {
         var console = _console!;
         var pin = new ToggleButton { Content = Loc.Instance["Console.Pin"], Padding = new Thickness(8, 1), FontSize = 12 };
@@ -678,12 +789,16 @@ public sealed partial class QueryConsoleView : UserControl
         AutomationProperties.SetName(pin, Loc.Instance["Console.Pin"]);
         var summary = new TextBlock { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(6, 0), FontSize = 12, Classes = { "muted" } };
         summary.Bind(TextBlock.TextProperty, new Binding(nameof(ResultTabViewModel.Summary)) { Source = result });
-        var bar = new StackPanel
+        var bar = new WrapPanel
         {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Spacing = 6,
+            ItemSpacing = 6,
+            LineSpacing = 3,
             Margin = new Thickness(6, 3),
-            Children = { pin, BarButton("Console.ShowQuery", console.ShowQueryCommand, result), BarButton("Console.CloseResult", console.CloseResultCommand, result) },
+            Children =
+            {
+                pin, BarButton("Console.ShowQuery", console.ShowQueryCommand, result), BarButton("Console.OpenInTab", console.OpenResultInTabCommand, result),
+                BarButton("Console.Detach", console.DetachResultCommand, result), BarButton("Console.CloseResult", console.CloseResultCommand, result),
+            },
         };
         if (result.Plan is null)
         {
@@ -803,6 +918,15 @@ public sealed partial class QueryConsoleView : UserControl
 
     private DataGrid BuildGrid(ResultTabViewModel result)
     {
+        var grid = ReadOnlyGrid(result);
+        grid.ContextMenu = CopyMenu(result, grid, r => (object?[])r);
+        AddRevealItems(result, grid, r => (object?[])r, c => grid.Columns.IndexOf(c));
+        return grid;
+    }
+
+    /// <summary>The rows of a result, read-only; masked columns show the mask unless revealed.</summary>
+    private static DataGrid ReadOnlyGrid(ResultTabViewModel result)
+    {
         var grid = new DataGrid
         {
             ItemsSource = result.Rows,
@@ -830,8 +954,6 @@ public sealed partial class QueryConsoleView : UserControl
             });
         }
 
-        grid.ContextMenu = CopyMenu(result, grid, r => (object?[])r);
-        AddRevealItems(result, grid, r => (object?[])r, c => grid.Columns.IndexOf(c));
         return grid;
     }
 
@@ -856,11 +978,10 @@ public sealed partial class QueryConsoleView : UserControl
         };
         grid.ContextMenu!.Items.Add(column);
         grid.ContextMenu.Items.Add(cell);
-        result.MaskChanged += (_, _) => _tabs.Items.OfType<TabItem>().First(t => t.Tag == result).Content = ResultContent(result);
     }
 
     /// <summary>NULL shows as "NULL"; everything else as its text.</summary>
-    private sealed class CellText : IValueConverter
+    internal sealed class CellText : IValueConverter
     {
         public static readonly CellText Instance = new();
 
@@ -894,7 +1015,7 @@ public sealed partial class QueryConsoleView : UserControl
             view.ExpandTemplate(template, completionSegment.Offset, completionSegment.Length, selection);
     }
 
-    private sealed class CompletionData(CompletionItem item) : ICompletionData
+    internal sealed class CompletionData(CompletionItem item) : ICompletionData
     {
         public IImage? Image => null;
 
@@ -994,7 +1115,8 @@ public sealed partial class QueryConsoleView : UserControl
                 }
             }
 
-            foreach (var (offset, label) in console.Timings)
+            // Statements of included files (@run, @include) have no place in this text.
+            foreach (var (offset, label) in console.Timings.Where(t => t.Key <= textView.Document.TextLength))
             {
                 var line = textView.Document.GetLineByOffset(offset);
                 if (textView.GetVisualLine(line.LineNumber) is not { } visual)
@@ -1036,6 +1158,7 @@ public sealed partial class QueryConsoleView : UserControl
     {
         private static readonly IBrush Run = new SolidColorBrush(Color.Parse("#3FB950"));
         private static readonly IBrush Mark = new SolidColorBrush(Color.Parse("#4F8FE8"));
+        private static readonly IBrush Stop = new SolidColorBrush(Color.Parse("#E5534B"));
 
         protected override Size MeasureOverride(Size availableSize) => new(14, 0);
 
@@ -1052,7 +1175,11 @@ public sealed partial class QueryConsoleView : UserControl
             {
                 var number = line.FirstDocumentLine.LineNumber;
                 var y = line.VisualTop - textView.ScrollOffset.Y + (line.Height / 2);
-                if (console.Bookmarks.Contains(number))
+                if (console.IsRunning && console.RunningLine == number)
+                {
+                    context.FillRectangle(Stop, new Rect(3, y - 4, 8, 8));
+                }
+                else if (console.Bookmarks.Contains(number))
                 {
                     context.DrawEllipse(Mark, null, new Point(7, y), 4, 4);
                 }
@@ -1082,6 +1209,18 @@ public sealed partial class QueryConsoleView : UserControl
             }
 
             var y = e.GetPosition(textView).Y + textView.ScrollOffset.Y;
+            if (console.IsRunning)
+            {
+                // The running statement's marker is a stop button.
+                if (textView.GetVisualLineFromVisualTop(y)?.FirstDocumentLine.LineNumber == console.RunningLine)
+                {
+                    console.CancelCommand.Execute(null);
+                    e.Handled = true;
+                }
+
+                return;
+            }
+
             if (textView.GetVisualLineFromVisualTop(y) is { } line
                 && console.Outline.FirstOrDefault(o => o.Line == line.FirstDocumentLine.LineNumber) is { } statement)
             {

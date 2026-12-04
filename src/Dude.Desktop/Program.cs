@@ -55,6 +55,13 @@ internal static class Program
             return DataSourceCommands.Run(command, store, Console.In, Console.Out);
         }
 
+        if (options.FormatFiles is { } formatFiles)
+        {
+            using var formatter = new AppServices(paths, platform, version);
+            return FormatCommand.Run(formatFiles, options.FormatWrite, formatter.Settings.Current.CodeStyle.ToFormatOptions(),
+                Dude.Drivers.PostgreSql.PostgresDialect.Instance, Console.Out, Console.Error);
+        }
+
         if (options.Run is { } run)
         {
             using var cli = new AppServices(paths, platform, version);

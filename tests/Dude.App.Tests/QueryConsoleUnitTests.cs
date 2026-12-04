@@ -448,4 +448,109 @@ public class QueryConsoleUnitTests
         var settings = new ConsoleSettingsViewModel(h.Services) { EditorSpellingWords = null! };
         settings.EditorSpellingWords.ShouldBeEmpty();
     }
+
+    [AvaloniaFact]
+    public async Task Round_three_actions_work_without_listeners_and_handle_edge_cases()
+    {
+        using var h = new Harness();
+        var c = Console(h);
+        await c.RunOutline(null);
+        c.RememberCopy(string.Empty);
+        c.ClipboardStack.ShouldBeEmpty();
+        c.PasteFromStack();
+        for (var i = 0; i < 12; i++)
+        {
+            c.RememberCopy($"copy {i}");
+        }
+
+        c.ClipboardStack.Count.ShouldBe(10);
+        c.ClipboardStack[0].ShouldBe("copy 11");
+        c.Text = "  ";
+        await c.CountRowsAsync();
+        c.Output[^1].ShouldBe(Dude.App.Localization.Loc.Instance["Console.NoNameAtCaret"]);
+        c.GoToCrumb(new CaretCrumb("SELECT", 0));
+        c.GoToCrumb(null);
+        c.RefreshCompareChoices();
+        c.CompareChoices.ShouldBeEmpty();
+        c.CompareWith = null;
+        c.Text = "a\nb";
+        c.MorphSelection();
+        c.MorphQuote = null!;
+        c.MorphPrefix = null!;
+        c.MorphSuffix = null!;
+        c.MorphDelimiter = null!;
+        c.MorphPreview.ShouldBe("ab");
+        c.CopyMorph();
+        var result = new ResultTabViewModel("r", [], "select 1");
+        c.Results.Add(result);
+        c.DetachResult(result);
+        c.Results.ShouldBeEmpty();
+        c.OpenResultInTab(result);
+        c.LineText(9).ShouldBeEmpty();
+        c.GoToLine(9);
+        await c.RunToFileAsync();
+        await c.RunFileAsync();
+        await c.SaveAsScriptAsync();
+        c.Text = string.Empty;
+        await c.RunParallelAsync();
+
+        // Cell texts, completion details, flame graphs, the TODO and services windows without a window around them.
+        Dude.App.Views.QueryConsoleView.CellText.Text(new byte[] { 1, 255 }).ShouldBe("0x01FF");
+        Should.Throw<NotSupportedException>(() => Dude.App.Views.QueryConsoleView.CellText.Instance.ConvertBack("x", typeof(object), null, System.Globalization.CultureInfo.InvariantCulture));
+        new Dude.App.Views.QueryConsoleView.CompletionData(new Dude.Sql.Completion.CompletionItem("x", Dude.Sql.Completion.CompletionKind.Keyword)).Description.ShouldBe("Keyword");
+        var root = new PlanNode("Sort") { TotalCost = 10, StartupCost = 0 };
+        root.Children.Add(new PlanNode("Scan") { TotalCost = 4 });
+        root.Children.Add(new PlanNode("Scan") { TotalCost = 0 });
+        root.Children.Add(new PlanNode("Other"));
+        var frames = Dude.App.Controls.FlameGraph.Layout(root, byStartup: false);
+        frames.Select(f => f.Width).ShouldBe([1, 1, 0, 0]);
+        Dude.App.Controls.FlameGraph.Layout(root, byStartup: true).Skip(1).ShouldAllBe(f => f.Width == 0);
+        var lone = new PlanNode("Append");
+        lone.Children.Add(new PlanNode("Scan") { TotalCost = 3 });
+        Dude.App.Controls.FlameGraph.Layout(lone, byStartup: false)[1].Width.ShouldBe(1);
+        Should.Throw<ArgumentNullException>(() => Dude.App.Controls.FlameGraph.Layout(null!, false));
+        var flame = new Dude.App.Controls.FlameGraph();
+        flame.Frames.ShouldBeEmpty();
+        flame.Measure(Avalonia.Size.Infinity);
+        flame.DesiredSize.Height.ShouldBe(0);
+        flame.Plan = new QueryPlan(root, "raw", "text");
+        flame.Measure(Avalonia.Size.Infinity);
+        flame.DesiredSize.Width.ShouldBe(600);
+        var window = new Avalonia.Controls.Window { Content = flame, Width = 300, Height = 200 };
+        window.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        window.Close();
+        var todo = new TodoToolViewModel(h.Services);
+        todo.Refresh();
+        todo.Rows.ShouldBeEmpty();
+        var services = new ServicesToolViewModel(h.Services) { Clients = () => [c] };
+        c.Title = null!;
+        services.Refresh();
+        services.Rows[1].Label.ShouldBe(c.Source.Name);
+        new ConsoleSettingsViewModel(h.Services) { EditorTodoPatterns = null! }.EditorTodoPatterns.ShouldBeEmpty();
+        Dude.App.Views.QueryConsoleView.CellText.Text(new NoText()).ShouldBeEmpty();
+        var plan = new ResultTabViewModel("p", new PlanViewModel(new QueryPlan(new PlanNode("Result"), "raw", "text")), string.Empty);
+        c.ExportResultTab(plan);
+
+        // A console restored with a session template takes it again.
+        var templated = Console(h, h.Services.DataSources.Save(new DataSource
+        {
+            Name = "Templated",
+            Host = "127.0.0.1",
+            Port = 1,
+            Database = "db",
+            PasswordSource = PasswordSource.None,
+            SessionTemplates = [new SessionTemplate { Name = "reader", User = "reader" }],
+        }));
+        templated.RestoreState(new Dictionary<string, string> { ["template"] = "reader" });
+        templated.Source.User.ShouldBe("reader");
+        templated.RestoreState(new Dictionary<string, string> { ["template"] = "missing" });
+    }
 }
+
+/// <summary>A value whose text is null.</summary>
+internal sealed class NoText
+{
+    public override string? ToString() => null;
+}
+

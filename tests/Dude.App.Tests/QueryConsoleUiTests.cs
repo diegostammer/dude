@@ -912,7 +912,7 @@ public class QueryConsoleUiTests(PostgresUi pg)
         (await h.ClipboardText()).ShouldBe("SELECT 2 AS second");
 
         // Output and variables lists; cancelling a long statement.
-        u.Write(h, console, "@set who = 'me'\nSELECT pg_sleep(30);");
+        u.Write(h, console, "@set who = 'me'\nSELECT pg_sleep(8);");
         u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Auto");
         u.Click(h.In<Button>(console, T("Console.RunScript")));
         await Until(() => console.IsRunning && console.Log.Count > 0, "the sleep to start");
@@ -1726,6 +1726,326 @@ public class QueryConsoleUiTests(PostgresUi pg)
         h.Services.Settings.Current.RunConfigurations.Select(c => c.Name).ShouldBe(["seed", "both"]);
         h.Services.Commands.Find("run.config.check").ShouldBeNull();
         await ExplorerUiTests.Sql(pg, $"DROP TABLE {table}");
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EXEC-0054", "EXEC-0049")]
+    public async Task Results_stack_side_by_side_open_in_a_tab_and_detach_into_a_window()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = pg.Add(h);
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.Pick(u.Find<ComboBox>(T("Settings.ResultLayout")), T("Enum.ResultLayout.Stacked"));
+        h.Services.Settings.Current.Execution.ResultLayout.ShouldBe(Dude.Core.Settings.ResultLayout.Stacked);
+        var console = h.ViewModel.OpenConsole(source);
+        console.ResultLayout.ShouldBe(Dude.Core.Settings.ResultLayout.Stacked);
+        u.Write(h, console, "SELECT 1 AS first, decode('0aff', 'hex') AS bin;\nSELECT 'two' AS second, 2 AS n;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the two results");
+
+        // Stacked: one tab with both grids; side by side; back to a tab each.
+        u.ResultTab(h, console, T("Console.AllResults"));
+        var grids = h.ViewOf(console).GetVisualDescendants().OfType<DataGrid>().Where(g => g.IsEffectivelyVisible).ToList();
+        grids.Count.ShouldBe(2);
+        Avalonia.VisualExtensions.TranslatePoint(grids[1], default, grids[0])!.Value.Y.ShouldBeGreaterThan(0);
+        h.Screenshot("95-console-results-stacked");
+        h.ViewOf(console).GetVisualDescendants().OfType<TextBlock>().ShouldContain(t => t.Text == "0x0AFF");
+        u.Click(h.ViewOf(console).GetVisualDescendants().OfType<ToggleButton>().First(b => b.IsEffectivelyVisible && Equals(b.Content, T("Console.Pin"))));
+        console.Results[0].IsPinned.ShouldBeTrue();
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Pick(h.In<ComboBox>(console, T("Console.ResultLayout")), T("Enum.ResultLayout.SideBySide"));
+        u.ResultTab(h, console, T("Console.AllResults"));
+        grids = [.. h.ViewOf(console).GetVisualDescendants().OfType<DataGrid>().Where(g => g.IsEffectivelyVisible)];
+        Avalonia.VisualExtensions.TranslatePoint(grids[1], default, grids[0])!.Value.X.ShouldBeGreaterThan(0);
+        h.Screenshot("96-console-results-side-by-side");
+        u.Pick(h.In<ComboBox>(console, T("Console.ResultLayout")), T("Enum.ResultLayout.Tabs"));
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.ResultTab(h, console, console.Results[1].Title);
+
+        // Its own tab: the rows stay in the console too.
+        u.Click(h.In<Button>(console, T("Console.OpenInTab")));
+        var document = h.ViewModel.Factory.OpenDocuments.OfType<ResultDocumentViewModel>().Single();
+        document.Result.ShouldBe(console.Results[1]);
+        document.Title.ShouldEndWith(console.Results[1].Title);
+        Harness.Pump();
+        h.Window.GetVisualDescendants().OfType<ResultDocumentView>().Single().GetVisualDescendants().OfType<DataGrid>().Single().ItemsSource.ShouldBe(console.Results[1].Rows);
+        console.Results.Count.ShouldBe(2);
+        h.ViewModel.Factory.Show(console);
+
+        // Detached: the result leaves the console for a window.
+        u.ResultTab(h, console, console.Results[0].Title);
+        u.Click(h.In<Button>(console, T("Console.Detach")));
+        console.Results.Count.ShouldBe(1);
+        var window = h.ViewOf(console).DetachedWindows.Single();
+        window.Content.ShouldBeOfType<DataGrid>();
+        window.Close();
+        h.ViewOf(console).DetachedWindows.ShouldBeEmpty();
+
+        // A plan opens in a tab of its own too.
+        u.Write(h, console, "SELECT 1");
+        u.Click(h.In<Button>(console, T("Console.Explain")));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is not null), "the plan");
+        u.ResultTab(h, console, console.Results.Single(r => r.Plan is not null).Title);
+        u.Click(h.ViewOf(console).GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && Equals(b.Content, T("Console.OpenInTab"))));
+        Harness.Pump();
+        h.Window.GetVisualDescendants().OfType<ResultDocumentView>().Single(v => v.IsEffectivelyVisible).Content.ShouldBeOfType<PlanView>();
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EDIT-0052", "EDIT-0156", "EDIT-0133", "EXEC-0028", "EXEC-0099", "EXEC-0092", "EXEC-0027", "EXEC-0009")]
+    public async Task Breadcrumbs_clipboard_history_quick_actions_outline_runs_block_markers_text_results_and_runs_to_a_file()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+
+        // Breadcrumbs follow the caret; a crumb moves the caret to it.
+        u.Write(h, console, "SELECT a FROM t WHERE x = 1");
+        console.Crumbs.Select(c => c.Label).ShouldBe(["SELECT", "WHERE"]);
+        u.Click(h.In<Button>(console, "SELECT"));
+        console.Caret.ShouldBe(0);
+
+        // Copies and cuts go on a stack; Ctrl+Shift+V pastes the newest, pressed again the one before.
+        u.Write(h, console, "one");
+        u.SelectAll();
+        u.Press(PhysicalKey.C, Ctrl);
+        u.Write(h, console, "two");
+        u.SelectAll();
+        u.Press(PhysicalKey.X, Ctrl);
+        console.Text.ShouldBeEmpty();
+        u.Press(PhysicalKey.V, Ctrl | Shift);
+        console.Text.ShouldBe("two");
+        u.Press(PhysicalKey.V, Ctrl | Shift);
+        console.Text.ShouldBe("one");
+        u.Press(PhysicalKey.V, Ctrl | Shift);
+        console.Text.ShouldBe("two");
+        u.Press(PhysicalKey.ArrowRight);
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.PasteFromStack"));
+        console.Text.ShouldBe("twotwo");
+
+        // Quick actions on the name at the caret.
+        u.Write(h, console, "sales.orders");
+        u.CaretTo(3);
+        u.Press(PhysicalKey.Digit1, Ctrl | Alt);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the first rows");
+        console.Results[0].Columns.Select(c => c.Name).ShouldContain("total");
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuQuickActions"), T("Console.CountRows"));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the count");
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuQuickActions"), T("Console.SelectFirstRows"));
+        await Until(() => !console.IsRunning && console.Results.Count == 3, "the first rows from the menu");
+        console.Results[1].Columns.Single().Name.ShouldBe("count");
+        u.CaretTo(3);
+        u.Write(h, console, "  ");
+        u.Press(PhysicalKey.Digit2, Ctrl | Alt);
+        console.Output[^1].ShouldBe(T("Console.NoNameAtCaret"));
+
+        // A statement of the outline runs from its menu.
+        u.Write(h, console, "SELECT 1 AS one;\nSELECT 2 AS two;");
+        u.ResultTab(h, console, T("Console.Outline"));
+        var outline = h.In<ListBox>(console, T("Console.Outline"));
+        u.Click(outline.ContainerFromIndex(1)!);
+        u.ChooseFromMenu(outline, T("Console.RunOutline"));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Columns[0].Name == "two"), "the outline run");
+
+        // Block markers send their lines as one statement; results also print as text.
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Check(T("Console.ResultsAsText"));
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Write(h, console, "-- @block\nSELECT 41 + 1 AS answer;\n-- @endblock");
+        console.Outline.Count.ShouldBe(1);
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning, "the block");
+        console.Output.ShouldContain(line => line.Contains("answer", StringComparison.Ordinal) && line.Contains("42", StringComparison.Ordinal));
+
+        // Run to file: all rows (not just the grid's 500) stream into the file; its extension picks the format.
+        u.Write(h, console, "SELECT g FROM generate_series(1, 1200) g");
+        var file = Path.Combine(h.Root, "series.csv");
+        dialogs.SaveAs.Enqueue(file);
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunToFile"));
+        await Until(() => !console.IsRunning && console.Output.Any(o => o == Loc("Console.WrittenToFile", 1200, file)), "the file");
+        File.ReadAllLines(file).Length.ShouldBe(1201);
+        u.Write(h, console, "SELECT 1 AS a; SELECT 2 AS b");
+        u.SelectAll();
+        dialogs.SaveAs.Enqueue(Path.Combine(h.Root, "two.json"));
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunToFile"));
+        await Until(() => !console.IsRunning && File.Exists(Path.Combine(h.Root, "two-2.json")), "the second result's file");
+        File.ReadAllText(Path.Combine(h.Root, "two.json")).ShouldContain("\"a\"");
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EXEC-0069")]
+    public async Task The_running_statements_gutter_marker_cancels_it()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        var editor = h.EditorOf(console);
+        var textView = editor.TextArea.TextView;
+        var margin = editor.TextArea.LeftMargins.OfType<AvaloniaEdit.Editing.AbstractMargin>().Single(m => m.GetType().Name == "StatementMargin");
+        var middle = (int)(margin.Bounds.Height / 2 / textView.DefaultLineHeight) + 1;
+
+        // A click beside the running statement's line does not stop it.
+        u.Write(h, console, "SELECT pg_sleep(1);");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => console.RunningLine == 1, "the first statement");
+        u.Click(margin);
+        await Until(() => !console.IsRunning, "the first statement's end");
+        console.Output.ShouldNotContain(o => o.Contains("cancel", StringComparison.OrdinalIgnoreCase));
+
+        // The statement sits on the gutter's middle line, where the click lands.
+        u.Write(h, console, new string('\n', middle - 1) + "SELECT pg_sleep(8);");
+        u.CaretTo(middle - 1);
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => console.RunningLine == middle, $"the running statement (line {middle}, running {console.RunningLine})", 15);
+        h.Screenshot("97-console-running-gutter");
+        u.Click(margin);
+        await Until(() => !console.IsRunning, "the cancelled statement", 20);
+        console.Output.ShouldContain(o => o.Contains("cancel", StringComparison.OrdinalIgnoreCase), string.Join(" | ", console.Output));
+        console.RunningLine.ShouldBeNull();
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EDIT-0098", "EDIT-0065", "EDIT-0119", "EDIT-0125", "EDIT-0129", "EXEC-0122", "EXEC-0076", "EXEC-0063")]
+    public async Task Scripts_scratch_files_morphing_comparing_bookmarks_parallel_runs_file_runs_and_flame_graphs()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var source = pg.Add(h);
+        var console = h.ViewModel.OpenConsole(source);
+
+        // The throw-away console becomes a script file.
+        u.Write(h, console, "SELECT 1 AS saved;");
+        var script = Path.Combine(h.Root, "kept.sql");
+        dialogs.SaveAs.Enqueue(script);
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.SaveAsScript"));
+        await Until(() => File.Exists(script), "the script file");
+        File.ReadAllText(script).ShouldBe("SELECT 1 AS saved;");
+        var file = h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().Single();
+        file.Path.ShouldBe(script);
+
+        // A scratch file opens from the palette.
+        u.RunFromPalette(T("Console.NewScratch"));
+        h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().Count().ShouldBe(2);
+        Path.GetFileName(h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().Last().Path).ShouldBe("scratch_1.sql");
+
+        // Compare the console with another tab.
+        h.ViewModel.Factory.Show(console);
+        u.Write(h, console, "SELECT 2 AS changed;");
+        u.ResultTab(h, console, T("Console.LocalHistory"));
+        u.Pick(h.In<ComboBox>(console, T("Console.CompareWith")), file.Title!);
+        console.Comparison.ShouldBe("+ SELECT 2 AS changed;\n- SELECT 1 AS saved;");
+
+        // Morph a list into an IN list.
+        u.Write(h, console, "anna\nbob\no'neil");
+        u.SelectAll();
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.Morph"));
+        u.Click(u.Find<CheckBox>(T("Console.MorphParentheses")));
+        h.In<SelectableTextBlock>(console, T("Console.MorphPreview")).Text.ShouldBe("('anna', 'bob', 'o''neil')");
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphPrefix")), "x");
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphSuffix")), "y");
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphQuote")), "\"");
+        h.In<SelectableTextBlock>(console, T("Console.MorphPreview")).Text.ShouldBe("(x\"anna\"y, x\"bob\"y, x\"o'neil\"y)");
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphQuote")), "'");
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphSuffix")), string.Empty);
+        u.TypeInto(h.In<TextBox>(console, T("Console.MorphPrefix")), string.Empty);
+        u.Click(h.In<Button>(console, T("Console.MorphApply")));
+        console.Text.ShouldBe("('anna', 'bob', 'o''neil')");
+        u.Write(h, console, "anna, bob, o'neil");
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.Morph"));
+        u.Click(u.Find<CheckBox>(T("Console.MorphParentheses")));
+        u.Click(u.Find<CheckBox>(T("Console.MorphOnePerLine")));
+        u.Click(h.In<Button>(console, T("Console.MorphCopy")));
+        (await h.ClipboardText()).ShouldBe("'anna',\n'bob',\n'o''neil'");
+        u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuEdit"), T("Console.Morph"));
+        u.Click(h.In<Button>(console, T("Console.MorphClose")));
+        console.ShowMorph.ShouldBeFalse();
+
+        // Bookmarks of every console are found by Search everywhere.
+        u.Write(h, console, "SELECT 'first';\nSELECT 'marked';");
+        u.CaretTo(17);
+        u.Press(PhysicalKey.F2, Ctrl);
+        u.CaretTo(0);
+        u.Press(PhysicalKey.K, Ctrl);
+        u.Type("bookmark line 2");
+        h.ViewModel.Palette.Results[0].Title.ShouldBe(Loc("Console.BookmarkAt", 2, console.Title!));
+        u.Press(PhysicalKey.Enter);
+        console.Caret.ShouldBe(16);
+
+        // Statements in parallel, each on its own session.
+        u.Write(h, console, "SELECT pg_backend_pid() AS a, pg_sleep(1);\nSELECT pg_backend_pid() AS b, pg_sleep(1);\nSELECT * FROM missing_table;");
+        var started = DateTime.UtcNow;
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunParallel"));
+        await Until(() => !console.IsRunning && console.Output.Count(o => o.StartsWith("Statement", StringComparison.Ordinal)) == 3, "the parallel statements");
+        (DateTime.UtcNow - started).TotalSeconds.ShouldBeLessThan(1.9);
+        console.Results.Select(r => r.Columns[0].Name).ShouldBe(["a", "b"]);
+        console.Results[0].Rows[0][0].ShouldNotBe(console.Results[1].Rows[0][0]);
+        console.Output.ShouldContain(o => o.StartsWith(Loc("Console.ParallelFailed", 3, string.Empty), StringComparison.Ordinal));
+
+        // A script file runs from disk without being opened.
+        var big = Path.Combine(h.Root, "big.sql");
+        File.WriteAllText(big, string.Concat(Enumerable.Range(1, 200).Select(i => $"SELECT {i} AS n;\n")));
+        dialogs.Files.Enqueue([big]);
+        u.Write(h, console, "-- nothing here");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunFile"));
+        await Until(() => !console.IsRunning && console.Output.Any(o => o.Contains("200 statements", StringComparison.Ordinal)), "the file run");
+        console.Text.ShouldBe("-- nothing here");
+
+        // The flame graph of a plan.
+        console = h.ViewModel.OpenConsole(source);
+        u.Write(h, console, "SELECT * FROM generate_series(1, 10) a JOIN generate_series(1, 10) b ON a = b ORDER BY 1");
+        u.Click(h.In<Button>(console, T("Console.Explain")));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is not null), "the plan");
+        u.Click(h.In<TabItem>(console, T("Plan.FlameGraph")));
+        var flame = h.ViewOf(console).GetVisualDescendants().OfType<Dude.App.Controls.FlameGraph>().Single();
+        flame.Frames.Count.ShouldBeGreaterThan(2);
+        flame.Frames[0].Width.ShouldBe(1);
+        u.Click(h.In<CheckBox>(console, T("Plan.ByStartupCost")));
+        flame.ByStartup.ShouldBeTrue();
+        h.Screenshot("98-console-flame-graph");
+    }
+
+
+    [AvaloniaFact]
+    [Feature("EDIT-0062")]
+    public void The_todo_window_lists_todo_comments_of_open_tabs()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "SELECT 1; -- TODO: add an index\n/* NOTE: later\n   FIXME: check the totals */");
+        var file = h.ViewModel.NewFile();
+        file.Text = "-- TODO: a file task";
+
+        u.RunFromPalette(T("Todo.Title"));
+        var todo = h.ViewModel.Factory.TodoTool;
+        todo.Rows.Select(r => r.Text).ShouldBe(["TODO: add an index", "FIXME: check the totals", "TODO: a file task"]);
+        var view = h.Window.GetVisualDescendants().OfType<TodoToolView>().Single();
+        Control Of(string name) => view.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name);
+        u.TypeInto(Of(T("Todo.Filter")), "totals");
+        todo.Rows.Single().Where.ShouldEndWith(":3");
+        u.Click(((ListBox)Of(T("Todo.Title"))).ContainerFromIndex(0)!);
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(console);
+        u.TypeInto(Of(T("Todo.Filter")), "file");
+        u.Click(((ListBox)Of(T("Todo.Title"))).ContainerFromIndex(0)!);
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(file);
+
+        // Own words from Settings.
+        u.OpenSettingsPage(T("Settings.Page.Editor"));
+        u.TypeInto(u.Find<TextBox>(T("Settings.TodoPatterns")), "NOTE");
+        h.Services.Settings.Current.Editor.TodoPatterns.ShouldBe("NOTE");
+        u.TypeInto(Of(T("Todo.Filter")), string.Empty);
+        u.Click(Of(T("Todo.Refresh")));
+        todo.Rows.Single().Text.ShouldBe("NOTE: later");
+        h.Screenshot("99-todo-window");
     }
 
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);

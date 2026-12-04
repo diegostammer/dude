@@ -22,6 +22,18 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
 
     public IReadOnlyList<ErrorPolicy> ErrorPolicies { get; } = Enum.GetValues<ErrorPolicy>();
 
+    public IReadOnlyList<ResultLayout> ResultLayouts { get; } = Enum.GetValues<ResultLayout>();
+
+    public ResultLayout ResultLayout
+    {
+        get => S.Execution.ResultLayout;
+        set
+        {
+            S.Execution.ResultLayout = value;
+            Save();
+        }
+    }
+
     public IReadOnlyList<ScriptCommitMode> CommitModes { get; } = Enum.GetValues<ScriptCommitMode>();
 
     public IReadOnlyList<CaretStatementMode> CaretModes { get; } = Enum.GetValues<CaretStatementMode>();
@@ -517,6 +529,16 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         set
         {
             S.ColorAreas.Tabs = value;
+            Save();
+        }
+    }
+
+    public string EditorTodoPatterns
+    {
+        get => S.Editor.TodoPatterns;
+        set
+        {
+            S.Editor.TodoPatterns = value ?? string.Empty;
             Save();
         }
     }
