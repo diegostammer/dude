@@ -481,7 +481,7 @@ public class ChangeSubmitterTests
     private static RowChange Insert() => new(ChangeKind.Insert, Orders) { Values = [new CellAssignment("note", "x")] };
 
     private static Task<SubmitResult> Submit(IDbSession session, IReadOnlyList<RowChange> changes, bool commit = false, DmlBuilder? builder = null) =>
-        ChangeSubmitter.SubmitAsync(session, builder ?? new DmlBuilder(Pg), changes, commit, TestContext.Current.CancellationToken);
+        ChangeSubmitter.SubmitAsync(session, builder ?? new DmlBuilder(Pg), changes, commit, cancellationToken: TestContext.Current.CancellationToken);
 
     [Fact]
     [Feature("DATA-0016", "DATA-0062")]
