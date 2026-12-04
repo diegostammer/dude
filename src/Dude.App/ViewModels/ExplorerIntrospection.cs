@@ -182,13 +182,44 @@ public sealed partial class ExplorerToolViewModel
         }
 
         node.Tokens = now;
+        node.Adopt(Snapshot(model));
         ApplyVirtual(node);
         node.Regroup();
         MarkOpenObjects();
         Services.LoggerFactory.CreateLogger("Explorer").LogInformation("Explorer refreshed {DataSource}: {Changed} objects changed", node.Source.Name, changed);
     }
 
+    /// <summary>A new root holding the refreshed objects, so that whoever kept the old metadata sees it changed.</summary>
+    private static DbObject Snapshot(DbObject model)
+    {
+        var root = new DbObject(model.Kind, model.Name)
+        {
+            Subtype = model.Subtype, Id = model.Id, Owner = model.Owner, IsSystem = model.IsSystem, Comment = model.Comment, Source = model.Source,
+            Level = model.Level, RefreshedAt = DateTimeOffset.Now,
+        };
+        foreach (var (key, value) in model.Properties)
+        {
+            root.Properties[key] = value;
+        }
+
+        foreach (var child in model.Children.ToList())
+        {
+            root.Add(child);
+        }
+
+        return root;
+    }
+
     // ---- Outdated sources -----------------------------------------------------------------------
+
+    /// <summary>The object as the tree holds it now (it may have been reloaded since <paramref name="target"/> was taken).</summary>
+    internal static (DataSourceNode Source, string? Database, DbObject Model) Current(
+        (DataSourceNode Source, string? Database, DbObject Model) target, ObjectKind kind, IReadOnlyList<string> path)
+    {
+        var root = target.Database is null ? target.Source.Model : target.Source.LoadedDatabases.GetValueOrDefault(target.Database);
+        var now = root?.Descendants().FirstOrDefault(o => o.Kind == kind && o.Path.SequenceEqual(path));
+        return target with { Model = now ?? target.Model };
+    }
 
     /// <summary>
     /// When the tree holds a source (view query, routine body) that the server no longer has, says so and returns the

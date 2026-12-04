@@ -127,9 +127,16 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public async Task ShowDefinition()
     {
-        if (SelectedObject is { } target && await DefinitionAsync().ConfigureAwait(true) is { } ddl)
+        if (SelectedObject is not { } target)
         {
-            DefinitionRequested?.Invoke(this, new DefinitionRequest(target.Source.Source, target.Model.Name, ddl) { Fetch = () => DefinitionAsync(target) });
+            return;
+        }
+
+        // Where the object is, taken now: showing the DDL may reload it.
+        var (kind, path) = (target.Model.Kind, target.Model.Path.ToList());
+        if (await DefinitionAsync(target).ConfigureAwait(true) is { } ddl)
+        {
+            DefinitionRequested?.Invoke(this, new DefinitionRequest(target.Source.Source, target.Model.Name, ddl) { Fetch = () => DefinitionAsync(Current(target, kind, path)) });
         }
     }
 

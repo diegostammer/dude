@@ -63,6 +63,9 @@ public sealed partial class DataSourceNode : ExplorerNode
     /// <summary>Change tokens of the loaded relations, for refreshing only what changed.</summary>
     internal Dictionary<(string Schema, string Name, ObjectKind Kind), string>? Tokens { get; set; }
 
+    /// <summary>Takes refreshed metadata (the incremental refresh's new snapshot).</summary>
+    internal void Adopt(DbObject model) => Model = model;
+
     /// <summary>How long the last load took (introspection diagnostics).</summary>
     public TimeSpan? LoadTime { get; private set; }
 

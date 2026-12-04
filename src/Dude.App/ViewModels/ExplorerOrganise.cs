@@ -30,7 +30,7 @@ public sealed class VirtualFolderNode(DataSourceNode source, string container, s
 }
 
 /// <summary>A filter of a set, as edited in the filter manager.</summary>
-public sealed partial class FilterRow(ObjectFilter filter) : ObservableObject
+public sealed partial class FilterRow(ObjectFilter filter, string? sourceName = null) : ObservableObject
 {
     public ObjectFilter Filter { get; } = filter;
 
@@ -40,7 +40,8 @@ public sealed partial class FilterRow(ObjectFilter filter) : ObservableObject
 
     public string Exclude => Filter.Exclude ?? string.Empty;
 
-    public string Scope => Filter.Container ?? Loc.Instance["Filters.Everywhere"];
+    /// <summary>Where it applies: a schema or database, a data source, or everywhere.</summary>
+    public string Scope => Filter.Container ?? sourceName ?? Loc.Instance["Filters.Everywhere"];
 }
 
 /// <summary>Object filters, labels and virtual folders of the explorer.</summary>
@@ -82,10 +83,22 @@ public sealed partial class ExplorerToolViewModel
     {
         get
         {
-            var none = new ToggleChoice("Filters.None", UseFilterSetCommand, string.Empty) { IsChecked = Options.ActiveFilterSet is null };
-            return [none, .. Options.FilterSets.Select(s => new ToggleChoice(s.Name, UseFilterSetCommand, s.Name, translate: false) { IsChecked = s.Name == Options.ActiveFilterSet })];
+            // The same choices while the sets stay the same: a menu whose items are replaced does not close when clicked.
+            if (_filterSetChoices is null || !_filterSetChoices.Skip(1).Select(c => c.Parameter).SequenceEqual(Options.FilterSets.Select(s => s.Name)))
+            {
+                _filterSetChoices = [new ToggleChoice("Filters.None", UseFilterSetCommand, string.Empty), .. Options.FilterSets.Select(s => new ToggleChoice(s.Name, UseFilterSetCommand, s.Name, translate: false))];
+            }
+
+            foreach (var choice in _filterSetChoices)
+            {
+                choice.IsChecked = choice.Parameter == (Options.ActiveFilterSet ?? string.Empty);
+            }
+
+            return _filterSetChoices;
         }
     }
+
+    private List<ToggleChoice>? _filterSetChoices;
 
     /// <summary>Switches to a filter set ("" for none).</summary>
     [RelayCommand]
@@ -409,7 +422,7 @@ public sealed partial class FilterSetsViewModel : DudeDocument
         Filters.Clear();
         foreach (var filter in Options.FilterSets.FirstOrDefault(s => s.Name == SelectedSet)?.Filters ?? [])
         {
-            Filters.Add(new FilterRow(filter));
+            Filters.Add(new FilterRow(filter, _explorer.Services.DataSources.All.FirstOrDefault(s => s.Id == filter.DataSourceId)?.Name));
         }
     }
 
