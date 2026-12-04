@@ -359,3 +359,38 @@ public class ShellCoverageTests
         Should.Throw<InvalidOperationException>(() => manager.Active);
     }
 }
+
+public class AppStartTests
+{
+    [AvaloniaFact]
+    public async Task The_application_starts_its_windows_opens_the_command_line_and_takes_a_screenshot()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dude-ui-tests", Guid.NewGuid().ToString("N"));
+        var platform = new Dude.Core.Platform.HostPlatform();
+        using var services = new AppServices(Dude.Core.Platform.AppPaths.Resolve(platform, root), platform, "0.1.0-test");
+        var shot = Path.Combine(root, "shot.png");
+        App.StartupOptions = new Dude.Core.Cli.CommandLineOptions { Workspace = Path.Combine(root, "ws") };
+        App.ScreenshotFile = shot;
+        try
+        {
+            Window? main = null;
+            var stopped = false;
+            var window = ((App)Application.Current!).Start(services, w => main = w, () => stopped = true);
+            main.ShouldBe(window);
+            App.Windows.ShouldNotBeNull().Windows.ShouldContain(window);
+            services.Workspaces.Current.ShouldNotBeNull().Name.ShouldBe("ws");
+            window.Show();
+            await ExplorerUserExtensions.Until(() => stopped, "the screenshot", seconds: 10);
+            File.Exists(shot).ShouldBeTrue();
+            window.Close();
+            Should.Throw<ArgumentNullException>(() => ((App)Application.Current!).Start(services, null!, () => { }));
+            Should.Throw<ArgumentNullException>(() => ((App)Application.Current!).Start(services, _ => { }, null!));
+        }
+        finally
+        {
+            App.StartupOptions = null;
+            App.ScreenshotFile = null;
+            Localization.Loc.Instance.SetLanguage("en");
+        }
+    }
+}
