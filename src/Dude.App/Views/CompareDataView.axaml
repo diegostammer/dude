@@ -22,7 +22,7 @@
     <DataGrid ItemsSource="{Binding Differences}" IsReadOnly="True" GridLinesVisibility="All" HeadersVisibility="Column" Margin="0,8,0,0"
               AutomationProperties.Name="{l:Tr Compare.Differences}">
       <DataGrid.Columns>
-        <DataGridTextColumn Header="{l:Tr Compare.Kind}" Binding="{Binding Kind}" Width="140" />
+        <DataGridTextColumn Header="{l:Tr Compare.Kind}" Binding="{Binding Kind}" Width="200" />
         <DataGridTextColumn Header="{l:Tr Compare.Key}" Binding="{Binding Key}" Width="200" />
         <DataGridTextColumn Header="{l:Tr Compare.Columns}" Binding="{Binding Columns}" Width="*" />
       </DataGrid.Columns>

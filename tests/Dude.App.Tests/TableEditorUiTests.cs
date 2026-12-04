@@ -517,4 +517,89 @@ public class TableEditorUiTests(PostgresUi pg)
         u.Pick(T("Table.AutoRefresh"), T("Table.AutoRefreshOff"));
         editor.AutoRefreshSeconds.ShouldBe(0);
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0101", "GRID-0025", "GRID-0054", "GRID-0102", "GRID-0127", "GRID-0167", "GRID-0238", "GRID-0075", "GRID-0145")]
+    public async Task Keys_related_rows_and_comparisons()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = await Setup(h, pg, "ed_links");
+        await h.RunSql(source, """
+            CREATE TABLE ed_links.owners (id int PRIMARY KEY, name text);
+            CREATE TABLE ed_links.pets (id int PRIMARY KEY, owner_id int REFERENCES ed_links.owners, name text);
+            CREATE TABLE ed_links.loose (code text, label text);
+            INSERT INTO ed_links.owners VALUES (1, 'Ada'), (2, 'Grace');
+            INSERT INTO ed_links.pets VALUES (10, 1, 'Rex'), (11, 1, 'Tom'), (12, 2, 'Kit');
+            INSERT INTO ed_links.loose VALUES ('a', 'one'), ('b', 'two');
+            CREATE TABLE ed_links.parts_copy AS SELECT * FROM ed_links.parts WHERE id <> 7;
+            ALTER TABLE ed_links.parts_copy ADD PRIMARY KEY (id);
+            UPDATE ed_links.parts_copy SET name = 'changed' WHERE id = 3;
+            INSERT INTO ed_links.parts_copy VALUES (500, 'extra', 1, 1, NULL);
+            """);
+
+        // A table without a key: the row id identifies rows until the user names key columns.
+        var loose = await u.OpenTable(h, "ed_links", "loose");
+        loose.KeyText.ShouldBe(string.Format(T("Table.KeyRowId"), "ctid"));
+        u.Button(T("Table.ChooseKey"));
+        await u.AnswerPrompt(h, "nope");
+        loose.Status.ShouldBe(string.Format(T("Table.KeyUnknown"), "nope"));
+        u.Button(T("Table.ChooseKey"));
+        await u.AnswerPrompt(h, "code");
+        await loose.Loaded();
+        loose.KeyText.ShouldBe(string.Format(T("Table.KeyVirtual"), "code"));
+        u.EditCell(h.Grid(), 0, "label", "uno");
+        loose.PreviewText.ShouldNotBeNull().ShouldContain("WHERE code = 'a'");
+        u.Button(T("Table.RevertAll"));
+
+        // Related rows: the parent through the foreign key, and back to the children.
+        var pets = await u.OpenTable(h, "ed_links", "pets");
+        pets.KeyText.ShouldBe(string.Format(T("Table.Key"), "id"));
+        u.ClickCell(h.Grid(), 0, "owner_id");
+        u.Toggle(T("Table.References"));
+        var parent = pets.References.ShouldHaveSingleItem();
+        parent.IsParent.ShouldBeTrue();
+        h.Screenshot("69-table-editor-references");
+        u.Button(parent.Label);
+        var owners = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>();
+        owners.Table.Name.ShouldBe("owners");
+        await owners.Loaded();
+        owners.Where.ShouldBe("id = 1");
+        owners.Rows.ShouldHaveSingleItem();
+        u.ClickCell(h.Grid(), 0, "name");
+        u.Toggle(T("Table.References"));
+        var children = owners.References.ShouldHaveSingleItem();
+        children.IsParent.ShouldBeFalse();
+        u.Button(children.Label);
+        await Until(() => pets.Where == "owner_id = 1" && !pets.IsBusy && pets.Rows.Count == 2, "the children in the open pets tab");
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(pets);
+
+        // The cell menu opens the referenced row; a cell that refers to nothing says so.
+        u.ChooseFromCellMenu(h.Grid(), 1, "owner_id", T("Table.OpenReferenced"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBe(owners);
+        u.ChooseFromCellMenu(h.Grid(), 0, "name", T("Table.OpenReferenced"));
+        owners.Status.ShouldBe(T("Table.NoReference"));
+
+        // Compare with another table: rows only on one side and changed rows, matched by the primary key.
+        var parts = await u.OpenTable(h, "ed_links", "parts");
+        u.Button(T("Table.Compare"));
+        await u.AnswerPrompt(h, "ed_links.parts_copy");
+        var compare = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<CompareDataViewModel>();
+        compare.Right.ShouldBe("ed_links.parts_copy");
+        u.Button(T("Compare.Run"));
+        await Until(() => !compare.IsBusy && compare.Differences.Count == 3, "the comparison");
+        compare.KeyColumns.ShouldBe("id");
+        compare.Differences.Select(d => (d.Kind, d.Key)).ShouldBe([(T("Compare.Changed"), "3"), (T("Compare.Removed"), "7"), (T("Compare.Added"), "500")]);
+        compare.Summary.ShouldBe(string.Format(T("Compare.Summary"), 118, 1, 1, 1));
+        h.Screenshot("70-compare-data");
+        u.TypeInto(u.Find<TextBox>(T("Compare.Key")), "nope");
+        u.Button(T("Compare.Run"));
+
+        await Until(() => compare.SummaryIsError, "the bad key");
+        u.TypeInto(u.Find<TextBox>(T("Compare.Right")), "ed_links.missing");
+        u.Button(T("Compare.Run"));
+        await Until(() => compare.SummaryIsError && compare.Summary!.Contains("missing", StringComparison.Ordinal), "the missing table");
+        u.TypeInto(u.Find<TextBox>(T("Compare.Left")), "ed_links.parts");
+        parts.Table.Name.ShouldBe("parts");
+    }
 }
