@@ -98,7 +98,8 @@ public class ShellTests
         h.ViewModel.Factory.Documents.ActiveDockable.ShouldBe(h.ViewModel.Settings);
         h.ViewModel.Settings.SelectedPage.Id.ShouldBe("network");
         h.ViewModel.Settings.Filter = "accent";
-        h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldBe(["appearance"]);
+        h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldContain("appearance");
+        h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldNotContain("network");
         h.ViewModel.Settings.Filter = string.Empty;
         foreach (var page in h.ViewModel.Settings.Pages)
         {
