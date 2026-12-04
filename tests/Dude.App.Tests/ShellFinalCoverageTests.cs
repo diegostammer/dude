@@ -217,4 +217,35 @@ public class ShellFinalCoverageTests
         vm.Factory.ActiveDocument.ShouldNotBe(truncated);
         ((FileDocumentViewModel)vm.Factory.ActiveDocument!).Text.ShouldBe("select 'kept';");
     }
+
+    [AvaloniaFact]
+    public void Every_saved_tab_kind_is_recreated_or_skipped_whatever_its_data_source()
+    {
+        using var h = new Harness();
+        var vm = h.ViewModel;
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Kinds" });
+        var dataSourceKinds = new[]
+        {
+            DataSourceEditorViewModel.KindName, QueryConsoleViewModel.KindName, TableEditorViewModel.KindName, DefinitionDocumentViewModel.KindName,
+            SessionsDocumentViewModel.KindName, ServerDashboardViewModel.KindName, FindInDataViewModel.KindName, SchemaScopeViewModel.KindName,
+            RolesViewModel.KindName, HealthViewModel.KindName, PrivilegesViewModel.KindName, VirtualRulesViewModel.KindName,
+        };
+
+        // An unknown data source (deleted since the session was saved): nothing is reopened, nothing fails.
+        foreach (var kind in dataSourceKinds)
+        {
+            vm.CreateDocument(kind, $"{kind}:{Guid.NewGuid():N}").ShouldBeNull(kind);
+        }
+
+        // Every other kind is created from its id, or skipped on purpose; none falls through to the tool tabs by mistake.
+        foreach (var (kind, create) in vm.Creators)
+        {
+            Should.NotThrow(() => create($"{kind}:{source.Id:N}"), kind);
+        }
+
+        // A table tab needs its table in the id.
+        vm.CreateDocument(TableEditorViewModel.KindName, $"{TableEditorViewModel.KindName}:{source.Id:N}").ShouldBeNull();
+        vm.CreateDocument(TableEditorViewModel.KindName, TableEditorViewModel.NewId(source, new Sdk.Editing.TableRef("public", "items"))).ShouldBeOfType<TableEditorViewModel>();
+        vm.CreateDocument(CsvTableViewModel.KindName, $"{CsvTableViewModel.KindName}:/nowhere/x.csv").ShouldBeNull();
+    }
 }

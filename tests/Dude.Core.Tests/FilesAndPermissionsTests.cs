@@ -333,6 +333,7 @@ public class CoverageEdgeTests : IDisposable
         EditorConfig.Matches("a,b", "a,b").ShouldBeTrue(); // a comma outside braces is a comma
         EditorConfig.Matches("a}b", "a}b").ShouldBeTrue(); // so is a closing brace without an opening one
         EditorConfig.Matches("**.sql", "x/y.sql").ShouldBeTrue();
+        EditorConfig.Matches("data*", "data_2026.sql").ShouldBeTrue(); // a single star at the end
     }
 
     [Fact]

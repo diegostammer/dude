@@ -158,6 +158,8 @@ public class MetadataTests
         orders.Ancestor(ObjectKind.Database)!.Name.ShouldBe("shop");
         orders.Ancestor(ObjectKind.Table).ShouldBeSameAs(orders);
         orders.Ancestor(ObjectKind.Role).ShouldBeNull();
+        orders.SchemaName.ShouldBe("public");
+        source.Descendants().Single(o => o.Kind == ObjectKind.Database).SchemaName.ShouldBeNull();
         orders.ChildrenOf(ObjectKind.Column).Count().ShouldBe(3);
         orders.Find(ObjectKind.Column, "Total")!.Column!.Default.ShouldBe("0");
         orders.Find(ObjectKind.Column, "total")!.Name.ShouldBe("Total");

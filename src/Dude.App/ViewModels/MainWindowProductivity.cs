@@ -143,7 +143,7 @@ public sealed partial class MainWindowViewModel
         {
             return explorer.Selected switch
             {
-                ObjectNode node => ObjectLink.For(node.EffectiveSource, node.Model.Kind.ToString().ToLowerInvariant(), node.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, node.Model.Name),
+                ObjectNode node => ObjectLink.For(node.EffectiveSource, node.Model.Kind.ToString().ToLowerInvariant(), node.Model.SchemaName, node.Model.Name),
                 _ when explorer.SelectedSource is { } source => ObjectLink.For(source.Source),
                 _ => null,
             };

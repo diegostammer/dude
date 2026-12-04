@@ -379,7 +379,11 @@ public class ShellChromeUiTests
         var script = Path.Combine(h.Root, "monthly.sql");
         File.WriteAllText(script, "select 1;");
         u.Press(PhysicalKey.O, Ctrl | Shift);
-        u.SelectAllAndType(script);
+        u.SelectAllAndType(Path.Combine(h.Root, "no-such-prefix-"));
+        h.ViewModel.Prompt.Suggestions.ShouldBeEmpty();
+        u.Press(PhysicalKey.Tab); // nothing to complete: the text stays as typed and Tab moves on
+        h.ViewModel.Prompt.Text.ShouldBe(Path.Combine(h.Root, "no-such-prefix-"));
+        u.TypeInto(u.Find<TextBox>("PromptText"), script);
         u.Press(PhysicalKey.Enter);
         var tab = f.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();
         u.Press(PhysicalKey.H, Ctrl | Shift);

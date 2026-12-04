@@ -230,6 +230,9 @@ public sealed class DbObject(ObjectKind kind, string name)
         }
     }
 
+    /// <summary>Name of the schema this object is in (or is), or null for objects outside schemas (databases, roles).</summary>
+    public string? SchemaName => Ancestor(ObjectKind.Schema)?.Name;
+
     /// <summary>Nearest ancestor (or this node) of <paramref name="kind"/>.</summary>
     public DbObject? Ancestor(ObjectKind kind)
     {

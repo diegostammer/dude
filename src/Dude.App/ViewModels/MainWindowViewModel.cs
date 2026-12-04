@@ -235,45 +235,52 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>The window opens the context menu of the focused control (Shift+F10).</summary>
     public event EventHandler? ContextMenuRequested;
 
-    /// <summary>Creates a tab of a kind with an id (session restore, duplicate, reopen).</summary>
-    public DudeDocument? CreateDocument(string kind, string id) => kind switch
+    /// <summary>How each kind of tab is created again from its id; kinds not listed are tool tabs (see CreateToolDocument).</summary>
+    internal Dictionary<string, Func<string, DudeDocument?>> Creators => _creators ??= new(StringComparer.Ordinal)
     {
-        WelcomeDocumentViewModel.KindName => new WelcomeDocumentViewModel(_services, id) { OpenRecent = path => OpenWorkspaceFolder(path) },
-        SettingsDocumentViewModel.KindName => id == Settings.Id ? Settings : new SettingsDocumentViewModel(_services, this, id),
-        FileDocumentViewModel.KindName => null, // file tabs are recreated from their saved path
-        DataSourceEditorViewModel.KindName => DataSourceFor(id) is { } source ? Editor(source) : null,
-        QueryConsoleViewModel.KindName => DataSourceFor(id) is { } source ? Console(source, id) : null,
-        QueryLogDocumentViewModel.KindName => new QueryLogDocumentViewModel(_services, id),
-        TableEditorViewModel.KindName => DataSourceFor(id) is { } source && TableEditorViewModel.TableOf(id) is { } table ? TableEditor(source, table, id) : null,
-        ConnectionTypesViewModel.KindName => ConnectionTypesTab(),
-        ConnectionCatalogViewModel.KindName => Catalog(),
-        FoundDatabasesViewModel.KindName => new FoundDatabasesViewModel(_services, string.Empty, [], id),
-        TunnelsViewModel.KindName => new TunnelsViewModel(_services),
-        CloudExplorerViewModel.KindName => CloudExplorer(),
-        DataSourcesManagerViewModel.KindName => Manager(),
-        AuditLogViewModel.KindName => new AuditLogViewModel(_services, id),
-        ConnectionProfilesViewModel.KindName => new ConnectionProfilesViewModel(_services) { Confirm = Confirm.AskAsync, AskPath = AskPathAsync },
-        DefinitionDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
-        SessionsDocumentViewModel.KindName => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
-        ServerDashboardViewModel.KindName => DataSourceFor(id) is { } source ? new ServerDashboardViewModel(_services, source, id) : null,
-        ExportViewModel.KindName or ImportViewModel.KindName or CompareDataViewModel.KindName => null, // a finished task, nothing to reopen
-        CsvTableViewModel.KindName => CsvTableViewModel.PathOf(id) is { } csv && File.Exists(csv) ? new CsvTableViewModel(csv, id) : null,
-        FindObjectsViewModel.KindName => FindObjects(id),
-        FindInDataViewModel.KindName => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
-        SchemaScopeViewModel.KindName => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
-        RolesViewModel.KindName => DataSourceFor(id) is { } source ? Roles(source, id) : null,
-        HealthViewModel.KindName => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
-        PrivilegesViewModel.KindName => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
-        ColumnUsagesViewModel.KindName => null, // a usage list is a snapshot; it is not reopened
-        FilterSetsViewModel.KindName => FilterSets(id),
-        FindInFilesViewModel.KindName => new FindInFilesViewModel(Factory.Files, id),
-        GenerateSqlViewModel.KindName => null, // a generated statement is not kept between sessions
-        CliConsoleViewModel.KindName => null, // a client that ended is not started again by itself
-        FileScopesViewModel.KindName => new FileScopesViewModel(Factory.Files, id),
-        ImageDocumentViewModel.KindName => id[(ImageDocumentViewModel.KindName.Length + 1)..] is var image && File.Exists(image) ? new ImageDocumentViewModel(Factory.Files, image) : null,
-        VirtualRulesViewModel.KindName => DataSourceFor(id) is { } source && DataSourceNodeOf(source) is { } node ? new VirtualRulesViewModel(_services, Factory.Explorer, node) : null,
-        _ => CreateToolDocument(kind, id),
+        [WelcomeDocumentViewModel.KindName] = id => new WelcomeDocumentViewModel(_services, id) { OpenRecent = path => OpenWorkspaceFolder(path) },
+        [SettingsDocumentViewModel.KindName] = id => id == Settings.Id ? Settings : new SettingsDocumentViewModel(_services, this, id),
+        [FileDocumentViewModel.KindName] = id => null, // file tabs are recreated from their saved path
+        [DataSourceEditorViewModel.KindName] = id => DataSourceFor(id) is { } source ? Editor(source) : null,
+        [QueryConsoleViewModel.KindName] = id => DataSourceFor(id) is { } source ? Console(source, id) : null,
+        [QueryLogDocumentViewModel.KindName] = id => new QueryLogDocumentViewModel(_services, id),
+        [TableEditorViewModel.KindName] = id => DataSourceFor(id) is { } source && TableEditorViewModel.TableOf(id) is { } table ? TableEditor(source, table, id) : null,
+        [ConnectionTypesViewModel.KindName] = id => ConnectionTypesTab(),
+        [ConnectionCatalogViewModel.KindName] = id => Catalog(),
+        [FoundDatabasesViewModel.KindName] = id => new FoundDatabasesViewModel(_services, string.Empty, [], id),
+        [TunnelsViewModel.KindName] = id => new TunnelsViewModel(_services),
+        [CloudExplorerViewModel.KindName] = id => CloudExplorer(),
+        [DataSourcesManagerViewModel.KindName] = id => Manager(),
+        [AuditLogViewModel.KindName] = id => new AuditLogViewModel(_services, id),
+        [ConnectionProfilesViewModel.KindName] = id => new ConnectionProfilesViewModel(_services) { Confirm = Confirm.AskAsync, AskPath = AskPathAsync },
+        [DefinitionDocumentViewModel.KindName] = id => DataSourceFor(id) is { } source ? Definition(source, string.Empty, string.Empty, id) : null,
+        [SessionsDocumentViewModel.KindName] = id => DataSourceFor(id) is { } source ? Sessions(source, id) : null,
+        [ServerDashboardViewModel.KindName] = id => DataSourceFor(id) is { } source ? new ServerDashboardViewModel(_services, source, id) : null,
+        [ExportViewModel.KindName] = id => null, // a finished task, nothing to reopen
+        [ImportViewModel.KindName] = id => null, // a finished task, nothing to reopen
+        [CompareDataViewModel.KindName] = id => null, // a finished task, nothing to reopen
+        [CsvTableViewModel.KindName] = id => CsvTableViewModel.PathOf(id) is { } csv && File.Exists(csv) ? new CsvTableViewModel(csv, id) : null,
+        [FindObjectsViewModel.KindName] = id => FindObjects(id),
+        [FindInDataViewModel.KindName] = id => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
+        [SchemaScopeViewModel.KindName] = id => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
+        [RolesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Roles(source, id) : null,
+        [HealthViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
+        [PrivilegesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
+        [ColumnUsagesViewModel.KindName] = id => null, // a usage list is a snapshot; it is not reopened
+        [FilterSetsViewModel.KindName] = id => FilterSets(id),
+        [FindInFilesViewModel.KindName] = id => new FindInFilesViewModel(Factory.Files, id),
+        [GenerateSqlViewModel.KindName] = id => null, // a generated statement is not kept between sessions
+        [CliConsoleViewModel.KindName] = id => null, // a client that ended is not started again by itself
+        [FileScopesViewModel.KindName] = id => new FileScopesViewModel(Factory.Files, id),
+        [ImageDocumentViewModel.KindName] = id => id[(ImageDocumentViewModel.KindName.Length + 1)..] is var image && File.Exists(image) ? new ImageDocumentViewModel(Factory.Files, image) : null,
+        [VirtualRulesViewModel.KindName] = id => DataSourceFor(id) is { } source && DataSourceNodeOf(source) is { } node ? new VirtualRulesViewModel(_services, Factory.Explorer, node) : null,
     };
+
+    private Dictionary<string, Func<string, DudeDocument?>>? _creators;
+
+    /// <summary>Creates a tab of a kind with an id (session restore, duplicate, reopen).</summary>
+    public DudeDocument? CreateDocument(string kind, string id) =>
+        Creators.TryGetValue(kind, out var create) ? create(id) : CreateToolDocument(kind, id);
 
     public DockFactory Factory { get; }
 
@@ -580,8 +587,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private TableEditorViewModel TableEditor(DataSource source, Sdk.Editing.TableRef table, string? id = null) =>
         Wire(new TableEditorViewModel(_services, source, table, () => DataSourceNodeOf(source)?.Model, id));
 
-    private DataSourceNode? DataSourceNodeOf(DataSource source) =>
-        Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id);
+    private DataSourceNode? DataSourceNodeOf(DataSource source)
+    {
+        foreach (var root in Factory.Explorer.Roots)
+        {
+            foreach (var node in Flatten(root))
+            {
+                if (node is DataSourceNode found && found.Source.Id == source.Id)
+                {
+                    return found;
+                }
+            }
+        }
+
+        return null;
+    }
 
     private static bool IsTableLike(ObjectNode node) =>
         node.Model.Kind is Sdk.Metadata.ObjectKind.Table or Sdk.Metadata.ObjectKind.View or Sdk.Metadata.ObjectKind.MaterializedView or Sdk.Metadata.ObjectKind.ForeignTable;
