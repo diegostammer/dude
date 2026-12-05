@@ -1978,6 +1978,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
         IsRunning = IsBusy = true;
         _running = new CancellationTokenSource();
+        var collected = new TargetResults(MergeTargetResults, AddServerColumns, Text);
         try
         {
             foreach (var target in targets)
@@ -1996,7 +1997,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                     };
                     await foreach (var e in runner.RunAsync(Text, options, this, _running.Token).ConfigureAwait(true))
                     {
-                        if (e is StatementFinished { Error: { } error })
+                        if (e is StatementOutput output)
+                        {
+                            collected.Take(target, output.Event);
+                        }
+                        else if (e is StatementFinished { Error: { } error })
                         {
                             Output.Add($"{target.Name}: {error.Text}");
                         }
@@ -2024,6 +2029,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             _running = null;
         }
 
+        ShowTargetResults(collected);
         OutputRequested?.Invoke(this, EventArgs.Empty);
     }
 

@@ -166,8 +166,12 @@
     <!-- Run the script on several data sources -->
     <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="10,6" IsVisible="{Binding ShowTargets}">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Classes="accent" VerticalAlignment="Top" Content="{l:Tr Console.RunOnTargets}" Command="{Binding RunOnTargetsCommand}"
-                AutomationProperties.Name="{l:Tr Console.RunOnTargets}" />
+        <StackPanel DockPanel.Dock="Right" Spacing="4" VerticalAlignment="Top">
+          <Button Classes="accent" HorizontalAlignment="Right" Content="{l:Tr Console.RunOnTargets}" Command="{Binding RunOnTargetsCommand}"
+                  AutomationProperties.Name="{l:Tr Console.RunOnTargets}" />
+          <CheckBox IsChecked="{Binding MergeTargetResults}" Content="{l:Tr Console.MergeTargetResults}" AutomationProperties.Name="{l:Tr Console.MergeTargetResults}" />
+          <CheckBox IsChecked="{Binding AddServerColumns}" Content="{l:Tr Console.AddServerColumns}" AutomationProperties.Name="{l:Tr Console.AddServerColumns}" />
+        </StackPanel>
         <ItemsControl ItemsSource="{Binding Targets}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>

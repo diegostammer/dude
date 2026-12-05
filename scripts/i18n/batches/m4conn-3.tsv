@@ -1,0 +1,60 @@
+@keys Enum.GridDoubleClick.SelectRow,Settings.GridDetectJson,Settings.GridBorderColor
+en	Selects the whole row	Open text that holds JSON as JSON	Cell border colour
+de	Markiert die ganze Zeile	Text mit JSON als JSON öffnen	Farbe der Zellränder
+fr	Sélectionne toute la ligne	Ouvrir en JSON le texte qui contient du JSON	Couleur des bordures de cellule
+es	Selecciona toda la fila	Abrir como JSON el texto que contiene JSON	Color del borde de las celdas
+it	Seleziona l'intera riga	Apri come JSON il testo che contiene JSON	Colore dei bordi delle celle
+pt-BR	Seleciona a linha inteira	Abrir como JSON o texto que contém JSON	Cor da borda das células
+pt-PT	Seleciona a linha inteira	Abrir como JSON o texto que contém JSON	Cor do contorno das células
+nl	Selecteert de hele rij	Tekst met JSON als JSON openen	Kleur van celranden
+sv	Markerar hela raden	Öppna text som innehåller JSON som JSON	Färg på cellkanter
+da	Markerer hele rækken	Åbn tekst med JSON som JSON	Farve på cellekanter
+nb	Merker hele raden	Åpne tekst som inneholder JSON som JSON	Farge på cellekanter
+fi	Valitsee koko rivin	Avaa JSONia sisältävä teksti JSONina	Solujen reunojen väri
+is	Velur alla línuna	Opna texta með JSON sem JSON	Litur á reitajöðrum
+fo	Velur alla røðina	Lat tekst við JSON upp sum JSON	Litur á reitarøndum
+pl	Zaznacza cały wiersz	Otwieraj tekst zawierający JSON jako JSON	Kolor obramowania komórek
+cs	Vybere celý řádek	Otevírat text obsahující JSON jako JSON	Barva okrajů buněk
+sk	Vyberie celý riadok	Otvárať text obsahujúci JSON ako JSON	Farba okrajov buniek
+sl	Izbere celo vrstico	Besedilo z JSON odpri kot JSON	Barva robov celic
+hr	Odabire cijeli redak	Otvori tekst koji sadrži JSON kao JSON	Boja obruba ćelija
+bs	Bira cijeli red	Otvori tekst koji sadrži JSON kao JSON	Boja ivica ćelija
+sr-Cyrl	Бира цео ред	Отвори текст који садржи JSON као JSON	Боја ивица ћелија
+mk	Го избира целиот ред	Отвори текст што содржи JSON како JSON	Боја на рабовите на ќелиите
+bg	Избира целия ред	Отваряне на текст с JSON като JSON	Цвят на рамките на клетките
+ru	Выделяет всю строку	Открывать текст с JSON как JSON	Цвет границ ячеек
+uk	Виділяє весь рядок	Відкривати текст із JSON як JSON	Колір меж клітинок
+be	Вылучае ўвесь радок	Адкрываць тэкст з JSON як JSON	Колер меж ячэек
+et	Valib kogu rea	Ava JSON-i sisaldav tekst JSON-ina	Lahtrite äärise värv
+lv	Atlasa visu rindu	Atvērt tekstu ar JSON kā JSON	Šūnu apmales krāsa
+lt	Pažymi visą eilutę	Atidaryti tekstą su JSON kaip JSON	Langelių kraštinių spalva
+hu	Kijelöli a teljes sort	JSON-t tartalmazó szöveg megnyitása JSON-ként	Cellaszegélyek színe
+ro	Selectează întregul rând	Deschide ca JSON textul care conține JSON	Culoarea bordurii celulelor
+sq	Zgjedh të gjithë rreshtin	Hap si JSON tekstin që përmban JSON	Ngjyra e kufijve të qelizave
+el	Επιλέγει ολόκληρη τη γραμμή	Άνοιγμα κειμένου με JSON ως JSON	Χρώμα περιγράμματος κελιών
+tr	Satırın tamamını seçer	JSON içeren metni JSON olarak aç	Hücre kenarlığı rengi
+az	Bütün sətri seçir	JSON olan mətni JSON kimi aç	Xana haşiyəsinin rəngi
+hy	Ընտրում է ամբողջ տողը	JSON պարունակող տեքստը բացել որպես JSON	Վանդակների եզրագծի գույնը
+ka	მთელ მწკრივს ირჩევს	JSON-ის შემცველი ტექსტის JSON-ად გახსნა	უჯრების საზღვრის ფერი
+ar	يحدد الصف بأكمله	فتح النص الذي يحتوي على JSON بصيغة JSON	لون حدود الخلايا
+ur	پوری قطار منتخب کرتا ہے	JSON والا متن JSON کے طور پر کھولیں	خانوں کی سرحد کا رنگ
+hi	पूरी पंक्ति चुनता है	JSON वाले टेक्स्ट को JSON के रूप में खोलें	सेल बॉर्डर का रंग
+mr	संपूर्ण पंक्ती निवडते	JSON असलेला मजकूर JSON म्हणून उघडा	सेल किनारीचा रंग
+bn	পুরো সারি নির্বাচন করে	JSON থাকা টেক্সট JSON হিসেবে খুলুন	সেলের সীমানার রং
+ta	முழு வரிசையையும் தேர்ந்தெடுக்கும்	JSON உள்ள உரையை JSON ஆகத் திற	கலத்தின் எல்லை நிறம்
+te	మొత్తం వరుసను ఎంచుకుంటుంది	JSON ఉన్న వచనాన్ని JSONగా తెరువు	సెల్ అంచు రంగు
+vi	Chọn cả hàng	Mở văn bản chứa JSON dưới dạng JSON	Màu viền ô
+id	Memilih seluruh baris	Buka teks yang berisi JSON sebagai JSON	Warna batas sel
+ja	行全体を選択	JSON を含むテキストを JSON として開く	セルの罫線の色
+ko	행 전체 선택	JSON이 든 텍스트를 JSON으로 열기	셀 테두리 색
+zh-Hans	选中整行	将包含 JSON 的文本作为 JSON 打开	单元格边框颜色
+zh-Hant	選取整列	將包含 JSON 的文字以 JSON 開啟	儲存格框線色彩
+ca	Selecciona tota la fila	Obre com a JSON el text que conté JSON	Color de la vora de les cel·les
+eu	Errenkada osoa hautatzen du	Ireki JSON duen testua JSON gisa	Gelaxken ertzen kolorea
+gl	Selecciona a fila enteira	Abrir como JSON o texto que contén JSON	Cor do bordo das celas
+cy	Yn dewis y rhes gyfan	Agor testun sy'n cynnwys JSON fel JSON	Lliw ffin y celloedd
+ga	Roghnaíonn sé an tsraith ar fad	Oscail téacs ina bhfuil JSON mar JSON	Dath imlíne na gcealla
+mt	Jagħżel ir-ringiela kollha	Iftaħ bħala JSON it-test li fih JSON	Kulur tal-bordura taċ-ċelloli
+lb	Wielt déi ganz Zeil	Text mat JSON als JSON opmaachen	Faarf vun de Zellrännere
+rm	Tscherna l'entira lingia	Avrir text cun JSON sco JSON	Colur dals urs da las cellas
+pcm	E dey select di whole row	Open text wey get JSON as JSON	Cell border colour

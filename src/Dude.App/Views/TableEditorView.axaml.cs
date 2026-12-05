@@ -25,6 +25,9 @@ public sealed partial class TableEditorView : UserControl
     private int _clicks;
     private bool _wholeGrid;
 
+    /// <summary>The row double-clicked to select all of its cells, while it alone stays selected.</summary>
+    private object? _wholeRow;
+
     public TableEditorView()
     {
         AvaloniaXamlLoader.Load(this);
@@ -251,6 +254,11 @@ public sealed partial class TableEditorView : UserControl
                 _grid.CancelEdit();
                 await _editor.CopyCellAsync().ConfigureAwait(true);
                 break;
+            case Core.Settings.GridDoubleClick.SelectRow:
+                _grid.CancelEdit();
+                _wholeRow = _grid.SelectedItem;
+                SyncSelection();
+                break;
         }
     }
 
@@ -297,6 +305,12 @@ public sealed partial class TableEditorView : UserControl
             _grid.FontSize = settings.FontSize;
         }
 
+        if (settings.BorderColor.Length > 0 && Avalonia.Media.Color.TryParse(settings.BorderColor, out var border))
+        {
+            var lines = new Avalonia.Media.SolidColorBrush(border);
+            (_grid.HorizontalGridLinesBrush, _grid.VerticalGridLinesBrush) = (lines, lines);
+        }
+
 
         _grid.RowHeight = EditableGrid.RowHeight(_editor.WrapsAny);
         _grid.FrozenColumnCount = _editor.PinnedCount;
@@ -314,6 +328,20 @@ public sealed partial class TableEditorView : UserControl
                 ? name
                 : $"{name} {(_editor.Sort[index].Descending ? "↓" : "↑")}{(_editor.Sort.Count > 1 ? (index + 1).ToString(CultureInfo.InvariantCulture) : string.Empty)}";
             column.Header = _editor.Appearance.ShowColumnTypes ? $"{header}\n{_editor.TypeLineOf(name)}" : header;
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(TipHeaders, Avalonia.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Pointing at a column header tells the column's data type.</summary>
+    private void TipHeaders()
+    {
+        foreach (var header in _grid.GetVisualDescendants().OfType<DataGridColumnHeader>())
+        {
+            if (_grid.Columns.FirstOrDefault(c => header.Content is string text && Equals(c.Header, text))?.Tag is string name)
+            {
+                ToolTip.SetTip(header, $"{name}: {_editor!.TypeLineOf(name)}");
+            }
         }
     }
 
@@ -357,8 +385,9 @@ public sealed partial class TableEditorView : UserControl
         var rows = _grid.SelectedItems.OfType<GridRow>().ToList();
         _editor.SelectedRows = rows;
         _wholeGrid &= rows.Count == _editor.Rows.Count;
+        _wholeRow = rows is [var only] && only == _wholeRow ? only : null;
         var ordinal = _grid.CurrentColumn?.Tag is string name ? _editor.Columns.First(c => c.Name == name).Ordinal : -1;
-        IReadOnlyList<int> ordinals = _wholeGrid ? [.. _editor.VisibleColumns.Select(c => c.Ordinal)] : [ordinal];
+        IReadOnlyList<int> ordinals = _wholeGrid || _wholeRow is not null ? [.. _editor.VisibleColumns.Select(c => c.Ordinal)] : [ordinal];
         _editor.SelectedCells = ordinal < 0 ? [] : [.. rows.SelectMany(r => ordinals.Select(o => (r, o)))];
         _editor.SelectionChanged();
     }

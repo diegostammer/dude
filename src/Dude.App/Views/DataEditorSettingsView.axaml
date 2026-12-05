@@ -40,6 +40,9 @@
     <CheckBox IsChecked="{Binding ShowHints}" Content="{l:Tr Settings.GridHints}" AutomationProperties.Name="{l:Tr Settings.GridHints}" />
     <CheckBox IsChecked="{Binding SuggestValues}" Content="{l:Tr Settings.GridSuggest}" AutomationProperties.Name="{l:Tr Settings.GridSuggest}" />
     <CheckBox IsChecked="{Binding AutoRecordMode}" Content="{l:Tr Settings.GridAutoRecord}" AutomationProperties.Name="{l:Tr Settings.GridAutoRecord}" />
+    <CheckBox IsChecked="{Binding DetectJsonInText}" Content="{l:Tr Settings.GridDetectJson}" AutomationProperties.Name="{l:Tr Settings.GridDetectJson}" />
+    <TextBlock Text="{l:Tr Settings.GridBorderColor}" />
+    <TextBox Text="{Binding BorderColor}" Width="120" HorizontalAlignment="Left" PlaceholderText="#RRGGBB" AutomationProperties.Name="{l:Tr Settings.GridBorderColor}" />
     <TextBlock Text="{l:Tr Settings.GridPager}" />
     <ComboBox ItemsSource="{Binding PagerPlaces}" SelectedItem="{Binding Pager}" Width="220" AutomationProperties.Name="{l:Tr Settings.GridPager}">
       <ComboBox.ItemTemplate>

@@ -60,7 +60,8 @@ public static class CellValues
     /// text that parses as a JSON object or array is JSON (columns often keep JSON in text), "&lt;" … "&gt;" that parses
     /// is XML, and an absolute http(s) URL is a URL.
     /// </summary>
-    public static ValueKind Detect(object? value, string? typeName = null)
+    /// <param name="jsonInText">Whether text that parses as JSON counts as JSON (off: only json columns are).</param>
+    public static ValueKind Detect(object? value, string? typeName = null, bool jsonInText = true)
     {
         var type = (typeName ?? string.Empty).ToLowerInvariant();
         return value switch
@@ -70,7 +71,7 @@ public static class CellValues
             bool => ValueKind.Boolean,
             string when type is "json" or "jsonb" => ValueKind.Json,
             string when type == "xml" => ValueKind.Xml,
-            string text => DetectText(text),
+            string text => DetectText(text, jsonInText),
             DateTime or DateTimeOffset or DateOnly or TimeOnly or TimeSpan => ValueKind.Temporal,
             byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal or System.Numerics.BigInteger => ValueKind.Number,
             IEnumerable => ValueKind.Array,
@@ -78,10 +79,10 @@ public static class CellValues
         };
     }
 
-    private static ValueKind DetectText(string text)
+    private static ValueKind DetectText(string text, bool json)
     {
         var trimmed = text.AsSpan().Trim();
-        if (trimmed.Length >= 2 && ((trimmed[0] == '{' && trimmed[^1] == '}') || (trimmed[0] == '[' && trimmed[^1] == ']')) && CheckJson(text).IsValid)
+        if (json && trimmed.Length >= 2 && ((trimmed[0] == '{' && trimmed[^1] == '}') || (trimmed[0] == '[' && trimmed[^1] == ']')) && CheckJson(text).IsValid)
         {
             return ValueKind.Json;
         }
