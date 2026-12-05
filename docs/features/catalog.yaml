@@ -3869,7 +3869,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CONN-0216
   key: connectivity|ssh tunnel plink openssh
   title: SSH tunnel via plink or OpenSSH
@@ -4102,7 +4102,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CONN-0230
   key: connectivity|ldap sasl kerbero authentication
   title: LDAP SASL Kerberos authentication
@@ -4118,7 +4118,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CONN-0231
   key: connectivity|native kerbero authentication
   title: Native Kerberos authentication
@@ -4134,7 +4134,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CONN-0232
   key: connectivity|ssl key cert ca cipher file
   title: SSL key, cert, CA and cipher files
@@ -6041,7 +6041,7 @@
   source_urls:
   - https://support-public.cfm.quest.com/80563_ToadDataPoint_2025_R2_ReleaseNotes.pdf
   variants: []
-  milestone: M3
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -35687,7 +35687,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: BKUP-0031
   key: backup-restore|partial backup transportable tablespace
   title: Partial backups and transportable tablespaces
@@ -35703,7 +35703,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: BKUP-0032
   key: backup-restore|backup compression redo only incremental
   title: Backup compression and redo-only incrementals
@@ -35719,7 +35719,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: BKUP-0033
   key: backup-restore|backup image file
   title: Backup to image file
@@ -35735,7 +35735,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: BKUP-0034
   key: backup-restore|backup recovery wizard
   title: Backup recovery wizard
@@ -35751,7 +35751,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: BKUP-0035
   key: backup-restore|backup history logs
   title: Backup history and logs
@@ -35767,7 +35767,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: BKUP-0036
   key: backup-restore|encrypted table backup password
   title: Encrypted table backup password
@@ -35783,7 +35783,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: BKUP-0037
   key: backup-restore|built backup object selection
   title: Built-in backup with object selection
@@ -37325,7 +37325,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0068
   key: admin-security|enterprise firewall management
   title: Enterprise Firewall management
@@ -37341,7 +37341,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0069
   key: admin-security|reset password expired random temporary password
   title: Reset password to expired with random temporary password
