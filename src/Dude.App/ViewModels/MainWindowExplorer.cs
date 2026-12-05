@@ -40,6 +40,15 @@ public sealed partial class MainWindowViewModel
             document.PickFolder = title => FileDialogs is { } dialogs ? dialogs.OpenFolderAsync(title) : Task.FromResult<string?>(null);
             Factory.OpenDocument(document);
         };
+        explorer.MsDiagramRequested += async (_, request) => await OpenDatabaseDiagramAsync(request.Target, request.Tables).ConfigureAwait(true);
+        explorer.MsScriptsRequested += (_, document) =>
+        {
+            document.OpenConsole = (source, sql) => OpenConsole(source, sql);
+            document.Copy = CopyToClipboard;
+            document.PickFile = request => FileDialogs is { } dialogs ? dialogs.SaveFileAsync(request.Title, request.SuggestedName) : Task.FromResult<string?>(null);
+            document.PickFolder = title => FileDialogs is { } dialogs ? dialogs.OpenFolderAsync(title) : Task.FromResult<string?>(null);
+            Factory.OpenDocument(Admin(document));
+        };
         explorer.GenerateSqlRequested += (_, document) =>
         {
             document.OpenConsole = (source, sql) => OpenConsole(source, sql);
@@ -278,6 +287,7 @@ public sealed partial class MainWindowViewModel
             })
             { AskText = (title, text) => Prompt.AskAsync(title, text) }),
             "usages" => Usages(((ObjectNode)node).EffectiveSource, ((ObjectNode)node).Model.Path),
+            _ when kind.StartsWith("mssql", StringComparison.Ordinal) => SqlServerTool(kind, source, node),
             _ => SqlServerDocument(kind, source) ?? ObjectListViewModel.For(node),
         };
         return Factory.OpenDocument(document);

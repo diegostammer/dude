@@ -288,6 +288,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [MySqlPerformanceSetupViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlPerformanceSetupViewModel(_services, source, id)) : null,
         [MySqlMaintenanceViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlMaintenanceViewModel(_services, source, null, id) { AskText = (title, text) => Prompt.AskAsync(title, text) }) : null,
         [MySqlUsersViewModel.KindName] = id => DataSourceFor(id) is { } source ? Accounts(source, id) : null,
+        [MsAdminViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsAdmin(source, null, null, id) : null,
+        [MsLogViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsLog(source, id: id) : null,
+        [MsBackupViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsBackup(source, null, id) : null,
+        [MsRestoreViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsRestore(source, null, id) : null,
+        [MsPermissionsViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsPermissions(source, null, null, null, id) : null,
         [RolesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Roles(source, id) : null,
         [HealthViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
         [PrivilegesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
@@ -791,6 +796,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public void RequestContextMenu() => ContextMenuRequested?.Invoke(this, EventArgs.Empty);
 
     public void CopyToClipboard(string text) => ClipboardRequested?.Invoke(this, text);
+
+    /// <summary>Raised to put an image (PNG bytes) on the clipboard.</summary>
+    public event EventHandler<byte[]>? ImageClipboardRequested;
+
+    /// <summary>Puts an image (PNG bytes) on the clipboard.</summary>
+    public Task CopyImageToClipboard(byte[] png)
+    {
+        ImageClipboardRequested?.Invoke(this, png);
+        return Task.CompletedTask;
+    }
 
     /// <summary>Opens another main window on the same settings and workspace.</summary>
     public void NewWindow() => Windows?.Open();

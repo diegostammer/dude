@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.MsPermissionsView"
+             x:DataType="vm:MsPermissionsViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <TextBlock Text="{l:Tr MsPermissions.Scope}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}" MinWidth="160" Height="26" AutomationProperties.Name="{l:Tr MsPermissions.Scope}" />
+        <TextBlock Text="{l:Tr MsPermissions.Principal}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding Principals}" SelectedItem="{Binding Principal}" MinWidth="180" Height="26" AutomationProperties.Name="{l:Tr MsPermissions.Principal}" />
+        <Button Command="{Binding ApplyCommand}" Content="{l:Tr MsPermissions.Apply}" AutomationProperties.Name="{l:Tr MsPermissions.Apply}" Classes="accent" />
+        <Button Command="{Binding ShowEffectiveCommand}" Content="{l:Tr MsPermissions.Effective}" AutomationProperties.Name="{l:Tr MsPermissions.Effective}" />
+        <Button Command="{Binding CopyScriptCommand}" Content="{l:Tr Model.CopyScript}" AutomationProperties.Name="{l:Tr Model.CopyScript}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </WrapPanel>
+    </Border>
+    <Grid ColumnDefinitions="260,*,300" Margin="6">
+      <DockPanel Grid.Column="0" Margin="0,0,6,0">
+        <TextBox DockPanel.Dock="Top" Text="{Binding Search}" PlaceholderText="{l:Tr MsPermissions.Search}" AutomationProperties.Name="{l:Tr MsPermissions.Search}" Margin="0,0,0,4" />
+        <ListBox ItemsSource="{Binding Securables}" SelectedItem="{Binding Securable}" AutomationProperties.Name="{l:Tr MsPermissions.Securables}" />
+      </DockPanel>
+      <DockPanel Grid.Column="1">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,90,110,90" Margin="0,0,0,4">
+          <TextBlock Text="{l:Tr MsPermissions.Permission}" FontWeight="SemiBold" />
+          <TextBlock Grid.Column="1" Text="GRANT" FontWeight="SemiBold" />
+          <TextBlock Grid.Column="2" Text="WITH GRANT" FontWeight="SemiBold" />
+          <TextBlock Grid.Column="3" Text="DENY" FontWeight="SemiBold" />
+        </Grid>
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Permissions}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MsPermission">
+                <Grid ColumnDefinitions="*,90,110,90">
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                  <CheckBox Grid.Column="1" IsChecked="{Binding Grant}" AutomationProperties.Name="{Binding Name, StringFormat='{}{0} GRANT'}" />
+                  <CheckBox Grid.Column="2" IsChecked="{Binding WithGrant}" AutomationProperties.Name="{Binding Name, StringFormat='{}{0} WITH GRANT'}" />
+                  <CheckBox Grid.Column="3" IsChecked="{Binding Deny}" AutomationProperties.Name="{Binding Name, StringFormat='{}{0} DENY'}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+      <Grid Grid.Column="2" RowDefinitions="*,Auto,*" Margin="6,0,0,0">
+        <TextBox Text="{Binding Script, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                 FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Ms.ScriptPreview}" />
+        <TextBlock Grid.Row="1" Text="{l:Tr MsPermissions.Effective}" FontWeight="SemiBold" Margin="0,6,0,0" />
+        <c:TextTableGrid Grid.Row="2" Table="{Binding Effective}" AutomationProperties.Name="{l:Tr MsPermissions.Effective}" />
+      </Grid>
+    </Grid>
+  </DockPanel>
+</UserControl>
