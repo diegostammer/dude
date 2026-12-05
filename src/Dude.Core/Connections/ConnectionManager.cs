@@ -25,6 +25,9 @@ public sealed class DriverRegistry
 
     public IDriver Get(string id) => _drivers.TryGetValue(id, out var driver) ? driver : throw new ConnectionException($"No driver is installed for '{id}'.");
 
+    /// <summary>The dialect of the driver <paramref name="id"/>: Transact-SQL for SQL Server drivers (see <see cref="Sdk.Dialects.SqlDialects.For"/>).</summary>
+    public Sdk.Dialects.SqlDialect DialectOf(string id) => Sdk.Dialects.SqlDialects.For(Get(id));
+
     /// <summary>The driver whose URL schemes accept <paramref name="url"/> (database type auto-detection).</summary>
     public IDriver? ForUrl(string url) => _drivers.Values.FirstOrDefault(d => d.Info.Accepts(url));
 }
