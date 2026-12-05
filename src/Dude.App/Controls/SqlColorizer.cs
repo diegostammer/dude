@@ -6,14 +6,11 @@ using Dude.Sql.Lexing;
 
 namespace Dude.App.Controls;
 
-/// <summary>Colours SQL in a read-only text view with DUDE's own lexer (DDL tabs).</summary>
+/// <summary>Colours SQL with DUDE's own lexer, so highlighting follows the dialect exactly (consoles and DDL tabs), in the syntax colours in use.</summary>
 public sealed class SqlColorizer(SqlDialect dialect) : DocumentColorizingTransformer
 {
-    private static readonly IBrush Keyword = new SolidColorBrush(Color.Parse("#4F8FE8"));
-    private static readonly IBrush Text = new SolidColorBrush(Color.Parse("#5FA35F"));
-    private static readonly IBrush Number = new SolidColorBrush(Color.Parse("#C9853B"));
-    private static readonly IBrush Comment = new SolidColorBrush(Color.Parse("#8A8A8A"));
-    private static readonly IBrush Special = new SolidColorBrush(Color.Parse("#B26ADB"));
+    /// <summary>A syntax colour of the scheme in use (Settings › Appearance, or the custom theme).</summary>
+    private static IBrush Brush(int kind) => Services.ThemeService.SyntaxBrushes[kind];
     private IReadOnlyList<Token> _tokens = [];
     private ITextSourceVersion? _version;
 
@@ -35,11 +32,11 @@ public sealed class SqlColorizer(SqlDialect dialect) : DocumentColorizingTransfo
 
             var brush = token.Kind switch
             {
-                TokenKind.Keyword => Keyword,
-                TokenKind.String => Text,
-                TokenKind.Number => Number,
-                TokenKind.LineComment or TokenKind.BlockComment => Comment,
-                TokenKind.Parameter or TokenKind.Variable or TokenKind.QuotedIdentifier => Special,
+                TokenKind.Keyword => Brush(0),
+                TokenKind.String => Brush(1),
+                TokenKind.Number => Brush(2),
+                TokenKind.LineComment or TokenKind.BlockComment => Brush(3),
+                TokenKind.Parameter or TokenKind.Variable or TokenKind.QuotedIdentifier => Brush(4),
                 _ => null,
             };
             if (brush is null)

@@ -1211,7 +1211,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     partial void OnTextChanged(string value) => Analyze();
 
-    partial void OnCaretChanged(int value) => FollowCaret();
+    partial void OnCaretChanged(int value)
+    {
+        FollowCaret();
+        HelpCaretMoved();
+    }
 
     partial void OnCaretStatementChanged(CaretStatementMode value) => FollowCaret();
 
@@ -1532,7 +1536,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     /// <summary>Runs the selection, or the statement at the caret.</summary>
     [RelayCommand]
-    public Task RunAsync() => Target(run: true) is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset) : Task.CompletedTask;
+    public Task RunAsync() => SelectionLength == 0 && _services.Settings.Current.Execution.ChooseStatement ? ChooseAndRunAsync() : RunSelectionOrStatementAsync();
+
+    private Task RunSelectionOrStatementAsync() => Target(run: true) is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset) : Task.CompletedTask;
 
     /// <summary>Runs the selection or the statement at the caret into a new result tab, keeping the previous results.</summary>
     [RelayCommand]
@@ -1611,6 +1617,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
 
         _timings.Clear();
+        _serverErrors.Clear();
+        RefreshProblems();
+        StartProgress(script);
         _services.RecentScripts.Remember(Source.Id, Text);
         Snapshot();
         var started = DateTimeOffset.Now;
@@ -1629,6 +1638,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 {
                     case StatementStarted s:
                         statement = s.Statement;
+                        ProgressStatement(s.Index);
                         RunningLine = LineOf(_runOffset + s.Statement.Start);
                         if (ShowSentSql)
                         {
@@ -1668,6 +1678,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         CapResults(current);
                         break;
                     case StatementOutput { Event: RowsChunk chunk } when current is not null:
+                        _progressRows += chunk.Rows.Count;
                         foreach (var row in chunk.Rows)
                         {
                             current.Rows.Add(row);
@@ -1751,6 +1762,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             IsRunning = false;
             IsBusy = false;
             RunningLine = null;
+            StopProgress();
             _running.Dispose();
             _running = null;
             OnPropertyChanged(nameof(Timings));
@@ -1807,6 +1819,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             {
                 CaretRequested?.Invoke(this, (Math.Clamp(at + position - 1, 0, Text.Length), 0));
             }
+
+            AddServerError(statement.Text, at, error);
         }
         else
         {
@@ -2168,6 +2182,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         CheckSpelling();
         _timings.Clear();
         OnPropertyChanged(nameof(Timings));
+        _serverErrors.Clear();
+        RefreshProblems();
         FollowCaret();
     }
 
@@ -2450,7 +2466,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     // ---- Live templates -----------------------------------------------------------------------
 
     /// <summary>The templates of this console's dialect: the user's, then the built-in ones.</summary>
-    public IReadOnlyList<SqlTemplate> Templates => SqlTemplates.All(_services.Settings.Current.Templates, Dialect.Name);
+    public IReadOnlyList<SqlTemplate> Templates => SqlTemplates.All([.. _services.Settings.Current.Templates, .. SharedTemplates], Dialect.Name);
 
     /// <summary>Values of the automatic template variables now.</summary>
     public TemplateContext TemplateContext => new(DateTimeOffset.Now, Environment.UserName, CurrentSchema);

@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:s="using:Dude.App.Services"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.ServerHelpView"
+             x:DataType="vm:ServerHelpViewModel">
+  <DockPanel Margin="8">
+    <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="4">
+      <Button Content="{l:Tr Help.Back}" Command="{Binding BackCommand}" IsEnabled="{Binding CanGoBack}" AutomationProperties.Name="{l:Tr Help.Back}" />
+      <Button Content="{l:Tr Help.Contents}" Command="{Binding ContentsCommand}" AutomationProperties.Name="{l:Tr Help.Contents}" />
+      <TextBox Text="{Binding Search}" Width="320" PlaceholderText="{l:Tr Help.Search}" AutomationProperties.Name="{l:Tr Help.Search}" />
+      <Button Classes="accent" Content="{l:Tr Help.Find}" Command="{Binding FindCommand}" IsDefault="True" AutomationProperties.Name="{l:Tr Help.Find}" />
+      <TextBlock Text="{Binding Location}" Classes="muted" VerticalAlignment="Center" Name="HelpLocation" />
+      <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" Name="HelpStatus" />
+    </WrapPanel>
+    <Grid ColumnDefinitions="300,4,*" Margin="0,8,0,0">
+      <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" AutomationProperties.Name="{l:Tr Help.Topics}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="s:HelpEntry">
+            <TextBlock Text="{Binding Name}" FontWeight="{Binding IsCategory, Converter={x:Static vm:HelpLook.Weight}}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="{DynamicResource DudeBorderBrush}" />
+      <ScrollViewer Grid.Column="2" Margin="8,0,0,0" HorizontalScrollBarVisibility="Auto">
+        <StackPanel Spacing="8" DataContext="{Binding Topic}" x:DataType="s:HelpPage" IsVisible="{Binding $parent[UserControl].((vm:ServerHelpViewModel)DataContext).Topic, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="{Binding Topic}" FontSize="16" FontWeight="SemiBold" Name="HelpTopic" />
+          <SelectableTextBlock Text="{Binding Description}" FontFamily="{DynamicResource DudeEditorFontFamily}" Name="HelpDescription" />
+          <SelectableTextBlock Text="{Binding Example}" FontFamily="{DynamicResource DudeEditorFontFamily}" Classes="muted" Name="HelpExample" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -233,6 +233,16 @@ public sealed class AppServices : IDisposable
 
     private RecentScripts? _recentScripts;
 
+    /// <summary>The reference help of MySQL and MariaDB servers, kept per version.</summary>
+    public ServerHelp ServerHelp => _serverHelp ??= new ServerHelp(this);
+
+    private ServerHelp? _serverHelp;
+
+    /// <summary>Snippets shared through MySQL and MariaDB servers.</summary>
+    public ServerSnippets ServerSnippets => _serverSnippets ??= new ServerSnippets(this);
+
+    private ServerSnippets? _serverSnippets;
+
     /// <summary>Text copied or cut in SQL editors, newest first (Ctrl+Shift+V pastes from it).</summary>
     public List<string> ClipboardStack { get; } = [];
 

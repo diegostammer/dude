@@ -96,6 +96,9 @@ public sealed class EditorSettings
 
     /// <summary>Title of console tabs: {datasource}, {database} and {n} (the console number) are replaced.</summary>
     public string ConsoleTitle { get; set; } = "{datasource}";
+
+    /// <summary>The context help panel follows the caret; off, it changes only when asked (Shift+F1 or its button).</summary>
+    public bool ContextHelpFollowsCaret { get; set; } = true;
 }
 
 /// <summary>Defaults of how consoles run SQL; each console can change them for itself.</summary>
@@ -197,6 +200,12 @@ public sealed class ExecutionSettings
 
     /// <summary>Comma-separated parts of column names that count as sensitive.</summary>
     public string SensitiveColumns { get; set; } = Connections.ColumnMasking.DefaultPatterns;
+
+    /// <summary>Running at the caret asks which to run when there is a choice: a subquery, the statement or all statements.</summary>
+    public bool ChooseStatement { get; set; }
+
+    /// <summary>Milliseconds between updates of a running console's progress (statement, time, rows); 0 shows none.</summary>
+    public int ProgressIntervalMs { get; set; } = 500;
 }
 
 /// <summary>Where a data source's colour shows in its consoles.</summary>

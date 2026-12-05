@@ -295,7 +295,7 @@ public sealed partial class MainWindowViewModel
             }
 
             var script = console.Text;
-            var found = Sql.Analysis.SqlInspections.Inspect(script, _services.Drivers.Get(console.Source.DriverId).Dialect, database);
+            var found = Sql.Analysis.SqlInspections.Inspect(script, console.Dialect, database);
             if (found.Count == 0)
             {
                 _services.Notifications.Post(title, Loc.Instance["Inspect.None"], Core.Notifications.NotificationSeverity.Info, "inspections");
@@ -303,14 +303,15 @@ public sealed partial class MainWindowViewModel
 
             foreach (var problem in found)
             {
-                _services.Notifications.Post(title, Loc.Instance.Format("Inspect.SelectProcedure", problem.Subject), Core.Notifications.NotificationSeverity.Warning, "inspections",
-                    [new(Loc.Instance["Inspect.UseCall"], () =>
+                var (message, fixLabel) = QueryConsoleViewModel.InspectionText(problem, console.Dialect);
+                List<KeyValuePair<string, Action>> actions = problem.Fix is null ? [] : [new(fixLabel, () =>
+                {
+                    if (console.Text == script)
                     {
-                        if (console.Text == script)
-                        {
-                            console.Text = script[..problem.Start] + problem.Fix + script[(problem.Start + problem.Length)..];
-                        }
-                    })]);
+                        console.Text = script[..problem.Start] + problem.Fix + script[(problem.Start + problem.Length)..];
+                    }
+                })];
+                _services.Notifications.Post(title, message, Core.Notifications.NotificationSeverity.Warning, "inspections", actions);
             }
         }
         catch (Exception e) when (e is not OperationCanceledException)

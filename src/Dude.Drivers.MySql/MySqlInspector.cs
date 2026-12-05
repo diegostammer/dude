@@ -72,7 +72,8 @@ public sealed partial class MySqlSession : ISchemaInspector
             cancellationToken).ConfigureAwait(false))
         {
             var name = Str(r[0])!;
-            var isSystem = SystemSchemas.Contains(name, StringComparer.OrdinalIgnoreCase);
+            // A schema whose name starts with a dot is kept hidden by tools (DUDE's shared snippets, for one).
+            var isSystem = SystemSchemas.Contains(name, StringComparer.OrdinalIgnoreCase) || name.StartsWith('.');
             if ((isSystem && !scope.IncludeSystem) || (scope.Schemas.Count > 0 && !scope.Schemas.Contains(name)))
             {
                 continue;

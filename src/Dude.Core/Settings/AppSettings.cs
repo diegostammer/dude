@@ -90,6 +90,22 @@ public enum TabPlacement
     Right,
 }
 
+/// <summary>The colours SQL is shown in: keywords, strings, numbers, comments and names/variables.</summary>
+public enum SyntaxScheme
+{
+    /// <summary>DUDE's own colours.</summary>
+    Default,
+
+    /// <summary>Stronger, more saturated colours.</summary>
+    Vivid,
+
+    /// <summary>Softer, pastel colours.</summary>
+    Soft,
+
+    /// <summary>Shades of grey only.</summary>
+    Monochrome,
+}
+
 public sealed class AppearanceSettings
 {
     public ThemeMode Theme { get; set; } = ThemeMode.System;
@@ -111,6 +127,14 @@ public sealed class AppearanceSettings
     public string GridFontFamily { get; set; } = "Inter";
 
     public double GridFontSize { get; set; } = 12;
+
+    /// <summary>Font of the terminal (the shell tool window).</summary>
+    public string ShellFontFamily { get; set; } = "Cascadia Mono, JetBrains Mono, Consolas, Menlo, monospace";
+
+    public double ShellFontSize { get; set; } = 13;
+
+    /// <summary>The colours of SQL in editors (a custom theme can still set each one).</summary>
+    public SyntaxScheme SyntaxScheme { get; set; } = SyntaxScheme.Default;
 
     /// <summary>Fonts tried, in order, for characters the main fonts lack (CJK, Arabic, emoji...).</summary>
     public string FallbackFontFamilies { get; set; } = "Noto Sans CJK SC, Microsoft YaHei, PingFang SC, Noto Sans, Segoe UI Emoji, Noto Color Emoji";
@@ -443,6 +467,9 @@ public sealed class AppSettings
     public List<QuickList> QuickLists { get; set; } = [];
 
     public List<string> RecentWorkspaces { get; set; } = [];
+
+    /// <summary>Script files opened or saved lately, the last one first.</summary>
+    public List<string> RecentScripts { get; set; } = [];
 
     /// <summary>Favourite objects, files and tool windows (links), opened from the Favorites menu or with Ctrl+1…9.</summary>
     public List<Favorite> Favorites { get; set; } = [];

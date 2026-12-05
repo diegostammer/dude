@@ -1015,7 +1015,7 @@ public sealed partial class FindInFilesViewModel : DudeDocument
 
         var masks = Mask.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(m => new FileScope(string.Empty, m, string.Empty)).ToList();
-        var folders = _files.SearchFolders();
+        var folders = SelectedScope?.Folders ?? _files.SearchFolders();
         var excluded = _files.Options.Excluded.ToHashSet(StringComparer.Ordinal);
         var found = await Task.Run(() => Search(folders, excluded, masks, pattern)).ConfigureAwait(true);
         foreach (var match in found)

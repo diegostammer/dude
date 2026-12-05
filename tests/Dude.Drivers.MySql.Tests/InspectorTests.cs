@@ -29,6 +29,7 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
         var checks = p.Supports("check-constraints");
         yield return "DROP DATABASE IF EXISTS cat";
         yield return "CREATE DATABASE cat CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
+        yield return "CREATE DATABASE IF NOT EXISTS `.hidden`";
         yield return """
             CREATE TABLE cat.customers (
                 id int unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -129,6 +130,7 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
         _catalog.ChildrenOf(ObjectKind.Schema).Select(s => s.Name).ShouldContain("cat");
         _catalog.ChildrenOf(ObjectKind.Schema).Select(s => s.Name).ShouldContain("shop");
         _catalog.ChildrenOf(ObjectKind.Schema).Select(s => s.Name).ShouldNotContain("mysql");
+        _catalog.ChildrenOf(ObjectKind.Schema).Select(s => s.Name).ShouldNotContain(".hidden");
         Schema.Properties["character_set"].ShouldBe("utf8mb4");
         Schema.Properties["collation"].ShouldBe("utf8mb4_unicode_ci");
         MySqlDriver.Instance.Info.SchemasAreDatabases.ShouldBeTrue();
@@ -142,6 +144,8 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
         var all = await _session.InspectAsync(new InspectionScope { IncludeSystem = true, Level = IntrospectionLevel.NamesOnly, Schemas = ["mysql", "cat"] }, Ct);
         all.ChildrenOf(ObjectKind.Schema).Select(s => s.Name).ShouldBe(["cat", "mysql"]);
         all.Find(ObjectKind.Schema, "mysql")!.IsSystem.ShouldBeTrue();
+        (await _session.InspectAsync(new InspectionScope { IncludeSystem = true, Level = IntrospectionLevel.NamesOnly, Schemas = [".hidden"] }, Ct))
+            .Find(ObjectKind.Schema, ".hidden")!.IsSystem.ShouldBeTrue("a schema named with a leading dot is kept out of sight");
         var names = all.Find(ObjectKind.Schema, "cat")!;
         names.Find(ObjectKind.Table, "orders")!.ChildrenOf(ObjectKind.Column).ShouldBeEmpty("names only");
         names.Find(ObjectKind.Function, "order_total")!.Source.ShouldBeNull();

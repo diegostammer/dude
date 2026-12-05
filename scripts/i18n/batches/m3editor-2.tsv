@@ -1,0 +1,60 @@
+@keys Console.Problems,Console.Problem.Server,Console.Problem.Semantic,Console.Problem.Spelling,Console.ProblemSpelling
+en	Problems	Server	Inspection	Spelling	Unknown word: {0}
+de	Probleme	Server	Prüfung	Rechtschreibung	Unbekanntes Wort: {0}
+fr	Problèmes	Serveur	Inspection	Orthographe	Mot inconnu : {0}
+es	Problemas	Servidor	Inspección	Ortografía	Palabra desconocida: {0}
+it	Problemi	Server	Ispezione	Ortografia	Parola sconosciuta: {0}
+pt-BR	Problemas	Servidor	Inspeção	Ortografia	Palavra desconhecida: {0}
+pt-PT	Problemas	Servidor	Inspeção	Ortografia	Palavra desconhecida: {0}
+nl	Problemen	Server	Inspectie	Spelling	Onbekend woord: {0}
+sv	Problem	Server	Inspektion	Stavning	Okänt ord: {0}
+da	Problemer	Server	Inspektion	Stavning	Ukendt ord: {0}
+nb	Problemer	Server	Inspeksjon	Stavemåte	Ukjent ord: {0}
+fi	Ongelmat	Palvelin	Tarkastus	Oikeinkirjoitus	Tuntematon sana: {0}
+is	Vandamál	Þjónn	Skoðun	Stafsetning	Óþekkt orð: {0}
+fo	Trupulleikar	Ambætari	Kanning	Stavseting	Ókent orð: {0}
+pl	Problemy	Serwer	Inspekcja	Pisownia	Nieznane słowo: {0}
+cs	Problémy	Server	Inspekce	Pravopis	Neznámé slovo: {0}
+sk	Problémy	Server	Inšpekcia	Pravopis	Neznáme slovo: {0}
+sl	Težave	Strežnik	Pregled	Črkovanje	Neznana beseda: {0}
+hr	Problemi	Poslužitelj	Provjera	Pravopis	Nepoznata riječ: {0}
+bs	Problemi	Server	Provjera	Pravopis	Nepoznata riječ: {0}
+sr-Cyrl	Проблеми	Сервер	Провера	Правопис	Непозната реч: {0}
+mk	Проблеми	Сервер	Проверка	Правопис	Непознат збор: {0}
+bg	Проблеми	Сървър	Проверка	Правопис	Непозната дума: {0}
+ru	Проблемы	Сервер	Проверка	Орфография	Неизвестное слово: {0}
+uk	Проблеми	Сервер	Перевірка	Правопис	Невідоме слово: {0}
+be	Праблемы	Сервер	Праверка	Правапіс	Невядомае слова: {0}
+et	Probleemid	Server	Kontroll	Õigekiri	Tundmatu sõna: {0}
+lv	Problēmas	Serveris	Pārbaude	Pareizrakstība	Nezināms vārds: {0}
+lt	Problemos	Serveris	Patikra	Rašyba	Nežinomas žodis: {0}
+hu	Problémák	Szerver	Ellenőrzés	Helyesírás	Ismeretlen szó: {0}
+ro	Probleme	Server	Inspecție	Ortografie	Cuvânt necunoscut: {0}
+sq	Probleme	Server	Inspektim	Drejtshkrim	Fjalë e panjohur: {0}
+el	Προβλήματα	Διακομιστής	Έλεγχος	Ορθογραφία	Άγνωστη λέξη: {0}
+tr	Sorunlar	Sunucu	Denetim	Yazım	Bilinmeyen sözcük: {0}
+az	Problemlər	Server	Yoxlama	Orfoqrafiya	Naməlum söz: {0}
+hy	Խնդիրներ	Սերվեր	Ստուգում	Ուղղագրություն	Անհայտ բառ՝ {0}
+ka	პრობლემები	სერვერი	შემოწმება	მართლწერა	უცნობი სიტყვა: {0}
+ar	المشكلات	الخادم	فحص	الإملاء	كلمة غير معروفة: {0}
+ur	مسائل	سرور	جانچ	املا	نامعلوم لفظ: {0}
+hi	समस्याएँ	सर्वर	निरीक्षण	वर्तनी	अज्ञात शब्द: {0}
+mr	समस्या	सर्व्हर	तपासणी	शुद्धलेखन	अज्ञात शब्द: {0}
+bn	সমস্যা	সার্ভার	পরিদর্শন	বানান	অজানা শব্দ: {0}
+ta	சிக்கல்கள்	சேவையகம்	ஆய்வு	எழுத்துப்பிழை	தெரியாத சொல்: {0}
+te	సమస్యలు	సర్వర్	తనిఖీ	అక్షరక్రమం	తెలియని పదం: {0}
+vi	Sự cố	Máy chủ	Kiểm tra	Chính tả	Từ không xác định: {0}
+id	Masalah	Server	Inspeksi	Ejaan	Kata tidak dikenal: {0}
+ja	問題	サーバー	検査	スペル	不明な単語: {0}
+ko	문제	서버	검사	맞춤법	알 수 없는 단어: {0}
+zh-Hans	问题	服务器	检查	拼写	未知单词：{0}
+zh-Hant	問題	伺服器	檢查	拼字	未知單字：{0}
+ca	Problemes	Servidor	Inspecció	Ortografia	Paraula desconeguda: {0}
+eu	Arazoak	Zerbitzaria	Ikuskapena	Ortografia	Hitz ezezaguna: {0}
+gl	Problemas	Servidor	Inspección	Ortografía	Palabra descoñecida: {0}
+cy	Problemau	Gweinydd	Archwiliad	Sillafu	Gair anhysbys: {0}
+ga	Fadhbanna	Freastalaí	Iniúchadh	Litriú	Focal anaithnid: {0}
+mt	Problemi	Server	Spezzjoni	Ortografija	Kelma mhux magħrufa: {0}
+lb	Problemer	Server	Kontroll	Schreifweis	Onbekannt Wuert: {0}
+rm	Problems	Server	Inspecziun	Ortografia	Pled nunenconuschent: {0}
+pcm	Wahala dem	Server	Inspection	Spelling	Word wey we no sabi: {0}

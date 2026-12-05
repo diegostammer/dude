@@ -306,9 +306,13 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    /// <summary>Copies the text of every changed file tab to the recovery folder; saved tabs leave it.</summary>
+    /// <summary>
+    /// Copies the text of every changed file tab to the recovery folder (saved tabs leave it), and saves the session, so
+    /// that consoles and other tabs come back with their text even after a crash.
+    /// </summary>
     public void KeepUnsavedTexts()
     {
+        Windows?.SaveSession();
         var recovery = Recovery;
         foreach (var file in Factory.OpenDocuments.OfType<FileDocumentViewModel>())
         {

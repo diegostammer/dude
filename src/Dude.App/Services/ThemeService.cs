@@ -28,7 +28,27 @@ public static class ThemeService
         ["search"] = "DudeSearchBrush",
         ["overlay"] = "DudeOverlayBrush",
         ["accent"] = "DudeAccentBrush",
+        ["keyword"] = "DudeSyntaxKeywordBrush",
+        ["string"] = "DudeSyntaxStringBrush",
+        ["number"] = "DudeSyntaxNumberBrush",
+        ["comment"] = "DudeSyntaxCommentBrush",
+        ["special"] = "DudeSyntaxSpecialBrush",
     };
+
+    /// <summary>The colours of each syntax scheme: keyword, string, number, comment, special (names and variables).</summary>
+    public static readonly IReadOnlyDictionary<SyntaxScheme, string[]> SyntaxColors = new Dictionary<SyntaxScheme, string[]>
+    {
+        [SyntaxScheme.Default] = ["#4F8FE8", "#5FA35F", "#C9853B", "#8A8A8A", "#B26ADB"],
+        [SyntaxScheme.Vivid] = ["#1F6FEB", "#2DA44E", "#E36209", "#6E7781", "#A626A4"],
+        [SyntaxScheme.Soft] = ["#7FA7D9", "#8DB48D", "#D4A373", "#A0A0A0", "#C29BD6"],
+        [SyntaxScheme.Monochrome] = ["#7F7F7F", "#959595", "#959595", "#ABABAB", "#7F7F7F"],
+    };
+
+    /// <summary>The resource names of the syntax colours, in the order of <see cref="SyntaxColors"/>.</summary>
+    public static readonly string[] SyntaxKeys = ["DudeSyntaxKeywordBrush", "DudeSyntaxStringBrush", "DudeSyntaxNumberBrush", "DudeSyntaxCommentBrush", "DudeSyntaxSpecialBrush"];
+
+    /// <summary>The syntax colours in use, in the order of <see cref="SyntaxKeys"/> (what SQL editors paint with).</summary>
+    public static IBrush[] SyntaxBrushes { get; } = [.. SyntaxColors[SyntaxScheme.Default].Select(c => new SolidColorBrush(Color.Parse(c)))];
 
     private static readonly List<object> AppliedThemeKeys = [];
 
@@ -70,6 +90,12 @@ public static class ThemeService
         }
 
         AppliedThemeKeys.Clear();
+        var colors = SyntaxColors.GetValueOrDefault(appearance.SyntaxScheme, SyntaxColors[SyntaxScheme.Default]);
+        for (var i = 0; i < SyntaxKeys.Length; i++)
+        {
+            app.Resources[SyntaxKeys[i]] = new SolidColorBrush(Color.Parse(colors[i]));
+        }
+
         var accentText = appearance.AccentColor;
         string? error = null;
         if (appearance.CustomThemeFile is { } file)
@@ -103,6 +129,13 @@ public static class ThemeService
         app.Resources["DudeEditorFontSize"] = appearance.EditorFontSize;
         app.Resources["DudeGridFontFamily"] = new FontFamily(WithFallbacks(appearance.GridFontFamily, appearance));
         app.Resources["DudeGridFontSize"] = appearance.GridFontSize;
+        for (var i = 0; i < SyntaxKeys.Length; i++)
+        {
+            SyntaxBrushes[i] = (IBrush)app.Resources[SyntaxKeys[i]]!; // the scheme's, or the custom theme's
+        }
+
+        app.Resources["DudeShellFontFamily"] = new FontFamily(appearance.ShellFontFamily);
+        app.Resources["DudeShellFontSize"] = appearance.ShellFontSize;
         app.Resources["DudeFocusThickness"] = accessibility?.AlwaysShowFocus == true ? new Thickness(2) : new Thickness(0);
         return error;
     }

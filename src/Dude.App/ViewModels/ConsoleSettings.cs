@@ -407,6 +407,26 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public int ProgressIntervalMs
+    {
+        get => S.Execution.ProgressIntervalMs;
+        set
+        {
+            S.Execution.ProgressIntervalMs = Math.Clamp(value, 0, 60_000);
+            Save();
+        }
+    }
+
+    public bool ChooseStatement
+    {
+        get => S.Execution.ChooseStatement;
+        set
+        {
+            S.Execution.ChooseStatement = value;
+            Save();
+        }
+    }
+
     public bool ShowSentSql
     {
         get => S.Execution.ShowSentSql;
