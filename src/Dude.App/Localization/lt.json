@@ -701,6 +701,8 @@
   "Console.Delimiter": "Skyriklis",
   "Console.Detach": "Atskirti",
   "Console.Detail": "Išsami informacija: {0}",
+  "Console.DiscardResults": "Atmesti rezultatus",
+  "Console.Discarded": "Perskaityta ir atmesta eilučių: {0}",
   "Console.DollarMarks": "$1 parametrai",
   "Console.Done": "[{0:HH:mm:ss}] Baigta per {1:0} ms",
   "Console.EditInsertValues": "Redaguoti INSERT reikšmes kaip lentelę…",

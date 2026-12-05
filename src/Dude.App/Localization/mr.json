@@ -701,6 +701,8 @@
   "Console.Delimiter": "विभाजक",
   "Console.Detach": "वेगळे करा",
   "Console.Detail": "तपशील: {0}",
+  "Console.DiscardResults": "निकाल टाकून द्या",
+  "Console.Discarded": "{0} पंक्ती वाचल्या आणि टाकून दिल्या",
   "Console.DollarMarks": "$1 पॅरामीटर",
   "Console.Done": "[{0:HH:mm:ss}] {1:0} ms मध्ये पूर्ण",
   "Console.EditInsertValues": "INSERT मूल्ये तक्त्याप्रमाणे संपादित करा…",

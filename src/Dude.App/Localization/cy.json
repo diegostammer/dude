@@ -701,6 +701,8 @@
   "Console.Delimiter": "Amffinydd",
   "Console.Detach": "Datgysylltu",
   "Console.Detail": "Manylion: {0}",
+  "Console.DiscardResults": "Taflu canlyniadau",
+  "Console.Discarded": "{0} rhes wedi'u darllen a'u taflu",
   "Console.DollarMarks": "Paramedrau $1",
   "Console.Done": "[{0:HH:mm:ss}] Wedi gorffen mewn {1:0} ms",
   "Console.EditInsertValues": "Golygu gwerthoedd INSERT fel tabl…",

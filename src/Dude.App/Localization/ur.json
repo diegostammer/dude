@@ -701,6 +701,8 @@
   "Console.Delimiter": "حد بند",
   "Console.Detach": "الگ کریں",
   "Console.Detail": "تفصیل: {0}",
+  "Console.DiscardResults": "نتائج رد کریں",
+  "Console.Discarded": "{0} قطاریں پڑھ کر رد کی گئیں",
   "Console.DollarMarks": "‎$1 پیرامیٹر",
   "Console.Done": "[{0:HH:mm:ss}] {1:0} ms میں مکمل",
   "Console.EditInsertValues": "INSERT کی اقدار کو جدول کی طرح ترمیم کریں…",

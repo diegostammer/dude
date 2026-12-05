@@ -1692,6 +1692,15 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         Output.Add(Loc.Instance.Format("Console.WrittenToFile", await sink.FinishAsync().ConfigureAwait(true), sink.CurrentFile));
                         OutputRequested?.Invoke(this, EventArgs.Empty);
                         break;
+                    case StatementOutput { Event: ResultSetStarted } when DiscardResults:
+                        _discarded = 0;
+                        break;
+                    case StatementOutput { Event: RowsChunk chunk } when DiscardResults:
+                        _discarded += chunk.Rows.Count; // read and dropped: nothing is kept
+                        break;
+                    case StatementOutput { Event: ResultSetCompleted } when DiscardResults:
+                        Output.Add(Loc.Instance.Format("Console.Discarded", _discarded));
+                        break;
                     case StatementOutput { Event: ResultSetStarted set }:
                         current = new ResultTabViewModel(statement?.LeadingComment ?? ResultTitle(set.Columns), set.Columns, statement?.Text ?? script)
                         {

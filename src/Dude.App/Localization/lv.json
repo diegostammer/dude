@@ -701,6 +701,8 @@
   "Console.Delimiter": "Atdalītājs",
   "Console.Detach": "Atvienot",
   "Console.Detail": "Sīkāk: {0}",
+  "Console.DiscardResults": "Atmest rezultātus",
+  "Console.Discarded": "Nolasītas un atmestas rindas: {0}",
   "Console.DollarMarks": "$1 parametri",
   "Console.Done": "[{0:HH:mm:ss}] Pabeigts {1:0} ms laikā",
   "Console.EditInsertValues": "Rediģēt INSERT vērtības kā tabulu…",

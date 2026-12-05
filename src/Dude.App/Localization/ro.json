@@ -701,6 +701,8 @@
   "Console.Delimiter": "Delimitator",
   "Console.Detach": "Detașează",
   "Console.Detail": "Detaliu: {0}",
+  "Console.DiscardResults": "Renunță la rezultate",
+  "Console.Discarded": "{0} rânduri citite și eliminate",
   "Console.DollarMarks": "Parametri $1",
   "Console.Done": "[{0:HH:mm:ss}] Gata în {1:0} ms",
   "Console.EditInsertValues": "Editează valorile INSERT ca tabel…",

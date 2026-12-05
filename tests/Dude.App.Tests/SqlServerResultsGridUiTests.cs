@@ -282,5 +282,41 @@ public sealed class SqlServerResultsGridUiTests(SqlServerUi ms)
         }
     }
 
+    [AvaloniaFact]
+    [Feature("GRID-0233", "GRID-0231")]
+    public async Task Rows_can_be_discarded_after_a_run_or_opened_in_a_tab_of_their_own()
+    {
+        var db = await ms.NewDatabaseAsync("discard", Items);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var source = ms.Add(h, database: db);
+            var console = h.ViewModel.OpenConsole(source, string.Empty);
+            u.Write(h, console, "SELECT id, name FROM dbo.items");
+
+            // Discarded: the rows are read, counted and dropped.
+            u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+            u.Click(h.In<CheckBox>(console, T("Console.DiscardResults")));
+            console.DiscardResults.ShouldBeTrue();
+            u.Press(PhysicalKey.Enter, RawInputModifiers.Control);
+            await Until(() => !console.IsRunning && console.Output.Contains(Loc("Console.Discarded", 3L)), "the discarded rows");
+            console.Results.ShouldBeEmpty();
+
+            // Kept again, and opened in a tab of its own.
+            u.Click(h.In<CheckBox>(console, T("Console.DiscardResults")));
+            u.Press(PhysicalKey.Enter, RawInputModifiers.Control);
+            await Until(() => !console.IsRunning && console.Results.Count == 1, "the grid");
+            u.Click(h.In<Button>(console, T("Console.OpenInTab")));
+            var tab = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ResultDocumentViewModel>();
+            tab.Result.Rows.Count.ShouldBe(3);
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await ms.DropDatabaseAsync(db);
+        }
+    }
+
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 }

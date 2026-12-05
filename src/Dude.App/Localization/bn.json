@@ -701,6 +701,8 @@
   "Console.Delimiter": "বিভাজক",
   "Console.Detach": "আলাদা করুন",
   "Console.Detail": "বিস্তারিত: {0}",
+  "Console.DiscardResults": "ফলাফল বাতিল করুন",
+  "Console.Discarded": "{0}টি সারি পড়া ও বাতিল করা হয়েছে",
   "Console.DollarMarks": "$1 প্যারামিটার",
   "Console.Done": "[{0:HH:mm:ss}] {1:0} ms-এ সম্পন্ন",
   "Console.EditInsertValues": "INSERT-এর মান টেবিল হিসেবে সম্পাদনা…",

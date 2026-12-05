@@ -701,6 +701,8 @@
   "Console.Delimiter": "Ayırıcı",
   "Console.Detach": "Ayır",
   "Console.Detail": "Ətraflı: {0}",
+  "Console.DiscardResults": "Nəticələri at",
+  "Console.Discarded": "{0} sətir oxundu və atıldı",
   "Console.DollarMarks": "$1 parametrləri",
   "Console.Done": "[{0:HH:mm:ss}] {1:0} ms-də hazırdır",
   "Console.EditInsertValues": "INSERT dəyərlərini cədvəl kimi redaktə et…",

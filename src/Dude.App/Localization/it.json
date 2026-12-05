@@ -701,6 +701,8 @@
   "Console.Delimiter": "Delimitatore",
   "Console.Detach": "Stacca",
   "Console.Detail": "Dettaglio: {0}",
+  "Console.DiscardResults": "Scarta i risultati",
+  "Console.Discarded": "{0} righe lette e scartate",
   "Console.DollarMarks": "Parametri $1",
   "Console.Done": "[{0:HH:mm:ss}] Completato in {1:0} ms",
   "Console.EditInsertValues": "Modifica i valori dell’INSERT come tabella…",

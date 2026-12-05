@@ -701,6 +701,8 @@
   "Console.Delimiter": "Avgränsare",
   "Console.Detach": "Koppla loss",
   "Console.Detail": "Detalj: {0}",
+  "Console.DiscardResults": "Kasta resultat",
+  "Console.Discarded": "{0} rader lästa och kastade",
   "Console.DollarMarks": "$1-parametrar",
   "Console.Done": "[{0:HH:mm:ss}] Klart på {1:0} ms",
   "Console.EditInsertValues": "Redigera INSERT-värden som tabell…",

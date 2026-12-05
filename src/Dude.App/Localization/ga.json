@@ -701,6 +701,8 @@
   "Console.Delimiter": "Teorantóir",
   "Console.Detach": "Dícheangail",
   "Console.Detail": "Sonraí breise: {0}",
+  "Console.DiscardResults": "Caith na torthaí i leataobh",
+  "Console.Discarded": "{0} sraith léite agus caite i leataobh",
   "Console.DollarMarks": "Paraiméadair $1",
   "Console.Done": "[{0:HH:mm:ss}] Críochnaithe i {1:0} ms",
   "Console.EditInsertValues": "Cuir luachanna INSERT in eagar mar thábla…",

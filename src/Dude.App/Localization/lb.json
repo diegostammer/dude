@@ -701,6 +701,8 @@
   "Console.Delimiter": "Trennzeechen",
   "Console.Detach": "Lassmaachen",
   "Console.Detail": "Detail: {0}",
+  "Console.DiscardResults": "Resultater verwerfen",
+  "Console.Discarded": "{0} Zeilen gelies a verworf",
   "Console.DollarMarks": "$1-Parameteren",
   "Console.Done": "[{0:HH:mm:ss}] Fäerdeg an {1:0} ms",
   "Console.EditInsertValues": "INSERT-Wäerter als Tabell änneren…",

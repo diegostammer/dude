@@ -701,6 +701,8 @@
   "Console.Delimiter": "Delimitatur",
   "Console.Detach": "Distatgar",
   "Console.Detail": "Detagl: {0}",
+  "Console.DiscardResults": "Bittar davent ils resultats",
+  "Console.Discarded": "{0} lingias legidas e bittadas davent",
   "Console.DollarMarks": "Parameters $1",
   "Console.Done": "[{0:HH:mm:ss}] Terminà en {1:0} ms",
   "Console.EditInsertValues": "Modifitgar las valurs da l’INSERT sco tabella…",

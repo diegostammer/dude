@@ -701,6 +701,8 @@
   "Console.Delimiter": "Разделувач",
   "Console.Detach": "Одвои",
   "Console.Detail": "Детали: {0}",
+  "Console.DiscardResults": "Отфрли ги резултатите",
+  "Console.Discarded": "Прочитани и отфрлени редови: {0}",
   "Console.DollarMarks": "Параметри $1",
   "Console.Done": "[{0:HH:mm:ss}] Готово за {1:0} ms",
   "Console.EditInsertValues": "Уреди ги вредностите на INSERT како табела…",

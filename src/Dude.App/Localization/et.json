@@ -701,6 +701,8 @@
   "Console.Delimiter": "Eraldaja",
   "Console.Detach": "Eralda",
   "Console.Detail": "Üksikasi: {0}",
+  "Console.DiscardResults": "Loobu tulemustest",
+  "Console.Discarded": "{0} rida loetud ja ära visatud",
   "Console.DollarMarks": "$1 parameetrid",
   "Console.Done": "[{0:HH:mm:ss}] Valmis {1:0} ms-ga",
   "Console.EditInsertValues": "Muuda INSERT-väärtusi tabelina…",

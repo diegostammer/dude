@@ -701,6 +701,8 @@
   "Console.Delimiter": "Separator",
   "Console.Detach": "Odłącz",
   "Console.Detail": "Szczegóły: {0}",
+  "Console.DiscardResults": "Odrzucaj wyniki",
+  "Console.Discarded": "Odczytano i odrzucono wiersze: {0}",
   "Console.DollarMarks": "Parametry $1",
   "Console.Done": "[{0:HH:mm:ss}] Gotowe w {1:0} ms",
   "Console.EditInsertValues": "Edytuj wartości INSERT jako tabelę…",

@@ -253,6 +253,7 @@
             <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" />
             <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" />
             <CheckBox IsChecked="{Binding ResultsAsText}" Content="{l:Tr Console.ResultsAsText}" />
+            <CheckBox IsChecked="{Binding DiscardResults}" Content="{l:Tr Console.DiscardResults}" AutomationProperties.Name="{l:Tr Console.DiscardResults}" />
           </StackPanel>
         </StackPanel>
         <StackPanel>

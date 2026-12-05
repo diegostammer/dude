@@ -701,6 +701,8 @@
   "Console.Delimiter": "Ndarësi",
   "Console.Detach": "Shkëput",
   "Console.Detail": "Hollësi: {0}",
+  "Console.DiscardResults": "Hidh rezultatet",
+  "Console.Discarded": "{0} rreshta të lexuar dhe të hedhur",
   "Console.DollarMarks": "Parametrat $1",
   "Console.Done": "[{0:HH:mm:ss}] Mbaroi për {1:0} ms",
   "Console.EditInsertValues": "Redakto vlerat e INSERT si tabelë…",

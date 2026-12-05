@@ -701,6 +701,8 @@
   "Console.Delimiter": "Ayırıcı",
   "Console.Detach": "Ayır",
   "Console.Detail": "Ayrıntı: {0}",
+  "Console.DiscardResults": "Sonuçları at",
+  "Console.Discarded": "{0} satır okundu ve atıldı",
   "Console.DollarMarks": "$1 parametreleri",
   "Console.Done": "[{0:HH:mm:ss}] {1:0} ms içinde tamamlandı",
   "Console.EditInsertValues": "INSERT değerlerini tablo olarak düzenle…",

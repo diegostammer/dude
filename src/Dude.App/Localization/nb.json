@@ -701,6 +701,8 @@
   "Console.Delimiter": "Skilletegn",
   "Console.Detach": "Løsne",
   "Console.Detail": "Detalj: {0}",
+  "Console.DiscardResults": "Forkast resultater",
+  "Console.Discarded": "{0} rader lest og forkastet",
   "Console.DollarMarks": "$1-parametere",
   "Console.Done": "[{0:HH:mm:ss}] Ferdig på {1:0} ms",
   "Console.EditInsertValues": "Rediger INSERT-verdier som tabell…",

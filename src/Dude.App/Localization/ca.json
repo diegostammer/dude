@@ -701,6 +701,8 @@
   "Console.Delimiter": "Delimitador",
   "Console.Detach": "Desacobla",
   "Console.Detail": "Detall: {0}",
+  "Console.DiscardResults": "Descarta els resultats",
+  "Console.Discarded": "{0} files llegides i descartades",
   "Console.DollarMarks": "Paràmetres $1",
   "Console.Done": "[{0:HH:mm:ss}] Acabat en {1:0} ms",
   "Console.EditInsertValues": "Edita els valors de l’INSERT com a taula…",

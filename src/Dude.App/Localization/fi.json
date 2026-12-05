@@ -701,6 +701,8 @@
   "Console.Delimiter": "Erotin",
   "Console.Detach": "Irrota",
   "Console.Detail": "Lisätieto: {0}",
+  "Console.DiscardResults": "Hylkää tulokset",
+  "Console.Discarded": "{0} riviä luettu ja hylätty",
   "Console.DollarMarks": "$1-parametrit",
   "Console.Done": "[{0:HH:mm:ss}] Valmis {1:0} ms:ssa",
   "Console.EditInsertValues": "Muokkaa INSERT-arvoja taulukkona…",

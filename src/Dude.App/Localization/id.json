@@ -701,6 +701,8 @@
   "Console.Delimiter": "Pembatas",
   "Console.Detach": "Lepaskan",
   "Console.Detail": "Detail: {0}",
+  "Console.DiscardResults": "Buang hasil",
+  "Console.Discarded": "{0} baris dibaca dan dibuang",
   "Console.DollarMarks": "Parameter $1",
   "Console.Done": "[{0:HH:mm:ss}] Selesai dalam {1:0} ms",
   "Console.EditInsertValues": "Edit nilai INSERT sebagai tabel…",

@@ -701,6 +701,8 @@
   "Console.Delimiter": "విభాజకం",
   "Console.Detach": "వేరు చేయి",
   "Console.Detail": "వివరం: {0}",
+  "Console.DiscardResults": "ఫలితాలను విస్మరించు",
+  "Console.Discarded": "{0} వరుసలు చదివి విస్మరించబడ్డాయి",
   "Console.DollarMarks": "$1 పరామితులు",
   "Console.Done": "[{0:HH:mm:ss}] {1:0} ms లో పూర్తయింది",
   "Console.EditInsertValues": "INSERT విలువలను పట్టికగా సవరించు…",

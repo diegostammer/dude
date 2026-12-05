@@ -701,6 +701,8 @@
   "Console.Delimiter": "Mugatzailea",
   "Console.Detach": "Askatu",
   "Console.Detail": "Xehetasuna: {0}",
+  "Console.DiscardResults": "Baztertu emaitzak",
+  "Console.Discarded": "{0} errenkada irakurri eta baztertu dira",
   "Console.DollarMarks": "$1 parametroak",
   "Console.Done": "[{0:HH:mm:ss}] {1:0} ms-tan amaituta",
   "Console.EditInsertValues": "Editatu INSERT balioak taula gisa…",

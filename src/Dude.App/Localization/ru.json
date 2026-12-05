@@ -701,6 +701,8 @@
   "Console.Delimiter": "Разделитель",
   "Console.Detach": "Открепить",
   "Console.Detail": "Подробности: {0}",
+  "Console.DiscardResults": "Отбрасывать результаты",
+  "Console.Discarded": "Прочитано и отброшено строк: {0}",
   "Console.DollarMarks": "Параметры $1",
   "Console.Done": "[{0:HH:mm:ss}] Готово за {1:0} мс",
   "Console.EditInsertValues": "Редактировать значения INSERT как таблицу…",

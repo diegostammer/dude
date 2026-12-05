@@ -701,6 +701,8 @@
   "Console.Delimiter": "Scheidingsteken",
   "Console.Detach": "Losmaken",
   "Console.Detail": "Detail: {0}",
+  "Console.DiscardResults": "Resultaten negeren",
+  "Console.Discarded": "{0} rijen gelezen en genegeerd",
   "Console.DollarMarks": "$1-parameters",
   "Console.Done": "[{0:HH:mm:ss}] Klaar in {1:0} ms",
   "Console.EditInsertValues": "INSERT-waarden als tabel bewerken…",

@@ -701,6 +701,8 @@
   "Console.Delimiter": "Elválasztó",
   "Console.Detach": "Leválasztás",
   "Console.Detail": "Részlet: {0}",
+  "Console.DiscardResults": "Eredmények elvetése",
+  "Console.Discarded": "{0} sor beolvasva és elvetve",
   "Console.DollarMarks": "$1 paraméterek",
   "Console.Done": "[{0:HH:mm:ss}] Kész, {1:0} ms",
   "Console.EditInsertValues": "INSERT értékeinek szerkesztése táblázatként…",

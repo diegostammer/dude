@@ -701,6 +701,8 @@
   "Console.Delimiter": "Delimitador",
   "Console.Detach": "Desacoplar",
   "Console.Detail": "Detalhe: {0}",
+  "Console.DiscardResults": "Descartar resultados",
+  "Console.Discarded": "{0} linhas lidas e descartadas",
   "Console.DollarMarks": "Parâmetros $1",
   "Console.Done": "[{0:HH:mm:ss}] Concluído em {1:0} ms",
   "Console.EditInsertValues": "Editar os valores do INSERT como tabela…",

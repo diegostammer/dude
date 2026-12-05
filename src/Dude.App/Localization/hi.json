@@ -701,6 +701,8 @@
   "Console.Delimiter": "सीमांकक",
   "Console.Detach": "अलग करें",
   "Console.Detail": "विवरण: {0}",
+  "Console.DiscardResults": "परिणाम छोड़ें",
+  "Console.Discarded": "{0} पंक्तियाँ पढ़ी गईं और छोड़ी गईं",
   "Console.DollarMarks": "$1 पैरामीटर",
   "Console.Done": "[{0:HH:mm:ss}] {1:0} ms में पूरा हुआ",
   "Console.EditInsertValues": "INSERT मानों को तालिका के रूप में संपादित करें…",

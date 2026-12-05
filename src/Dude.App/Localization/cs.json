@@ -701,6 +701,8 @@
   "Console.Delimiter": "Oddělovač",
   "Console.Detach": "Odpojit",
   "Console.Detail": "Podrobnosti: {0}",
+  "Console.DiscardResults": "Zahodit výsledky",
+  "Console.Discarded": "Přečteno a zahozeno řádků: {0}",
   "Console.DollarMarks": "Parametry $1",
   "Console.Done": "[{0:HH:mm:ss}] Hotovo za {1:0} ms",
   "Console.EditInsertValues": "Upravit hodnoty INSERT jako tabulku…",

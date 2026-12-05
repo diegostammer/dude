@@ -701,6 +701,8 @@
   "Console.Delimiter": "区切り文字",
   "Console.Detach": "切り離す",
   "Console.Detail": "詳細: {0}",
+  "Console.DiscardResults": "結果を破棄",
+  "Console.Discarded": "{0} 行を読み取り、破棄しました",
   "Console.DollarMarks": "$1 パラメーター",
   "Console.Done": "[{0:HH:mm:ss}] {1:0} ms で完了",
   "Console.EditInsertValues": "INSERT の値を表として編集…",

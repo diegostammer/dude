@@ -8,6 +8,12 @@ namespace Dude.App.ViewModels;
 /// <summary>The results of a script run on several data sources: one grid per data source and result, or merged.</summary>
 public sealed partial class QueryConsoleViewModel
 {
+    /// <summary>Rows that come back are read and dropped: the run shows only how many there were.</summary>
+    [ObservableProperty] public partial bool DiscardResults { get; set; }
+
+    /// <summary>Rows of the current result set read while discarding results.</summary>
+    private long _discarded;
+
     /// <summary>Results with the same columns from every data source go into one grid.</summary>
     [ObservableProperty] public partial bool MergeTargetResults { get; set; }
 

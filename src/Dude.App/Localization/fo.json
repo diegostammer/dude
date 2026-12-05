@@ -701,6 +701,8 @@
   "Console.Delimiter": "Skiljitekn",
   "Console.Detach": "Loys",
   "Console.Detail": "Smálutir: {0}",
+  "Console.DiscardResults": "Kasta úrslit",
+  "Console.Discarded": "{0} røðir lisnar og kastaðar",
   "Console.DollarMarks": "$1 stikar",
   "Console.Done": "[{0:HH:mm:ss}] Liðugt eftir {1:0} ms",
   "Console.EditInsertValues": "Rætta INSERT-virði sum talvu…",

@@ -701,6 +701,8 @@
   "Console.Delimiter": "Dấu phân cách",
   "Console.Detach": "Tách rời",
   "Console.Detail": "Chi tiết: {0}",
+  "Console.DiscardResults": "Bỏ kết quả",
+  "Console.Discarded": "Đã đọc và bỏ {0} hàng",
   "Console.DollarMarks": "Tham số $1",
   "Console.Done": "[{0:HH:mm:ss}] Hoàn tất trong {1:0} ms",
   "Console.EditInsertValues": "Sửa giá trị INSERT dạng bảng…",

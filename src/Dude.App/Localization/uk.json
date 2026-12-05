@@ -701,6 +701,8 @@
   "Console.Delimiter": "Роздільник",
   "Console.Detach": "Відкріпити",
   "Console.Detail": "Деталі: {0}",
+  "Console.DiscardResults": "Відкидати результати",
+  "Console.Discarded": "Прочитано й відкинуто рядків: {0}",
   "Console.DollarMarks": "Параметри $1",
   "Console.Done": "[{0:HH:mm:ss}] Готово за {1:0} мс",
   "Console.EditInsertValues": "Редагувати значення INSERT як таблицю…",

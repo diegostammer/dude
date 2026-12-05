@@ -701,6 +701,8 @@
   "Console.Delimiter": "Afmörkun",
   "Console.Detach": "Losa",
   "Console.Detail": "Nánar: {0}",
+  "Console.DiscardResults": "Henda niðurstöðum",
+  "Console.Discarded": "{0} línur lesnar og hent",
   "Console.DollarMarks": "$1 færibreytur",
   "Console.Done": "[{0:HH:mm:ss}] Lokið á {1:0} ms",
   "Console.EditInsertValues": "Breyta INSERT-gildum sem töflu…",

@@ -701,6 +701,8 @@
   "Console.Delimiter": "구분자",
   "Console.Detach": "분리",
   "Console.Detail": "세부 정보: {0}",
+  "Console.DiscardResults": "결과 버리기",
+  "Console.Discarded": "{0}개 행을 읽고 버렸습니다",
   "Console.DollarMarks": "$1 매개변수",
   "Console.Done": "[{0:HH:mm:ss}] {1:0}ms 만에 완료",
   "Console.EditInsertValues": "INSERT 값을 표로 편집…",

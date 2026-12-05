@@ -1,0 +1,60 @@
+@keys Console.DiscardResults,Console.Discarded
+en	Discard results	{0} rows read and discarded
+de	Ergebnisse verwerfen	{0} Zeilen gelesen und verworfen
+fr	Ignorer les résultats	{0} lignes lues et ignorées
+es	Descartar resultados	{0} filas leídas y descartadas
+it	Scarta i risultati	{0} righe lette e scartate
+pt-BR	Descartar resultados	{0} linhas lidas e descartadas
+pt-PT	Descartar resultados	{0} linhas lidas e descartadas
+nl	Resultaten negeren	{0} rijen gelezen en genegeerd
+sv	Kasta resultat	{0} rader lästa och kastade
+da	Kassér resultater	{0} rækker læst og kasseret
+nb	Forkast resultater	{0} rader lest og forkastet
+fi	Hylkää tulokset	{0} riviä luettu ja hylätty
+is	Henda niðurstöðum	{0} línur lesnar og hent
+fo	Kasta úrslit	{0} røðir lisnar og kastaðar
+pl	Odrzucaj wyniki	Odczytano i odrzucono wiersze: {0}
+cs	Zahodit výsledky	Přečteno a zahozeno řádků: {0}
+sk	Zahodiť výsledky	Prečítané a zahodené riadky: {0}
+sl	Zavrzi rezultate	Prebranih in zavrženih vrstic: {0}
+hr	Odbaci rezultate	Pročitano i odbačeno redaka: {0}
+bs	Odbaci rezultate	Pročitano i odbačeno redova: {0}
+sr-Cyrl	Одбаци резултате	Прочитано и одбачено редова: {0}
+mk	Отфрли ги резултатите	Прочитани и отфрлени редови: {0}
+bg	Отхвърляне на резултатите	Прочетени и отхвърлени редове: {0}
+ru	Отбрасывать результаты	Прочитано и отброшено строк: {0}
+uk	Відкидати результати	Прочитано й відкинуто рядків: {0}
+be	Адкідваць вынікі	Прачытана і адкінута радкоў: {0}
+et	Loobu tulemustest	{0} rida loetud ja ära visatud
+lv	Atmest rezultātus	Nolasītas un atmestas rindas: {0}
+lt	Atmesti rezultatus	Perskaityta ir atmesta eilučių: {0}
+hu	Eredmények elvetése	{0} sor beolvasva és elvetve
+ro	Renunță la rezultate	{0} rânduri citite și eliminate
+sq	Hidh rezultatet	{0} rreshta të lexuar dhe të hedhur
+el	Απόρριψη αποτελεσμάτων	{0} γραμμές διαβάστηκαν και απορρίφθηκαν
+tr	Sonuçları at	{0} satır okundu ve atıldı
+az	Nəticələri at	{0} sətir oxundu və atıldı
+hy	Հրաժարվել արդյունքներից	Կարդացվել և հեռացվել է {0} տող
+ka	შედეგების გაუქმება	წაკითხულია და გაუქმებულია {0} მწკრივი
+ar	تجاهل النتائج	تمت قراءة {0} صف وتجاهلها
+ur	نتائج رد کریں	{0} قطاریں پڑھ کر رد کی گئیں
+hi	परिणाम छोड़ें	{0} पंक्तियाँ पढ़ी गईं और छोड़ी गईं
+mr	निकाल टाकून द्या	{0} पंक्ती वाचल्या आणि टाकून दिल्या
+bn	ফলাফল বাতিল করুন	{0}টি সারি পড়া ও বাতিল করা হয়েছে
+ta	முடிவுகளை நிராகரி	{0} வரிசைகள் படிக்கப்பட்டு நிராகரிக்கப்பட்டன
+te	ఫలితాలను విస్మరించు	{0} వరుసలు చదివి విస్మరించబడ్డాయి
+vi	Bỏ kết quả	Đã đọc và bỏ {0} hàng
+id	Buang hasil	{0} baris dibaca dan dibuang
+ja	結果を破棄	{0} 行を読み取り、破棄しました
+ko	결과 버리기	{0}개 행을 읽고 버렸습니다
+zh-Hans	丢弃结果	已读取并丢弃 {0} 行
+zh-Hant	捨棄結果	已讀取並捨棄 {0} 列
+ca	Descarta els resultats	{0} files llegides i descartades
+eu	Baztertu emaitzak	{0} errenkada irakurri eta baztertu dira
+gl	Descartar resultados	{0} filas lidas e descartadas
+cy	Taflu canlyniadau	{0} rhes wedi'u darllen a'u taflu
+ga	Caith na torthaí i leataobh	{0} sraith léite agus caite i leataobh
+mt	Armi r-riżultati	{0} ringieli moqrija u mormija
+lb	Resultater verwerfen	{0} Zeilen gelies a verworf
+rm	Bittar davent ils resultats	{0} lingias legidas e bittadas davent
+pcm	Throw results away	{0} rows read and thrown away

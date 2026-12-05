@@ -701,6 +701,8 @@
   "Console.Delimiter": "分隔符",
   "Console.Detach": "分离",
   "Console.Detail": "详情：{0}",
+  "Console.DiscardResults": "丢弃结果",
+  "Console.Discarded": "已读取并丢弃 {0} 行",
   "Console.DollarMarks": "$1 参数",
   "Console.Done": "[{0:HH:mm:ss}] 完成，用时 {1:0} 毫秒",
   "Console.EditInsertValues": "以表格编辑 INSERT 的值…",

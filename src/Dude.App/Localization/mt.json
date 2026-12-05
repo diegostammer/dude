@@ -701,6 +701,8 @@
   "Console.Delimiter": "Delimitatur",
   "Console.Detach": "Ifred",
   "Console.Detail": "Dettall: {0}",
+  "Console.DiscardResults": "Armi r-riżultati",
+  "Console.Discarded": "{0} ringieli moqrija u mormija",
   "Console.DollarMarks": "Parametri $1",
   "Console.Done": "[{0:HH:mm:ss}] Lest f’{1:0} ms",
   "Console.EditInsertValues": "Editja l-valuri tal-INSERT bħala tabella…",

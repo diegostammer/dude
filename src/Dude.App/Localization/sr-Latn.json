@@ -701,6 +701,8 @@
   "Console.Delimiter": "Razdvajač",
   "Console.Detach": "Odvoji",
   "Console.Detail": "Detalji: {0}",
+  "Console.DiscardResults": "Odbaci rezultate",
+  "Console.Discarded": "Pročitano i odbačeno redova: {0}",
   "Console.DollarMarks": "Parametri $1",
   "Console.Done": "[{0:HH:mm:ss}] Gotovo za {1:0} ms",
   "Console.EditInsertValues": "Uredi vrednosti INSERT-a kao tabelu…",

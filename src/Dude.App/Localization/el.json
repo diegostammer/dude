@@ -701,6 +701,8 @@
   "Console.Delimiter": "Διαχωριστικό",
   "Console.Detach": "Αποσύνδεση",
   "Console.Detail": "Λεπτομέρεια: {0}",
+  "Console.DiscardResults": "Απόρριψη αποτελεσμάτων",
+  "Console.Discarded": "{0} γραμμές διαβάστηκαν και απορρίφθηκαν",
   "Console.DollarMarks": "Παράμετροι $1",
   "Console.Done": "[{0:HH:mm:ss}] Ολοκληρώθηκε σε {1:0} ms",
   "Console.EditInsertValues": "Επεξεργασία τιμών INSERT ως πίνακα…",

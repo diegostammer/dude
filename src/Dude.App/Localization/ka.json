@@ -701,6 +701,8 @@
   "Console.Delimiter": "გამყოფი",
   "Console.Detach": "მოხსნა",
   "Console.Detail": "დეტალი: {0}",
+  "Console.DiscardResults": "შედეგების გაუქმება",
+  "Console.Discarded": "წაკითხულია და გაუქმებულია {0} მწკრივი",
   "Console.DollarMarks": "$1 პარამეტრები",
   "Console.Done": "[{0:HH:mm:ss}] დასრულდა {1:0} მწმ-ში",
   "Console.EditInsertValues": "INSERT-ის მნიშვნელობების ცხრილად რედაქტირება…",

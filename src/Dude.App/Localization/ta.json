@@ -701,6 +701,8 @@
   "Console.Delimiter": "பிரிப்பான்",
   "Console.Detach": "பிரி",
   "Console.Detail": "விவரம்: {0}",
+  "Console.DiscardResults": "முடிவுகளை நிராகரி",
+  "Console.Discarded": "{0} வரிசைகள் படிக்கப்பட்டு நிராகரிக்கப்பட்டன",
   "Console.DollarMarks": "$1 அளவுருக்கள்",
   "Console.Done": "[{0:HH:mm:ss}] {1:0} ms இல் முடிந்தது",
   "Console.EditInsertValues": "INSERT மதிப்புகளை அட்டவணையாகத் திருத்து…",
