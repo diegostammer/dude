@@ -512,6 +512,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         AfterDisconnect = source.Hooks.AfterDisconnect;
         Network.Load(source.Ssh, source.Proxy, source.Tunnel, i => _services.Secrets.Get(source.SshSecretKey(i)), _services.Secrets.Get(ConnectionManager.ProxySecretKey(source)));
         LoadExtras(source);
+        LoadVariants(source);
     }
 
     /// <summary>Splits properties into the driver's typed ones (the grid) and the rest (free text).</summary>
@@ -715,11 +716,13 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     [RelayCommand]
     public async Task TestAsync()
     {
-        if (Build() is not { } candidate)
+        if (Build() is not { } built)
         {
             return;
         }
 
+        // The settings shown are tested: the data source's own, or a variant's (with that variant's secrets).
+        var candidate = built with { ActiveVariant = null, VariantName = EditedVariant?.Value };
         StoreSecrets(candidate);
         IsBusy = true;
         Status = Loc.Instance["DataSource.Testing"];
@@ -761,12 +764,12 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             return;
         }
 
-        if (Build() is not { } source)
+        if (BuildWithVariants() is not { } source)
         {
             return;
         }
 
-        StoreSecrets(source);
+        StoreVariantSecrets(source);
         RelocateFiles(_original, source);
         _original = _services.DataSources.Save(source);
         IsNew = false;

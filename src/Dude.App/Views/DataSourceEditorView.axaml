@@ -31,6 +31,22 @@
       </StackPanel>
     </Border>
 
+    <!-- Connection variants: which connection settings the form shows (its own or a named variant's), and which new connections use. -->
+    <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8" MaxWidth="820" HorizontalAlignment="Left">
+      <StackPanel Spacing="4">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Classes="label" Text="{l:Tr Variants.Title}" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding VariantChoices}" SelectedItem="{Binding EditedVariant}" MinWidth="200" AutomationProperties.Name="{l:Tr Variants.Title}" />
+          <Button Command="{Binding AddVariantCommand}" Content="{l:Tr Variants.Add}" AutomationProperties.Name="{l:Tr Variants.Add}" />
+          <Button Command="{Binding RenameVariantCommand}" Content="{l:Tr Variants.Rename}" IsVisible="{Binding IsEditingVariant}" AutomationProperties.Name="{l:Tr Variants.Rename}" />
+          <Button Command="{Binding DeleteVariantCommand}" Content="{l:Tr Variants.Delete}" IsVisible="{Binding IsEditingVariant}" AutomationProperties.Name="{l:Tr Variants.Delete}" />
+          <Button Command="{Binding UseVariantCommand}" Content="{l:Tr Variants.Use}" IsEnabled="{Binding !IsEditingActive}" AutomationProperties.Name="{l:Tr Variants.Use}" />
+        </StackPanel>
+        <TextBlock Text="{Binding ActiveVariantText}" FontWeight="SemiBold" />
+        <TextBlock Text="{l:Tr Variants.Hint}" Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
     <!-- Always at hand: save, test, copy URL, and what happened. -->
     <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,10,0,0" MaxWidth="820" HorizontalAlignment="Left">
       <StackPanel Orientation="Horizontal" Spacing="8">

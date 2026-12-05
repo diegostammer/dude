@@ -219,6 +219,7 @@ public sealed class ConnectionManager(
     public async Task<Connection> OpenAsync(DataSource source, DataSourceStore? store = null, bool trusted = true, bool scripted = false, CancellationToken cancellationToken = default, SessionRole role = SessionRole.Console)
     {
         ArgumentNullException.ThrowIfNull(source);
+        source = source.WithActiveVariant();
         if (scripted && source.ConfirmScriptConnections && !ConfirmScriptConnection(source))
         {
             throw new ConnectionException($"{source.Name}: the connection from a script was not confirmed.");
@@ -265,8 +266,8 @@ public sealed class ConnectionManager(
     /// <summary>The key a session is shared under, or null when it gets its own.</summary>
     private static string? SharingKey(DataSource source, SessionRole role) => source.SessionMode switch
     {
-        SessionMode.Shared => $"{source.Id:N}|{source.Database}|{source.User}|{source.SessionTemplateName}|all",
-        SessionMode.SharedWithIntrospection when role == SessionRole.Console => $"{source.Id:N}|{source.Database}|{source.User}|{source.SessionTemplateName}|tabs",
+        SessionMode.Shared => $"{source.Id:N}|{source.Database}|{source.User}|{source.SessionTemplateName}|{source.VariantName}|all",
+        SessionMode.SharedWithIntrospection when role == SessionRole.Console => $"{source.Id:N}|{source.Database}|{source.User}|{source.SessionTemplateName}|{source.VariantName}|tabs",
         _ => null,
     };
 
@@ -338,6 +339,7 @@ public sealed class ConnectionManager(
     public async Task<ClientEndpoint> OpenEndpointAsync(DataSource source, DataSourceStore? store = null, bool trusted = true, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
+        source = source.WithActiveVariant();
         var effective = Effective(source, store);
         var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
         RequireTrust(effective, trusted);
@@ -395,6 +397,7 @@ public sealed class ConnectionManager(
     public async Task<ConnectionTestResult> TestAsync(DataSource source, DataSourceStore? store = null, bool trusted = true, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
+        source = source.WithActiveVariant();
         var clock = Stopwatch.StartNew();
         var log = new StringBuilder();
         log.AppendLine(CultureInfo.InvariantCulture, $"DUDE connection test, {DateTimeOffset.UtcNow:u}");
@@ -642,7 +645,7 @@ public sealed class ConnectionManager(
     public static string ProxySecretKey(DataSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return $"datasource:{source.Id:N}:proxy";
+        return $"{source.SecretPrefix}:proxy";
     }
 
     /// <summary>
@@ -692,7 +695,7 @@ public sealed class ConnectionManager(
     public static string TlsKeySecretKey(DataSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return $"datasource:{source.Id:N}:tls-key";
+        return $"{source.SecretPrefix}:tls-key";
     }
 
     /// <summary>The data source with its shared network and credential profiles applied.</summary>
