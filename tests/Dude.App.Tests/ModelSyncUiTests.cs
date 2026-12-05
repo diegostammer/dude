@@ -147,3 +147,38 @@ public class ModelSyncUiTests(ModelServer server)
         await h.Services.Connections.DisconnectAllAsync();
     }
 }
+
+/// <summary>A new model made from a live database, from the welcome page and the File menu; it remembers that database.</summary>
+[Collection(ModelServerCollection.Name)]
+public class ModelFromDatabaseUiTests(ModelServer server)
+{
+    private static string T(string key) => Localization.Loc.Instance[key];
+
+    [AvaloniaFact]
+    [Feature("UIUX-0085", "UIUX-0084")]
+    public async Task A_model_is_made_from_a_database_and_lists_it_among_the_recent_models()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        server.Add(h);
+        u.Click(u.Find<Button>(T("Welcome.ModelFromDatabase")));
+        await u.AnswerPrompt(h, Path.Combine(h.Root, "live"));
+        await Until(() => h.ViewModel.Factory.ActiveDocument is ModelDocumentViewModel { ActiveTask: ReverseEngineerViewModel }, "the model with reverse engineering open");
+        var model = (ModelDocumentViewModel)h.ViewModel.Factory.ActiveDocument!;
+        var reverse = (ReverseEngineerViewModel)model.ActiveTask!;
+        u.Pick(T("Console.DataSource"), "Shop");
+        u.Tap(T("Model.LoadObjects"));
+        await Until(() => reverse.IsIdle && reverse.HasObjects, "the database's objects");
+        u.Tap(T("Model.Import"));
+        model.Model.Schemas.ShouldContain(s => s.Name == "shop" && s.Tables.Any(t => t.Name == "customers"));
+        var entry = h.Services.Settings.Current.RecentModels.ShouldHaveSingleItem();
+        (entry.Path, entry.DataSource).ShouldBe((model.Path, "Shop"));
+        h.ViewModel.Factory.Welcome.RecentModels.Single().Detail.ShouldEndWith(" · Shop");
+
+        u.Menu(T("Menu.File"), T("Cmd.ModelFromDatabase"));
+        await u.AnswerPrompt(h, Path.Combine(h.Root, "second"));
+        await Until(() => h.ViewModel.Factory.ActiveDocument is ModelDocumentViewModel { ActiveTask: ReverseEngineerViewModel } m && m.Path.EndsWith("second.dudemodel", StringComparison.Ordinal), "the second model");
+        h.ViewModel.RecentModels.Select(m => m.Name).ShouldBe(["second", "live"]);
+        await h.Services.Connections.DisconnectAllAsync();
+    }
+}
