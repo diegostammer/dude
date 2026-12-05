@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             xmlns:sql="using:Dude.Tools.SqlServer"
+             x:Class="Dude.App.Views.SqlProjectsToolView"
+             x:DataType="vm:SqlProjectsToolViewModel">
+  <DockPanel>
+    <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" ItemSpacing="2" LineSpacing="2" Margin="6,4">
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding NewProjectCommand}" ToolTip.Tip="{l:Tr SqlProj.New}" AutomationProperties.Name="{l:Tr SqlProj.New}">
+        <c:Icon Kind="FolderPlus" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding OpenProjectCommand}" ToolTip.Tip="{l:Tr SqlProj.Open}" AutomationProperties.Name="{l:Tr SqlProj.Open}">
+        <c:Icon Kind="FolderOpen" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ProjectFromDatabaseCommand}" ToolTip.Tip="{l:Tr SqlProj.FromDatabase}" AutomationProperties.Name="{l:Tr SqlProj.FromDatabase}">
+        <c:Icon Kind="FolderInput" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding BuildCommand}" ToolTip.Tip="{l:Tr SqlProj.Build}" AutomationProperties.Name="{l:Tr SqlProj.Build}">
+        <c:Icon Kind="Play" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding PublishCommand}" ToolTip.Tip="{l:Tr SqlProj.Publish}" AutomationProperties.Name="{l:Tr SqlProj.Publish}">
+        <c:Icon Kind="Upload" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CompareCommand}" ToolTip.Tip="{l:Tr SqlProj.Compare}" AutomationProperties.Name="{l:Tr SqlProj.Compare}">
+        <c:Icon Kind="Diff" />
+      </Button>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding DataTierTasksCommand}" ToolTip.Tip="{l:Tr Dac.Title}" AutomationProperties.Name="{l:Tr Dac.Title}">
+        <c:Icon Kind="Archive" />
+      </Button>
+    </WrapPanel>
+    <SelectableTextBlock DockPanel.Dock="Top" Text="{Binding Status}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" Margin="6,0,6,4"
+                         IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <Grid RowDefinitions="*,Auto,140">
+      <TreeView x:Name="ProjectTree" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr SqlProj.Title}">
+        <TreeView.Styles>
+          <Style Selector="TreeViewItem" x:DataType="vm:SqlProjectNode">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="Padding" Value="0" />
+          </Style>
+        </TreeView.Styles>
+        <TreeView.ItemTemplate>
+          <TreeDataTemplate DataType="vm:SqlProjectNode" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal" Spacing="6" Background="Transparent" AutomationProperties.Name="{Binding Label}">
+              <StackPanel.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="{l:Tr SqlProj.AddItem}" IsVisible="{Binding CanAdd}" ItemsSource="{Binding Templates}">
+                    <MenuItem.Styles>
+                      <Style Selector="MenuItem MenuItem" x:DataType="vm:SqlTemplateChoice">
+                        <Setter Property="Header" Value="{Binding Name}" />
+                        <Setter Property="Command" Value="{Binding Node.Owner.AddItemCommand}" />
+                        <Setter Property="CommandParameter" Value="{Binding}" />
+                      </Style>
+                    </MenuItem.Styles>
+                  </MenuItem>
+                  <MenuItem Header="{l:Tr Files.Open}" IsVisible="{Binding IsFile}" Command="{Binding Owner.OpenNodeCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="{l:Tr SqlProj.DesignTable}" IsVisible="{Binding IsTable}" Command="{Binding Owner.DesignTableCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="{Binding ExcludeHeader}" IsVisible="{Binding IsFile}" Command="{Binding Owner.ToggleExcludedCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="{l:Tr SqlProj.RemoveReference}" IsVisible="{Binding IsReference}" Command="{Binding Owner.RemoveReferenceCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="{l:Tr SqlProj.Build}" IsVisible="{Binding IsProject}" Command="{Binding Owner.BuildCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="{l:Tr SqlProj.Publish}" IsVisible="{Binding IsProject}" Command="{Binding Owner.PublishCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="{l:Tr SqlProj.Compare}" IsVisible="{Binding IsProject}" Command="{Binding Owner.CompareCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="{l:Tr Properties.Title}" IsVisible="{Binding IsProject}" Command="{Binding Owner.PropertiesCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="{l:Tr Common.Close}" IsVisible="{Binding IsProject}" Command="{Binding Owner.CloseProjectCommand}" CommandParameter="{Binding}" />
+                </ContextMenu>
+              </StackPanel.ContextMenu>
+              <c:Icon Kind="{Binding Icon}" Width="14" Height="14" />
+              <TextBlock Text="{Binding Label}" Classes.muted="{Binding IsExcluded}" VerticalAlignment="Center" />
+            </StackPanel>
+          </TreeDataTemplate>
+        </TreeView.ItemTemplate>
+      </TreeView>
+      <TextBlock Grid.Row="1" Classes="section" Text="{l:Tr Problem.Title}" Margin="6,6,6,2" />
+      <ListBox Grid.Row="2" ItemsSource="{Binding Problems}" SelectedItem="{Binding SelectedProblem}" AutomationProperties.Name="{l:Tr Problem.Title}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="sql:SqlProblem">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" Classes.error="{Binding IsError}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Grid>
+  </DockPanel>
+</UserControl>

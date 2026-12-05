@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:core="using:Dude.Core.Connections"
+             xmlns:sql="using:Dude.Tools.SqlServer"
+             x:Class="Dude.App.Views.SqlProjectPropertiesView"
+             x:DataType="vm:SqlProjectPropertiesViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="20,16" Spacing="10" MaxWidth="900" HorizontalAlignment="Left">
+      <TextBlock Classes="h2" Text="{Binding Title}" />
+      <TextBlock Classes="muted" Text="{Binding Project.FilePath}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="{l:Tr SqlProj.Platform}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding Platforms}" SelectedItem="{Binding Platform}" MinWidth="320" AutomationProperties.Name="{l:Tr SqlProj.Platform}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="sql:SqlPlatform">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+
+      <TextBlock Classes="section" Text="{l:Tr Variables.List}" />
+      <DataGrid ItemsSource="{Binding Variables}" SelectedItem="{Binding SelectedVariable}" Height="150" GridLinesVisibility="All" HeadersVisibility="Column"
+                CanUserSortColumns="False" AutomationProperties.Name="{l:Tr Variables.List}">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="{l:Tr Design.Field.name}" Binding="{Binding Name}" Width="220" />
+          <DataGridTextColumn Header="{l:Tr Design.Field.value}" Binding="{Binding Value}" Width="*" />
+        </DataGrid.Columns>
+      </DataGrid>
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="{l:Tr SqlProj.AddVariable}" Command="{Binding AddVariableCommand}" AutomationProperties.Name="{l:Tr SqlProj.AddVariable}" />
+        <Button Content="{l:Tr SqlProj.RemoveVariable}" Command="{Binding RemoveVariableCommand}" AutomationProperties.Name="{l:Tr SqlProj.RemoveVariable}" />
+      </StackPanel>
+
+      <TextBlock Classes="section" Text="{l:Tr SqlProj.References}" />
+      <ListBox ItemsSource="{Binding References}" SelectedItem="{Binding SelectedReference}" Height="120" AutomationProperties.Name="{l:Tr SqlProj.References}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="sql:SqlReference">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="{Binding Name}" />
+              <TextBlock Text="{Binding Kind}" Classes="muted" />
+              <TextBlock Text="{Binding DatabaseVariable}" Classes="muted" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <WrapPanel ItemSpacing="6" LineSpacing="6">
+        <TextBox Text="{Binding ReferenceVariable}" Width="200" PlaceholderText="{l:Tr SqlProj.ReferenceVariable}" AutomationProperties.Name="{l:Tr SqlProj.ReferenceVariable}" />
+        <Button Content="{l:Tr SqlProj.AddDacpac}" Command="{Binding AddDacpacReferenceCommand}" AutomationProperties.Name="{l:Tr SqlProj.AddDacpac}" />
+        <Button Content="{l:Tr SqlProj.AddProject}" Command="{Binding AddProjectReferenceCommand}" AutomationProperties.Name="{l:Tr SqlProj.AddProject}" />
+        <ComboBox ItemsSource="{Binding SystemDatabases}" SelectedItem="{Binding SystemDatabase}" MinWidth="110" AutomationProperties.Name="{l:Tr SqlProj.SystemDatabase}" />
+        <Button Content="{l:Tr SqlProj.AddSystem}" Command="{Binding AddSystemReferenceCommand}" AutomationProperties.Name="{l:Tr SqlProj.AddSystem}" />
+        <Button Content="{l:Tr SqlProj.RemoveReference}" Command="{Binding RemoveReferenceCommand}" AutomationProperties.Name="{l:Tr SqlProj.RemoveReference}" />
+      </WrapPanel>
+
+      <TextBlock Classes="section" Text="{l:Tr Cat.Connections}" />
+      <ListBox ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection}" Height="90" AutomationProperties.Name="{l:Tr Cat.Connections}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:SqlConnectionRow">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <WrapPanel ItemSpacing="6" LineSpacing="6">
+        <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding ConnectionSource}" MinWidth="200" AutomationProperties.Name="{l:Tr Console.DataSource}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:DataSource">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBox Text="{Binding ConnectionDatabase}" Width="200" PlaceholderText="{l:Tr DataSource.Database}" AutomationProperties.Name="{l:Tr DataSource.Database}" />
+        <Button Content="{l:Tr SqlProj.AddConnection}" Command="{Binding AddConnectionCommand}" AutomationProperties.Name="{l:Tr SqlProj.AddConnection}" />
+        <Button Content="{l:Tr SqlProj.RemoveConnection}" Command="{Binding RemoveConnectionCommand}" AutomationProperties.Name="{l:Tr SqlProj.RemoveConnection}" />
+      </WrapPanel>
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="accent" Content="{l:Tr SchemaCompare.Save}" Command="{Binding SaveCommand}" AutomationProperties.Name="{l:Tr SqlProj.SaveProperties}" />
+        <SelectableTextBlock Text="{Binding Status}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

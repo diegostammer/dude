@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:core="using:Dude.Core.Connections"
+             xmlns:sql="using:Dude.Tools.SqlServer"
+             x:Class="Dude.App.Views.SqlDacView"
+             x:DataType="vm:SqlDacViewModel">
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="core:DataSource">
+      <TextBlock Text="{Binding Name}" />
+    </DataTemplate>
+    <DataTemplate x:DataType="sql:SqlPlatform">
+      <TextBlock Text="{Binding Name}" />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <DockPanel Margin="20,16">
+    <StackPanel DockPanel.Dock="Top" Spacing="8">
+      <TextBlock Classes="h2" Text="{Binding Title}" />
+      <WrapPanel ItemSpacing="8" LineSpacing="6">
+        <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" MinWidth="220" AutomationProperties.Name="{l:Tr Console.DataSource}" />
+        <TextBox Text="{Binding Database}" Width="220" PlaceholderText="{l:Tr DataSource.Database}" AutomationProperties.Name="{l:Tr DataSource.Database}" />
+      </WrapPanel>
+      <SelectableTextBlock Text="{Binding Status}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" />
+    </StackPanel>
+    <TabControl Margin="0,8,0,0">
+      <TabItem Header="{l:Tr Dac.DacpacTab}" AutomationProperties.Name="{l:Tr Dac.DacpacTab}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,8">
+            <WrapPanel ItemSpacing="6" LineSpacing="6">
+              <TextBox Text="{Binding DacpacFile}" Width="380" PlaceholderText="{l:Tr Dac.DacpacFile}" AutomationProperties.Name="{l:Tr Dac.DacpacFile}" />
+              <Button Content="{l:Tr Dac.SaveDacpacAs}" Command="{Binding BrowseDacpacCommand}" AutomationProperties.Name="{l:Tr Dac.SaveDacpacAs}" />
+              <Button Content="{l:Tr Dac.OpenDacpac}" Command="{Binding OpenDacpacCommand}" AutomationProperties.Name="{l:Tr Dac.OpenDacpac}" />
+              <TextBox Text="{Binding Version}" Width="100" PlaceholderText="{l:Tr Properties.Version}" AutomationProperties.Name="{l:Tr Properties.Version}" />
+              <CheckBox IsChecked="{Binding WithData}" Content="{l:Tr Dac.WithData}" AutomationProperties.Name="{l:Tr Dac.WithData}" />
+            </WrapPanel>
+            <WrapPanel ItemSpacing="6" LineSpacing="6">
+              <Button Content="{l:Tr Dac.Extract}" Command="{Binding ExtractCommand}" AutomationProperties.Name="{l:Tr Dac.Extract}" />
+              <Button Content="{l:Tr SqlPub.GenerateScript}" Command="{Binding PreviewCommand}" AutomationProperties.Name="{l:Tr SqlPub.GenerateScript}" />
+              <Button Classes="accent" Content="{l:Tr Dac.Deploy}" Command="{Binding DeployCommand}" AutomationProperties.Name="{l:Tr Dac.Deploy}" />
+            </WrapPanel>
+            <ItemsControl ItemsSource="{Binding Alerts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="sql:DeployAlert">
+                  <SelectableTextBlock Text="{Binding Text}" Classes.error="{Binding IsDataLoss}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <TextBox Text="{Binding Output, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Output}" />
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr Dac.RegisterTab}" AutomationProperties.Name="{l:Tr Dac.RegisterTab}">
+        <DockPanel>
+          <WrapPanel DockPanel.Dock="Top" ItemSpacing="6" LineSpacing="6" Margin="0,8">
+            <TextBox Text="{Binding ApplicationName}" Width="200" PlaceholderText="{l:Tr Dac.ApplicationName}" AutomationProperties.Name="{l:Tr Dac.ApplicationName}" />
+            <TextBox Text="{Binding Version}" Width="100" PlaceholderText="{l:Tr Properties.Version}" AutomationProperties.Name="{l:Tr Properties.Version}" />
+            <TextBox Text="{Binding Description}" Width="260" PlaceholderText="{l:Tr Settings.TemplateDescription}" AutomationProperties.Name="{l:Tr Settings.TemplateDescription}" />
+            <Button Classes="accent" Content="{l:Tr Dac.Register}" Command="{Binding RegisterCommand}" AutomationProperties.Name="{l:Tr Dac.Register}" />
+            <Button Content="{l:Tr Dac.Unregister}" Command="{Binding UnregisterCommand}" AutomationProperties.Name="{l:Tr Dac.Unregister}" />
+            <Button Content="{l:Tr Dac.Refresh}" Command="{Binding RefreshRegisteredCommand}" AutomationProperties.Name="{l:Tr Dac.Refresh}" />
+          </WrapPanel>
+          <DataGrid ItemsSource="{Binding Registered}" SelectedItem="{Binding SelectedRegistered}" IsReadOnly="True" GridLinesVisibility="All" HeadersVisibility="Column" AutomationProperties.Name="{l:Tr Dac.RegisteredGrid}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{l:Tr Dac.ApplicationName}" Binding="{Binding Name}" Width="200" />
+              <DataGridTextColumn Header="{l:Tr DataSource.Database}" Binding="{Binding Database}" Width="200" />
+              <DataGridTextColumn Header="{l:Tr Properties.Version}" Binding="{Binding Version}" Width="100" />
+              <DataGridTextColumn Header="{l:Tr Settings.TemplateDescription}" Binding="{Binding Description}" Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr Dac.BacpacTab}" AutomationProperties.Name="{l:Tr Dac.BacpacTab}">
+        <StackPanel Spacing="6" Margin="0,8">
+          <WrapPanel ItemSpacing="6" LineSpacing="6">
+            <TextBox Text="{Binding BacpacFile}" Width="380" PlaceholderText="{l:Tr Dac.BacpacFile}" AutomationProperties.Name="{l:Tr Dac.BacpacFile}" />
+            <Button Content="{l:Tr Dac.SaveBacpacAs}" Command="{Binding BrowseBacpacCommand}" AutomationProperties.Name="{l:Tr Dac.SaveBacpacAs}" />
+            <Button Content="{l:Tr Dac.OpenBacpac}" Command="{Binding OpenBacpacCommand}" AutomationProperties.Name="{l:Tr Dac.OpenBacpac}" />
+          </WrapPanel>
+          <WrapPanel ItemSpacing="6" LineSpacing="6">
+            <Button Content="{l:Tr Dac.Export}" Command="{Binding ExportBacpacCommand}" AutomationProperties.Name="{l:Tr Dac.Export}" />
+            <Button Content="{l:Tr Dac.Import}" Command="{Binding ImportBacpacCommand}" AutomationProperties.Name="{l:Tr Dac.Import}" />
+          </WrapPanel>
+          <TextBlock Classes="section" Text="{l:Tr Dac.Copy}" Margin="0,10,0,0" />
+          <WrapPanel ItemSpacing="6" LineSpacing="6">
+            <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding TargetSource}" MinWidth="220" AutomationProperties.Name="{l:Tr Dac.TargetSource}" />
+            <TextBox Text="{Binding TargetDatabase}" Width="220" PlaceholderText="{l:Tr Dac.TargetDatabase}" AutomationProperties.Name="{l:Tr Dac.TargetDatabase}" />
+            <CheckBox IsChecked="{Binding CopyLogins}" Content="{l:Tr Dac.CopyLogins}" AutomationProperties.Name="{l:Tr Dac.CopyLogins}" />
+            <Button Classes="accent" Content="{l:Tr Dac.Copy}" Command="{Binding CopyCommand}" AutomationProperties.Name="{l:Tr Dac.Copy}" />
+          </WrapPanel>
+        </StackPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr Dac.AssessTab}" AutomationProperties.Name="{l:Tr Dac.AssessTab}">
+        <DockPanel>
+          <WrapPanel DockPanel.Dock="Top" ItemSpacing="6" LineSpacing="6" Margin="0,8">
+            <ComboBox ItemsSource="{Binding Platforms}" SelectedItem="{Binding Target}" MinWidth="320" AutomationProperties.Name="{l:Tr SqlProj.Platform}" />
+            <Button Classes="accent" Content="{l:Tr Dac.Assess}" Command="{Binding AssessCommand}" AutomationProperties.Name="{l:Tr Dac.Assess}" />
+          </WrapPanel>
+          <DataGrid ItemsSource="{Binding Issues}" IsReadOnly="True" GridLinesVisibility="All" HeadersVisibility="Column" AutomationProperties.Name="{l:Tr Dac.IssuesGrid}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{l:Tr SchemaCompare.Kind}" Binding="{Binding Kind}" Width="120" />
+              <DataGridTextColumn Header="{l:Tr SchemaCompare.Name}" Binding="{Binding Object}" Width="220" />
+              <DataGridTextColumn Header="{l:Tr Dac.IssueCode}" Binding="{Binding Code}" Width="110" />
+              <DataGridTextColumn Header="{l:Tr SchemaCompare.Details}" Binding="{Binding Message}" Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

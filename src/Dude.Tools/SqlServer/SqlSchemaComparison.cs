@@ -90,7 +90,7 @@ public sealed class SqlSchemaComparison
 
     public SqlEndpoint Target { get; set; }
 
-    public SqlDeployOptions Options { get; private set; } = new();
+    public SqlDeployOptions Options { get; set; } = new();
 
     /// <summary>The differences of the last comparison, objects in type and name order.</summary>
     public IReadOnlyList<SqlDifference> Differences { get; private set; } = [];
