@@ -264,13 +264,26 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
     [ObservableProperty]
     public partial string Status { get; set; } = string.Empty;
 
+    /// <summary>Whether a text box has the keyboard focus (the view tells): Ctrl+Z and Ctrl+Y undo its typing, not the model.</summary>
+    public Func<bool> Typing { get; set; } = () => false;
+
+    public bool IsTyping => Typing();
+
     /// <summary>Rebuilds the pages and lists after the model object was replaced (undo, redo).</summary>
     private void Reload()
     {
         var selectedDiagram = (SelectedPage as DiagramViewModel)?.Diagram.Id;
         var overview = Pages.Count > 0 ? Pages[0] : new ModelOverviewPage(this);
-        Pages.Clear();
-        Pages.Add(overview);
+        while (Pages.Count > 1)
+        {
+            Pages.RemoveAt(Pages.Count - 1); // the overview stays as it is (its expanders stay open)
+        }
+
+        if (Pages.Count == 0)
+        {
+            Pages.Add(overview);
+        }
+
         foreach (var diagram in Model.Diagrams)
         {
             Pages.Add(new DiagramViewModel(this, diagram));
@@ -278,6 +291,7 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
 
         SelectedPage = Pages.OfType<DiagramViewModel>().FirstOrDefault(d => d.Diagram.Id == selectedDiagram) ?? overview;
         Options.Reload();
+        Refresh();
         Edit(_editedId is { } id && (Model.Find(id) is not null || Model.Users.Any(u => u.Id == id) || Model.Scripts.Any(s => s.Id == id) || Model.Notes.Any(n => n.Id == id)) ? id : null);
     }
 
@@ -545,7 +559,7 @@ public sealed class ModelOverviewPage(ModelDocumentViewModel document)
 {
     public ModelDocumentViewModel Document => document;
 
-    public static string Name => Loc.Instance["Model.Overview"];
+    public string Name { get; } = Loc.Instance["Model.Overview"];
 }
 
 /// <summary>A row of the catalog palette: a schema, or an object that can be dragged onto a diagram.</summary>

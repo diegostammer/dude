@@ -563,7 +563,7 @@ public sealed partial class DiagramViewModel : ObservableObject
 
     // ---- Markers -------------------------------------------------------------------------------
 
-    /// <summary>Bookmarks the viewport as marker <paramref name="number"/> (Ctrl+digit).</summary>
+    /// <summary>Bookmarks the viewport as marker <paramref name="number"/> (Ctrl+Shift+digit).</summary>
     public void SetMarker(int number)
     {
         _document.Change(Loc.Instance["Model.Marker"], () =>

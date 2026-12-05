@@ -8,6 +8,12 @@
              x:Class="Dude.App.Views.ModelView"
              x:DataType="vm:ModelDocumentViewModel">
   <UserControl.Styles>
+    <!-- Compact tab headers like the document tabs, not the large Fluent default -->
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="10,4" />
+    </Style>
     <Style Selector="TextBlock.label">
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Margin" Value="0,0,8,0" />
@@ -27,7 +33,7 @@
       <v:TableDesignView MinHeight="260" />
     </DataTemplate>
     <DataTemplate DataType="vm:SchemaEditorViewModel">
-      <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto">
+      <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto">
         <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
         <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
         <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.comment}" Margin="12,0,8,0" />
@@ -36,6 +42,7 @@
         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Charset, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.charset}" Margin="0,4,0,0" />
         <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.collation}" Margin="12,0,8,0" />
         <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Collation, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.collation}" Margin="0,4,0,0" />
+        <Button Grid.Row="2" Grid.Column="1" Content="{l:Tr Model.AddRoutine}" Command="{Binding AddRoutineCommand}" Margin="0,6,0,0" />
       </Grid>
     </DataTemplate>
     <DataTemplate DataType="vm:ViewEditorViewModel">
@@ -143,7 +150,7 @@
         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,4">
           <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
           <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
-          <Button Grid.Column="2" Content="{l:Tr Ddl.OpenInConsole}" Command="{Binding OpenInEditorCommand}" IsVisible="{Binding IsScript}" Margin="8,0,0,0" />
+          <Button Grid.Column="2" Content="{l:Tr Model.OpenScript}" Command="{Binding OpenInEditorCommand}" IsVisible="{Binding IsScript}" Margin="8,0,0,0" />
         </Grid>
         <TextBox Text="{Binding Text, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="120" AutomationProperties.Name="{l:Tr Model.ItemText}" />
       </DockPanel>
@@ -612,7 +619,7 @@
                     <TextBlock Classes="label" Text="{l:Tr Settings.FontSize}" />
                     <NumericUpDown Value="{Binding FontSize}" Minimum="6" Maximum="72" AutomationProperties.Name="{l:Tr Settings.FontSize}" />
                     <TextBlock Classes="label" Text="{l:Tr Model.Figure.Shape}" IsVisible="{Binding IsShape}" />
-                    <ComboBox ItemsSource="{Binding Shapes}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Shape}" IsVisible="{Binding IsShape}" AutomationProperties.Name="{l:Tr Model.FigureShape}" />
+                    <ComboBox ItemsSource="{Binding Shapes}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Shape}" IsVisible="{Binding IsShape}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Model.FigureShape}" />
                     <CheckBox IsChecked="{Binding Locked}" Content="{l:Tr Model.Locked}" />
                   </StackPanel>
                 </DataTemplate>

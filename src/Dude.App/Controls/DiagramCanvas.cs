@@ -296,14 +296,19 @@ public sealed class DiagramCanvas : Control
             return;
         }
 
+        // Ctrl+Shift+digit sets a marker (Ctrl+digit opens a favourite), the digit alone goes back to it.
         var number = e.Key - Key.D0;
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift))
         {
             diagram.SetMarker(number);
         }
-        else
+        else if (e.KeyModifiers == KeyModifiers.None)
         {
             diagram.GoToMarker(number);
+        }
+        else
+        {
+            return;
         }
 
         e.Handled = true;

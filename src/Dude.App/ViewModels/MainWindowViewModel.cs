@@ -972,6 +972,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Saves the active file tab; a new file asks where to save it.</summary>
     public async Task SaveFileAsync()
     {
+        if (Factory.ActiveDocument is ModelDocumentViewModel model)
+        {
+            model.Save(); // a data model saves to its model file
+            return;
+        }
+
         if (Factory.ActiveDocument is not FileDocumentViewModel file)
         {
             return;

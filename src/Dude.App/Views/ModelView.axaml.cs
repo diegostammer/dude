@@ -24,7 +24,6 @@ public partial class ModelView : UserControl
         catalog.AddHandler(PointerPressedEvent, OnCatalogPressed, RoutingStrategies.Tunnel);
         catalog.AddHandler(PointerMovedEvent, OnCatalogMoved, RoutingStrategies.Tunnel);
         catalog.AddHandler(PointerReleasedEvent, (_, _) => _pressed = null, RoutingStrategies.Tunnel);
-        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
     }
 
     private ModelDocumentViewModel? Model => DataContext as ModelDocumentViewModel;
@@ -66,29 +65,13 @@ public partial class ModelView : UserControl
     private void OnDiagramScrolled(object? sender, ScrollChangedEventArgs e) =>
         (sender as ScrollViewer)?.GetVisualDescendants().OfType<DiagramCanvas>().FirstOrDefault()?.ReportViewport();
 
-    /// <summary>Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes (outside text boxes, which undo their own typing).</summary>
-    private void OnKeyDown(object? sender, KeyEventArgs e)
+    /// <summary>The model asks whether a text box has the focus: the window's undo keys then leave its typing to it.</summary>
+    protected override void OnDataContextChanged(EventArgs e)
     {
-        if (Model is not { } model || !e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.Source is TextBox)
+        base.OnDataContextChanged(e);
+        if (Model is { } model)
         {
-            return;
+            model.Typing = () => TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox;
         }
-
-        switch (e.Key)
-        {
-            case Key.S:
-                model.Save();
-                break;
-            case Key.Z:
-                model.Undo();
-                break;
-            case Key.Y:
-                model.Redo();
-                break;
-            default:
-                return;
-        }
-
-        e.Handled = true;
     }
 }

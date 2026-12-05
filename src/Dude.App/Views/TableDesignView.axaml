@@ -5,6 +5,12 @@
              x:Class="Dude.App.Views.TableDesignView"
              x:DataType="vm:TableDesignViewModel">
   <UserControl.Styles>
+    <!-- Compact tab headers like the document tabs, not the large Fluent default -->
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="10,4" />
+    </Style>
     <Style Selector="TextBlock.label">
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Margin" Value="0,0,8,0" />

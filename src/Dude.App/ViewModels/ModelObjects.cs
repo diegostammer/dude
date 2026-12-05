@@ -26,9 +26,19 @@ public abstract class ModelEditorViewModel(ModelDocumentViewModel document) : Ob
     protected static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
-/// <summary>A schema's name, character set, collation and comment.</summary>
-public sealed class SchemaEditorViewModel(ModelDocumentViewModel document, ModelSchema schema) : ModelEditorViewModel(document)
+/// <summary>A schema's name, character set, collation and comment; routines are added here.</summary>
+public sealed partial class SchemaEditorViewModel(ModelDocumentViewModel document, ModelSchema schema) : ModelEditorViewModel(document)
 {
+    /// <summary>Adds a stored procedure to the schema and opens its editor.</summary>
+    [RelayCommand]
+    public void AddRoutine()
+    {
+        var name = ModelNames.Unique("routine{n}", schema.Routines.Select(r => r.Name));
+        var routine = new ModelRoutine { Name = name, Definition = $"CREATE PROCEDURE {name}()\nBEGIN\nEND" };
+        Document.Change(Loc.Instance["Model.AddRoutine"], () => schema.Routines.Add(routine));
+        Document.Edit(routine.Id);
+    }
+
     public static string Title => Loc.Instance["Design.Kind.schema"];
 
     public string Name
@@ -178,29 +188,38 @@ public sealed partial class PrivilegeRow(ModelPrivilege privilege, Action<string
     public string Schema
     {
         get => privilege.Schema;
-        set => change(Loc.Instance["Model.Privileges"], () => privilege.Schema = value.Trim().Length == 0 ? "*" : value.Trim());
+        set => Set(privilege.Schema, value.Trim().Length == 0 ? "*" : value.Trim(), v => privilege.Schema = v);
     }
 
     public string Object
     {
         get => privilege.Object;
-        set => change(Loc.Instance["Model.Privileges"], () => privilege.Object = value.Trim().Length == 0 ? "*" : value.Trim());
+        set => Set(privilege.Object, value.Trim().Length == 0 ? "*" : value.Trim(), v => privilege.Object = v);
     }
 
     /// <summary>The privileges as a comma-separated list (SELECT, INSERT…).</summary>
     public string Privileges
     {
         get => string.Join(", ", privilege.Privileges);
-        set => change(Loc.Instance["Model.Privileges"], () => privilege.Privileges = [.. value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(p => p.ToUpperInvariant())]);
+        set => Set(Privileges, value, v => privilege.Privileges = [.. v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(p => p.ToUpperInvariant())]);
     }
 
     public bool GrantOption
     {
         get => privilege.GrantOption;
-        set => change(Loc.Instance["Model.Privileges"], () => privilege.GrantOption = value);
+        set => Set(privilege.GrantOption, value, v => privilege.GrantOption = v);
     }
 
     public string Summary => $"{string.Join(", ", privilege.Privileges)} ON {privilege.Schema}.{privilege.Object}";
+
+    private void Set<T>(T current, T value, Action<T> apply)
+    {
+        if (!EqualityComparer<T>.Default.Equals(current, value))
+        {
+            change(Loc.Instance["Model.Privileges"], () => apply(value));
+            OnPropertyChanged(string.Empty);
+        }
+    }
 }
 
 /// <summary>A user or role of the model with its roles and privileges.</summary>
