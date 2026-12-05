@@ -579,6 +579,32 @@ public sealed partial class MySqlModelSql : IModelSql
         return statements.Count == 0 ? string.Empty : string.Join(";\n", statements) + ";";
     }
 
+    // ---- Single objects (model synchronisation) ------------------------------------------------------
+
+    string IModelSql.ViewScript(string schema, ModelView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        return CreateView(schema, view) + ";";
+    }
+
+    public string RoutineScript(string schema, ModelRoutine routine)
+    {
+        ArgumentNullException.ThrowIfNull(routine);
+        return DropScript(schema, routine.Kind, routine.Name) + "\nUSE " + Q(schema) + ";\n" + routine.Definition.Trim().TrimEnd(';').TrimEnd('$').TrimEnd() + ";";
+    }
+
+    public string DropScript(string schema, string kind, string name) =>
+        $"DROP {(kind ?? throw new ArgumentNullException(nameof(kind))).ToUpperInvariant()} IF EXISTS {Name(schema, name)};";
+
+    public string SchemaScript(ModelSchema schema)
+    {
+        ArgumentNullException.ThrowIfNull(schema);
+        var sql = new StringBuilder("CREATE SCHEMA IF NOT EXISTS ").Append(Q(schema.Name));
+        Append(sql, " DEFAULT CHARACTER SET ", schema.Charset);
+        Append(sql, " COLLATE ", schema.Collation);
+        return sql.Append(';').ToString();
+    }
+
     private static bool Same(ModelTrigger a, ModelTrigger b) =>
         a.Name == b.Name && a.Timing == b.Timing && a.Event == b.Event && a.Order == b.Order && a.Body.Trim() == b.Body.Trim();
 }

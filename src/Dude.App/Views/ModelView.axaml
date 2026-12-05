@@ -273,6 +273,87 @@
         <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" />
       </StackPanel>
     </DataTemplate>
+    <DataTemplate DataType="vm:ModelSyncViewModel">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="head" Text="{l:Tr Model.Sync.Title}" FontSize="15" />
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <TextBlock Classes="label" Text="{l:Tr Console.DataSource}" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding DataSources}" SelectedItem="{Binding Source}" AutomationProperties.Name="{l:Tr Console.DataSource}" HorizontalAlignment="Stretch">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="dc:DataSource">
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Grid.Column="2" Classes="accent" Content="{l:Tr Model.Sync.Compare}" Command="{Binding CompareCommand}" IsEnabled="{Binding IsIdle}" Margin="6,0,0,0" />
+        </Grid>
+        <StackPanel Spacing="4" IsVisible="{Binding IsCompared}">
+          <TextBlock Classes="head" Text="{l:Tr Model.Sync.Schemas}" />
+          <ItemsControl ItemsSource="{Binding Schemas}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ObjectChoice">
+                <CheckBox IsChecked="{Binding IsChosen}" Margin="0,0,10,0" AutomationProperties.Name="{Binding Label}"><TextBlock Text="{Binding Label}" /></CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="head" Text="{l:Tr Model.Sync.Differences}" />
+          <WrapPanel IsVisible="{Binding HasDifferences}">
+            <Button Content="{l:Tr Model.Sync.AllToModel}" Command="{Binding AllToModelCommand}" Margin="0,0,4,4" />
+            <Button Content="{l:Tr Model.Sync.AllToSource}" Command="{Binding AllToSourceCommand}" Margin="0,0,4,4" />
+            <Button Content="{l:Tr Model.Sync.IgnoreAll}" Command="{Binding IgnoreAllCommand}" Margin="0,0,4,4" />
+          </WrapPanel>
+          <TreeView ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedNode}" MaxHeight="260" IsVisible="{Binding HasDifferences}"
+                    AutomationProperties.Name="{l:Tr Model.Sync.Differences}">
+            <TreeView.Styles>
+              <Style Selector="TreeViewItem">
+                <Setter Property="IsExpanded" Value="True" />
+              </Style>
+            </TreeView.Styles>
+            <TreeView.DataTemplates>
+              <TreeDataTemplate DataType="vm:SyncGroup" ItemsSource="{Binding Items}">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+              </TreeDataTemplate>
+              <DataTemplate DataType="vm:SyncItemViewModel">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis"><Run Text="{Binding Label}" /><Run Text="  " /><Run Text="{Binding KindText}" Foreground="Gray" /></TextBlock>
+                  <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:SyncItemViewModel.Directions}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Direction}"
+                            MinWidth="150" Margin="8,0,0,0" FontSize="12" AutomationProperties.Name="{Binding DirectionName}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{ReflectionBinding Label}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </Grid>
+              </DataTemplate>
+            </TreeView.DataTemplates>
+          </TreeView>
+          <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="label" Text="{l:Tr Model.Sync.ModelSide}" />
+            <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Model.Sync.DatabaseSide}" />
+            <TextBox Grid.Row="1" Text="{Binding ModelDdl}" IsReadOnly="True" AcceptsReturn="True" Height="180" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="11"
+                     AutomationProperties.Name="{l:Tr Model.Sync.ModelSide}" />
+            <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding DatabaseDdl}" IsReadOnly="True" AcceptsReturn="True" Height="180" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                     FontSize="11" AutomationProperties.Name="{l:Tr Model.Sync.DatabaseSide}" />
+          </Grid>
+          <Button Classes="accent" Content="{l:Tr Model.Sync.ApplyToModel}" Command="{Binding ApplyToModelCommand}" IsEnabled="{Binding HasDifferences}" HorizontalAlignment="Left" />
+          <TextBlock Classes="head" Text="{l:Tr Model.Sync.Script}" />
+          <TextBox Text="{Binding Script}" IsReadOnly="True" AcceptsReturn="True" Height="160" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="11"
+                   AutomationProperties.Name="{l:Tr Model.Sync.Script}" />
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Button Classes="accent" Content="{l:Tr Model.Sync.ApplyToDatabase}" Command="{Binding ApplyToDatabaseCommand}" IsEnabled="{Binding IsIdle}" />
+            <Button Content="{l:Tr Model.CopyScript}" Command="{Binding CopyScriptCommand}" />
+            <Button Content="{l:Tr Model.OpenScript}" Command="{Binding OpenScriptCommand}" />
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" />
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate DataType="vm:ValidationViewModel">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Spacing="4">
@@ -550,111 +631,124 @@
           <MenuItem Header="{l:Tr Model.ForwardToServer}" Command="{Binding ForwardToServerCommand}" />
           <MenuItem Header="{l:Tr Model.ReverseEngineer}" Command="{Binding ReverseFromDatabaseCommand}" />
           <MenuItem Header="{l:Tr Model.ImportScript}" Command="{Binding ImportScriptCommand}" />
+          <Separator />
+          <MenuItem Header="{l:Tr Model.Sync.Menu}" Command="{Binding SynchronizeCommand}" />
         </MenuItem>
       </Menu>
       <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4" Margin="12,0,0,0">
         <Button Content="{l:Tr Csv.Save}" Command="{Binding SaveCommand}" AutomationProperties.Name="{l:Tr Model.SaveModel}" />
         <Button Content="{l:Tr Table.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" AutomationProperties.Name="{l:Tr Model.UndoButton}" ToolTip.Tip="{Binding UndoTitle}" />
         <Button Content="{l:Tr Table.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" AutomationProperties.Name="{l:Tr Model.RedoButton}" ToolTip.Tip="{Binding RedoTitle}" />
+        <ToggleButton Content="{l:Tr Model.ShowPalettes}" IsChecked="{Binding ShowPalettes}" AutomationProperties.Name="{l:Tr Model.ShowPalettes}" />
       </StackPanel>
       <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
     </DockPanel>
 
-    <!-- The editor of the chosen object -->
-    <Border DockPanel.Dock="Bottom" Classes="card" Padding="8" Margin="4" IsVisible="{Binding IsEditing}" MaxHeight="420">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,6">
-          <TextBlock Text="{l:Tr Model.Editor}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
-          <Button Content="{l:Tr Explorer.Delete}" Command="{Binding DeleteEditedCommand}" AutomationProperties.Name="{l:Tr Explorer.Delete}" />
-          <Button Content="{l:Tr Common.Close}" Command="{Binding CloseEditorCommand}" AutomationProperties.Name="{l:Tr Model.CloseEditor}" />
-        </StackPanel>
-        <ContentControl Content="{Binding Editor}" />
-      </DockPanel>
-    </Border>
-
-    <!-- The task panel: engineering, validation, report -->
-    <Border DockPanel.Dock="Right" Width="380" Classes="card" Padding="8" Margin="4" IsVisible="{Binding HasTask}">
-      <DockPanel>
-        <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Content="{l:Tr Common.Close}" Command="{Binding CloseTaskCommand}" AutomationProperties.Name="{l:Tr Model.CloseTask}" />
-        <ScrollViewer>
-          <ContentControl Content="{Binding ActiveTask}" />
-        </ScrollViewer>
-      </DockPanel>
-    </Border>
-
-    <!-- Palettes: catalog, properties, navigator -->
-    <TabControl DockPanel.Dock="Left" Width="230" Margin="4" Padding="2">
-      <TabItem Header="{l:Tr Model.Catalog}">
-        <TreeView Name="Catalog" ItemsSource="{Binding Catalog}" AutomationProperties.Name="{l:Tr Model.Catalog}" DoubleTapped="OnCatalogDoubleTapped">
-          <TreeView.ItemTemplate>
-            <TreeDataTemplate x:DataType="vm:CatalogNode" ItemsSource="{Binding Children}">
-              <TextBlock Text="{Binding Name}" />
-            </TreeDataTemplate>
-          </TreeView.ItemTemplate>
-        </TreeView>
-      </TabItem>
-      <TabItem Header="{l:Tr Properties.Title}">
-        <ScrollViewer>
-          <StackPanel>
-            <TextBlock Classes="muted" Text="{l:Tr Model.NothingSelected}" IsVisible="{Binding !Diagram.HasProperties, FallbackValue=True}" TextWrapping="Wrap" />
-            <ContentControl Content="{Binding Diagram.Properties}">
-              <ContentControl.ContentTemplate>
-                <DataTemplate x:DataType="vm:FigurePropertiesViewModel">
-                  <StackPanel Spacing="3">
-                    <TextBlock Text="{Binding Kind}" FontWeight="SemiBold" />
-                    <TextBlock Classes="label" Text="{l:Tr Model.FigureText}" IsVisible="{Binding HasText}" />
-                    <TextBox Text="{Binding Text, UpdateSourceTrigger=LostFocus}" IsVisible="{Binding HasText}" AcceptsReturn="True" AutomationProperties.Name="{l:Tr Model.FigureText}" />
-                    <TextBlock Classes="label" Text="{l:Tr Model.FigureColour}" />
-                    <AutoCompleteBox Text="{Binding Color, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static vm:ModelOptionsViewModel.Presets}" MinimumPrefixLength="0" AutomationProperties.Name="{l:Tr Model.FigureColour}" />
-                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto">
-                      <TextBlock Classes="label" Text="X" />
-                      <TextBlock Grid.Column="1" Classes="label" Text="Y" />
-                      <NumericUpDown Grid.Row="1" Value="{Binding X}" Minimum="0" Maximum="100000" AutomationProperties.Name="{l:Tr Model.FigureX}" Margin="0,0,2,0" />
-                      <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Y}" Minimum="0" Maximum="100000" AutomationProperties.Name="{l:Tr Model.FigureY}" />
-                      <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Model.FigureWidth}" />
-                      <TextBlock Grid.Row="2" Grid.Column="1" Classes="label" Text="{l:Tr Model.FigureHeight}" />
-                      <NumericUpDown Grid.Row="3" Value="{Binding Width}" Minimum="10" Maximum="100000" AutomationProperties.Name="{l:Tr Model.FigureWidth}" Margin="0,0,2,0" />
-                      <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding Height}" Minimum="10" Maximum="100000" AutomationProperties.Name="{l:Tr Model.FigureHeight}" />
-                    </Grid>
-                    <TextBlock Classes="label" Text="{l:Tr Model.Font}" />
-                    <AutoCompleteBox Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static vm:ModelOptionsViewModel.Fonts}" MinimumPrefixLength="0" AutomationProperties.Name="{l:Tr Model.Font}" />
-                    <TextBlock Classes="label" Text="{l:Tr Settings.FontSize}" />
-                    <NumericUpDown Value="{Binding FontSize}" Minimum="6" Maximum="72" AutomationProperties.Name="{l:Tr Settings.FontSize}" />
-                    <TextBlock Classes="label" Text="{l:Tr Model.Figure.Shape}" IsVisible="{Binding IsShape}" />
-                    <ComboBox ItemsSource="{Binding Shapes}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Shape}" IsVisible="{Binding IsShape}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Model.FigureShape}" />
-                    <CheckBox IsChecked="{Binding Locked}" Content="{l:Tr Model.Locked}" />
-                  </StackPanel>
-                </DataTemplate>
-              </ContentControl.ContentTemplate>
-            </ContentControl>
+    <!-- Palettes | pages over the object editor | task panel: splitters between them; the pages keep at least half the width -->
+    <Grid Name="Body" ColumnDefinitions="230,Auto,*,Auto,Auto" RowDefinitions="*,Auto,Auto">
+      <!-- Palettes: catalog, properties, navigator -->
+      <TabControl Grid.RowSpan="3" Name="Palettes" Margin="4" Padding="2" IsVisible="{Binding ShowPalettes}">
+        <TabItem Header="{l:Tr Model.Catalog}">
+          <TreeView Name="Catalog" ItemsSource="{Binding Catalog}" AutomationProperties.Name="{l:Tr Model.Catalog}" DoubleTapped="OnCatalogDoubleTapped">
+            <TreeView.ItemTemplate>
+              <TreeDataTemplate x:DataType="vm:CatalogNode" ItemsSource="{Binding Children}">
+                <TextBlock Text="{Binding Name}" />
+              </TreeDataTemplate>
+            </TreeView.ItemTemplate>
+          </TreeView>
+        </TabItem>
+        <TabItem Header="{l:Tr Properties.Title}">
+          <ScrollViewer>
+            <StackPanel>
+              <TextBlock Classes="muted" Text="{l:Tr Model.NothingSelected}" IsVisible="{Binding !Diagram.HasProperties, FallbackValue=True}" TextWrapping="Wrap" />
+              <ContentControl Content="{Binding Diagram.Properties}">
+                <ContentControl.ContentTemplate>
+                  <DataTemplate x:DataType="vm:FigurePropertiesViewModel">
+                    <StackPanel Spacing="3">
+                      <TextBlock Text="{Binding Kind}" FontWeight="SemiBold" />
+                      <TextBlock Classes="label" Text="{l:Tr Model.FigureText}" IsVisible="{Binding HasText}" />
+                      <TextBox Text="{Binding Text, UpdateSourceTrigger=LostFocus}" IsVisible="{Binding HasText}" AcceptsReturn="True" AutomationProperties.Name="{l:Tr Model.FigureText}" />
+                      <TextBlock Classes="label" Text="{l:Tr Model.FigureColour}" />
+                      <AutoCompleteBox Text="{Binding Color, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static vm:ModelOptionsViewModel.Presets}" MinimumPrefixLength="0" AutomationProperties.Name="{l:Tr Model.FigureColour}" />
+                      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                        <TextBlock Classes="label" Text="X" />
+                        <TextBlock Grid.Column="1" Classes="label" Text="Y" />
+                        <NumericUpDown Grid.Row="1" Value="{Binding X}" Minimum="0" Maximum="100000" AutomationProperties.Name="{l:Tr Model.FigureX}" Margin="0,0,2,0" />
+                        <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Y}" Minimum="0" Maximum="100000" AutomationProperties.Name="{l:Tr Model.FigureY}" />
+                        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Model.FigureWidth}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="label" Text="{l:Tr Model.FigureHeight}" />
+                        <NumericUpDown Grid.Row="3" Value="{Binding Width}" Minimum="10" Maximum="100000" AutomationProperties.Name="{l:Tr Model.FigureWidth}" Margin="0,0,2,0" />
+                        <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding Height}" Minimum="10" Maximum="100000" AutomationProperties.Name="{l:Tr Model.FigureHeight}" />
+                      </Grid>
+                      <TextBlock Classes="label" Text="{l:Tr Model.Font}" />
+                      <AutoCompleteBox Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static vm:ModelOptionsViewModel.Fonts}" MinimumPrefixLength="0" AutomationProperties.Name="{l:Tr Model.Font}" />
+                      <TextBlock Classes="label" Text="{l:Tr Settings.FontSize}" />
+                      <NumericUpDown Value="{Binding FontSize}" Minimum="6" Maximum="72" AutomationProperties.Name="{l:Tr Settings.FontSize}" />
+                      <TextBlock Classes="label" Text="{l:Tr Model.Figure.Shape}" IsVisible="{Binding IsShape}" />
+                      <ComboBox ItemsSource="{Binding Shapes}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Shape}" IsVisible="{Binding IsShape}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Model.FigureShape}" />
+                      <CheckBox IsChecked="{Binding Locked}" Content="{l:Tr Model.Locked}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ContentControl.ContentTemplate>
+              </ContentControl>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="{l:Tr Model.Navigator}">
+          <StackPanel Spacing="4" IsVisible="{Binding HasDiagram}">
+            <Border BorderBrush="Gray" BorderThickness="1">
+              <c:DiagramNavigator Diagram="{Binding Diagram}" Height="160" AutomationProperties.Name="{l:Tr Model.Navigator}" />
+            </Border>
+            <TextBlock Classes="label" Text="{l:Tr Plan.Zoom}" />
+            <Slider Minimum="0.25" Maximum="3" Value="{Binding Diagram.Zoom, FallbackValue=1}" SmallChange="0.25" LargeChange="0.25" TickFrequency="0.25" IsSnapToTickEnabled="True"
+                    AutomationProperties.Name="{l:Tr Plan.Zoom}" />
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Button Content="−" Command="{Binding Diagram.ZoomOutCommand}" AutomationProperties.Name="{l:Tr Model.ZoomOut}" />
+              <Button Content="100%" Command="{Binding Diagram.ZoomResetCommand}" AutomationProperties.Name="{l:Tr Model.ZoomReset}" />
+              <Button Content="+" Command="{Binding Diagram.ZoomInCommand}" AutomationProperties.Name="{l:Tr Model.ZoomIn}" />
+            </StackPanel>
+            <TextBlock Classes="muted" FontSize="11" Text="{l:Tr Model.MarkersHelp}" TextWrapping="Wrap" />
           </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-      <TabItem Header="{l:Tr Model.Navigator}">
-        <StackPanel Spacing="4" IsVisible="{Binding HasDiagram}">
-          <Border BorderBrush="Gray" BorderThickness="1">
-            <c:DiagramNavigator Diagram="{Binding Diagram}" Height="160" AutomationProperties.Name="{l:Tr Model.Navigator}" />
-          </Border>
-          <TextBlock Classes="label" Text="{l:Tr Plan.Zoom}" />
-          <Slider Minimum="0.25" Maximum="3" Value="{Binding Diagram.Zoom, FallbackValue=1}" SmallChange="0.25" LargeChange="0.25" TickFrequency="0.25" IsSnapToTickEnabled="True"
-                  AutomationProperties.Name="{l:Tr Plan.Zoom}" />
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <Button Content="−" Command="{Binding Diagram.ZoomOutCommand}" AutomationProperties.Name="{l:Tr Model.ZoomOut}" />
-            <Button Content="100%" Command="{Binding Diagram.ZoomResetCommand}" AutomationProperties.Name="{l:Tr Model.ZoomReset}" />
-            <Button Content="+" Command="{Binding Diagram.ZoomInCommand}" AutomationProperties.Name="{l:Tr Model.ZoomIn}" />
-          </StackPanel>
-          <TextBlock Classes="muted" FontSize="11" Text="{l:Tr Model.MarkersHelp}" TextWrapping="Wrap" />
-        </StackPanel>
-      </TabItem>
-    </TabControl>
+        </TabItem>
+      </TabControl>
 
-    <!-- The pages: overview and diagrams -->
-    <TabControl ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" Margin="0,4,0,0" Padding="2">
-      <TabControl.ItemTemplate>
-        <DataTemplate>
-          <TextBlock Text="{ReflectionBinding Name}" />
-        </DataTemplate>
-      </TabControl.ItemTemplate>
-    </TabControl>
+      <GridSplitter Grid.Column="1" Grid.RowSpan="3" Name="PaletteSplitter" Width="6" ResizeDirection="Columns" Background="Transparent"
+                    IsVisible="{Binding ShowPalettes}" AutomationProperties.Name="{l:Tr Model.PaletteSplitter}" />
+
+      <!-- The pages: overview and diagrams -->
+      <TabControl Grid.Column="2" Name="PageTabs" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" Margin="0,4,0,0" Padding="2">
+        <TabControl.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{ReflectionBinding Name}" />
+          </DataTemplate>
+        </TabControl.ItemTemplate>
+      </TabControl>
+      <!-- The editor of the chosen object: below the pages, resized by its splitter or collapsed to its header -->
+      <GridSplitter Grid.Row="1" Grid.Column="2" Name="EditorSplitter" Height="6" ResizeDirection="Rows" Background="Transparent"
+                    IsVisible="{Binding ShowEditorBody}" AutomationProperties.Name="{l:Tr Model.EditorSplitter}" />
+      <Border Grid.Row="2" Grid.Column="2" Name="EditorPanel" Classes="card" Padding="8" Margin="4" IsVisible="{Binding IsEditing}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,6">
+            <TextBlock Text="{l:Tr Model.Editor}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ToggleButton Content="{l:Tr Model.CollapseEditor}" IsChecked="{Binding EditorCollapsed}" AutomationProperties.Name="{l:Tr Model.CollapseEditor}" />
+            <Button Content="{l:Tr Explorer.Delete}" Command="{Binding DeleteEditedCommand}" AutomationProperties.Name="{l:Tr Explorer.Delete}" />
+            <Button Content="{l:Tr Common.Close}" Command="{Binding CloseEditorCommand}" AutomationProperties.Name="{l:Tr Model.CloseEditor}" />
+          </StackPanel>
+          <ContentControl Content="{Binding Editor}" IsVisible="{Binding !EditorCollapsed}" />
+        </DockPanel>
+      </Border>
+
+      <!-- The task panel: engineering, synchronisation, validation, report; its splitter widens it -->
+      <GridSplitter Grid.Column="3" Grid.RowSpan="3" Name="TaskSplitter" Width="6" ResizeDirection="Columns" Background="Transparent"
+                    IsVisible="{Binding HasTask}" AutomationProperties.Name="{l:Tr Model.TaskSplitter}" />
+      <Border Grid.Column="4" Grid.RowSpan="3" Name="TaskPanel" Classes="card" Padding="8" Margin="4" IsVisible="{Binding HasTask}">
+        <DockPanel>
+          <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Content="{l:Tr Common.Close}" Command="{Binding CloseTaskCommand}" AutomationProperties.Name="{l:Tr Model.CloseTask}" />
+          <ScrollViewer>
+            <ContentControl Content="{Binding ActiveTask}" />
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
   </DockPanel>
 </UserControl>
