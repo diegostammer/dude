@@ -297,6 +297,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [ShapefileImportViewModel.KindName] = id => null, // an import is a finished task, nothing to reopen
         [SchemaCompareViewModel.KindName] = id => null, // a comparison is read again by its Compare button; it is not reopened
         [GeoMapViewModel.KindName] = id => null, // a map is a snapshot of the rows chosen; it is not reopened
+        [XmlEditorViewModel.KindName] = id => XmlEditorViewModel.PathOf(id) is { } xml && File.Exists(xml) ? Wire(new XmlEditorViewModel(xml, id)) : null,
         [CsvTableViewModel.KindName] = id => CsvTableViewModel.PathOf(id) is { } csv && File.Exists(csv) ? new CsvTableViewModel(csv, id) : null,
         [FindObjectsViewModel.KindName] = id => FindObjects(id),
         [ExplorerDetailsViewModel.KindName] = id => Details(id),
@@ -944,6 +945,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>The editor a file opens in when Settings or its extension chooses one: a table for CSV, the XML editor for XML.</summary>
+    private Dude.Core.Settings.FileEditorKind? EditorFor(string path) =>
+        Dude.Core.Settings.FileAssociations.For(_services.Settings.Current.Text.FileAssociations, path)
+        ?? (CsvTableViewModel.Handles(path) ? Dude.Core.Settings.FileEditorKind.Table : XmlEditorViewModel.Handles(path) ? Dude.Core.Settings.FileEditorKind.Xml : null);
+
     /// <summary>
     /// Opens dropped or chosen paths: a folder becomes the workspace, a theme file is imported, a settings
     /// export can be imported from Settings, and any other file opens in a text tab.
@@ -970,9 +976,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 // a SQL project, a comparison or a publish profile opened in its tool
             }
-            else if (File.Exists(path) && (Dude.Core.Settings.FileAssociations.For(_services.Settings.Current.Text.FileAssociations, path) ?? (CsvTableViewModel.Handles(path) ? Dude.Core.Settings.FileEditorKind.Table : null)) == Dude.Core.Settings.FileEditorKind.Table)
+            else if (File.Exists(path) && EditorFor(path) == Dude.Core.Settings.FileEditorKind.Table)
             {
                 TargetFor(null).Factory.OpenDocument(new CsvTableViewModel(Path.GetFullPath(path)));
+            }
+            else if (File.Exists(path) && EditorFor(path) == Dude.Core.Settings.FileEditorKind.Xml)
+            {
+                TargetFor(null).Factory.OpenDocument(Wire(new XmlEditorViewModel(Path.GetFullPath(path))));
             }
             else if (File.Exists(path))
             {

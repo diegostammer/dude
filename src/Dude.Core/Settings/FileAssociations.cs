@@ -17,6 +17,9 @@ public enum FileEditorKind
 
     /// <summary>Delimited text shown as a table.</summary>
     Table,
+
+    /// <summary>XML in the XML editor: coloured and checked against schemas.</summary>
+    Xml,
 }
 
 /// <summary>

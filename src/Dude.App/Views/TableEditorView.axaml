@@ -554,6 +554,7 @@
               <MenuItem Name="CopyJson" Header="{l:Tr Table.CopyJson}" />
               <MenuItem Header="{l:Tr Table.OpenSave}">
                 <MenuItem Name="OpenValue" Header="{l:Tr Table.OpenValue}" />
+                <MenuItem Name="OpenXmlEditor" Header="{l:Tr Table.OpenXmlEditor}" />
                 <MenuItem Name="ShowOnMap" Header="{l:Tr Table.ShowOnMap}" />
                 <MenuItem Name="OpenOnlineMap" Header="{l:Tr Table.OpenOnlineMap}" />
                 <MenuItem Name="LoadFull" Header="{l:Tr Table.LoadFull}" />

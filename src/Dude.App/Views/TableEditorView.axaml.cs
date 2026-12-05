@@ -78,6 +78,7 @@ public sealed partial class TableEditorView : UserControl
         Hook("CapitalizeCase", e => Run(() => e.TransformCells(TableEditorViewModel.Capitalize)));
         Hook("TrimText", e => Run(() => e.TransformCells(t => t.Trim())));
         Hook("OpenValue", e => e.OpenValueAsync());
+        Hook("OpenXmlEditor", e => e.OpenXmlEditorAsync());
         Hook("ShowOnMap", e => Run(e.ShowOnMap));
         Hook("OpenOnlineMap", e => e.OpenOnlineMapAsync());
         Hook("LoadFull", e => e.LoadFullValueAsync());
