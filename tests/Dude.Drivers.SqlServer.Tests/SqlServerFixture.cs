@@ -1,4 +1,5 @@
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Sessions;
@@ -19,7 +20,20 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     public const string DefaultImage = "mcr.microsoft.com/mssql/server:2022-latest";
 
+    /// <summary>The name the server's test certificate is issued to.</summary>
+    public const string CertificateHost = "dude-mssql.test";
+
     private IContainer? _container;
+    private TestPki? _pki;
+
+    /// <summary>
+    /// The PEM file of the server's TLS certificate (issued by a test CA to <see cref="CertificateHost"/>), for pinning:
+    /// the container's own, or DUDE_TEST_MSSQL_CERT for an external server; null when an external server has none given.
+    /// </summary>
+    public string? ServerCertificateFile { get; private set; }
+
+    /// <summary>The PEM file of the test CA (it signs the server certificate, not trusted by the system).</summary>
+    public string? AuthorityFile => _pki?.AuthorityFile;
 
     public static string Image => Environment.GetEnvironmentVariable("DUDE_TEST_MSSQL_IMAGE") is { Length: > 0 } image ? image : DefaultImage;
 
@@ -73,11 +87,24 @@ public sealed class SqlServerFixture : IAsyncLifetime
     {
         if (External is not null)
         {
+            ServerCertificateFile = Environment.GetEnvironmentVariable("DUDE_TEST_MSSQL_CERT") is { Length: > 0 } file ? file : null;
             await AdminAsync("IF DB_ID('shop') IS NULL CREATE DATABASE shop");
             return;
         }
 
+        // The server encrypts with a certificate of a test CA: TLS tests pin it, trust it, or fail to verify it.
+        _pki = new TestPki();
+        var (_, certificate, key) = _pki.Issue(CertificateHost);
+        ServerCertificateFile = Path.Combine(_pki.Folder, "server.pem");
+        await File.WriteAllTextAsync(ServerCertificateFile, certificate);
+        const string Configuration = "[network]\ntlscert = /var/opt/mssql/server.pem\ntlskey = /var/opt/mssql/server.key\ntlsprotocols = 1.2\nforceencryption = 0\n" +
+            "[memory]\nmemorylimitmb = 1536\n";
+        const uint Mssql = 10001;
+        var readable = UnixFileModes.UserRead | UnixFileModes.UserWrite | UnixFileModes.GroupRead | UnixFileModes.OtherRead;
         _container = new ContainerBuilder(Image)
+            .WithResourceMapping(System.Text.Encoding.ASCII.GetBytes(certificate), FilePath.Of("/var/opt/mssql/server.pem"), Mssql, Mssql, readable)
+            .WithResourceMapping(System.Text.Encoding.ASCII.GetBytes(key), FilePath.Of("/var/opt/mssql/server.key"), Mssql, Mssql, UnixFileModes.UserRead | UnixFileModes.UserWrite)
+            .WithResourceMapping(System.Text.Encoding.ASCII.GetBytes(Configuration), FilePath.Of("/var/opt/mssql/mssql.conf"), Mssql, Mssql, readable)
             .WithName($"dude-test-ms-{Guid.NewGuid():N}"[..24])
             .WithEnvironment("ACCEPT_EULA", "Y")
             .WithEnvironment("MSSQL_SA_PASSWORD", Password)
@@ -129,6 +156,8 @@ public sealed class SqlServerFixture : IAsyncLifetime
         {
             await _container.DisposeAsync();
         }
+
+        _pki?.Dispose();
 
         GC.SuppressFinalize(this);
     }
