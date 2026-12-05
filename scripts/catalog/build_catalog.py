@@ -84,7 +84,7 @@ ENGINE_MILESTONE = {
     "databricks": "M12", "bigquery": "M12", "dynamodb": "M12", "neo4j": "M12", "hana": "M12",
     "teradata": "M12", "influxdb": "M12",
 }
-MILESTONE_ORDER = ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "M12", "M13", "M14"]
+MILESTONE_ORDER = ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "M12", "M13", "M14", "M15"]
 
 # Generic (engine-independent) features: category -> milestone.
 CATEGORY_MILESTONE = {
