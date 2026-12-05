@@ -53,8 +53,11 @@ and how the driver handles them:
 | MySQL before 8.0, MariaDB before 10.2 | no `CHECK_CONSTRAINTS`, generated columns or functional indexes in the catalog | those columns and properties are omitted |
 | MySQL before 8.0 | locks in `INNODB_LOCKS`/`INNODB_LOCK_WAITS` (removed in 8.0) | `performance_schema.data_locks`/`data_lock_waits` on 8.0+, the InnoDB tables before |
 | MySQL before 8.0.16 / 8.0.18 | no `EXPLAIN FORMAT=TREE` / `EXPLAIN ANALYZE` | formats hidden; MariaDB uses `ANALYZE FORMAT=JSON` (10.1+) |
+| MySQL 5.7 (official images, OpenSSL 1.0) | no ECDHE key exchange; .NET on Linux offers only ECDHE suites by default | DHE suites with AES-GCM are offered as well unless the data source sets its own cipher list |
+| MariaDB before 10.5.10 | `CHECK_CONSTRAINTS` has no `LEVEL` column | probed; every check reads as a table check |
 | MySQL 8.0+ | `caching_sha2_password` by default; needs TLS or the server's RSA key | the RSA key file or public-key retrieval (a connection option) |
 | MySQL (all) | `disconnect_on_expired_password=ON` refuses expired logins before a session exists | reported as an expired password: an administrator must set a new one |
+| MySQL 9 | `explain_format` defaults to `TREE` and `explain_json_format_version` to 2 | the traditional table is asked for by name (`FORMAT=TRADITIONAL`, MySQL 5.7+); JSON version 2 (the iterator tree) is read as well as version 1 |
 | MariaDB 10.3+ | sequences and system-versioned tables | listed as sequences and tables |
 
 Small join plans differ by version (older optimizers scan both tables into a join buffer), so the plan tests check the

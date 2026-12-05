@@ -83,7 +83,8 @@ public abstract class PlanTests(ServerFixture server)
             tables.Single(t => t.Relation == "c").Index.ShouldBe("PRIMARY");
         }
 
-        plan.Root.Descendants().ShouldContain(n => n.Operation == "Nested loop");
+        // A join through an index is a nested loop; MariaDB joins two scanned tables with a join buffer (block-nl-join).
+        plan.Root.Descendants().ShouldContain(n => n.Operation == "Nested loop" || n.Operation == "Block nl join");
     }
 
     [Fact]

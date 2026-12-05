@@ -239,7 +239,7 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
         price.Key!.Expression!.Replace("`", string.Empty, StringComparison.Ordinal).ShouldContain("price >= 0");
         price.Source!.ShouldStartWith("CHECK (");
         price.Properties["enforced"].ShouldBe("true");
-        if (MariaDb)
+        if (Profile.Supports("check-constraint-levels"))
         {
             var qty = checks.Single(c => c.Name == "qty");
             qty.Properties["level"].ShouldBe("column");
