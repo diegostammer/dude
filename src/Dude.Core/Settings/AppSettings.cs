@@ -238,6 +238,41 @@ public sealed class ModelingSettings
     public List<TableTemplate> TableTemplates { get; set; } = [new() { Name = "audit", Columns = "id BIGINT PK AI UN\ncreated_at TIMESTAMP NN DEFAULT CURRENT_TIMESTAMP\nupdated_at TIMESTAMP" }];
 }
 
+/// <summary>A model file opened lately: when, and the data source it was last engineered or synchronised with.</summary>
+public sealed class RecentModel
+{
+    /// <summary>How many models the list keeps.</summary>
+    public const int Limit = 15;
+
+    public string Path { get; set; } = string.Empty;
+
+    public DateTimeOffset Opened { get; set; }
+
+    /// <summary>The name of the data source, or null when none was used yet.</summary>
+    public string? DataSource { get; set; }
+
+    /// <summary>
+    /// Puts <paramref name="path"/> first in <paramref name="list"/> (opened at <paramref name="now"/>), keeping the data
+    /// source it had unless <paramref name="dataSource"/> names another, and drops the oldest beyond <see cref="Limit"/>.
+    /// </summary>
+    public static RecentModel Remember(List<RecentModel> list, string path, DateTimeOffset now, string? dataSource = null)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        var full = System.IO.Path.GetFullPath(path);
+        var entry = list.Find(m => string.Equals(m.Path, full, StringComparison.Ordinal)) ?? new RecentModel { Path = full };
+        list.Remove(entry);
+        entry.Opened = now;
+        entry.DataSource = dataSource ?? entry.DataSource;
+        list.Insert(0, entry);
+        if (list.Count > Limit)
+        {
+            list.RemoveRange(Limit, list.Count - Limit);
+        }
+
+        return entry;
+    }
+}
+
 /// <summary>A reusable set of columns for new tables.</summary>
 public sealed class TableTemplate
 {
@@ -443,6 +478,9 @@ public sealed class AppSettings
     public List<QuickList> QuickLists { get; set; } = [];
 
     public List<string> RecentWorkspaces { get; set; } = [];
+
+    /// <summary>Model files opened lately, newest first, with when and the data source last used with each.</summary>
+    public List<RecentModel> RecentModels { get; set; } = [];
 
     /// <summary>Favourite objects, files and tool windows (links), opened from the Favorites menu or with Ctrl+1…9.</summary>
     public List<Favorite> Favorites { get; set; } = [];

@@ -343,6 +343,8 @@ public static class CommandIds
     public const string ShowContextMenu = "view.contextMenu";
     public const string NewFile = "file.new";
     public const string NewModel = "model.new";
+    public const string OpenModel = "model.open";
+    public const string ModelFromDatabase = "model.fromDatabase";
     public const string SaveFile = "file.save";
     public const string SaveFileAs = "file.saveAs";
     public const string KeymapSettings = "app.settings.keymap";

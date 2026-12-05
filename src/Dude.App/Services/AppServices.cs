@@ -376,6 +376,25 @@ public sealed class AppServices : IDisposable
     /// <summary>PowerShell 7 and PowerShell Editor Services for the PowerShell editor.</summary>
     public PowerShellLanguage PowerShell { get; }
 
+    /// <summary>Raised after the recent models changed (a model opened, engineered or synchronised, or one removed).</summary>
+    public event EventHandler? RecentModelsChanged;
+
+    /// <summary>Puts a model first among the recent ones, with the data source it was just used with (if any).</summary>
+    public void RememberModel(string path, string? dataSource = null)
+    {
+        Core.Settings.RecentModel.Remember(Settings.Current.RecentModels, path, DateTimeOffset.Now, dataSource);
+        Settings.Save();
+        RecentModelsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Takes a model off the recent ones (its file stays).</summary>
+    public void ForgetModel(string path)
+    {
+        Settings.Current.RecentModels.RemoveAll(m => string.Equals(m.Path, path, StringComparison.Ordinal));
+        Settings.Save();
+        RecentModelsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public void Dispose()
     {
         PowerShell.Dispose();

@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Dude.App.Localization;
 using Dude.Core.Connections;
 using Dude.Sdk.Metadata;
@@ -32,6 +33,51 @@ public partial class MainWindowViewModel
 
         var path = Dude.Core.Platform.PathInput.Expand(answer, _services.Platform);
         return OpenModel(path.EndsWith(ModelFile.Extension, StringComparison.OrdinalIgnoreCase) ? path : path + ModelFile.Extension);
+    }
+
+    /// <summary>Asks for a model file and opens it (a path that does not exist is reported, not made).</summary>
+    public async Task<ModelDocumentViewModel?> OpenModelAsync()
+    {
+        var folder = _services.Workspaces.Current?.Directory ?? "~";
+        if (await AskPathAsync(Loc.Instance["Cmd.OpenModel"], folder + Path.DirectorySeparatorChar).ConfigureAwait(true) is not { } answer)
+        {
+            return null;
+        }
+
+        return OpenExistingModel(Dude.Core.Platform.PathInput.Expand(answer, _services.Platform));
+    }
+
+    /// <summary>Asks where a new model goes, then opens it with reverse engineering from a database ready.</summary>
+    public async Task<ModelDocumentViewModel?> ModelFromDatabaseAsync()
+    {
+        var model = await NewModelAsync().ConfigureAwait(true);
+        model?.ReverseFromDatabase();
+        return model;
+    }
+
+    /// <summary>The models opened lately, for the File menu.</summary>
+    public ObservableCollection<RecentModelItem> RecentModels { get; } = [];
+
+    private void RefreshRecentModels()
+    {
+        RecentModels.Clear();
+        foreach (var entry in _services.Settings.Current.RecentModels)
+        {
+            RecentModels.Add(new RecentModelItem(entry, path => OpenExistingModel(path)));
+        }
+    }
+
+    /// <summary>Opens a model file that exists; a missing one is reported and taken off the recent models.</summary>
+    public ModelDocumentViewModel? OpenExistingModel(string path)
+    {
+        if (File.Exists(path))
+        {
+            return OpenModel(path);
+        }
+
+        _services.Notifications.Post(Loc.Instance["Cmd.OpenModel"], Loc.Instance.Format("File.NotFound", path), Dude.Core.Notifications.NotificationSeverity.Warning, "model");
+        _services.ForgetModel(Path.GetFullPath(path));
+        return null;
     }
 
     /// <summary>A live table in the table designer: Applied refreshes the explorer, the console button opens the script.</summary>
