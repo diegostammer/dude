@@ -192,14 +192,14 @@ public static class SqlEditing
         return "(" + string.Join(", ", values) + ")";
     }
 
-    /// <summary>Removes comments; lines left empty by it go too.</summary>
+    /// <summary>Removes comments (not MySQL's executable ones, which hold code); lines left empty by it go too.</summary>
     public static string StripComments(string sql, SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(sql);
         var builder = new StringBuilder();
         foreach (var token in SqlLexer.Tokenize(sql, dialect))
         {
-            if (token.Kind is not (TokenKind.LineComment or TokenKind.BlockComment))
+            if (token.Kind is not (TokenKind.LineComment or TokenKind.BlockComment) || SqlLexer.IsExecutableMarker(token))
             {
                 builder.Append(token.Text);
             }

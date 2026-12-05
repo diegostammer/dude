@@ -1,6 +1,7 @@
 using System.Text;
 using Dude.Sdk.Dialects;
 using Dude.Sql.Lexing;
+using Dude.Sql.Scripts;
 
 namespace Dude.Sql.Formatting;
 
@@ -59,14 +60,15 @@ public sealed record FormatOptions
 /// layout: one clause per line, list items and AND/OR on their own lines, indented subqueries and CASE blocks. Other
 /// statements (DDL, transaction control, …) keep their line structure and only get keyword and identifier casing.
 /// Comments, strings and dollar-quoted bodies are verbatim; text between "-- @formatter:off" and "-- @formatter:on"
-/// is left exactly as written.
+/// is left exactly as written. In dialects with procedural blocks (MySQL) statements end where the script splitter ends
+/// them: BEGIN … END bodies stay whole, DELIMITER lines are kept and change the delimiter, \g and \G end statements.
 /// </summary>
 public static class SqlFormatter
 {
     private const string Off = "@formatter:off";
     private const string On = "@formatter:on";
 
-    private static readonly HashSet<string> DataVerbs = new(StringComparer.OrdinalIgnoreCase) { "select", "with", "insert", "update", "delete", "values", "merge", "table" };
+    private static readonly HashSet<string> DataVerbs = new(StringComparer.OrdinalIgnoreCase) { "select", "with", "insert", "update", "delete", "values", "merge", "table", "replace" };
 
     /// <summary>Words that start a clause on a new line (the first word of two-word clauses).</summary>
     private static readonly HashSet<string> ClauseWords = new(StringComparer.OrdinalIgnoreCase)
@@ -93,6 +95,19 @@ public static class SqlFormatter
         "bytea", "zone", "with", "without",
     };
 
+    /// <summary>MySQL words cased as keywords too (in other dialects some of them are common names).</summary>
+    private static readonly HashSet<string> MySqlKeywords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "end", "duplicate", "engine", "auto_increment", "charset", "definer", "elseif", "repeat", "until", "while", "loop", "leave",
+        "iterate", "handler", "event", "each", "row", "before", "after", "schedule", "every", "starts", "ends", "signed", "unsigned",
+        "zerofill", "algorithm", "invoker", "sql", "security", "deterministic", "modifies", "reads", "contains", "data", "returns",
+        "status", "variables", "processlist", "tables", "columns", "databases", "full", "global", "session", "names", "warnings",
+        "errors", "engines", "grants", "triggers", "events", "plugins", "describe", "use", "straight_join", "ignore", "high_priority",
+        "low_priority", "delayed", "quick", "sql_calc_found_rows", "sql_no_cache", "regexp", "rlike", "xor", "div", "mod", "tinyint",
+        "mediumint", "datetime", "year", "tinytext", "mediumtext", "longtext", "blob", "tinyblob", "mediumblob", "longblob", "enum",
+        "binary", "varbinary", "float", "bit", "geometry", "point",
+    };
+
     private static readonly HashSet<string> JoinWords = new(StringComparer.OrdinalIgnoreCase) { "join", "left", "right", "full", "inner", "outer", "cross", "natural" };
 
     /// <summary>Clauses whose commas separate list items (one per line).</summary>
@@ -106,12 +121,14 @@ public static class SqlFormatter
         var output = new Writer(options);
         var statement = new List<Token>();
         var tokens = SqlLexer.Tokenize(sql, dialect);
+        var blocks = new BlockTracker(dialect);
         for (var i = 0; i < tokens.Count; i++)
         {
             var token = tokens[i];
             if (token.Kind == TokenKind.LineComment && token.Text.Contains(Off, StringComparison.Ordinal))
             {
                 FlushStatement(output, statement, options, dialect);
+                blocks.Reset();
                 var end = tokens.Skip(i + 1).FirstOrDefault(t => t.Kind == TokenKind.LineComment && t.Text.Contains(On, StringComparison.Ordinal));
                 var verbatimEnd = end.Text is null ? sql.Length : end.End;
                 output.Verbatim(sql[token.Start..verbatimEnd]);
@@ -120,6 +137,12 @@ public static class SqlFormatter
                     i++;
                 }
 
+                continue;
+            }
+
+            if (dialect.ProceduralBlocks)
+            {
+                i = Procedural(sql, tokens, i, statement, blocks, output, options, dialect);
                 continue;
             }
 
@@ -134,16 +157,122 @@ public static class SqlFormatter
         return output.Result();
     }
 
-    /// <summary>Removes comments and collapses whitespace to single spaces where needed.</summary>
+    /// <summary>Delimiter and BEGIN … END tracking of a script with procedural blocks, as the script splitter does it.</summary>
+    private sealed class BlockTracker(SqlDialect dialect)
+    {
+        private readonly List<Token> _significant = [];
+
+        public string Delimiter { get; set; } = ";";
+
+        public int Depth { get; private set; }
+
+        public bool Empty => _significant.Count == 0;
+
+        public void Add(Token token)
+        {
+            _significant.Add(token);
+            Depth = ScriptSplitter.BlockDepth(_significant, Depth, dialect, Delimiter);
+        }
+
+        public void Reset()
+        {
+            _significant.Clear();
+            Depth = 0;
+        }
+    }
+
+    /// <summary>
+    /// One token of a script in a dialect with procedural blocks: DELIMITER lines are kept and change the delimiter,
+    /// statements end at the delimiter (or \g, \G) outside BEGIN … END. Returns the index of the last token used.
+    /// </summary>
+    private static int Procedural(string sql, IReadOnlyList<Token> tokens, int i, List<Token> statement, BlockTracker blocks, Writer output, FormatOptions options, SqlDialect dialect)
+    {
+        var token = tokens[i];
+        if (blocks.Empty && token.Is("delimiter") && (i == 0 || tokens[i - 1].Kind == TokenKind.Whitespace && (i == 1 || tokens[i - 1].Text.Contains('\n', StringComparison.Ordinal))))
+        {
+            var lineEnd = sql.IndexOf('\n', token.Start) is var newline and >= 0 ? newline : sql.Length;
+            var line = sql[token.Start..lineEnd].TrimEnd();
+            FlushStatement(output, statement, options, dialect);
+            if (line[9..].Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries) is [var word, ..])
+            {
+                blocks.Delimiter = word;
+            }
+
+            output.Directive(line);
+            while (i + 1 < tokens.Count && tokens[i + 1].Start < lineEnd)
+            {
+                i++;
+            }
+
+            return i;
+        }
+
+        if (ScriptSplitter.DelimiterInWord(token, blocks.Delimiter) is var cut and > 0)
+        {
+            // "END$$": the word, then the delimiter.
+            var word = token.Text[..cut];
+            var part = new Token(dialect.Keywords.Contains(word) ? TokenKind.Keyword : TokenKind.Identifier, token.Start, cut, word);
+            blocks.Add(part);
+            statement.Add(part);
+            if (blocks.Depth == 0)
+            {
+                FlushStatement(output, statement, options, dialect);
+                output.Append(token.Text[cut..], space: false);
+                blocks.Reset();
+            }
+            else
+            {
+                statement.Add(new Token(TokenKind.Identifier, token.Start + cut, token.Length - cut, token.Text[cut..]));
+            }
+
+            return i;
+        }
+
+        if (!token.IsTrivia)
+        {
+            blocks.Add(token);
+        }
+
+        var terminator = token.Kind == TokenKind.Punctuation && token.Text is ['\\', 'g' or 'G'];
+        var delimiter = blocks.Delimiter;
+        if (blocks.Depth == 0 && !token.IsTrivia && token.Kind is not (TokenKind.String or TokenKind.QuotedIdentifier)
+            && (terminator || string.CompareOrdinal(sql, token.Start, delimiter, 0, delimiter.Length) == 0))
+        {
+            if (delimiter == ";" && token.IsSymbol(";"))
+            {
+                // The plain ";" ends statements just as in other dialects.
+                statement.Add(token);
+                FlushStatement(output, statement, options, dialect);
+            }
+            else
+            {
+                FlushStatement(output, statement, options, dialect);
+                var end = terminator ? token.End : token.Start + delimiter.Length;
+                output.Append(sql[token.Start..end], space: false);
+                while (i + 1 < tokens.Count && tokens[i + 1].Start < end)
+                {
+                    i++;
+                }
+            }
+
+            blocks.Reset();
+            return i;
+        }
+
+        statement.Add(token);
+        return i;
+    }
+
+    /// <summary>Removes comments (keeping MySQL's executable ones) and collapses whitespace to single spaces where needed.</summary>
     public static string Minify(string sql, SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(sql);
         ArgumentNullException.ThrowIfNull(dialect);
         var result = new StringBuilder(sql.Length);
         Token previous = default;
-        foreach (var token in SqlLexer.Tokenize(sql, dialect).Where(t => !t.IsTrivia))
+        foreach (var token in SqlLexer.Tokenize(sql, dialect).Where(t => !t.IsTrivia || SqlLexer.IsExecutableMarker(t)))
         {
-            if (result.Length > 0 && Wordy(previous) && Wordy(token))
+            if (result.Length > 0 && (Wordy(previous) || SqlLexer.IsExecutableOpener(previous)) && (Wordy(token) || SqlLexer.IsExecutableMarker(token)))
             {
                 result.Append(' ');
             }
@@ -313,11 +442,11 @@ public static class SqlFormatter
                 }
 
                 var join = JoinWords.Contains(word) && !JoinWords.Contains(previousWord ?? string.Empty);
-                var conflict = word == "on" && next.Is("conflict");
+                var conflict = word == "on" && (next.Is("conflict") || next.Is("duplicate"));
                 var secondOfPair = word is "by" or "all" or "into" or "conflict"
                     || (word == "from" && previousWord == "delete")
                     || (word is "update" or "set" or "select" && clause == "conflict")
-                    || (word == "values" && previousWord == "default");
+                    || (word == "values" && (previousWord == "default" || clause == "conflict"));
                 if ((ClauseWords.Contains(word) || join || conflict) && !secondOfPair && previous.Text is not null)
                 {
                     clause = join ? "join" : conflict ? "conflict" : word;
@@ -366,7 +495,8 @@ public static class SqlFormatter
     {
         // "key" is a keyword in PRIMARY KEY / FOREIGN KEY and a name anywhere else.
         var keyword = token.Kind == TokenKind.Keyword
-            && (dialect.ReservedWords.Contains(token.Text) || CommonKeywords.Contains(token.Text) || (token.Is("key") && (previous.Is("primary") || previous.Is("foreign"))));
+            && (dialect.ReservedWords.Contains(token.Text) || CommonKeywords.Contains(token.Text) || (token.Is("key") && (previous.Is("primary") || previous.Is("foreign")))
+                || (dialect.ProceduralBlocks && MySqlKeywords.Contains(token.Text)));
         var wanted = keyword ? options.KeywordCase
             : token.Kind is TokenKind.Identifier or TokenKind.Keyword ? options.IdentifierCase
             : WordCase.AsIs;
@@ -383,6 +513,7 @@ public static class SqlFormatter
     {
         private readonly StringBuilder _text = new();
         private bool _glue;
+        private bool _attached;
 
         /// <summary>Indentation level of the current line.</summary>
         public int LineIndent { get; private set; }
@@ -393,8 +524,18 @@ public static class SqlFormatter
             TrimTrailing();
             if (_text.Length > 0)
             {
-                _text.Append(options.BlankLineBetweenStatements ? "\n\n" : "\n");
+                _text.Append(options.BlankLineBetweenStatements && !_attached ? "\n\n" : "\n");
             }
+
+            _attached = false;
+        }
+
+        /// <summary>A client directive line (DELIMITER //), kept as written right above the statement after it.</summary>
+        public void Directive(string line)
+        {
+            StartStatement();
+            _text.Append(line);
+            _attached = true;
         }
 
         /// <summary>The last character written; a new line when nothing is written yet.</summary>

@@ -19,6 +19,12 @@ internal static class FormatterExtras
     };
 
     /// <summary>PL/pgSQL words that take the keyword case inside bodies.</summary>
+    /// <summary>MySQL compound-statement words, cased like keywords in bodies.</summary>
+    private static readonly HashSet<string> CompoundWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "elseif", "repeat", "until", "leave", "iterate", "handler", "signal", "resignal", "do", "atomic", "sqlexception", "sqlwarning", "set", "default",
+    };
+
     private static readonly HashSet<string> ProceduralWords = new(StringComparer.OrdinalIgnoreCase)
     {
         "declare", "begin", "end", "if", "elsif", "else", "then", "loop", "while", "for", "foreach", "in", "reverse", "exit", "continue",
@@ -148,14 +154,20 @@ internal static class FormatterExtras
     /// A procedural body (the text inside $$ … $$): re-indented by its blocks (DECLARE, BEGIN … END, IF … END IF,
     /// LOOP … END LOOP, EXCEPTION WHEN …), with declarations and assignments aligned when the options ask.
     /// </summary>
-    public static string ProceduralBody(string body, FormatOptions options, SqlDialect dialect, Func<Token, Token, string> cased)
+    /// <param name="body">The body text.</param>
+    /// <param name="options">The code style.</param>
+    /// <param name="dialect">The dialect the body is written in.</param>
+    /// <param name="cased">Cases a token after the one before it.</param>
+    /// <param name="compound">A MySQL compound statement: each DECLARE is a statement, ELSEIF, UNTIL and CASE … WHEN
+    /// steps, and blocks open with DO, BEGIN and REPEAT at the end of a line too.</param>
+    public static string ProceduralBody(string body, FormatOptions options, SqlDialect dialect, Func<Token, Token, string> cased, bool compound = false)
     {
         // Keywords inside the body follow the keyword case too.
         var casedBody = new StringBuilder();
         Token before = default;
         foreach (var token in SqlLexer.Tokenize(body, dialect))
         {
-            casedBody.Append(token.Kind is TokenKind.Keyword or TokenKind.Identifier && ProceduralWords.Contains(token.Text)
+            casedBody.Append(token.Kind is TokenKind.Keyword or TokenKind.Identifier && (ProceduralWords.Contains(token.Text) || (compound && CompoundWords.Contains(token.Text)))
                 ? options.KeywordCase switch
                 {
                     WordCase.Upper => token.Text.ToUpperInvariant(),
@@ -202,7 +214,18 @@ internal static class FormatterExtras
 
                 at = stack.Count;
             }
-            else if (first is "else" or "elsif" || (first == "begin" && top == "declare"))
+            else if (compound && (first is "when" || (first == "else" && top == "when")) && top is "when" or "case")
+            {
+                // CASE … WHEN … THEN statements … ELSE statements … END CASE.
+                if (top == "when")
+                {
+                    stack.Pop();
+                }
+
+                at = stack.Count;
+                stack.Push("when");
+            }
+            else if (first is "else" or "elsif" || (compound && first is "elseif" or "until") || (first == "begin" && top == "declare"))
             {
                 if (stack.Count > 0)
                 {
@@ -231,6 +254,18 @@ internal static class FormatterExtras
 
                 at = stack.Count;
                 stack.Push("when");
+            }
+            else if (compound)
+            {
+                at = stack.Count;
+                if (first == "case" && !line.Contains(" end", StringComparison.OrdinalIgnoreCase))
+                {
+                    stack.Push("case");
+                }
+                else if (last is "then" or "loop" or "do" or "begin" or "repeat" || first is "begin" or "repeat" or "loop")
+                {
+                    stack.Push("block");
+                }
             }
             else
             {
@@ -302,8 +337,13 @@ internal static class FormatterExtras
     public static string? Procedural(IReadOnlyList<Token> tokens, FormatOptions options, SqlDialect dialect, Func<Token, Token, string> cased)
     {
         var significant = tokens.Where(t => !t.IsTrivia).ToList();
-        var isRoutine = significant.Count > 2 && significant[0].Is("create") && significant.Take(5).Any(t => t.Is("function") || t.Is("procedure"));
-        if (!(isRoutine || (significant.Count > 0 && significant[0].Is("do"))) || !(options.FormatProceduralBodies || options.ParametersOnePerLine))
+        var compound = dialect.ProceduralBlocks;
+
+        // CREATE [DEFINER = user@host] FUNCTION / PROCEDURE; in MySQL also triggers, events and BEGIN NOT ATOMIC blocks.
+        var isRoutine = significant.Count > 2 && significant[0].Is("create") && significant.Take(compound ? 8 : 5).Any(t => t.Is("function") || t.Is("procedure"));
+        var isBlock = compound && significant.Count > 0
+            && (significant[0].Is("begin") || (significant[0].Is("create") && significant.Take(8).Any(t => t.Is("trigger") || t.Is("event"))));
+        if (!(isRoutine || isBlock || (significant.Count > 0 && significant[0].Is("do"))) || !(options.FormatProceduralBodies || options.ParametersOnePerLine))
         {
             return null;
         }
@@ -314,6 +354,13 @@ internal static class FormatterExtras
         for (var i = 0; i < tokens.Count; i++)
         {
             var t = tokens[i];
+            if (compound && options.FormatProceduralBodies && t.Is("begin") && parametersDone)
+            {
+                // A MySQL body: BEGIN … END to the end of the statement, re-laid by its blocks.
+                var body = string.Concat(tokens.Skip(i).Select(b => b.Text));
+                return (text.ToString().TrimEnd() + ProceduralBody(body, options, dialect, cased, compound: true)).Trim();
+            }
+
             if (!parametersDone && t.IsSymbol("("))
             {
                 parametersDone = true;

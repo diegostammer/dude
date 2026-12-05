@@ -15,7 +15,7 @@ public static class Breadcrumbs
     private static readonly string[] Clauses =
         ["select", "from", "where", "group", "having", "order", "limit", "offset", "set", "values", "returning", "join", "on", "using", "into", "window"];
 
-    private static readonly string[] Verbs = ["select", "insert", "update", "delete", "merge", "with", "create", "alter", "drop", "values", "call", "do"];
+    private static readonly string[] Verbs = ["select", "insert", "update", "delete", "merge", "with", "create", "alter", "drop", "values", "call", "do", "replace"];
 
     public static IReadOnlyList<Crumb> At(string statement, int caret, SqlDialect dialect)
     {

@@ -1,11 +1,14 @@
 using System.Globalization;
 using Dude.Sdk.Dialects;
+using Dude.Sdk.Servers;
 
 namespace Dude.Drivers.MySql;
 
 /// <summary>
-/// MySQL's and MariaDB's SQL: backtick quoting, names kept as written, backslash escapes in strings, # comments,
-/// procedural bodies (BEGIN … END) and LIMIT/OFFSET. Version-specific keyword lists belong to the SQL language services.
+/// MySQL's and MariaDB's SQL: backtick quoting, names kept as written, backslash escapes and double-quoted strings,
+/// # and "-- " comments, executable comments (/*! … */), @user and @@system variables, character set introducers,
+/// procedural bodies (BEGIN … END) and LIMIT/OFFSET. <see cref="ForServer"/> adapts it to a session's product, version
+/// and sql_mode; version-specific keyword lists belong to the SQL language services.
 /// </summary>
 public sealed class MySqlDialect : SqlDialect
 {
@@ -80,13 +83,43 @@ public sealed class MySqlDialect : SqlDialect
         IdentifierCloseQuote = '`';
         IdentifierCase = IdentifierCase.Preserve;
         BackslashEscapes = true;
+        DoubleQuotedStrings = true;
         ExtraLineComments = ["#"];
+        DashCommentNeedsSpace = true;
+        ExecutableComments = true;
+        ServerVariables = true;
+        CharsetIntroducers = true;
+        ColonAssignment = true;
+        ClientTerminators = true;
         ProceduralBlocks = true;
         ReservedWords = Words(Reserved);
         Keywords = Words(Reserved + " " + NonReserved);
         DataTypes = Words(Types);
         Functions = Words(FunctionNames);
     }
+
+    /// <summary>
+    /// The dialect of a session on <paramref name="server"/>: its product and version (for executable comments and the
+    /// version's words) and its sql_mode (ANSI_QUOTES makes "…" a name, NO_BACKSLASH_ESCAPES makes \ plain text).
+    /// </summary>
+    public override SqlDialect ForServer(ServerProfile server)
+    {
+        ArgumentNullException.ThrowIfNull(server);
+        var modes = new HashSet<string>(
+            (server.Settings.GetValueOrDefault("sql_mode") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            StringComparer.OrdinalIgnoreCase);
+        return new MySqlDialect
+        {
+            Product = server.Product,
+            ServerVersion = server.Version,
+            Modes = modes,
+            DoubleQuotedStrings = !modes.Contains("ANSI_QUOTES"),
+            BackslashEscapes = !modes.Contains("NO_BACKSLASH_ESCAPES"),
+        };
+    }
+
+    /// <summary>MySQL binds positional parameters as "?".</summary>
+    public override string ParameterPlaceholder(int index) => "?";
 
     public override string LimitClause(long rows, long offset = 0) =>
         offset > 0
