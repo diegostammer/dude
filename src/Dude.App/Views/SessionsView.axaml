@@ -85,6 +85,19 @@
           </DataGrid.Columns>
         </DataGrid>
       </TabItem>
+      <TabItem Header="{l:Tr Monitor.DetailsTab}" AutomationProperties.Name="{l:Tr Monitor.DetailsTab}" IsVisible="{Binding HasDetails}">
+        <Grid RowDefinitions="Auto,*,Auto,*" ColumnDefinitions="*,6,*" Margin="6">
+          <TextBlock Grid.Column="0" Text="{l:Tr Monitor.Thread}" Classes="muted" Margin="0,0,0,4" />
+          <c:TextTableGrid Grid.Row="1" Grid.RowSpan="3" Table="{Binding Thread}" IsReadOnly="True" GridLinesVisibility="Horizontal"
+                           AutomationProperties.Name="{l:Tr Monitor.Thread}" />
+          <TextBlock Grid.Column="2" Text="{l:Tr Monitor.MetadataLocks}" Classes="muted" Margin="0,0,0,4" />
+          <c:TextTableGrid Grid.Row="1" Grid.Column="2" Table="{Binding MetadataLocks}" IsReadOnly="True" GridLinesVisibility="Horizontal"
+                           AutomationProperties.Name="{l:Tr Monitor.MetadataLocks}" />
+          <TextBlock Grid.Row="2" Grid.Column="2" Text="{l:Tr Monitor.Attributes}" Classes="muted" Margin="0,6,0,4" />
+          <c:TextTableGrid Grid.Row="3" Grid.Column="2" Table="{Binding Attributes}" IsReadOnly="True" GridLinesVisibility="Horizontal"
+                           AutomationProperties.Name="{l:Tr Monitor.Attributes}" />
+        </Grid>
+      </TabItem>
     </TabControl>
   </DockPanel>
 </UserControl>

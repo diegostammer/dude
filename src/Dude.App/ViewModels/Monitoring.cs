@@ -318,6 +318,68 @@ public sealed partial class SessionsDocumentViewModel : MonitorDocument
 
     public bool HasSelection => SelectedSession is not null;
 
+    /// <summary>The server tells more about a session (MySQL: thread, metadata locks, client attributes).</summary>
+    public bool HasDetails => Source.DriverId == "mysql";
+
+    /// <summary>The selected session's thread, one property per row.</summary>
+    [ObservableProperty]
+    public partial TextTable Thread { get; private set; } = TextTable.Empty;
+
+    /// <summary>The metadata locks the selected session holds or waits for.</summary>
+    [ObservableProperty]
+    public partial TextTable MetadataLocks { get; private set; } = TextTable.Empty;
+
+    /// <summary>The attributes the selected session's client sent when it connected.</summary>
+    [ObservableProperty]
+    public partial TextTable Attributes { get; private set; } = TextTable.Empty;
+
+    /// <summary>The session the details were read for.</summary>
+    private string? _detailsFor;
+
+    partial void OnSelectedSessionChanged(SessionRow? value)
+    {
+        // Another session picked: read again (the list too), unless a read is running, which restores the selection itself.
+        if (HasDetails && value is not null && value.Id != _detailsFor && !IsBusy)
+        {
+            _ = RefreshAsync();
+        }
+    }
+
+    /// <summary>Reads the details of one session (by its thread id); each part is empty when the server cannot tell.</summary>
+    private async Task DetailsAsync(string? id)
+    {
+        _detailsFor = id;
+        if (id is null || !long.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var thread))
+        {
+            Thread = MetadataLocks = Attributes = TextTable.Empty;
+            return;
+        }
+
+        var session = await SessionAsync().ConfigureAwait(true);
+        async Task<TextTable> Read(string sql)
+        {
+            try
+            {
+                return await MySqlQueries.TableAsync(session, sql).ConfigureAwait(true);
+            }
+            catch (InvalidOperationException)
+            {
+                return TextTable.Empty; // performance_schema off or without the table
+            }
+        }
+
+        var threads = await Read($"SELECT * FROM performance_schema.threads WHERE PROCESSLIST_ID = {thread}").ConfigureAwait(true);
+        Thread = threads.Rows.Count == 0
+            ? TextTable.Empty
+            : new TextTable([Loc.Instance["Monitor.Property"], Loc.Instance["Monitor.Value"]], [.. threads.Columns.Select((c, i) => new[] { c, threads.Rows[0][i] })]);
+        MetadataLocks = await Read($"""
+            SELECT m.OBJECT_TYPE, m.OBJECT_SCHEMA, m.OBJECT_NAME, m.LOCK_TYPE, m.LOCK_DURATION, m.LOCK_STATUS
+            FROM performance_schema.metadata_locks m JOIN performance_schema.threads t ON t.THREAD_ID = m.OWNER_THREAD_ID
+            WHERE t.PROCESSLIST_ID = {thread} ORDER BY m.OBJECT_TYPE, m.OBJECT_SCHEMA, m.OBJECT_NAME
+            """).ConfigureAwait(true);
+        Attributes = await Read($"SELECT ATTR_NAME, ATTR_VALUE FROM performance_schema.session_connect_attrs WHERE PROCESSLIST_ID = {thread} ORDER BY ORDINAL_POSITION").ConfigureAwait(true);
+    }
+
     /// <summary>Asks before cancelling or ending a session (title, message); null answers yes.</summary>
     public Func<string, string, Task<bool>>? Confirm { get; set; }
 
@@ -341,6 +403,10 @@ public sealed partial class SessionsDocumentViewModel : MonitorDocument
         }
 
         SelectedSession = Sessions.FirstOrDefault(s => s.Id == selected);
+        if (HasDetails)
+        {
+            await DetailsAsync(SelectedSession?.Id).ConfigureAwait(true);
+        }
     }
 
     /// <summary>

@@ -537,4 +537,45 @@ public class MySqlAdminUiTests(MySqlUi my)
         u.Pick(h.In<ComboBox>(console, T("Plan.Format")), "JSON");
         await Until(() => plan.RawText.Contains("\"query_block\"", StringComparison.Ordinal), "the JSON plan");
     }
+
+    [AvaloniaFact]
+    [Feature("ADMN-0050")]
+    public async Task A_session_shows_its_thread_metadata_locks_and_client_attributes()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+
+        // Another client holds a table's metadata lock in an open transaction.
+        await using var holder = new MySqlConnector.MySqlConnection(my.ConnectionString() + ";Application Name=lock-holder");
+        await holder.OpenAsync(TestContext.Current.CancellationToken);
+        await using (var begin = new MySqlConnector.MySqlCommand("START TRANSACTION; SELECT count(*) FROM audit;", holder))
+        {
+            await begin.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        }
+
+        var id = holder.ServerThread.ToString(CultureInfo.InvariantCulture);
+        var sessions = await Open<SessionsDocumentViewModel>(h, u, "Explorer.Sessions");
+        await Until(() => sessions.Sessions.Any(s => s.Id == id), "the lock holder");
+        u.Click(u.Find<TextBlock>(id));
+        u.Click(u.Find<TabItem>(T("Monitor.DetailsTab")));
+        if (my.IsMariaDb)
+        {
+            // MariaDB starts with performance_schema off: the details stay empty rather than failing.
+            await Until(() => !sessions.IsBusy, "the details");
+            sessions.StatusIsError.ShouldBeFalse(sessions.Status);
+            return;
+        }
+
+        await Until(() => sessions.Thread.Rows.Any(r => r[0] == "PROCESSLIST_ID" && r[1] == id), "the thread details");
+        sessions.MetadataLocks.Rows.ShouldContain(r => r[2] == "audit" && r[5] == "GRANTED");
+        sessions.Attributes.Rows.ShouldContain(r => r[0] == "program_name" && r[1] == "lock-holder");
+
+        h.Screenshot("mysql-session-details");
+
+        // Picking DUDE's own session reads its details instead.
+        u.Click(u.Find<TabItem>(T("Monitor.SessionsTab")));
+        var own = sessions.Sessions.First(s => s.Id != id).Id;
+        u.Click(u.Find<TextBlock>(own));
+        await Until(() => sessions.Thread.Rows.Any(r => r[0] == "PROCESSLIST_ID" && r[1] == own), "the other session's details");
+    }
 }
