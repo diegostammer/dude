@@ -205,3 +205,9 @@ NOSQ-0003: {milestone: M9, reason: "Needs notebooks, built in M9; the SQL Server
 NOSQ-0010: {milestone: M9, reason: "Needs notebooks, built in M9; the SQL Server specifics come with them."}
 NOSQ-0026: {milestone: M9, reason: "Needs notebooks, built in M9; the SQL Server specifics come with them."}
 PLAT-0002: {status: exception-candidate, reason: "Proposed exception: Azure Arc data services are managed through Azure and Kubernetes (a vendor cloud service); nothing can be tested locally."}
+DSGN-0116: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}
+DSGN-0117: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}
+DSGN-0118: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}
+DSGN-0119: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}
+DSGN-0120: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}
+DSGN-0121: {milestone: M7, reason: "The view and query designers are DUDE's visual query builder, built in M7 (with EDIT-0101/0102/0104 and DSGN-0052..0054); its SQL Server specifics come with it."}

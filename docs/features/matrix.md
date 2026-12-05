@@ -28,10 +28,10 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M1 | 95 |
 | M2 | 924 |
 | M3 | 266 |
-| M4 | 493 |
+| M4 | 487 |
 | M5 | 460 |
 | M6 | 202 |
-| M7 | 243 |
+| M7 | 249 |
 | M8 | 100 |
 | M9 | 252 |
 | M10 | 105 |
@@ -1858,12 +1858,12 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | DSGN-0113 | Table designer relationships, indexes and constraints | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | DSGN-0114 | Designer change script generation | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | DSGN-0115 | Prevent saving changes requiring table re-creation | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0116 | View designer | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0117 | Query designer | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0118 | Query designer joins | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0119 | Query designer grouping and aggregates | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0120 | Query designer action queries | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| DSGN-0121 | Query designer parameters | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0116 | View designer | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0117 | Query designer | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0118 | Query designer joins | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0119 | Query designer grouping and aggregates | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0120 | Query designer action queries | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| DSGN-0121 | Query designer parameters | sqlserver | M7 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | DSGN-0122 | Database diagrams | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | DSGN-0123 | Diagram layout tools | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | DSGN-0124 | Add related tables to diagram | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |

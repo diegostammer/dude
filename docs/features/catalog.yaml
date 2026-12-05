@@ -30201,7 +30201,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/visual-db-tools/design-queries-and-views-how-to-topics-visual-database-tools
   variants: []
-  milestone: M4
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -30217,7 +30217,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/visual-db-tools/design-queries-and-views-how-to-topics-visual-database-tools
   variants: []
-  milestone: M4
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -30233,7 +30233,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/visual-db-tools/query-with-joins-visual-database-tools
   variants: []
-  milestone: M4
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -30249,7 +30249,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/visual-db-tools/group-rows-in-query-results-visual-database-tools
   variants: []
-  milestone: M4
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -30265,7 +30265,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/visual-db-tools/types-of-queries-visual-database-tools
   variants: []
-  milestone: M4
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -30281,7 +30281,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/visual-db-tools/parameter-queries-visual-database-tools
   variants: []
-  milestone: M4
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
