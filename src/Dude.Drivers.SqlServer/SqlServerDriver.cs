@@ -28,6 +28,7 @@ public sealed class SqlServerDriver : IDriver
     public const string AdminConnection = "admin_connection";
     public const string LockTimeout = "lock_timeout";
     public const string InitCommand = "init_command";
+    public const string ApplicationName = "application_name";
 
     /// <summary>The default instance's named pipe on this computer.</summary>
     public const string DefaultPipe = @"\\.\pipe\sql\query";
@@ -90,6 +91,7 @@ public sealed class SqlServerDriver : IDriver
                 Choices = ["AAS", "HGS", "None"],
             },
             new(AttestationUrl, DriverPropertyType.Text, null, "Secure enclave attestation URL (Azure Attestation or Host Guardian Service).") { Category = "Always Encrypted" },
+            new(ApplicationName, DriverPropertyType.Text, null, "The application name the server shows for the session (APP_NAME()); empty sends DUDE's own.") { Category = "Session" },
             new(Workstation, DriverPropertyType.Text, null, "The workstation name the server shows for the session (HOST_NAME()).") { Category = "Session" },
             new(Language, DriverPropertyType.Text, null, "Session language for messages and date formats, e.g. us_english, Deutsch.") { Category = "Session" },
             new(LockTimeout, DriverPropertyType.Number, "-1", "Milliseconds a statement waits for a lock before failing (-1 = wait forever).") { Category = "Session" },
@@ -219,6 +221,9 @@ public sealed class SqlServerDriver : IDriver
                     break;
                 case AttestationUrl:
                     builder.EnclaveAttestationUrl = value;
+                    break;
+                case ApplicationName:
+                    builder.ApplicationName = value;
                     break;
                 case Workstation:
                     builder.WorkstationID = value;

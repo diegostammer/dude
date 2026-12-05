@@ -31,6 +31,10 @@ public sealed class SqlServerUi : IAsyncLifetime
 
     public int Port => External is { } server ? int.Parse(server.Split(',')[1], System.Globalization.CultureInfo.InvariantCulture) : _container!.GetMappedPublicPort(1433);
 
+    /// <summary>The server's address on the container network (for a bastion container to reach it); DUDE_TEST_MSSQL_IP for an external server.</summary>
+    public string IpAddress => External is null ? _container!.IpAddress
+        : Environment.GetEnvironmentVariable("DUDE_TEST_MSSQL_IP") ?? throw new InvalidOperationException("Set DUDE_TEST_MSSQL_IP to the external server's container address.");
+
     /// <summary>The server's major version (14 = 2017, 15 = 2019, 16 = 2022, 17 = 2025), read when it started.</summary>
     public int Major { get; private set; }
 

@@ -180,8 +180,11 @@ public sealed class SqlServerAppUnitTests
         console.IsSqlServerConsole.ShouldBeTrue();
         console.DeadlockPriority = "bogus";
         console.LockTimeout = -9;
-        console.SqlServerSetStatements().ShouldContain("SET DEADLOCK_PRIORITY NORMAL;\nSET STATISTICS IO OFF");
-        console.SqlServerSetStatements().ShouldContain("SET LOCK_TIMEOUT -1;");
+        console.SqlServerSets().ShouldBe(QueryConsoleViewModel.DefaultSqlServerSets, "a bad priority and timeout are the defaults");
+        QueryConsoleViewModel.SqlServerSetChanges(console.SqlServerSets(), QueryConsoleViewModel.DefaultSqlServerSets).ShouldBeEmpty();
+        console.SetNoCount = true;
+        console.LockTimeout = 100;
+        QueryConsoleViewModel.SqlServerSetChanges(console.SqlServerSets(), QueryConsoleViewModel.DefaultSqlServerSets).ShouldBe("SET NOCOUNT ON;\nSET LOCK_TIMEOUT 100;\n");
         console.SqlServerRunSets().ShouldBeEmpty();
         console.IncludeActualPlan = true;
         console.SetNoExec = true;

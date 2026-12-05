@@ -145,6 +145,7 @@ public sealed class ConnectionStringTests
             .WithProperty(SqlServerDriver.FailoverPartner, "mirror")
             .WithProperty(SqlServerDriver.PacketSize, "16384")
             .WithProperty(SqlServerDriver.Workstation, "box")
+            .WithProperty(SqlServerDriver.ApplicationName, "nightly-report")
             .WithProperty(SqlServerDriver.Language, "Deutsch")
             .WithProperty(SqlServerDriver.LockTimeout, "500")
             .WithProperty(SqlServerDriver.InitCommand, "SET ARITHABORT ON")
@@ -155,6 +156,7 @@ public sealed class ConnectionStringTests
         b.FailoverPartner.ShouldBe("mirror");
         b.PacketSize.ShouldBe(16384);
         b.WorkstationID.ShouldBe("box");
+        b.ApplicationName.ShouldBe("nightly-report", "a pasted URL's application name overrides DUDE's");
         b.CurrentLanguage.ShouldBe("Deutsch");
         b.ConnectRetryCount.ShouldBe(3);
         b.LoadBalanceTimeout.ShouldBe(5);

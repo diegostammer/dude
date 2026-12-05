@@ -78,19 +78,26 @@ public sealed partial class QueryConsoleViewModel
     private bool _parseOnly;
 
     /// <summary>The session and the SET options last sent to it (sent again only when they change or the session is new).</summary>
-    private (IDbSession? Session, string Sets) _appliedSets;
+    private (IDbSession? Session, string[] Sets) _appliedSets = (null, []);
+
+    /// <summary>The session's own options before the console sets any (what a new session starts with): only the console's changes are sent.</summary>
+    internal static readonly string[] DefaultSqlServerSets =
+    [
+        "SET NOCOUNT OFF", "SET XACT_ABORT OFF", "SET ARITHABORT ON", "SET ANSI_NULLS ON", "SET ANSI_WARNINGS ON", "SET ROWCOUNT 0",
+        "SET TEXTSIZE -1", "SET LOCK_TIMEOUT -1", "SET DEADLOCK_PRIORITY NORMAL", "SET STATISTICS IO OFF", "SET STATISTICS TIME OFF",
+    ];
 
     partial void OnSqlCmdModeChanged(bool value) => OnPropertyChanged(nameof(Dialect));
 
     /// <summary>The T-SQL dialect with sqlcmd mode as the console has it; other dialects as they are.</summary>
     private SqlDialect WithSqlCmdMode(SqlDialect dialect) => dialect is TSqlDialect tsql && tsql.SqlCmdCommands != SqlCmdMode ? tsql.WithSqlCmdMode(SqlCmdMode) : dialect;
 
-    /// <summary>The SET statements that put the session in the console's options (sent when they change).</summary>
-    internal string SqlServerSetStatements()
+    /// <summary>The SET statements that put a session in the console's options, one per option in the order of <see cref="DefaultSqlServerSets"/>.</summary>
+    internal string[] SqlServerSets()
     {
         static string On(bool on) => on ? "ON" : "OFF";
-        var sets = new List<string>
-        {
+        return
+        [
             $"SET NOCOUNT {On(SetNoCount)}",
             $"SET XACT_ABORT {On(SetXactAbort)}",
             $"SET ARITHABORT {On(SetArithAbort)}",
@@ -102,9 +109,15 @@ public sealed partial class QueryConsoleViewModel
             $"SET DEADLOCK_PRIORITY {(DeadlockPriorities.Contains(DeadlockPriority) ? DeadlockPriority : "NORMAL")}",
             $"SET STATISTICS IO {On(StatisticsIo)}",
             $"SET STATISTICS TIME {On(StatisticsTime)}",
-        };
-        return string.Join(";\n", sets) + ";";
+        ];
     }
+
+    /// <summary>
+    /// The SET statements to send to a session whose options are <paramref name="before"/>: only those the console changes, so
+    /// what the data source sets (its lock timeout, language, a statement after connecting) stays until the user changes it here.
+    /// </summary>
+    internal static string SqlServerSetChanges(string[] sets, string[] before) =>
+        string.Concat(sets.Where((set, i) => set != before[i]).Select(set => set + ";\n"));
 
     /// <summary>The SET statements of this run only: plans, parse only and no execution (switched off again after it).</summary>
     internal string SqlServerRunSets() =>
@@ -121,12 +134,13 @@ public sealed partial class QueryConsoleViewModel
             return;
         }
 
-        var sets = SqlServerSetStatements();
-        if (_appliedSets.Session != session || _appliedSets.Sets != sets)
+        var sets = SqlServerSets();
+        if (SqlServerSetChanges(sets, _appliedSets.Session == session ? _appliedSets.Sets : DefaultSqlServerSets) is { Length: > 0 } changes)
         {
-            await RunQuietlyAsync(session, sets).ConfigureAwait(true);
-            _appliedSets = (session, sets);
+            await RunQuietlyAsync(session, changes).ConfigureAwait(true);
         }
+
+        _appliedSets = (session, sets);
 
         if (SqlServerRunSets() is { Length: > 0 } run)
         {
