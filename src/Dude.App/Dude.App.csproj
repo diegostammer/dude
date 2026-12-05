@@ -22,6 +22,7 @@
     <ProjectReference Include="../Dude.Tools/Dude.Tools.csproj" />
     <ProjectReference Include="../Dude.Drivers.MySql/Dude.Drivers.MySql.csproj" />
     <ProjectReference Include="../Dude.Drivers.PostgreSql/Dude.Drivers.PostgreSql.csproj" />
+    <ProjectReference Include="../Dude.Drivers.SqlServer/Dude.Drivers.SqlServer.csproj" />
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets/**" />

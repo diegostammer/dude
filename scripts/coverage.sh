@@ -21,10 +21,14 @@ for project in tests/*.Tests/; do
   [[ -f "$project/$name.csproj" ]] || continue
   [[ -n "$FILTER" && "$name" != *"$FILTER"* ]] && continue
   echo "==> $name"
+  # Test projects that ship their own ICU (SqlClient refuses invariant globalization) run with globalization on, even
+  # where the machine sets DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1; the dotnet CLI itself keeps the machine's setting.
+  envargs=()
+  grep -q "Microsoft.ICU.ICU4C.Runtime" "$project/$name.csproj" && envargs=(-e DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0)
   batches=${DUDE_TEST_BATCHES:-1}
   [[ $name == Dude.App.Tests ]] || batches=1
   if [[ $batches -le 1 ]]; then
-    dotnet test --project "$project" --coverage --coverage-output-format cobertura \
+    dotnet test --project "$project" "${envargs[@]}" --coverage --coverage-output-format cobertura \
       --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name.cobertura.xml" \
       --report-trx --report-trx-filename "$name.trx" --results-directory "$PWD/$OUT/trx" --no-progress
     continue
@@ -39,7 +43,7 @@ for project in tests/*.Tests/; do
     args=()
     for ((i = b; i < ${#classes[@]}; i += batches)); do args+=(--filter-class "${classes[$i]}"); done
     echo "  batch $((b + 1))/$batches: $(( ${#args[@]} / 2 )) classes"
-    dotnet test --project "$project" --no-build "${args[@]}" --coverage --coverage-output-format cobertura \
+    dotnet test --project "$project" --no-build "${envargs[@]}" "${args[@]}" --coverage --coverage-output-format cobertura \
       --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name-$b.cobertura.xml" \
       --report-trx --report-trx-filename "$name-$b.trx" --results-directory "$PWD/$OUT/trx" --no-progress
   done

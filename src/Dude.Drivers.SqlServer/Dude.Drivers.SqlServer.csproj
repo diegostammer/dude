@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Dude.Drivers.SqlServer</RootNamespace>
+    <Description>DUDE driver for Microsoft SQL Server, Azure SQL and the products that speak TDS (Microsoft.Data.SqlClient).</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dude.Sdk/Dude.Sdk.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dude.Drivers.SqlServer.Tests" />
+  </ItemGroup>
+</Project>
