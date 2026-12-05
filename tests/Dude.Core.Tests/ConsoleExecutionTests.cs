@@ -139,6 +139,17 @@ public class ConsoleExecutionTests : IDisposable
             .ShouldBe((false, true, true, WordCase.AsIs, 1024, false));
         (s.Editor.ShowLineNumbers, s.Editor.VirtualSpace, s.Editor.FastScrollMultiplier).ShouldBe((true, false, 5));
         new AppearanceSettings().SyntaxColorOverrides.ShouldBeEmpty();
+
+        // The code style travels as JSON; its formatter options follow.
+        var style = new CodeStyleSettings { AliasStyle = AliasStyle.WithoutAs, RemoveBrackets = true, BreakBeforeOn = false, AlignAliases = true };
+        var copy = CodeStyleSettings.FromJson(style.ToJson());
+        (copy.AliasStyle, copy.RemoveBrackets, copy.BreakBeforeOn, copy.AlignAliases).ShouldBe((AliasStyle.WithoutAs, true, false, true));
+        style.ToJson().ShouldContain("\"aliasStyle\": \"WithoutAs\"");
+        var options = copy.ToFormatOptions();
+        (options.AliasStyle, options.Brackets, options.BreakBeforeOn, options.AlignAliases).ShouldBe((AliasStyle.WithoutAs, BracketStyle.Remove, false, true));
+        new CodeStyleSettings().ToFormatOptions().Brackets.ShouldBe(BracketStyle.AsIs);
+        Should.Throw<System.Text.Json.JsonException>(() => CodeStyleSettings.FromJson("null"));
+        Should.Throw<System.Text.Json.JsonException>(() => CodeStyleSettings.FromJson("[1]"));
         s.CodeStyle.ToFormatOptions().ShouldBe(new FormatOptions());
 
         s.Execution.OnError = ErrorPolicy.Continue;

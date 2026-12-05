@@ -62,7 +62,7 @@ public sealed class SqlServerEditorFilesUiTests(SqlServerUi ms)
     }
 
     [AvaloniaFact]
-    [Feature("EDIT-0208", "EDIT-0206")]
+    [Feature("EDIT-0208", "EDIT-0206", "EDIT-0051")]
     public async Task Tabs_indent_as_set_and_t_sql_consoles_sit_in_tabs_side_by_side()
     {
         using var h = new Harness();

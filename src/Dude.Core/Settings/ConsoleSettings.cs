@@ -339,8 +339,39 @@ public sealed class CodeStyleSettings
     /// <summary>Name template of generated unique constraints ({table}, {columns}, {schema}).</summary>
     public string UniqueName { get; set; } = "uq_{table}_{columns}";
 
+    /// <summary>The ON of a JOIN on a line of its own.</summary>
+    public bool BreakBeforeOn { get; set; } = true;
+
+    /// <summary>Aliases with or without AS.</summary>
+    public AliasStyle AliasStyle { get; set; } = AliasStyle.AsIs;
+
+    /// <summary>Line up the AS of a list's aliased items.</summary>
+    public bool AlignAliases { get; set; }
+
+    /// <summary>SQL Server's square brackets taken off names that need none.</summary>
+    public bool RemoveBrackets { get; set; }
+
+    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    /// <summary>The code style as a JSON file to share.</summary>
+    public string ToJson() => System.Text.Json.JsonSerializer.Serialize(this, JsonOptions);
+
+    /// <summary>A code style read from <see cref="ToJson"/>'s JSON; settings it lacks keep their defaults.</summary>
+    /// <exception cref="System.Text.Json.JsonException">The text is no code style.</exception>
+    public static CodeStyleSettings FromJson(string json) =>
+        System.Text.Json.JsonSerializer.Deserialize<CodeStyleSettings>(json, JsonOptions) ?? throw new System.Text.Json.JsonException("No code style.");
+
     public FormatOptions ToFormatOptions() => new()
     {
+        BreakBeforeOn = BreakBeforeOn,
+        AliasStyle = AliasStyle,
+        AlignAliases = AlignAliases,
+        Brackets = RemoveBrackets ? BracketStyle.Remove : BracketStyle.AsIs,
         AlignInsertValues = AlignInsertValues,
         AlignedValueMaxWidth = AlignedValueMaxWidth,
         FormatProceduralBodies = FormatProceduralBodies,

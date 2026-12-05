@@ -114,8 +114,105 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
 
     public IReadOnlyList<WordCase> WordCases { get; } = Enum.GetValues<WordCase>();
 
-    /// <summary>The sample formatted with the current code style.</summary>
-    public string Preview => SqlFormatter.Format(Sample, Dude.Drivers.PostgreSql.PostgresDialect.Instance, S.CodeStyle.ToFormatOptions());
+    /// <summary>The SQL the preview formats ("before"); the user can type their own.</summary>
+    public string PreviewSample
+    {
+        get;
+        set
+        {
+            field = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Preview));
+        }
+    } = Sample;
+
+    /// <summary>The dialects of the installed drivers, to preview the code style in.</summary>
+    public IReadOnlyList<PreviewDialect> PreviewDialects => field ??=
+    [
+        new PreviewDialect(Localization.Loc.Instance["Settings.StandardSql"], StandardSql.Dialect),
+        .. services.Drivers.All.Select(d => new PreviewDialect(d.Info.Name, services.Drivers.DialectOf(d.Info.Id))).OrderBy(d => d.Name, StringComparer.CurrentCulture),
+    ];
+
+    /// <summary>The dialect of the preview: SQL Server's when installed.</summary>
+    public PreviewDialect PreviewDialect
+    {
+        get => field ?? PreviewDialects.OrderByDescending(d => d.Dialect.OptionalTerminators).First();
+        set
+        {
+            field = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Preview));
+        }
+    }
+
+    /// <summary>The sample formatted with the current code style ("after").</summary>
+    public string Preview => SqlFormatter.Format(PreviewSample, PreviewDialect.Dialect, S.CodeStyle.ToFormatOptions());
+
+    public IReadOnlyList<AliasStyle> AliasStyles { get; } = Enum.GetValues<AliasStyle>();
+
+    public bool BreakBeforeOn
+    {
+        get => S.CodeStyle.BreakBeforeOn;
+        set => SetStyle(() => S.CodeStyle.BreakBeforeOn = value);
+    }
+
+    public AliasStyle AliasStyle
+    {
+        get => S.CodeStyle.AliasStyle;
+        set => SetStyle(() => S.CodeStyle.AliasStyle = value);
+    }
+
+    public bool AlignAliases
+    {
+        get => S.CodeStyle.AlignAliases;
+        set => SetStyle(() => S.CodeStyle.AlignAliases = value);
+    }
+
+    public bool RemoveBrackets
+    {
+        get => S.CodeStyle.RemoveBrackets;
+        set => SetStyle(() => S.CodeStyle.RemoveBrackets = value);
+    }
+
+    private void SetStyle(Action change)
+    {
+        change();
+        Save();
+        OnPropertyChanged(nameof(Preview));
+    }
+
+    /// <summary>Writes the code style to a JSON file.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    public async Task ExportCodeStyleAsync()
+    {
+        if (Dialogs?.Invoke() is { } dialogs && await dialogs.SaveFileAsync(Localization.Loc.Instance["Settings.ExportCodeStyle"], "codestyle.json").ConfigureAwait(true) is { } file)
+        {
+            await File.WriteAllTextAsync(file, S.CodeStyle.ToJson()).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Takes the code style of a JSON file; a file that is none changes nothing and says so.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    public async Task ImportCodeStyleAsync()
+    {
+        if (Dialogs?.Invoke() is not { } dialogs || (await dialogs.OpenFilesAsync(Localization.Loc.Instance["Settings.ImportCodeStyle"], false).ConfigureAwait(true)) is not [var file, ..])
+        {
+            return;
+        }
+
+        try
+        {
+            S.CodeStyle = CodeStyleSettings.FromJson(await File.ReadAllTextAsync(file).ConfigureAwait(true));
+        }
+        catch (System.Text.Json.JsonException e)
+        {
+            services.Notifications.Post(Localization.Loc.Instance["Settings.ImportCodeStyle"], e.Message, Dude.Core.Notifications.NotificationSeverity.Error);
+            return;
+        }
+
+        Save();
+        OnPropertyChanged(string.Empty);
+    }
 
     public bool EditorDangerWarnings
     {
@@ -1140,4 +1237,10 @@ public sealed partial class TemplateRow : CommunityToolkit.Mvvm.ComponentModel.O
     }
 
     public Dude.Sql.Editing.SqlTemplate ToTemplate() => new(Name, Description, Body) { Dialect = _dialect };
+}
+
+/// <summary>A dialect the code style page previews in, by its driver's name.</summary>
+public sealed record PreviewDialect(string Name, Dude.Sdk.Dialects.SqlDialect Dialect)
+{
+    public override string ToString() => Name;
 }
