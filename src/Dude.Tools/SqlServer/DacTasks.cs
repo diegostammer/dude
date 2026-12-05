@@ -17,7 +17,10 @@ public sealed record DeployPreview(string Script, IReadOnlyList<string> Operatio
 /// <summary>What a .dacpac says about itself.</summary>
 public sealed record DacPackageInfo(string Name, string Version, string? Description, string Platform, IReadOnlyList<string> Variables, bool HasPreDeploy, bool HasPostDeploy);
 
-/// <summary>A data-tier application registered in a server (msdb.dbo.sysdac_instances).</summary>
+/// <summary>A SQL login as a copy recreates it: name, SID, password hash and default database.</summary>
+public sealed record SqlLogin(string Name, byte[] Sid, byte[] PasswordHash, string DefaultDatabase);
+
+/// <summary>A data-tier application registered in a server (msdb.dbo.sysdac_instances): its name, the database it is, version and description.</summary>
 public sealed record RegisteredDac(string Name, string Database, string Version, string? Description, DateTime Created);
 
 /// <summary>
@@ -138,8 +141,8 @@ public static partial class DacTasks
         Task.Run(() => Services(connection, null).Register(database, name, version, description), cancellationToken);
 
     /// <summary>Removes the data-tier application registration of a database (the database stays).</summary>
-    public static Task UnregisterAsync(string connection, string name, CancellationToken cancellationToken = default) =>
-        Task.Run(() => Services(connection, null).Unregister(name), cancellationToken);
+    public static Task UnregisterAsync(string connection, string database, CancellationToken cancellationToken = default) =>
+        Task.Run(() => Services(connection, null).Unregister(database), cancellationToken);
 
     /// <summary>The data-tier applications registered in the server, by name.</summary>
     public static async Task<IReadOnlyList<RegisteredDac>> RegisteredAsync(string connection, CancellationToken cancellationToken = default)
@@ -149,7 +152,7 @@ public static partial class DacTasks
         await using var command = sql.CreateCommand();
         command.CommandText = """
             IF OBJECT_ID('msdb.dbo.sysdac_instances') IS NOT NULL
-                SELECT instance_name, database_name, CONVERT(nvarchar(64), type_version), description, date_created FROM msdb.dbo.sysdac_instances ORDER BY instance_name
+                SELECT type_name, database_name, CONVERT(nvarchar(64), type_version), description, date_created FROM msdb.dbo.sysdac_instances ORDER BY type_name
             """;
         var list = new List<RegisteredDac>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -197,45 +200,54 @@ public static partial class DacTasks
     }
 
     /// <summary>Creates on the target the SQL logins the database's users map to (same SID and password hash) when missing.</summary>
-    public static async Task<IReadOnlyList<string>> CopyLoginsAsync(string source, string database, string target, CancellationToken cancellationToken = default)
+    public static async Task<IReadOnlyList<string>> CopyLoginsAsync(string source, string database, string target, CancellationToken cancellationToken = default) =>
+        await CreateLoginsAsync(target, await ReadLoginsAsync(source, database, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>The SQL logins a database's users map to (not sa, not the server's own ## logins).</summary>
+    public static async Task<IReadOnlyList<SqlLogin>> ReadLoginsAsync(string source, string database, CancellationToken cancellationToken = default)
     {
-        var logins = new List<(string Name, byte[] Sid, byte[] Hash, string DefaultDatabase)>();
-        await using (var sql = new SqlConnection(source))
+        var logins = new List<SqlLogin>();
+        await using var sql = new SqlConnection(source);
+        await sql.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = sql.CreateCommand();
+        command.CommandText = $"""
+            SELECT l.name, l.sid, l.password_hash, l.default_database_name
+            FROM {Quote(database)}.sys.database_principals u JOIN sys.sql_logins l ON l.sid = u.sid
+            WHERE u.type = 'S' AND l.name <> 'sa' AND l.name NOT LIKE '##%'
+            ORDER BY l.name
+            """;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            await sql.OpenAsync(cancellationToken).ConfigureAwait(false);
-            await using var command = sql.CreateCommand();
-            command.CommandText = $"""
-                SELECT l.name, l.sid, l.password_hash, l.default_database_name
-                FROM {Quote(database)}.sys.database_principals u JOIN sys.sql_logins l ON l.sid = u.sid
-                WHERE u.type = 'S' AND l.name <> 'sa' AND l.name NOT LIKE '##%'
-                ORDER BY l.name
-                """;
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                logins.Add((reader.GetString(0), (byte[])reader[1], (byte[])reader[2], reader.GetString(3)));
-            }
+            logins.Add(new SqlLogin(reader.GetString(0), (byte[])reader[1], (byte[])reader[2], reader.GetString(3)));
         }
 
+        return logins;
+    }
+
+    /// <summary>Creates the logins the target does not have (by name or SID); returns those created.</summary>
+    public static async Task<IReadOnlyList<string>> CreateLoginsAsync(string target, IReadOnlyList<SqlLogin> logins, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(logins);
         var created = new List<string>();
-        await using var targetSql = new SqlConnection(target);
-        await targetSql.OpenAsync(cancellationToken).ConfigureAwait(false);
-        foreach (var (name, sid, hash, defaultDatabase) in logins)
+        await using var sql = new SqlConnection(target);
+        await sql.OpenAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var login in logins)
         {
-            await using var command = targetSql.CreateCommand();
+            await using var command = sql.CreateCommand();
             command.CommandText = "SELECT COUNT(*) FROM sys.server_principals WHERE name = @name OR sid = @sid";
-            command.Parameters.AddWithValue("@name", name);
-            command.Parameters.AddWithValue("@sid", sid);
+            command.Parameters.AddWithValue("@name", login.Name);
+            command.Parameters.AddWithValue("@sid", login.Sid);
             if ((int)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))! > 0)
             {
                 continue;
             }
 
             command.Parameters.Clear();
-            command.CommandText = $"CREATE LOGIN {Quote(name)} WITH PASSWORD = 0x{Convert.ToHexString(hash)} HASHED, SID = 0x{Convert.ToHexString(sid)}, " +
-                $"DEFAULT_DATABASE = {Quote(defaultDatabase)}, CHECK_POLICY = OFF";
+            command.CommandText = $"CREATE LOGIN {Quote(login.Name)} WITH PASSWORD = 0x{Convert.ToHexString(login.PasswordHash)} HASHED, SID = 0x{Convert.ToHexString(login.Sid)}, " +
+                $"DEFAULT_DATABASE = {Quote(login.DefaultDatabase)}, CHECK_POLICY = OFF";
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            created.Add(name);
+            created.Add(login.Name);
         }
 
         return created;

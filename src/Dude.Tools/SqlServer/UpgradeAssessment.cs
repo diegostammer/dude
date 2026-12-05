@@ -165,14 +165,6 @@ public static class UpgradeAssessment
 
         public override void Visit(UpdateTextStatement node) => Add(node, "TEXT", "UPDATETEXT is deprecated: use UPDATE … .WRITE on varchar(max).");
 
-        public override void Visit(TableHint node)
-        {
-            if (node.HintKind == TableHintKind.FastFirstRow)
-            {
-                Add(node, "HINT", "The FASTFIRSTROW hint is deprecated: use OPTION (FAST 1).");
-            }
-        }
-
         public override void Visit(SelectScalarExpression node)
         {
             if (node.ColumnName?.ValueExpression is StringLiteral)

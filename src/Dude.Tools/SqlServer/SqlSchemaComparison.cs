@@ -71,10 +71,19 @@ public sealed class SqlSchemaComparison
     private readonly List<SchemaComparisonExcludedObjectId> _excludedSource = [];
     private readonly List<SchemaComparisonExcludedObjectId> _excludedTarget = [];
 
+    /// <summary>Server-level objects and storage a comparison leaves out unless the user puts them back.</summary>
+    public static IReadOnlyList<string> ServerLevelTypes { get; } =
+    [
+        "Audits", "Credentials", "CryptographicProviders", "DatabaseAuditSpecifications", "DatabaseOptions", "Endpoints", "ErrorMessages", "EventNotifications",
+        "EventSessions", "Filegroups", "Files", "LinkedServerLogins", "LinkedServers", "Logins", "Routes", "ServerAuditSpecifications", "ServerRoleMembership",
+        "ServerRoles", "ServerTriggers",
+    ];
+
     public SqlSchemaComparison(SqlEndpoint source, SqlEndpoint target)
     {
         Source = source;
         Target = target;
+        Options.ExcludedTypes.UnionWith(ServerLevelTypes);
     }
 
     public SqlEndpoint Source { get; set; }
@@ -88,6 +97,9 @@ public sealed class SqlSchemaComparison
 
     /// <summary>Errors of the last comparison (a side that could not be read).</summary>
     public IReadOnlyList<string> Errors { get; private set; } = [];
+
+    /// <summary>Warnings of the last comparison (changes that may fail or lose rows, objects that will not be dropped).</summary>
+    public IReadOnlyList<string> Warnings { get; private set; } = [];
 
     /// <summary>Reads a .scmp file; database sides come back without their passwords (the caller supplies them before comparing).</summary>
     public static SqlSchemaComparison Load(string path)
@@ -153,11 +165,13 @@ public sealed class SqlSchemaComparison
             // The file's exclusions are now the differences' own state; later comparisons carry that state instead.
             _excludedSource.Clear();
             _excludedTarget.Clear();
-            Errors = [.. _result.GetErrors().Select(e => e.Message)];
+            var messages = _result.GetErrors().ToList();
+            Errors = [.. messages.Where(e => e.MessageType == DacMessageType.Error).Select(e => e.Message)];
+            Warnings = [.. messages.Where(e => e.MessageType != DacMessageType.Error).Select(e => e.Message)];
             _differences.Clear();
-            _differences.AddRange(_result.Differences.OrderBy(d => TypeOf(d), StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase));
-            Differences = [.. _differences.Select((d, i) => new SqlDifference(i, d.Name, TypeOf(d), SchemaOf(d), Change(d.UpdateAction),
-                _result.GetDiffEntrySourceScript(d) ?? string.Empty, _result.GetDiffEntryTargetScript(d) ?? string.Empty)
+            _differences.AddRange(_result.Differences.OrderBy(d => TypeOf(d), StringComparer.Ordinal).ThenBy(NameOf, StringComparer.OrdinalIgnoreCase));
+            Differences = [.. _differences.Select((d, i) => new SqlDifference(i, NameOf(d), TypeOf(d), SchemaOf(d), Change(d.UpdateAction),
+                Script(d.SourceObject), Script(d.TargetObject))
             {
                 Included = d.Included,
                 Excludable = d.IsExcludable,
@@ -199,7 +213,12 @@ public sealed class SqlSchemaComparison
                 throw new InvalidOperationException(script.Message);
             }
 
-            return new SqlCompareScript(script.Script, DacTasks.Preview(script.Script, null).Alerts);
+            // The comparison's warnings say which included changes may lose rows; the script's comments say more.
+            var excluded = Differences.Where(d => !d.Included).Select(d => d.Name).ToList();
+            var alerts = Warnings.Where(w => w.Contains("data loss", StringComparison.OrdinalIgnoreCase) && !excluded.Any(n => w.Contains(n, StringComparison.OrdinalIgnoreCase)))
+                .Select(w => new DeployAlert("DataLoss", w)).ToList();
+            alerts.AddRange(DacTasks.Preview(script.Script, null).Alerts.Where(a => !alerts.Any(b => b.Text == a.Text)));
+            return new SqlCompareScript(script.Script, alerts);
         }, cancellationToken);
     }
 
@@ -252,6 +271,11 @@ public sealed class SqlSchemaComparison
 
     private static SchemaCompareProjectEndpoint Project(SqlProject project) =>
         new(project.FilePath, [.. project.SqlFiles().Select(project.PathOf)], project.Platform.Dsp, DacExtractTarget.SchemaObjectType);
+
+    /// <summary>An object's definition as DacFx scripts it (empty when the side has no such object).</summary>
+    private static string Script(Microsoft.SqlServer.Dac.Model.TSqlObject? item) => item is not null && item.TryGetScript(out var script) ? script : string.Empty;
+
+    private static string NameOf(SchemaDifference difference) => (difference.SourceObject ?? difference.TargetObject)?.Name.ToString() ?? difference.Name;
 
     private static string TypeOf(SchemaDifference difference) => (difference.SourceObject ?? difference.TargetObject)?.ObjectType.Name ?? string.Empty;
 
