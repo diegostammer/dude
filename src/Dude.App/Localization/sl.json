@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain s settings",
   "Console.ExplainVerbose": "Podroben explain",
   "Console.Export": "Izvozi…",
+  "Console.ExportNotebook": "Izvozi kot zvezek…",
   "Console.FailuresOnly": "Samo napake",
   "Console.FieldName": "Ime",
   "Console.FieldNullable": "NULL dovoljen",

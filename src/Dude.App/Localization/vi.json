@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain kèm settings",
   "Console.ExplainVerbose": "Explain chi tiết",
   "Console.Export": "Xuất…",
+  "Console.ExportNotebook": "Xuất thành sổ tay…",
   "Console.FailuresOnly": "Chỉ lỗi",
   "Console.FieldName": "Tên",
   "Console.FieldNullable": "Cho phép NULL",

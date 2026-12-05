@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "settings తో explain",
   "Console.ExplainVerbose": "వివరణాత్మక explain",
   "Console.Export": "ఎగుమతి…",
+  "Console.ExportNotebook": "నోట్‌బుక్‌గా ఎగుమతి చేయి…",
   "Console.FailuresOnly": "వైఫల్యాలు మాత్రమే",
   "Console.FieldName": "పేరు",
   "Console.FieldNullable": "NULL అనుమతి",

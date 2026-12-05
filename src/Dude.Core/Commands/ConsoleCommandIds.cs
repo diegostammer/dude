@@ -71,6 +71,7 @@ public static class ConsoleCommandIds
     public const string RunWithClient = "db.runWithClient";
     public const string RunFile = "db.runFile";
     public const string SaveAsScript = "db.saveAsScript";
+    public const string ExportNotebook = "db.exportNotebook";
     public const string Morph = "editor.morph";
     public const string EditInsertValues = "editor.editInsertValues";
     public const string NewScratch = "file.newScratch";

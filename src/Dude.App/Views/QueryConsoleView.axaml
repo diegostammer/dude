@@ -482,6 +482,7 @@
                 <MenuItem Header="{l:Tr Console.RunWithClient}" Tag="db.runWithClient" />
                 <MenuItem Header="{l:Tr Console.RunFile}" Tag="db.runFile" />
                 <MenuItem Header="{l:Tr Console.SaveAsScript}" Tag="db.saveAsScript" />
+                <MenuItem Header="{l:Tr Console.ExportNotebook}" Tag="db.exportNotebook" />
                 <MenuItem Header="{l:Tr Console.MenuQuickActions}">
                   <MenuItem Header="{l:Tr Console.SelectFirstRows}" InputGesture="Ctrl+Alt+D1" Tag="db.selectFirstRows" />
                   <MenuItem Header="{l:Tr Console.CountRows}" InputGesture="Ctrl+Alt+D2" Tag="db.countRows" />

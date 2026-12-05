@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain avec settings",
   "Console.ExplainVerbose": "Explain détaillé",
   "Console.Export": "Exporter…",
+  "Console.ExportNotebook": "Exporter comme notebook…",
   "Console.FailuresOnly": "Échecs seulement",
   "Console.FieldName": "Nom",
   "Console.FieldNullable": "NULL autorisé",

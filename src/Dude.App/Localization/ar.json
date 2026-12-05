@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "‏Explain مع settings",
   "Console.ExplainVerbose": "‏Explain مفصّل",
   "Console.Export": "تصدير…",
+  "Console.ExportNotebook": "تصدير كدفتر ملاحظات…",
   "Console.FailuresOnly": "الإخفاقات فقط",
   "Console.FieldName": "الاسم",
   "Console.FieldNullable": "يسمح بـ NULL",

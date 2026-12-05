@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "含 settings 的 explain",
   "Console.ExplainVerbose": "詳細 explain",
   "Console.Export": "匯出…",
+  "Console.ExportNotebook": "匯出為筆記本…",
   "Console.FailuresOnly": "僅失敗",
   "Console.FieldName": "名稱",
   "Console.FieldNullable": "允許 NULL",

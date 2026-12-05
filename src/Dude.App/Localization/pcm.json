@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain with settings",
   "Console.ExplainVerbose": "Explain wey long",
   "Console.Export": "Export…",
+  "Console.ExportNotebook": "Export am as notebook…",
   "Console.FailuresOnly": "Only failures",
   "Console.FieldName": "Name",
   "Console.FieldNullable": "NULL dey allowed",

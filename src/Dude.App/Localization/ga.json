@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain le settings",
   "Console.ExplainVerbose": "Explain mionsonraithe",
   "Console.Export": "Easpórtáil…",
+  "Console.ExportNotebook": "Easpórtáil mar leabhar nótaí…",
   "Console.FailuresOnly": "Teipeanna amháin",
   "Console.FieldName": "Ainm",
   "Console.FieldNullable": "NULL ceadaithe",

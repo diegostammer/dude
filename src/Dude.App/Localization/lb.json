@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain mat settings",
   "Console.ExplainVerbose": "Ausféierlechen explain",
   "Console.Export": "Exportéieren…",
+  "Console.ExportNotebook": "Als Notizbuch exportéieren…",
   "Console.FailuresOnly": "Just Feeler",
   "Console.FieldName": "Numm",
   "Console.FieldNullable": "NULL erlaabt",

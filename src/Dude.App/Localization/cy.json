@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain gyda settings",
   "Console.ExplainVerbose": "Explain manwl",
   "Console.Export": "Allforio…",
+  "Console.ExportNotebook": "Allforio fel llyfr nodiadau…",
   "Console.FailuresOnly": "Methiannau'n unig",
   "Console.FieldName": "Enw",
   "Console.FieldNullable": "NULL yn cael ei ganiatáu",

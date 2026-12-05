@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain ja settings",
   "Console.ExplainVerbose": "Laaja explain",
   "Console.Export": "Vie…",
+  "Console.ExportNotebook": "Vie muistikirjana…",
   "Console.FailuresOnly": "Vain virheet",
   "Console.FieldName": "Nimi",
   "Console.FieldNullable": "NULL sallittu",

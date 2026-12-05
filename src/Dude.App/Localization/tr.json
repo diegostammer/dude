@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Settings ile explain",
   "Console.ExplainVerbose": "Ayrıntılı explain",
   "Console.Export": "Dışa aktar…",
+  "Console.ExportNotebook": "Not defteri olarak dışa aktar…",
   "Console.FailuresOnly": "Yalnızca hatalar",
   "Console.FieldName": "Ad",
   "Console.FieldNullable": "NULL izinli",

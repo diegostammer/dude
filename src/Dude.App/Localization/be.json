@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain з settings",
   "Console.ExplainVerbose": "Падрабязны explain",
   "Console.Export": "Экспарт…",
+  "Console.ExportNotebook": "Экспартаваць як нататнік…",
   "Console.FailuresOnly": "Толькі памылкі",
   "Console.FieldName": "Імя",
   "Console.FieldNullable": "NULL дазволены",

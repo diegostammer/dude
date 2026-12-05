@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain sa settings",
   "Console.ExplainVerbose": "Detaljni explain",
   "Console.Export": "Izvezi…",
+  "Console.ExportNotebook": "Izvezi kao bilježnicu…",
   "Console.FailuresOnly": "Samo greške",
   "Console.FieldName": "Naziv",
   "Console.FieldNullable": "NULL dozvoljen",

@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain dengan settings",
   "Console.ExplainVerbose": "Explain terperinci",
   "Console.Export": "Ekspor…",
+  "Console.ExportNotebook": "Ekspor sebagai notebook…",
   "Console.FailuresOnly": "Hanya kegagalan",
   "Console.FieldName": "Nama",
   "Console.FieldNullable": "NULL diizinkan",

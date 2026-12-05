@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "settings 포함 explain",
   "Console.ExplainVerbose": "자세한 explain",
   "Console.Export": "내보내기…",
+  "Console.ExportNotebook": "노트북으로 내보내기…",
   "Console.FailuresOnly": "실패만",
   "Console.FieldName": "이름",
   "Console.FieldNullable": "NULL 허용",

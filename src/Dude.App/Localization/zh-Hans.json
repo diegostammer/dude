@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "带 settings 的 explain",
   "Console.ExplainVerbose": "详细 explain",
   "Console.Export": "导出…",
+  "Console.ExportNotebook": "导出为笔记本…",
   "Console.FailuresOnly": "仅失败",
   "Console.FieldName": "名称",
   "Console.FieldNullable": "允许 NULL",

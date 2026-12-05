@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "settings کے ساتھ explain",
   "Console.ExplainVerbose": "تفصیلی explain",
   "Console.Export": "برآمد کریں…",
+  "Console.ExportNotebook": "نوٹ بک کے طور پر برآمد کریں…",
   "Console.FailuresOnly": "صرف ناکامیاں",
   "Console.FieldName": "نام",
   "Console.FieldNullable": "NULL کی اجازت",

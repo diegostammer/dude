@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain b'settings",
   "Console.ExplainVerbose": "Explain dettaljat",
   "Console.Export": "Esporta…",
+  "Console.ExportNotebook": "Esporta bħala notebook…",
   "Console.FailuresOnly": "Fallimenti biss",
   "Console.FieldName": "Isem",
   "Console.FieldNullable": "NULL permess",

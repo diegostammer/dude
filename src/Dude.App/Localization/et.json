@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain koos settings",
   "Console.ExplainVerbose": "Üksikasjalik explain",
   "Console.Export": "Ekspordi…",
+  "Console.ExportNotebook": "Ekspordi märkmikuna…",
   "Console.FailuresOnly": "Ainult nurjumised",
   "Console.FieldName": "Nimi",
   "Console.FieldNullable": "NULL lubatud",

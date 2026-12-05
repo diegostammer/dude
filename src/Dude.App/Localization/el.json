@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain με settings",
   "Console.ExplainVerbose": "Αναλυτικό explain",
   "Console.Export": "Εξαγωγή…",
+  "Console.ExportNotebook": "Εξαγωγή ως σημειωματάριο…",
   "Console.FailuresOnly": "Μόνο αποτυχίες",
   "Console.FieldName": "Όνομα",
   "Console.FieldNullable": "Επιτρέπεται NULL",

@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain settings-szel",
   "Console.ExplainVerbose": "Részletes explain",
   "Console.Export": "Exportálás…",
+  "Console.ExportNotebook": "Exportálás jegyzetfüzetként…",
   "Console.FailuresOnly": "Csak a hibák",
   "Console.FieldName": "Név",
   "Console.FieldNullable": "NULL megengedett",

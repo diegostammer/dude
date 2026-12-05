@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain með settings",
   "Console.ExplainVerbose": "Ítarlegt explain",
   "Console.Export": "Flytja út…",
+  "Console.ExportNotebook": "Flytja út sem minnisbók…",
   "Console.FailuresOnly": "Aðeins villur",
   "Console.FieldName": "Heiti",
   "Console.FieldNullable": "NULL leyft",

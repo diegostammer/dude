@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain settings-ით",
   "Console.ExplainVerbose": "დეტალური explain",
   "Console.Export": "ექსპორტი…",
+  "Console.ExportNotebook": "ექსპორტი ნოუთბუქად…",
   "Console.FailuresOnly": "მხოლოდ წარუმატებლები",
   "Console.FieldName": "სახელი",
   "Console.FieldNullable": "NULL დაშვებულია",

@@ -839,6 +839,22 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }).ConfigureAwait(true);
     }
 
+    /// <summary>Saves the console's script as a notebook (Jupyter format): a code cell per statement, comments as text cells.</summary>
+    [RelayCommand]
+    public async Task ExportNotebookAsync()
+    {
+        if (SaveFile is not { } ask || await ask(Loc.Instance["Console.ExportNotebook"], "script.ipynb").ConfigureAwait(true) is not { Length: > 0 } file)
+        {
+            return;
+        }
+
+        await GuardedAsync(async () =>
+        {
+            await File.WriteAllTextAsync(file, NotebookExport.FromStatements(ScriptSplitter.Split(Text, Dialect, Split))).ConfigureAwait(true);
+            Output.Add(Loc.Instance.Format("Console.SavedAs", file));
+        }).ConfigureAwait(true);
+    }
+
     /// <summary>Runs a script file straight from disk (it is not loaded into the editor), statement by statement.</summary>
     [RelayCommand]
     public async Task RunFileAsync()

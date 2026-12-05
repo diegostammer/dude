@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain settings-ով",
   "Console.ExplainVerbose": "Մանրամասն explain",
   "Console.Export": "Արտահանել…",
+  "Console.ExportNotebook": "Արտահանել որպես նոթատետր…",
   "Console.FailuresOnly": "Միայն ձախողումները",
   "Console.FieldName": "Անուն",
   "Console.FieldNullable": "NULL թույլատրված է",

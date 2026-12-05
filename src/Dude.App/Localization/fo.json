@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain við settings",
   "Console.ExplainVerbose": "Nágreiniligt explain",
   "Console.Export": "Útflyt…",
+  "Console.ExportNotebook": "Útflyt sum notatbók…",
   "Console.FailuresOnly": "Bara feilir",
   "Console.FieldName": "Navn",
   "Console.FieldNullable": "NULL loyvt",

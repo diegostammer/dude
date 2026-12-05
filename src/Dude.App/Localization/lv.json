@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain ar settings",
   "Console.ExplainVerbose": "Detalizēts explain",
   "Console.Export": "Eksportēt…",
+  "Console.ExportNotebook": "Eksportēt kā piezīmju grāmatiņu…",
   "Console.FailuresOnly": "Tikai kļūmes",
   "Console.FieldName": "Nosaukums",
   "Console.FieldNullable": "NULL atļauts",

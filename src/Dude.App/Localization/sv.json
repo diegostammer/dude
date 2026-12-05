@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain med settings",
   "Console.ExplainVerbose": "Utförlig explain",
   "Console.Export": "Exportera…",
+  "Console.ExportNotebook": "Exportera som anteckningsbok…",
   "Console.FailuresOnly": "Endast fel",
   "Console.FieldName": "Namn",
   "Console.FieldNullable": "NULL tillåtet",

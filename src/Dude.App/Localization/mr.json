@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "settings सह explain",
   "Console.ExplainVerbose": "तपशीलवार explain",
   "Console.Export": "निर्यात करा…",
+  "Console.ExportNotebook": "नोटबुक म्हणून निर्यात करा…",
   "Console.FailuresOnly": "फक्त अपयश",
   "Console.FieldName": "नाव",
   "Console.FieldNullable": "NULL अनुमत",

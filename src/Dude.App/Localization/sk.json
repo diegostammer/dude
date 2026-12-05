@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain so settings",
   "Console.ExplainVerbose": "Podrobný explain",
   "Console.Export": "Exportovať…",
+  "Console.ExportNotebook": "Exportovať ako poznámkový blok…",
   "Console.FailuresOnly": "Len chyby",
   "Console.FieldName": "Názov",
   "Console.FieldNullable": "Povoľuje NULL",

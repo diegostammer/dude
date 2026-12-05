@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain su settings",
   "Console.ExplainVerbose": "Išsamus explain",
   "Console.Export": "Eksportuoti…",
+  "Console.ExportNotebook": "Eksportuoti kaip užrašų knygelę…",
   "Console.FailuresOnly": "Tik nesėkmės",
   "Console.FieldName": "Pavadinimas",
   "Console.FieldNullable": "Leidžiama NULL",

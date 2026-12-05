@@ -155,6 +155,7 @@ public static class ConsoleCommands
         Db(Ids.RunParallel, "Console.RunParallel", c => c.RunParallelCommand.Execute(null), "concurrent", "parallel");
         Db(Ids.RunFile, "Console.RunFile", c => c.RunFileCommand.Execute(null), "large file", "script file");
         Db(Ids.SaveAsScript, "Console.SaveAsScript", c => c.SaveAsScriptCommand.Execute(null), "promote", "save console");
+        Db(Ids.ExportNotebook, "Console.ExportNotebook", c => c.ExportNotebookCommand.Execute(null), "notebook", "jupyter", "ipynb");
         Db(Ids.SelectFirstRows, "Console.SelectFirstRows", c => c.SelectFirstRowsCommand.Execute(null), "quick action", "top");
         Db(Ids.CountRows, "Console.CountRows", c => c.CountRowsCommand.Execute(null), "quick action", "count");
         Db(Ids.VisualizePlan, "Console.VisualizePlan", c => c.VisualizePlan(), "explain", "paste", "json");

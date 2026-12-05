@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain met settings",
   "Console.ExplainVerbose": "Explain uitgebreid",
   "Console.Export": "Exporteren…",
+  "Console.ExportNotebook": "Exporteren als notebook…",
   "Console.FailuresOnly": "Alleen fouten",
   "Console.FieldName": "Naam",
   "Console.FieldNullable": "NULL toegestaan",

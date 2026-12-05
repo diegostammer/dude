@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "settings உடன் explain",
   "Console.ExplainVerbose": "விரிவான explain",
   "Console.Export": "ஏற்றுமதி…",
+  "Console.ExportNotebook": "குறிப்பேடாக ஏற்றுமதி செய்…",
   "Console.FailuresOnly": "தோல்விகள் மட்டும்",
   "Console.FieldName": "பெயர்",
   "Console.FieldNullable": "NULL அனுமதி",

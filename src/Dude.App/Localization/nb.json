@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "Explain med settings",
   "Console.ExplainVerbose": "Utførlig explain",
   "Console.Export": "Eksporter…",
+  "Console.ExportNotebook": "Eksporter som notatbok…",
   "Console.FailuresOnly": "Bare feil",
   "Console.FieldName": "Navn",
   "Console.FieldNullable": "NULL tillatt",

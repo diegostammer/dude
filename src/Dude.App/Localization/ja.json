@@ -749,6 +749,7 @@
   "Console.ExplainSettings": "settings 付き explain",
   "Console.ExplainVerbose": "詳細な explain",
   "Console.Export": "エクスポート…",
+  "Console.ExportNotebook": "ノートブックとしてエクスポート…",
   "Console.FailuresOnly": "失敗のみ",
   "Console.FieldName": "名前",
   "Console.FieldNullable": "NULL 可",
