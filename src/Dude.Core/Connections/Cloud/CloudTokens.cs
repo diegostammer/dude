@@ -55,7 +55,7 @@ public sealed class CloudTokens(IPlatform platform, ICommandRunner commands)
                     var region = Region(source);
                     var credentials = await AwsCredentialsAsync(settings, source.Name, () => secret(source.AwsSecretKey), region, askCode, http, cancellationToken).ConfigureAwait(false);
                     return AwsSigner.RdsToken(credentials, region ?? throw new ConnectionException($"{source.Name}: the AWS region is not known; set it in the data source."),
-                        source.Host, source.Port ?? 5432, user ?? throw new ConnectionException($"{source.Name}: an IAM token needs a user name."), Clock.GetUtcNow());
+                        source.Host, source.Port ?? DefaultPort(source.DriverId), user ?? throw new ConnectionException($"{source.Name}: an IAM token needs a user name."), Clock.GetUtcNow());
                 case PasswordSource.AzureEntra:
                     return await AzureTokenAsync(settings, AzureScope, $"azure|{source.Id}", cancellationToken).ConfigureAwait(false);
                 default:
@@ -63,6 +63,9 @@ public sealed class CloudTokens(IPlatform platform, ICommandRunner commands)
             }
         }).ConfigureAwait(false);
     }
+
+    /// <summary>The port an IAM token is signed for when the data source names none: the driver's default.</summary>
+    internal static int DefaultPort(string driverId) => driverId == "mysql" ? 3306 : 5432;
 
     /// <summary>The AWS credentials <paramref name="settings"/> name (keys, a profile or the default chain), with their role assumed.</summary>
     internal async Task<AwsCredentials> AwsCredentialsAsync(CloudSignIn settings, string name, Func<string?> secret, string? region,
