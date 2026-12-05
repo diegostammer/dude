@@ -474,6 +474,17 @@
               </ListBox>
             </DockPanel>
           </TabItem>
+          <!-- Server errors of the last run, inspections and spelling: picking one selects its text -->
+          <TabItem Header="{l:Tr Console.Problems}" Name="ProblemsTab">
+            <ListBox Name="ProblemList" ItemsSource="{Binding Problems}" SelectedItem="{Binding SelectedProblem}" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                     AutomationProperties.Name="{l:Tr Console.Problems}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:EditorProblem">
+                  <TextBlock Text="{Binding Text}" Classes.error="{Binding IsMarked}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </TabItem>
           <TabItem Header="{l:Tr Console.Changes}" Name="ChangesTab">
             <ListBox ItemsSource="{Binding TransactionLog}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Changes}">
               <ListBox.ItemTemplate>

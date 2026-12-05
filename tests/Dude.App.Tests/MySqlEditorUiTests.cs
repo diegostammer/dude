@@ -76,4 +76,60 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         u.DismissToasts();
         await h.Services.Connections.DisconnectAllAsync();
     }
+
+    [AvaloniaFact]
+    [Feature("CODE-0137")]
+    public Task Mysql_errors_are_marked_in_the_gutter_and_listed_with_inspections_and_spelling() => ProblemsAsync(MySqlConsoleServers.MySqlImage, "My shop");
+
+    [AvaloniaFact]
+    [Feature("CODE-0137")]
+    public Task Mariadb_errors_are_marked_in_the_gutter_and_listed_with_inspections_and_spelling() => ProblemsAsync(MySqlConsoleServers.MariaDbImage, "Maria shop");
+
+    private async Task ProblemsAsync(string image, string name)
+    {
+        var (h, u, console) = await ConsoleAsync(image, name);
+        using var _ = h;
+
+        // A failing statement on line 3: the server says where ("near 'FORM orders' at line 1").
+        u.Write(h, console, "-- teh totals\nSELECT COUNT (*) FROM orders;\nSELECT * FORM orders;");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => console.Question is { IsError: true }, "the question what to do");
+        console.Problems.ShouldContain(p => p.Kind == ProblemKind.Server, "marked as soon as the statement fails");
+        u.Click(h.In<Button>(console, T("Console.Stop")));
+        await Until(() => !console.IsRunning, "the end of the run");
+        var error = console.Problems.Single(p => p.Kind == ProblemKind.Server);
+        error.Line.ShouldBe(3);
+        console.Text.Substring(error.Start, error.Length).ShouldBe("FORM");
+        error.Message.ShouldContain("1064");
+        console.Problems.Select(p => (p.Kind, p.Line)).ShouldBe([(ProblemKind.Spelling, 1), (ProblemKind.Semantic, 2), (ProblemKind.Server, 3)]);
+
+        // The gutter marks lines 2 and 3; hovering a mark tells what is wrong.
+        var editor = h.EditorOf(console);
+        var textView = editor.TextArea.TextView;
+        var margin = editor.TextArea.LeftMargins.OfType<AvaloniaEdit.Editing.AbstractMargin>().Single(m => m.GetType().Name == "StatementMargin");
+        double Middle(int line) => textView.GetVisualLine(line)!.VisualTop - textView.ScrollOffset.Y + (textView.DefaultLineHeight / 2);
+        u.Hover(margin, new Avalonia.Point(7, Middle(3)));
+        ToolTip.GetTip(margin).ShouldBe(error.Message);
+        u.Hover(margin, new Avalonia.Point(7, Middle(2)));
+        ToolTip.GetTip(margin).ShouldBe(Loc("Inspect.FunctionSpace", "COUNT"));
+        u.Hover(margin, new Avalonia.Point(7, Middle(1)));
+        ToolTip.GetTip(margin).ShouldBeNull("spelling is listed, not marked");
+        h.Screenshot(console.Dialect.Product == "MariaDB" ? "mariadb-problems" : "mysql-problems");
+
+        // The Problems tab lists them; picking one selects the offending text.
+        u.ResultTab(h, console, T("Console.Problems"));
+        var list = h.In<ListBox>(console, T("Console.Problems"));
+        u.ClickRow(list, error.Text);
+        editor.SelectedText.ShouldBe("FORM");
+        u.ClickRow(list, console.Problems[0].Text);
+        editor.SelectedText.ShouldBe("teh");
+
+        // Fixing the text clears the server's error; the next run checks again.
+        u.Write(h, console, "SELECT * FROM orders;");
+        console.Problems.ShouldBeEmpty();
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the fixed statement");
+        console.Problems.ShouldBeEmpty();
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }

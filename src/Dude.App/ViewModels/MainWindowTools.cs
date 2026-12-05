@@ -303,7 +303,7 @@ public sealed partial class MainWindowViewModel
 
             foreach (var problem in found)
             {
-                var (message, fixLabel) = InspectionText(problem, console.Dialect);
+                var (message, fixLabel) = QueryConsoleViewModel.InspectionText(problem, console.Dialect);
                 List<KeyValuePair<string, Action>> actions = problem.Fix is null ? [] : [new(fixLabel, () =>
                 {
                     if (console.Text == script)
@@ -319,16 +319,6 @@ public sealed partial class MainWindowViewModel
             _services.Notifications.Post(title, e.Message, Core.Notifications.NotificationSeverity.Error, "inspections");
         }
     }
-
-    /// <summary>The message of an inspection and the label of its fix.</summary>
-    private static (string Message, string FixLabel) InspectionText(Sql.Analysis.SqlInspection problem, Sdk.Dialects.SqlDialect dialect) => problem.Id switch
-    {
-        Sql.Analysis.SqlInspections.LoadBackslash => (Loc.Instance.Format("Inspect.LoadBackslash", problem.Subject), Loc.Instance["Inspect.UseSlashes"]),
-        Sql.Analysis.SqlInspections.LoadRelative => (Loc.Instance.Format("Inspect.LoadRelative", problem.Subject), string.Empty),
-        Sql.Analysis.SqlInspections.MySql8Syntax => (Loc.Instance.Format("Inspect.MySql8", problem.Subject, dialect.ServerVersion), string.Empty),
-        Sql.Analysis.SqlInspections.FunctionSpace => (Loc.Instance.Format("Inspect.FunctionSpace", problem.Subject), Loc.Instance["Inspect.RemoveSpace"]),
-        _ => (Loc.Instance.Format("Inspect.SelectProcedure", problem.Subject), Loc.Instance["Inspect.UseCall"]),
-    };
 
     private DockerDatabaseViewModel Docker(string? id = null)
     {

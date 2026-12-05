@@ -248,7 +248,8 @@ public sealed partial class QueryConsoleView : UserControl
                 _syncing = false;
                 UpdateFoldings();
                 break;
-            case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Misspellings) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement):
+            case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Misspellings) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement)
+                or nameof(QueryConsoleViewModel.Problems):
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
                 break;
@@ -1257,6 +1258,7 @@ public sealed partial class QueryConsoleView : UserControl
         private static readonly IBrush Occurrence = new SolidColorBrush(Color.Parse("#40E3B341"));
         private static readonly IPen Bracket = new Pen(new SolidColorBrush(Color.Parse("#B07F7F7F")), 1);
         private static readonly IPen Danger = new Pen(new SolidColorBrush(Color.Parse("#E5534B")), 1.5);
+        private static readonly IPen Inspection = new Pen(new SolidColorBrush(Color.Parse("#D29922")), 1.5, new DashStyle([3, 2], 0));
         private static readonly IBrush Timing = new SolidColorBrush(Color.Parse("#8A8A8A"));
         private static readonly IPen Spelling = new Pen(new SolidColorBrush(Color.Parse("#2F81F7")), 1.2, new DashStyle([2, 2], 0));
         private static readonly IPen CaretPen = new Pen(new SolidColorBrush(Color.Parse("#0969DA")), 1.5);
@@ -1330,6 +1332,14 @@ public sealed partial class QueryConsoleView : UserControl
                 }
             }
 
+            foreach (var problem in console.Problems.Where(p => p.IsMarked && p.Start + p.Length <= text.Length))
+            {
+                foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, new TextSegment { StartOffset = problem.Start, Length = Math.Max(1, problem.Length) }))
+                {
+                    drawingContext.DrawLine(problem.Kind == ProblemKind.Server ? Danger : Inspection, rect.BottomLeft, rect.BottomRight);
+                }
+            }
+
             foreach (var word in console.Misspellings.Where(m => m.Start + m.Length <= text.Length))
             {
                 foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, new TextSegment { StartOffset = word.Start, Length = word.Length }))
@@ -1382,8 +1392,21 @@ public sealed partial class QueryConsoleView : UserControl
         private static readonly IBrush Run = new SolidColorBrush(Color.Parse("#3FB950"));
         private static readonly IBrush Mark = new SolidColorBrush(Color.Parse("#4F8FE8"));
         private static readonly IBrush Stop = new SolidColorBrush(Color.Parse("#E5534B"));
+        private static readonly IBrush Warn = new SolidColorBrush(Color.Parse("#D29922"));
+        private static readonly IPen Cross = new Pen(Brushes.White, 1.4);
 
         protected override Size MeasureOverride(Size availableSize) => new(14, 0);
+
+        /// <summary>Hovering a problem's marker shows its messages.</summary>
+        protected override void OnPointerMoved(PointerEventArgs e)
+        {
+            base.OnPointerMoved(e);
+            var textView = TextView!;
+            var line = textView.GetVisualLineFromVisualTop(e.GetPosition(textView).Y + textView.ScrollOffset.Y)?.FirstDocumentLine.LineNumber;
+            var tip = line is { } number ? view.Console?.ProblemsOnLine(number) : null;
+            ToolTip.SetTip(this, tip);
+            ToolTip.SetIsOpen(this, tip is not null);
+        }
 
         public override void Render(DrawingContext context)
         {
@@ -1403,6 +1426,13 @@ public sealed partial class QueryConsoleView : UserControl
                 if (console.IsRunning && console.RunningLine == number)
                 {
                     context.FillRectangle(Stop, new Rect(3, y - 4, 8, 8));
+                }
+                else if (console.MarkOnLine(number) is { } problem)
+                {
+                    // A failed statement (red) or an inspection (amber): a cross in a circle.
+                    context.DrawEllipse(problem == ProblemKind.Server ? Stop : Warn, null, new Point(7, y), 5, 5);
+                    context.DrawLine(Cross, new Point(5, y - 2), new Point(9, y + 2));
+                    context.DrawLine(Cross, new Point(9, y - 2), new Point(5, y + 2));
                 }
                 else if (console.Bookmarks.Contains(number))
                 {

@@ -1553,6 +1553,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
 
         _timings.Clear();
+        _serverErrors.Clear();
+        RefreshProblems();
         _services.RecentScripts.Remember(Source.Id, Text);
         Snapshot();
         var started = DateTimeOffset.Now;
@@ -1743,6 +1745,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             {
                 CaretRequested?.Invoke(this, (Math.Clamp(at + position - 1, 0, Text.Length), 0));
             }
+
+            AddServerError(statement.Text, at, error);
         }
         else
         {
@@ -2104,6 +2108,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         CheckSpelling();
         _timings.Clear();
         OnPropertyChanged(nameof(Timings));
+        _serverErrors.Clear();
+        RefreshProblems();
         FollowCaret();
     }
 
