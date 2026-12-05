@@ -389,14 +389,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// The console's SQL dialect: its driver's, adapted to the connected server (product, version, MySQL's sql_mode)
     /// while a session is open.
     /// </summary>
-    public Sdk.Dialects.SqlDialect Dialect => _sessionDialect ?? _services.Drivers.Get(Source.DriverId).Dialect;
+    public Sdk.Dialects.SqlDialect Dialect => _sessionDialect ?? _services.Drivers.DialectOf(Source.DriverId);
 
     private Sdk.Dialects.SqlDialect? _sessionDialect;
 
     /// <summary>Adapts the dialect to the session's server (null: back to the driver's).</summary>
     private void UseServer(ServerProfile? server)
     {
-        _sessionDialect = server is null ? null : _services.Drivers.Get(Source.DriverId).Dialect.ForServer(server);
+        _sessionDialect = server is null ? null : _services.Drivers.DialectOf(Source.DriverId).ForServer(server);
         OnPropertyChanged(nameof(Dialect));
         Analyze();
     }
@@ -1951,7 +1951,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 try
                 {
                     await using var connection = await _services.Connections.OpenAsync(target, _services.DataSources).ConfigureAwait(true);
-                    var runner = new ScriptRunner(connection.Session, _services.Drivers.Get(target.DriverId).Dialect, new ScriptVariables(), _services.History, target);
+                    var runner = new ScriptRunner(connection.Session, _services.Drivers.DialectOf(target.DriverId), new ScriptVariables(), _services.History, target);
                     var options = Options() with
                     {
                         SafeMode = _services.Unlocks.Effective(target, _services.DataSources.ConnectionTypes),
