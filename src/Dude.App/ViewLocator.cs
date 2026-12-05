@@ -47,6 +47,8 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(MySqlUsersViewModel)] = () => new MySqlUsersView(),
         [typeof(MySqlReportsViewModel)] = () => new MySqlReportsView(),
         [typeof(MySqlInspectorViewModel)] = () => new MySqlInspectorView(),
+        [typeof(SchemaCompareViewModel)] = () => new SchemaCompareView(),
+        [typeof(ShapefileImportViewModel)] = () => new ShapefileImportView(),
         [typeof(MySqlMaintenanceViewModel)] = () => new MySqlMaintenanceView(),
         [typeof(MySqlPerformanceSetupViewModel)] = () => new MySqlPerformanceSetupView(),
         [typeof(MySqlServerControlViewModel)] = () => new MySqlServerControlView(),

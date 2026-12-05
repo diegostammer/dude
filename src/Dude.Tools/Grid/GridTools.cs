@@ -1,4 +1,5 @@
 using System.Globalization;
+using Dude.Sdk.Dialects;
 using Dude.Tools.Editing;
 using Dude.Tools.Values;
 
@@ -333,6 +334,75 @@ public static class DataCompare
 
         differences.AddRange(others.Values.Select(row => new DataDifference([.. keyOrdinals.Select(i => row[i])], DifferenceKind.Added, [])));
         return (differences, same);
+    }
+
+    /// <summary>
+    /// Pairs the columns of two tables: the same name, then the same name in another case, then the same name without
+    /// underscores, dashes and spaces; a column with no partner maps to null (it is not compared).
+    /// </summary>
+    public static IReadOnlyList<(string Left, string? Right)> MapColumns(IReadOnlyList<string> left, IReadOnlyList<string> right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        static string Loose(string name) => new([.. name.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant)]);
+        var free = right.ToList();
+        string? Take(Func<string, bool> match)
+        {
+            var found = free.FirstOrDefault(match);
+            if (found is not null)
+            {
+                free.Remove(found);
+            }
+
+            return found;
+        }
+
+        var exact = left.Select(l => Take(r => r == l)).ToList();
+        var folded = left.Select((l, i) => exact[i] ?? Take(r => string.Equals(r, l, StringComparison.OrdinalIgnoreCase))).ToList();
+        return [.. left.Select((l, i) => (l, folded[i] ?? Take(r => Loose(r) == Loose(l))))];
+    }
+
+    /// <summary>
+    /// The statements that make the second set of rows (the table <paramref name="table"/>) like the first: rows only in
+    /// the first inserted, changed rows updated, rows only in the second deleted when <paramref name="deleteExtra"/>.
+    /// <paramref name="columns"/> are the compared names and <paramref name="targetColumns"/> the table's names of the same
+    /// columns; <paramref name="sourceRows"/> are the first set's rows, in compared-column order.
+    /// </summary>
+    public static IReadOnlyList<string> SyncStatements(SqlDialect dialect, string table, IReadOnlyList<string> columns, IReadOnlyList<string> targetColumns,
+        IReadOnlyList<string> key, IReadOnlyList<DataDifference> differences, IEnumerable<IReadOnlyList<object?>> sourceRows, bool deleteExtra)
+    {
+        ArgumentNullException.ThrowIfNull(dialect);
+        ArgumentNullException.ThrowIfNull(columns);
+        ArgumentNullException.ThrowIfNull(targetColumns);
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(differences);
+        ArgumentNullException.ThrowIfNull(sourceRows);
+        var keyOrdinals = key.Select(k => columns.ToList().IndexOf(k)).ToArray();
+        string KeyText(IEnumerable<object?> values) => string.Join("\u001F", values.Select(Text));
+        var rows = sourceRows.GroupBy(r => KeyText(keyOrdinals.Select(i => r[i]))).ToDictionary(g => g.Key, g => g.First());
+        string Name(string column) => dialect.QuoteIfNeeded(targetColumns[columns.ToList().IndexOf(column)]);
+        string Where(IReadOnlyList<object?> values) =>
+            " WHERE " + string.Join(" AND ", key.Select((k, i) => Name(k) + (values[i] is null ? " IS NULL" : " = " + dialect.Literal(values[i]))));
+        var statements = new List<string>();
+        foreach (var difference in differences)
+        {
+            switch (difference.Kind)
+            {
+                case DifferenceKind.Removed:
+                    var row = rows[KeyText(difference.Key)];
+                    statements.Add($"INSERT INTO {table} ({string.Join(", ", columns.Select(Name))}) VALUES ({string.Join(", ", row.Select(dialect.Literal))});");
+                    break;
+                case DifferenceKind.Changed:
+                    var changed = rows[KeyText(difference.Key)];
+                    statements.Add($"UPDATE {table} SET {string.Join(", ", difference.Columns.Select(c => Name(c) + " = " + dialect.Literal(changed[columns.ToList().IndexOf(c)])))}{Where(difference.Key)};");
+                    break;
+                case DifferenceKind.Added when deleteExtra:
+                    statements.Add($"DELETE FROM {table}{Where(difference.Key)};");
+                    break;
+            }
+        }
+
+        return statements;
     }
 
     /// <summary>Comparable text: numbers without trailing zeros (1 = 1.0 = 1L), everything else as the value panel shows it.</summary>

@@ -83,7 +83,11 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Opens the comparison of two tables' rows.</summary>
     public CompareDataViewModel OpenCompare(DataSource source, TableRef left, TableRef right) =>
-        (CompareDataViewModel)Factory.OpenDocument(new CompareDataViewModel(_services, source, left, right));
+        (CompareDataViewModel)Factory.OpenDocument(new CompareDataViewModel(_services, source, left, right)
+        {
+            Copy = CopyToClipboard,
+            OpenConsole = (target, sql) => OpenConsole(target, sql),
+        });
 
     /// <summary>Explorer "Export data…": every row of the selected table or view.</summary>
     public void ExportObject(ExplorerNode? node)

@@ -288,4 +288,104 @@ public abstract class MySqlExplorerMoreUiTestsBase(MySqlServerUi my, bool mariaD
             }
         }
     }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0169")]
+    public async Task Mysql_a_shapefile_is_loaded_into_a_new_table_with_its_srid_and_spatial_index_or_into_an_existing_table()
+    {
+        var db = await My.NewDatabaseAsync("shp", "CREATE TABLE zones (id INT AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(20), kind VARCHAR(10), area GEOMETRY);");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var dialogs = new FakeFileDialogs();
+            h.ViewModel.FileDialogs = dialogs;
+            My.Add(h);
+            var version = (string)(await My.ScalarAsync("SELECT VERSION()", null))!;
+            var mysql8 = !version.Contains("MariaDB", StringComparison.Ordinal) && int.Parse(version.Split('.')[0], System.Globalization.CultureInfo.InvariantCulture) >= 8;
+
+            // Points with attributes of each dBase type, a UTF-8 name, a deleted record and one without a shape; WGS 84 in the .prj.
+            var cities = Path.Combine(h.Root, "Cities.shp");
+            ShapefileWriter.Write(cities, 1,
+                [new("NAME", 'C', 20), new("POP", 'N', 10), new("AREA", 'N', 8, 2), new("CAPITAL", 'L', 1), new("FOUNDED", 'D', 8)],
+                [
+                    new(["Lisboa", "545000", "100.05", "T", "11470101"], [[(-9.1393, 38.7223)]]),
+                    new(["Gone", "1", "1", "F", ""], [[(0, 0)]], Deleted: true),
+                    new(["Évora", "53000", "1307.08", "F", ""], [[(-7.9097, 38.5714)]]),
+                    new(["Nowhere", "", "", "?", "bad"], null),
+                ],
+                ShapefileWriter.Wgs84, "UTF-8", System.Text.Encoding.UTF8);
+
+            await u.ExpandSource(h, "Shop");
+            u.ChooseFromMenu(u.TreeRow(db), T("Shapefile.Open"));
+            var import = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ShapefileImportViewModel>();
+            await Until(() => !import.IsBusy && import.Tables.Count == 1, "the tables");
+
+            // Nothing chosen yet; a file that is not a shapefile says so.
+            u.Click(u.Find<Button>(T("Shapefile.Import")));
+            import.Status.ShouldBe(T("Shapefile.NoFile"));
+            var junk = Path.Combine(h.Root, "junk.shp");
+            await File.WriteAllTextAsync(junk, "not a shapefile", TestContext.Current.CancellationToken);
+            u.Fill(T("Shapefile.File"), junk);
+            import.StatusIsError.ShouldBeTrue();
+            import.Status!.ShouldStartWith(string.Format(System.Globalization.CultureInfo.CurrentCulture, T("Shapefile.Unreadable"), string.Empty));
+
+            // A new table: named after the file, the SRID from the .prj, a spatial index.
+            dialogs.Files.Enqueue([cities]);
+            u.Click(u.Find<Button>(T("Shapefile.Browse")));
+            import.FilePath.ShouldBe(cities);
+            import.FileSummary!.ShouldContain("3 ");
+            import.FileSummary!.ShouldContain("NAME VARCHAR(20), POP BIGINT, AREA DECIMAL(8,2), CAPITAL BOOLEAN, FOUNDED DATE");
+            import.Srid.ShouldBe(4326);
+            import.NewTable.ShouldBe("cities");
+            u.Fill(T("Shapefile.NewTableName"), string.Empty);
+            u.Click(u.Find<Button>(T("Shapefile.Import")));
+            import.Status.ShouldBe(T("Shapefile.NoTable"));
+            u.Fill(T("Shapefile.NewTableName"), "cities");
+            u.Fill(T("Shapefile.GeometryColumn"), "location");
+            h.Screenshot(MariaDb ? "mariadb-shapefile-import" : "mysql-shapefile-import");
+            u.Click(u.Find<Button>(T("Shapefile.Import")));
+            await Until(() => !import.IsBusy && import.Status is not null, "the import");
+            import.StatusIsError.ShouldBeFalse(import.Status);
+            import.Status.ShouldBe(string.Format(System.Globalization.CultureInfo.CurrentCulture, T("Shapefile.Done"), 2, "cities", 1));
+            import.Tables.ShouldBe(["cities", "zones"]);
+            (await My.ScalarAsync("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_NAME = 'cities' AND INDEX_TYPE = 'SPATIAL' AND TABLE_SCHEMA = '" + db + "'", null)).ShouldBe(1L);
+            (await My.ScalarAsync("SELECT GROUP_CONCAT(CONCAT(NAME, ':', POP, ':', AREA, ':', CAPITAL, ':', IFNULL(FOUNDED, '-'), ':', ST_SRID(location)) ORDER BY id) FROM cities", db))
+                .ShouldBe("Lisboa:545000:100.05:1:1147-01-01:4326,Évora:53000:1307.08:0:-:4326");
+            var x = mysql8 ? "ST_Longitude(location)" : "ST_X(location)";
+            (await My.ScalarAsync($"SELECT ROUND({x}, 4) FROM cities WHERE NAME = 'Lisboa'", db)).ShouldBe(-9.1393);
+
+            // Polygons (one with a hole, one of two parts) into an existing table: attributes by name, the geometry column picked.
+            var zones = Path.Combine(h.Root, "zones.shp");
+            ShapefileWriter.Write(zones, 5, [new("NAME", 'C', 10), new("COLOR", 'C', 10)],
+            [
+                new(["square", "red"], [[(0, 0), (0, 10), (10, 10), (10, 0), (0, 0)], [(2, 2), (4, 2), (4, 4), (2, 4), (2, 2)]]),
+                new(["pair", "blue"], [[(20, 20), (20, 30), (30, 30), (30, 20), (20, 20)], [(40, 40), (40, 50), (50, 50), (50, 40), (40, 40)]]),
+                new(["empty", "none"], null),
+            ]);
+            u.Fill(T("Shapefile.File"), zones);
+            import.Srid.ShouldBe(0, "no .prj");
+            u.Pick(T("Shapefile.Into"), T("Shapefile.ExistingTable"));
+            u.Pick(T("Shapefile.ExistingTableName"), "zones");
+            await Until(() => import.GeometryColumns.Count == 1, "the geometry columns");
+            import.GeometryColumn.ShouldBe("area");
+            u.Pick(T("Shapefile.GeometryColumnPick"), "area");
+            u.Click(u.Find<Button>(T("Shapefile.Import")));
+            await Until(() => !import.IsBusy && import.Status!.Contains("zones", StringComparison.Ordinal), "the second import");
+            import.Status.ShouldBe(string.Format(System.Globalization.CultureInfo.CurrentCulture, T("Shapefile.Done"), 3, "zones", 0));
+            (await My.ScalarAsync("SELECT GROUP_CONCAT(CONCAT(Name, ':', IFNULL(kind, '-'), ':', IFNULL(ST_GeometryType(area), 'NULL')) ORDER BY id) FROM zones", db))
+                .ShouldBe("square:-:POLYGON,pair:-:MULTIPOLYGON,empty:-:NULL");
+            (await My.ScalarAsync("SELECT ST_NumInteriorRings(area) FROM zones WHERE Name = 'square'", db)).ShouldBe(1L);
+
+            // A server error (a table that exists) shows in the tab.
+            u.Pick(T("Shapefile.Into"), T("Shapefile.NewTable"));
+            u.Fill(T("Shapefile.NewTableName"), "zones");
+            u.Click(u.Find<Button>(T("Shapefile.Import")));
+            await Until(() => !import.IsBusy && import.StatusIsError, "the error");
+        }
+        finally
+        {
+            await My.DropDatabaseAsync(db);
+        }
+    }
 }

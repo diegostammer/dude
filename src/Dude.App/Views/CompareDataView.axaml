@@ -7,18 +7,53 @@
   <DockPanel Margin="20,16">
     <StackPanel DockPanel.Dock="Top" Spacing="8">
       <TextBlock Classes="h2" Text="{Binding Title}" />
-      <Grid ColumnDefinitions="Auto,240,Auto,240" RowDefinitions="Auto,Auto">
+      <Grid ColumnDefinitions="Auto,240,Auto,240" RowDefinitions="Auto,Auto,Auto">
         <TextBlock Text="{l:Tr Compare.Left}" VerticalAlignment="Center" Margin="0,0,8,8" />
         <TextBox Grid.Column="1" Text="{Binding Left}" Margin="0,0,16,8" AutomationProperties.Name="{l:Tr Compare.Left}" />
         <TextBlock Grid.Column="2" Text="{l:Tr Compare.Right}" VerticalAlignment="Center" Margin="0,0,8,8" />
         <TextBox Grid.Column="3" Text="{Binding Right}" Margin="0,0,0,8" AutomationProperties.Name="{l:Tr Compare.Right}" />
-        <TextBlock Grid.Row="1" Text="{l:Tr Compare.Key}" VerticalAlignment="Center" Margin="0,0,8,0" />
-        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding KeyColumns}" PlaceholderText="{l:Tr Compare.KeyHint}" Margin="0,0,16,0" AutomationProperties.Name="{l:Tr Compare.Key}" />
-        <Button Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Classes="accent" HorizontalAlignment="Left" Content="{l:Tr Compare.Run}" Command="{Binding CompareCommand}"
-                AutomationProperties.Name="{l:Tr Compare.Run}" />
+        <TextBlock Grid.Row="1" Text="{l:Tr Compare.LeftWhere}" VerticalAlignment="Center" Margin="0,0,8,8" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding LeftWhere}" PlaceholderText="{l:Tr Compare.WhereHint}" Margin="0,0,16,8" AutomationProperties.Name="{l:Tr Compare.LeftWhere}" />
+        <TextBlock Grid.Row="1" Grid.Column="2" Text="{l:Tr Compare.RightWhere}" VerticalAlignment="Center" Margin="0,0,8,8" />
+        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding RightWhere}" PlaceholderText="{l:Tr Compare.WhereHint}" Margin="0,0,0,8" AutomationProperties.Name="{l:Tr Compare.RightWhere}" />
+        <TextBlock Grid.Row="2" Text="{l:Tr Compare.Key}" VerticalAlignment="Center" Margin="0,0,8,0" IsVisible="{Binding !HasMappings}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding KeyColumns}" PlaceholderText="{l:Tr Compare.KeyHint}" Margin="0,0,16,0" AutomationProperties.Name="{l:Tr Compare.Key}"
+                 IsVisible="{Binding !HasMappings}" />
+        <StackPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
+          <Button Classes="accent" Content="{l:Tr Compare.Run}" Command="{Binding CompareCommand}" AutomationProperties.Name="{l:Tr Compare.Run}" />
+          <Button Content="{l:Tr Compare.MapColumns}" Command="{Binding MapColumnsCommand}" AutomationProperties.Name="{l:Tr Compare.MapColumns}" />
+          <Button Content="{l:Tr Compare.ClearMapping}" Command="{Binding ClearMappingCommand}" IsVisible="{Binding HasMappings}" AutomationProperties.Name="{l:Tr Compare.ClearMapping}" />
+        </StackPanel>
       </Grid>
+      <Border Classes="card" Padding="8" IsVisible="{Binding HasMappings}">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="section" Text="{l:Tr Compare.Mapping}" />
+          <ItemsControl ItemsSource="{Binding Mappings}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CompareColumn">
+                <Grid ColumnDefinitions="200,240,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Left}" VerticalAlignment="Center" />
+                  <ComboBox Grid.Column="1" ItemsSource="{Binding RightColumns}" SelectedItem="{Binding Right}" MinWidth="220" AutomationProperties.Name="{Binding RightName}" />
+                  <CheckBox Grid.Column="2" Content="{l:Tr Compare.KeyColumn}" IsChecked="{Binding IsKey}" Margin="12,0,0,0" AutomationProperties.Name="{Binding KeyName}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
       <SelectableTextBlock Text="{Binding Summary}" Classes.error="{Binding SummaryIsError}" TextWrapping="Wrap" />
     </StackPanel>
+    <Expander DockPanel.Dock="Bottom" Header="{l:Tr Compare.SyncScript}" Margin="0,8,0,0" AutomationProperties.Name="{l:Tr Compare.SyncScript}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+          <CheckBox Content="{l:Tr Compare.DeleteExtra}" IsChecked="{Binding DeleteExtra}" AutomationProperties.Name="{l:Tr Compare.DeleteExtra}" />
+          <Button Content="{l:Tr Compare.CopySync}" Command="{Binding CopySyncScriptCommand}" AutomationProperties.Name="{l:Tr Compare.CopySync}" />
+          <Button Content="{l:Tr Compare.OpenSync}" Command="{Binding OpenSyncScriptCommand}" AutomationProperties.Name="{l:Tr Compare.OpenSync}" />
+        </StackPanel>
+        <TextBox Text="{Binding SyncScript, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" MinHeight="80" MaxHeight="240" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                 AutomationProperties.Name="{l:Tr Compare.SyncText}" />
+      </DockPanel>
+    </Expander>
     <DataGrid ItemsSource="{Binding Differences}" IsReadOnly="True" GridLinesVisibility="All" HeadersVisibility="Column" Margin="0,8,0,0"
               AutomationProperties.Name="{l:Tr Compare.Differences}">
       <DataGrid.Columns>
