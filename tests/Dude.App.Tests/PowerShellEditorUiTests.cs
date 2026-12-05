@@ -201,10 +201,11 @@ public class PowerShellEditorUiTests
         // Typing "$" opens the list by itself.
         u.Type("\n$");
         await Until(() => view.CompletionList() is not null, "the variables");
+        u.Type("P");
         u.Press(PhysicalKey.Escape);
 
         // Problems: PSScriptAnalyzer warns about an alias; the list says where, and choosing a problem goes there.
-        u.Type("PSVersionTable\ngci\n");
+        u.Type("SVersionTable\ngci\n");
         await Until(() => script.Problems.Any(p => p.Message.Contains("gci", StringComparison.Ordinal)), "the problem", 120);
         var problem = script.Problems.First(p => p.Message.Contains("gci", StringComparison.Ordinal));
         problem.Line.ShouldBe(4);

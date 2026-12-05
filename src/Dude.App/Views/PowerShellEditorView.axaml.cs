@@ -244,7 +244,8 @@ public sealed partial class PowerShellEditorView : UserControl
     private void OnTextEntered(object? sender, TextInputEventArgs e)
     {
         var caret = _editor.CaretOffset;
-        if (_completion is null && e.Text is { Length: > 0 } typed && typed[^1] is '-' or '$' or '.' or ':'
+        var last = string.Concat(e.Text).LastOrDefault(); // '\0' when nothing was typed
+        if (_completion is null && "-$.:".Contains(last, StringComparison.Ordinal)
             && !Tokens.Any(t => t.Kind is PsTokenKind.Comment or PsTokenKind.String && t.Start < caret && t.End >= caret))
         {
             _ = ShowCompletionAsync();
@@ -312,7 +313,7 @@ public sealed partial class PowerShellEditorView : UserControl
     }
 
     /// <summary>A suggestion in the completion list.</summary>
-    private sealed class ScriptCompletion(CompletionEntry entry) : ICompletionData
+    internal sealed class ScriptCompletion(CompletionEntry entry) : ICompletionData
     {
         public IImage? Image => null;
 
