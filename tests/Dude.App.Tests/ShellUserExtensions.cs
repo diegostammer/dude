@@ -92,7 +92,7 @@ public static class ShellUserExtensions
     /// <summary>Scrolls a list with the mouse wheel until the row showing <paramref name="text"/> is on screen, and clicks it.</summary>
     public static void ClickRow(this User u, ListBox list, string text)
     {
-        for (var i = 0; i < 80; i++)
+        for (var i = 0; i < 200; i++)
         {
             Harness.Pump();
             var viewer = list.GetVisualDescendants().OfType<ScrollViewer>().First();

@@ -102,6 +102,20 @@ public sealed partial class QueryConsoleView : UserControl
                 this.FindControl<Button>("SchemaButton")!.Flyout?.Hide();
             }
         };
+        // The line command buttons of the toolbar act on the editor's selected lines, as its menu does.
+        foreach (var button in new[] { "CommentLinesButton", "UncommentLinesButton", "IndentLinesButton", "OutdentLinesButton" }.Select(n => this.FindControl<Button>(n)!))
+        {
+            button.Click += (_, _) =>
+            {
+                if (_console is { } console)
+                {
+                    console.IsEditorFocused = true;
+                    console.Services.Commands.TryExecute((string)button.Tag!);
+                    _editor.TextArea.Focus();
+                }
+            };
+        }
+
         foreach (var item in this.FindControl<ContextMenu>("EditorMenu")!.Items.OfType<MenuItem>().SelectMany(m => m.Items.OfType<MenuItem>().Prepend(m)).Where(m => m.Tag is string))
         {
             item.Click += (_, _) =>
@@ -368,7 +382,7 @@ public sealed partial class QueryConsoleView : UserControl
     /// <summary>A snippet picked in the snippet panel: expanded in place of the selection, its fields ready for Tab.</summary>
     private void OnSnippetInsert(object? sender, SqlTemplate template)
     {
-        _editor.Focus();
+        _editor.TextArea.Focus();
         ExpandTemplate(template, _editor.SelectionStart, _editor.SelectionLength, _editor.SelectedText);
     }
 
@@ -384,7 +398,7 @@ public sealed partial class QueryConsoleView : UserControl
         }
         else
         {
-            ShowCompletion(templatesOnly: action == EditorAction.Templates);
+            ShowCompletion(templatesOnly: action is EditorAction.Templates or EditorAction.Surround, surround: action == EditorAction.Surround);
         }
     }
 
@@ -647,7 +661,7 @@ public sealed partial class QueryConsoleView : UserControl
     }
 
     /// <summary>Opens the completion list at the caret (or only the live templates).</summary>
-    public void ShowCompletion(bool templatesOnly = false)
+    public void ShowCompletion(bool templatesOnly = false, bool surround = false)
     {
         if (_console is null)
         {
@@ -658,11 +672,12 @@ public sealed partial class QueryConsoleView : UserControl
         var result = templatesOnly ? new CompletionResult([], _editor.CaretOffset, 0) : _console.Complete();
         var prefixStart = SqlEditing.WordAt(_editor.Text, _editor.CaretOffset) is { } word && word.Start + word.Length == _editor.CaretOffset ? word.Start : _editor.CaretOffset;
         var selection = _editor.SelectedText;
-        var templates = _console.Templates.Select(t => new TemplateData(this, t, selection)).ToList();
+        var templates = _console.Templates.Where(t => !surround || ScriptTemplates.Surrounds(t)).Select(t => new TemplateData(this, t, selection)).ToList();
         _completion = new CompletionWindow(_editor.TextArea)
         {
-            StartOffset = templatesOnly ? prefixStart : result.ReplaceStart,
-            EndOffset = templatesOnly ? _editor.CaretOffset : result.ReplaceStart + result.ReplaceLength,
+            // Surround With replaces the selection by the snippet wrapped around it.
+            StartOffset = surround ? _editor.SelectionStart : templatesOnly ? prefixStart : result.ReplaceStart,
+            EndOffset = surround ? _editor.SelectionStart + _editor.SelectionLength : templatesOnly ? _editor.CaretOffset : result.ReplaceStart + result.ReplaceLength,
         };
         foreach (var item in result.Items.Take(200))
         {
@@ -675,6 +690,11 @@ public sealed partial class QueryConsoleView : UserControl
         }
 
         _completion.Show();
+        if (surround)
+        {
+            _completion.CompletionList.SelectedItem = templates.FirstOrDefault();
+            return;
+        }
 
         // Pre-select the best match of what is typed already, so Enter takes it.
         _completion.CompletionList.SelectItem(_editor.Document.GetText(result.ReplaceStart, Math.Max(0, _editor.CaretOffset - result.ReplaceStart)));

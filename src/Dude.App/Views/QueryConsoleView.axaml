@@ -90,6 +90,23 @@
                 ToolTip.Tip="{l:Tr Console.CopyOneLine}" AutomationProperties.Name="{l:Tr Console.CopyOneLine}">
           <c:Icon Kind="Copy" />
         </Button>
+        <!-- Line commands: comment, uncomment, indent, outdent the selected lines -->
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="CommentLinesButton" Tag="editor.commentLines"
+                ToolTip.Tip="{l:Tr Console.CommentLines}" AutomationProperties.Name="{l:Tr Console.CommentLines}">
+          <c:Icon Kind="MessageSquarePlus" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="UncommentLinesButton" Tag="editor.uncommentLines"
+                ToolTip.Tip="{l:Tr Console.UncommentLines}" AutomationProperties.Name="{l:Tr Console.UncommentLines}">
+          <c:Icon Kind="MessageSquareX" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="IndentLinesButton" Tag="editor.indentLines"
+                ToolTip.Tip="{l:Tr Console.IndentLines}" AutomationProperties.Name="{l:Tr Console.IndentLines}">
+          <c:Icon Kind="ListIndentIncrease" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="OutdentLinesButton" Tag="editor.outdentLines"
+                ToolTip.Tip="{l:Tr Console.OutdentLines}" AutomationProperties.Name="{l:Tr Console.OutdentLines}">
+          <c:Icon Kind="ListIndentDecrease" />
+        </Button>
         <!-- Data source, database and schema: the console can move anywhere -->
         <ComboBox ItemsSource="{Binding DataSourceChoices}" SelectedItem="{Binding SelectedDataSource}" MinWidth="110" Height="26" Margin="6,0,0,0"
                   ToolTip.Tip="{l:Tr Console.DataSource}" AutomationProperties.Name="{l:Tr Console.DataSource}">
@@ -463,6 +480,12 @@
                 <Separator />
                 <MenuItem Header="{l:Tr Console.MenuEdit}">
                   <MenuItem Header="{l:Tr Console.ToggleComment}" InputGesture="Ctrl+OemQuestion" Tag="editor.toggleComment" />
+                  <MenuItem Header="{l:Tr Console.CommentLines}" Tag="editor.commentLines" />
+                  <MenuItem Header="{l:Tr Console.UncommentLines}" Tag="editor.uncommentLines" />
+                  <MenuItem Header="{l:Tr Console.IndentLines}" Tag="editor.indentLines" />
+                  <MenuItem Header="{l:Tr Console.OutdentLines}" Tag="editor.outdentLines" />
+                  <MenuItem Header="{l:Tr Console.Tabify}" Tag="editor.tabify" />
+                  <MenuItem Header="{l:Tr Console.Untabify}" Tag="editor.untabify" />
                   <MenuItem Header="{l:Tr Console.UpperCase}" InputGesture="Ctrl+Shift+U" Tag="editor.upperCase" />
                   <MenuItem Header="{l:Tr Console.LowerCase}" Tag="editor.lowerCase" />
                   <MenuItem Header="{l:Tr Console.TrimLines}" Tag="editor.trimLines" />
@@ -503,6 +526,8 @@
                 <MenuItem Header="{l:Tr Console.MenuTemplates}">
                   <MenuItem Header="{l:Tr Console.InsertTemplate}" InputGesture="Ctrl+Alt+J" Tag="editor.insertTemplate" />
                   <MenuItem Header="{l:Tr Console.SaveTemplate}" Tag="editor.saveTemplate" />
+                  <MenuItem Header="{l:Tr Console.SurroundWith}" Tag="editor.surroundWith" />
+                  <MenuItem Header="{l:Tr Templates.SpecifyValues}" InputGesture="Ctrl+Alt+Shift+M" Tag="editor.specifyTemplateValues" />
                 </MenuItem>
               </ContextMenu>
             </ae:TextEditor.ContextMenu>
@@ -614,6 +639,34 @@
           </WrapPanel>
           <SelectableTextBlock Text="{Binding MorphPreview}" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" MaxHeight="140" Margin="0,6,0,0"
                                AutomationProperties.Name="{l:Tr Console.MorphPreview}" />
+        </DockPanel>
+      </Border>
+      <!-- Specify Values: the <name, type, value> parameters of a template, filled in all at once -->
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowTemplateValues}" Name="TemplateValuesPanel">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
+            <Button Content="{l:Tr Common.Ok}" Command="{Binding ApplyTemplateValuesCommand}" AutomationProperties.Name="{l:Tr Templates.ApplyValues}" />
+            <Button Content="{l:Tr Common.Cancel}" Command="{Binding CloseTemplateValuesCommand}" AutomationProperties.Name="{l:Tr Templates.CloseValues}" />
+          </StackPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="h2" Text="{l:Tr Templates.SpecifyValues}" Margin="0,0,0,6" />
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="180,140,*" Margin="0,0,0,2">
+            <TextBlock Text="{l:Tr Templates.Parameter}" Classes="muted" />
+            <TextBlock Grid.Column="1" Text="{l:Tr Templates.Type}" Classes="muted" />
+            <TextBlock Grid.Column="2" Text="{l:Tr Templates.Value}" Classes="muted" />
+          </Grid>
+          <ScrollViewer MaxHeight="180">
+            <ItemsControl ItemsSource="{Binding TemplateValues}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TemplateValueRow">
+                  <Grid ColumnDefinitions="180,140,*" Margin="0,1">
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Type}" VerticalAlignment="Center" Classes="muted" />
+                    <TextBox Grid.Column="2" Text="{Binding Value}" AutomationProperties.Name="{Binding Name}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
         </DockPanel>
       </Border>
       <!-- The SQL behind a result -->

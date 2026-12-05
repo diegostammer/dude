@@ -205,6 +205,7 @@ public static class KeymapPresets
         (ConsoleCommandIds.FocusResults, ["Alt+Shift+F12"]),
         (ConsoleCommandIds.SelectFirstRows, ["Ctrl+Alt+D1"]),
         (ConsoleCommandIds.CountRows, ["Ctrl+Alt+D2"]),
+        (ConsoleCommandIds.SpecifyTemplateValues, ["Ctrl+Alt+Shift+M"]),
 
         (CommandIds.ToggleZenMode, ["Ctrl+Alt+Z"]),
         (CommandIds.ShowTerminal, ["Alt+F12"]),
@@ -234,7 +235,10 @@ public static class KeymapPresets
         Name = "Studio-style",
         Description = "Shortcuts familiar from Visual Studio-based tools",
         Bindings = Override(Default, (CommandIds.SearchEverywhere, ["Ctrl+Q"]), (CommandIds.QuickList, ["Ctrl+Alt+Q"]),
-            (CommandIds.ToggleFullScreen, ["Shift+Alt+Enter"])),
+            (CommandIds.ToggleFullScreen, ["Shift+Alt+Enter"]), (ConsoleCommandIds.CommentLines, ["Ctrl+K Ctrl+C"]),
+            (ConsoleCommandIds.UncommentLines, ["Ctrl+K Ctrl+U"]), (ConsoleCommandIds.InsertTemplate, ["Ctrl+K Ctrl+X"]),
+            (ConsoleCommandIds.SurroundWith, ["Ctrl+K Ctrl+S"]), (ConsoleCommandIds.SpecifyTemplateValues, ["Ctrl+Shift+M"]),
+            (ConsoleCommandIds.MaximizeResults, ["Ctrl+Alt+Shift+R"]), (ConsoleCommandIds.ShowTemplates, ["Ctrl+Alt+Shift+T"])),
     };
 
     /// <summary>Emacs-flavoured chords for global actions.</summary>

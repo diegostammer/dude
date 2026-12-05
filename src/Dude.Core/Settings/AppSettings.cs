@@ -510,6 +510,12 @@ public sealed class AppSettings
     /// <summary>The user's live templates (they replace built-in ones of the same name).</summary>
     public List<Dude.Sql.Editing.SqlTemplate> Templates { get; set; } = [];
 
+    /// <summary>The user's own script templates of the template explorer (in folders of their own or the built-in ones).</summary>
+    public List<Dude.Sql.Editing.ScriptTemplate> ScriptTemplates { get; set; } = [];
+
+    /// <summary>Template explorer folders the user made (they show even while empty).</summary>
+    public List<string> ScriptTemplateFolders { get; set; } = [];
+
     /// <summary>Saved run configurations (Settings, Run configurations).</summary>
     public List<Dude.Core.Execution.RunConfiguration> RunConfigurations { get; set; } = [];
 

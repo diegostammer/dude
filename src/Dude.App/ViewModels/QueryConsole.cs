@@ -287,6 +287,9 @@ public enum EditorAction
 
     /// <summary>Undo the last change.</summary>
     Undo,
+
+    /// <summary>The snippets that wrap the selection.</summary>
+    Surround,
 }
 
 /// <summary>A change of the editor text: replace <c>Length</c> characters at <c>Start</c>, then select a range.</summary>

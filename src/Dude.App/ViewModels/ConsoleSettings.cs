@@ -952,7 +952,10 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
             return;
         }
 
-        foreach (var template in Dude.Sql.Editing.SqlTemplates.Import(await File.ReadAllTextAsync(file).ConfigureAwait(true)))
+        // A JSON file of exported templates, or a code snippet file (.snippet XML).
+        var text = await File.ReadAllTextAsync(file).ConfigureAwait(true);
+        var imported = text.TrimStart().StartsWith('<') ? Dude.Sql.Editing.ScriptTemplates.ImportSnippetXml(text) : Dude.Sql.Editing.SqlTemplates.Import(text);
+        foreach (var template in imported)
         {
             if (Templates.FirstOrDefault(r => string.Equals(r.Name, template.Name, StringComparison.OrdinalIgnoreCase)) is { } old)
             {

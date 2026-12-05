@@ -117,6 +117,14 @@ public static class ConsoleCommands
         Editor(Ids.SelectNextOccurrence, "Console.SelectNextOccurrence", c => c.SelectNextOccurrence(), "multiple carets", "multi-cursor");
         Editor(Ids.InsertTemplate, "Console.InsertTemplate", c => c.RequestEditorAction(EditorAction.Templates), "snippet", "live template");
         Editor(Ids.SaveTemplate, "Console.SaveTemplate", c => _ = c.SaveSelectionAsTemplateAsync(), "snippet", "live template");
+        Editor(Ids.SurroundWith, "Console.SurroundWith", c => c.RequestEditorAction(EditorAction.Surround), "snippet", "wrap", "begin end", "try catch");
+        Editor(Ids.SpecifyTemplateValues, "Templates.SpecifyValues", c => c.SpecifyTemplateValues(), "template", "parameters", "placeholders");
+        Editor(Ids.CommentLines, "Console.CommentLines", c => c.CommentLines(), "comment out");
+        Editor(Ids.UncommentLines, "Console.UncommentLines", c => c.UncommentLines(), "comment");
+        Editor(Ids.IndentLines, "Console.IndentLines", c => c.IndentLines(), "indent");
+        Editor(Ids.OutdentLines, "Console.OutdentLines", c => c.OutdentLines(), "unindent", "dedent");
+        Editor(Ids.Tabify, "Console.Tabify", c => c.TabifyLines(), "tabs", "whitespace");
+        Editor(Ids.Untabify, "Console.Untabify", c => c.UntabifyLines(), "spaces", "whitespace");
         Db(Ids.PrintScript, "Console.PrintScript", c => c.PrintScriptCommand.Execute(null), "pdf", "print");
         Db(Ids.ToggleResults, "Console.ToggleResults", c => c.ToggleResults(), "results pane", "hide", "show");
         Db(Ids.MaximizeResults, "Console.MaximizeResults", c => c.MaximizeResults(), "results pane", "full");
@@ -159,6 +167,14 @@ public static class ConsoleCommands
         })
         {
             Keywords = ["raise notice", "dbms output", "server output", "messages"],
+        });
+        services.Commands.Register(new CommandDefinition(Ids.ShowTemplates, loc["Templates.Title"], loc["Cat.View"], () =>
+        {
+            active().ShowTool("templates");
+            active().Factory.TemplateExplorer.Refresh();
+        })
+        {
+            Keywords = ["template explorer", "templates", "scripts"],
         });
         services.Commands.Register(new CommandDefinition(Ids.ShowTodo, loc["Todo.Title"], loc["Cat.View"], () =>
         {

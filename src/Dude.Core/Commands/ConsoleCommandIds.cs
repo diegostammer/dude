@@ -74,4 +74,13 @@ public static class ConsoleCommandIds
     public const string SaveTemplate = "editor.saveTemplate";
     public const string VisualizePlan = "db.visualizePlan";
     public const string OpenRecentScript = "db.openRecentScript";
+    public const string SpecifyTemplateValues = "editor.specifyTemplateValues";
+    public const string SurroundWith = "editor.surroundWith";
+    public const string CommentLines = "editor.commentLines";
+    public const string UncommentLines = "editor.uncommentLines";
+    public const string IndentLines = "editor.indentLines";
+    public const string OutdentLines = "editor.outdentLines";
+    public const string Tabify = "editor.tabify";
+    public const string Untabify = "editor.untabify";
+    public const string ShowTemplates = "view.templates";
 }

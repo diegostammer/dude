@@ -113,7 +113,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.HistoryTool.OpenConsole = (source, sql, run) => OpenConsole(source, sql, run);
         Factory.HistoryTool.Confirm = Confirm.AskAsync;
         Factory.HistoryTool.ShowAudit = () => OpenAuditLog();
-        RightStripe = [Stripe(Factory.Properties, "Info", CommandIds.ShowProperties), Stripe(Factory.NotificationsTool, "Bell", CommandIds.ShowNotifications)];
+        RightStripe = [Stripe(Factory.Properties, "Info", CommandIds.ShowProperties), Stripe(Factory.NotificationsTool, "Bell", CommandIds.ShowNotifications),
+            Stripe(Factory.TemplateExplorer, "FileCode", ConsoleCommandIds.ShowTemplates)];
+        Factory.TemplateExplorer.ActiveConsole = () => Factory.ActiveDocument as QueryConsoleViewModel;
+        Factory.TemplateExplorer.AskText = (title, text) => Prompt.AskAsync(title, text);
+        Factory.TemplateExplorer.OpenScript = script =>
+        {
+            if (((Factory.ActiveDocument as IDataSourceDocument)?.Source ?? Factory.Explorer.SelectedSource?.Source ?? _services.DataSources.All.FirstOrDefault()) is { } source)
+            {
+                OpenConsole(source, script);
+            }
+        };
         Factory.ToolsChanged += (_, _) => RefreshStripes();
         Loc.Instance.PropertyChanged += (_, e) =>
         {
