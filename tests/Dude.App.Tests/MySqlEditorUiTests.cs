@@ -579,4 +579,53 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         h.Screenshot(console.Dialect.Product == "MariaDB" ? "mariadb-autosave" : "mysql-autosave");
         await h.Services.Connections.DisconnectAllAsync();
     }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0123")]
+    public Task Mysql_scripts_open_by_drop_or_recent_list_and_save_with_chosen_line_breaks() => ScriptsAsync(MySqlConsoleServers.MySqlImage, "My shop");
+
+    [AvaloniaFact]
+    [Feature("EDIT-0123")]
+    public Task Mariadb_scripts_open_by_drop_or_recent_list_and_save_with_chosen_line_breaks() => ScriptsAsync(MySqlConsoleServers.MariaDbImage, "Maria shop");
+
+    private async Task ScriptsAsync(string image, string name)
+    {
+        var (h, u, console) = await ConsoleAsync(image, name);
+        using var _ = h;
+        var folder = Directory.CreateDirectory(Path.Combine(h.Root, "scripts")).FullName; // outside the repository and its .editorconfig
+        var path = Path.Combine(folder, "orders.sql");
+        File.WriteAllText(path, "SELECT id FROM orders;\r\nSELECT note FROM orders;\r\n");
+
+        // Dropped on the window, the script opens in a tab that keeps its Windows line breaks.
+        var data = new Avalonia.Input.DataTransfer();
+        var item = new Avalonia.Input.DataTransferItem();
+        item.Set(Avalonia.Input.DataFormat.File, (await h.Window.StorageProvider.TryGetFileFromPathAsync(new Uri(path))).ShouldNotBeNull());
+        data.Add(item);
+        h.DropOn(u.TabHeader(h, console), data, RawInputModifiers.None);
+        var file = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();
+        file.Path.ShouldBe(path);
+        file.LineBreak.ShouldBe("CRLF");
+        h.Services.Settings.Current.RecentScripts.ShouldBe([path]);
+
+        // Run on this data source, then saved with Unix line breaks.
+        u.Pick(T("File.DataSource"), name);
+        file.Target.IsAttached.ShouldBeTrue();
+        u.Pick(T("File.LineBreaks"), "LF");
+        file.IsModified.ShouldBeTrue();
+        u.Press(PhysicalKey.S, Ctrl);
+        await Until(() => !file.IsModified, "the save");
+        File.ReadAllText(path).ShouldBe("SELECT id FROM orders;\nSELECT note FROM orders;\n");
+        h.Screenshot(console.Dialect.Product == "MariaDB" ? "mariadb-script-line-breaks" : "mysql-script-line-breaks");
+
+        // Closed, it comes back from the recent scripts.
+        u.Press(PhysicalKey.W, Ctrl);
+        h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().ShouldBeEmpty();
+        u.RunFromPalette(T("Cmd.OpenRecentScript"));
+        h.ViewModel.Palette.Results.ShouldHaveSingleItem().Title.ShouldBe("1. orders.sql");
+        u.Press(PhysicalKey.Enter);
+        var reopened = h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().ShouldHaveSingleItem();
+        reopened.LineBreak.ShouldBe("LF");
+        reopened.Target.Selected!.Value.ShouldBe(console.Source.Id, "the script stays attached to its data source");
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }

@@ -148,7 +148,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _watchedFile?.CheckDisk(); // a file changed by another program while its tab was in the background
         OnPropertyChanged(nameof(LightEditFile));
         OnPropertyChanged(nameof(ActiveEncoding));
+        OnPropertyChanged(nameof(ActiveFile));
     }
+
+    /// <summary>The file tab in front, or null (the status bar shows its line breaks).</summary>
+    public FileDocumentViewModel? ActiveFile => _watchedFile;
 
     private void OnWatchedFileChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => OnPropertyChanged(nameof(ActiveEncoding));
 
@@ -882,6 +886,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             else if (File.Exists(path))
             {
                 var file = WithTarget(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", Path.GetFullPath(path), _services.Settings.Current.Text));
+                RememberScript(file.Path!);
                 if (TargetFor(null).Factory.OpenDocument(file) == file && file.FrontMatter.Run && file.Target.IsAttached)
                 {
                     file.Target.Run(); // the file's header asks to run it when it opens
@@ -1011,6 +1016,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             && await dialogs.SaveFileAsync(Loc.Instance["Cmd.SaveFileAs"], file.Path is null ? file.DefaultTitle + ".sql" : Path.GetFileName(file.Path)).ConfigureAwait(true) is { } path
             && file.SaveAs(path))
         {
+            RememberScript(file.Path!);
             StatusText = Loc.Instance.Format("File.Saved", file.Path!);
         }
     }

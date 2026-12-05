@@ -317,6 +317,7 @@ public static class CommandIds
     public const string Exit = "app.exit";
     public const string NewWindow = "window.new";
     public const string OpenFile = "file.open";
+    public const string OpenRecentScript = "file.openRecent";
     public const string CloseTab = "tab.close";
     public const string CloseOtherTabs = "tab.closeOthers";
     public const string CloseAllTabs = "tab.closeAll";

@@ -468,6 +468,9 @@ public sealed class AppSettings
 
     public List<string> RecentWorkspaces { get; set; } = [];
 
+    /// <summary>Script files opened or saved lately, the last one first.</summary>
+    public List<string> RecentScripts { get; set; } = [];
+
     /// <summary>Favourite objects, files and tool windows (links), opened from the Favorites menu or with Ctrl+1…9.</summary>
     public List<Favorite> Favorites { get; set; } = [];
 

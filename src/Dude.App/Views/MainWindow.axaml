@@ -241,7 +241,13 @@
           </StackPanel>
           <Button Grid.Column="1" Classes="link" FontSize="12" Margin="12,0" Command="{Binding ZoomResetCommand}" VerticalAlignment="Center"
                   Content="{Binding ZoomText}" ToolTip.Tip="{l:Tr Cmd.ZoomReset}" AutomationProperties.Name="{l:Tr Cmd.ZoomReset}" />
-          <TextBlock Grid.Column="2" Name="StatusEncoding" Text="{Binding ActiveEncoding}" Classes="muted" FontSize="12" Margin="12,0" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <!-- The line breaks the active file is saved with -->
+            <ComboBox ItemsSource="{x:Static vm:FileDocumentViewModel.LineBreakChoices}" SelectedItem="{Binding ActiveFile.LineBreak, FallbackValue={x:Null}}"
+                      IsVisible="{Binding ActiveFile, Converter={x:Static ObjectConverters.IsNotNull}}" FontSize="12" MinHeight="0" Padding="6,0" BorderThickness="0"
+                      Background="Transparent" VerticalAlignment="Center" ToolTip.Tip="{l:Tr File.LineBreaks}" AutomationProperties.Name="{l:Tr File.LineBreaks}" />
+            <TextBlock Name="StatusEncoding" Text="{Binding ActiveEncoding}" Classes="muted" FontSize="12" Margin="12,0" VerticalAlignment="Center" />
+          </StackPanel>
           <TextBlock Grid.Column="3" Text="{Binding Source={x:Static l:Loc.Instance}, Path=Language}" Classes="muted" FontSize="12" Margin="12,0" VerticalAlignment="Center" />
           <TextBlock Grid.Column="4" Text="{Binding Version, StringFormat='DUDE {0}'}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
         </Grid>

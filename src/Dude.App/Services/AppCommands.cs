@@ -44,6 +44,7 @@ public static class AppCommands
         Add(CommandIds.SaveFile, "Cmd.SaveFile", "Cat.File", m => _ = m.SaveFileAsync(), "write");
         Add(CommandIds.SaveFileAs, "Cmd.SaveFileAs", "Cat.File", m => _ = m.SaveFileAsAsync(), "write", "copy");
         Add(CommandIds.OpenFile, "Cmd.OpenFile", "Cat.File", m => m.PromptOpenFile(), "file chooser", "browse");
+        Add(CommandIds.OpenRecentScript, "Cmd.OpenRecentScript", "Cat.File", m => m.OpenRecentScripts(), "recent", "script", "history", "reopen");
         Add(CommandIds.QuickList, "Cmd.QuickList", "Cat.View", m => m.OpenQuickLists());
         Add(CommandIds.Exit, "Cmd.Exit", "Cat.App", m => m.RequestExit(), "quit", "close");
         Add(CommandIds.NewWindow, "Cmd.NewWindow", "Cat.Window", m => m.NewWindow(), "multiple windows");
