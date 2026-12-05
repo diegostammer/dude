@@ -28,7 +28,11 @@ public sealed partial class SqlServerSession : IDbSession
     private ChannelWriter<ExecutionEvent>? _output;
     private SqlCommand? _running;
     private bool _collecting;
-    private bool _inResult;
+    /// <summary>A result set's own row count is still to come (as a statement count, which is not a DML row count).</summary>
+    private bool _resultCountPending;
+
+    /// <summary>Rows of the current result set read so far (kept or discarded).</summary>
+    private long _resultRows;
     private ServerMessage? _requestError;
     private bool _implicitTransactions;
     private bool _cancelRequested;
@@ -239,8 +243,13 @@ public sealed partial class SqlServerSession : IDbSession
 
         command.StatementCompleted += (_, e) =>
         {
-            // A query's own count arrives while its rows are read; the others are row counts of DML statements.
-            if (!_inResult)
+            // A query's own count arrives at the end of its rows (the client library may read on to the next statements' counts
+            // at the same time); every other count is the row count of a DML statement.
+            if (_resultCountPending && e.RecordCount == _resultRows)
+            {
+                _resultCountPending = false;
+            }
+            else
             {
                 Buffer(new RowsAffected(e.RecordCount, string.Create(CultureInfo.InvariantCulture, $"({e.RecordCount} {(e.RecordCount == 1 ? "row" : "rows")} affected)")));
             }
@@ -269,9 +278,11 @@ public sealed partial class SqlServerSession : IDbSession
                 long count = 0;
                 var truncated = false;
                 var chunk = new List<object?[]>(options.ChunkSize);
-                _inResult = true;
+                _resultCountPending = true;
+                _resultRows = 0;
                 while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 {
+                    _resultRows++;
                     if (options.MaxRows > 0 && count >= options.MaxRows)
                     {
                         // Keep reading (and discarding) so the batch goes on normally.
@@ -288,7 +299,6 @@ public sealed partial class SqlServerSession : IDbSession
                     }
                 }
 
-                _inResult = false;
                 if (chunk.Count > 0)
                 {
                     await output.WriteAsync(new RowsChunk(resultIndex, chunk), cancellationToken).ConfigureAwait(false);
@@ -302,7 +312,7 @@ public sealed partial class SqlServerSession : IDbSession
         finally
         {
             _running = null;
-            _inResult = false;
+            _resultCountPending = false;
             _connection.FireInfoMessageEventOnUserErrors = false;
             _collecting = false;
             _output = null;

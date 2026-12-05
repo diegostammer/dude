@@ -99,6 +99,15 @@ public sealed class SessionTests(SqlServerFixture server)
         events.OfType<ResultSetCompleted>().Single().RowCount.ShouldBe(3);
         var quiet = await OkAsync(session, "SET NOCOUNT ON; INSERT #counts VALUES (9); SET NOCOUNT OFF");
         quiet.OfType<RowsAffected>().ShouldBeEmpty();
+        for (var i = 0; i < 20; i++)
+        {
+            var again = await OkAsync(session, "TRUNCATE TABLE #counts; INSERT #counts VALUES (1), (2); SELECT TOP (2) v FROM #counts; DELETE TOP (1) #counts; UPDATE #counts SET v = v");
+            again.OfType<RowsAffected>().Select(c => c.Count).ShouldBe([2, 1, 1], "every DML count arrives, the query's does not");
+        }
+
+        // A query run under NOCOUNT sends no count: the next DML count (of another size) is still reported.
+        var mixed = await OkAsync(session, "SET NOCOUNT ON; SELECT 1 AS x; SET NOCOUNT OFF; INSERT #counts VALUES (5), (6)");
+        mixed.OfType<RowsAffected>().Select(c => c.Count).ShouldBe([2]);
     }
 
     [Fact]
