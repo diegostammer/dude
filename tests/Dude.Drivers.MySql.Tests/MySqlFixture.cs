@@ -1,3 +1,4 @@
+using System.Text;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Dude.Sdk.Connections;
@@ -65,6 +66,15 @@ public abstract class ServerFixture : IAsyncLifetime
         Tls = new TlsSettings { Mode = TlsMode.Prefer },
     };
 
+    /// <summary>
+    /// The server runs TLS with a certificate from <see cref="Pki"/> (for "localhost") where its build has a usable TLS
+    /// library: MySQL 5.7 and later, MariaDB 10.2 and later (older images ship yaSSL with TLS 1.0 only).
+    /// </summary>
+    public bool HasTls => AtLeast(new Version(5, 7), new Version(10, 2));
+
+    /// <summary>The certificate authority that issued the server certificate (when <see cref="HasTls"/>).</summary>
+    public TestPki Pki { get; } = new();
+
     public async ValueTask InitializeAsync()
     {
         if (Image is null)
@@ -72,7 +82,19 @@ public abstract class ServerFixture : IAsyncLifetime
             return;
         }
 
-        _container = Configure(new ContainerBuilder(Image), Image).Build();
+        var builder = Configure(new ContainerBuilder(Image), Image);
+        if (HasTls)
+        {
+            var (certificate, certificatePem, keyPem) = Pki.Issue("localhost");
+            certificate.Dispose();
+            builder = builder
+                .WithResourceMapping(Encoding.UTF8.GetBytes(File.ReadAllText(Pki.AuthorityFile)), FilePath.Of("/tls/ca.pem"))
+                .WithResourceMapping(Encoding.UTF8.GetBytes(certificatePem), FilePath.Of("/tls/server.crt"))
+                .WithResourceMapping(Encoding.UTF8.GetBytes(keyPem), FilePath.Of("/tls/server.key"))
+                .WithCommand("--ssl-ca=/tls/ca.pem", "--ssl-cert=/tls/server.crt", "--ssl-key=/tls/server.key");
+        }
+
+        _container = builder.Build();
         await _container.StartAsync();
     }
 
@@ -119,6 +141,8 @@ public abstract class ServerFixture : IAsyncLifetime
         {
             await _container.DisposeAsync();
         }
+
+        Pki.Dispose();
 
         GC.SuppressFinalize(this);
     }

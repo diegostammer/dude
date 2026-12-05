@@ -24,7 +24,7 @@ public abstract class PlanTests(ServerFixture server)
     }
 
     [Fact]
-    [Feature("EXEC-0134")]
+    [Feature("MONI-0053")]
     public async Task Explains_in_the_traditional_table()
     {
         await using var session = await PreparedAsync(server);
@@ -43,6 +43,7 @@ public abstract class PlanTests(ServerFixture server)
     }
 
     [Fact]
+    [Feature("MONI-0053")]
     public async Task Explains_in_json_where_the_server_can()
     {
         await using var session = await PreparedAsync(server);
@@ -63,6 +64,7 @@ public abstract class PlanTests(ServerFixture server)
     }
 
     [Fact]
+    [Feature("MONI-0055")]
     public async Task Explains_as_a_tree_on_mysql_8()
     {
         await using var session = await PreparedAsync(server);
@@ -79,10 +81,13 @@ public abstract class PlanTests(ServerFixture server)
         var scan = plan.Root.Descendants().Single(n => n.Relation == "o");
         scan.Operation.ShouldBe("Table scan");
         scan.EstimatedRows.ShouldNotBeNull();
+
+        // A join on columns without an index is a hash join from MySQL 8.0.18.
+        var hash = await session.ExplainAsync("SELECT * FROM pc JOIN po ON po.total = pc.id", new ExplainOptions { Format = "tree" }, Ct);
+        hash.Root.Descendants().Prepend(hash.Root).ShouldContain(n => n.Operation.Contains("hash join", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
-    [Feature("EXPL-0153")]
     public async Task Analyze_measures_and_rolls_back_what_it_ran()
     {
         await using var session = await PreparedAsync(server);

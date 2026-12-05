@@ -119,7 +119,7 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
     }
 
     [Fact]
-    [Feature("CONN-0225")]
+    [Feature("EXPL-0153")]
     public void The_catalog_holds_the_databases_as_schemas_and_hides_system_ones()
     {
         _catalog.Kind.ShouldBe(ObjectKind.Database);
@@ -135,6 +135,7 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
     }
 
     [Fact]
+    [Feature("EXPL-0153")]
     public async Task Lists_the_single_catalog_and_includes_system_schemas_on_request()
     {
         (await _session.ListDatabasesAsync(Ct)).Single().Name.ShouldBe(MySqlSession.Catalog);
@@ -153,7 +154,6 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
     }
 
     [Fact]
-    [Feature("EXPL-0153")]
     public void Loads_tables_with_engine_comment_columns_keys_and_defaults()
     {
         var customers = Schema.Find(ObjectKind.Table, "customers")!;
@@ -247,7 +247,6 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
     }
 
     [Fact]
-    [Feature("EXPL-0154")]
     public void Loads_index_kinds_prefixes_order_visibility_and_comments()
     {
         var docs = Schema.Find(ObjectKind.Table, "docs")!;
@@ -361,7 +360,7 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
     }
 
     [Fact]
-    [Feature("MONI-0040")]
+    [Feature("ADMN-0054")]
     public async Task Lists_accounts_and_roles_with_their_memberships()
     {
         await RunAsync(_session, "DROP USER 'cat_reader'@'%'");
@@ -440,7 +439,6 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
     }
 
     [Fact]
-    [Feature("CONN-0154")]
     public async Task Definitions_come_from_the_server()
     {
         var orders = Schema.Find(ObjectKind.Table, "orders")!;

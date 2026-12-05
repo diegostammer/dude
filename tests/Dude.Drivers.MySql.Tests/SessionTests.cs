@@ -116,7 +116,6 @@ public abstract class SessionTests(ServerFixture server)
     }
 
     [Fact]
-    [Feature("GRID-0250")]
     public async Task Reads_unsigned_bit_enum_set_json_spatial_binary_and_zero_dates()
     {
         await using var session = await server.OpenAsync();
@@ -190,6 +189,7 @@ public abstract class SessionTests(ServerFixture server)
     }
 
     [Fact]
+    [Feature("EXEC-0126")]
     public async Task Cancel_stops_the_statement_with_kill_query_and_the_session_stays_usable()
     {
         await using var session = await server.OpenAsync();
@@ -232,6 +232,7 @@ public abstract class SessionTests(ServerFixture server)
     }
 
     [Fact]
+    [Feature("EXEC-0041", "EXEC-0112")]
     public async Task Manual_and_smart_transactions_open_commit_and_roll_back()
     {
         await using var session = await server.OpenAsync();
@@ -312,6 +313,7 @@ public abstract class SessionTests(ServerFixture server)
     }
 
     [Fact]
+    [Feature("EXPL-0154")]
     public async Task Use_changes_the_current_schema()
     {
         await using var session = await server.OpenAsync();

@@ -25,7 +25,7 @@ public abstract class MonitorTests(ServerFixture server)
     }
 
     [Fact]
-    [Feature("MONI-0053")]
+    [Feature("ADMN-0048")]
     public async Task Lists_sessions_with_their_state_query_and_transaction()
     {
         await using var monitor = await server.OpenAsync(server.Settings with { ApplicationName = "dude-monitor" });
@@ -65,7 +65,7 @@ public abstract class MonitorTests(ServerFixture server)
     }
 
     [Fact]
-    [Feature("MONI-0055")]
+    [Feature("ADMN-0049")]
     public async Task Shows_lock_waits_and_cancels_the_waiting_statement()
     {
         await using var monitor = await server.OpenAsync();
@@ -102,6 +102,7 @@ public abstract class MonitorTests(ServerFixture server)
     }
 
     [Fact]
+    [Feature("ADMN-0049")]
     public async Task Terminates_other_sessions()
     {
         await using var monitor = await server.OpenAsync();
@@ -113,7 +114,7 @@ public abstract class MonitorTests(ServerFixture server)
     }
 
     [Fact]
-    [Feature("MONI-0040")]
+    [Feature("MONI-0040", "ADMN-0063")]
     public async Task Reads_status_counters_and_variables()
     {
         await using var session = await server.OpenAsync();

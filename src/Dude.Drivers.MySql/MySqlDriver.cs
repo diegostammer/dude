@@ -67,7 +67,18 @@ public sealed class MySqlDriver : IDriver
 
         try
         {
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (MySqlException e) when (e.Number == MySqlSession.MustChangePasswordLogin)
+            {
+                // The server (disconnect_on_expired_password = ON) closes sessions of expired accounts at login, so a new
+                // password cannot be set from here.
+                throw new PasswordExpiredException(
+                    $"The password of {settings.User} has expired and the server refuses to open a session to change it: ask an administrator to set a new one.", e);
+            }
+
             return await MySqlSession.CreateAsync(connection, settings, cancellationToken).ConfigureAwait(false);
         }
         catch
