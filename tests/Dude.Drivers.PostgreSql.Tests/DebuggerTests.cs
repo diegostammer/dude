@@ -46,6 +46,9 @@ public sealed class DebuggerServer : IAsyncLifetime
             .WithDockerfileDirectory(Path.Combine(RepoRoot, "tests", "Dude.Testing", "Docker", "pldebugger"))
             .WithName("dude-test-pldebugger:latest")
             .WithCleanUp(false)
+            // Built once and reused: the version matrix starts this fixture once per server version, and every rebuild
+            // would depend on the package mirror being reachable.
+            .WithImageBuildPolicy(DotNet.Testcontainers.Images.PullPolicy.Missing)
             .Build();
         await image.CreateAsync();
         _container = new PostgreSqlBuilder(image.FullName)
