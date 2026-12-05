@@ -178,6 +178,12 @@ public sealed partial class MsTask : ObservableObject
     /// <summary>The statements run elsewhere (other replicas): the form gives the script, it does not run it.</summary>
     public bool ScriptOnly { get; init; }
 
+    /// <summary>
+    /// Runs instead of the statements once the user agreed to them: work that is not only T-SQL (a certificate file
+    /// written first, rows copied through an Always Encrypted connection).
+    /// </summary>
+    public Func<MsAdminViewModel, Task>? Execute { get; init; }
+
     /// <summary>A field's value as the form opened.</summary>
     public string Initial(string key) => _initial[key];
 
@@ -301,6 +307,7 @@ public sealed partial class MsAdminViewModel : AdminDocument
     {
         Database = database ?? source.Database;
         _pendingCategory = category;
+        Dude.Tools.SqlServer.AlwaysEncrypted.Register(); // keys in DUDE's certificate files work in this tab and in consoles
         Categories = MsCategories.All;
         Category = Categories.FirstOrDefault(c => c.Key == category) ?? Categories[0];
     }
@@ -578,6 +585,12 @@ public sealed partial class MsAdminViewModel : AdminDocument
             return;
         }
 
+        if (task.Execute is { } execute)
+        {
+            await ExecuteTaskAsync(task, execute).ConfigureAwait(true);
+            return;
+        }
+
         if (await RunCountedAsync([Use(task.Database), .. task.Statements]).ConfigureAwait(true))
         {
             Task = null;
@@ -587,6 +600,49 @@ public sealed partial class MsAdminViewModel : AdminDocument
             }
         }
     }
+
+    /// <summary>Asks as for statements, then runs the form's own work and reloads.</summary>
+    private async Task ExecuteTaskAsync(MsTask task, Func<MsAdminViewModel, Task> execute)
+    {
+        try
+        {
+            if (Confirm is { } confirm && !await confirm(Loc.Instance["Ms.RunTitle"], Loc.Instance.Format("Explorer.RunConfirm", task.Script)).ConfigureAwait(true))
+            {
+                return;
+            }
+
+            IsBusy = true;
+            await execute(this).ConfigureAwait(true);
+            Task = null;
+            await RefreshAsync().ConfigureAwait(true);
+            Status = Loc.Instance.Format("Admin.Done", task.Statements.Count);
+            StatusIsError = false;
+        }
+        catch (Exception e) when (SqlServerTools.Recoverable(e))
+        {
+            Status = e.Message;
+            StatusIsError = true;
+        }
+        finally
+        {
+            IsBusy = false;
+            Completed++;
+        }
+    }
+
+    /// <summary>Runs statements one by one in a database (null: the category's), without asking.</summary>
+    public async Task ExecuteAsync(IEnumerable<string> statements, string? database = null)
+    {
+        ArgumentNullException.ThrowIfNull(statements);
+        await QueryAsync(Use(database)).ConfigureAwait(true);
+        foreach (var statement in statements)
+        {
+            await QueryAsync(statement).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Runs work with a SqlClient connection string to a database of the tab's server.</summary>
+    public Task<T> WithConnectionAsync<T>(string? database, Func<string, Task<T>> work) => SqlServerTools.WithConnectionAsync(Services, Source, database, work);
 
     /// <summary>How many runs ended (done, failed or declined); a test waits for it to move.</summary>
     public int Completed { get; private set; }

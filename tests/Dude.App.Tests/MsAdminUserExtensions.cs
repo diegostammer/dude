@@ -96,7 +96,15 @@ public static class MsAdminUserExtensions
     public static async Task Confirm(this User u, MsAdminViewModel admin, int before, bool succeeds = true)
     {
         u.Click(u.Find<Button>("ConfirmYes"));
-        await Until(() => admin.Completed > before && !admin.IsBusy, "the statements", 180);
+        try
+        {
+            await Until(() => admin.Completed > before && !admin.IsBusy, "the statements", 180);
+        }
+        catch (TimeoutException e)
+        {
+            throw new TimeoutException($"{e.Message} (busy: {admin.IsBusy}, status: {admin.Status})", e);
+        }
+
         admin.StatusIsError.ShouldBe(!succeeds, admin.Status);
     }
 
