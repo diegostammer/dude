@@ -29,6 +29,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.InitLayout(Layout);
         Factory.DocumentCreator = CreateDocument;
         Factory.Welcome.OpenRecent = path => OpenWorkspaceFolder(path);
+        Factory.Welcome.OpenConnection = source => OpenConsole(source);
         Factory.Explorer.EditRequested += (_, source) => OpenDataSourceEditor(source);
         Factory.Explorer.ConsoleRequested += (_, source) => OpenConsole(source);
         Factory.Explorer.OpenRequested += (_, node) => OpenObject(node);
@@ -238,7 +239,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>How each kind of tab is created again from its id; kinds not listed are tool tabs (see CreateToolDocument).</summary>
     internal Dictionary<string, Func<string, DudeDocument?>> Creators => _creators ??= new(StringComparer.Ordinal)
     {
-        [WelcomeDocumentViewModel.KindName] = id => new WelcomeDocumentViewModel(_services, id) { OpenRecent = path => OpenWorkspaceFolder(path) },
+        [WelcomeDocumentViewModel.KindName] = id => new WelcomeDocumentViewModel(_services, id) { OpenRecent = path => OpenWorkspaceFolder(path), OpenConnection = source => OpenConsole(source) },
         [SettingsDocumentViewModel.KindName] = id => id == Settings.Id ? Settings : new SettingsDocumentViewModel(_services, this, id),
         [FileDocumentViewModel.KindName] = id => null, // file tabs are recreated from their saved path
         [DataSourceEditorViewModel.KindName] = id => DataSourceFor(id) is { } source ? Editor(source) : null,

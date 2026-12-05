@@ -33,6 +33,9 @@ public sealed class MySqlUi : IAsyncLifetime
 
     public int Port => _container!.GetMappedPublicPort(3306);
 
+    /// <summary>The server's address on Docker's default bridge, as other containers (an SSH bastion) reach it.</summary>
+    public string IpAddress => _container!.IpAddress;
+
     public async ValueTask InitializeAsync()
     {
         _container = new ContainerBuilder(Image)

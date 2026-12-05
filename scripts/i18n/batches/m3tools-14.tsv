@@ -1,0 +1,60 @@
+@keys Welcome.Connections,Welcome.FilterConnections,Welcome.NoConnections
+en	Connections	Filter connections	No data sources yet. Each one you add shows here as a tile.
+de	Verbindungen	Verbindungen filtern	Noch keine Datenquellen. Jede, die Sie hinzufügen, erscheint hier als Kachel.
+fr	Connexions	Filtrer les connexions	Aucune source de données pour l’instant. Chacune de celles que vous ajoutez apparaît ici sous forme de tuile.
+es	Conexiones	Filtrar conexiones	Aún no hay orígenes de datos. Cada uno que añada aparecerá aquí como un mosaico.
+it	Connessioni	Filtra connessioni	Ancora nessuna origine dati. Ognuna che aggiungi appare qui come riquadro.
+pt-BR	Conexões	Filtrar conexões	Ainda não há fontes de dados. Cada uma que você adicionar aparece aqui como um bloco.
+pt-PT	Ligações	Filtrar ligações	Ainda não existem origens de dados. Cada uma que adicionar aparece aqui como um mosaico.
+nl	Verbindingen	Verbindingen filteren	Nog geen gegevensbronnen. Elke bron die u toevoegt, verschijnt hier als tegel.
+sv	Anslutningar	Filtrera anslutningar	Inga datakällor ännu. Varje datakälla du lägger till visas här som en ruta.
+da	Forbindelser	Filtrer forbindelser	Ingen datakilder endnu. Hver datakilde, du tilføjer, vises her som en flise.
+nb	Tilkoblinger	Filtrer tilkoblinger	Ingen datakilder ennå. Hver datakilde du legger til, vises her som en flis.
+fi	Yhteydet	Suodata yhteyksiä	Ei vielä tietolähteitä. Jokainen lisäämäsi tietolähde näkyy tässä ruutuna.
+is	Tengingar	Sía tengingar	Engar gagnalindir enn. Hver gagnalind sem þú bætir við birtist hér sem reitur.
+fo	Sambond	Filtrera sambond	Ongar dátukeldur enn. Hvør dátukelda, sum tú leggur afturat, verður víst her sum flísa.
+pl	Połączenia	Filtruj połączenia	Brak źródeł danych. Każde dodane źródło pojawi się tutaj jako kafelek.
+cs	Připojení	Filtrovat připojení	Zatím žádné zdroje dat. Každý přidaný zdroj se zde zobrazí jako dlaždice.
+sk	Pripojenia	Filtrovať pripojenia	Zatiaľ žiadne zdroje údajov. Každý pridaný zdroj sa tu zobrazí ako dlaždica.
+sl	Povezave	Filtriraj povezave	Še ni virov podatkov. Vsak vir, ki ga dodate, se tukaj prikaže kot ploščica.
+hr	Veze	Filtriraj veze	Još nema izvora podataka. Svaki izvor koji dodate prikazuje se ovdje kao pločica.
+bs	Veze	Filtriraj veze	Još nema izvora podataka. Svaki izvor koji dodate prikazuje se ovdje kao pločica.
+sr-Cyrl	Везе	Филтрирај везе	Још нема извора података. Сваки извор који додате приказује се овде као плочица.
+mk	Врски	Филтрирај врски	Сè уште нема извори на податоци. Секој извор што ќе го додадете се прикажува тука како плочка.
+bg	Връзки	Филтриране на връзките	Все още няма източници на данни. Всеки добавен източник се показва тук като плочка.
+ru	Подключения	Фильтр подключений	Источников данных пока нет. Каждый добавленный источник появится здесь в виде плитки.
+uk	Підключення	Фільтр підключень	Джерел даних ще немає. Кожне додане джерело з’явиться тут у вигляді плитки.
+be	Падключэнні	Фільтр падключэнняў	Крыніц даных пакуль няма. Кожная дададзеная крыніца з’явіцца тут у выглядзе пліткі.
+et	Ühendused	Filtreeri ühendusi	Andmeallikaid veel pole. Iga lisatud andmeallikas kuvatakse siin paanina.
+lv	Savienojumi	Filtrēt savienojumus	Datu avotu vēl nav. Katrs pievienotais avots šeit tiek parādīts kā flīze.
+lt	Ryšiai	Filtruoti ryšius	Duomenų šaltinių dar nėra. Kiekvienas pridėtas šaltinis čia rodomas kaip plytelė.
+hu	Kapcsolatok	Kapcsolatok szűrése	Még nincsenek adatforrások. Minden hozzáadott adatforrás csempeként jelenik meg itt.
+ro	Conexiuni	Filtrează conexiunile	Încă nu există surse de date. Fiecare sursă adăugată apare aici ca o dală.
+sq	Lidhjet	Filtro lidhjet	Ende nuk ka burime të dhënash. Çdo burim që shtoni shfaqet këtu si pllakë.
+el	Συνδέσεις	Φιλτράρισμα συνδέσεων	Δεν υπάρχουν ακόμη προελεύσεις δεδομένων. Κάθε προέλευση που προσθέτετε εμφανίζεται εδώ ως πλακίδιο.
+tr	Bağlantılar	Bağlantıları filtrele	Henüz veri kaynağı yok. Eklediğiniz her kaynak burada bir kutucuk olarak görünür.
+az	Bağlantılar	Bağlantıları filtrlə	Hələ məlumat mənbəyi yoxdur. Əlavə etdiyiniz hər mənbə burada kafel kimi görünür.
+hy	Կապեր	Զտել կապերը	Տվյալների աղբյուրներ դեռ չկան։ Ձեր ավելացրած յուրաքանչյուր աղբյուր այստեղ կցուցադրվի որպես սալիկ։
+ka	კავშირები	კავშირების გაფილტვრა	მონაცემთა წყაროები ჯერ არ არის. თითოეული დამატებული წყარო აქ ფილის სახით გამოჩნდება.
+ar	الاتصالات	تصفية الاتصالات	لا توجد مصادر بيانات بعد. يظهر كل مصدر تضيفه هنا كمربع.
+ur	کنکشنز	کنکشنز فلٹر کریں	ابھی کوئی ڈیٹا سورس نہیں۔ آپ جو بھی سورس شامل کریں گے وہ یہاں ٹائل کی صورت میں دکھائی دے گا۔
+hi	कनेक्शन	कनेक्शन फ़िल्टर करें	अभी कोई डेटा स्रोत नहीं है। आप जो भी स्रोत जोड़ेंगे, वह यहाँ टाइल के रूप में दिखेगा।
+mr	कनेक्शन	कनेक्शन फिल्टर करा	अद्याप डेटा स्रोत नाहीत. तुम्ही जोडलेला प्रत्येक स्रोत येथे टाइल म्हणून दिसेल.
+bn	সংযোগ	সংযোগ ফিল্টার করুন	এখনও কোনো ডেটা উৎস নেই। আপনি যে উৎস যোগ করবেন তা এখানে টাইল হিসেবে দেখাবে।
+ta	இணைப்புகள்	இணைப்புகளை வடிகட்டு	இன்னும் தரவு மூலங்கள் இல்லை. நீங்கள் சேர்க்கும் ஒவ்வொரு மூலமும் இங்கே ஓடாகக் காட்டப்படும்.
+te	కనెక్షన్లు	కనెక్షన్లను ఫిల్టర్ చేయండి	ఇంకా డేటా మూలాలు లేవు. మీరు జోడించే ప్రతి మూలం ఇక్కడ టైల్‌గా కనిపిస్తుంది.
+vi	Kết nối	Lọc kết nối	Chưa có nguồn dữ liệu nào. Mỗi nguồn bạn thêm sẽ hiển thị ở đây dưới dạng ô.
+id	Koneksi	Filter koneksi	Belum ada sumber data. Setiap sumber yang Anda tambahkan muncul di sini sebagai ubin.
+ja	接続	接続を絞り込む	データソースはまだありません。追加したデータソースはここにタイルとして表示されます。
+ko	연결	연결 필터	아직 데이터 원본이 없습니다. 추가한 데이터 원본은 여기에 타일로 표시됩니다.
+zh-Hans	连接	筛选连接	还没有数据源。添加的每个数据源都会以磁贴形式显示在这里。
+zh-Hant	連線	篩選連線	尚無資料來源。新增的每個資料來源都會以磚塊形式顯示在這裡。
+ca	Connexions	Filtra les connexions	Encara no hi ha cap font de dades. Cada font que afegiu apareix aquí com a mosaic.
+eu	Konexioak	Iragazi konexioak	Oraindik ez dago datu-iturririk. Gehitzen duzun iturri bakoitza lauza gisa agertuko da hemen.
+gl	Conexións	Filtrar conexións	Aínda non hai orixes de datos. Cada orixe que engadas aparece aquí como un mosaico.
+cy	Cysylltiadau	Hidlo cysylltiadau	Dim ffynonellau data eto. Mae pob ffynhonnell rydych chi’n ei hychwanegu yn ymddangos yma fel teilsen.
+ga	Naisc	Scag naisc	Níl aon fhoinsí sonraí ann fós. Taispeántar gach foinse a chuireann tú leis anseo mar thíl.
+mt	Konnessjonijiet	Iffiltra l-konnessjonijiet	Għad m’hemmx sorsi tad-data. Kull sors li żżid jidher hawn bħala madum.
+lb	Verbindungen	Verbindungen filteren	Nach keng Datenquellen. All Quell, déi Dir derbäisetzt, erschéngt hei als Kachel.
+rm	Colliaziuns	Filtrar las colliaziuns	Anc naginas funtaunas da datas. Mintga funtauna che Vus agiuntais cumpara qua sco plattina.
+pcm	Connections	Filter connections	No data source dey yet. Any one wey you add go show for here as tile.

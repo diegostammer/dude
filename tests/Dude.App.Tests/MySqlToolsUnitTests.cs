@@ -304,6 +304,32 @@ public class MySqlToolsUnitTests
     }
 
     [AvaloniaFact]
+    public void Connection_tiles_name_where_they_connect_and_skip_what_the_filter_leaves_out()
+    {
+        using var h = new Harness();
+        var file = new DataSource { Name = "Local file", DriverId = "unknown", Host = string.Empty, Database = "/data/app.db" };
+        var bare = new DataSource { Name = "/odd", Host = "db" };
+        var trailing = new DataSource { Name = "odd/", Host = "db", User = "u", Port = 5432 };
+        ConnectionTiles.Detail(file).ShouldBe("/data/app.db");
+        ConnectionTiles.Detail(file with { Database = null }).ShouldBeEmpty();
+        ConnectionTiles.Detail(bare).ShouldBe("db");
+        ConnectionTiles.Detail(trailing).ShouldBe("u@db:5432");
+        ConnectionTiles.Split(bare).ShouldBe((string.Empty, "/odd"));
+        ConnectionTiles.Split(trailing).ShouldBe((string.Empty, "odd/"));
+        var groups = ConnectionTiles.Groups([file, bare, trailing], string.Empty, h.Services.Drivers);
+        groups.ShouldHaveSingleItem().HasTitle.ShouldBeFalse();
+        groups[0].Tiles.Single(t => t.Source == file).Driver.ShouldBe("unknown", "a driver that is not installed shows its id");
+        ConnectionTiles.Groups([file, bare], "nothing like it", h.Services.Drivers).ShouldBeEmpty();
+        ConnectionTiles.Groups([file], "UNKNOWN", h.Services.Drivers).ShouldHaveSingleItem();
+
+        var welcome = new WelcomeDocumentViewModel(h.Services);
+        welcome.HasConnections.ShouldBeFalse();
+        h.Services.DataSources.Save(file);
+        welcome.HasConnections.ShouldBeTrue();
+        welcome.OpenTileCommand.Execute(welcome.ConnectionGroups[0].Tiles[0]); // nobody opens it
+    }
+
+    [AvaloniaFact]
     public void Explorer_entries_for_mysql_need_a_mysql_source_selected()
     {
         using var h = new Harness();
