@@ -1,11 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
 using Dude.Sdk.Connections;
-using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Containers;
 using MySqlConnector;
 using static Dude.App.Tests.ExplorerUserExtensions;
 
