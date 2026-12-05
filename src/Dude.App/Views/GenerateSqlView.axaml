@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.GenerateSqlView"
+             x:DataType="vm:GenerateSqlViewModel">
+  <DockPanel Margin="8">
+    <WrapPanel DockPanel.Dock="Top" ItemSpacing="6" LineSpacing="4">
+      <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}" Width="160" AutomationProperties.Name="{l:Tr Generate.Kind}" />
+      <Button Classes="accent" Content="{l:Tr Generate.ToNewConsole}" Command="{Binding ToNewConsoleCommand}" AutomationProperties.Name="{l:Tr Generate.ToNewConsole}" />
+      <Button Content="{l:Tr Generate.ToCurrentConsole}" Command="{Binding ToCurrentConsoleCommand}" AutomationProperties.Name="{l:Tr Generate.ToCurrentConsole}" />
+      <Button Content="{l:Tr Generate.ToClipboard}" Command="{Binding ToClipboardCommand}" AutomationProperties.Name="{l:Tr Generate.ToClipboard}" />
+      <Button Content="{l:Tr Generate.ToFile}" Command="{Binding ToFileCommand}" AutomationProperties.Name="{l:Tr Generate.ToFile}" />
+      <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" />
+    </WrapPanel>
+    <TextBox Text="{Binding Sql}" Margin="0,6,0,0" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="{DynamicResource DudeEditorFontFamily}"
+             AutomationProperties.Name="{l:Tr Generate.Sql}" />
+  </DockPanel>
+</UserControl>

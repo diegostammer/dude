@@ -1,9 +1,247 @@
+using System.Diagnostics.CodeAnalysis;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Dude.App.ViewModels;
 
 namespace Dude.App.Views;
 
 public sealed partial class ExplorerToolView : UserControl
 {
-    public ExplorerToolView() => AvaloniaXamlLoader.Load(this);
+    /// <summary>Format of a dragged explorer node: "source:&lt;id&gt;" or "folder:&lt;path&gt;".</summary>
+    internal static readonly DataFormat<string> NodeFormat = DataFormat.CreateStringApplicationFormat("dude-explorer-node");
+
+    private PointerPressedEventArgs? _pressed;
+    private Point _pressedAt;
+
+    public ExplorerToolView()
+    {
+        AvaloniaXamlLoader.Load(this);
+        var tree = this.FindControl<TreeView>("Tree")!;
+        tree.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
+        tree.AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel);
+        tree.AddHandler(PointerReleasedEvent, (_, _) => _pressed = null, RoutingStrategies.Tunnel);
+        tree.AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        tree.AddHandler(DragDrop.DropEvent, OnDrop);
+        tree.AddHandler(DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
+        tree.AddHandler(TextInputEvent, OnTextInput, RoutingStrategies.Bubble);
+        tree.SelectionChanged += (_, _) =>
+        {
+            (DataContext as ExplorerToolViewModel)?.SetSelection(tree.SelectedItems?.OfType<ExplorerNode>() ?? []);
+            Dispatcher.UIThread.Post(() => ShowSelected(tree), DispatcherPriority.Loaded);
+        };
+    }
+
+    /// <summary>
+    /// Scrolls the selected row into view up or down only. (The tree's own scrolling also moved it sideways to show a
+    /// whole long row, which shifted the row under the pointer between the two clicks of a double-click.)
+    /// </summary>
+    internal static void ShowSelected(TreeView tree)
+    {
+        if (tree.SelectedItem is { } selected
+            && tree.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault(i => i.DataContext == selected) is { } item
+            && item.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault() is { } header)
+        {
+            header.BringIntoView(new Rect(0, 0, 1, header.Bounds.Height));
+        }
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is ExplorerToolViewModel explorer)
+        {
+            explorer.ReadClipboard ??= ReadClipboardAsync;
+            explorer.PickFile ??= PickFileAsync;
+        }
+    }
+
+    private async Task<string?> ReadClipboardAsync() =>
+        TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
+
+    /// <summary>The platform's file chooser: a ZIP to write or to read.</summary>
+    [ExcludeFromCodeCoverage(Justification = "Native file dialogs cannot open in the headless test window; tests answer through PickFile.")]
+    private async Task<string?> PickFileAsync(FileRequest request)
+    {
+        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
+        {
+            return null;
+        }
+
+        var zip = new FilePickerFileType("ZIP") { Patterns = ["*.zip"] };
+        if (request.Save)
+        {
+            var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions { Title = request.Title, SuggestedFileName = request.SuggestedName, FileTypeChoices = [zip] }).ConfigureAwait(true);
+            return file?.TryGetLocalPath();
+        }
+
+        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions { Title = request.Title, FileTypeFilter = [zip] }).ConfigureAwait(true);
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    private static ExplorerNode? NodeAt(object? source) =>
+        (source as Visual)?.GetSelfAndVisualAncestors().OfType<TreeViewItem>().FirstOrDefault()?.DataContext as ExplorerNode;
+
+    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        _pressed = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && NodeAt(e.Source) is FolderNode or DataSourceNode ? e : null;
+        _pressedAt = e.GetPosition(this);
+    }
+
+    /// <summary>Dragging a folder or data source a few pixels starts moving it.</summary>
+    private async void OnPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_pressed is not { } pressed || Point.Distance(e.GetPosition(this), _pressedAt) < 6)
+        {
+            return;
+        }
+
+        _pressed = null;
+        var key = NodeAt(pressed.Source) switch
+        {
+            FolderNode folder => "folder:" + folder.Path,
+            DataSourceNode node => "source:" + node.Source.Id.ToString("N"),
+            _ => null,
+        };
+        if (key is null)
+        {
+            return;
+        }
+
+        var item = new DataTransferItem();
+        item.Set(NodeFormat, key);
+        var data = new DataTransfer();
+        data.Add(item);
+        await DragDrop.DoDragDropAsync(pressed, data, DragDropEffects.Move).ConfigureAwait(true);
+    }
+
+    private static void OnDragOver(object? sender, DragEventArgs e) =>
+        e.DragEffects = e.DataTransfer.Contains(NodeFormat) ? DragDropEffects.Move : DragDropEffects.None;
+
+    /// <summary>Dropping on a folder moves into it, on a data source just before it (in its folder), on empty space to the top level.</summary>
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        if (DataContext is ExplorerToolViewModel explorer && e.DataTransfer.TryGetValue(NodeFormat) is { } key)
+        {
+            Drop(explorer, key, NodeAt(e.Source));
+            e.Handled = true;
+        }
+        else if (NodeAt(e.Source) is ObjectNode target && e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath()).OfType<string>().FirstOrDefault() is { } file)
+        {
+            // A data file dropped on a table or schema opens the import wizard with it.
+            _ = (TopLevel.GetTopLevel(this)?.DataContext as MainWindowViewModel)?.ImportFileAsync(target, file);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Moves the dragged node (see <see cref="NodeFormat"/>) onto <paramref name="target"/>.</summary>
+    internal static void Drop(ExplorerToolViewModel explorer, string key, ExplorerNode? target)
+    {
+        var folder = target is FolderNode f ? f.Path : SourceOf(target)?.Source.Folder ?? string.Empty;
+        if (key.StartsWith("source:", StringComparison.Ordinal) && Guid.TryParse(key["source:".Length..], out var id))
+        {
+            if (target is DataSourceNode before)
+            {
+                explorer.MoveDataSourceBefore(id, before.Source);
+            }
+            else
+            {
+                explorer.MoveDataSource(id, folder);
+            }
+        }
+        else if (key.StartsWith("folder:", StringComparison.Ordinal))
+        {
+            explorer.MoveFolder(key["folder:".Length..], folder);
+        }
+    }
+
+    private string _typed = string.Empty;
+    private DateTime _typedAt;
+
+    /// <summary>Typing in the tree jumps to the next shown row whose name starts with what was typed (type-to-jump).</summary>
+    private void OnTextInput(object? sender, TextInputEventArgs e)
+    {
+        if (DataContext is not ExplorerToolViewModel explorer || string.IsNullOrEmpty(e.Text))
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        _typed = (now - _typedAt).TotalSeconds > 1 ? e.Text : _typed + e.Text;
+        _typedAt = now;
+        if (explorer.JumpTo(_typed))
+        {
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>The data source a node belongs to (itself, or the one above an object, database or group).</summary>
+    private static DataSourceNode? SourceOf(ExplorerNode? node)
+    {
+        while (node is not null and not DataSourceNode)
+        {
+            node = node.Parent;
+        }
+
+        return node as DataSourceNode;
+    }
+
+    /// <summary>
+    /// Double-click opens a table or view (or an object with nothing under it), and expands or collapses anything
+    /// else. A tree row toggles itself on a double-click (and marks the event handled); opening undoes that.
+    /// </summary>
+    /// <summary>Objects whose data a double-click opens (or whose DDL it shows), even when they have child rows.</summary>
+    private static readonly HashSet<Sdk.Metadata.ObjectKind> DataKinds =
+        [Sdk.Metadata.ObjectKind.Table, Sdk.Metadata.ObjectKind.View, Sdk.Metadata.ObjectKind.MaterializedView, Sdk.Metadata.ObjectKind.ForeignTable];
+
+    private void OnDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is not ExplorerToolViewModel explorer || explorer.Selected is not { } node)
+        {
+            return;
+        }
+
+        if (node is FileNode { IsDirectory: false })
+        {
+            explorer.OpenFileCommand.Execute(null);
+            return;
+        }
+
+        var action = explorer.Options.DoubleClick;
+        if (action != Core.Settings.ExplorerDoubleClick.Expand && node is ObjectNode target && (target.Children.Count == 0 || DataKinds.Contains(target.Model.Kind)))
+        {
+            if (e.Handled)
+            {
+                node.IsExpanded = !node.IsExpanded;
+            }
+
+            if (action == Core.Settings.ExplorerDoubleClick.ShowDefinition)
+            {
+                explorer.ShowDefinitionCommand.Execute(null);
+            }
+            else
+            {
+                explorer.OpenCommand.Execute(null);
+            }
+        }
+        else if (!e.Handled)
+        {
+            node.IsExpanded = !node.IsExpanded;
+        }
+    }
+
+    /// <summary>"Export data…": every row of the selected table or view to a file.</summary>
+    private void OnExportData(object? sender, RoutedEventArgs e) =>
+        (TopLevel.GetTopLevel(this)?.DataContext as MainWindowViewModel)?.ExportObject((DataContext as ExplorerToolViewModel)?.Selected);
+
+    /// <summary>"Import data…": a file into the selected table, or into a new table of the selected schema.</summary>
+    private void OnImportData(object? sender, RoutedEventArgs e) =>
+        (TopLevel.GetTopLevel(this)?.DataContext as MainWindowViewModel)?.ImportInto((DataContext as ExplorerToolViewModel)?.Selected);
 }

@@ -1,8 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:v="using:Dude.App.Views"
              xmlns:l="using:Dude.App.Localization"
              xmlns:txt="using:Dude.Core.Text"
+             xmlns:c="using:Dude.App.Controls"
              x:Class="Dude.App.Views.SettingsView"
              x:DataType="vm:SettingsDocumentViewModel">
   <Grid ColumnDefinitions="220,*">
@@ -20,45 +22,54 @@
     <ScrollViewer Grid.Column="1">
       <StackPanel Margin="20" Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
         <TextBlock Classes="h1" Text="{Binding SelectedPage.Title}" />
+        <Border Name="LockedBanner" Classes="card" IsVisible="{Binding HasLockedSettings}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <c:Icon Kind="Lock" Classes="muted" />
+            <TextBlock Text="{l:Tr Settings.LockedBanner}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
 
         <!-- Appearance -->
         <StackPanel Spacing="12" Name="AppearancePage" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=appearance}">
           <TextBlock Text="{l:Tr Settings.Theme}" />
-          <ComboBox AutomationProperties.Name="{l:Tr Settings.Theme}" Name="ThemeBox" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="240" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.Theme}" Name="ThemeBox" c:SettingLock.Path="appearance.theme" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="240" />
           <TextBlock Text="{l:Tr Settings.Accent}" />
-          <TextBox AutomationProperties.Name="{l:Tr Settings.Accent}" Text="{Binding AccentColor}" Width="160" HorizontalAlignment="Left" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.Accent}" c:SettingLock.Path="appearance.accentColor" Text="{Binding AccentColor}" Width="160" HorizontalAlignment="Left" />
           <TextBlock Text="{l:Tr Settings.UiFont}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBox AutomationProperties.Name="{l:Tr Settings.UiFont}" Text="{Binding UiFontFamily}" Width="320" />
-            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.UiFont}" Value="{Binding UiFontSize}" Minimum="9" Maximum="32" Increment="1" Width="130" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.UiFont}" c:SettingLock.Path="appearance.uiFontFamily" Text="{Binding UiFontFamily}" Width="320" />
+            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.UiFontSize}" c:SettingLock.Path="appearance.uiFontSize" Value="{Binding UiFontSize}" Minimum="9" Maximum="32" Increment="1" Width="130" />
           </StackPanel>
           <TextBlock Text="{l:Tr Settings.EditorFont}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBox AutomationProperties.Name="{l:Tr Settings.EditorFont}" Text="{Binding EditorFontFamily}" Width="320" />
-            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.EditorFont}" Value="{Binding EditorFontSize}" Minimum="8" Maximum="48" Increment="1" Width="130" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.EditorFont}" c:SettingLock.Path="appearance.editorFontFamily" Text="{Binding EditorFontFamily}" Width="320" />
+            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.EditorFontSize}" c:SettingLock.Path="appearance.editorFontSize" Value="{Binding EditorFontSize}" Minimum="8" Maximum="48" Increment="1" Width="130" />
           </StackPanel>
           <TextBlock Text="{l:Tr Settings.Zoom}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Slider AutomationProperties.Name="{l:Tr Settings.Zoom}" Value="{Binding ZoomPercent}" Minimum="50" Maximum="300" Width="320" TickFrequency="10" IsSnapToTickEnabled="True" />
+            <Slider AutomationProperties.Name="{l:Tr Settings.Zoom}" c:SettingLock.Path="appearance.zoom" Value="{Binding ZoomPercent}" Minimum="50" Maximum="300" Width="320" TickFrequency="10" IsSnapToTickEnabled="True" />
             <TextBlock Text="{Binding ZoomPercent, StringFormat='{}{0:0}%'}" VerticalAlignment="Center" />
           </StackPanel>
           <TextBlock Text="{l:Tr Settings.GridFont}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBox AutomationProperties.Name="{l:Tr Settings.GridFont}" Text="{Binding GridFontFamily}" Width="320" />
-            <NumericUpDown Value="{Binding GridFontSize}" Minimum="8" Maximum="32" Increment="1" Width="130" AutomationProperties.Name="{l:Tr Settings.FontSize}" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.GridFont}" c:SettingLock.Path="appearance.gridFontFamily" Text="{Binding GridFontFamily}" Width="320" />
+            <NumericUpDown Value="{Binding GridFontSize}" Minimum="8" Maximum="32" Increment="1" Width="130" AutomationProperties.Name="{l:Tr Settings.GridFontSize}"
+                           c:SettingLock.Path="appearance.gridFontSize" />
           </StackPanel>
           <TextBlock Text="{l:Tr Settings.FallbackFonts}" />
-          <TextBox AutomationProperties.Name="{l:Tr Settings.FallbackFonts}" Text="{Binding FallbackFontFamilies}" Width="520" HorizontalAlignment="Left" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.FallbackFonts}" c:SettingLock.Path="appearance.fallbackFontFamilies" Text="{Binding FallbackFontFamilies}" Width="520" HorizontalAlignment="Left" />
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.FallbackFontsHelp}" />
           <TextBlock Text="{l:Tr Settings.BackgroundImage}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBox AutomationProperties.Name="{l:Tr Settings.BackgroundImage}" Text="{Binding BackgroundImageFile}" Width="360" PlaceholderText="/path/to/image.png" />
-            <NumericUpDown Value="{Binding BackgroundImageOpacity}" Minimum="0" Maximum="100" Increment="5" Width="130" AutomationProperties.Name="{l:Tr Settings.Opacity}" />
-            <ComboBox ItemsSource="{Binding BackgroundFills}" SelectedItem="{Binding BackgroundImageFill}" MinWidth="110" AutomationProperties.Name="{l:Tr Settings.BackgroundFill}" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.BackgroundImage}" c:SettingLock.Path="appearance.backgroundImageFile" Text="{Binding BackgroundImageFile}" Width="360" PlaceholderText="/path/to/image.png" />
+            <NumericUpDown Value="{Binding BackgroundImageOpacity}" Minimum="0" Maximum="100" Increment="5" Width="130" AutomationProperties.Name="{l:Tr Settings.Opacity}"
+                           c:SettingLock.Path="appearance.backgroundImageOpacity" />
+            <ComboBox ItemsSource="{Binding BackgroundFills}" SelectedItem="{Binding BackgroundImageFill}" MinWidth="110" AutomationProperties.Name="{l:Tr Settings.BackgroundFill}"
+                      c:SettingLock.Path="appearance.backgroundImageFill" />
           </StackPanel>
           <TextBlock Text="{l:Tr Settings.CustomTheme}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <ComboBox AutomationProperties.Name="{l:Tr Settings.CustomTheme}" Name="CustomThemeBox" ItemsSource="{Binding CustomThemes}" SelectedItem="{Binding SelectedCustomTheme}" MinWidth="240">
+            <ComboBox AutomationProperties.Name="{l:Tr Settings.CustomTheme}" Name="CustomThemeBox" c:SettingLock.Path="appearance.customThemeFile" ItemsSource="{Binding CustomThemes}" SelectedItem="{Binding SelectedCustomTheme}" MinWidth="240">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:ThemeChoice">
                   <TextBlock Text="{Binding Name}" />
@@ -68,19 +79,44 @@
             <TextBox Text="{Binding NewThemeName}" Width="200" PlaceholderText="{l:Tr Settings.ThemeName}" AutomationProperties.Name="{l:Tr Settings.ThemeName}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="{l:Tr Settings.ThemeNew}" Command="{Binding CreateThemeCommand}" />
-            <Button Content="{l:Tr Settings.ThemeDuplicate}" Command="{Binding DuplicateThemeCommand}" />
-            <Button Content="{l:Tr Settings.ThemeRename}" Command="{Binding RenameThemeCommand}" />
-            <Button Content="{l:Tr Settings.ThemeDelete}" Command="{Binding DeleteThemeCommand}" />
+            <Button Content="{l:Tr Settings.ThemeNew}" Command="{Binding CreateThemeCommand}" AutomationProperties.Name="{l:Tr Settings.ThemeNew}" c:SettingLock.Path="appearance.customThemeFile" />
+            <Button Content="{l:Tr Settings.ThemeDuplicate}" Command="{Binding DuplicateThemeCommand}" AutomationProperties.Name="{l:Tr Settings.ThemeDuplicate}" c:SettingLock.Path="appearance.customThemeFile" />
+            <Button Content="{l:Tr Settings.ThemeRename}" Command="{Binding RenameThemeCommand}" AutomationProperties.Name="{l:Tr Settings.ThemeRename}" c:SettingLock.Path="appearance.customThemeFile" />
+            <Button Content="{l:Tr Settings.ThemeDelete}" Command="{Binding ConfirmDeleteThemeCommand}" AutomationProperties.Name="{l:Tr Settings.ThemeDelete}" c:SettingLock.Path="appearance.customThemeFile" />
           </StackPanel>
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding ThemeFolderText}" />
-          <CheckBox IsChecked="{Binding ClassicLayout}" Content="{l:Tr Settings.ClassicLayout}" />
+          <!-- Colour editor of the selected custom theme: changes apply at once -->
+          <StackPanel Name="ThemeEditor" Spacing="8" IsVisible="{Binding IsEditingTheme}">
+            <TextBlock Classes="h2" Text="{l:Tr Appearance.Color}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{l:Tr Settings.ThemeBase}" VerticalAlignment="Center" />
+              <ComboBox ItemsSource="{Binding ThemeBases}" SelectedItem="{Binding ThemeBase}" MinWidth="110" AutomationProperties.Name="{l:Tr Settings.ThemeBase}" />
+              <TextBlock Text="{l:Tr Settings.ThemeAuthor}" VerticalAlignment="Center" Margin="8,0,0,0" />
+              <TextBox Text="{Binding ThemeAuthor}" Width="220" AutomationProperties.Name="{l:Tr Settings.ThemeAuthor}" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding ThemeColors}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ThemeColorRowViewModel">
+                  <Grid ColumnDefinitions="140,Auto,Auto" Margin="0,2">
+                    <TextBlock Text="{Binding Key}" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Width="22" Height="22" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}"
+                            Background="{Binding Swatch}" Margin="0,0,8,0" />
+                    <TextBox Grid.Column="2" Text="{Binding Hex}" Width="130" PlaceholderText="#RRGGBB" AutomationProperties.Name="{Binding AccessibleName}"
+                             Classes.error="{Binding !IsValid}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Name="ThemeErrors" Text="{Binding ThemeErrors}" Foreground="OrangeRed" TextWrapping="Wrap"
+                       IsVisible="{Binding ThemeErrors, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+          <CheckBox IsChecked="{Binding ClassicLayout}" Content="{l:Tr Settings.ClassicLayout}" c:SettingLock.Path="appearance.classicLayout" />
         </StackPanel>
 
         <!-- Language -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=language}">
           <TextBlock Text="{l:Tr Settings.Language}" />
-          <ComboBox AutomationProperties.Name="{l:Tr Settings.Language}" Name="LanguageBox" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="240">
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.Language}" Name="LanguageBox" c:SettingLock.Path="language" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="240">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="l:LanguageItem">
                 <TextBlock Text="{Binding Value}" />
@@ -88,30 +124,81 @@
             </ComboBox.ItemTemplate>
           </ComboBox>
           <TextBlock Text="{l:Tr Settings.Encoding}" />
-          <ComboBox AutomationProperties.Name="{l:Tr Settings.Encoding}" Name="EncodingBox" ItemsSource="{Binding Encodings}" SelectedItem="{Binding DefaultEncoding}" MinWidth="320">
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.Encoding}" Name="EncodingBox" c:SettingLock.Path="text.defaultEncoding" ItemsSource="{Binding Encodings}" SelectedItem="{Binding DefaultEncoding}" MinWidth="320">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="txt:EncodingOption">
                 <TextBlock Text="{Binding DisplayName}" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <CheckBox IsChecked="{Binding WriteBom}" Content="{l:Tr Settings.WriteBom}" />
+          <CheckBox IsChecked="{Binding WriteBom}" Content="{l:Tr Settings.WriteBom}" c:SettingLock.Path="text.writeBom" />
+          <TextBlock Text="{l:Tr Settings.Recovery}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.Recovery}" c:SettingLock.Path="text.recoverySeconds" Value="{Binding RecoverySeconds}" Minimum="0" Maximum="3600" Increment="5"
+                         Width="160" HorizontalAlignment="Left" />
           <TextBlock Text="{l:Tr Settings.FallbackEncoding}" />
-          <ComboBox AutomationProperties.Name="{l:Tr Settings.FallbackEncoding}" ItemsSource="{Binding Encodings}" SelectedItem="{Binding FallbackEncoding}" MinWidth="320">
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.FallbackEncoding}" c:SettingLock.Path="text.fallbackEncoding" ItemsSource="{Binding Encodings}" SelectedItem="{Binding FallbackEncoding}" MinWidth="320">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="txt:EncodingOption">
                 <TextBlock Text="{Binding DisplayName}" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
+                  <TextBlock Classes="h2" Text="{l:Tr Settings.FilesSection}" Margin="0,8,0,0" />
+          <TextBlock Text="{l:Tr Settings.AutoSave}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.AutoSave}" c:SettingLock.Path="text.autoSaveSeconds" Value="{Binding AutoSaveSeconds}" Minimum="0" Maximum="3600"
+                         Width="160" HorizontalAlignment="Left" />
+          <TextBlock Text="{l:Tr Settings.LargeFiles}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.LargeFiles}" c:SettingLock.Path="text.largeFileMegabytes" Value="{Binding LargeFileMegabytes}" Minimum="1" Maximum="2048"
+                         Width="160" HorizontalAlignment="Left" />
+          <CheckBox IsChecked="{Binding UseEditorConfig}" Content="{l:Tr Settings.UseEditorConfig}" c:SettingLock.Path="text.useEditorConfig" />
+          <CheckBox IsChecked="{Binding FormatSqlOnSave}" Content="{l:Tr Settings.FormatSqlOnSave}" c:SettingLock.Path="text.formatSqlOnSave" />
+          <TextBlock Text="{l:Tr Settings.OfflineDialect}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.OfflineDialect}" c:SettingLock.Path="text.offlineDialect" ItemsSource="{Binding OfflineDialects}" SelectedItem="{Binding OfflineDialect}" MinWidth="240" />
+        </StackPanel>
+
+        <!-- Terminal -->
+        <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=terminal}">
+          <TextBlock Text="{l:Tr Settings.TerminalDefault}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.TerminalDefault}" c:SettingLock.Path="terminal.defaultProfile" ItemsSource="{Binding TerminalProfiles}" SelectedItem="{Binding TerminalDefault}" MinWidth="240" />
+          <TextBlock Text="{l:Tr Settings.TerminalProfiles}" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.TerminalProfilesHelp}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.TerminalProfiles}" c:SettingLock.Path="terminal.profiles" Text="{Binding TerminalCustomProfiles}" AcceptsReturn="True" Height="90" Width="520"
+                   HorizontalAlignment="Left" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="pwsh = pwsh -NoLogo -NoProfile -Command -" />
+          <!-- The PowerShell editor: PowerShell 7 and PowerShell Editor Services -->
+          <TextBlock Classes="section" Text="{l:Tr Settings.PowerShell}" Margin="0,8,0,0" />
+          <TextBlock Text="{l:Tr Settings.PowerShellPath}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.PowerShellPath}" c:SettingLock.Path="powerShell.executable" Text="{Binding PowerShellExecutable, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" PlaceholderText="{l:Tr Settings.PowerShellOnPath}" />
+          <TextBlock Text="{l:Tr Settings.EditorServicesPath}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.EditorServicesPath}" c:SettingLock.Path="powerShell.editorServices" Text="{Binding PowerShellEditorServices, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" />
+          <SelectableTextBlock Name="PowerShellStatus" Classes="muted" FontSize="12" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{Binding PowerShellStatus}" />
+        </StackPanel>
+
+        <!-- Permissions -->
+        <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=permissions}">
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.PermissionsHelp}" />
+          <TextBlock Text="{l:Tr Settings.PermissionType}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.PermissionType}" ItemsSource="{Binding PermissionTypes}" SelectedItem="{Binding PermissionType}" MinWidth="240" />
+          <Grid ColumnDefinitions="200,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" IsVisible="{Binding PermissionType, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{l:Tr Settings.PermissionQuery}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionQuery}" c:SettingLock.Path="permissions.rules" ItemsSource="{Binding PermissionActions}" SelectedItem="{Binding QueryPermission}" MinWidth="160" />
+            <TextBlock Grid.Row="1" Text="{l:Tr Settings.PermissionDataChange}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionDataChange}" c:SettingLock.Path="permissions.rules" ItemsSource="{Binding PermissionActions}" SelectedItem="{Binding DataChangePermission}" MinWidth="160" />
+            <TextBlock Grid.Row="2" Text="{l:Tr Settings.PermissionStructure}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionStructure}" c:SettingLock.Path="permissions.rules" ItemsSource="{Binding PermissionActions}" SelectedItem="{Binding StructurePermission}" MinWidth="160" />
+            <TextBlock Grid.Row="3" Text="{l:Tr Settings.PermissionOther}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="3" Grid.Column="1" AutomationProperties.Name="{l:Tr Settings.PermissionOther}" c:SettingLock.Path="permissions.rules" ItemsSource="{Binding PermissionActions}" SelectedItem="{Binding OtherPermission}" MinWidth="160" />
+          </Grid>
+          <CheckBox IsChecked="{Binding ConfirmCodeObjects}" Content="{l:Tr Settings.ConfirmCodeObjects}" c:SettingLock.Path="permissions.confirmCodeObjects" />
         </StackPanel>
 
         <!-- Keymap -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=keymap}">
           <TextBlock Text="{l:Tr Settings.KeymapPreset}" />
-          <ComboBox AutomationProperties.Name="{l:Tr Settings.KeymapPreset}" ItemsSource="{Binding KeymapPresets}" SelectedItem="{Binding KeymapPreset}" MinWidth="240" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.KeymapPreset}" c:SettingLock.Path="keymap" ItemsSource="{Binding KeymapPresets}" SelectedItem="{Binding KeymapPreset}" MinWidth="240" />
           <TextBlock Text="{l:Tr Settings.Shortcuts}" />
-          <ListBox AutomationProperties.Name="{l:Tr Settings.Shortcuts}" ItemsSource="{Binding Shortcuts}" SelectedItem="{Binding SelectedShortcut}" MaxHeight="360">
+          <ListBox AutomationProperties.Name="{l:Tr Settings.Shortcuts}" c:SettingLock.Path="shortcuts" ItemsSource="{Binding Shortcuts}" SelectedItem="{Binding SelectedShortcut}" MaxHeight="360">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:ShortcutRowViewModel">
                 <Grid ColumnDefinitions="2*,*,2*">
@@ -126,113 +213,235 @@
             </ListBox.ItemTemplate>
           </ListBox>
           <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding SelectedShortcut, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBox AutomationProperties.Name="{l:Tr Settings.Conflict}" Text="{Binding SelectedShortcut.Gestures}" Width="320" PlaceholderText="Ctrl+Shift+P, F1" />
-            <Button Content="{l:Tr Settings.Apply}" Command="{Binding ApplyShortcutCommand}" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.ShortcutGestures}" Text="{Binding SelectedShortcut.Gestures}" Width="320" PlaceholderText="Ctrl+Shift+P, F1" />
+            <Button Content="{l:Tr Settings.Apply}" Command="{Binding ApplyShortcutCommand}" AutomationProperties.Name="{l:Tr Settings.ApplyShortcut}" />
           </StackPanel>
-          <Button Content="{l:Tr Settings.ResetShortcuts}" Command="{Binding ResetShortcutsCommand}" />
+          <Button Content="{l:Tr Settings.ResetShortcuts}" Command="{Binding ResetShortcutsCommand}" AutomationProperties.Name="{l:Tr Settings.ResetShortcuts}" c:SettingLock.Path="shortcuts" />
           <TextBlock Classes="h2" Text="{l:Tr Settings.QuickLists}" Margin="0,8,0,0" />
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.QuickListsHelp}" />
-          <ListBox AutomationProperties.Name="{l:Tr Settings.Conflict}" Name="QuickListBox" ItemsSource="{Binding QuickLists}" SelectedItem="{Binding SelectedQuickList}" MaxHeight="220">
+          <ListBox AutomationProperties.Name="{l:Tr Settings.QuickLists}" Name="QuickListBox" c:SettingLock.Path="quickLists" ItemsSource="{Binding QuickLists}" SelectedItem="{Binding SelectedQuickList}" MaxHeight="220">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:QuickListRowViewModel">
-                <Grid ColumnDefinitions="160,*,140" ColumnSpacing="6">
+                <Grid ColumnDefinitions="160,*,140" RowDefinitions="Auto,Auto" ColumnSpacing="6">
                   <TextBox Text="{Binding Name}" AutomationProperties.Name="{l:Tr Settings.QuickListNameLabel}" />
                   <TextBox Grid.Column="1" Text="{Binding Commands}" PlaceholderText="view.log, view.tasks" AutomationProperties.Name="{l:Tr Settings.QuickListCommands}" />
-                  <TextBox Grid.Column="2" Text="{Binding Shortcut}" PlaceholderText="Ctrl+Alt+1" AutomationProperties.Name="{l:Tr Settings.QuickListShortcut}" />
+                  <TextBox Grid.Column="2" Text="{Binding Shortcut}" PlaceholderText="Ctrl+Alt+1" AutomationProperties.Name="{l:Tr Settings.QuickListShortcut}"
+                           Classes.error="{Binding HasConflict}" ToolTip.Tip="{Binding Conflict}" />
+                  <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Name="QuickListConflict" Text="{Binding Conflict}" Foreground="OrangeRed" TextWrapping="Wrap" IsVisible="{Binding HasConflict}" />
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="{l:Tr Settings.QuickListAdd}" Command="{Binding AddQuickListCommand}" />
-            <Button Content="{l:Tr Settings.QuickListRemove}" Command="{Binding RemoveQuickListCommand}" />
-            <Button Content="{l:Tr Settings.Apply}" Command="{Binding SaveQuickListsCommand}" />
+            <Button Content="{l:Tr Settings.QuickListAdd}" Command="{Binding AddQuickListCommand}" AutomationProperties.Name="{l:Tr Settings.QuickListAdd}" c:SettingLock.Path="quickLists" />
+            <Button Content="{l:Tr Settings.QuickListRemove}" Command="{Binding RemoveQuickListCommand}" AutomationProperties.Name="{l:Tr Settings.QuickListRemove}" c:SettingLock.Path="quickLists" />
+            <Button Content="{l:Tr Settings.Apply}" Command="{Binding SaveQuickListsCommand}" AutomationProperties.Name="{l:Tr Settings.SaveQuickLists}" c:SettingLock.Path="quickLists" />
           </StackPanel>
         </StackPanel>
 
         <!-- Tabs -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=tabs}">
           <TextBlock Text="{l:Tr Settings.TabPlacement}" />
-          <ComboBox AutomationProperties.Name="{l:Tr Settings.TabPlacement}" ItemsSource="{Binding TabPlacements}" SelectedItem="{Binding TabPlacement}" MinWidth="240" />
-          <CheckBox IsChecked="{Binding AllowMultipleTabsPerObject}" Content="{l:Tr Settings.MultipleTabs}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.TabPlacement}" c:SettingLock.Path="tabs.placement" ItemsSource="{Binding TabPlacements}" SelectedItem="{Binding TabPlacement}" MinWidth="240" />
+          <CheckBox IsChecked="{Binding AllowMultipleTabsPerObject}" Content="{l:Tr Settings.MultipleTabs}" c:SettingLock.Path="tabs.allowMultipleTabsPerObject" />
           <TextBlock Text="{l:Tr Settings.ClosedTabHistory}" />
-          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ClosedTabHistory}" Value="{Binding ClosedTabHistory}" Minimum="0" Maximum="200" Width="160" HorizontalAlignment="Left" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ClosedTabHistory}" c:SettingLock.Path="tabs.closedTabHistory" Value="{Binding ClosedTabHistory}" Minimum="0" Maximum="200" Width="160" HorizontalAlignment="Left" />
+          <CheckBox IsChecked="{Binding FullDataSourceNames}" Content="{l:Tr Settings.FullDataSourceNames}" c:SettingLock.Path="tabs.fullDataSourceNames" AutomationProperties.Name="{l:Tr Settings.FullDataSourceNames}" />
+          <TextBlock Text="{l:Tr Settings.LabelPattern}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.LabelPattern}" c:SettingLock.Path="tabs.labelPattern" Text="{Binding TabLabelPattern}" Width="420" HorizontalAlignment="Left"
+                   PlaceholderText="{}{title} · {connection}" />
+          <CheckBox IsChecked="{Binding MiddleClickCloses}" Content="{l:Tr Settings.MiddleClickCloses}" c:SettingLock.Path="tabs.middleClickCloses" />
+          <TextBlock Text="{l:Tr Settings.DoubleClick}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.DoubleClick}" c:SettingLock.Path="tabs.doubleClick" ItemsSource="{Binding TabDoubleClicks}" SelectedItem="{Binding TabDoubleClick}" MinWidth="240" />
+          <TextBlock Text="{l:Tr Settings.OpenIn}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.OpenIn}" c:SettingLock.Path="tabs.openIn" ItemsSource="{Binding TabTargets}" SelectedItem="{Binding OpenIn}" MinWidth="240" />
+          <TextBlock Classes="h2" Text="{l:Tr Settings.Favorites}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" Text="{l:Tr Favorites.None}" IsVisible="{Binding !HasFavorites}" />
+          <ItemsControl Name="FavoriteList" ItemsSource="{Binding Favorites}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FavoriteItem">
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Gesture}" Classes="muted" MinWidth="60" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <Button Grid.Column="2" Content="{l:Tr Settings.QuickListRemove}" Command="{Binding Remove}" AutomationProperties.Name="{Binding RemoveName}" Margin="8,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
 
         <!-- Accessibility -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=accessibility}">
-          <CheckBox IsChecked="{Binding AlwaysShowFocus}" Content="{l:Tr Settings.AlwaysShowFocus}" />
+          <CheckBox IsChecked="{Binding AlwaysShowFocus}" Content="{l:Tr Settings.AlwaysShowFocus}" c:SettingLock.Path="accessibility.alwaysShowFocus" />
           <TextBlock Text="{l:Tr Settings.KeyboardOnly}" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.KeyboardOnlyHelp}" />
-          <Button Content="{l:Tr Settings.UseKeyboardOnly}" Command="{Binding UseKeyboardOnlyKeymapCommand}" />
+          <Button Content="{l:Tr Settings.UseKeyboardOnly}" Command="{Binding UseKeyboardOnlyKeymapCommand}" AutomationProperties.Name="{l:Tr Settings.UseKeyboardOnly}" c:SettingLock.Path="keymap" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.ScreenReaderHelp}" />
         </StackPanel>
 
         <!-- Notifications -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=notifications}">
-          <CheckBox IsChecked="{Binding ShowToasts}" Content="{l:Tr Settings.ShowToasts}" />
+          <CheckBox IsChecked="{Binding ShowToasts}" Content="{l:Tr Settings.ShowToasts}" c:SettingLock.Path="notifications.showToasts" />
           <TextBlock Text="{l:Tr Settings.AutoClose}" />
-          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.AutoClose}" Value="{Binding AutoCloseSeconds}" Minimum="0" Maximum="120" Width="160" HorizontalAlignment="Left" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.AutoClose}" c:SettingLock.Path="notifications.autoCloseSeconds" Value="{Binding AutoCloseSeconds}" Minimum="0" Maximum="120" Width="160" HorizontalAlignment="Left" />
           <TextBlock Text="{l:Tr Settings.MutedGroups}" />
-          <TextBox AutomationProperties.Name="{l:Tr Settings.MutedGroups}" Text="{Binding MutedGroups}" Width="420" HorizontalAlignment="Left" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.MutedGroups}" c:SettingLock.Path="notifications.mutedGroups" Text="{Binding MutedGroups}" Width="420" HorizontalAlignment="Left" />
         </StackPanel>
 
         <!-- Passwords -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=passwords}">
           <TextBlock Text="{l:Tr Settings.PasswordStorage}" />
-          <ComboBox AutomationProperties.Name="{l:Tr Settings.PasswordStorage}" ItemsSource="{Binding PasswordStorages}" SelectedItem="{Binding PasswordStorage}" MinWidth="240" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.PasswordStorage}" c:SettingLock.Path="security.passwordStorage" ItemsSource="{Binding PasswordStorages}" SelectedItem="{Binding PasswordStorage}" MinWidth="240" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.PasswordStorageHelp}" />
+          <CheckBox IsChecked="{Binding RequirePin}" Content="{l:Tr Settings.RequirePin}" c:SettingLock.Path="security.requirePin" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Settings.SetPin}" Command="{Binding SetPinCommand}" AutomationProperties.Name="{l:Tr Settings.SetPin}" c:SettingLock.Path="security.pinHash" />
+            <TextBlock Text="{l:Tr Settings.PinMinLength}" VerticalAlignment="Center" Margin="8,0,0,0" />
+            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.PinMinLength}" c:SettingLock.Path="security.pinMinLength" Value="{Binding PinMinLength}" Minimum="1" Maximum="64"
+                           Width="120" />
+          </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Settings.TrustedCommands}" Margin="0,8,0,0" />
+          <CheckBox IsChecked="{Binding ConfirmShellCommands}" Content="{l:Tr Settings.ConfirmShellCommands}" c:SettingLock.Path="security.confirmShellCommands" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.TrustedCommands}" Text="{Binding TrustedCommandList}" AcceptsReturn="True" Height="90" Width="520" HorizontalAlignment="Left"
+                   FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="pass show db/prod" />
+          <Button Content="{l:Tr Settings.SaveTrustedCommands}" Command="{Binding SaveTrustedCommandsCommand}" AutomationProperties.Name="{l:Tr Settings.SaveTrustedCommands}" />
+          <TextBlock Classes="h2" Text="{l:Tr Settings.EncryptDataSources}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.EncryptDataSourcesHelp}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Settings.SetDataSourcesPassword}" Command="{Binding EncryptDataSourcesCommand}" AutomationProperties.Name="{l:Tr Settings.SetDataSourcesPassword}" />
+            <TextBlock Text="{l:Tr Settings.DataSourcesEncrypted}" VerticalAlignment="Center" IsVisible="{Binding DataSourcesEncrypted}" Classes="muted" />
+          </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Policy.Title}" Margin="0,8,0,0" IsVisible="{Binding HasRestrictions}" />
+          <TextBlock Name="RestrictionList" TextWrapping="Wrap" Text="{Binding Restrictions}" IsVisible="{Binding HasRestrictions}" />
+          <TextBlock Classes="h2" Text="{l:Tr Settings.SavedSecrets}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.Encryption}" />
+          <TextBlock Classes="muted" Text="{l:Tr Settings.NoSavedSecrets}" IsVisible="{Binding !HasSavedSecrets}" />
+          <ItemsControl Name="SavedSecretList" ItemsSource="{Binding SavedSecrets}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SavedSecretRowViewModel">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Content="{l:Tr Settings.Forget}" Command="{Binding Forget}" AutomationProperties.Name="{Binding ForgetName}" Margin="8,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
 
         <!-- Network -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=network}">
           <TextBlock Text="{l:Tr Settings.Proxy}" />
-          <ComboBox AutomationProperties.Name="{l:Tr Settings.Proxy}" ItemsSource="{Binding ProxyModes}" SelectedItem="{Binding ProxyMode}" MinWidth="240" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.Proxy}" c:SettingLock.Path="proxy.mode" ItemsSource="{Binding ProxyModes}" SelectedItem="{Binding ProxyMode}" MinWidth="240" />
           <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsManualProxy}">
-            <TextBox AutomationProperties.Name="{l:Tr Settings.Proxy}" Text="{Binding ProxyHost}" Width="300" PlaceholderText="proxy.example.com" />
-            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.Proxy}" Value="{Binding ProxyPort}" Minimum="1" Maximum="65535" Width="140" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyHost}" c:SettingLock.Path="proxy.host" Text="{Binding ProxyHost}" Width="200" PlaceholderText="proxy.example.com" />
+            <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ProxyPort}" c:SettingLock.Path="proxy.port" Value="{Binding ProxyPort}" Minimum="1" Maximum="65535" Width="140" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyUser}" c:SettingLock.Path="proxy.user" Text="{Binding ProxyUser}" Width="160" PlaceholderText="{l:Tr Settings.ProxyUser}" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyPassword}" c:SettingLock.Path="proxy.user" Text="{Binding ProxyPassword}" Width="160" PasswordChar="•"
+                     PlaceholderText="{l:Tr Settings.ProxyPassword}" />
           </StackPanel>
           <TextBlock Text="{l:Tr Settings.ProxyBypass}" />
-          <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyBypass}" Text="{Binding ProxyBypass}" Width="420" HorizontalAlignment="Left" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.ProxyBypass}" c:SettingLock.Path="proxy.bypass" Text="{Binding ProxyBypass}" Width="420" HorizontalAlignment="Left" />
           <TextBlock Text="{l:Tr Settings.Certificates}" />
-          <TextBox AutomationProperties.Name="{l:Tr Settings.Certificates}" Text="{Binding TrustedCertificates}" AcceptsReturn="True" Height="90" Width="520" HorizontalAlignment="Left" PlaceholderText="/path/to/ca.pem" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.Certificates}" c:SettingLock.Path="security.trustedCertificateFiles" Text="{Binding TrustedCertificates}" AcceptsReturn="True" Height="90" Width="520" HorizontalAlignment="Left" PlaceholderText="/path/to/ca.pem" />
+          <Button Content="{l:Tr Certificates.Import}" Command="{Binding ImportCertificateCommand}" AutomationProperties.Name="{l:Tr Certificates.Import}" HorizontalAlignment="Left" />
+          <ItemsControl ItemsSource="{Binding Certificates}" MaxWidth="720" HorizontalAlignment="Left">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CertificateItem">
+                <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4" Padding="8" Margin="0,0,0,6">
+                  <Grid ColumnDefinitions="110,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
+                    <TextBlock Grid.ColumnSpan="2" Text="{Binding Alias}" FontWeight="SemiBold" />
+                    <Button Grid.Column="2" Content="{l:Tr Certificates.Remove}" AutomationProperties.Name="{l:Tr Certificates.Remove}"
+                            Command="{Binding $parent[ItemsControl].((vm:SettingsDocumentViewModel)DataContext).RemoveCertificateCommand}" CommandParameter="{Binding}" />
+                    <TextBlock Grid.Row="1" Classes="muted" Text="{l:Tr Certificates.Subject}" />
+                    <SelectableTextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Subject}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="2" Classes="muted" Text="{l:Tr Certificates.Expires}" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Expires}" />
+                    <TextBlock Grid.Row="3" Classes="muted" Text="SHA-256" />
+                    <SelectableTextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Fingerprint}" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="11" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <CheckBox IsChecked="{Binding UseSystemCertificates}" Content="{l:Tr Settings.SystemCertificates}" c:SettingLock.Path="security.useSystemCertificates" AutomationProperties.Name="{l:Tr Settings.SystemCertificates}" />
+        </StackPanel>
+
+        <!-- Connections -->
+        <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=connections}">
+          <TextBlock Text="{l:Tr Settings.TemplatesFolder}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox AutomationProperties.Name="{l:Tr Settings.TemplatesFolder}" c:SettingLock.Path="connectivity.templatesFolder" Text="{Binding TemplatesFolder}" Width="420" PlaceholderText="{Binding DefaultTemplatesFolder}" />
+            <Button Content="{l:Tr Common.Browse}" Command="{Binding BrowseTemplatesFolderCommand}" AutomationProperties.Name="{l:Tr Settings.BrowseTemplates}" />
+          </StackPanel>
+          <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.ConnectionTemplatesHelp}" />
+          <TextBlock Text="{l:Tr Settings.SharedFolders}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.SharedFolders}" c:SettingLock.Path="connectivity.sharedFolders" Text="{Binding SharedFolders}" AcceptsReturn="True" Height="80" Width="520" HorizontalAlignment="Left" PlaceholderText="/mnt/team/databases" />
+          <Button Content="{l:Tr Settings.AddSharedFolder}" Command="{Binding AddSharedFolderCommand}" AutomationProperties.Name="{l:Tr Settings.AddSharedFolder}" HorizontalAlignment="Left" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.SharedFoldersHelp}" />
         </StackPanel>
 
         <!-- Startup -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=startup}">
-          <CheckBox IsChecked="{Binding ShowWelcomeOnStartup}" Content="{l:Tr Settings.ShowWelcome}" />
-          <CheckBox IsChecked="{Binding RestoreLayout}" Content="{l:Tr Settings.RestoreLayout}" />
-          <CheckBox IsChecked="{Binding ReopenLastWorkspace}" Content="{l:Tr Settings.ReopenWorkspace}" />
-          <CheckBox IsChecked="{Binding AllowMultipleInstances}" Content="{l:Tr Settings.MultipleInstances}" />
+          <CheckBox IsChecked="{Binding ShowWelcomeOnStartup}" Content="{l:Tr Settings.ShowWelcome}" c:SettingLock.Path="startup.showWelcomeOnStartup" />
+          <CheckBox IsChecked="{Binding RestoreLayout}" Content="{l:Tr Settings.RestoreLayout}" c:SettingLock.Path="startup.restoreLayout" />
+          <CheckBox IsChecked="{Binding ReopenLastWorkspace}" Content="{l:Tr Settings.ReopenWorkspace}" c:SettingLock.Path="startup.reopenLastWorkspace" />
+          <CheckBox IsChecked="{Binding AllowMultipleInstances}" Content="{l:Tr Settings.MultipleInstances}" c:SettingLock.Path="startup.allowMultipleInstances" />
+          <TextBlock Text="{l:Tr Settings.StartupTabs}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox AutomationProperties.Name="{l:Tr Settings.StartupTabs}" c:SettingLock.Path="startup.tabs" ItemsSource="{Binding StartupTabChoices}" SelectedItem="{Binding StartupTabs}" MinWidth="200" />
+            <Button Content="{l:Tr Cmd.SaveStartupTabs}" Command="{Binding SaveStartupTabsCommand}" AutomationProperties.Name="{l:Tr Cmd.SaveStartupTabs}" c:SettingLock.Path="startup.tabs" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="{Binding RecentWorkspacesText}" VerticalAlignment="Center" />
+            <Button Content="{l:Tr Settings.ClearRecentWorkspaces}" Command="{Binding ClearRecentWorkspacesCommand}" AutomationProperties.Name="{l:Tr Settings.ClearRecentWorkspaces}"
+                    c:SettingLock.Path="recentWorkspaces" />
+          </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Settings.TrustedWorkspaces}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" Text="{l:Tr Settings.NoTrustedWorkspaces}" IsVisible="{Binding !HasTrustedWorkspaces}" />
+          <ItemsControl Name="TrustedWorkspaceList" ItemsSource="{Binding TrustedWorkspaces}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TrustedWorkspaceRowViewModel">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <Button Grid.Column="1" Content="{l:Tr Settings.Revoke}" Command="{Binding Revoke}" AutomationProperties.Name="{Binding RevokeName}" Margin="8,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
 
         <!-- Presentation -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=presentation}">
           <TextBlock Text="{l:Tr Settings.PresenterScale}" />
-          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.PresenterScale}" Value="{Binding PresenterScalePercent}" Minimum="100" Maximum="300" Increment="10" Width="160" HorizontalAlignment="Left" />
-          <CheckBox IsChecked="{Binding ShowActionOverlay}" Content="{l:Tr Settings.ActionOverlay}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.PresenterScale}" c:SettingLock.Path="presentation.presenterScale" Value="{Binding PresenterScalePercent}" Minimum="100" Maximum="300" Increment="10" Width="160" HorizontalAlignment="Left" />
+          <CheckBox IsChecked="{Binding ShowActionOverlay}" Content="{l:Tr Settings.ActionOverlay}" c:SettingLock.Path="presentation.showActionOverlay" />
         </StackPanel>
 
         <!-- Advanced -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=advanced}">
-          <CheckBox IsChecked="{Binding PreviewFeatures}" Content="{l:Tr Settings.Preview}" />
+          <CheckBox IsChecked="{Binding PreviewFeatures}" Content="{l:Tr Settings.Preview}" c:SettingLock.Path="previewFeatures" />
           <TextBlock Text="{l:Tr Settings.LogLevel}" />
-          <ComboBox AutomationProperties.Name="{l:Tr Settings.LogLevel}" ItemsSource="{Binding LogLevels}" SelectedItem="{Binding LogLevel}" MinWidth="240" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.LogLevel}" c:SettingLock.Path="logLevel" ItemsSource="{Binding LogLevels}" SelectedItem="{Binding LogLevel}" MinWidth="240" />
           <TextBlock Text="{l:Tr Settings.AdvancedOptions}" />
-          <TextBox AutomationProperties.Name="{l:Tr Settings.AdvancedOptions}" Text="{Binding AdvancedOptions}" AcceptsReturn="True" Height="120" Width="520" HorizontalAlignment="Left" PlaceholderText="grid.maxRows = 500" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.AdvancedOptions}" c:SettingLock.Path="advanced" Text="{Binding AdvancedOptions}" AcceptsReturn="True" Height="120" Width="520" HorizontalAlignment="Left" PlaceholderText="grid.maxRows = 500" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.AdvancedHelp}" />
           <TextBlock Classes="h2" Text="{l:Tr Settings.Runtime}" Margin="0,8,0,0" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.RuntimeHelp}" />
           <TextBlock Text="{l:Tr Settings.HeapLimit}" />
-          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.HeapLimit}" Value="{Binding HeapHardLimitMb}" Minimum="0" Maximum="262144" Increment="256" Width="200" HorizontalAlignment="Left" />
-          <CheckBox IsChecked="{Binding ServerGc}" Content="{l:Tr Settings.ServerGc}" />
-          <CheckBox IsChecked="{Binding ConcurrentGc}" Content="{l:Tr Settings.ConcurrentGc}" />
-          <CheckBox IsChecked="{Binding TieredPgo}" Content="{l:Tr Settings.TieredPgo}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.HeapLimit}" c:SettingLock.Path="runtime.heapHardLimitMb" Value="{Binding HeapHardLimitMb}" Minimum="0" Maximum="262144" Increment="256" Width="200" HorizontalAlignment="Left" />
+          <CheckBox IsChecked="{Binding ServerGc}" Content="{l:Tr Settings.ServerGc}" c:SettingLock.Path="runtime.serverGc" />
+          <CheckBox IsChecked="{Binding ConcurrentGc}" Content="{l:Tr Settings.ConcurrentGc}" c:SettingLock.Path="runtime.concurrentGc" />
+          <CheckBox IsChecked="{Binding TieredPgo}" Content="{l:Tr Settings.TieredPgo}" c:SettingLock.Path="runtime.tieredPgo" />
+          <TextBlock Text="{l:Tr Settings.RuntimeExtra}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.RuntimeExtra}" c:SettingLock.Path="runtime.extra" Text="{Binding RuntimeExtra}" AcceptsReturn="True" Height="70" Width="520"
+                   HorizontalAlignment="Left" PlaceholderText="DOTNET_TieredCompilation=0" />
           <SelectableTextBlock Text="{Binding RuntimeSummary}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
           <TextBlock Classes="muted" FontSize="12" Text="{Binding RuntimeCurrent}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Text="{l:Tr Settings.Confirmations}" VerticalAlignment="Center" />
             <TextBlock Text="{Binding SuppressedConfirmationCount}" VerticalAlignment="Center" Classes="muted" />
-            <Button Content="{l:Tr Settings.ResetConfirmations}" Command="{Binding ResetConfirmationsCommand}" />
+            <Button Content="{l:Tr Settings.ResetConfirmations}" Command="{Binding ResetConfirmationsCommand}" AutomationProperties.Name="{l:Tr Settings.ResetConfirmations}"
+                    c:SettingLock.Path="suppressedConfirmations" />
           </StackPanel>
         </StackPanel>
 
@@ -259,10 +468,53 @@
             <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding IsPortable}" />
           </Grid>
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="{l:Tr Settings.SupportBundle}" Command="{Binding CreateSupportBundleCommand}" />
-            <Button Content="{l:Tr Settings.ClearCaches}" Command="{Binding ClearCachesCommand}" />
-            <Button Content="{l:Tr Settings.Reset}" Command="{Binding ResetSettingsCommand}" />
+            <Button Content="{l:Tr Settings.SupportBundle}" Command="{Binding CreateSupportBundleCommand}" AutomationProperties.Name="{l:Tr Settings.SupportBundle}" />
+            <Button Content="{l:Tr Settings.ClearCaches}" Command="{Binding ClearCachesCommand}" AutomationProperties.Name="{l:Tr Settings.ClearCaches}" />
+            <Button Content="{l:Tr Cmd.CopySystemInfo}" Command="{Binding CopySystemInfoCommand}" AutomationProperties.Name="{l:Tr Cmd.CopySystemInfo}" />
+            <Button Content="{l:Tr Cmd.OpenLogFile}" Command="{Binding OpenLogFileCommand}" AutomationProperties.Name="{l:Tr Cmd.OpenLogFile}" />
           </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Diagnostics.Performance}" Margin="0,8,0,0" />
+          <SelectableTextBlock Name="PerformanceSummary" Text="{Binding PerformanceSummary}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Diagnostics.Refresh}" Command="{Binding RefreshDiagnosticsCommand}" AutomationProperties.Name="{l:Tr Diagnostics.RefreshName}" />
+            <Button Content="{l:Tr Diagnostics.SaveReport}" Command="{Binding SavePerformanceReportCommand}" AutomationProperties.Name="{l:Tr Diagnostics.SaveReport}" />
+          </StackPanel>
+          <TextBlock Classes="h2" Text="{l:Tr Diagnostics.Drivers}" Margin="0,8,0,0" />
+          <ItemsControl Name="DriverList" ItemsSource="{Binding Drivers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DriverRowViewModel">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <Button Grid.Column="1" Content="{l:Tr Diagnostics.Close}" Command="{Binding Close}" IsEnabled="{Binding HasConnections}"
+                          AutomationProperties.Name="{Binding CloseName}" Margin="8,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{l:Tr Settings.ExportImport}" Margin="0,8,0,0" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{l:Tr Cmd.ExportSettings}" Command="{Binding ExportSettingsCommand}" AutomationProperties.Name="{l:Tr Cmd.ExportSettings}" />
+            <Button Content="{l:Tr Cmd.ImportSettings}" Command="{Binding ImportSettingsCommand}" AutomationProperties.Name="{l:Tr Cmd.ImportSettings}" />
+            <Button Content="{l:Tr Settings.Reset}" Command="{Binding ConfirmResetSettingsCommand}" AutomationProperties.Name="{l:Tr Settings.Reset}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- SQL editor, execution and code style (query console) -->
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=editor}">
+          <v:EditorSettingsView DataContext="{Binding Console}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=execution}">
+          <v:ExecutionSettingsView DataContext="{Binding Console}" />
+          <v:DataEditorSettingsView DataContext="{Binding DataEditor}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=codestyle}">
+          <v:CodeStyleSettingsView DataContext="{Binding Console}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=templates}">
+          <v:TemplatesSettingsView DataContext="{Binding Console}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=runconfigs}">
+          <v:RunConfigurationsSettingsView DataContext="{Binding RunConfigurations}" />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>

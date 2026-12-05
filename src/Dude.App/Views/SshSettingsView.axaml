@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             xmlns:core="using:Dude.Core.Connections"
+             x:Class="Dude.App.Views.SshSettingsView"
+             x:DataType="vm:NetworkSettingsEditor">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="8">
+    <CheckBox IsChecked="{Binding SshEnabled}" Content="{l:Tr DataSource.SshUse}" AutomationProperties.Name="{l:Tr DataSource.SshUse}" />
+    <CheckBox IsChecked="{Binding UseSshConfig}" Content="{l:Tr Ssh.UseConfig}" AutomationProperties.Name="{l:Tr Ssh.UseConfig}" />
+    <Grid ColumnDefinitions="260,*">
+      <TextBlock Classes="label" Text="{l:Tr Ssh.Client}" />
+      <ComboBox Grid.Column="1" ItemsSource="{Binding SshClients}" SelectedItem="{Binding SshClient}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Ssh.Client}" />
+    </Grid>
+
+    <TextBlock Text="{l:Tr Ssh.Hops}" FontWeight="SemiBold" Margin="0,8,0,0" />
+    <TextBlock Text="{l:Tr Ssh.HopsHint}" Classes="muted" TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="220,*">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
+          <Button Command="{Binding AddHopCommand}" AutomationProperties.Name="{l:Tr Ssh.AddHop}" ToolTip.Tip="{l:Tr Ssh.AddHop}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:Icon Kind="Plus" />
+              <TextBlock Text="{l:Tr Ssh.AddHop}" />
+            </StackPanel>
+          </Button>
+          <Button Content="{l:Tr Ssh.RemoveHop}" Command="{Binding RemoveHopCommand}" IsEnabled="{Binding HasHop}" AutomationProperties.Name="{l:Tr Ssh.RemoveHop}" />
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Hops}" SelectedItem="{Binding SelectedHop}" MinHeight="90" AutomationProperties.Name="{l:Tr Ssh.Hops}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SshHopItem">
+              <TextBlock Text="{Binding Label}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+
+      <Grid Grid.Column="1" Margin="16,0,0,0" ColumnDefinitions="150,*,Auto,80" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6"
+            IsVisible="{Binding HasHop}">
+        <TextBlock Classes="label" Text="{l:Tr Ssh.Host}" />
+        <AutoCompleteBox Grid.Column="1" Text="{Binding SelectedHop.Host}" ItemsSource="{Binding SshConfigHosts}" FilterMode="StartsWith" MinimumPrefixLength="0"
+                         PlaceholderText="{l:Tr Ssh.HostHint}" AutomationProperties.Name="{l:Tr Ssh.Host}" />
+        <TextBlock Grid.Column="2" Classes="label" Margin="12,0" Text="{l:Tr DataSource.Port}" />
+        <TextBox Grid.Column="3" Text="{Binding SelectedHop.Port}" AutomationProperties.Name="{l:Tr DataSource.SshPort}" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding SshConfigHint}" Classes="muted" TextWrapping="Wrap"
+                   IsVisible="{Binding SshConfigHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr DataSource.User}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding SelectedHop.User}" AutomationProperties.Name="{l:Tr Ssh.User}" />
+        <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr DataSource.SshAuth}" />
+        <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding AuthOptions}" SelectedItem="{Binding SelectedHop.Auth}" HorizontalAlignment="Stretch"
+                  AutomationProperties.Name="{l:Tr DataSource.SshAuth}" />
+        <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr DataSource.SshKey}" />
+        <Grid Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="*,Auto">
+          <TextBox Text="{Binding SelectedHop.KeyFile}" PlaceholderText="~/.ssh/id_ed25519" AutomationProperties.Name="{l:Tr DataSource.SshKey}" />
+          <Button Grid.Column="1" Margin="8,0,0,0" Content="{l:Tr Common.Browse}" Command="{Binding BrowseKeyCommand}" AutomationProperties.Name="{l:Tr Ssh.BrowseKey}" />
+        </Grid>
+        <TextBlock Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding AgentKeys}" Classes="muted" TextWrapping="Wrap"
+                   IsVisible="{Binding SelectedHop.Auth, Converter={x:Static c:Converters.EnumEquals}, ConverterParameter={x:Static core:SshAuth.Agent}, FallbackValue=False}" />
+        <TextBlock Grid.Row="6" Classes="label" Text="{l:Tr DataSource.SshSecret}" IsVisible="{Binding EditsSecrets}" TextWrapping="Wrap" />
+        <TextBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="3" PasswordChar="•" Text="{Binding SelectedHop.Secret}" IsVisible="{Binding EditsSecrets}"
+                 AutomationProperties.Name="{l:Tr DataSource.SshSecret}" />
+        <TextBlock Grid.Row="7" Classes="label" Text="{l:Tr Ssh.HostKey}" />
+        <Grid Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="*,Auto">
+          <SelectableTextBlock Text="{Binding SelectedHop.FingerprintText}" VerticalAlignment="Center" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+          <Button Grid.Column="1" Margin="8,0,0,0" Content="{l:Tr Ssh.ForgetKey}" Command="{Binding ForgetHostKeyCommand}" IsEnabled="{Binding SelectedHop.HasFingerprint, FallbackValue=False}"
+                  AutomationProperties.Name="{l:Tr Ssh.ForgetKey}" />
+        </Grid>
+      </Grid>
+    </Grid>
+
+    <Grid ColumnDefinitions="260,120" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" Margin="0,8,0,0">
+      <TextBlock Classes="label" Text="{l:Tr Ssh.KeepAlive}" />
+      <TextBox Grid.Column="1" Text="{Binding KeepAlive}" AutomationProperties.Name="{l:Tr Ssh.KeepAlive}" />
+      <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Ssh.Timeout}" />
+      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Timeout}" AutomationProperties.Name="{l:Tr Ssh.Timeout}" />
+      <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Ssh.LocalPort}" />
+      <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding LocalPort}" AutomationProperties.Name="{l:Tr Ssh.LocalPort}" />
+    </Grid>
+    <CheckBox IsChecked="{Binding ExposeToNetwork}" Content="{l:Tr Ssh.Expose}" AutomationProperties.Name="{l:Tr Ssh.Expose}" />
+  </StackPanel>
+</UserControl>

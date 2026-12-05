@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.CliConsoleView"
+             x:DataType="vm:CliConsoleViewModel">
+  <DockPanel Margin="8">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6">
+      <Button Content="{l:Tr Cli.Start}" Command="{Binding StartCommand}" IsVisible="{Binding IsStopped}" AutomationProperties.Name="{l:Tr Cli.Start}" />
+      <Button Content="{l:Tr Cli.Stop}" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" AutomationProperties.Name="{l:Tr Cli.Stop}" />
+      <Button Content="{l:Tr Cli.Clear}" Command="{Binding ClearCommand}" AutomationProperties.Name="{l:Tr Cli.Clear}" />
+      <Button Content="{l:Tr Cli.Program}" Command="{Binding ChooseProgramCommand}" AutomationProperties.Name="{l:Tr Cli.Program}" />
+    </StackPanel>
+    <TextBox DockPanel.Dock="Bottom" Text="{Binding Input}" Margin="0,6,0,0" FontFamily="{DynamicResource DudeEditorFontFamily}"
+             IsEnabled="{Binding IsRunning}" PlaceholderText="{l:Tr Cli.Input}" AutomationProperties.Name="{l:Tr Cli.Input}">
+      <TextBox.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
+      </TextBox.KeyBindings>
+    </TextBox>
+    <TextBox x:Name="CliOutput" Text="{Binding Output}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" Margin="0,6,0,0"
+             FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Cli.Output}" />
+  </DockPanel>
+</UserControl>

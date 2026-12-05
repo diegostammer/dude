@@ -42,7 +42,7 @@ Arabic and Urdu. See [docs/i18n.md](docs/i18n.md).
 
 ## License
 
-DUDE is free software, released under the [GNU General Public License v3.0 or later](LICENSE), with an [additional permission](LICENSING.md) that allows connecting through vendors' proprietary database client libraries. Those libraries are never bundled; they are downloaded on first use.
+DUDE is free software, released under the [GNU General Public License v3.0 or later](LICENSE), with an [additional permission](LICENSING.md) that allows using vendors' proprietary database client and tooling libraries. Those libraries are never bundled; they are downloaded on first use.
 
 ## Source
 

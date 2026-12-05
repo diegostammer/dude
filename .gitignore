@@ -17,3 +17,6 @@ publish/
 coverage/
 .tools/
 artifacts/
+
+# Python bytecode from the scripts
+__pycache__/

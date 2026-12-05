@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.PrivilegesView"
+             x:DataType="vm:PrivilegesViewModel">
+  <DockPanel Margin="8">
+    <StackPanel DockPanel.Dock="Top" Spacing="6">
+      <TextBlock Text="{Binding Target}" FontWeight="SemiBold" />
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding NewGrantee}" MinWidth="160" AutomationProperties.Name="{l:Tr Grants.Grantee}" />
+        <Button Content="{l:Tr Grants.Add}" Command="{Binding AddGranteeCommand}" AutomationProperties.Name="{l:Tr Grants.Add}" />
+        <Button Classes="accent" Content="{l:Tr Grants.Save}" Command="{Binding SaveCommand}" AutomationProperties.Name="{l:Tr Grants.Save}" />
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" />
+      </StackPanel>
+    </StackPanel>
+    <ItemsControl ItemsSource="{Binding Grantees}" Margin="0,8,0,0">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:GranteeRow">
+          <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="0,6">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding Grantee}" FontWeight="SemiBold" />
+              <WrapPanel ItemSpacing="12">
+                <ItemsControl ItemsSource="{Binding Privileges}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel ItemSpacing="12" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PrivilegeChoice">
+                      <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <CheckBox IsChecked="{Binding WithGrantOption}" Content="{l:Tr Grants.GrantOption}" AutomationProperties.Name="{l:Tr Grants.GrantOption}" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </DockPanel>
+</UserControl>

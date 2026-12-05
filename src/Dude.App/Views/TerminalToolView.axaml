@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:s="using:Dude.Core.Settings"
+             x:Class="Dude.App.Views.TerminalToolView"
+             x:DataType="vm:TerminalToolViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6,4">
+      <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}" MinWidth="160" AutomationProperties.Name="{l:Tr Terminal.Shell}" ToolTip.Tip="{l:Tr Terminal.Shell}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="s:TerminalProfile">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button Padding="8,3" Content="{l:Tr Terminal.Restart}" Command="{Binding RestartCommand}" AutomationProperties.Name="{l:Tr Terminal.Restart}" />
+      <Button Padding="8,3" Content="{l:Tr Terminal.Stop}" Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" AutomationProperties.Name="{l:Tr Terminal.Stop}" />
+      <Button Padding="8,3" Content="{l:Tr Terminal.Clear}" Command="{Binding ClearCommand}" AutomationProperties.Name="{l:Tr Terminal.Clear}" />
+    </StackPanel>
+    <TextBox DockPanel.Dock="Bottom" Name="TerminalInput" Text="{Binding Input}" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="{l:Tr Terminal.InputHint}"
+             AutomationProperties.Name="{l:Tr Terminal.Input}" />
+    <TextBox Name="TerminalOutput" Text="{Binding Output}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}"
+             BorderThickness="0" AutomationProperties.Name="{l:Tr Terminal.Output}" />
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.SessionsView"
+             x:DataType="vm:SessionsDocumentViewModel">
+  <UserControl.Styles>
+    <Style Selector="TabControl#MonitorTabs > TabItem">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="10,4" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <StackPanel Orientation="Horizontal" Spacing="4" Margin="6,3">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <CheckBox IsChecked="{Binding AutoRefresh}" Content="{l:Tr Monitor.AutoRefresh}" AutomationProperties.Name="{l:Tr Monitor.AutoRefresh}"
+                  VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{x:Static vm:MonitorDocument.Intervals}" SelectedItem="{Binding Interval}" Height="26" MinWidth="80"
+                  ToolTip.Tip="{l:Tr Monitor.Interval}" AutomationProperties.Name="{l:Tr Monitor.Interval}" />
+        <Border Width="1" Margin="4,4" Background="{DynamicResource DudeBorderBrush}" />
+        <Button Height="26" Padding="8,0" Command="{Binding CancelQueryCommand}" AutomationProperties.Name="{l:Tr Monitor.CancelQuery}">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <c:Icon Kind="CircleStop" Width="14" Height="14" />
+            <TextBlock Text="{l:Tr Monitor.CancelQuery}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Height="26" Padding="8,0" Command="{Binding TerminateCommand}" AutomationProperties.Name="{l:Tr Monitor.Terminate}">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <c:Icon Kind="OctagonX" Width="14" Height="14" Foreground="#F85149" />
+            <TextBlock Text="{l:Tr Monitor.Terminate}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" />
+      </StackPanel>
+    </Border>
+    <TabControl x:Name="MonitorTabs" Padding="0">
+      <TabItem Header="{l:Tr Monitor.SessionsTab}" AutomationProperties.Name="{l:Tr Monitor.SessionsTab}">
+        <DataGrid x:Name="SessionsGrid" ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}" IsReadOnly="True"
+                  AutoGenerateColumns="False" CanUserResizeColumns="True" GridLinesVisibility="Horizontal" SelectionMode="Single"
+                  AutomationProperties.Name="{l:Tr Monitor.SessionsTab}">
+          <DataGrid.Columns>
+            <DataGridTemplateColumn Header="{l:Tr Monitor.Pid}" SortMemberPath="Id">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:SessionRow">
+                  <Border Padding="12,0,8,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}">
+                      <c:Icon Kind="LockKeyhole" Width="12" Height="12" Foreground="#F85149" IsVisible="{Binding IsBlocked}"
+                              ToolTip.Tip="{l:Tr Monitor.Chain}" />
+                      <c:Icon Kind="OctagonX" Width="12" Height="12" Foreground="#D29922" IsVisible="{Binding IsBlocking}" />
+                      <TextBlock Text="{Binding Id}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="{l:Tr DataSource.User}" Binding="{Binding User}" x:DataType="vm:SessionRow" />
+            <DataGridTextColumn Header="{l:Tr DataSource.Database}" Binding="{Binding Database}" x:DataType="vm:SessionRow" />
+            <DataGridTextColumn Header="{l:Tr Monitor.State}" Binding="{Binding State}" x:DataType="vm:SessionRow" />
+            <DataGridTextColumn Header="{l:Tr Monitor.Started}" Binding="{Binding Started}" x:DataType="vm:SessionRow" />
+            <DataGridTextColumn Header="{l:Tr Monitor.Query}" Binding="{Binding Query}" x:DataType="vm:SessionRow" Width="*" MinWidth="240" />
+            <DataGridTextColumn Header="{l:Tr Monitor.Wait}" Binding="{Binding Wait}" x:DataType="vm:SessionRow" />
+            <DataGridTextColumn Header="{l:Tr Monitor.Chain}" Binding="{Binding Chain}" x:DataType="vm:SessionRow" />
+            <DataGridTextColumn Header="{l:Tr Monitor.Application}" Binding="{Binding Application}" x:DataType="vm:SessionRow" />
+            <DataGridTextColumn Header="{l:Tr Monitor.Client}" Binding="{Binding Client}" x:DataType="vm:SessionRow" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </TabItem>
+      <TabItem Header="{l:Tr Monitor.LocksTab}" AutomationProperties.Name="{l:Tr Monitor.LocksTab}">
+        <DataGrid x:Name="LocksGrid" ItemsSource="{Binding Locks}" IsReadOnly="True" AutoGenerateColumns="False" CanUserResizeColumns="True"
+                  GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Monitor.LocksTab}">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="{l:Tr Monitor.Pid}" Binding="{Binding SessionId}" x:DataType="vm:LockRow" />
+            <DataGridTextColumn Header="{l:Tr Monitor.LockType}" Binding="{Binding LockType}" x:DataType="vm:LockRow" />
+            <DataGridTextColumn Header="{l:Tr Monitor.Mode}" Binding="{Binding Mode}" x:DataType="vm:LockRow" />
+            <DataGridTextColumn Header="{l:Tr Monitor.Granted}" Binding="{Binding Granted}" x:DataType="vm:LockRow" />
+            <DataGridTextColumn Header="{l:Tr Monitor.Relation}" Binding="{Binding Relation}" x:DataType="vm:LockRow" />
+            <DataGridTextColumn Header="{l:Tr DataSource.Database}" Binding="{Binding Database}" x:DataType="vm:LockRow" />
+            <DataGridTextColumn Header="{l:Tr Monitor.Query}" Binding="{Binding Query}" x:DataType="vm:LockRow" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

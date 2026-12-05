@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.TodoToolView"
+             x:DataType="vm:TodoToolViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6,4">
+      <Button Padding="8,3" Content="{l:Tr Todo.Refresh}" Command="{Binding RefreshCommand}" AutomationProperties.Name="{l:Tr Todo.Refresh}" />
+      <TextBox Text="{Binding Filter}" Width="220" PlaceholderText="{l:Tr Todo.Filter}" AutomationProperties.Name="{l:Tr Todo.Filter}" />
+    </StackPanel>
+    <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Todo.Title}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:TodoRow">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="{Binding Text}" />
+            <TextBlock Text="{Binding Where}" Classes="muted" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

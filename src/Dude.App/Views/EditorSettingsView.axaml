@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.EditorSettingsView"
+             x:DataType="vm:ConsoleSettingsViewModel">
+  <StackPanel Spacing="12">
+    <CheckBox IsChecked="{Binding EditorDangerWarnings}" Content="{l:Tr Settings.DangerWarnings}" />
+    <CheckBox IsChecked="{Binding EditorAutoCloseBrackets}" Content="{l:Tr Settings.AutoCloseBrackets}" />
+    <CheckBox IsChecked="{Binding EditorHighlightOccurrences}" Content="{l:Tr Settings.HighlightOccurrences}" />
+    <CheckBox IsChecked="{Binding EditorSplitStringsOnEnter}" Content="{l:Tr Settings.SplitStrings}" />
+    <CheckBox IsChecked="{Binding EditorCloseBlocksOnEnter}" Content="{l:Tr Settings.CloseBlocks}" />
+    <CheckBox IsChecked="{Binding EditorKeywordCaseOnEnter}" Content="{l:Tr Settings.KeywordCaseOnEnter}" />
+    <CheckBox IsChecked="{Binding EditorStripCodeOnPaste}" Content="{l:Tr Settings.StripCodeOnPaste}" />
+    <CheckBox IsChecked="{Binding EditorShowWhitespace}" Content="{l:Tr Settings.ShowWhitespace}" />
+    <CheckBox IsChecked="{Binding EditorTabInsertsSpaces}" Content="{l:Tr Settings.TabSpaces}" />
+    <CheckBox IsChecked="{Binding EditorBlockComments}" Content="{l:Tr Settings.BlockComments}" />
+    <TextBlock Text="{l:Tr Settings.TabSize}" />
+    <NumericUpDown Value="{Binding EditorTabSize}" Minimum="1" Maximum="16" Increment="1" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.TabSize}" />
+    <TextBlock Text="{l:Tr Settings.ColumnGuide}" />
+    <NumericUpDown Value="{Binding EditorColumnGuide}" Minimum="0" Maximum="400" Increment="1" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.ColumnGuide}" />
+    <TextBlock Text="{l:Tr Settings.ConsoleTitle}" />
+    <TextBox Text="{Binding EditorConsoleTitle}" Width="320" HorizontalAlignment="Left" PlaceholderText="{}{datasource} ({n})" AutomationProperties.Name="{l:Tr Settings.ConsoleTitle}" />
+    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.ConsoleTitleHelp}" />
+    <CheckBox IsChecked="{Binding EditorVimMode}" Content="{l:Tr Settings.VimMode}" />
+    <CheckBox IsChecked="{Binding EditorStickyLines}" Content="{l:Tr Settings.StickyLines}" />
+    <CheckBox IsChecked="{Binding EditorScrollbarLens}" Content="{l:Tr Settings.ScrollbarLens}" />
+    <CheckBox IsChecked="{Binding EditorInlineResults}" Content="{l:Tr Settings.InlineResults}" />
+    <TextBlock Text="{l:Tr Settings.CaretAnimation}" />
+    <ComboBox ItemsSource="{Binding CaretAnimations}" SelectedItem="{Binding EditorCaretAnimation}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.CaretAnimation}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <TextBlock Text="{l:Tr Settings.TodoPatterns}" />
+    <TextBox Text="{Binding EditorTodoPatterns}" Width="320" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.TodoPatterns}" />
+    <CheckBox IsChecked="{Binding EditorSpellCheck}" Content="{l:Tr Settings.SpellCheck}" />
+    <TextBlock Text="{l:Tr Settings.SpellingWords}" />
+    <TextBox Text="{Binding EditorSpellingWords}" AcceptsReturn="True" Height="80" Width="320" HorizontalAlignment="Left"
+             AutomationProperties.Name="{l:Tr Settings.SpellingWords}" />
+    <TextBlock Text="{l:Tr Settings.LocalHistoryVersions}" />
+    <NumericUpDown Value="{Binding EditorLocalHistoryVersions}" Minimum="1" Maximum="1000" Increment="10" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Settings.LocalHistoryVersions}" />
+    <TextBlock Classes="h2" Text="{l:Tr Settings.ColorAreas}" Margin="0,8,0,0" />
+    <CheckBox IsChecked="{Binding ColorAreasEditorBorder}" Content="{l:Tr Settings.ColorBorder}" />
+    <CheckBox IsChecked="{Binding ColorAreasEditorBackground}" Content="{l:Tr Settings.ColorBackground}" />
+    <CheckBox IsChecked="{Binding ColorAreasToolbar}" Content="{l:Tr Settings.ColorToolbar}" />
+    <CheckBox IsChecked="{Binding ColorAreasResults}" Content="{l:Tr Settings.ColorResults}" />
+    <CheckBox IsChecked="{Binding ColorAreasTabs}" Content="{l:Tr Settings.ColorTabs}" />
+  </StackPanel>
+</UserControl>

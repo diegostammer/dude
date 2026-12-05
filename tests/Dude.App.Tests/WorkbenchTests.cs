@@ -277,12 +277,12 @@ public class SwitcherAndQuickListTests
         settings.AddQuickList();
         settings.QuickLists[0].Name = "Panels";
         settings.QuickLists[0].Commands = $"{CommandIds.ShowLog}, {CommandIds.ShowTasks}, unknown.command";
-        settings.QuickLists[0].Shortcut = "ctrl+alt+1";
+        settings.QuickLists[0].Shortcut = "ctrl+alt+7";
         settings.SaveQuickLists();
-        h.Services.Settings.Current.QuickLists.Single().Shortcut.ShouldBe("Ctrl+Alt+D1");
+        h.Services.Settings.Current.QuickLists.Single().Shortcut.ShouldBe("Ctrl+Alt+D7");
         h.Services.Commands.Find(CommandIds.QuickListNamed("Panels")).ShouldNotBeNull();
 
-        h.Window.KeyPressQwerty(PhysicalKey.Digit1, RawInputModifiers.Control | RawInputModifiers.Alt);
+        h.Window.KeyPressQwerty(PhysicalKey.Digit7, RawInputModifiers.Control | RawInputModifiers.Alt);
         Harness.Pump();
         var palette = h.ViewModel.Palette;
         palette.IsOpen.ShouldBeTrue();
@@ -643,11 +643,11 @@ public class FileTests
             prompt.Accept();
             h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().Text.ShouldBe("select 2;");
 
-            var browsed = false;
-            h.ViewModel.BrowseFilesRequested += (_, _) => browsed = true;
+            var dialogs = new FakeFileDialogs();
+            h.ViewModel.FileDialogs = dialogs;
             h.ViewModel.PromptOpenFile();
             prompt.Browse();
-            browsed.ShouldBeTrue();
+            dialogs.Asked.ShouldBe(["Open file…"]);
             prompt.IsOpen.ShouldBeFalse();
 
             h.ViewModel.CompletePath("/definitely/not/here/x").ShouldBeEmpty();
@@ -688,7 +688,7 @@ public class SettingsPagesTests
     {
         using var h = new Harness();
         h.ViewModel.Settings.Pages.Select(p => p.Id).ShouldBe(["appearance", "language", "keymap", "tabs", "accessibility", "notifications",
-            "passwords", "network", "startup", "presentation", "advanced", "privacy", "diagnostics"]);
+            "passwords", "network", "connections", "startup", "presentation", "advanced", "privacy", "diagnostics", "editor", "execution", "codestyle", "templates", "runconfigs", "terminal", "permissions"]);
         h.ViewModel.Settings.Filter = "encoding";
         h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldBe(["language"]);
         h.ViewModel.Settings.RestoreState(new Dictionary<string, string> { ["page"] = "nope" });

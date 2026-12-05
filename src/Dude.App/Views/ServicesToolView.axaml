@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:cn="using:Dude.Core.Connections"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.ServicesToolView"
+             x:DataType="vm:ServicesToolViewModel">
+  <DockPanel>
+    <WrapPanel DockPanel.Dock="Top" Margin="6,4">
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr Services.Refresh}" Command="{Binding RefreshCommand}" AutomationProperties.Name="{l:Tr Services.Refresh}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr Services.DisconnectAll}" Command="{Binding DisconnectAllCommand}" IsEnabled="{Binding IsSourceSelected}"
+              AutomationProperties.Name="{l:Tr Services.DisconnectAll}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr Services.NewSession}" Command="{Binding NewSessionCommand}" IsEnabled="{Binding IsConsoleSelected}"
+              AutomationProperties.Name="{l:Tr Services.NewSession}" />
+      <ComboBox ItemsSource="{Binding DataSources}" SelectedItem="{Binding Target}" MinWidth="150" Margin="0,0,6,4" IsEnabled="{Binding IsConsoleSelected}"
+                AutomationProperties.Name="{l:Tr Services.Target}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="cn:DataSource">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr Services.Attach}" Command="{Binding AttachCommand}" IsEnabled="{Binding IsConsoleSelected}"
+              AutomationProperties.Name="{l:Tr Services.Attach}" />
+    </WrapPanel>
+    <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Services.Title}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:ServiceRow">
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="{Binding Indent, Converter={x:Static vm:ServiceIndent.Left}}">
+            <Ellipse Width="8" Height="8" Fill="#3FB950" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+            <Ellipse Width="8" Height="8" Fill="#8C959F" IsVisible="{Binding !IsConnected}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Detail}" Classes="muted" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

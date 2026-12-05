@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:v="using:Dude.App.Views"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.RoutineCallDialogView"
+             x:DataType="vm:RoutineCallDialogViewModel">
+  <Border Classes="popup" Width="720" Padding="16" VerticalAlignment="Top" Margin="0,80,0,0">
+    <StackPanel Spacing="10">
+      <TextBlock Classes="h2" Text="{Binding Title}" />
+      <ScrollViewer MaxHeight="420">
+        <v:RoutineArgumentsView DataContext="{Binding Arguments}" />
+      </ScrollViewer>
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Content="{l:Tr Common.Cancel}" Command="{Binding CancelCommand}" IsCancel="True" AutomationProperties.Name="{l:Tr Common.Cancel}" />
+        <Button Content="{l:Tr RoutineCall.Run}" Command="{Binding RunCommand}" Classes="accent" IsDefault="True" AutomationProperties.Name="{l:Tr RoutineCall.Run}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

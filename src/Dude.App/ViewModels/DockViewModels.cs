@@ -68,11 +68,6 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
         _services.Settings.Save();
     }
 
-    /// <summary>Quick-action buttons run registered commands by id.</summary>
-    public CommunityToolkit.Mvvm.Input.IRelayCommand<string> RunCommand => _run ??= new RelayCommand<string>(id => _services.Commands.TryExecute(id!));
-
-    private CommunityToolkit.Mvvm.Input.IRelayCommand<string>? _run;
-
     [RelayCommand]
     private void OpenRecentWorkspace(string path) => OpenRecent?.Invoke(path);
 
@@ -90,15 +85,6 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
 public sealed record WelcomeAction(string Icon, string Title, string CommandId, string Shortcut, System.Windows.Input.ICommand Run);
 
 /// <summary>Left tool window. Lists connections from milestone M2 on.</summary>
-public sealed class ExplorerToolViewModel : Tool
-{
-    public ExplorerToolViewModel()
-    {
-        Id = "explorer";
-        Title = Loc.Instance["Explorer.Title"];
-        CanClose = false;
-    }
-}
 
 /// <summary>Notification history (bottom tool window).</summary>
 public sealed partial class NotificationsToolViewModel : Tool
@@ -111,14 +97,14 @@ public sealed partial class NotificationsToolViewModel : Tool
         Id = "notifications";
         Title = Loc.Instance["Notifications.Title"];
         CanClose = false;
-        center.Posted += (_, p) => Items.Insert(0, p.Notification);
+        center.Posted += (_, p) => Items.Insert(0, new NotificationRowViewModel(p.Notification));
         foreach (var n in center.History)
         {
-            Items.Add(n);
+            Items.Add(new NotificationRowViewModel(n));
         }
     }
 
-    public ObservableCollection<Notification> Items { get; } = [];
+    public ObservableCollection<NotificationRowViewModel> Items { get; } = [];
 
     [RelayCommand]
     private void ClearAll()
@@ -126,6 +112,22 @@ public sealed partial class NotificationsToolViewModel : Tool
         _center.Clear();
         Items.Clear();
     }
+}
+
+/// <summary>A row of the notifications window: the notification and its buttons.</summary>
+public sealed class NotificationRowViewModel(Notification notification)
+{
+    public string Title => notification.Title;
+
+    public string Message => notification.Message;
+
+    public NotificationSeverity Severity => notification.Severity;
+
+    public DateTimeOffset Timestamp => notification.Timestamp;
+
+    /// <summary>The notification's actions; their accessible names carry the title, so they differ from the toast's.</summary>
+    public IReadOnlyList<NotificationActionViewModel> Actions { get; } =
+        [.. notification.Actions.Select(a => new NotificationActionViewModel(a.Key, $"{a.Key} · {notification.Title}", a.Value))];
 }
 
 /// <summary>Live application log with a level filter.</summary>
@@ -199,7 +201,9 @@ public sealed partial class TaskRowViewModel(BackgroundTask task) : ObservableOb
 
     public bool CanCancel => task.State == BackgroundTaskState.Running;
 
-    public string? Error => task.Error;
+    /// <summary>The cancel button's accessible name, unique per task ("Cancel Export orders").</summary>
+    public string CancelName => Loc.Instance.Format("Tasks.CancelTask", task.Title);
+
 
     [RelayCommand]
     private void Cancel() => task.Cancel();
@@ -213,15 +217,26 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public WelcomeDocumentViewModel Welcome { get; } = new(services);
 
-    public ExplorerToolViewModel Explorer { get; } = new();
+    public ExplorerToolViewModel Explorer { get; } = new(services);
 
     public PropertiesToolViewModel Properties { get; } = new();
+
+    public FilesToolViewModel Files { get; } = new(services);
 
     public NotificationsToolViewModel NotificationsTool { get; } = new(services.Notifications);
 
     public LogToolViewModel LogTool { get; } = new(services.Logs);
 
     public TasksToolViewModel TasksTool { get; } = new(services.Tasks);
+
+    public HistoryToolViewModel HistoryTool { get; } = new(services);
+
+    public ServicesToolViewModel ServicesTool { get; } = new(services);
+
+    public TodoToolViewModel TodoTool { get; } = new(services);
+
+    public TerminalToolViewModel Terminal { get; } = new(services);
+    public DatabaseOutputToolViewModel DatabaseOutputTool { get; } = new();
 
     public DocumentDock Documents { get; private set; } = null!;
 
@@ -235,6 +250,9 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     /// <summary>Creates a document of a kind for session restore, reopen and duplicate (set by the window).</summary>
     public Func<string, string, DudeDocument?>? DocumentCreator { get; set; }
+
+    /// <summary>Raised when a tab closes.</summary>
+    public event EventHandler<DudeDocument>? DocumentClosed;
 
     /// <summary>Raised when the active tab or tool window changes.</summary>
     public event EventHandler<IDockable?>? ActiveChanged;
@@ -250,18 +268,24 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     public void RelocalizeTools()
     {
         Explorer.Title = Loc.Instance["Explorer.Title"];
+        Files.Title = Loc.Instance["Files.Title"];
         Properties.Title = Loc.Instance["Properties.Title"];
         NotificationsTool.Title = Loc.Instance["Notifications.Title"];
         LogTool.Title = Loc.Instance["Log.Title"];
         TasksTool.Title = Loc.Instance["Tasks.Title"];
+        HistoryTool.Title = Loc.Instance["History.Title"];
+        ServicesTool.Title = Loc.Instance["Services.Title"];
+        TodoTool.Title = Loc.Instance["Todo.Title"];
+        Terminal.Title = Loc.Instance["Terminal.Title"];
+        DatabaseOutputTool.Title = Loc.Instance["DbOutput.Title"];
     }
 
     public override IRootDock CreateLayout()
     {
         Documents = NewDocumentDock("documents", Welcome);
-        LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer);
+        LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer, Files);
         RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool);
-        BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool);
+        BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool);
         var center = new ProportionalDock
         {
             Id = "center",
@@ -381,6 +405,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
         _recent.Remove(dockable);
         _recent.Insert(0, dockable);
+        DatabaseOutputTool.Follow(dockable);
         if (dockable is DudeDocument)
         {
             Properties.Show(dockable);
@@ -392,8 +417,35 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     public override void OnDockableClosed(IDockable? dockable)
     {
         base.OnDockableClosed(dockable);
+        if (dockable is QueryConsoleViewModel console)
+        {
+            // A closed console gives its server connection back; reopening it connects again on the next run.
+            _ = console.CloseConnectionAsync().AsTask();
+        }
+
+        if (dockable is TableEditorViewModel table)
+        {
+            _ = table.CloseConnectionAsync().AsTask();
+        }
+
+        if (dockable is MonitorDocument monitor)
+        {
+            _ = monitor.CloseConnectionAsync().AsTask();
+        }
+
+        if (dockable is AdminDocument admin)
+        {
+            _ = admin.CloseConnectionAsync().AsTask();
+        }
+
+        if (dockable is FileDocumentViewModel { PowerShell: { } script })
+        {
+            script.Close(); // it opens again when the tab comes back
+        }
+
         if (dockable is DudeDocument document)
         {
+            DocumentClosed?.Invoke(this, document);
             _closed.Remove(document);
             _closed.AddFirst(document);
             while (_closed.Count > Math.Max(0, services.Settings.Current.Tabs.ClosedTabHistory))
@@ -443,6 +495,11 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         {
             Show(existing);
             return existing;
+        }
+
+        if (document is IDataSourceDocument tab && services.DataSources.Find(tab.Source.Id) is { } source)
+        {
+            tab.SourceChanged(source); // a reopened tab follows edits made while it was closed
         }
 
         Show(document);
@@ -503,9 +560,13 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
         doc.IsPinned = !doc.IsPinned;
         var tabs = owner.VisibleDockables!;
-        var target = doc.IsPinned ? 0 : tabs.OfType<DudeDocument>().Count(d => d.IsPinned);
-        tabs.Remove(doc);
-        tabs.Insert(Math.Min(target, tabs.Count), doc);
+        var target = Math.Min(doc.IsPinned ? 0 : tabs.OfType<DudeDocument>().Count(d => d.IsPinned && d != doc), tabs.Count - 1);
+        if (tabs.IndexOf(doc) != target)
+        {
+            // Moved through the factory, so the tab strip follows (editing the list directly lost tabs from the strip).
+            MoveDockable(owner, doc, tabs[target]);
+        }
+
         SetActiveDockable(doc);
     }
 
@@ -578,10 +639,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
                 NewHorizontalDocumentDock(doc);
             }
 
-            if (doc.Owner is IDock group && group != owner)
-            {
-                group.Id = $"documents-{Guid.NewGuid():N}";
-            }
+            ((IDock)doc.Owner!).Id = $"documents-{Guid.NewGuid():N}"; // the new group
 
             Show(doc);
         }
@@ -592,7 +650,9 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     {
         if ((document ?? ActiveDocument) is { } doc)
         {
+            doc.CanFloat = true;
             FloatDockable(doc);
+            doc.CanFloat = false;
         }
     }
 
@@ -607,14 +667,6 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     // ---- Sidebars and tool windows -------------------------------------------------------------
 
-    /// <summary>Where each tool window lives: "left", "right" or "bottom".</summary>
-    public static string SideOf(string toolId) => toolId switch
-    {
-        "explorer" => "left",
-        "properties" or "notifications" => "right",
-        _ => "bottom",
-    };
-
     public ToolDock SidebarFor(string side) => side switch
     {
         "left" => LeftDock,
@@ -625,9 +677,9 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     /// <summary>The tool windows of a side, visible or hidden, in their stripe order.</summary>
     public IReadOnlyList<IDockable> ToolsOf(string side) => side switch
     {
-        "left" => [Explorer],
+        "left" => [Explorer, Files],
         "right" => [Properties, NotificationsTool],
-        _ => [LogTool, TasksTool],
+        _ => [LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool],
     };
 
     /// <summary>Raised when tool windows are shown or hidden (the stripes update their buttons).</summary>
@@ -793,23 +845,5 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     }
 
     /// <summary>Every tool window, whether shown or hidden.</summary>
-    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Properties, NotificationsTool, LogTool, TasksTool];
-
-    /// <summary>The default window: explorer and editor; the other tool windows wait in the stripes.</summary>
-    public void ApplyDefaultToolVisibility()
-    {
-        foreach (var tool in ToolsOf("right").Concat(ToolsOf("bottom")))
-        {
-            HideTool(tool);
-        }
-
-        Show(Explorer);
-    }
-
-    internal static string CommandFor(string toolId) => toolId switch
-    {
-        "notifications" => CommandIds.ShowNotifications,
-        "log" => CommandIds.ShowLog,
-        _ => CommandIds.ShowTasks,
-    };
+    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, Properties, NotificationsTool, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool];
 }

@@ -1,0 +1,60 @@
+@keys Files.ImportDump,Restore.ImportInto,Restore.NoDataSource
+en	Run to import into a data source…	Import into which data source?	There is no data source named {0}.
+de	Zum Import in eine Datenquelle ausführen…	In welche Datenquelle importieren?	Es gibt keine Datenquelle namens {0}.
+fr	Exécuter pour importer dans une source de données…	Importer dans quelle source de données ?	Aucune source de données ne s’appelle {0}.
+es	Ejecutar para importar en un origen de datos…	¿En qué origen de datos importar?	No hay ningún origen de datos llamado {0}.
+it	Esegui per importare in un’origine dati…	In quale origine dati importare?	Non esiste un’origine dati chiamata {0}.
+pt-BR	Executar para importar em uma fonte de dados…	Importar em qual fonte de dados?	Não há fonte de dados chamada {0}.
+pt-PT	Executar para importar numa origem de dados…	Importar em que origem de dados?	Não existe nenhuma origem de dados chamada {0}.
+nl	Uitvoeren om te importeren in een gegevensbron…	In welke gegevensbron importeren?	Er is geen gegevensbron met de naam {0}.
+sv	Kör för att importera till en datakälla…	Importera till vilken datakälla?	Det finns ingen datakälla som heter {0}.
+da	Kør for at importere til en datakilde…	Importér til hvilken datakilde?	Der er ingen datakilde med navnet {0}.
+nb	Kjør for å importere til en datakilde…	Importere til hvilken datakilde?	Det finnes ingen datakilde som heter {0}.
+fi	Suorita tuodaksesi tietolähteeseen…	Mihin tietolähteeseen tuodaan?	Tietolähdettä nimeltä {0} ei ole.
+is	Keyra til að flytja inn í gagnagjafa…	Flytja inn í hvaða gagnagjafa?	Enginn gagnagjafi heitir {0}.
+fo	Koyr fyri at innflyta í ein dátukelda…	Innflyta í hvørja dátukeldu?	Eingin dátukelda eitur {0}.
+pl	Uruchom, aby zaimportować do źródła danych…	Do którego źródła danych importować?	Nie ma źródła danych o nazwie {0}.
+cs	Spustit pro import do zdroje dat…	Do kterého zdroje dat importovat?	Zdroj dat s názvem {0} neexistuje.
+sk	Spustiť na import do zdroja údajov…	Do ktorého zdroja údajov importovať?	Zdroj údajov s názvom {0} neexistuje.
+sl	Zaženi za uvoz v podatkovni vir…	V kateri podatkovni vir uvoziti?	Podatkovnega vira z imenom {0} ni.
+hr	Pokreni za uvoz u izvor podataka…	U koji izvor podataka uvesti?	Nema izvora podataka naziva {0}.
+bs	Pokreni za uvoz u izvor podataka…	U koji izvor podataka uvesti?	Nema izvora podataka s imenom {0}.
+sr-Cyrl	Покрени за увоз у извор података…	У који извор података увести?	Нема извора података са именом {0}.
+mk	Изврши за увоз во извор на податоци…	Во кој извор на податоци да се увезе?	Нема извор на податоци со име {0}.
+bg	Изпълни за импорт в източник на данни…	В кой източник на данни да се импортира?	Няма източник на данни с име {0}.
+ru	Выполнить для импорта в источник данных…	В какой источник данных импортировать?	Источника данных с именем {0} нет.
+uk	Виконати для імпорту в джерело даних…	У яке джерело даних імпортувати?	Джерела даних з назвою {0} немає.
+be	Выканаць для імпарту ў крыніцу даных…	У якую крыніцу даных імпартаваць?	Крыніцы даных з назвай {0} няма.
+et	Käivita andmeallikasse importimiseks…	Millisesse andmeallikasse importida?	Andmeallikat nimega {0} pole.
+lv	Palaist, lai importētu datu avotā…	Kurā datu avotā importēt?	Datu avota ar nosaukumu {0} nav.
+lt	Vykdyti, kad importuotumėte į duomenų šaltinį…	Į kurį duomenų šaltinį importuoti?	Duomenų šaltinio pavadinimu {0} nėra.
+hu	Futtatás importáláshoz egy adatforrásba…	Melyik adatforrásba importáljunk?	Nincs {0} nevű adatforrás.
+ro	Rulează pentru import într-o sursă de date…	În ce sursă de date se importă?	Nu există nicio sursă de date numită {0}.
+sq	Ekzekuto për ta importuar në një burim të dhënash…	Në cilin burim të dhënash të importohet?	Nuk ka burim të dhënash me emrin {0}.
+el	Εκτέλεση για εισαγωγή σε προέλευση δεδομένων…	Εισαγωγή σε ποια προέλευση δεδομένων;	Δεν υπάρχει προέλευση δεδομένων με όνομα {0}.
+tr	Bir veri kaynağına aktarmak için çalıştır…	Hangi veri kaynağına aktarılsın?	{0} adlı bir veri kaynağı yok.
+az	Məlumat mənbəyinə idxal üçün icra et…	Hansı məlumat mənbəyinə idxal edilsin?	{0} adlı məlumat mənbəyi yoxdur.
+hy	Գործարկել՝ տվյալների աղբյուր ներմուծելու համար…	Ո՞ր տվյալների աղբյուր ներմուծել։	{0} անունով տվյալների աղբյուր չկա։
+ka	გაშვება მონაცემთა წყაროში იმპორტისთვის…	რომელ მონაცემთა წყაროში მოხდეს იმპორტი?	მონაცემთა წყარო სახელით {0} არ არსებობს.
+ar	تشغيل للاستيراد إلى مصدر بيانات…	الاستيراد إلى أي مصدر بيانات؟	لا يوجد مصدر بيانات باسم {0}.
+ur	ڈیٹا سورس میں درآمد کے لیے چلائیں…	کس ڈیٹا سورس میں درآمد کریں؟	{0} نام کا کوئی ڈیٹا سورس نہیں ہے۔
+hi	डेटा स्रोत में आयात के लिए चलाएँ…	किस डेटा स्रोत में आयात करें?	{0} नाम का कोई डेटा स्रोत नहीं है।
+mr	डेटा स्रोतात आयात करण्यासाठी चालवा…	कोणत्या डेटा स्रोतात आयात करायचे?	{0} नावाचा कोणताही डेटा स्रोत नाही.
+bn	ডেটা উৎসে আমদানির জন্য চালান…	কোন ডেটা উৎসে আমদানি করবেন?	{0} নামে কোনো ডেটা উৎস নেই।
+ta	தரவு மூலத்தில் இறக்குமதி செய்ய இயக்கு…	எந்த தரவு மூலத்தில் இறக்குமதி செய்வது?	{0} என்ற பெயரில் தரவு மூலம் இல்லை.
+te	డేటా మూలంలోకి దిగుమతి చేయడానికి అమలు చేయి…	ఏ డేటా మూలంలోకి దిగుమతి చేయాలి?	{0} అనే డేటా మూలం లేదు.
+vi	Chạy để nhập vào một nguồn dữ liệu…	Nhập vào nguồn dữ liệu nào?	Không có nguồn dữ liệu nào tên {0}.
+id	Jalankan untuk mengimpor ke sumber data…	Impor ke sumber data mana?	Tidak ada sumber data bernama {0}.
+ja	データソースにインポートするために実行…	どのデータソースにインポートしますか?	{0} という名前のデータソースはありません。
+ko	데이터 원본으로 가져오도록 실행…	어느 데이터 원본으로 가져올까요?	{0}(이)라는 데이터 원본이 없습니다.
+zh-Hans	运行以导入到数据源…	导入到哪个数据源？	没有名为 {0} 的数据源。
+zh-Hant	執行以匯入到資料來源…	匯入到哪個資料來源？	沒有名為 {0} 的資料來源。
+ca	Executa per importar a una font de dades…	A quina font de dades s’importa?	No hi ha cap font de dades anomenada {0}.
+eu	Exekutatu datu-iturburu batera inportatzeko…	Zein datu-iturburutara inportatu?	Ez dago {0} izeneko datu-iturbururik.
+gl	Executar para importar nunha orixe de datos…	En que orixe de datos importar?	Non hai ningunha orixe de datos chamada {0}.
+cy	Rhedeg i fewnforio i ffynhonnell ddata…	Mewnforio i ba ffynhonnell ddata?	Does dim ffynhonnell ddata o’r enw {0}.
+ga	Rith chun iompórtáil isteach i bhfoinse sonraí…	Iompórtáil isteach i gcén fhoinse sonraí?	Níl aon fhoinse sonraí darb ainm {0}.
+mt	Mexxi biex timporta f’sors tad-dejta…	F’liema sors tad-dejta għandu jiġi importat?	M’hemm l-ebda sors tad-dejta bl-isem {0}.
+lb	Ausféieren fir an eng Datequell z’importéieren…	A wéi eng Datequell importéieren?	Et gëtt keng Datequell mam Numm {0}.
+rm	Exequir per importar en ina funtauna da datas…	En tge funtauna da datas importar?	I na dat nagina funtauna da datas cun il num {0}.
+pcm	Run am to import enter one data source…	Which data source make we import enter?	No data source wey dem call {0}.

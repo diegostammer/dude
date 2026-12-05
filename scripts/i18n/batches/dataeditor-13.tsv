@@ -1,0 +1,60 @@
+@keys Enum.ValueView.Tree,Value.Tree,Value.NoTree
+en	Tree	Value as a tree	The value is neither JSON nor PHP-serialized data.
+ar	شجرة	القيمة كشجرة	القيمة ليست JSON ولا بيانات PHP متسلسلة.
+az	Ağac	Ağac kimi dəyər	Dəyər nə JSON, nə də PHP ilə seriallaşdırılmış verilənlərdir.
+be	Дрэва	Значэнне ў выглядзе дрэва	Значэнне не з’яўляецца ні JSON, ні серыялізаванымі данымі PHP.
+bg	Дърво	Стойност като дърво	Стойността не е нито JSON, нито PHP-сериализирани данни.
+bn	ট্রি	মান ট্রি হিসেবে	মানটি JSON বা PHP-সিরিয়ালাইজড ডেটা কোনোটিই নয়।
+bs	Stablo	Vrijednost kao stablo	Vrijednost nije ni JSON ni PHP-serijalizovani podaci.
+ca	Arbre	Valor en arbre	El valor no és JSON ni dades serialitzades de PHP.
+cs	Strom	Hodnota jako strom	Hodnota není JSON ani data serializovaná v PHP.
+cy	Coeden	Gwerth fel coeden	Nid JSON na data wedi’i gyfresu gan PHP yw’r gwerth.
+da	Træ	Værdi som træ	Værdien er hverken JSON eller PHP-serialiserede data.
+de	Baum	Wert als Baum	Der Wert ist weder JSON noch PHP-serialisierte Daten.
+el	Δέντρο	Τιμή ως δέντρο	Η τιμή δεν είναι ούτε JSON ούτε σειριοποιημένα δεδομένα PHP.
+es	Árbol	Valor como árbol	El valor no es JSON ni datos serializados de PHP.
+et	Puu	Väärtus puuna	Väärtus ei ole JSON ega PHP-s serialiseeritud andmed.
+eu	Zuhaitza	Balioa zuhaitz gisa	Balioa ez da JSON ez PHPk serializatutako datuak.
+fi	Puu	Arvo puuna	Arvo ei ole JSONia eikä PHP:n sarjallistamaa dataa.
+fo	Træ	Virði sum træ	Virðið er hvørki JSON ella PHP-raðfest dáta.
+fr	Arbre	Valeur en arbre	La valeur n’est ni du JSON ni des données sérialisées PHP.
+ga	Crann	Luach mar chrann	Ní JSON ná sonraí sraitheáilte PHP é an luach.
+gl	Árbore	Valor como árbore	O valor non é JSON nin datos serializados de PHP.
+hi	ट्री	मान ट्री के रूप में	मान न JSON है न PHP-सीरियलाइज़्ड डेटा।
+hr	Stablo	Vrijednost kao stablo	Vrijednost nije ni JSON ni PHP-serijalizirani podaci.
+hu	Fa	Érték faként	Az érték se nem JSON, se nem PHP-vel szerializált adat.
+hy	Ծառ	Արժեքը որպես ծառ	Արժեքը ոչ JSON է, ոչ էլ PHP-ով սերիալիզացված տվյալներ։
+id	Pohon	Nilai sebagai pohon	Nilai ini bukan JSON maupun data serial PHP.
+is	Tré	Gildi sem tré	Gildið er hvorki JSON né PHP-raðgögn.
+it	Albero	Valore come albero	Il valore non è né JSON né dati serializzati PHP.
+ja	ツリー	値のツリー表示	値は JSON でも PHP のシリアライズデータでもありません。
+ka	ხე	მნიშვნელობა ხის სახით	მნიშვნელობა არც JSON-ია და არც PHP-ით სერიალიზებული მონაცემები.
+ko	트리	트리로 보기	값이 JSON도 PHP 직렬화 데이터도 아닙니다.
+lb	Bam	Wäert als Bam	De Wäert ass weder JSON nach PHP-serialiséiert Donnéeën.
+lt	Medis	Reikšmė kaip medis	Reikšmė nėra nei JSON, nei PHP serializuoti duomenys.
+lv	Koks	Vērtība kā koks	Vērtība nav ne JSON, ne PHP serializēti dati.
+mk	Дрво	Вредност како дрво	Вредноста не е ниту JSON ниту PHP-серијализирани податоци.
+mr	वृक्ष	मूल्य वृक्ष म्हणून	मूल्य JSON नाही आणि PHP-सिरीयलाइझ्ड डेटाही नाही.
+mt	Siġra	Valur bħala siġra	Il-valur la huwa JSON u lanqas dejta serjalizzata tal-PHP.
+nb	Tre	Verdi som tre	Verdien er verken JSON eller PHP-serialiserte data.
+nl	Boom	Waarde als boom	De waarde is geen JSON en geen PHP-geserialiseerde gegevens.
+pcm	Tree	Value as tree	Di value no be JSON and e no be PHP serialized data.
+pl	Drzewo	Wartość jako drzewo	Wartość nie jest ani JSON, ani danymi serializowanymi PHP.
+pt-BR	Árvore	Valor como árvore	O valor não é JSON nem dados serializados do PHP.
+pt-PT	Árvore	Valor como árvore	O valor não é JSON nem dados serializados do PHP.
+rm	Planta	Valur sco planta	La valur n’è ni JSON ni datas serialisadas da PHP.
+ro	Arbore	Valoare ca arbore	Valoarea nu este nici JSON, nici date serializate PHP.
+ru	Дерево	Значение в виде дерева	Значение не является ни JSON, ни сериализованными данными PHP.
+sk	Strom	Hodnota ako strom	Hodnota nie je JSON ani údaje serializované v PHP.
+sl	Drevo	Vrednost kot drevo	Vrednost ni niti JSON niti podatki, serializirani s PHP.
+sq	Pemë	Vlera si pemë	Vlera nuk është as JSON as të dhëna të serializuara PHP.
+sr-Cyrl	Стабло	Вредност као стабло	Вредност није ни JSON ни PHP-серијализовани подаци.
+sv	Träd	Värde som träd	Värdet är varken JSON eller PHP-serialiserade data.
+ta	மரம்	மதிப்பு மரமாக	மதிப்பு JSON அல்ல, PHP தொடராக்கிய தரவும் அல்ல.
+te	ట్రీ	విలువ ట్రీగా	విలువ JSON కాదు, PHP సీరియలైజ్ చేసిన డేటా కూడా కాదు.
+tr	Ağaç	Ağaç olarak değer	Değer ne JSON ne de PHP ile serileştirilmiş veri.
+uk	Дерево	Значення як дерево	Значення не є ні JSON, ні серіалізованими даними PHP.
+ur	درخت	قدر بطور درخت	قدر نہ JSON ہے نہ PHP سیریلائزڈ ڈیٹا۔
+vi	Cây	Giá trị dạng cây	Giá trị không phải JSON cũng không phải dữ liệu tuần tự hóa của PHP.
+zh-Hans	树	以树形显示值	该值既不是 JSON，也不是 PHP 序列化数据。
+zh-Hant	樹狀	以樹狀顯示值	此值既不是 JSON，也不是 PHP 序列化資料。

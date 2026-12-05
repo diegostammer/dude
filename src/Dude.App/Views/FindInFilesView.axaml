@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.FindInFilesView"
+             x:DataType="vm:FindInFilesViewModel">
+  <DockPanel Margin="8">
+    <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="4">
+      <TextBox Text="{Binding Query}" Width="260" PlaceholderText="{l:Tr Files.FindText}" AutomationProperties.Name="{l:Tr Files.FindText}" />
+      <TextBox Text="{Binding Mask}" Width="140" PlaceholderText="{l:Tr Files.Mask}" AutomationProperties.Name="{l:Tr Files.Mask}" />
+      <CheckBox IsChecked="{Binding MatchCase}" AutomationProperties.Name="{l:Tr Files.MatchCase}">
+        <TextBlock Text="{l:Tr Files.MatchCase}" />
+      </CheckBox>
+      <CheckBox IsChecked="{Binding UseRegex}" AutomationProperties.Name="{l:Tr Files.Regex}">
+        <TextBlock Text="{l:Tr Files.Regex}" />
+      </CheckBox>
+      <Button Classes="accent" Content="{l:Tr Files.Search}" Command="{Binding SearchCommand}" IsDefault="True" AutomationProperties.Name="{l:Tr Files.Search}" />
+      <Button Content="{l:Tr Files.Open}" Command="{Binding OpenMatchCommand}" AutomationProperties.Name="{l:Tr Files.Open}" />
+      <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" />
+    </WrapPanel>
+    <!-- The selected match's file, edited in place -->
+    <DockPanel DockPanel.Dock="Bottom" Height="220" Margin="0,6,0,0" IsVisible="{Binding HasPreview}">
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,4">
+        <Button Content="{l:Tr Files.SavePreview}" Command="{Binding SavePreviewCommand}" IsEnabled="{Binding PreviewModified}" AutomationProperties.Name="{l:Tr Files.SavePreview}" />
+        <Button Content="{l:Tr Files.ReloadPreview}" Command="{Binding ReloadPreviewCommand}" AutomationProperties.Name="{l:Tr Files.ReloadPreview}" />
+      </StackPanel>
+      <TextBox Text="{Binding PreviewText}" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="{DynamicResource DudeEditorFontFamily}"
+               AutomationProperties.Name="{l:Tr Files.Preview}" />
+    </DockPanel>
+    <DataGrid ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedMatch}" Margin="0,6,0,0" IsReadOnly="True" AutoGenerateColumns="False"
+              GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Files.Results}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{l:Tr Files.Where}" Binding="{Binding Location}" x:DataType="vm:FileMatch" />
+        <DataGridTextColumn Header="{l:Tr Files.Line}" Binding="{Binding Text}" x:DataType="vm:FileMatch" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

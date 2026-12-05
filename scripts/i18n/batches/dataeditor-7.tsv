@@ -1,0 +1,60 @@
+@keys Table.Detail,Table.DetailTable,Table.DetailNone
+en	Detail rows	Detail table	No table refers to this one.
+ar	صفوف التفاصيل	جدول التفاصيل	لا يشير أي جدول إلى هذا الجدول.
+az	Təfərrüat sətirləri	Təfərrüat cədvəli	Heç bir cədvəl buna istinad etmir.
+be	Падпарадкаваныя радкі	Падпарадкаваная табліца	Ніводная табліца не спасылаецца на гэтую.
+bg	Редове с подробности	Таблица с подробности	Никоя таблица не сочи към тази.
+bn	বিস্তারিত সারি	বিস্তারিত টেবিল	কোনো টেবিল এটিকে উল্লেখ করে না।
+bs	Redovi detalja	Tabela detalja	Nijedna tabela ne upućuje na ovu.
+ca	Files de detall	Taula de detall	Cap taula no fa referència a aquesta.
+cs	Řádky podrobností	Tabulka podrobností	Na tuto tabulku neodkazuje žádná tabulka.
+cy	Rhesi manylion	Tabl manylion	Does dim tabl yn cyfeirio at hwn.
+da	Detaljerækker	Detaljetabel	Ingen tabel henviser til denne.
+de	Detailzeilen	Detailtabelle	Keine Tabelle verweist auf diese.
+el	Γραμμές λεπτομερειών	Πίνακας λεπτομερειών	Κανένας πίνακας δεν αναφέρεται σε αυτόν.
+es	Filas de detalle	Tabla de detalle	Ninguna tabla hace referencia a esta.
+et	Üksikasjaread	Üksikasjatabel	Ükski tabel ei viita sellele.
+eu	Xehetasun-errenkadak	Xehetasun-taula	Ez dago hau aipatzen duen taularik.
+fi	Yksityiskohtarivit	Yksityiskohtataulu	Mikään taulu ei viittaa tähän.
+fo	Smáatriðisrøðir	Smáatriðistalva	Eingin talva vísir til hesa.
+fr	Lignes de détail	Table de détail	Aucune table ne fait référence à celle-ci.
+ga	Rónna mionsonraí	Tábla mionsonraí	Ní thagraíonn aon tábla don cheann seo.
+gl	Filas de detalle	Táboa de detalle	Ningunha táboa fai referencia a esta.
+hi	विवरण पंक्तियाँ	विवरण तालिका	कोई तालिका इसे संदर्भित नहीं करती।
+hr	Retci detalja	Tablica detalja	Nijedna tablica ne upućuje na ovu.
+hu	Részletsorok	Részlettábla	Egyetlen tábla sem hivatkozik erre.
+hy	Մանրամասների տողեր	Մանրամասների աղյուսակ	Ոչ մի աղյուսակ չի հղվում այս մեկին։
+id	Baris detail	Tabel detail	Tidak ada tabel yang merujuk tabel ini.
+is	Nánari raðir	Nánari tafla	Engin tafla vísar á þessa.
+it	Righe di dettaglio	Tabella di dettaglio	Nessuna tabella fa riferimento a questa.
+ja	明細行	明細テーブル	このテーブルを参照するテーブルはありません。
+ka	დეტალების სტრიქონები	დეტალების ცხრილი	ამ ცხრილს არცერთი ცხრილი არ მიუთითებს.
+ko	세부 행	세부 테이블	이 테이블을 참조하는 테이블이 없습니다.
+lb	Detailreien	Detailtabell	Keng Tabell verweist op dës.
+lt	Išsamios eilutės	Išsami lentelė	Jokia lentelė nenurodo šios.
+lv	Detaļu rindas	Detaļu tabula	Neviena tabula neatsaucas uz šo.
+mk	Редови со детали	Табела со детали	Ниедна табела не упатува на оваа.
+mr	तपशील ओळी	तपशील सारणी	कोणतीही सारणी हिचा संदर्भ देत नाही.
+mt	Ringieli tad-dettall	Tabella tad-dettall	L-ebda tabella ma tirreferi għal din.
+nb	Detaljrader	Detaljtabell	Ingen tabell refererer til denne.
+nl	Detailrijen	Detailtabel	Geen tabel verwijst naar deze.
+pcm	Detail rows	Detail table	No table point to dis one.
+pl	Wiersze szczegółów	Tabela szczegółów	Żadna tabela nie odwołuje się do tej.
+pt-BR	Linhas de detalhe	Tabela de detalhe	Nenhuma tabela referencia esta.
+pt-PT	Linhas de detalhe	Tabela de detalhe	Nenhuma tabela referencia esta.
+rm	Lingias da detagl	Tabella da detagl	Nagina tabella na renviescha a questa.
+ro	Rânduri de detaliu	Tabel de detaliu	Niciun tabel nu face referire la acesta.
+ru	Подчинённые строки	Подчинённая таблица	Ни одна таблица не ссылается на эту.
+sk	Riadky podrobností	Tabuľka podrobností	Na túto tabuľku neodkazuje žiadna tabuľka.
+sl	Podrobne vrstice	Podrobna tabela	Nobena tabela se ne sklicuje na to.
+sq	Rreshta detajesh	Tabelë detajesh	Asnjë tabelë nuk i referohet kësaj.
+sr-Cyrl	Редови детаља	Табела детаља	Ниједна табела не упућује на ову.
+sv	Detaljrader	Detaljtabell	Ingen tabell refererar till den här.
+ta	விவர வரிசைகள்	விவர அட்டவணை	எந்த அட்டவணையும் இதைக் குறிக்கவில்லை.
+te	వివరాల వరుసలు	వివరాల పట్టిక	ఏ పట్టికా దీన్ని సూచించదు.
+tr	Ayrıntı satırları	Ayrıntı tablosu	Bu tabloya başvuran tablo yok.
+uk	Підлеглі рядки	Підлегла таблиця	Жодна таблиця не посилається на цю.
+ur	تفصیلی قطاریں	تفصیلی ٹیبل	کوئی ٹیبل اس کا حوالہ نہیں دیتا۔
+vi	Dòng chi tiết	Bảng chi tiết	Không bảng nào tham chiếu bảng này.
+zh-Hans	明细行	明细表	没有表引用此表。
+zh-Hant	明細列	明細資料表	沒有資料表參照此資料表。

@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:cn="using:Dude.Core.Connections"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.RunConfigurationsSettingsView"
+             x:DataType="vm:RunConfigurationsViewModel">
+  <StackPanel Spacing="12">
+    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Run.Help}" />
+    <Grid ColumnDefinitions="200,*" ColumnSpacing="12">
+      <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" MinHeight="180" AutomationProperties.Name="{l:Tr Settings.Page.RunConfigurations}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:RunConfigurationRow">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock Text="{l:Tr Run.Name}" />
+        <TextBox Text="{Binding Selected.Name}" AutomationProperties.Name="{l:Tr Run.Name}" />
+        <TextBlock Text="{l:Tr Run.DataSource}" />
+        <ComboBox ItemsSource="{Binding DataSources}" SelectedItem="{Binding Selected.Source}" MinWidth="200" AutomationProperties.Name="{l:Tr Run.DataSource}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="cn:DataSource">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Text="{l:Tr Run.Schema}" />
+        <TextBox Text="{Binding Selected.Schema}" AutomationProperties.Name="{l:Tr Run.Schema}" />
+        <TextBlock Text="{l:Tr Run.ScriptFile}" />
+        <TextBox Text="{Binding Selected.ScriptFile}" AutomationProperties.Name="{l:Tr Run.ScriptFile}" />
+        <TextBlock Text="{l:Tr Run.Sql}" />
+        <TextBox Text="{Binding Selected.Sql}" AcceptsReturn="True" MinHeight="60" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Run.Sql}" />
+        <TextBlock Classes="h2" Text="{l:Tr Run.BeforeLaunch}" Margin="0,6,0,0" />
+        <TextBlock Text="{l:Tr Run.BeforeCommand}" />
+        <TextBox Text="{Binding Selected.BeforeCommand}" AutomationProperties.Name="{l:Tr Run.BeforeCommand}" />
+        <TextBlock Text="{l:Tr Run.Before}" />
+        <TextBox Text="{Binding Selected.Before}" AutomationProperties.Name="{l:Tr Run.Before}" />
+        <CheckBox IsChecked="{Binding Selected.DisconnectFirst}" Content="{l:Tr Run.DisconnectFirst}" />
+        <TextBlock Text="{l:Tr Run.OutputFile}" />
+        <TextBox Text="{Binding Selected.OutputFile}" AutomationProperties.Name="{l:Tr Run.OutputFile}" />
+        <TextBlock Text="{l:Tr Run.Members}" />
+        <TextBox Text="{Binding Selected.Members}" AutomationProperties.Name="{l:Tr Run.Members}" />
+      </StackPanel>
+    </Grid>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Content="{l:Tr Run.Add}" Command="{Binding AddCommand}" AutomationProperties.Name="{l:Tr Run.Add}" />
+      <Button Content="{l:Tr Run.Remove}" Command="{Binding RemoveCommand}" AutomationProperties.Name="{l:Tr Run.Remove}" />
+      <Button Content="{l:Tr Run.Run}" Command="{Binding RunSelectedCommand}" AutomationProperties.Name="{l:Tr Run.Run}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

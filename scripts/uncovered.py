@@ -13,7 +13,7 @@ for cls in ET.parse(report).iter("class"):
         cond = line.get("condition-coverage", "")
         if hits == 0:
             issues[cls.get("filename")].append(f"{n}: not run")
-        elif line.get("branch") == "True" and not cond.startswith("100%"):
+        elif (line.get("branch") or "").lower() == "true" and cond and not cond.startswith("100%"):
             issues[cls.get("filename")].append(f"{n}: branches {cond}")
 for file in sorted(issues):
     lines = sorted(set(issues[file]), key=lambda s: int(s.split(":")[0]))

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Dude.Sql</RootNamespace>
+    <Description>DUDE SQL language services: lexer, script splitter, statement analysis, parameters and variables, completion, formatting and inspections.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dude.Sdk/Dude.Sdk.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Editing/Spelling/en.words.gz" LogicalName="Dude.Sql.Spelling.en.words.gz" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dude.Sql.Tests" />
+  </ItemGroup>
+</Project>

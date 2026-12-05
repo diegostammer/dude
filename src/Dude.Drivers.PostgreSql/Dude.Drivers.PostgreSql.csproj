@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Dude.Drivers.PostgreSql</RootNamespace>
+    <Description>DUDE driver for PostgreSQL and the products that speak its protocol (Npgsql).</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dude.Sdk/Dude.Sdk.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dude.Drivers.PostgreSql.Tests" />
+  </ItemGroup>
+</Project>

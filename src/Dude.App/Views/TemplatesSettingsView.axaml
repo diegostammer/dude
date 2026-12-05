@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:ed="using:Dude.Sql.Editing"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.TemplatesSettingsView"
+             x:DataType="vm:ConsoleSettingsViewModel">
+  <StackPanel Spacing="12">
+    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.TemplatesHelp}" />
+    <Grid ColumnDefinitions="200,*" ColumnSpacing="12">
+      <ListBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" MinHeight="180" AutomationProperties.Name="{l:Tr Settings.MyTemplates}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:TemplateRow">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding SelectedTemplate, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock Text="{l:Tr Settings.TemplateName}" />
+        <TextBox Text="{Binding SelectedTemplate.Name}" AutomationProperties.Name="{l:Tr Settings.TemplateName}" />
+        <TextBlock Text="{l:Tr Settings.TemplateDescription}" />
+        <TextBox Text="{Binding SelectedTemplate.Description}" AutomationProperties.Name="{l:Tr Settings.TemplateDescription}" />
+        <TextBlock Text="{l:Tr Settings.TemplateBody}" />
+        <TextBox Text="{Binding SelectedTemplate.Body}" AcceptsReturn="True" MinHeight="100" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                 AutomationProperties.Name="{l:Tr Settings.TemplateBody}" />
+      </StackPanel>
+    </Grid>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Content="{l:Tr Settings.AddTemplate}" Command="{Binding AddTemplateCommand}" AutomationProperties.Name="{l:Tr Settings.AddTemplate}" />
+      <Button Content="{l:Tr Settings.RemoveTemplate}" Command="{Binding RemoveTemplateCommand}" AutomationProperties.Name="{l:Tr Settings.RemoveTemplate}" />
+      <Button Content="{l:Tr Settings.ExportTemplates}" Command="{Binding ExportTemplatesCommand}" AutomationProperties.Name="{l:Tr Settings.ExportTemplates}" />
+      <Button Content="{l:Tr Settings.ImportTemplates}" Command="{Binding ImportTemplatesCommand}" AutomationProperties.Name="{l:Tr Settings.ImportTemplates}" />
+    </StackPanel>
+    <TextBlock Classes="h2" Text="{l:Tr Settings.BuiltInTemplates}" Margin="0,8,0,0" />
+    <ListBox ItemsSource="{Binding BuiltInTemplates}" MaxHeight="260" AutomationProperties.Name="{l:Tr Settings.BuiltInTemplates}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="ed:SqlTemplate">
+          <Grid ColumnDefinitions="70,*">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+            <TextBlock Grid.Column="1" Text="{Binding Description}" Classes="muted" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </StackPanel>
+</UserControl>

@@ -25,8 +25,8 @@ public class ShellTests
         // Like an IDE: explorer and editor open; the other tool windows wait on the edge stripes.
         h.ViewModel.Factory.IsSidebarVisible("right").ShouldBeFalse();
         h.ViewModel.Factory.IsSidebarVisible("bottom").ShouldBeFalse();
-        h.ViewModel.LeftStripe.Single().IsVisible.ShouldBeTrue();
-        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks"]);
+        h.ViewModel.LeftStripe.Select(s => (s.Tool.Id, s.IsVisible)).ShouldBe([("explorer", true), ("files", false)]);
+        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks", "history", "services", "todo", "terminal", "dboutput"]);
         h.ViewModel.RightStripe.Select(s => s.Tool.Id).ShouldBe(["properties", "notifications"]);
         File.Exists(h.Screenshot("01-welcome-light")).ShouldBeTrue();
     }
@@ -98,7 +98,8 @@ public class ShellTests
         h.ViewModel.Factory.Documents.ActiveDockable.ShouldBe(h.ViewModel.Settings);
         h.ViewModel.Settings.SelectedPage.Id.ShouldBe("network");
         h.ViewModel.Settings.Filter = "accent";
-        h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldBe(["appearance"]);
+        h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldContain("appearance");
+        h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldNotContain("network");
         h.ViewModel.Settings.Filter = string.Empty;
         foreach (var page in h.ViewModel.Settings.Pages)
         {
@@ -239,8 +240,8 @@ public class ShellTests
         // Like an IDE: explorer and editor open; the other tool windows wait on the edge stripes.
         h.ViewModel.Factory.IsSidebarVisible("right").ShouldBeFalse();
         h.ViewModel.Factory.IsSidebarVisible("bottom").ShouldBeFalse();
-        h.ViewModel.LeftStripe.Single().IsVisible.ShouldBeTrue();
-        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks"]);
+        h.ViewModel.LeftStripe.Select(s => (s.Tool.Id, s.IsVisible)).ShouldBe([("explorer", true), ("files", false)]);
+        h.ViewModel.LeftBottomStripe.Select(s => s.Tool.Id).ShouldBe(["log", "tasks", "history", "services", "todo", "terminal", "dboutput"]);
         h.ViewModel.RightStripe.Select(s => s.Tool.Id).ShouldBe(["properties", "notifications"]);
     }
 
@@ -504,6 +505,8 @@ public class KeyRouterTests
     [InlineData(Key.OemMinus, "Minus")]
     [InlineData(Key.OemPeriod, "Period")]
     [InlineData(Key.Return, "Enter")]
+    [InlineData(Key.Back, "Backspace")]
+    [InlineData(Key.OemPipe, "Backslash")]
     [InlineData(Key.F5, "F5")]
     public void Keys_are_named_like_the_keymap(Key key, string name) => KeyRouter.KeyName(key).ShouldBe(name);
 

@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.ConnectionDiagnosticsView"
+             x:DataType="vm:ConnectionDiagnosticsViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="24,16" MaxWidth="760" HorizontalAlignment="Left" Spacing="8">
+      <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <c:Icon Kind="ShieldCheck" Width="18" Height="18" Foreground="#3FB950" IsVisible="{Binding !Failed}" />
+        <c:Icon Kind="CircleX" Width="18" Height="18" Foreground="#F85149" IsVisible="{Binding Failed}" />
+        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" MaxWidth="700" VerticalAlignment="Center" />
+      </StackPanel>
+      <StackPanel Spacing="4" IsVisible="{Binding HasAdvice}">
+        <TextBlock Classes="section" Text="{l:Tr Diagnostics.Advice}" />
+        <ItemsControl ItemsSource="{Binding Advice}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
+                <c:Icon Kind="Info" Width="14" Height="14" Classes="muted" VerticalAlignment="Top" Margin="0,2,0,0" />
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" MaxWidth="680" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="{l:Tr Diagnostics.Run}" Command="{Binding RunCommand}" AutomationProperties.Name="{l:Tr Diagnostics.Run}" />
+        <Button Command="{Binding CopyReportCommand}" AutomationProperties.Name="{l:Tr Diagnostics.Copy}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <c:Icon Kind="Copy" Width="14" Height="14" />
+            <TextBlock Text="{l:Tr Diagnostics.Copy}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Classes="section" Text="{l:Tr Diagnostics.Log}" />
+      <TextBox Text="{Binding Report}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160"
+               FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Diagnostics.Log}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

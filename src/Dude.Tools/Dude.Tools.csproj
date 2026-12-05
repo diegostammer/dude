@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Dude.Tools</RootNamespace>
+    <Description>DUDE data tools: export and import (CSV, JSON, XML, HTML, Markdown, SQL, XLSX), type inference, DDL generation and data transfer.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dude.Sdk/Dude.Sdk.csproj" />
+    <ProjectReference Include="../Dude.Sql/Dude.Sql.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dude.Tools.Tests" />
+  </ItemGroup>
+</Project>

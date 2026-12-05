@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.DdlGeneratorView"
+             x:DataType="vm:DdlGeneratorViewModel">
+  <Grid ColumnDefinitions="260,*" Margin="8">
+    <DockPanel Margin="0,0,8,0">
+      <TextBlock DockPanel.Dock="Top" Text="{l:Tr DdlGen.Objects}" FontWeight="SemiBold" Margin="0,0,0,4" />
+      <ListBox ItemsSource="{Binding Items}" AutomationProperties.Name="{l:Tr DdlGen.Objects}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:DdlItem">
+            <CheckBox IsChecked="{Binding IsIncluded}" AutomationProperties.Name="{Binding Title}">
+              <TextBlock Text="{Binding Title}" />
+            </CheckBox>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+    <DockPanel Grid.Column="1">
+      <StackPanel DockPanel.Dock="Top" Spacing="6">
+        <WrapPanel ItemSpacing="10" LineSpacing="4">
+          <CheckBox IsChecked="{Binding Drop}" AutomationProperties.Name="{l:Tr DdlGen.Drop}"><TextBlock Text="{l:Tr DdlGen.Drop}" /></CheckBox>
+          <CheckBox IsChecked="{Binding Comments}" AutomationProperties.Name="{l:Tr DdlGen.Comments}"><TextBlock Text="{l:Tr DdlGen.Comments}" /></CheckBox>
+          <CheckBox IsChecked="{Binding Owners}" AutomationProperties.Name="{l:Tr DdlGen.Owners}"><TextBlock Text="{l:Tr DdlGen.Owners}" /></CheckBox>
+          <CheckBox IsChecked="{Binding Dependents}" AutomationProperties.Name="{l:Tr DdlGen.Dependents}"><TextBlock Text="{l:Tr DdlGen.Dependents}" /></CheckBox>
+          <CheckBox IsChecked="{Binding IfNotExists}" AutomationProperties.Name="{l:Tr DdlGen.IfNotExists}"><TextBlock Text="{l:Tr DdlGen.IfNotExists}" /></CheckBox>
+        </WrapPanel>
+        <WrapPanel ItemSpacing="6" LineSpacing="4">
+          <Button Classes="accent" Content="{l:Tr Generate.ToNewConsole}" Command="{Binding ToNewConsoleCommand}" AutomationProperties.Name="{l:Tr Generate.ToNewConsole}" />
+          <Button Content="{l:Tr Generate.ToCurrentConsole}" Command="{Binding ToCurrentConsoleCommand}" AutomationProperties.Name="{l:Tr Generate.ToCurrentConsole}" />
+          <Button Content="{l:Tr Generate.ToClipboard}" Command="{Binding ToClipboardCommand}" AutomationProperties.Name="{l:Tr Generate.ToClipboard}" />
+          <Button Content="{l:Tr Generate.ToFile}" Command="{Binding ToFileCommand}" AutomationProperties.Name="{l:Tr Generate.ToFile}" />
+        </WrapPanel>
+        <WrapPanel ItemSpacing="6" LineSpacing="4">
+          <CheckBox IsChecked="{Binding IncludeDdl}" AutomationProperties.Name="{l:Tr DdlGen.IncludeDdl}"><TextBlock Text="{l:Tr DdlGen.IncludeDdl}" /></CheckBox>
+          <ComboBox ItemsSource="{x:Static vm:DdlGeneratorViewModel.Layouts}" SelectedItem="{Binding Layout}" Width="200" AutomationProperties.Name="{l:Tr DdlGen.Layout}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <CheckBox IsChecked="{Binding IncludeData}" AutomationProperties.Name="{l:Tr DdlGen.IncludeData}"><TextBlock Text="{l:Tr DdlGen.IncludeData}" /></CheckBox>
+          <ComboBox ItemsSource="{x:Static vm:DdlGeneratorViewModel.DataFormats}" SelectedItem="{Binding DataFormat}" Width="190" AutomationProperties.Name="{l:Tr DdlGen.DataFormat}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Content="{l:Tr DdlGen.ToFolder}" Command="{Binding ToFolderCommand}" IsEnabled="{Binding IsIdle}" AutomationProperties.Name="{l:Tr DdlGen.ToFolder}" />
+          <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" />
+        </WrapPanel>
+      </StackPanel>
+      <TextBox Text="{Binding Sql}" Margin="0,6,0,0" AcceptsReturn="True" TextWrapping="NoWrap" IsReadOnly="True" FontFamily="{DynamicResource DudeEditorFontFamily}"
+               AutomationProperties.Name="{l:Tr Generate.Sql}" />
+    </DockPanel>
+  </Grid>
+</UserControl>

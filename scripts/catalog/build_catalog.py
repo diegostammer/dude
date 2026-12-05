@@ -84,7 +84,7 @@ ENGINE_MILESTONE = {
     "databricks": "M12", "bigquery": "M12", "dynamodb": "M12", "neo4j": "M12", "hana": "M12",
     "teradata": "M12", "influxdb": "M12",
 }
-MILESTONE_ORDER = ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "M12", "M13"]
+MILESTONE_ORDER = ["M1", "M2", "M3", "M4", "M5", "M6", "M8", "M9", "M10", "M11", "M12", "M7", "M13", "M14", "M15", "M16", "M17"]
 
 # Generic (engine-independent) features: category -> milestone.
 CATEGORY_MILESTONE = {
@@ -285,6 +285,8 @@ def build(threshold: float) -> tuple[list[dict], list[str]]:
             or ("exception-candidate" if is_exception_candidate(text) else "planned"),
         }
         catalog.append(entry)
+    # Requirements from the project owner come from no reference tool: they are kept as written, with their IDs.
+    catalog += [entry for entry in old.values() if entry.get("origin") == "owner" and entry["id"] not in assigned]
     apply_decisions(catalog)
     apply_overrides(catalog)
     catalog.sort(key=lambda e: (list(CATEGORIES).index(e["category"]), e["id"]))

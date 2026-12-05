@@ -33,6 +33,9 @@ public sealed record AppPaths(string Config, string Data, string Cache, string L
     /// <summary>The administrator's enforced settings, or null when no machine-wide folder is known.</summary>
     public string? AdminPolicyFile => SystemConfig.Length == 0 ? null : Path.Combine(SystemConfig, "policy.json");
 
+    /// <summary>The administrator's data sources (<c>*.json</c> files), or null when no machine-wide folder is known.</summary>
+    public string? ProvisionedDataSources => SystemConfig.Length == 0 ? null : Path.Combine(SystemConfig, "data-sources");
+
     /// <summary>
     /// Folder name for a channel: "DUDE" (Windows/macOS) or "dude" (Linux) for stable builds, and
     /// "DUDE Preview" / "dude-preview" for a "preview" channel, so different channels never share settings.

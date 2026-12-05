@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.CodeStyleSettingsView"
+             x:DataType="vm:ConsoleSettingsViewModel">
+  <StackPanel Spacing="12">
+    <TextBlock Text="{l:Tr Settings.KeywordCase}" />
+    <ComboBox ItemsSource="{Binding WordCases}" SelectedItem="{Binding KeywordCase}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.KeywordCase}" />
+    <TextBlock Text="{l:Tr Settings.IdentifierCase}" />
+    <ComboBox ItemsSource="{Binding WordCases}" SelectedItem="{Binding IdentifierCase}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.IdentifierCase}" />
+    <TextBlock Text="{l:Tr Settings.IndentSize}" />
+    <NumericUpDown Value="{Binding IndentSize}" Minimum="1" Maximum="16" Increment="1" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.IndentSize}" />
+    <CheckBox IsChecked="{Binding UseTabs}" Content="{l:Tr Settings.UseTabs}" />
+    <CheckBox IsChecked="{Binding OneItemPerLine}" Content="{l:Tr Settings.OneItemPerLine}" />
+    <CheckBox IsChecked="{Binding LeadingCommas}" Content="{l:Tr Settings.LeadingCommas}" />
+    <CheckBox IsChecked="{Binding BreakBeforeLogicalOperators}" Content="{l:Tr Settings.BreakBeforeAndOr}" />
+    <CheckBox IsChecked="{Binding BlankLineBetweenStatements}" Content="{l:Tr Settings.BlankLines}" />
+    <CheckBox IsChecked="{Binding AlignInsertValues}" Content="{l:Tr Settings.AlignInsertValues}" />
+    <TextBlock Text="{l:Tr Settings.AlignedValueMaxWidth}" />
+    <NumericUpDown Value="{Binding AlignedValueMaxWidth}" Minimum="5" Maximum="500" Increment="5" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Settings.AlignedValueMaxWidth}" />
+    <TextBlock Classes="h2" Text="{l:Tr Settings.ProceduralCode}" Margin="0,8,0,0" />
+    <CheckBox IsChecked="{Binding FormatProceduralBodies}" Content="{l:Tr Settings.FormatProceduralBodies}" />
+    <CheckBox IsChecked="{Binding AlignDeclarations}" Content="{l:Tr Settings.AlignDeclarations}" />
+    <CheckBox IsChecked="{Binding AlignAssignments}" Content="{l:Tr Settings.AlignAssignments}" />
+    <CheckBox IsChecked="{Binding ParametersOnePerLine}" Content="{l:Tr Settings.ParametersOnePerLine}" />
+    <TextBlock Classes="h2" Text="{l:Tr Settings.GeneratedNames}" Margin="0,8,0,0" />
+    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.GeneratedNamesHelp}" />
+    <TextBlock Text="{l:Tr Settings.PrimaryKeyName}" />
+    <TextBox Text="{Binding PrimaryKeyName}" Width="320" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.PrimaryKeyName}" />
+    <TextBlock Text="{l:Tr Settings.ForeignKeyName}" />
+    <TextBox Text="{Binding ForeignKeyName}" Width="320" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.ForeignKeyName}" />
+    <TextBlock Text="{l:Tr Settings.IndexName}" />
+    <TextBox Text="{Binding IndexName}" Width="320" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.IndexName}" />
+    <TextBlock Text="{l:Tr Settings.UniqueName}" />
+    <TextBox Text="{Binding UniqueName}" Width="320" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.UniqueName}" />
+    <TextBlock Text="{l:Tr Settings.StylePreview}" />
+    <SelectableTextBlock Name="StylePreview" Text="{Binding Preview}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+  </StackPanel>
+</UserControl>

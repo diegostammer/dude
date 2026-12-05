@@ -11,12 +11,16 @@
     <PackageReference Include="Dock.Avalonia" />
     <PackageReference Include="Dock.Avalonia.Themes.Fluent" />
     <PackageReference Include="Dock.Model.Mvvm" />
-    <PackageReference Include="Dock.Serializer.SystemTextJson" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="Avalonia.AvaloniaEdit" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Dude.Core/Dude.Core.csproj" />
+    <ProjectReference Include="../Dude.Tools/Dude.Tools.csproj" />
+    <ProjectReference Include="../Dude.Drivers.PostgreSql/Dude.Drivers.PostgreSql.csproj" />
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets/**" />
