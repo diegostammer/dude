@@ -537,4 +537,46 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         var line = editor.TextArea.TextView.GetOrConstructVisualLine(editor.Document.GetLineByNumber(1));
         return line.Elements[0].TextRunProperties.ForegroundBrush.ShouldBeAssignableTo<Avalonia.Media.ISolidColorBrush>()!.Color;
     }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0137", "EDIT-0138")]
+    public Task Mysql_console_text_survives_a_crash_and_query_files_save_themselves() => SnapshotsAsync(MySqlConsoleServers.MySqlImage, "My shop");
+
+    [AvaloniaFact]
+    [Feature("EDIT-0137", "EDIT-0138")]
+    public Task Mariadb_console_text_survives_a_crash_and_query_files_save_themselves() => SnapshotsAsync(MySqlConsoleServers.MariaDbImage, "Maria shop");
+
+    private async Task SnapshotsAsync(string image, string name)
+    {
+        var (h, u, console) = await ConsoleAsync(image, name);
+        using var _ = h;
+        const string Kept = "SELECT note FROM orders -- kept after a crash";
+        u.Write(h, console, Kept);
+
+        // Every few seconds the open tabs are kept, so a crash (no clean exit) still brings the console back with its text.
+        u.OpenSettingsPage(T("Settings.Page.Language"));
+        u.SetNumber(T("Settings.Recovery"), 1);
+        await Until(() => h.Services.Session.Load().Windows.SelectMany(w => w.Documents).Any(d => d.State.GetValueOrDefault("text") == Kept), "the snapshot", 30);
+        var restarted = h.ViewModel.Windows!.OpenStartupWindows();
+        var restored = ((MainWindowViewModel)restarted.DataContext!).Factory.OpenDocuments.OfType<QueryConsoleViewModel>().ShouldHaveSingleItem();
+        restored.Text.ShouldBe(Kept);
+        restored.Source.Name.ShouldBe(name);
+        restarted.Close();
+
+        // A query file of this data source saves itself after a pause of the chosen length.
+        u.SetNumber(T("Settings.AutoSave"), 1);
+        h.Services.Settings.Current.Text.AutoSaveSeconds.ShouldBe(1);
+        u.Click(u.TabHeader(h, console));
+        u.RunFromPalette(T("Cmd.NewQueryFile"));
+        await u.AnswerPrompt(h, Path.Combine(h.Services.FilesFolderOf(console.Source), "nightly.sql"));
+        var file = h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().ShouldHaveSingleItem();
+        file.Target.Selected!.Value.ShouldBe(console.Source.Id);
+        var editor = u.Find<TextBox>(file.Title!);
+        u.Click(editor);
+        u.Type("SELECT count(*) FROM orders;");
+        file.IsModified.ShouldBeTrue();
+        await Until(() => !file.IsModified && File.ReadAllText(file.Path!) == "SELECT count(*) FROM orders;", "the autosave", 30);
+        h.Screenshot(console.Dialect.Product == "MariaDB" ? "mariadb-autosave" : "mysql-autosave");
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }
