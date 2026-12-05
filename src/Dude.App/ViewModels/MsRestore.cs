@@ -306,7 +306,7 @@ public sealed partial class MsRestoreViewModel : AdminDocument
             if (SourceDatabases.Count == 0)
             {
                 var paths = await MySqlQueries.TableAsync(session, """
-                    SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000)), CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000))
+                    SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000)), COALESCE(CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000)), CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000)))
                     """).ConfigureAwait(true);
                 _folder = paths.Rows[0][0].TrimEnd('/', '\\') + MsCategories.Separator(paths.Rows[0][0]);
                 _backupFolder = paths.Rows[0][1].TrimEnd('/', '\\') + MsCategories.Separator(paths.Rows[0][1]);

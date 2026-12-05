@@ -30,7 +30,8 @@ public sealed class SqlServerServerObjectsUiTests(SqlServerUi ms)
             await u.NewObject(admin);
             u.Fill(T("DataSource.Name"), linked);
             u.Pick("@srvproduct", "OLE DB");
-            u.Pick("@provider", "MSOLEDBSQL");
+            var provider = ms.Major >= 15 ? "MSOLEDBSQL" : "SQLNCLI11"; // 2017 on Linux links through the Native Client only
+            u.Pick("@provider", provider);
             u.Fill("@datasrc", "localhost");
             u.Fill("@catalog", "shop");
             u.Pick(T("Ms.F.LinkedSecurity"), "@rmtuser");
@@ -41,7 +42,7 @@ public sealed class SqlServerServerObjectsUiTests(SqlServerUi ms)
             h.Screenshot("mssql-linked-server");
             await u.RunForm(admin);
             (await ms.ScalarAsync($"SELECT CONCAT(provider, '|', data_source, '|', catalog, '|', is_rpc_out_enabled) FROM sys.servers WHERE name = '{linked}'", "master"))
-                .ShouldBe("MSOLEDBSQL|localhost|shop|0");
+                .ShouldBe($"{provider}|localhost|shop|0");
             u.Select(admin, linked);
             await u.Act(admin, "DataSource.Test");
             admin.StatusIsError.ShouldBeFalse(admin.Status);

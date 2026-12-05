@@ -72,6 +72,8 @@ public sealed class SqlServerAdminUnitTests(SqlServerUi ms)
 
         MsCategories.Separator(@"C:\data\").ShouldBe("\\");
         MsCategories.Separator("/var/opt/").ShouldBe("/");
+        MsCategories.LinkedServer(14).Field("provider").Options.ShouldBe(["SQLNCLI11"]);
+        MsCategories.LinkedServer(16).Field("provider").Options.ShouldContain("MSOLEDBSQL");
         MsCategories.ScopedValue("12").ShouldBe("12");
         MsCategories.ScopedValue("when_supported").ShouldBe("WHEN_SUPPORTED");
         MsCategories.ScopedValue("fail_unsupported").ShouldBe("FAIL_UNSUPPORTED");

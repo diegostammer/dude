@@ -111,7 +111,7 @@ public static partial class MsCategories
             FROM sys.servers WHERE is_linked = 1 ORDER BY name
             """)
         {
-            New = _ => Task.FromResult(LinkedServer()),
+            New = vm => Task.FromResult(LinkedServer(vm.Major)),
             Actions =
             [
                 new("DataSource.Test") { Query = (_, r) => $"EXEC sp_testlinkedserver {S(r.Name)}; SELECT {S(r.Name)} AS linked_server, 'OK' AS result;" },
@@ -523,7 +523,11 @@ public static partial class MsCategories
 
     // ---- Linked servers, devices ----------------------------------------------------------------------------------
 
-    private static MsTask LinkedServer() =>
+    /// <summary>
+    /// A new linked server; SQL Server 2017 on Linux links only through the SQL Server Native Client, later versions
+    /// through the OLE DB driver too.
+    /// </summary>
+    internal static MsTask LinkedServer(int major) =>
         new(string.Empty, "master", t =>
         {
             if (t["name"].Length == 0)
@@ -552,7 +556,7 @@ public static partial class MsCategories
             Text("name", "DataSource.Name"),
             Choice("type", "@srvproduct", ["SQL Server", "OLE DB"]),
             Text("product", "@srvproduct", "SQL").When(t => t["type"] != "SQL Server"),
-            Choice("provider", "@provider", ["MSOLEDBSQL", "MSOLEDBSQL19", "SQLNCLI11"]).When(t => t["type"] != "SQL Server"),
+            Choice("provider", "@provider", major >= 15 ? ["MSOLEDBSQL", "MSOLEDBSQL19", "SQLNCLI11"] : ["SQLNCLI11"]).When(t => t["type"] != "SQL Server"),
             Text("data_source", "@datasrc").When(t => t["type"] != "SQL Server"),
             Text("catalog", "@catalog").When(t => t["type"] != "SQL Server"),
             Text("provider_string", "@provstr", "Encrypt=no;TrustServerCertificate=yes").When(t => t["type"] != "SQL Server"),
@@ -565,7 +569,7 @@ public static partial class MsCategories
 
     private static async Task<MsTask> BackupDevice(MsAdminViewModel vm)
     {
-        var folder = await vm.ValueAsync("SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000))", "master").ConfigureAwait(true);
+        var folder = await vm.ValueAsync("SELECT COALESCE(CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000)), CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000)))", "master").ConfigureAwait(true);
         return new MsTask(string.Empty, "master",
             t => t["name"].Length == 0 || t["path"].Length == 0 ? [] : [$"EXEC sp_addumpdevice N'disk', {S(t["name"])}, {S(t["path"])};"],
             [Text("name", "DataSource.Name"), Text("path", "Backup.File", folder.TrimEnd('/', '\\') + (folder.Contains('\\', StringComparison.Ordinal) ? "\\" : "/"))]);

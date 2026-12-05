@@ -29,7 +29,8 @@ public sealed class SqlServerDatabasesUiTests(SqlServerUi ms)
             await u.NewObject(admin);
             u.Fill(T("DataSource.Name"), name);
             u.Pick("AUTHORIZATION", "sa");
-            u.Fill("COLLATE", "Latin1_General_100_CI_AS_SC_UTF8");
+            var collation = ms.Major >= 15 ? "Latin1_General_100_CI_AS_SC_UTF8" : "Latin1_General_100_CI_AS_SC"; // UTF-8 collations came with 2019
+            u.Fill("COLLATE", collation);
             u.Pick("RECOVERY", "SIMPLE");
             u.Pick("COMPATIBILITY_LEVEL", "140");
             u.Fill("SIZE (MB)", "16");
@@ -40,7 +41,7 @@ public sealed class SqlServerDatabasesUiTests(SqlServerUi ms)
             h.Screenshot("mssql-new-database");
             await u.RunForm(admin);
             (await ms.ScalarAsync($"SELECT CONCAT(collation_name COLLATE DATABASE_DEFAULT, '|', recovery_model_desc COLLATE DATABASE_DEFAULT, '|', compatibility_level, '|', SUSER_SNAME(owner_sid) COLLATE DATABASE_DEFAULT) FROM sys.databases WHERE name = '{name}'", "master"))
-                .ShouldBe("Latin1_General_100_CI_AS_SC_UTF8|SIMPLE|140|sa");
+                .ShouldBe($"{collation}|SIMPLE|140|sa");
             (await ms.ScalarAsync("SELECT size / 128 FROM sys.database_files WHERE type = 0", name)).ShouldBe(16);
             await ms.SqlAsync("CREATE TABLE dbo.t (id int PRIMARY KEY, v nvarchar(20)); INSERT dbo.t VALUES (1, N'before');", name);
 

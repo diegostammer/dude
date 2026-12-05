@@ -296,7 +296,7 @@ public sealed partial class MsBackupViewModel : AdminDocument
                     UNION ALL SELECT name COLLATE DATABASE_DEFAULT, 'credential' FROM sys.credentials
                     UNION ALL SELECT CONCAT('SERVER CERTIFICATE = ', QUOTENAME(name)) COLLATE DATABASE_DEFAULT, 'encryptor' FROM master.sys.certificates WHERE name NOT LIKE '##%' AND pvt_key_encryption_type = 'MK'
                     UNION ALL SELECT CONCAT('SERVER ASYMMETRIC KEY = ', QUOTENAME(name)) COLLATE DATABASE_DEFAULT, 'encryptor' FROM master.sys.asymmetric_keys WHERE name NOT LIKE '##%'
-                    UNION ALL SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000)) COLLATE DATABASE_DEFAULT, 'folder'
+                    UNION ALL SELECT COALESCE(CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000)), CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000))) COLLATE DATABASE_DEFAULT, 'folder'
                     """).ConfigureAwait(true);
                 Fill(Databases, choices, "db");
                 Fill(Devices, choices, "device");
