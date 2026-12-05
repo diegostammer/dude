@@ -124,7 +124,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             || (document is FileDocumentViewModel { IsModified: true } && _services.Settings.Current.Editor.AskToSaveOnClose);
         Factory.ConfirmClose = ConfirmCloseAsync;
         RightStripe = [Stripe(Factory.Properties, "Info", CommandIds.ShowProperties), Stripe(Factory.NotificationsTool, "Bell", CommandIds.ShowNotifications),
-            Stripe(Factory.TemplateExplorer, "FileCode", ConsoleCommandIds.ShowTemplates)];
+            Stripe(Factory.TemplateExplorer, "FileCode", ConsoleCommandIds.ShowTemplates), Stripe(Factory.Bookmarks, "Bookmark", ConsoleCommandIds.ShowBookmarks)];
+        Factory.Bookmarks.Consoles = () => Factory.OpenDocuments.OfType<QueryConsoleViewModel>();
+        Factory.Bookmarks.AskText = (title, text) => Prompt.AskAsync(title, text);
+        Factory.Bookmarks.ShowConsole = console => Factory.Show(console);
         Factory.TemplateExplorer.ActiveConsole = () => Factory.ActiveDocument as QueryConsoleViewModel;
         Factory.TemplateExplorer.AskText = (title, text) => Prompt.AskAsync(title, text);
         Factory.TemplateExplorer.OpenScript = script =>

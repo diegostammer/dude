@@ -38,6 +38,11 @@
     <TextBlock Text="{l:Tr Settings.IntelliSenseMaxKb}" />
     <NumericUpDown Value="{Binding EditorIntelliSenseMaxKb}" Minimum="0" Maximum="1048576" Increment="256" FormatString="0" Width="180" HorizontalAlignment="Left"
                    AutomationProperties.Name="{l:Tr Settings.IntelliSenseMaxKb}" />
+    <CheckBox IsChecked="{Binding EditorShowLineNumbers}" Content="{l:Tr Settings.ShowLineNumbers}" AutomationProperties.Name="{l:Tr Settings.ShowLineNumbers}" />
+    <CheckBox IsChecked="{Binding EditorVirtualSpace}" Content="{l:Tr Settings.VirtualSpace}" AutomationProperties.Name="{l:Tr Settings.VirtualSpace}" />
+    <TextBlock Text="{l:Tr Settings.FastScrollMultiplier}" />
+    <NumericUpDown Value="{Binding EditorFastScrollMultiplier}" Minimum="1" Maximum="50" Increment="1" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Settings.FastScrollMultiplier}" />
     <CheckBox IsChecked="{Binding EditorAskToSaveOnClose}" Content="{l:Tr Settings.AskToSaveOnClose}" AutomationProperties.Name="{l:Tr Settings.AskToSaveOnClose}" />
     <CheckBox IsChecked="{Binding EditorVimMode}" Content="{l:Tr Settings.VimMode}" />
     <CheckBox IsChecked="{Binding EditorStickyLines}" Content="{l:Tr Settings.StickyLines}" />

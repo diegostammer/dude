@@ -178,4 +178,31 @@ public class SqlServerEditorUnitTests
         explorer.Filter = "nothing like this";
         explorer.Folders.ShouldBeEmpty();
     }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0204", "EDIT-0200", "EDIT-0059")]
+    public void Moving_and_finding_in_the_selection_work_without_an_editor_shown()
+    {
+        using var h = new Harness();
+        var console = new QueryConsoleViewModel(h.Services, Saved(h, "Viewless")) { Text = "SELECT (1) AS a;\nSELECT 2 AS b;" };
+        console.GoTo("2:3").ShouldBeTrue();
+        console.GoTo("0").ShouldBeFalse();
+        console.Caret = 0;
+        console.CaretPosition.ShouldBe("1:1");
+        console.Caret = 7;
+        console.GoToMatchingBracket();
+        console.RememberEdit(3);
+        console.RememberEdit(20);
+        console.NavigateBack();
+        console.NavigateForward();
+
+        // No editor applies the change: the text is changed directly.
+        console.FindInSelection();
+        console.SelectionFindText = "select";
+        console.FindNextInSelection();
+        console.SelectionReplaceText = "select";
+        console.ReplaceAllInSelection();
+        console.Text.ShouldBe("select (1) AS a;\nselect 2 AS b;");
+        console.Output.ShouldContain(Localization.Loc.Instance.Format("Console.Replaced", 2));
+    }
 }

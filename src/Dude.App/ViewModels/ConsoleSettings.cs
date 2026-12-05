@@ -177,6 +177,36 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool EditorShowLineNumbers
+    {
+        get => S.Editor.ShowLineNumbers;
+        set
+        {
+            S.Editor.ShowLineNumbers = value;
+            Save();
+        }
+    }
+
+    public bool EditorVirtualSpace
+    {
+        get => S.Editor.VirtualSpace;
+        set
+        {
+            S.Editor.VirtualSpace = value;
+            Save();
+        }
+    }
+
+    public int EditorFastScrollMultiplier
+    {
+        get => S.Editor.FastScrollMultiplier;
+        set
+        {
+            S.Editor.FastScrollMultiplier = Math.Max(1, value);
+            Save();
+        }
+    }
+
     public bool EditorAskToSaveOnClose
     {
         get => S.Editor.AskToSaveOnClose;

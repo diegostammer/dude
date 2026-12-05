@@ -466,6 +466,7 @@
                 <MenuItem Header="{l:Tr Console.PreviewChanges}" Tag="db.previewChanges" />
                 <MenuItem Header="{l:Tr Console.Evaluate}" InputGesture="Ctrl+Alt+E" Tag="db.evaluate" />
                 <MenuItem Header="{l:Tr Console.Find}" InputGesture="Ctrl+F" Tag="editor.find" />
+                <MenuItem Header="{l:Tr Console.FindInSelection}" Tag="editor.findInSelection" />
                 <MenuItem Header="{l:Tr Console.LookUp}" InputGesture="F12" Tag="editor.lookUpObject" />
                 <MenuItem Header="{l:Tr Console.VisualizePlan}" Tag="db.visualizePlan" />
                 <MenuItem Header="{l:Tr Console.PrintScript}" Tag="db.printScript" />
@@ -518,6 +519,9 @@
                   <MenuItem Header="{l:Tr Console.NextBookmark}" InputGesture="F2" Tag="editor.nextBookmark" />
                   <MenuItem Header="{l:Tr Console.HistoryPrevious}" InputGesture="Alt+PageUp" Tag="db.historyPrevious" />
                   <MenuItem Header="{l:Tr Console.HistoryNext}" InputGesture="Alt+PageDown" Tag="db.historyNext" />
+                  <MenuItem Header="{l:Tr Console.MatchingBracket}" InputGesture="Ctrl+Alt+M" Tag="editor.matchingBracket" />
+                  <MenuItem Header="{l:Tr Console.NavigateBack}" Tag="editor.navigateBack" />
+                  <MenuItem Header="{l:Tr Console.NavigateForward}" Tag="editor.navigateForward" />
                 </MenuItem>
                 <MenuItem Header="{l:Tr Console.MenuCarets}">
                   <MenuItem Header="{l:Tr Console.AddCaretAbove}" InputGesture="Ctrl+Alt+Up" Tag="editor.addCaretAbove" />
@@ -633,6 +637,23 @@
           </StackPanel>
           <TextBlock DockPanel.Dock="Top" Classes="muted" FontSize="12" Text="{l:Tr Console.InsertHelp}" Margin="0,0,0,6" TextWrapping="Wrap" />
           <ContentControl Name="InsertGridHost" MaxHeight="240" />
+        </DockPanel>
+      </Border>
+      <!-- Find and replace in the selection -->
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowSelectionFind}" Name="SelectionFindPanel">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
+            <Button Content="{l:Tr Console.FindNextInSelection}" Command="{Binding FindNextInSelectionCommand}" AutomationProperties.Name="{l:Tr Console.FindNextInSelection}" />
+            <Button Content="{l:Tr Console.ReplaceAllInSelection}" Command="{Binding ReplaceAllInSelectionCommand}" AutomationProperties.Name="{l:Tr Console.ReplaceAllInSelection}" />
+            <Button Content="{l:Tr Common.Close}" Command="{Binding CloseSelectionFindCommand}" AutomationProperties.Name="{l:Tr Console.CloseSelectionFind}" />
+          </StackPanel>
+          <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="4">
+            <TextBox Text="{Binding SelectionFindText}" Width="180" PlaceholderText="{l:Tr Console.SelectionFindText}" AutomationProperties.Name="{l:Tr Console.SelectionFindText}" />
+            <TextBox Text="{Binding SelectionReplaceText}" Width="180" PlaceholderText="{l:Tr Console.SelectionReplaceText}" AutomationProperties.Name="{l:Tr Console.SelectionReplaceText}" />
+            <CheckBox IsChecked="{Binding SelectionFindCase}" Content="{l:Tr Console.SelectionFindCase}" AutomationProperties.Name="{l:Tr Console.SelectionFindCase}" />
+            <CheckBox IsChecked="{Binding SelectionFindRegex}" Content="{l:Tr Console.SelectionFindRegex}" AutomationProperties.Name="{l:Tr Console.SelectionFindRegex}" />
+          </WrapPanel>
+          <TextBlock Text="{Binding SelectionMatches}" Name="SelectionMatches" Margin="0,6,0,0" />
         </DockPanel>
       </Border>
       <!-- Morph selection: the selection as a quoted, delimited list -->

@@ -43,7 +43,7 @@ NAMES = [
     # query console
     "file-clock", "binoculars", "timer", "copy-plus",
     # sql editor (M4)
-    "list-indent-increase", "list-indent-decrease", "message-square-plus", "message-square-x",
+    "list-indent-increase", "list-indent-decrease", "message-square-plus", "message-square-x", "bookmark",
 ]
 
 

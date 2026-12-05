@@ -115,6 +115,15 @@ public sealed class EditorSettings
     /// <summary>Completion, parameter info, quick info and the problems are off for texts larger than this (KB); 0 for no limit.</summary>
     public int IntelliSenseMaxKb { get; set; } = 1024;
 
+    /// <summary>Line numbers in the margin of the SQL editor.</summary>
+    public bool ShowLineNumbers { get; set; } = true;
+
+    /// <summary>The caret can go past the end of a line (virtual space).</summary>
+    public bool VirtualSpace { get; set; }
+
+    /// <summary>Alt with the mouse wheel scrolls this many times faster.</summary>
+    public int FastScrollMultiplier { get; set; } = 5;
+
     /// <summary>Closing a file tab with unsaved changes asks whether to save them.</summary>
     public bool AskToSaveOnClose { get; set; }
 }

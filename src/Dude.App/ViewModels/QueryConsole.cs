@@ -2385,10 +2385,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// <summary>Adds or removes a bookmark on a line.</summary>
     public void ToggleBookmark(int line)
     {
-        if (!Bookmarks.Remove(line))
+        if (Bookmarks.Contains(line))
         {
-            Bookmarks.Add(line);
+            RemoveBookmark(line);
+            return;
         }
+
+        Bookmarks.Add(line);
+        BookmarksChanged(this, EventArgs.Empty);
     }
 
     /// <summary>The first bookmarked line after <paramref name="line"/>, wrapping around; null without bookmarks.</summary>

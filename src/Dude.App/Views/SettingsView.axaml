@@ -79,6 +79,22 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
+          <TextBlock Text="{l:Tr Settings.SyntaxColors}" />
+          <ItemsControl ItemsSource="{Binding SyntaxColorRows}" Name="SyntaxColorRows">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemSpacing="12" LineSpacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SyntaxColorRow">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                  <TextBox Text="{Binding Color}" Width="100" PlaceholderText="#RRGGBB" AutomationProperties.Name="{Binding Label}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <TextBlock Text="{l:Tr Settings.FallbackFonts}" />
           <TextBox AutomationProperties.Name="{l:Tr Settings.FallbackFonts}" c:SettingLock.Path="appearance.fallbackFontFamilies" Text="{Binding FallbackFontFamilies}" Width="520" HorizontalAlignment="Left" />
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.FallbackFontsHelp}" />

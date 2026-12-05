@@ -119,6 +119,10 @@ public static class ConsoleCommands
         Editor(Ids.SaveTemplate, "Console.SaveTemplate", c => _ = c.SaveSelectionAsTemplateAsync(), "snippet", "live template");
         Editor(Ids.ParameterInfo, "Console.ParameterInfo", c => c.ShowParameterInfo(), "signature", "arguments", "intellisense");
         Editor(Ids.QuickInfo, "Console.QuickInfo", c => c.ShowQuickInfo(), "type", "declaration", "hover", "intellisense");
+        Editor(Ids.MatchingBracket, "Console.MatchingBracket", c => c.GoToMatchingBracket(), "brace", "parenthesis", "begin end");
+        Editor(Ids.NavigateBack, "Console.NavigateBack", c => c.NavigateBack(), "previous edit", "last change");
+        Editor(Ids.NavigateForward, "Console.NavigateForward", c => c.NavigateForward(), "next edit");
+        Editor(Ids.FindInSelection, "Console.FindInSelection", c => c.FindInSelection(), "replace in selection", "regex");
         Editor(Ids.CompleteWord, "Console.CompleteWord", c => c.RequestEditorAction(EditorAction.CompleteWord), "autocomplete", "intellisense");
         Db(Ids.RefreshIntelliSense, "Console.RefreshIntelliSense", c => _ = c.RefreshIntelliSenseAsync(), "metadata", "cache", "reload", "intellisense");
         Editor(Ids.SurroundWith, "Console.SurroundWith", c => c.RequestEditorAction(EditorAction.Surround), "snippet", "wrap", "begin end", "try catch");
@@ -179,6 +183,14 @@ public static class ConsoleCommands
         })
         {
             Keywords = ["template explorer", "templates", "scripts"],
+        });
+        services.Commands.Register(new CommandDefinition(Ids.ShowBookmarks, loc["Bookmarks.Title"], loc["Cat.View"], () =>
+        {
+            active().ShowTool("bookmarks");
+            active().Factory.Bookmarks.Refresh();
+        })
+        {
+            Keywords = ["bookmarks window", "marks", "lines"],
         });
         services.Commands.Register(new CommandDefinition(Ids.ShowTodo, loc["Todo.Title"], loc["Cat.View"], () =>
         {

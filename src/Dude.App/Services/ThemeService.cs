@@ -44,6 +44,22 @@ public static class ThemeService
         [SyntaxScheme.Monochrome] = ["#7F7F7F", "#959595", "#959595", "#ABABAB", "#7F7F7F"],
     };
 
+    /// <summary>The scheme's colours with the user's own colour of each element that has a valid one.</summary>
+    public static string[] EffectiveSyntaxColors(AppearanceSettings appearance)
+    {
+        ArgumentNullException.ThrowIfNull(appearance);
+        var colors = (string[])SyntaxColors.GetValueOrDefault(appearance.SyntaxScheme, SyntaxColors[SyntaxScheme.Default]).Clone();
+        for (var i = 0; i < Math.Min(colors.Length, appearance.SyntaxColorOverrides.Count); i++)
+        {
+            if (Color.TryParse(appearance.SyntaxColorOverrides[i].Trim(), out _))
+            {
+                colors[i] = appearance.SyntaxColorOverrides[i].Trim();
+            }
+        }
+
+        return colors;
+    }
+
     /// <summary>The resource names of the syntax colours, in the order of <see cref="SyntaxColors"/>.</summary>
     public static readonly string[] SyntaxKeys = ["DudeSyntaxKeywordBrush", "DudeSyntaxStringBrush", "DudeSyntaxNumberBrush", "DudeSyntaxCommentBrush", "DudeSyntaxSpecialBrush"];
 
@@ -90,7 +106,7 @@ public static class ThemeService
         }
 
         AppliedThemeKeys.Clear();
-        var colors = SyntaxColors.GetValueOrDefault(appearance.SyntaxScheme, SyntaxColors[SyntaxScheme.Default]);
+        var colors = EffectiveSyntaxColors(appearance);
         for (var i = 0; i < SyntaxKeys.Length; i++)
         {
             app.Resources[SyntaxKeys[i]] = new SolidColorBrush(Color.Parse(colors[i]));

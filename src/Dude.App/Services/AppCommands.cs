@@ -116,7 +116,7 @@ public static class AppCommands
         services.Commands.Register(new CommandDefinition(CommandIds.GoToLine, loc["Cmd.GoToLine"], loc["Cat.File"], () => active().PromptGoToLine())
         {
             Keywords = ["line number", "column", "jump"],
-            CanExecute = () => active().Factory.ActiveDocument is FileDocumentViewModel,
+            CanExecute = () => active().Factory.ActiveDocument is FileDocumentViewModel or QueryConsoleViewModel,
         });
         services.Commands.Register(new CommandDefinition(CommandIds.CopyLink, loc["Cmd.CopyLink"], loc["Cat.Database"], () => active().CopyLink(includeHost: true))
         {

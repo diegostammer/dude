@@ -136,6 +136,9 @@ public sealed class AppearanceSettings
     /// <summary>The colours of SQL in editors (a custom theme can still set each one).</summary>
     public SyntaxScheme SyntaxScheme { get; set; } = SyntaxScheme.Default;
 
+    /// <summary>Colours of the SQL elements chosen by the user (keyword, string, number, comment, special); "" keeps the scheme's.</summary>
+    public List<string> SyntaxColorOverrides { get; set; } = [];
+
     /// <summary>Fonts tried, in order, for characters the main fonts lack (CJK, Arabic, emoji...).</summary>
     public string FallbackFontFamilies { get; set; } = "Noto Sans CJK SC, Microsoft YaHei, PingFang SC, Noto Sans, Segoe UI Emoji, Noto Color Emoji";
 

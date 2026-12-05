@@ -86,6 +86,8 @@ public sealed partial class QueryConsoleView : UserControl
         _editor.PointerHoverStopped += (_, _) => CloseQuickInfo();
         _editor.TextArea.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
         _editor.TextArea.AddHandler(PointerPressedEvent, OnEditorPointerPressed, RoutingStrategies.Tunnel);
+        _editor.AddHandler(PointerWheelChangedEvent, OnEditorWheel, RoutingStrategies.Tunnel);
+        _editor.Document.Changed += (_, e) => _console?.RememberEdit(e.Offset + e.InsertionLength);
         DragDrop.SetAllowDrop(_editor.TextArea, true);
         _editor.TextArea.AddHandler(DragDrop.DragOverEvent, OnDragOver);
         _editor.TextArea.AddHandler(DragDrop.DropEvent, OnDrop);
@@ -269,6 +271,18 @@ public sealed partial class QueryConsoleView : UserControl
         _editor.TextArea.TextView.Redraw(); // the syntax colours may have changed
     });
 
+    /// <summary>Alt with the wheel scrolls faster (Settings > Editor: fast scroll multiplier).</summary>
+    private void OnEditorWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Alt) && EditorOptions.FastScrollMultiplier > 1)
+        {
+            var lines = e.Delta.Y * 3 * EditorOptions.FastScrollMultiplier;
+            var scroller = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(_editor).OfType<ScrollViewer>().First();
+            scroller.Offset = new Vector(scroller.Offset.X, Math.Max(0, scroller.Offset.Y - (lines * _editor.TextArea.TextView.DefaultLineHeight)));
+            e.Handled = true;
+        }
+    }
+
     /// <summary>Whitespace, column guide and tab options from Settings > Editor.</summary>
     private void ApplyEditorSettings()
     {
@@ -280,6 +294,12 @@ public sealed partial class QueryConsoleView : UserControl
         options.ConvertTabsToSpaces = settings.TabInsertsSpaces;
         options.IndentationSize = Math.Clamp(settings.TabSize, 1, 16);
         options.HighlightCurrentLine = false;
+        options.EnableVirtualSpace = settings.VirtualSpace;
+        if (_editor.ShowLineNumbers != settings.ShowLineNumbers)
+        {
+            _editor.ShowLineNumbers = settings.ShowLineNumbers;
+        }
+
         _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
     }
 

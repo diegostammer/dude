@@ -210,6 +210,11 @@ public static class KeymapPresets
         (ConsoleCommandIds.QuickInfo, ["Ctrl+Alt+I"]),
         (ConsoleCommandIds.CompleteWord, ["Ctrl+Alt+Space"]),
         (ConsoleCommandIds.RefreshIntelliSense, ["Ctrl+Shift+R"]),
+        (ConsoleCommandIds.MatchingBracket, ["Ctrl+Alt+M"]),
+        (ConsoleCommandIds.NavigateBack, ["Ctrl+Alt+Minus"]),
+        (ConsoleCommandIds.NavigateForward, ["Ctrl+Alt+Shift+Minus"]),
+        (ConsoleCommandIds.FindInSelection, ["Ctrl+Alt+Shift+F"]),
+        (ConsoleCommandIds.ShowBookmarks, ["Ctrl+Alt+Shift+B"]),
 
         (CommandIds.ToggleZenMode, ["Ctrl+Alt+Z"]),
         (CommandIds.ShowTerminal, ["Alt+F12"]),

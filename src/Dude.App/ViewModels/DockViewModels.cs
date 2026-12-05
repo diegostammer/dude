@@ -278,6 +278,8 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public TemplateExplorerToolViewModel TemplateExplorer { get; } = new(services);
 
+    public BookmarksToolViewModel Bookmarks { get; } = new();
+
     public LogToolViewModel LogTool { get; } = new(services.Logs);
 
     public TasksToolViewModel TasksTool { get; } = new(services.Tasks);
@@ -326,6 +328,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         Properties.Title = Loc.Instance["Properties.Title"];
         NotificationsTool.Title = Loc.Instance["Notifications.Title"];
         TemplateExplorer.Title = Loc.Instance["Templates.Title"];
+        Bookmarks.Title = Loc.Instance["Bookmarks.Title"];
         LogTool.Title = Loc.Instance["Log.Title"];
         TasksTool.Title = Loc.Instance["Tasks.Title"];
         HistoryTool.Title = Loc.Instance["History.Title"];
@@ -339,7 +342,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     {
         Documents = NewDocumentDock("documents", Welcome);
         LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer, Files, SqlProjects);
-        RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool, TemplateExplorer);
+        RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool, TemplateExplorer, Bookmarks);
         BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool);
         var center = new ProportionalDock
         {
@@ -438,6 +441,19 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         _recent.OfType<DudeDocument>().FirstOrDefault(IsOpen) ?? Documents.ActiveDockable as DudeDocument ?? OpenDocuments.FirstOrDefault();
 
     // ---- Activation and history --------------------------------------------------------------
+
+    /// <summary>The Bookmarks window follows the bookmarks of every console added (once per console, wherever it moves).</summary>
+    public override void OnDockableAdded(IDockable? dockable)
+    {
+        base.OnDockableAdded(dockable);
+        if (dockable is QueryConsoleViewModel console)
+        {
+            console.BookmarksChanged -= RefreshBookmarks;
+            console.BookmarksChanged += RefreshBookmarks;
+        }
+    }
+
+    private void RefreshBookmarks(object? sender, EventArgs e) => Bookmarks.Refresh();
 
     public override void OnActiveDockableChanged(IDockable? dockable)
     {
@@ -761,7 +777,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     public IReadOnlyList<IDockable> ToolsOf(string side) => side switch
     {
         "left" => [Explorer, Files, SqlProjects],
-        "right" => [Properties, NotificationsTool, TemplateExplorer],
+        "right" => [Properties, NotificationsTool, TemplateExplorer, Bookmarks],
         _ => [LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool],
     };
 
@@ -928,5 +944,5 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     }
 
     /// <summary>Every tool window, whether shown or hidden.</summary>
-    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, SqlProjects, Properties, NotificationsTool, TemplateExplorer, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool];
+    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, SqlProjects, Properties, NotificationsTool, TemplateExplorer, Bookmarks, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool];
 }
