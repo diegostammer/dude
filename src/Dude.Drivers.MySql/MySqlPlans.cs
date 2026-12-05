@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Dude.Sdk.Plans;
+using Dude.Sdk.Servers;
 using Dude.Sdk.Sessions;
 using MySqlConnector;
 
@@ -22,7 +23,7 @@ public sealed partial class MySqlSession : IPlanProvider
     {
         ArgumentNullException.ThrowIfNull(sql);
         ArgumentNullException.ThrowIfNull(options);
-        var (explain, format) = ExplainStatement(sql.Trim().TrimEnd(';'), options);
+        var (explain, format) = ExplainStatement(Server, sql.Trim().TrimEnd(';'), options);
         return LockedAsync(async () =>
         {
             // ANALYZE executes the statement: run it in a transaction (or under a savepoint) and roll it back.
@@ -53,25 +54,27 @@ public sealed partial class MySqlSession : IPlanProvider
     }
 
     /// <summary>The EXPLAIN statement for the options and what the server supports, and the format its output is in.</summary>
-    internal (string Sql, string Format) ExplainStatement(string sql, ExplainOptions options)
+    internal static (string Sql, string Format) ExplainStatement(ServerProfile server, string sql, ExplainOptions options)
     {
         if (options.Analyze)
         {
-            if (!Has("explain-analyze"))
+            if (!server.Supports("explain-analyze"))
             {
-                throw new NotSupportedException($"{Server.DisplayName} cannot measure plans: EXPLAIN ANALYZE needs MySQL 8.0.18 or MariaDB 10.1.");
+                throw new NotSupportedException($"{server.DisplayName} cannot measure plans: EXPLAIN ANALYZE needs MySQL 8.0.18 or MariaDB 10.1.");
             }
 
-            return Server.Product == "MariaDB" ? ($"ANALYZE FORMAT=JSON {sql}", Json) : ($"EXPLAIN ANALYZE {sql}", Tree);
+            return server.Product == "MariaDB" ? ($"ANALYZE FORMAT=JSON {sql}", Json) : ($"EXPLAIN ANALYZE {sql}", Tree);
         }
 
-        var format = options.Format?.ToLowerInvariant() ?? (Has("explain-json") ? Json : Traditional);
+        var format = options.Format?.ToLowerInvariant() ?? (server.Supports("explain-json") ? Json : Traditional);
         return format switch
         {
-            Json when Has("explain-json") => ($"EXPLAIN FORMAT=JSON {sql}", Json),
-            Tree when Has("explain-tree") => ($"EXPLAIN FORMAT=TREE {sql}", Tree),
-            Traditional => (Server.AtLeast(5, 7) || Server.Product == "MariaDB" ? $"EXPLAIN {sql}" : $"EXPLAIN EXTENDED {sql}", Traditional),
-            _ => throw new NotSupportedException($"{Server.DisplayName} has no '{options.Format}' plan format."),
+            Json when server.Supports("explain-json") => ($"EXPLAIN FORMAT=JSON {sql}", Json),
+            Tree when server.Supports("explain-tree") => ($"EXPLAIN FORMAT=TREE {sql}", Tree),
+
+            // Before MySQL 5.7 the filtered column needs EXTENDED.
+            Traditional => (server.AtLeast(5, 7) || server.Product == "MariaDB" ? $"EXPLAIN {sql}" : $"EXPLAIN EXTENDED {sql}", Traditional),
+            _ => throw new NotSupportedException($"{server.DisplayName} has no '{options.Format}' plan format."),
         };
     }
 
@@ -261,18 +264,26 @@ public sealed partial class MySqlSession : IPlanProvider
         var stack = new List<(int Depth, PlanNode Node)>();
         PlanNode? root = null;
         var analyzed = false;
+
+        // A line without an arrow continues the previous one (long conditions wrap onto their own lines).
+        var lines = new List<string>();
         foreach (var line in text.Split('\n'))
+        {
+            if (line.Contains("-> ", StringComparison.Ordinal) || lines.Count == 0)
+            {
+                lines.Add(line.TrimEnd('\r'));
+            }
+            else if (line.Trim().Length > 0)
+            {
+                lines[^1] = lines[^1].TrimEnd() + " " + line.Trim();
+            }
+        }
+
+        foreach (var line in lines)
         {
             var arrow = line.IndexOf("-> ", StringComparison.Ordinal);
             if (arrow < 0)
             {
-                // A continuation of the previous node's text (long conditions wrap onto their own lines).
-                if (stack.Count > 0 && line.Trim().Length > 0)
-                {
-                    var last = stack[^1].Node;
-                    last.Details["description"] = last.Details.GetValueOrDefault("description") + " " + line.Trim();
-                }
-
                 continue;
             }
 

@@ -64,7 +64,12 @@ public sealed partial class MySqlSession : IServerMonitor
             State = state,
             Query = Str(t[7]),
             QueryStart = state == "active" ? now.AddSeconds(-seconds) : null,
-            TransactionStart = started is DateTime begun ? new DateTimeOffset(DateTime.SpecifyKind(begun, DateTimeKind.Utc)) : null,
+            TransactionStart = started switch
+            {
+                DateTime begun => new DateTimeOffset(DateTime.SpecifyKind(begun, DateTimeKind.Utc)),
+                MySqlDateTime { IsValidDateTime: true } begun => new DateTimeOffset(DateTime.SpecifyKind(begun.GetDateTime(), DateTimeKind.Utc)),
+                _ => null,
+            },
             WaitEvent = state == "active" && Str(t[6]) is { Length: > 0 } waiting ? waiting : null,
             BlockedBy = [.. waits.Where(w => Long(w[0]) == id).Select(w => Text(w[1])!).Distinct(StringComparer.Ordinal)],
             IsCurrent = id == current,

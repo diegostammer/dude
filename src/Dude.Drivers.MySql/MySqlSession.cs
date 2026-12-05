@@ -52,7 +52,7 @@ public sealed partial class MySqlSession : IDbSession
 
     public ConnectionSettings Settings { get; }
 
-    public ServerProfile Server { get; private set; } = null!;
+    public ServerProfile Server { get; internal set; } = null!;
 
     public string SessionId { get; private set; } = string.Empty;
 
