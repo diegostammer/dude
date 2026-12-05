@@ -29,8 +29,8 @@ public sealed record SqlBuildResult(string? Dacpac, IReadOnlyList<SqlProblem> Pr
 /// </summary>
 public static partial class SqlProjectBuilder
 {
-    [GeneratedRegex(@"element (\[[^\]]*\](?:\.\[[^\]]*\])*)", RegexOptions.CultureInvariant)]
-    private static partial Regex ElementName();
+    [GeneratedRegex(@"\[[^\]]*\](?:\.\[[^\]]*\])*", RegexOptions.CultureInvariant)]
+    private static partial Regex ObjectName();
 
     [GeneratedRegex(@"^\s*:r\s+(?:""([^""]+)""|(\S+))\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Include();
@@ -140,16 +140,23 @@ public static partial class SqlProjectBuilder
         return errors;
     }
 
-    /// <summary>The ScriptDom parser of a platform.</summary>
-    public static TSqlParser Parser(SqlPlatform platform) => platform.Provider switch
+    private static readonly Dictionary<string, Func<TSqlParser>> Parsers = new()
     {
-        "Sql130" => new TSql130Parser(true),
-        "Sql140" => new TSql140Parser(true),
-        "Sql150" => new TSql150Parser(true),
-        "Sql160" or "SqlAzureV12" or "SqlServerless" => new TSql160Parser(true),
-        "SqlDwUnified" => new TSqlFabricDWParser(true),
-        _ => new TSql170Parser(true),
+        ["Sql130"] = () => new TSql130Parser(true),
+        ["Sql140"] = () => new TSql140Parser(true),
+        ["Sql150"] = () => new TSql150Parser(true),
+        ["Sql160"] = () => new TSql160Parser(true),
+        ["SqlAzureV12"] = () => new TSql160Parser(true),
+        ["SqlServerless"] = () => new TSql160Parser(true),
+        ["SqlDwUnified"] = () => new TSqlFabricDWParser(true),
     };
+
+    /// <summary>The ScriptDom parser of a platform (SQL Server 2025's for the others).</summary>
+    public static TSqlParser Parser(SqlPlatform platform)
+    {
+        ArgumentNullException.ThrowIfNull(platform);
+        return Parsers.TryGetValue(platform.Provider, out var make) ? make() : new TSql170Parser(true);
+    }
 
     /// <summary>A deployment script with its ":r file" lines replaced by the files' text (relative to the including file, nested up to 10 deep).</summary>
     private static string Expand(SqlProject project, string file, List<SqlProblem> problems, int depth)
@@ -186,32 +193,17 @@ public static partial class SqlProjectBuilder
             }
             catch (DacModelException e)
             {
-                problems.Add(new SqlProblem(file, 0, 0, "SQL70001", e.Messages.FirstOrDefault()?.Message ?? e.Message, true));
+                problems.Add(new SqlProblem(file, 0, 0, "SQL70001", string.Join(" ", e.Messages.Select(m => m.Message).Prepend(e.Message.Trim())), true));
             }
         }
 
-        var located = model.GetObjects(DacQueryScopes.UserDefined).Where(o => o.Name.HasName)
-            .Select(o => (Name: o.Name.ToString(), Source: o.GetSourceInformation()))
-            .Where(o => o.Source is not null)
+        var located = model.GetObjects(DacQueryScopes.UserDefined)
+            .SelectMany(o => new[] { o.GetSourceInformation() }.OfType<SourceInformation>().Select(s => (Name: o.Name.ToString(), Source: (s.SourceName, s.StartLine, s.StartColumn))))
             .GroupBy(o => o.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Source, StringComparer.OrdinalIgnoreCase);
         foreach (var message in model.Validate())
         {
-            var (file, line, column) = (Path.GetFileName(project.FilePath), 0, 0);
-            if (ElementName().Match(message.Message) is { Success: true } element)
-            {
-                var name = element.Groups[1].Value;
-                while (!located.ContainsKey(name) && name.LastIndexOf(".[", StringComparison.Ordinal) is var dot and > 0)
-                {
-                    name = name[..dot];
-                }
-
-                if (located.TryGetValue(name, out var source))
-                {
-                    (file, line, column) = (source.SourceName, source.StartLine, source.StartColumn);
-                }
-            }
-
+            var (file, line, column) = Locate(message.Message, located, (Path.GetFileName(project.FilePath), 0, 0));
             problems.Add(new SqlProblem(file, line, column, message.Prefix + message.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), message.Message, message.MessageType == DacMessageType.Error));
         }
 
@@ -226,6 +218,35 @@ public static partial class SqlProjectBuilder
         Finish(dacpac, project.Variables.Select(v => v.Name).Union(references.SelectMany(r => new[] { r.Reference.DatabaseVariable, r.Reference.ServerVariable }).OfType<string>().Where(v => v.Length > 0)
             .Select(v => v.Trim('$', '(', ')')), StringComparer.OrdinalIgnoreCase).ToList(), scripts);
         return dacpac;
+    }
+
+    /// <summary>
+    /// Where a model message points: the first object it names ("[dbo].[v].[c]", or its parent "[dbo].[v]") that comes
+    /// from a file; <paramref name="fallback"/> when it names none.
+    /// </summary>
+    internal static (string File, int Line, int Column) Locate(string message, IReadOnlyDictionary<string, (string File, int Line, int Column)> located, (string File, int Line, int Column) fallback)
+    {
+        foreach (Match match in ObjectName().Matches(message))
+        {
+            var name = match.Value;
+            while (true)
+            {
+                if (located.TryGetValue(name, out var source))
+                {
+                    return source;
+                }
+
+                var dot = name.LastIndexOf(".[", StringComparison.Ordinal);
+                if (dot <= 0)
+                {
+                    break;
+                }
+
+                name = name[..dot];
+            }
+        }
+
+        return fallback;
     }
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;

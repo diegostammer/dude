@@ -88,6 +88,9 @@ public sealed class SqlProjectTests
         third.Connections.ShouldBeEmpty();
         File.Exists(project.UserFile).ShouldBeTrue();
         SqlReference.ForSystemDatabase(SqlPlatform.All[6], "master").ShouldBeNull();
+        third.References.Add(new SqlReference(SqlReferenceKind.SystemDatabase, "Microsoft.SqlServer.Dacpacs.Msdb"));
+        third.Save();
+        SqlProject.Load(project.FilePath).References.Last().Version.ShouldBeEmpty();
         SqlReference.ForSystemDatabase(SqlPlatform.Default, "msdb")!.Version.ShouldBe("160.1.4");
     }
 
@@ -111,6 +114,8 @@ public sealed class SqlProjectTests
                 <SqlCmdVariable Include="NoDefault" />
                 <ArtifactReference Include="x.dacpac"><SuppressMissingDependenciesErrors>false</SuppressMissingDependenciesErrors></ArtifactReference>
                 <SqlCmdVariable />
+                <ArtifactReference /><ProjectReference /><PackageReference /><PreDeploy /><PostDeploy /><Build Include="x.sql" />
+                <ProjectReference Include="p.sqlproj"><DatabaseSqlCmdVariable></DatabaseSqlCmdVariable></ProjectReference>
                 <Connection Bogus="1" />
               </ItemGroup>
             </Project>
@@ -120,7 +125,9 @@ public sealed class SqlProjectTests
         project.Name.ShouldBe("Legacy");
         project.Platform.ShouldBe(SqlPlatform.Default);
         project.Variables.ShouldBe([new SqlCmdVariable("NoDefault", string.Empty)]);
-        project.References.Select(r => (r.Kind, r.Version)).ShouldBe([(SqlReferenceKind.SystemDatabase, "160.1.4"), (SqlReferenceKind.Dacpac, null)]);
+        project.References.Select(r => (r.Kind, r.Version)).ShouldBe([(SqlReferenceKind.SystemDatabase, "160.1.4"), (SqlReferenceKind.Dacpac, null), (SqlReferenceKind.Project, null)]);
+        project.References[2].DatabaseVariable.ShouldBeNull();
+        project.PreDeploy.ShouldBeNull();
         project.Name = "Renamed";
         project.Save();
         var text = File.ReadAllText(path);
@@ -130,6 +137,8 @@ public sealed class SqlProjectTests
 
         File.WriteAllText(temp["plain.sqlproj"], "<Project><PropertyGroup><Name>p</Name></PropertyGroup></Project>");
         SqlProject.IsSdkStyle(temp["plain.sqlproj"]).ShouldBeFalse();
+        File.WriteAllText(temp["nameless.sqlproj"], "<Project><Sdk /></Project>");
+        SqlProject.IsSdkStyle(temp["nameless.sqlproj"]).ShouldBeFalse();
         File.WriteAllText(temp["sdk.sqlproj"], "<Project Sdk=\"Microsoft.Build.Sql/2.4.0\" />");
         SqlProject.IsSdkStyle(temp["sdk.sqlproj"]).ShouldBeTrue();
         var bare = SqlProject.Load(temp["sdk.sqlproj"]);
@@ -211,6 +220,7 @@ public sealed class SqlProjectTests
         SqlPlatform.FindSystemPackage("Microsoft.SqlServer.Dacpacs.Master", "1.0").ShouldBeNull();
         SqlPlatform.Default.ToString().ShouldBe("SQL Server 2022");
         SqlPlatform.All.Select(p => SqlProjectBuilder.Parser(p).GetType().Name).Distinct().Count().ShouldBe(6);
+        new SqlProblem("a.sql", 1, 2, "SQL71502", "unresolved", false).ToString().ShouldBe("a.sql(1,2): warning SQL71502: unresolved");
     }
 }
 
@@ -277,6 +287,17 @@ public sealed class PublishProfileTests
         options.Set("ignorecolumnorder", false);
         options.Flags.ShouldBeEmpty();
         Should.Throw<ArgumentException>(() => options.Set("NoSuchOption", true));
+
+        var dac = new Microsoft.SqlServer.Dac.DacDeployOptions { ExcludeObjectTypes = null, DropObjectsNotInSource = true };
+        dac.SqlCommandVariableValues["Env"] = "qa";
+        var read = SqlDeployOptions.From(dac);
+        read.Variables["Env"].ShouldBe("qa");
+        read.Flags.ShouldBe(new Dictionary<string, bool> { ["DropObjectsNotInSource"] = true });
+        read.ExcludedTypes.ShouldBeEmpty();
+        read.ExcludedTypes.Add("Views");
+        var back = read.ToDac();
+        back.ExcludeObjectTypes.ShouldBe([Microsoft.SqlServer.Dac.ObjectType.Views]);
+        back.SqlCommandVariableValues["Env"].ShouldBe("qa");
     }
 }
 

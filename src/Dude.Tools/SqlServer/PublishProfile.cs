@@ -36,7 +36,7 @@ public sealed class PublishProfile
     public static PublishProfile Load(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        var root = XDocument.Load(path).Root ?? throw new InvalidDataException($"{Path.GetFileName(path)} is empty.");
+        var root = XDocument.Load(path).Root!;
         var profile = new PublishProfile();
         foreach (var property in root.Elements().Where(e => e.Name.LocalName == "PropertyGroup").Elements())
         {

@@ -187,6 +187,8 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
             CREATE TABLE dbo.Customers (Id INT NOT NULL PRIMARY KEY, Name NVARCHAR(40) NOT NULL, Email NVARCHAR(80) NULL);
             GO
             CREATE VIEW dbo.Names AS SELECT Name FROM dbo.Customers;
+            GO
+            CREATE ROLE Auditors;
             """);
         var target = await server.NewDatabaseAsync("tgt", """
             CREATE TABLE dbo.Customers (Id INT NOT NULL PRIMARY KEY, Name NVARCHAR(20) NULL);
@@ -204,7 +206,8 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
             comparison.Errors.ShouldBeEmpty();
             comparison.Warnings.ShouldContain(w => w.Contains("[dbo].[Legacy]", StringComparison.Ordinal));
             comparison.Differences.Select(d => $"{d.Type} {d.Name} {d.Change}").ShouldBe(
-                ["Table [dbo].[Customers] Change", "Table [dbo].[Legacy] Delete", "View [dbo].[Names] Add"], ignoreOrder: true);
+                ["Table [dbo].[Customers] Change", "Table [dbo].[Legacy] Delete", "View [dbo].[Names] Add", "Role [Auditors] Add"], ignoreOrder: true);
+            comparison.Differences.Single(d => d.Type == "Role").Schema.ShouldBeEmpty();
             var legacy = comparison.Differences.Single(d => d.Name == "[dbo].[Legacy]");
             legacy.Schema.ShouldBe("dbo");
             legacy.TargetScript.ShouldContain("CREATE TABLE [dbo].[Legacy]");
@@ -218,7 +221,8 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
             legacy.Included.ShouldBeFalse();
             (await comparison.ScriptAsync(target, Ct)).Script.ShouldNotContain("[dbo].[Legacy]");
 
-            // Saved and read back: sides, options and the exclusion, without the password.
+            // Saved and read back: sides, options and the exclusions, without the password.
+            comparison.Include(comparison.Differences.Single(d => d.Type == "Role"), false).ShouldBeTrue();
             comparison.Options.Set("IgnoreColumnOrder", true);
             var scmp = temp["compare" + SqlSchemaComparison.Extension];
             comparison.Save(scmp);
@@ -231,6 +235,7 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
             loaded.Target = new SqlEndpoint(SqlEndpointKind.Database, server.ConnectionString(target));
             await loaded.CompareAsync(Ct);
             loaded.Differences.Single(d => d.Name == "[dbo].[Legacy]").Included.ShouldBeFalse();
+            loaded.Differences.Single(d => d.Type == "Role").Included.ShouldBeFalse();
             loaded.Include(loaded.Differences.Single(d => d.Name == "[dbo].[Legacy]"), true).ShouldBeTrue();
             await loaded.CompareAsync(Ct);
             loaded.Differences.Single(d => d.Name == "[dbo].[Legacy]").Included.ShouldBeTrue("the file's exclusion applies to the first comparison only");
@@ -238,13 +243,13 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
             // Applied to the target: only the excluded table still differs.
             (await comparison.ApplyAsync(Ct)).ShouldBeEmpty();
             await comparison.CompareAsync(Ct);
-            comparison.Differences.Select(d => d.Name).ShouldBe(["[dbo].[Legacy]"]);
-            comparison.Differences.Single().Included.ShouldBeFalse("excluded differences stay excluded when comparing again");
+            comparison.Differences.Select(d => d.Name).ShouldBe(["[Auditors]", "[dbo].[Legacy]"], ignoreOrder: true);
+            comparison.Differences.ShouldAllBe(d => !d.Included, "excluded differences stay excluded when comparing again");
 
             // Leaving out tables hides their differences.
             comparison.Options.ExcludedTypes.Add("Tables");
             await comparison.CompareAsync(Ct);
-            comparison.Differences.ShouldBeEmpty();
+            comparison.Differences.Select(d => d.Type).ShouldBe(["Role"]);
         }
         finally
         {
@@ -300,7 +305,9 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
             (loaded.Source.Kind, loaded.Target.Kind).ShouldBe((SqlEndpointKind.Project, SqlEndpointKind.Dacpac));
             loaded.Target.Location.ShouldBe(dacpac);
             File.WriteAllText(scmp, "<SchemaComparison><Version>10</Version></SchemaComparison>");
-            Should.Throw<Exception>(() => SqlSchemaComparison.Load(scmp));
+            Should.Throw<InvalidDataException>(() => SqlSchemaComparison.Load(scmp));
+            File.WriteAllText(scmp, "<SchemaComparison><SourceModelProvider><Other /></SourceModelProvider></SchemaComparison>");
+            Should.Throw<InvalidDataException>(() => SqlSchemaComparison.Load(scmp));
         }
         finally
         {
@@ -344,7 +351,7 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
     public void Deprecated_syntax_types_and_levels_are_found()
     {
         string Codes(string sql) => string.Join(",", UpgradeAssessment.Deprecated("m", sql).Select(i => i.Code));
-        Codes("CREATE PROCEDURE p AS BEGIN EXEC sp_adduser 'x'; EXEC dbo.sp_mine; EXEC ('x'); END").ShouldBe("PROC");
+        Codes("CREATE PROCEDURE p AS BEGIN EXEC sp_adduser 'x'; EXEC dbo.sp_mine; EXEC ('x'); DECLARE @p sysname = 'x'; EXEC @p; END").ShouldBe("PROC");
         Codes("CREATE PROCEDURE p AS BEGIN DBCC DBREINDEX ('t'); DBCC CHECKDB; END").ShouldBe("DBCC");
         Codes("CREATE PROCEDURE p AS BEGIN DECLARE @p VARBINARY(16); READTEXT t.c @p 0 1; WRITETEXT t.c @p 'x'; UPDATETEXT t.c @p 0 NULL 'x'; SELECT TEXTPTR(c), LEN(c) FROM t; END")
             .ShouldBe("TEXT,TEXT,TEXT,TEXT");
@@ -362,6 +369,9 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
         DacTasks.Preview("SELECT 1", null).Alerts.ShouldBeEmpty();
         DacTasks.Preview("/* The column x is being dropped, data loss could occur. */ /* The column x is being dropped, data loss could occur. */", string.Empty)
             .Alerts.Single().Kind.ShouldBe("DataLoss");
+        var report = DacTasks.Preview("SELECT 1", "<DeploymentReport xmlns=\"urn:x\"><Alerts><Alert><Issue /></Alert><Alert Name=\"DataIssue\"><Issue Value=\"rows\" /></Alert></Alerts><Operations><Operation><Item /></Operation></Operations></DeploymentReport>");
+        report.Alerts.ShouldBe([new DeployAlert("Alert", string.Empty), new DeployAlert("DataIssue", "rows")]);
+        report.Operations.ShouldBe([" "]);
         new DeployAlert("Other", "x").IsDataLoss.ShouldBeFalse();
         new DeployAlert("DataIssue", "x").IsDataLoss.ShouldBeTrue();
         DacTasks.Quote("a]b").ShouldBe("[a]]b]");

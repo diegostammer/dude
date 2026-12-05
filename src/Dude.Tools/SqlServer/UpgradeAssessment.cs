@@ -86,18 +86,14 @@ public static class UpgradeAssessment
             .Select(e => new AssessmentIssue(AssessmentKind.Incompatible, e.SourceName ?? string.Empty, e.Prefix + e.ErrorCode.ToString(CultureInfo.InvariantCulture), e.Message))];
     }
 
+    /// <summary>The newest compatibility level of each SQL Server version (the cloud platforms have 170).</summary>
+    private static readonly Dictionary<string, int> Newest = new() { ["Sql130"] = 130, ["Sql140"] = 140, ["Sql150"] = 150, ["Sql160"] = 160 };
+
     /// <summary>The finding about the database's compatibility level for the target (none when it is the target's newest).</summary>
     public static IEnumerable<AssessmentIssue> Level(string database, int level, SqlPlatform target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        var newest = target.Provider switch
-        {
-            "Sql130" => 130,
-            "Sql140" => 140,
-            "Sql150" => 150,
-            "Sql160" => 160,
-            _ => 170,
-        };
+        var newest = Newest.TryGetValue(target.Provider, out var known) ? known : 170;
         if (level < 100)
         {
             yield return new AssessmentIssue(AssessmentKind.Setting, database, "LEVEL", $"Compatibility level {level} is not supported by the target: it becomes 100 at least. The newest level is {newest}.");
@@ -143,7 +139,7 @@ public static class UpgradeAssessment
 
         public override void Visit(ExecutableProcedureReference node)
         {
-            if (node.ProcedureReference?.ProcedureReference?.Name?.BaseIdentifier?.Value is { } name && Procedures.Contains(name))
+            if (node.ProcedureReference.ProcedureReference?.Name.BaseIdentifier.Value is { } name && Procedures.Contains(name))
             {
                 Add(node, "PROC", $"{name} is deprecated.");
             }
@@ -183,7 +179,7 @@ public static class UpgradeAssessment
 
         public override void Visit(FunctionCall node)
         {
-            if (string.Equals(node.FunctionName?.Value, "TEXTPTR", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(node.FunctionName.Value, "TEXTPTR", StringComparison.OrdinalIgnoreCase))
             {
                 Add(node, "TEXT", "TEXTPTR is deprecated.");
             }

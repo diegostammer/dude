@@ -104,9 +104,10 @@ public sealed class SqlSchemaComparison
     /// <summary>Reads a .scmp file; database sides come back without their passwords (the caller supplies them before comparing).</summary>
     public static SqlSchemaComparison Load(string path)
     {
-        var comparison = new SchemaComparison(path);
         var root = XDocument.Load(path).Root!;
-        var loaded = new SqlSchemaComparison(Endpoint(root, "SourceModelProvider"), Endpoint(root, "TargetModelProvider")) { Options = SqlDeployOptions.From(comparison.Options) };
+        var (source, target) = (Endpoint(root, "SourceModelProvider"), Endpoint(root, "TargetModelProvider"));
+        var comparison = new SchemaComparison(path);
+        var loaded = new SqlSchemaComparison(source, target) { Options = SqlDeployOptions.From(comparison.Options) };
         loaded._excludedSource.AddRange(comparison.ExcludedSourceObjects);
         loaded._excludedTarget.AddRange(comparison.ExcludedTargetObjects);
         return loaded;
@@ -275,12 +276,14 @@ public sealed class SqlSchemaComparison
     /// <summary>An object's definition as DacFx scripts it (empty when the side has no such object).</summary>
     private static string Script(Microsoft.SqlServer.Dac.Model.TSqlObject? item) => item is not null && item.TryGetScript(out var script) ? script : string.Empty;
 
-    private static string NameOf(SchemaDifference difference) => (difference.SourceObject ?? difference.TargetObject)?.Name.ToString() ?? difference.Name;
+    /// <summary>The object a top-level difference is about (the source's, or the target's when only it has one).</summary>
+    private static Microsoft.SqlServer.Dac.Model.TSqlObject ObjectOf(SchemaDifference difference) => difference.SourceObject ?? difference.TargetObject;
 
-    private static string TypeOf(SchemaDifference difference) => (difference.SourceObject ?? difference.TargetObject)?.ObjectType.Name ?? string.Empty;
+    private static string NameOf(SchemaDifference difference) => ObjectOf(difference).Name.ToString();
 
-    private static string SchemaOf(SchemaDifference difference) =>
-        (difference.SourceObject ?? difference.TargetObject)?.Name is { HasName: true, Parts.Count: > 1 } name ? name.Parts[0] : string.Empty;
+    private static string TypeOf(SchemaDifference difference) => ObjectOf(difference).ObjectType.Name;
+
+    private static string SchemaOf(SchemaDifference difference) => ObjectOf(difference).Name.Parts is { Count: > 1 } parts ? parts[0] : string.Empty;
 
     private static SqlChange Change(SchemaUpdateAction action) => action switch
     {

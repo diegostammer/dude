@@ -156,7 +156,7 @@ public sealed class SqlProject
     {
         ArgumentNullException.ThrowIfNull(path);
         var document = XDocument.Load(path, LoadOptions.PreserveWhitespace);
-        if (document.Root is not { Name.LocalName: "Project" })
+        if (document.Root!.Name.LocalName != "Project")
         {
             throw new InvalidDataException($"{Path.GetFileName(path)} is not an MSBuild project.");
         }
@@ -189,7 +189,7 @@ public sealed class SqlProject
     {
         ArgumentNullException.ThrowIfNull(path);
         var root = XDocument.Load(path).Root!;
-        var sdk = (string?)root.Attribute("Sdk") ?? (string?)root.Element("Sdk")?.Attribute("Name") ?? string.Empty;
+        var sdk = (string?)root.Attribute("Sdk") ?? root.Elements("Sdk").Select(e => (string?)e.Attribute("Name")).FirstOrDefault() ?? string.Empty;
         return sdk.StartsWith(SdkName, StringComparison.OrdinalIgnoreCase);
     }
 

@@ -113,6 +113,62 @@ public sealed class SqlProjectBuildTests
         var twice = await SqlProjectBuilder.BuildAsync(project, Library(temp), Ct);
         twice.Succeeded.ShouldBeFalse();
         twice.Problems.ShouldContain(p => p.File == "Tables/t2.sql" || p.Code == "SQL71508", string.Join("\n", twice.Problems));
+
+        // A statement that changes an object instead of defining it: DacFx refuses the file.
+        File.Delete(project.PathOf("Tables/t2.sql"));
+        Write(project, "Tables/alter.sql", "ALTER TABLE dbo.t ADD extra INT NULL;");
+        var altered = await SqlProjectBuilder.BuildAsync(project, Library(temp), Ct);
+        altered.Problems.ShouldContain(p => p.File == "Tables/alter.sql" && p.Code == "SQL70001" && p.IsError, string.Join("\n", altered.Problems));
+    }
+
+    [Fact]
+    [Feature("COLB-0001")]
+    public void Model_messages_point_at_the_first_object_they_name_that_comes_from_a_file()
+    {
+        var located = new Dictionary<string, (string File, int Line, int Column)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["[dbo].[v]"] = ("Views/v.sql", 3, 1),
+            ["[dbo].[t]"] = ("Tables/t.sql", 1, 1),
+        };
+        var none = ("P.sqlproj", 0, 0);
+        SqlProjectBuilder.Locate("Error validating element [dbo].[v].[c]: Computed Column: [dbo].[v].[c] has an unresolved reference", located, none).ShouldBe(("Views/v.sql", 3, 1));
+        SqlProjectBuilder.Locate("Procedure: [dbo].[p] has an unresolved reference to object [dbo].[t].[x].", located, none).ShouldBe(("Tables/t.sql", 1, 1));
+        SqlProjectBuilder.Locate("[x] differs from [y]", located, none).ShouldBe(none);
+        SqlProjectBuilder.Locate("nothing named", located, none).ShouldBe(none);
+    }
+
+    [Fact]
+    [Feature("COLB-0001")]
+    public void Packages_without_a_model_header_get_one_and_keep_their_content_types()
+    {
+        using var temp = new TempFolder();
+        var path = temp["p.dacpac"];
+        using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            void Add(string name, string text)
+            {
+                using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+                writer.Write(text);
+            }
+
+            Add("model.xml", "<DataSchemaModel xmlns=\"urn:x\"><Model /></DataSchemaModel>");
+            Add("Origin.xml", "<DacOrigin xmlns=\"urn:x\"><Checksums><Checksum Uri=\"/model.xml\">0</Checksum><Checksum Uri=\"/other.xml\">1</Checksum></Checksums></DacOrigin>");
+            Add("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"SQL\" ContentType=\"text/plain\" /></Types>");
+        }
+
+        SqlProjectBuilder.Finish(path, ["Env"], new Dictionary<string, string> { ["postdeploy.sql"] = "PRINT 1;" });
+        using var read = System.IO.Compression.ZipFile.OpenRead(path);
+        string Text(string name)
+        {
+            using var reader = new StreamReader(read.GetEntry(name)!.Open());
+            return reader.ReadToEnd();
+        }
+
+        Text("model.xml").ShouldContain("<Header><CustomData Category=\"SqlCmdVariables\"");
+        Text("Origin.xml").ShouldContain(">1</Checksum>");
+        Text("Origin.xml").ShouldNotContain(">0</Checksum>");
+        System.Text.RegularExpressions.Regex.Matches(Text("[Content_Types].xml"), "Default").Count.ShouldBe(1);
+        Text("postdeploy.sql").ShouldBe("PRINT 1;");
     }
 
     [Fact]
