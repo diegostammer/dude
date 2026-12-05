@@ -133,7 +133,7 @@ public sealed partial class SqlServerSession : IPlanProvider
     private static bool IsStatement(XElement element) =>
         element.Name.Namespace == Showplan && element.Name.LocalName.StartsWith("Stmt", StringComparison.Ordinal) && element.Attribute("StatementText") is not null;
 
-    private static double? Sum(double? total, double? value) => value is null ? total : (total ?? 0) + value;
+    private static double? Sum(double? total, double? value) => value is { } v ? (total ?? 0) + v : total;
 
     /// <summary>A statement: its type as the operation, its text, cost, rows and plan-level facts, and its operator tree.</summary>
     internal static PlanNode StatementNode(XElement statement)
