@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Data;
+using Avalonia.Input.Platform;
 using Avalonia.Markup.Xaml;
 using Dude.App.ViewModels;
 
@@ -29,10 +30,14 @@ public sealed partial class ImportView : UserControl
         _import = DataContext as ImportViewModel;
         if (_import is not null)
         {
+            _import.ReadClipboard ??= ReadClipboardAsync;
             _import.PreviewChanged += OnPreviewChanged;
             OnPreviewChanged(this, EventArgs.Empty);
         }
     }
+
+    private async Task<string?> ReadClipboardAsync() =>
+        TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
 
     /// <summary>One text column per file column; the rows are the file's first rows.</summary>
     private void OnPreviewChanged(object? sender, EventArgs e)

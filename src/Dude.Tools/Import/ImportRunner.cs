@@ -178,14 +178,28 @@ public static class TypeInference
     };
 
     /// <summary>CREATE TABLE for imported data.</summary>
-    public static string CreateTable(TableRef table, IReadOnlyList<string> columns, IReadOnlyList<string> typeNames, SqlDialect dialect)
+    public static string CreateTable(TableRef table, IReadOnlyList<string> columns, IReadOnlyList<string> typeNames, SqlDialect dialect,
+        IReadOnlyList<bool>? notNull = null, IReadOnlyList<string>? primaryKey = null)
     {
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(columns);
         ArgumentNullException.ThrowIfNull(typeNames);
         ArgumentNullException.ThrowIfNull(dialect);
-        var lines = columns.Select((c, i) => $"    {dialect.QuoteIfNeeded(c)} {typeNames[i]}");
+        var lines = columns.Select((c, i) => $"    {dialect.QuoteIfNeeded(c)} {typeNames[i]}" + (notNull is not null && i < notNull.Count && notNull[i] ? " NOT NULL" : string.Empty)).ToList();
+        if (primaryKey is { Count: > 0 })
+        {
+            lines.Add($"    PRIMARY KEY ({string.Join(", ", primaryKey.Select(dialect.QuoteIfNeeded))})");
+        }
+
         return $"CREATE TABLE {table.ToSql(dialect)} (\n{string.Join(",\n", lines)}\n)";
+    }
+
+    /// <summary>Whether each column has a NULL (or empty) value in the first <paramref name="sample"/> rows.</summary>
+    public static IReadOnlyList<bool> HasNulls(TabularData data, int sample = 1000)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        var rows = data.Rows.Take(sample).ToList();
+        return [.. data.Columns.Select((_, i) => rows.Count == 0 || rows.Any(r => i >= r.Length || r[i] is null || r[i] is string { Length: 0 }))];
     }
 }
 
