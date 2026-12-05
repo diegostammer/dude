@@ -316,4 +316,100 @@ public sealed class SqlServerExplorerMoreUiTests(SqlServerUi ms)
             await ms.DropDatabaseAsync(db);
         }
     }
+
+    /// <summary>The rows of the details list in the order shown.</summary>
+    private static List<string> Shown(DataGrid grid)
+    {
+        Harness.Pump();
+        return [.. grid.GetVisualDescendants().OfType<DataGridRow>().Where(r => r.IsVisible && r.DataContext is DetailRow)
+            .OrderBy(r => r.TranslatePoint(default, grid)!.Value.Y).Select(r => ((DetailRow)r.DataContext!).Name)];
+    }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0195", "EXPL-0196", "EXPL-0197", "EXPL-0198", "EXPL-0199")]
+    public async Task The_details_list_shows_a_nodes_children_moves_around_finds_and_acts_on_several_rows()
+    {
+        var db = await ms.NewDatabaseAsync("details", """
+            CREATE TABLE dbo.a_orders (id int PRIMARY KEY, note nvarchar(20));
+            CREATE TABLE dbo.a_items (id int PRIMARY KEY);
+            CREATE TABLE dbo.b_other (id int PRIMARY KEY);
+            INSERT INTO dbo.a_orders VALUES (1, N'x'), (2, N'y');
+            """);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            ms.Add(h, database: db);
+            await OpenTables(u, h, db);
+
+            // The tables folder in the details list: name, kind, rows and creation date.
+            u.Click(u.TreeRow(T("Explorer.Tables")));
+            u.Click(u.Find<Button>(T("Details.Title")));
+            var details = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExplorerDetailsViewModel>();
+            await Until(() => details.Rows.Count == 3, "the tables");
+            var grid = h.Window.GetVisualDescendants().OfType<ExplorerDetailsView>().Single(v => v.IsEffectivelyVisible).FindControl<DataGrid>("Grid")!;
+            grid.Columns.Select(c => (string)c.Header!).ShouldBe([T("Details.Column.Name"), T("Details.Column.Kind"), T("Details.Column.Rows"), T("Details.Column.Created")]);
+            details.Rows.Single(r => r.Name == "a_orders").Created.ShouldNotBeEmpty();
+            h.Screenshot("mssql-details");
+
+            // Sorted by a header; columns chosen and moved.
+            u.ClickHeader(grid, T("Details.Column.Name"));
+            u.ClickHeader(grid, T("Details.Column.Name"));
+            Shown(grid).ShouldBe(["b_other", "a_orders", "a_items"]);
+            u.Click(u.Find<Button>(T("Details.Columns")));
+            u.Click(u.Find<CheckBox>(T("Details.Column.Size")));
+            u.Click(u.Find<CheckBox>(T("Details.Column.Created")));
+            u.Press(PhysicalKey.Escape);
+            grid.Columns.Select(c => (string)c.Header!).ShouldBe([T("Details.Column.Name"), T("Details.Column.Kind"), T("Details.Column.Rows"), T("Details.Column.Size")]);
+            u.DragHeader(h, grid, T("Details.Column.Rows"), T("Details.Column.Name"));
+            grid.Columns.OrderBy(c => c.DisplayIndex).First().Header.ShouldBe(T("Details.Column.Rows"));
+
+            // Into a table, back, forward, up; then to what the tree shows.
+            u.DoubleClick(grid.Cell(details.Rows.IndexOf(details.Rows.Single(r => r.Name == "a_orders")), "Name"));
+            await Until(() => details.Location is ObjectNode { Label: "a_orders" }, "the table");
+            details.Rows.Select(r => r.Name).ShouldContain(T("Explorer.Columns"));
+            u.Click(u.Find<Button>(T("Details.Back")));
+            await Until(() => details.Location?.Label == T("Explorer.Tables"), "back to the tables");
+            u.Click(u.Find<Button>(T("Details.Forward")));
+            await Until(() => details.Location?.Label == "a_orders", "forward to the table");
+            u.Click(u.Find<Button>(T("Details.Up")));
+            await Until(() => details.Location?.Label == T("Explorer.Tables"), "up to the tables");
+            u.Click(u.TreeRow("dbo"));
+            h.ViewModel.Factory.Show(details);
+            u.Click(u.Find<Button>(T("Details.Sync")));
+            await Until(() => details.Location?.Label == "dbo", "the schema");
+            u.Click(u.Find<Button>(T("Monitor.Refresh")));
+            await Until(() => details.Location?.Label == "dbo" && details.Rows.Count > 0, "the schema listed again");
+
+            // Names found below the schema, with where they are.
+            u.TypeInto(u.Find<TextBox>(T("Details.Search")), "a_*");
+            await Until(() => details.Rows.Count == 2, "the found tables");
+            details.Rows.Select(r => r.Path).Distinct().ShouldBe([T("Explorer.Tables")]);
+            grid.Columns.Select(c => (string)c.Header!).ShouldContain(T("Details.Column.Path"));
+
+            // Both scripted, then dropped together.
+            u.ClickCell(grid, 0, "Name");
+            u.ClickCell(grid, 1, "Name", RawInputModifiers.Control);
+            details.SelectedRows.Count.ShouldBe(2);
+            u.Click(u.Find<Button>(T("Details.Script")));
+            h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DdlGeneratorViewModel>();
+            h.ViewModel.Factory.Show(details);
+            await Until(() => h.Window.GetVisualDescendants().OfType<ExplorerDetailsView>().Any(v => v.IsEffectivelyVisible), "the details again");
+            grid = h.Window.GetVisualDescendants().OfType<ExplorerDetailsView>().Single(v => v.IsEffectivelyVisible).FindControl<DataGrid>("Grid")!;
+            u.ClickCell(grid, 0, "Name");
+            u.ClickCell(grid, 1, "Name", RawInputModifiers.Control);
+            u.Click(u.Find<Button>(T("Details.Drop")));
+            await Until(() => h.ViewModel.Confirm.IsOpen, "the drop confirmation");
+            h.ViewModel.Confirm.Message.ShouldContain("a_orders");
+            h.ViewModel.Confirm.Message.ShouldContain("a_items");
+            u.Click("ConfirmYes");
+            await Until(() => Text(ms.Scalar("SELECT COUNT(*) FROM sys.tables WHERE name LIKE 'a[_]%'", db)) == "0", "the drop");
+            await Until(() => details.Rows.Count == 0 && h.Nodes().OfType<DataSourceNode>().All(n => !n.IsLoading), "the list again");
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await ms.DropDatabaseAsync(db);
+        }
+    }
 }

@@ -276,6 +276,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [GeoMapViewModel.KindName] = id => null, // a map is a snapshot of the rows chosen; it is not reopened
         [CsvTableViewModel.KindName] = id => CsvTableViewModel.PathOf(id) is { } csv && File.Exists(csv) ? new CsvTableViewModel(csv, id) : null,
         [FindObjectsViewModel.KindName] = id => FindObjects(id),
+        [ExplorerDetailsViewModel.KindName] = id => Details(id),
         [FindInDataViewModel.KindName] = id => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
         [SchemaScopeViewModel.KindName] = id => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
         [ServerStatusViewModel.KindName] = id => DataSourceFor(id) is { } source ? new ServerStatusViewModel(_services, source, id) : null,

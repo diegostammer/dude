@@ -67,6 +67,10 @@
                     ToolTip.Tip="{l:Tr Explorer.OnlyFavourites}" AutomationProperties.Name="{l:Tr Explorer.OnlyFavourites}">
         <c:Icon Kind="Star" />
       </ToggleButton>
+      <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ShowDetailsCommand}"
+              ToolTip.Tip="{l:Tr Details.Title}" AutomationProperties.Name="{l:Tr Details.Title}">
+        <c:Icon Kind="List" />
+      </Button>
       <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding FindObjectsCommand}"
               ToolTip.Tip="{l:Tr Search.Objects}" AutomationProperties.Name="{l:Tr Search.Objects}">
         <c:Icon Kind="Search" />

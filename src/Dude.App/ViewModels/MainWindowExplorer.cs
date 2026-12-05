@@ -26,6 +26,11 @@ public sealed partial class MainWindowViewModel
             }
         };
         explorer.FindObjectsRequested += (_, _) => Factory.OpenDocument(FindObjects());
+        explorer.DetailsRequested += (_, _) =>
+        {
+            var details = Factory.OpenDocument(Details()) as ExplorerDetailsViewModel ?? Details();
+            _ = details.SyncCommand.ExecuteAsync(null);
+        };
         explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
         explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));
         explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
@@ -169,6 +174,9 @@ public sealed partial class MainWindowViewModel
     }
 
     private FindObjectsViewModel FindObjects(string? id = null) => new(Factory.Explorer, id);
+
+    /// <summary>The details pane: one per window.</summary>
+    private ExplorerDetailsViewModel Details(string? id = null) => new(Factory.Explorer, id);
 
     private FilterSetsViewModel FilterSets(string? id = null) => new(Factory.Explorer, id) { AskName = (title, text) => Prompt.AskAsync(title, text) };
 

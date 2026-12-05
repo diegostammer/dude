@@ -172,6 +172,20 @@ public sealed partial class ExplorerToolViewModel
         DdlGeneratorRequested?.Invoke(this, new DdlGeneratorViewModel(Services, source, title, objects, DdlOf, withData));
     }
 
+    /// <summary>The DDL generator for objects chosen elsewhere (the details pane).</summary>
+    internal void ScriptObjects(IReadOnlyList<ObjectNode> objects) => OpenDdlGenerator("DdlGen.TitleFor", [.. objects.SelectMany(Expanded)], withData: false);
+
+    /// <summary>Drops several objects after one confirmation that shows every statement.</summary>
+    internal Task DropObjectsAsync(IReadOnlyList<ObjectNode> objects) =>
+        ChangeAsync(objects[0], "Explorer.Drop", string.Join(Environment.NewLine, objects.Select(o => ObjectSql.Drop(o.Model, DialectOf(o)))), ask: true);
+
+    /// <summary>Asks for the details pane.</summary>
+    public event EventHandler? DetailsRequested;
+
+    /// <summary>Opens the details pane on the selection.</summary>
+    [RelayCommand]
+    public void ShowDetails() => DetailsRequested?.Invoke(this, EventArgs.Empty);
+
     /// <summary>The DDL generator for the selected objects (a schema stands for its objects).</summary>
     [RelayCommand]
     public void GenerateDdl() => OpenDdlGenerator("DdlGen.TitleFor", [.. SelectedObjects.SelectMany(Expanded)], withData: false);

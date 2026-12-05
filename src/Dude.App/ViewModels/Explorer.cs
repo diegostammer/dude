@@ -50,6 +50,9 @@ public abstract partial class ExplorerNode : ObservableObject
 
     private bool _loaded;
 
+    /// <summary>The children that load on demand have been read.</summary>
+    public bool IsLoaded => _loaded;
+
     partial void OnIsExpandedChanged(bool value)
     {
         if (value && HasLazyChildren && !_loaded)

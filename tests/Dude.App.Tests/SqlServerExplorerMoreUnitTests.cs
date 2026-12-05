@@ -188,4 +188,48 @@ public class SqlServerExplorerMoreUnitTests
             new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None);
         return new TappedEventArgs(InputElement.DoubleTappedEvent, args);
     }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0195", "EXPL-0196", "EXPL-0197", "EXPL-0199")]
+    public async Task The_details_pane_does_nothing_without_a_place_or_a_selection()
+    {
+        using var h = new Harness();
+        var (explorer, node, db) = SqlServer(h);
+        new ExplorerToolViewModel(h.Services).ShowDetails(); // nobody listens
+        var details = new ExplorerDetailsViewModel(explorer);
+        details.LocationText.ShouldBe(T("Details.Empty"));
+        details.CanGoUp.ShouldBeFalse();
+        explorer.Selected = null;
+        await details.Sync();
+        await details.Up();
+        await details.Back();
+        await details.RefreshAsync();
+        details.Search = "x";
+        details.Rows.ShouldBeEmpty();
+        details.ScriptSelected();
+        await details.DropSelected();
+
+        // A node that loads on demand is read first; one without children is not entered; a place gone from the tree stays.
+        var lazy = new LazyNode();
+        await details.OpenAsync(DetailRow.Of(lazy));
+        details.Location.ShouldBe(lazy);
+        await details.OpenAsync(DetailRow.Of(new MessageNode("m", "Info")));
+        details.Location.ShouldBe(lazy);
+        await details.RefreshAsync();
+        details.Location.ShouldBe(lazy);
+        var changed = 0;
+        details.ColumnsChanged += (_, _) => changed++;
+        details.Search = string.Empty;
+        changed.ShouldBe(1);
+
+        // Plain text matches anywhere; sizes and counts as people read them.
+        ExplorerDetailsViewModel.Pattern("rde").IsMatch("orders").ShouldBeTrue();
+        ExplorerDetailsViewModel.Pattern("o%s").IsMatch("orders").ShouldBeTrue();
+        ExplorerDetailsViewModel.SizeText(null).ShouldBeEmpty();
+        ExplorerDetailsViewModel.SizeText(2048).ShouldNotBeEmpty();
+        ExplorerDetailsViewModel.RowsText(null).ShouldBeEmpty();
+        ExplorerDetailsViewModel.RowsText(5).ShouldBe("5");
+        DetailRow.Of(node).Kind.ShouldBe("DataSource");
+        db.ShouldNotBeNull();
+    }
 }
