@@ -121,6 +121,7 @@
             <MenuItem Header="{l:Tr Explorer.DoubleClickOpen}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickOpen, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="OpenData" />
             <MenuItem Header="{l:Tr Explorer.DoubleClickDdl}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickDefinition, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="ShowDefinition" />
             <MenuItem Header="{l:Tr Explorer.DoubleClickExpand}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickExpand, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="Expand" />
+            <MenuItem Header="{l:Tr Explorer.DoubleClickInsert}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickInsert, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="InsertName" />
           </MenuItem>
           <Separator />
           <MenuItem Header="{l:Tr Explorer.LoadSources}" ToggleType="CheckBox" IsChecked="{Binding LoadSources, Mode=TwoWay}" />

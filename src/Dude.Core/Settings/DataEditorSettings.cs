@@ -42,6 +42,9 @@ public sealed class DataEditorSettings
     /// <summary>Where the page buttons sit: in the toolbar or under the grid (left, centre, right).</summary>
     public PagerPlace Pager { get; set; }
 
+    /// <summary>The online map spatial points open in: an address with {lat}, {lon} and {zoom} placeholders ("" = OpenStreetMap).</summary>
+    public string MapUrl { get; set; } = string.Empty;
+
     /// <summary>What double-clicking a cell does.</summary>
     public GridDoubleClick DoubleClick { get; set; }
 

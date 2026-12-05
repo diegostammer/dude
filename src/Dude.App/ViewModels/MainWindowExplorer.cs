@@ -17,6 +17,13 @@ public sealed partial class MainWindowViewModel
         };
         explorer.MonitorRequested += (_, request) => OpenMonitor(request.Source, request.Kind);
         explorer.RunInConsoleRequested += (_, request) => OpenConsole(request.Source, request.Sql, run: true);
+        explorer.InsertNameRequested += (_, request) =>
+        {
+            if (!InsertIntoConsole(request.Source, request.Name))
+            {
+                OpenConsole(request.Source, request.Name);
+            }
+        };
         explorer.FindObjectsRequested += (_, _) => Factory.OpenDocument(FindObjects());
         explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
         explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));

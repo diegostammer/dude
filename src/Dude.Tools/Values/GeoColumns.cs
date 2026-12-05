@@ -32,4 +32,30 @@ public static class GeoColumns
         Grid.ValueDisplay.Number(latitude) is { } y && Grid.ValueDisplay.Number(longitude) is { } x && Math.Abs(y) <= 90 && Math.Abs(x) <= 180
             ? new Shape(ShapeKind.Point, [[((double)x, (double)y)]])
             : null;
+
+    /// <summary>The online map DUDE opens points in unless the user configures another.</summary>
+    public const string DefaultMapUrl = "https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map={zoom}/{lat}/{lon}";
+
+    /// <summary>
+    /// The map address for a spatial value: <paramref name="template"/> with {lat} and {lon} replaced by the point (the
+    /// centre of a line or polygon's bounds) and {zoom} by a street-level zoom; null when the value holds no shape.
+    /// </summary>
+    public static string? MapUrl(string template, object? value) => MapUrl(template, Geometry.Parse(value));
+
+    /// <summary>The map address for <paramref name="shapes"/> (see <see cref="MapUrl(string, object?)"/>); null when there is no point.</summary>
+    public static string? MapUrl(string template, IReadOnlyList<Shape>? shapes)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        if (shapes is null || shapes.SelectMany(s => s.Parts).All(p => p.Count == 0))
+        {
+            return null;
+        }
+
+        var (minX, minY, maxX, maxY) = Geometry.Bounds(shapes);
+        string Number(double n) => Math.Round(n, 7).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return (template.Trim().Length == 0 ? DefaultMapUrl : template.Trim())
+            .Replace("{lat}", Number((minY + maxY) / 2), StringComparison.OrdinalIgnoreCase)
+            .Replace("{lon}", Number((minX + maxX) / 2), StringComparison.OrdinalIgnoreCase)
+            .Replace("{zoom}", "15", StringComparison.OrdinalIgnoreCase);
+    }
 }

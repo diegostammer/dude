@@ -222,7 +222,14 @@ public sealed partial class ExplorerToolView : UserControl
         }
 
         var action = explorer.Options.DoubleClick;
-        if (action != Core.Settings.ExplorerDoubleClick.Expand && node is ObjectNode target && (target.Children.Count == 0 || DataKinds.Contains(target.Model.Kind)))
+        if (action == Core.Settings.ExplorerDoubleClick.InsertName && node is ObjectNode named && explorer.InsertSelectedName())
+        {
+            if (e.Handled)
+            {
+                named.IsExpanded = !named.IsExpanded; // the row's own toggle is undone: the name goes to the console
+            }
+        }
+        else if (action is Core.Settings.ExplorerDoubleClick.OpenData or Core.Settings.ExplorerDoubleClick.ShowDefinition && node is ObjectNode target && (target.Children.Count == 0 || DataKinds.Contains(target.Model.Kind)))
         {
             if (e.Handled)
             {

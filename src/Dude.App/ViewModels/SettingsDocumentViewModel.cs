@@ -208,7 +208,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("diagnostics", "Settings.ExportImport"),
         Entry("editor", "Settings.DangerWarnings"), Entry("editor", "Settings.AutoCloseBrackets"), Entry("editor", "Settings.ShowWhitespace"),
         Entry("editor", "Settings.ConsoleTitle"), Entry("execution", "Console.MaxRows"), Entry("execution", "Settings.DataEditor"), Entry("execution", "Console.Timeout"),
-        Entry("execution", "Console.OnError"), Entry("execution", "Console.Delimiter"), Entry("execution", "Console.ParameterMarkers"),
+        Entry("execution", "Console.OnError"), Entry("execution", "Settings.MapUrl"), Entry("execution", "Console.Delimiter"), Entry("execution", "Console.ParameterMarkers"),
         Entry("codestyle", "Settings.KeywordCase"), Entry("codestyle", "Settings.IndentSize"), Entry("codestyle", "Settings.LeadingCommas"),
     ];
 
