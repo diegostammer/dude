@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Vegnan utilisadas en urden per caracters che mancan en las scrittiras principalas: chinais, giapunais, corean, arab, emoji…",
   "Settings.FastScrollMultiplier": "Alt cun la rodella da la mieur rulla uschè bleras giadas pli svelt",
   "Settings.Favorites": "Favurits",
+  "Settings.FileAssociations": "Associaziuns da datotecas",
+  "Settings.FileAssociationsHelp": "Ina extensiun per lingia cun l'editur nua che sias datotecas s'avran: sql, text, markdown u table (.prc = sql)",
   "Settings.FilesSection": "Datotecas",
   "Settings.Filter": "Filtrar ils parameters…",
   "Settings.FolderCache": "Memoria intermediara",

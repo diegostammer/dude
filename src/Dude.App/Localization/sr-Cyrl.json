@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Користе се редом за знакове који недостају у главним фонтовима: кинески, јапански, корејски, арапски, емоџи…",
   "Settings.FastScrollMultiplier": "Alt са точкићем миша помера толико пута брже",
   "Settings.Favorites": "Омиљено",
+  "Settings.FileAssociations": "Придруживања датотека",
+  "Settings.FileAssociationsHelp": "Једна екстензија по реду са уређивачем у ком се отварају њене датотеке: sql, text, markdown или table (.prc = sql)",
   "Settings.FilesSection": "Датотеке",
   "Settings.Filter": "Филтрирај подешавања…",
   "Settings.FolderCache": "Кеш",

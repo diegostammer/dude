@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Əsas şriftlərdə olmayan simvollar üçün ardıcıl istifadə olunur: Çin, Yapon, Koreya, Ərəb dilləri, emoji…",
   "Settings.FastScrollMultiplier": "Alt ilə siçan təkəri bu qədər dəfə sürətli sürüşdürür",
   "Settings.Favorites": "Seçilmişlər",
+  "Settings.FileAssociations": "Fayl əlaqələri",
+  "Settings.FileAssociationsHelp": "Hər sətirdə bir genişlənmə və fayllarının açıldığı redaktor: sql, text, markdown və ya table (.prc = sql)",
   "Settings.FilesSection": "Fayllar",
   "Settings.Filter": "Parametrləri süzgəcdən keçir…",
   "Settings.FolderCache": "Keş",

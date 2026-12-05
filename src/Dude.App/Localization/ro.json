@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Folosite, în ordine, pentru caracterele care lipsesc din fonturile principale: chineză, japoneză, coreeană, arabă, emoji…",
   "Settings.FastScrollMultiplier": "Alt cu rotița mouse-ului derulează de atâtea ori mai repede",
   "Settings.Favorites": "Favorite",
+  "Settings.FileAssociations": "Asocieri de fișiere",
+  "Settings.FileAssociationsHelp": "O extensie pe rând cu editorul în care se deschid fișierele ei: sql, text, markdown sau table (.prc = sql)",
   "Settings.FilesSection": "Fișiere",
   "Settings.Filter": "Filtrează setările…",
   "Settings.FolderCache": "Cache",

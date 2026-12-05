@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "முதன்மை எழுத்துருக்களில் இல்லாத எழுத்துகளுக்கு வரிசையாகப் பயன்படும்: சீனம், ஜப்பானியம், கொரியம், அரபு, எமோஜி…",
   "Settings.FastScrollMultiplier": "Alt உடன் சுட்டிச் சக்கரம் இத்தனை மடங்கு வேகமாக உருட்டும்",
   "Settings.Favorites": "பிடித்தவை",
+  "Settings.FileAssociations": "கோப்பு இணைப்புகள்",
+  "Settings.FileAssociationsHelp": "ஒரு வரிக்கு ஒரு நீட்டிப்பும் அதன் கோப்புகள் திறக்கும் திருத்தியும்: sql, text, markdown அல்லது table (.prc = sql)",
   "Settings.FilesSection": "கோப்புகள்",
   "Settings.Filter": "அமைப்புகளை வடிகட்டு…",
   "Settings.FolderCache": "தற்காலிகச் சேமிப்பு",

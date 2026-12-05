@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Ужываюцца па чарзе для сімвалаў, якіх няма ў асноўных шрыфтах: кітайская, японская, карэйская, арабская, эмодзі…",
   "Settings.FastScrollMultiplier": "Alt з колцам мышы пракручвае ў столькі разоў хутчэй",
   "Settings.Favorites": "Абранае",
+  "Settings.FileAssociations": "Супастаўленні файлаў",
+  "Settings.FileAssociationsHelp": "Па адным пашырэнні ў радку з рэдактарам, у якім адкрываюцца яго файлы: sql, text, markdown або table (.prc = sql)",
   "Settings.FilesSection": "Файлы",
   "Settings.Filter": "Фільтр налад…",
   "Settings.FolderCache": "Кэш",

@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Bruges i rækkefølge til tegn, som hovedskrifttyperne mangler: kinesisk, japansk, koreansk, arabisk, emoji…",
   "Settings.FastScrollMultiplier": "Alt med musehjulet ruller så mange gange hurtigere",
   "Settings.Favorites": "Favoritter",
+  "Settings.FileAssociations": "Filtilknytninger",
+  "Settings.FileAssociationsHelp": "Én filtype per linje med den editor, dens filer åbnes i: sql, text, markdown eller table (.prc = sql)",
   "Settings.FilesSection": "Filer",
   "Settings.Filter": "Filtrer indstillinger…",
   "Settings.FolderCache": "Cache",

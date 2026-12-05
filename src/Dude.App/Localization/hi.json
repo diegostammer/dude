@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "मुख्य फ़ॉन्ट में न मिलने वाले अक्षरों के लिए क्रम से उपयोग होते हैं: चीनी, जापानी, कोरियाई, अरबी, इमोजी…",
   "Settings.FastScrollMultiplier": "Alt के साथ माउस व्हील इतने गुना तेज़ स्क्रॉल करता है",
   "Settings.Favorites": "पसंदीदा",
+  "Settings.FileAssociations": "फ़ाइल संबद्धताएँ",
+  "Settings.FileAssociationsHelp": "हर पंक्ति में एक एक्सटेंशन और वह संपादक जिसमें उसकी फ़ाइलें खुलती हैं: sql, text, markdown या table (.prc = sql)",
   "Settings.FilesSection": "फ़ाइलें",
   "Settings.Filter": "सेटिंग फ़िल्टर करें…",
   "Settings.FolderCache": "कैश",

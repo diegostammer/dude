@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Koriste se redom za znakove koji nedostaju u glavnim fontovima: kineski, japanski, korejski, arapski, emoji…",
   "Settings.FastScrollMultiplier": "Alt s kotačićem miša pomiče toliko puta brže",
   "Settings.Favorites": "Favoriti",
+  "Settings.FileAssociations": "Pridruživanja datoteka",
+  "Settings.FileAssociationsHelp": "Jedan nastavak po retku s uređivačem u kojem se otvaraju njegove datoteke: sql, text, markdown ili table (.prc = sql)",
   "Settings.FilesSection": "Datoteke",
   "Settings.Filter": "Filtriraj postavke…",
   "Settings.FolderCache": "Predmemorija",

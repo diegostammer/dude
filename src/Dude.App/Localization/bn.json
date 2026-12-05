@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "প্রধান ফন্টে না থাকা অক্ষরের জন্য ক্রমানুসারে ব্যবহৃত হয়: চীনা, জাপানি, কোরীয়, আরবি, ইমোজি…",
   "Settings.FastScrollMultiplier": "Alt সহ মাউস হুইল এত গুণ দ্রুত স্ক্রল করে",
   "Settings.Favorites": "প্রিয়",
+  "Settings.FileAssociations": "ফাইল সংযোগ",
+  "Settings.FileAssociationsHelp": "প্রতি লাইনে একটি এক্সটেনশন ও যে এডিটরে এর ফাইল খোলে: sql, text, markdown বা table (.prc = sql)",
   "Settings.FilesSection": "ফাইল",
   "Settings.Filter": "সেটিংস ফিল্টার করুন…",
   "Settings.FolderCache": "ক্যাশ",

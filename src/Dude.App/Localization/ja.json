@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "メインフォントにない文字に順番に使用されます: 中国語、日本語、韓国語、アラビア語、絵文字…",
   "Settings.FastScrollMultiplier": "Alt とマウス ホイールでこの倍数だけ速くスクロールする",
   "Settings.Favorites": "お気に入り",
+  "Settings.FileAssociations": "ファイルの関連付け",
+  "Settings.FileAssociationsHelp": "1 行に 1 つの拡張子と、そのファイルを開くエディター: sql、text、markdown、table (.prc = sql)",
   "Settings.FilesSection": "ファイル",
   "Settings.Filter": "設定を絞り込む…",
   "Settings.FolderCache": "キャッシュ",

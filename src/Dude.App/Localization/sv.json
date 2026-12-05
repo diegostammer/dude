@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Används i tur och ordning för tecken som saknas i huvudtypsnitten: kinesiska, japanska, koreanska, arabiska, emoji…",
   "Settings.FastScrollMultiplier": "Alt med mushjulet rullar så många gånger snabbare",
   "Settings.Favorites": "Favoriter",
+  "Settings.FileAssociations": "Filassociationer",
+  "Settings.FileAssociationsHelp": "Ett filtillägg per rad med redigeraren som dess filer öppnas i: sql, text, markdown eller table (.prc = sql)",
   "Settings.FilesSection": "Filer",
   "Settings.Filter": "Filtrera inställningar…",
   "Settings.FolderCache": "Cache",

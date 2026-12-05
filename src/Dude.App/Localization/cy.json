@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Fe'u defnyddir yn eu trefn ar gyfer nodau sydd ar goll o'r prif ffontiau: Tsieinëeg, Japaneeg, Coreeg, Arabeg, emoji…",
   "Settings.FastScrollMultiplier": "Mae Alt gydag olwyn y llygoden yn sgrolio hyn o weithiau’n gyflymach",
   "Settings.Favorites": "Ffefrynnau",
+  "Settings.FileAssociations": "Cysylltiadau ffeiliau",
+  "Settings.FileAssociationsHelp": "Un estyniad ym mhob llinell gyda'r golygydd y mae ei ffeiliau'n agor ynddo: sql, text, markdown neu table (.prc = sql)",
   "Settings.FilesSection": "Ffeiliau",
   "Settings.Filter": "Hidlo gosodiadau…",
   "Settings.FolderCache": "Storfa dros dro",

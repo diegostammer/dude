@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Օգտագործվում են հերթով այն նիշերի համար, որոնք չկան հիմնական տառատեսակներում՝ չինարեն, ճապոներեն, կորեերեն, արաբերեն, էմոջի…",
   "Settings.FastScrollMultiplier": "Alt-ը մկնիկի անիվով ոլորում է այսքան անգամ ավելի արագ",
   "Settings.Favorites": "Ընտրյալներ",
+  "Settings.FileAssociations": "Ֆայլերի կապակցումներ",
+  "Settings.FileAssociationsHelp": "Մեկ ընդլայնում յուրաքանչյուր տողում՝ այն խմբագրիչով, որում բացվում են դրա ֆայլերը՝ sql, text, markdown կամ table (.prc = sql)",
   "Settings.FilesSection": "Ֆայլեր",
   "Settings.Filter": "Զտել կարգավորումները…",
   "Settings.FolderCache": "Քեշ",

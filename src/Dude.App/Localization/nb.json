@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Brukes i rekkefølge for tegn hovedskriftene mangler: kinesisk, japansk, koreansk, arabisk, emoji…",
   "Settings.FastScrollMultiplier": "Alt med musehjulet ruller så mange ganger raskere",
   "Settings.Favorites": "Favoritter",
+  "Settings.FileAssociations": "Filtilknytninger",
+  "Settings.FileAssociationsHelp": "Én filtype per linje med redigeringsprogrammet filene åpnes i: sql, text, markdown eller table (.prc = sql)",
   "Settings.FilesSection": "Filer",
   "Settings.Filter": "Filtrer innstillinger…",
   "Settings.FolderCache": "Hurtigbuffer",

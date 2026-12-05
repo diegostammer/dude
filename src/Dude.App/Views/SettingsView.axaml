@@ -191,6 +191,10 @@
                          Width="160" HorizontalAlignment="Left" />
           <CheckBox IsChecked="{Binding UseEditorConfig}" Content="{l:Tr Settings.UseEditorConfig}" c:SettingLock.Path="text.useEditorConfig" />
           <CheckBox IsChecked="{Binding FormatSqlOnSave}" Content="{l:Tr Settings.FormatSqlOnSave}" c:SettingLock.Path="text.formatSqlOnSave" />
+          <TextBlock Text="{l:Tr Settings.FileAssociations}" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.FileAssociationsHelp}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.FileAssociations}" c:SettingLock.Path="text.fileAssociations" Text="{Binding FileAssociations, UpdateSourceTrigger=LostFocus}"
+                   AcceptsReturn="True" Height="90" Width="520" HorizontalAlignment="Left" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText=".prc = sql" />
           <TextBlock Text="{l:Tr Settings.OfflineDialect}" />
           <ComboBox AutomationProperties.Name="{l:Tr Settings.OfflineDialect}" c:SettingLock.Path="text.offlineDialect" ItemsSource="{Binding OfflineDialects}" SelectedItem="{Binding OfflineDialect}" MinWidth="240" />
         </StackPanel>

@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Úsanse, en orde, para os caracteres que faltan nos tipos de letra principais: chinés, xaponés, coreano, árabe, emoji…",
   "Settings.FastScrollMultiplier": "Alt coa roda do rato despraza este número de veces máis rápido",
   "Settings.Favorites": "Favoritos",
+  "Settings.FileAssociations": "Asociacións de ficheiros",
+  "Settings.FileAssociationsHelp": "Unha extensión por liña co editor no que se abren os seus ficheiros: sql, text, markdown ou table (.prc = sql)",
   "Settings.FilesSection": "Ficheiros",
   "Settings.Filter": "Filtrar a configuración…",
   "Settings.FolderCache": "Caché",

@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Notuð í röð fyrir stafi sem vantar í aðalletrið: kínverska, japanska, kóreska, arabíska, tjáningartákn…",
   "Settings.FastScrollMultiplier": "Alt með músarhjóli flettir svona mörgum sinnum hraðar",
   "Settings.Favorites": "Eftirlæti",
+  "Settings.FileAssociations": "Skráatengingar",
+  "Settings.FileAssociationsHelp": "Ein skráarending í línu með ritlinum sem opnar skrár hennar: sql, text, markdown eða table (.prc = sql)",
   "Settings.FilesSection": "Skrár",
   "Settings.Filter": "Sía stillingar…",
   "Settings.FolderCache": "Skyndiminni",

@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "تُستخدم بالترتيب للأحرف غير الموجودة في الخطوط الرئيسية: الصينية واليابانية والكورية والعربية والرموز التعبيرية…",
   "Settings.FastScrollMultiplier": "Alt مع عجلة الماوس يمرّر أسرع بهذا العدد من المرات",
   "Settings.Favorites": "المفضلة",
+  "Settings.FileAssociations": "اقترانات الملفات",
+  "Settings.FileAssociationsHelp": "امتداد واحد في كل سطر مع المحرر الذي تُفتح فيه ملفاته: sql أو text أو markdown أو table (.prc = sql)",
   "Settings.FilesSection": "الملفات",
   "Settings.Filter": "تصفية الإعدادات…",
   "Settings.FolderCache": "ذاكرة التخزين المؤقت",

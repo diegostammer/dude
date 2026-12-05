@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Käytetään järjestyksessä merkeille, jotka puuttuvat päafonteista: kiina, japani, korea, arabia, emojit…",
   "Settings.FastScrollMultiplier": "Alt hiiren rullan kanssa vierittää näin monta kertaa nopeammin",
   "Settings.Favorites": "Suosikit",
+  "Settings.FileAssociations": "Tiedostokytkennät",
+  "Settings.FileAssociationsHelp": "Yksi tunniste riviä kohden ja editori, jossa sen tiedostot avautuvat: sql, text, markdown tai table (.prc = sql)",
   "Settings.FilesSection": "Tiedostot",
   "Settings.Filter": "Suodata asetuksia…",
   "Settings.FolderCache": "Välimuisti",

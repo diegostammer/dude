@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "S'utilitzen, per ordre, per als caràcters que no tenen les lletres principals: xinès, japonès, coreà, àrab, emoji…",
   "Settings.FastScrollMultiplier": "Alt amb la roda del ratolí desplaça aquest nombre de vegades més ràpid",
   "Settings.Favorites": "Preferits",
+  "Settings.FileAssociations": "Associacions de fitxers",
+  "Settings.FileAssociationsHelp": "Una extensió per línia amb l'editor on s'obren els seus fitxers: sql, text, markdown o table (.prc = sql)",
   "Settings.FilesSection": "Fitxers",
   "Settings.Filter": "Filtra la configuració…",
   "Settings.FolderCache": "Memòria cau",

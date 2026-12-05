@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Úsáidtear iad in ord do charachtair atá in easnamh sna príomhchlónna: Sínis, Seapáinis, Cóiréis, Araibis, emoji…",
   "Settings.FastScrollMultiplier": "Scrollaíonn Alt le roth na luiche an méid seo uaireanta níos tapúla",
   "Settings.Favorites": "Ceanáin",
+  "Settings.FileAssociations": "Comhcheangail comhad",
+  "Settings.FileAssociationsHelp": "Iarmhír amháin in aghaidh na líne leis an eagarthóir ina n-osclaítear a chomhaid: sql, text, markdown nó table (.prc = sql)",
   "Settings.FilesSection": "Comhaid",
   "Settings.Filter": "Scag socruithe…",
   "Settings.FolderCache": "Taisce",

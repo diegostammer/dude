@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "依序用於主要字型缺少的字元：中文、日文、韓文、阿拉伯文、表情符號…",
   "Settings.FastScrollMultiplier": "按住 Alt 捲動滑鼠滾輪時快這麼多倍",
   "Settings.Favorites": "我的最愛",
+  "Settings.FileAssociations": "檔案關聯",
+  "Settings.FileAssociationsHelp": "每行一個副檔名及開啟其檔案的編輯器:sql、text、markdown 或 table (.prc = sql)",
   "Settings.FilesSection": "檔案",
   "Settings.Filter": "篩選設定…",
   "Settings.FolderCache": "快取",

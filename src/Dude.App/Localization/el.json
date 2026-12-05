@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Χρησιμοποιούνται με τη σειρά για χαρακτήρες που λείπουν από τις κύριες γραμματοσειρές: κινέζικα, ιαπωνικά, κορεατικά, αραβικά, emoji…",
   "Settings.FastScrollMultiplier": "Το Alt με τον τροχό του ποντικιού κυλά τόσες φορές πιο γρήγορα",
   "Settings.Favorites": "Αγαπημένα",
+  "Settings.FileAssociations": "Συσχετίσεις αρχείων",
+  "Settings.FileAssociationsHelp": "Μία επέκταση ανά γραμμή με τον επεξεργαστή όπου ανοίγουν τα αρχεία της: sql, text, markdown ή table (.prc = sql)",
   "Settings.FilesSection": "Αρχεία",
   "Settings.Filter": "Φιλτράρισμα ρυθμίσεων…",
   "Settings.FolderCache": "Κρυφή μνήμη",

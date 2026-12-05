@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Digunakan berurutan untuk karakter yang tidak ada di fon utama: Tionghoa, Jepang, Korea, Arab, emoji…",
   "Settings.FastScrollMultiplier": "Alt dengan roda mouse menggulir sekian kali lebih cepat",
   "Settings.Favorites": "Favorit",
+  "Settings.FileAssociations": "Asosiasi berkas",
+  "Settings.FileAssociationsHelp": "Satu ekstensi per baris dengan editor tempat berkasnya dibuka: sql, text, markdown, atau table (.prc = sql)",
   "Settings.FilesSection": "Berkas",
   "Settings.Filter": "Saring pengaturan…",
   "Settings.FolderCache": "Cache",

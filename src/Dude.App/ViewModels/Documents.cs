@@ -340,7 +340,10 @@ public sealed partial class FileDocumentViewModel : DudeDocument
     public FileDocumentViewModel? PlainText => PowerShell is null ? this : null;
 
     /// <summary>A SQL file (or a new file).</summary>
-    public bool IsSql => Path is null || Path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase);
+    public bool IsSql => Path is null || (Association ?? (Path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) ? FileEditorKind.Sql : FileEditorKind.Text)) == FileEditorKind.Sql;
+
+    /// <summary>The editor the user chose for files with this one's extension (Settings › Files), or null.</summary>
+    private FileEditorKind? Association => Path is null ? null : FileAssociations.For(TextSettings.FileAssociations, Path);
 
     /// <summary>Writes the text to the file in the tab's encoding. Returns false for a new file (it needs a path) or on failure.</summary>
     public bool Save()
@@ -520,7 +523,8 @@ public sealed partial class FileDocumentViewModel : DudeDocument
     // ---- Markdown and reader mode -----------------------------------------------------------------
 
     /// <summary>A Markdown file: it shows a live preview beside the text.</summary>
-    public bool IsMarkdown => Path is { } path && (path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".markdown", StringComparison.OrdinalIgnoreCase));
+    public bool IsMarkdown => Path is { } path
+        && (Association ?? (path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".markdown", StringComparison.OrdinalIgnoreCase) ? FileEditorKind.Markdown : FileEditorKind.Text)) == FileEditorKind.Markdown;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsPreview), nameof(EditorSpan))]

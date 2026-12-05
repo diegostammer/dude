@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "We dey use dem one by one for letters wey di main fonts no get: Chinese, Japanese, Korean, Arabic, emoji…",
   "Settings.FastScrollMultiplier": "Alt with mouse wheel go scroll dis many times faster",
   "Settings.Favorites": "Favorites",
+  "Settings.FileAssociations": "File links",
+  "Settings.FileAssociationsHelp": "One extension for each line with the editor wey go open im files: sql, text, markdown or table (.prc = sql)",
   "Settings.FilesSection": "Files",
   "Settings.Filter": "Filter settings…",
   "Settings.FolderCache": "Cache",

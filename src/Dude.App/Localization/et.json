@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Kasutatakse järjest märkide jaoks, mis põhifontidest puuduvad: hiina, jaapani, korea, araabia, emoji…",
   "Settings.FastScrollMultiplier": "Alt koos hiireratta kerimisega kerib nii mitu korda kiiremini",
   "Settings.Favorites": "Lemmikud",
+  "Settings.FileAssociations": "Failiseosed",
+  "Settings.FileAssociationsHelp": "Üks laiend rea kohta koos redaktoriga, milles selle failid avanevad: sql, text, markdown või table (.prc = sql)",
   "Settings.FilesSection": "Failid",
   "Settings.Filter": "Filtreeri sätteid…",
   "Settings.FolderCache": "Vahemälu",

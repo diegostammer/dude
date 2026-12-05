@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Používají se postupně pro znaky, které hlavní písma nemají: čínština, japonština, korejština, arabština, emoji…",
   "Settings.FastScrollMultiplier": "Alt s kolečkem myši posouvá tolikrát rychleji",
   "Settings.Favorites": "Oblíbené",
+  "Settings.FileAssociations": "Přiřazení souborů",
+  "Settings.FileAssociationsHelp": "Jedna přípona na řádek s editorem, ve kterém se její soubory otevírají: sql, text, markdown nebo table (.prc = sql)",
   "Settings.FilesSection": "Soubory",
   "Settings.Filter": "Filtrovat nastavení…",
   "Settings.FolderCache": "Mezipaměť",

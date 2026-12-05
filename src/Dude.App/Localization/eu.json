@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Ordenan erabiltzen dira letra-tipo nagusietan falta diren karaktereetarako: txinera, japoniera, koreera, arabiera, emojiak…",
   "Settings.FastScrollMultiplier": "Alt-ek saguaren gurpilarekin hainbeste aldiz azkarrago korritzen du",
   "Settings.Favorites": "Gogokoak",
+  "Settings.FileAssociations": "Fitxategi-asoziazioak",
+  "Settings.FileAssociationsHelp": "Luzapen bat lerro bakoitzeko, bere fitxategiak irekitzen dituen editorearekin: sql, text, markdown edo table (.prc = sql)",
   "Settings.FilesSection": "Fitxategiak",
   "Settings.Filter": "Iragazi ezarpenak…",
   "Settings.FolderCache": "Cachea",

@@ -970,7 +970,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 // a SQL project, a comparison or a publish profile opened in its tool
             }
-            else if (File.Exists(path) && CsvTableViewModel.Handles(path))
+            else if (File.Exists(path) && (Dude.Core.Settings.FileAssociations.For(_services.Settings.Current.Text.FileAssociations, path) ?? (CsvTableViewModel.Handles(path) ? Dude.Core.Settings.FileEditorKind.Table : null)) == Dude.Core.Settings.FileEditorKind.Table)
             {
                 TargetFor(null).Factory.OpenDocument(new CsvTableViewModel(Path.GetFullPath(path)));
             }

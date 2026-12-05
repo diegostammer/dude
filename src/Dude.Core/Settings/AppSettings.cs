@@ -223,6 +223,9 @@ public sealed class TextSettings
 
     /// <summary>The SQL dialect of files not attached to a data source ("postgresql", "mysql" or "sql").</summary>
     public string OfflineDialect { get; set; } = "postgresql";
+
+    /// <summary>Extensions (lower case, no dot) the user opens in a chosen editor; see <see cref="FileAssociations"/>.</summary>
+    public Dictionary<string, FileEditorKind> FileAssociations { get; set; } = [];
 }
 
 /// <summary>A shell the terminal can start.</summary>

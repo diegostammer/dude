@@ -192,7 +192,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("keymap", "Settings.KeymapPreset"), Entry("keymap", "Settings.Shortcuts"), Entry("keymap", "Settings.QuickLists"),
         Entry("notifications", "Settings.AutoClose"), Entry("notifications", "Settings.ShowToasts"), Entry("notifications", "Settings.MutedGroups"),
         Entry("language", "Settings.AutoSave"), Entry("language", "Settings.LargeFiles"), Entry("language", "Settings.UseEditorConfig"),
-        Entry("language", "Settings.OfflineDialect"), Entry("terminal", "Settings.TerminalProfiles"), Entry("terminal", "Settings.PowerShellPath"), Entry("terminal", "Settings.MySqlToolsFolder"), Entry("terminal", "Settings.BackupFolder"), Entry("terminal", "Settings.EditorServicesPath"), Entry("permissions", "Settings.Page.Permissions"),
+        Entry("language", "Settings.OfflineDialect"), Entry("language", "Settings.FileAssociations"), Entry("terminal", "Settings.TerminalProfiles"), Entry("terminal", "Settings.PowerShellPath"), Entry("terminal", "Settings.MySqlToolsFolder"), Entry("terminal", "Settings.BackupFolder"), Entry("terminal", "Settings.EditorServicesPath"), Entry("permissions", "Settings.Page.Permissions"),
         Entry("modeling", "Settings.ModelUndoSteps"), Entry("modeling", "Settings.ModelAutoSave"), Entry("modeling", "Settings.AlterAlgorithm"), Entry("modeling", "Settings.AlterLock"), Entry("modeling", "Settings.TableTemplates"),
         Entry("passwords", "Settings.PasswordStorage"), Entry("passwords", "Settings.ConfirmShellCommands"), Entry("passwords", "Settings.EncryptDataSources"),
         Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"), Entry("network", "Settings.SystemCertificates"),
@@ -603,6 +603,17 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         get => S.Text.UseEditorConfig;
         set { S.Text.UseEditorConfig = value; Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>The extensions opened in a chosen editor, as "ext = kind" lines.</summary>
+    public string FileAssociations
+    {
+        get => Dude.Core.Settings.FileAssociations.Format(S.Text.FileAssociations);
+        set
+        {
+            S.Text.FileAssociations = Dude.Core.Settings.FileAssociations.Parse(value ?? string.Empty);
+            Save();
+        }
     }
 
     public bool FormatSqlOnSave

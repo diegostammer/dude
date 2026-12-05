@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "გამოიყენება რიგრიგობით იმ სიმბოლოებისთვის, რომლებიც მთავარ შრიფტებში არ არის: ჩინური, იაპონური, კორეული, არაბული, ემოჯი…",
   "Settings.FastScrollMultiplier": "Alt თაგვის ბორბალთან ერთად ამდენჯერ სწრაფად აგრაგნილებს",
   "Settings.Favorites": "რჩეულები",
+  "Settings.FileAssociations": "ფაილების ასოციაციები",
+  "Settings.FileAssociationsHelp": "თითო გაფართოება ყოველ სტრიქონზე იმ რედაქტორით, რომელშიც მისი ფაილები იხსნება: sql, text, markdown ან table (.prc = sql)",
   "Settings.FilesSection": "ფაილები",
   "Settings.Filter": "პარამეტრების ფილტრი…",
   "Settings.FolderCache": "ქეში",

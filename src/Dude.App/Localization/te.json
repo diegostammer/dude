@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "ప్రధాన ఫాంట్‌లలో లేని అక్షరాల కోసం క్రమంగా వాడబడతాయి: చైనీస్, జపనీస్, కొరియన్, అరబిక్, ఎమోజీ…",
   "Settings.FastScrollMultiplier": "Alt తో మౌస్ వీల్ ఇన్ని రెట్లు వేగంగా స్క్రోల్ చేస్తుంది",
   "Settings.Favorites": "ఇష్టమైనవి",
+  "Settings.FileAssociations": "ఫైల్ అనుబంధాలు",
+  "Settings.FileAssociationsHelp": "ప్రతి లైన్‌లో ఒక పొడిగింపు, దాని ఫైళ్లు తెరుచుకునే ఎడిటర్: sql, text, markdown లేదా table (.prc = sql)",
   "Settings.FilesSection": "ఫైల్‌లు",
   "Settings.Filter": "సెట్టింగ్‌లను ఫిల్టర్ చేయి…",
   "Settings.FolderCache": "కాష్",

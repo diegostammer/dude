@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Worden op volgorde gebruikt voor tekens die de hoofdlettertypen missen: Chinees, Japans, Koreaans, Arabisch, emoji…",
   "Settings.FastScrollMultiplier": "Alt met het muiswiel scrolt zoveel keer sneller",
   "Settings.Favorites": "Favorieten",
+  "Settings.FileAssociations": "Bestandskoppelingen",
+  "Settings.FileAssociationsHelp": "Eén extensie per regel met de editor waarin de bestanden openen: sql, text, markdown of table (.prc = sql)",
   "Settings.FilesSection": "Bestanden",
   "Settings.Filter": "Instellingen filteren…",
   "Settings.FolderCache": "Cache",

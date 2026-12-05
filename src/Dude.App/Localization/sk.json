@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Používajú sa postupne pre znaky, ktoré hlavné písma nemajú: čínština, japončina, kórejčina, arabčina, emoji…",
   "Settings.FastScrollMultiplier": "Alt s kolieskom myši posúva toľkokrát rýchlejšie",
   "Settings.Favorites": "Obľúbené",
+  "Settings.FileAssociations": "Priradenia súborov",
+  "Settings.FileAssociationsHelp": "Jedna prípona na riadok s editorom, v ktorom sa jej súbory otvárajú: sql, text, markdown alebo table (.prc = sql)",
   "Settings.FilesSection": "Súbory",
   "Settings.Filter": "Filtrovať nastavenia…",
   "Settings.FolderCache": "Vyrovnávacia pamäť",

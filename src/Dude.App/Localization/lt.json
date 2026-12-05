@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Naudojami eilės tvarka simboliams, kurių nėra pagrindiniuose šriftuose: kinų, japonų, korėjiečių, arabų, jaustukai…",
   "Settings.FastScrollMultiplier": "Alt su pelės ratuku slenka tiek kartų greičiau",
   "Settings.Favorites": "Parankiniai",
+  "Settings.FileAssociations": "Failų susiejimai",
+  "Settings.FileAssociationsHelp": "Vienas plėtinys eilutėje su redaktoriumi, kuriame atveriami jo failai: sql, text, markdown arba table (.prc = sql)",
   "Settings.FilesSection": "Failai",
   "Settings.Filter": "Filtruoti nustatymus…",
   "Settings.FolderCache": "Podėlis",

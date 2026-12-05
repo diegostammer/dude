@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Ana yazı tiplerinde olmayan karakterler için sırayla kullanılır: Çince, Japonca, Korece, Arapça, emoji…",
   "Settings.FastScrollMultiplier": "Alt ile fare tekerleği bu kadar kat hızlı kaydırır",
   "Settings.Favorites": "Sık kullanılanlar",
+  "Settings.FileAssociations": "Dosya ilişkilendirmeleri",
+  "Settings.FileAssociationsHelp": "Satır başına bir uzantı ve dosyalarının açıldığı düzenleyici: sql, text, markdown veya table (.prc = sql)",
   "Settings.FilesSection": "Dosyalar",
   "Settings.Filter": "Ayarları filtrele…",
   "Settings.FolderCache": "Önbellek",

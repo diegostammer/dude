@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Uporabljajo se po vrsti za znake, ki jih glavne pisave nimajo: kitajščina, japonščina, korejščina, arabščina, emoji…",
   "Settings.FastScrollMultiplier": "Alt s kolescem miške drsi tolikokrat hitreje",
   "Settings.Favorites": "Priljubljene",
+  "Settings.FileAssociations": "Povezave datotek",
+  "Settings.FileAssociationsHelp": "Ena pripona v vrstici z urejevalnikom, v katerem se odprejo njene datoteke: sql, text, markdown ali table (.prc = sql)",
   "Settings.FilesSection": "Datoteke",
   "Settings.Filter": "Filtriraj nastavitve…",
   "Settings.FolderCache": "Predpomnilnik",

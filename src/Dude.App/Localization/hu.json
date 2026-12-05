@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Sorrendben használatosak a fő betűtípusokból hiányzó karakterekhez: kínai, japán, koreai, arab, emoji…",
   "Settings.FastScrollMultiplier": "Az Alt és az egérgörgő ennyiszer gyorsabban görget",
   "Settings.Favorites": "Kedvencek",
+  "Settings.FileAssociations": "Fájltársítások",
+  "Settings.FileAssociationsHelp": "Soronként egy kiterjesztés azzal a szerkesztővel, amelyben a fájljai megnyílnak: sql, text, markdown vagy table (.prc = sql)",
   "Settings.FilesSection": "Fájlok",
   "Settings.Filter": "Beállítások szűrése…",
   "Settings.FolderCache": "Gyorsítótár",

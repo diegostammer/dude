@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Jintużaw bl-ordni għall-karattri li m'hemmx fil-fonts ewlenin: Ċiniż, Ġappuniż, Korean, Għarbi, emoji…",
   "Settings.FastScrollMultiplier": "Alt mar-rota tal-maws jiskrollja dawn id-darbiet aktar malajr",
   "Settings.Favorites": "Favoriti",
+  "Settings.FileAssociations": "Assoċjazzjonijiet tal-fajls",
+  "Settings.FileAssociationsHelp": "Estensjoni waħda għal kull linja bl-editur fejn jinfetħu l-fajls tagħha: sql, text, markdown jew table (.prc = sql)",
   "Settings.FilesSection": "Fajls",
   "Settings.Filter": "Iffiltra s-settings…",
   "Settings.FolderCache": "Cache",

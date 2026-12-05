@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Tiek izmantoti secīgi rakstzīmēm, kuru nav galvenajos fontos: ķīniešu, japāņu, korejiešu, arābu, emocijzīmes…",
   "Settings.FastScrollMultiplier": "Alt ar peles ritenīti ritina tik reizes ātrāk",
   "Settings.Favorites": "Izlase",
+  "Settings.FileAssociations": "Failu saistījumi",
+  "Settings.FileAssociationsHelp": "Viens paplašinājums rindā ar redaktoru, kurā atveras tā faili: sql, text, markdown vai table (.prc = sql)",
   "Settings.FilesSection": "Faili",
   "Settings.Filter": "Filtrēt iestatījumus…",
   "Settings.FolderCache": "Kešatmiņa",

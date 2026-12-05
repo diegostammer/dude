@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Përdoren me radhë për shenjat që mungojnë te shkronjat kryesore: kinezisht, japonisht, koreanisht, arabisht, emoji…",
   "Settings.FastScrollMultiplier": "Alt me rrotën e miut lëviz kaq herë më shpejt",
   "Settings.Favorites": "Të preferuarat",
+  "Settings.FileAssociations": "Lidhjet e skedarëve",
+  "Settings.FileAssociationsHelp": "Një prapashtesë për rresht me redaktorin ku hapen skedarët e saj: sql, text, markdown ose table (.prc = sql)",
   "Settings.FilesSection": "Skedarët",
   "Settings.Filter": "Filtro cilësimet…",
   "Settings.FolderCache": "Memoria e përkohshme",

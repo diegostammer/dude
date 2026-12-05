@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Ginn an der Rei benotzt fir Zeechen, déi an den Haaptschrëfte feelen: Chinesesch, Japanesch, Koreanesch, Arabesch, Emoji…",
   "Settings.FastScrollMultiplier": "Alt mam Mausrad scrollt esou vill Mol méi séier",
   "Settings.Favorites": "Favoritten",
+  "Settings.FileAssociations": "Dateizouerdnungen",
+  "Settings.FileAssociationsHelp": "Eng Extensioun pro Linn mam Editor, an deem hir Dateie sech opmaachen: sql, text, markdown oder table (.prc = sql)",
   "Settings.FilesSection": "Fichieren",
   "Settings.Filter": "Astellunge filteren…",
   "Settings.FolderCache": "Cache",

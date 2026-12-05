@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Werden der Reihe nach für Zeichen verwendet, die den Hauptschriften fehlen: Chinesisch, Japanisch, Koreanisch, Arabisch, Emoji…",
   "Settings.FastScrollMultiplier": "Alt mit dem Mausrad scrollt so viel Mal schneller",
   "Settings.Favorites": "Favoriten",
+  "Settings.FileAssociations": "Dateizuordnungen",
+  "Settings.FileAssociationsHelp": "Eine Erweiterung pro Zeile mit dem Editor, in dem ihre Dateien öffnen: sql, text, markdown oder table (.prc = sql)",
   "Settings.FilesSection": "Dateien",
   "Settings.Filter": "Einstellungen filtern…",
   "Settings.FolderCache": "Cache",

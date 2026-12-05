@@ -3575,6 +3575,8 @@
   "Settings.FallbackFontsHelp": "Được dùng theo thứ tự cho các ký tự mà phông chữ chính không có: tiếng Trung, Nhật, Hàn, Ả Rập, emoji…",
   "Settings.FastScrollMultiplier": "Alt cùng con lăn chuột cuộn nhanh hơn chừng này lần",
   "Settings.Favorites": "Mục yêu thích",
+  "Settings.FileAssociations": "Liên kết tệp",
+  "Settings.FileAssociationsHelp": "Mỗi dòng một phần mở rộng cùng trình soạn thảo mở các tệp đó: sql, text, markdown hoặc table (.prc = sql)",
   "Settings.FilesSection": "Tệp",
   "Settings.Filter": "Lọc cài đặt…",
   "Settings.FolderCache": "Bộ nhớ đệm",
