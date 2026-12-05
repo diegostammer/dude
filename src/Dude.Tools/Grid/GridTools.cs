@@ -184,20 +184,57 @@ public static class LocalFilter
     }
 }
 
-/// <summary>Finds text in the loaded cells, moving forwards or backwards from a cell and wrapping around.</summary>
+/// <summary>How a find in the grid compares: case, whole words, a regular expression.</summary>
+public sealed record GridFindOptions(bool MatchCase = false, bool WholeWord = false, bool Regex = false);
+
+/// <summary>Finds and replaces text in the cells of loaded rows (not on the server).</summary>
 public static class GridFind
 {
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
+
+    /// <summary>The expression a find looks for, or null when <paramref name="find"/> is not a valid regular expression.</summary>
+    public static System.Text.RegularExpressions.Regex? Pattern(string find, GridFindOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(find);
+        options ??= new GridFindOptions();
+        var pattern = options.Regex ? find : System.Text.RegularExpressions.Regex.Escape(find);
+        pattern = options.WholeWord ? $@"\b(?:{pattern})\b" : pattern;
+        var flags = System.Text.RegularExpressions.RegexOptions.CultureInvariant | (options.MatchCase ? 0 : System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        try
+        {
+            return new System.Text.RegularExpressions.Regex(pattern, flags, Timeout);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The text with every match replaced (a regular expression's $1 groups work in <paramref name="replacement"/>).</summary>
+    public static string Replace(string text, System.Text.RegularExpressions.Regex pattern, string replacement, GridFindOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+        ArgumentNullException.ThrowIfNull(options);
+        return options.Regex ? pattern.Replace(text, replacement) : pattern.Replace(text, replacement.Replace("$", "$$", StringComparison.Ordinal));
+    }
+
     /// <param name="rows">Row values.</param>
     /// <param name="columns">The ordinals searched, in the order shown.</param>
+    /// <param name="text">The text a value shows.</param>
+    /// <param name="find">What to look for.</param>
     /// <param name="from">The current cell (row index, index into <paramref name="columns"/>); the search starts after it.</param>
-    public static (int Row, int Column)? Next(IReadOnlyList<IReadOnlyList<object?>> rows, IReadOnlyList<int> columns, Func<object?, string> text, string find, (int Row, int Column)? from, bool forward = true)
+    /// <param name="forward">Towards the end (else the start), wrapping around.</param>
+    /// <param name="options">Case, whole words, regular expression.</param>
+    /// <param name="scope">The cells searched (row index, ordinal); null for all.</param>
+    public static (int Row, int Column)? Next(IReadOnlyList<IReadOnlyList<object?>> rows, IReadOnlyList<int> columns, Func<object?, string> text, string find, (int Row, int Column)? from,
+        bool forward = true, GridFindOptions? options = null, Func<int, int, bool>? scope = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(columns);
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(find);
         var cells = rows.Count * columns.Count;
-        if (cells == 0 || find.Length == 0)
+        if (cells == 0 || find.Length == 0 || Pattern(find, options) is not { } pattern)
         {
             return null;
         }
@@ -207,7 +244,7 @@ public static class GridFind
         {
             var index = ((((forward ? start + step : start - step) % cells) + cells) % cells);
             var (row, column) = (index / columns.Count, index % columns.Count);
-            if (rows[row][columns[column]] is { } value && text(value).Contains(find, StringComparison.CurrentCultureIgnoreCase))
+            if ((scope is null || scope(row, columns[column])) && rows[row][columns[column]] is { } value && pattern.IsMatch(text(value)))
             {
                 return (row, column);
             }

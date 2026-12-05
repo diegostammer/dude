@@ -200,7 +200,7 @@
 
     <!-- Find in the loaded cells -->
     <Border DockPanel.Dock="Top" IsVisible="{Binding IsFindOpen}" BorderThickness="0,1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="6,3">
-      <StackPanel Orientation="Horizontal" Spacing="4">
+      <WrapPanel ItemSpacing="4" LineSpacing="3">
         <TextBox Name="FindBox" Width="240" Text="{Binding FindText}" PlaceholderText="{l:Tr Table.FindHint}" AutomationProperties.Name="{l:Tr Table.FindText}" />
         <Button Classes="icon" Command="{Binding FindPreviousCommand}" ToolTip.Tip="{l:Tr Table.FindPrevious}" AutomationProperties.Name="{l:Tr Table.FindPrevious}">
           <c:Icon Kind="ChevronLeft" />
@@ -208,11 +208,24 @@
         <Button Classes="icon" Command="{Binding FindNextCommand}" ToolTip.Tip="{l:Tr Table.FindNext}" AutomationProperties.Name="{l:Tr Table.FindNext}">
           <c:Icon Kind="ChevronRight" />
         </Button>
+        <ComboBox ItemsSource="{Binding FindHistory}" SelectedItem="{Binding FindHistoryChoice}" Width="34" ToolTip.Tip="{l:Tr Table.FindHistory}" AutomationProperties.Name="{l:Tr Table.FindHistory}" />
+        <ToggleButton Content="Aa" Padding="6,2" IsChecked="{Binding FindMatchCase}" ToolTip.Tip="{l:Tr Files.MatchCase}" AutomationProperties.Name="{l:Tr Files.MatchCase}" />
+        <ToggleButton Content="W" Padding="6,2" IsChecked="{Binding FindWholeWord}" ToolTip.Tip="{l:Tr Table.FindWholeWord}" AutomationProperties.Name="{l:Tr Table.FindWholeWord}" />
+        <ToggleButton Content=".*" Padding="6,2" IsChecked="{Binding FindRegex}" ToolTip.Tip="{l:Tr Files.Regex}" AutomationProperties.Name="{l:Tr Files.Regex}" />
+        <ToggleButton Padding="6,2" IsChecked="{Binding FindInSelection}" ToolTip.Tip="{l:Tr Table.FindInSelection}" AutomationProperties.Name="{l:Tr Table.FindInSelection}">
+          <c:Icon Kind="TextCursorInput" />
+        </ToggleButton>
+        <ToggleButton Padding="6,2" IsChecked="{Binding FindFilterRows}" ToolTip.Tip="{l:Tr Table.FindFilterRows}" AutomationProperties.Name="{l:Tr Table.FindFilterRows}">
+          <c:Icon Kind="Funnel" />
+        </ToggleButton>
+        <TextBox Width="160" Text="{Binding ReplaceText}" PlaceholderText="{l:Tr Files.ReplaceWith}" IsVisible="{Binding CanEdit}" AutomationProperties.Name="{l:Tr Files.ReplaceWith}" />
+        <Button Padding="8,2" Content="{l:Tr Files.Replace}" Command="{Binding ReplaceCommand}" IsVisible="{Binding CanEdit}" AutomationProperties.Name="{l:Tr Files.Replace}" />
+        <Button Padding="8,2" Content="{l:Tr Files.ReplaceAll}" Command="{Binding ReplaceAllCommand}" IsVisible="{Binding CanEdit}" AutomationProperties.Name="{l:Tr Files.ReplaceAll}" />
         <TextBlock Text="{Binding FindStatus}" Classes="muted" VerticalAlignment="Center" />
         <Button Classes="icon" Command="{Binding CloseFindCommand}" ToolTip.Tip="{l:Tr Table.CloseFind}" AutomationProperties.Name="{l:Tr Table.CloseFind}">
           <c:Icon Kind="X" />
         </Button>
-      </StackPanel>
+      </WrapPanel>
     </Border>
 
     <!-- The pager, when the settings put it under the grid -->

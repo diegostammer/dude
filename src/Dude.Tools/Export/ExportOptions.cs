@@ -98,11 +98,39 @@ public sealed record ExportOptions
     /// <summary>Stop after this many rows (0 = all).</summary>
     public long MaxRows { get; init; }
 
+    /// <summary>Excel's number format of numeric cells (e.g. "#,##0.00"); null keeps Excel's General format.</summary>
+    public string? NumberFormat { get; init; }
+
+    /// <summary>Told once per limit of Excel's that the data goes past (the extra rows, columns or characters are left out).</summary>
+    public Action<ExcelLimit>? ExcelLimitReached { get; init; }
+
+    /// <summary>Rows an Excel sheet holds, the header included.</summary>
+    internal int ExcelMaxRows { get; init; } = 1_048_576;
+
+    /// <summary>Columns an Excel sheet holds.</summary>
+    internal int ExcelMaxColumns { get; init; } = 16_384;
+
+    /// <summary>Characters an Excel cell holds.</summary>
+    internal int ExcelMaxCellText { get; init; } = 32_767;
+
     public static ExportOptions For(ExportFormat format) => format switch
     {
         ExportFormat.Tsv => new ExportOptions { Format = format, Delimiter = "\t" },
         _ => new ExportOptions { Format = format },
     };
+}
+
+/// <summary>A limit of Excel's sheets that an export went past.</summary>
+public enum ExcelLimit
+{
+    /// <summary>More rows than a sheet holds: the rest were left out.</summary>
+    Rows,
+
+    /// <summary>More columns than a sheet holds: the rest were left out.</summary>
+    Columns,
+
+    /// <summary>A value longer than a cell holds: it was cut.</summary>
+    CellText,
 }
 
 /// <summary>Turns cell values into text the same way everywhere (export files, clipboard copies).</summary>

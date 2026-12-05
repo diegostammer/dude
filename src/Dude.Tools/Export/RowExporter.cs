@@ -330,7 +330,23 @@ public static class RowExporter
             var workbook = document.AddWorkbookPart();
             workbook.Workbook = new Workbook();
             var styles = workbook.AddNewPart<WorkbookStylesPart>();
-            styles.Stylesheet = Styles();
+            styles.Stylesheet = Styles(options.NumberFormat);
+            var told = new HashSet<ExcelLimit>();
+            void Tell(ExcelLimit limit)
+            {
+                if (told.Add(limit))
+                {
+                    options.ExcelLimitReached?.Invoke(limit);
+                }
+            }
+
+            if (selected.Count > options.ExcelMaxColumns)
+            {
+                Tell(ExcelLimit.Columns);
+                selected = [.. selected.Take(options.ExcelMaxColumns)];
+            }
+
+            var room = options.ExcelMaxRows - (options.Header ? 1 : 0);
             var sheetPart = workbook.AddNewPart<WorksheetPart>();
             using (var writer = OpenXmlWriter.Create(sheetPart))
             {
@@ -349,10 +365,16 @@ public static class RowExporter
 
                 await foreach (var row in rows.ConfigureAwait(false))
                 {
+                    if (count == room)
+                    {
+                        Tell(ExcelLimit.Rows);
+                        break;
+                    }
+
                     writer.WriteStartElement(new Row());
                     foreach (var i in selected)
                     {
-                        writer.WriteElement(XlsxCell(row[i], options));
+                        writer.WriteElement(XlsxCell(row[i], options, Tell));
                     }
 
                     writer.WriteEndElement();
@@ -377,7 +399,7 @@ public static class RowExporter
         return count;
     }
 
-    private static Cell XlsxCell(object? value, ExportOptions options) => value switch
+    private static Cell XlsxCell(object? value, ExportOptions options, Action<ExcelLimit> tell) => value switch
     {
         null or DBNull => new Cell(),
         bool b => new Cell { DataType = CellValues.Boolean, CellValue = new CellValue(b) },
@@ -385,16 +407,39 @@ public static class RowExporter
         DateTimeOffset dto => new Cell { StyleIndex = 2, CellValue = new CellValue(dto.UtcDateTime.ToOADate().ToString(CultureInfo.InvariantCulture)) },
         DateOnly d => new Cell { StyleIndex = 2, CellValue = new CellValue(d.ToDateTime(TimeOnly.MinValue).ToOADate().ToString(CultureInfo.InvariantCulture)) },
         _ when ValueText.IsNumber(value) && !(value is double dbl && !double.IsFinite(dbl)) && !(value is float flt && !float.IsFinite(flt)) =>
-            new Cell { DataType = CellValues.Number, CellValue = new CellValue(Convert.ToString(value, CultureInfo.InvariantCulture)!) },
-        _ => new Cell { DataType = CellValues.InlineString, InlineString = new InlineString(new Text(ValueText.Format(value, options)!) { Space = SpaceProcessingModeValues.Preserve }) },
+            new Cell { DataType = CellValues.Number, StyleIndex = options.NumberFormat is null ? null : 3U, CellValue = new CellValue(Convert.ToString(value, CultureInfo.InvariantCulture)!) },
+        _ => new Cell { DataType = CellValues.InlineString, InlineString = new InlineString(new Text(CellText(ValueText.Format(value, options)!, options, tell)) { Space = SpaceProcessingModeValues.Preserve }) },
     };
 
-    private static Stylesheet Styles() => new(
-        new Fonts(new Font(), new Font(new Bold())),
-        new Fills(new Fill(new PatternFill { PatternType = PatternValues.None }), new Fill(new PatternFill { PatternType = PatternValues.Gray125 })),
-        new Borders(new Border()),
-        new CellFormats(
+    /// <summary>Text as long as an Excel cell holds (cut, and told, when longer).</summary>
+    private static string CellText(string text, ExportOptions options, Action<ExcelLimit> tell)
+    {
+        if (text.Length <= options.ExcelMaxCellText)
+        {
+            return text;
+        }
+
+        tell(ExcelLimit.CellText);
+        return text[..options.ExcelMaxCellText];
+    }
+
+    /// <summary>Plain, bold header, date and time, and (with a number format) numbers in that format.</summary>
+    private static Stylesheet Styles(string? numberFormat)
+    {
+        var sheet = new Stylesheet();
+        if (numberFormat is not null)
+        {
+            sheet.NumberingFormats = new NumberingFormats(new NumberingFormat { NumberFormatId = 164, FormatCode = numberFormat });
+        }
+
+        sheet.Fonts = new Fonts(new Font(), new Font(new Bold()));
+        sheet.Fills = new Fills(new Fill(new PatternFill { PatternType = PatternValues.None }), new Fill(new PatternFill { PatternType = PatternValues.Gray125 }));
+        sheet.Borders = new Borders(new Border());
+        sheet.CellFormats = new CellFormats(
             new CellFormat(),
             new CellFormat { FontId = 1, ApplyFont = true },
-            new CellFormat { NumberFormatId = 22, ApplyNumberFormat = true }));
+            new CellFormat { NumberFormatId = 22, ApplyNumberFormat = true },
+            new CellFormat { NumberFormatId = 164, ApplyNumberFormat = true });
+        return sheet;
+    }
 }
