@@ -51,6 +51,8 @@ public sealed class MySqlDriver : IDriver
 
     public Sdk.Editing.DmlBuilder CreateDmlBuilder() => new MySqlDmlBuilder();
 
+    public Sdk.Backup.INativeBackupTools BackupTools => MySqlBackupTools.Instance;
+
     public ConnectionSettings ParseUrl(string url) => MySqlUrl.Parse(url);
 
     public string BuildUrl(ConnectionSettings settings) => MySqlUrl.Build(settings);

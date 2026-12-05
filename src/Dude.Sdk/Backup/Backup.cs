@@ -37,6 +37,9 @@ public enum DumpConsistency
 
     /// <summary>Read each table as it is.</summary>
     None,
+
+    /// <summary>Lock every table of every database for the whole dump (MySQL's --lock-all-tables).</summary>
+    LockAll,
 }
 
 /// <summary>A schema, or one table of it, to dump.</summary>
@@ -95,6 +98,27 @@ public sealed record DumpOptions
     public string? Comment { get; init; }
 
     public DumpConsistency Consistency { get; init; } = DumpConsistency.SingleTransaction;
+
+    /// <summary>Include stored functions and procedures (engines that dump them on request, e.g. mysqldump).</summary>
+    public bool Routines { get; init; } = true;
+
+    /// <summary>Include scheduled events.</summary>
+    public bool Events { get; init; } = true;
+
+    /// <summary>Include triggers.</summary>
+    public bool Triggers { get; init; } = true;
+
+    /// <summary>Write many rows per INSERT statement (smaller, faster to restore).</summary>
+    public bool ExtendedInserts { get; init; } = true;
+
+    /// <summary>Write the tool's comments (server version, table headers) into the dump.</summary>
+    public bool Comments { get; init; } = true;
+
+    /// <summary>Leave out DEFINER clauses of views, routines, triggers and events, so they restore under the restoring account.</summary>
+    public bool StripDefiners { get; init; }
+
+    /// <summary>Write binary columns as hexadecimal literals.</summary>
+    public bool HexBlob { get; init; }
 }
 
 /// <summary>Options of a restore.</summary>
@@ -166,6 +190,15 @@ public sealed record NativeCommand(string Tool, IReadOnlyList<string> Arguments)
     /// <summary>Environment variables holding secrets (the password).</summary>
     public IReadOnlyDictionary<string, string> Secrets { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Output lines starting with this text report a failure even when the tool exits with 0 (the mysql client's
+    /// "source" command stops at an error but exits normally); null when the exit code tells.
+    /// </summary>
+    public string? FailurePrefix { get; init; }
+
+    /// <summary>A secret written to the tool's standard input (e.g. a password for --passwords-from-stdin), never shown.</summary>
+    public string? Input { get; init; }
+
     /// <summary>Arguments naming local files or folders (they are translated for WSL and containers).</summary>
     public IReadOnlyList<int> PathArguments { get; init; } = [];
 
@@ -199,6 +232,15 @@ public interface INativeBackupTools
 
     /// <summary>The format of an existing dump file or folder; null when it cannot be read.</summary>
     DumpFormat? DetectFormat(string path);
+
+    /// <summary>
+    /// The tools for a product the driver's protocol serves (e.g. MariaDB's own client programs for a MariaDB server);
+    /// the same tools when the product needs none of its own.
+    /// </summary>
+    INativeBackupTools ForProduct(string? product) => this;
+
+    /// <summary>The dump formats these tools write (and restore), in the order to offer them.</summary>
+    IReadOnlyList<DumpFormat> Formats => [DumpFormat.Plain, DumpFormat.Custom, DumpFormat.Directory, DumpFormat.Tar];
 }
 
 /// <summary>A session that can write a plain SQL dump itself, without external tools.</summary>

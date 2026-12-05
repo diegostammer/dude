@@ -1,0 +1,60 @@
+@keys Backup.Consistency.LockAll,Backup.Routines,Backup.Events,Backup.Triggers,Backup.ExtendedInserts,Backup.Comments,Backup.StripDefiners,Backup.HexBlob,Backup.DefinersStripped
+en	Lock all tables	Functions and procedures	Events	Triggers	Many rows per INSERT	Comments	Leave out DEFINER	Binary data as hex	{0} DEFINER clauses removed.
+de	Alle Tabellen sperren	Funktionen und Prozeduren	Ereignisse	Trigger	Mehrere Zeilen pro INSERT	Kommentare	DEFINER weglassen	Binärdaten als Hex	{0} DEFINER-Klauseln entfernt.
+fr	Verrouiller toutes les tables	Fonctions et procédures	Événements	Déclencheurs	Plusieurs lignes par INSERT	Commentaires	Omettre DEFINER	Données binaires en hexadécimal	{0} clauses DEFINER supprimées.
+es	Bloquear todas las tablas	Funciones y procedimientos	Eventos	Disparadores	Varias filas por INSERT	Comentarios	Omitir DEFINER	Datos binarios en hexadecimal	{0} cláusulas DEFINER eliminadas.
+it	Blocca tutte le tabelle	Funzioni e procedure	Eventi	Trigger	Più righe per INSERT	Commenti	Ometti DEFINER	Dati binari in esadecimale	{0} clausole DEFINER rimosse.
+pt-BR	Bloquear todas as tabelas	Funções e procedimentos	Eventos	Gatilhos	Várias linhas por INSERT	Comentários	Omitir DEFINER	Dados binários em hexadecimal	{0} cláusulas DEFINER removidas.
+pt-PT	Bloquear todas as tabelas	Funções e procedimentos	Eventos	Gatilhos	Várias linhas por INSERT	Comentários	Omitir DEFINER	Dados binários em hexadecimal	{0} cláusulas DEFINER removidas.
+nl	Alle tabellen vergrendelen	Functies en procedures	Gebeurtenissen	Triggers	Meerdere rijen per INSERT	Opmerkingen	DEFINER weglaten	Binaire gegevens als hex	{0} DEFINER-clausules verwijderd.
+sv	Lås alla tabeller	Funktioner och procedurer	Händelser	Utlösare	Flera rader per INSERT	Kommentarer	Utelämna DEFINER	Binärdata som hex	{0} DEFINER-satser borttagna.
+da	Lås alle tabeller	Funktioner og procedurer	Hændelser	Udløsere	Flere rækker pr. INSERT	Kommentarer	Udelad DEFINER	Binære data som hex	{0} DEFINER-led fjernet.
+nb	Lås alle tabeller	Funksjoner og prosedyrer	Hendelser	Utløsere	Flere rader per INSERT	Kommentarer	Utelat DEFINER	Binærdata som heks	{0} DEFINER-ledd fjernet.
+fi	Lukitse kaikki taulut	Funktiot ja proseduurit	Tapahtumat	Liipaisimet	Monta riviä INSERT-lausetta kohden	Kommentit	Jätä DEFINER pois	Binääridata heksana	{0} DEFINER-lauseketta poistettu.
+is	Læsa öllum töflum	Föll og ferli	Atburðir	Gikkir	Margar raðir í hverri INSERT	Athugasemdir	Sleppa DEFINER	Tvíundargögn sem hex	{0} DEFINER-liðir fjarlægðir.
+fo	Lás allar talvur	Funktiónir og mannagongdir	Hendingar	Útloysarar	Fleiri røðir í hvørjari INSERT	Viðmerkingar	Slepp DEFINER	Binerar dátur sum hex	{0} DEFINER-liðir strikaðir.
+pl	Zablokuj wszystkie tabele	Funkcje i procedury	Zdarzenia	Wyzwalacze	Wiele wierszy na INSERT	Komentarze	Pomiń DEFINER	Dane binarne szesnastkowo	Usunięto klauzule DEFINER: {0}.
+cs	Zamknout všechny tabulky	Funkce a procedury	Události	Triggery	Více řádků na INSERT	Komentáře	Vynechat DEFINER	Binární data jako hex	Odstraněno klauzulí DEFINER: {0}.
+sk	Zamknúť všetky tabuľky	Funkcie a procedúry	Udalosti	Spúšťače	Viac riadkov na INSERT	Komentáre	Vynechať DEFINER	Binárne dáta ako hex	Odstránené klauzuly DEFINER: {0}.
+sl	Zakleni vse tabele	Funkcije in postopki	Dogodki	Prožilci	Več vrstic na INSERT	Komentarji	Izpusti DEFINER	Binarni podatki kot hex	Odstranjenih stavkov DEFINER: {0}.
+hr	Zaključaj sve tablice	Funkcije i procedure	Događaji	Okidači	Više redaka po INSERT-u	Komentari	Izostavi DEFINER	Binarni podaci kao hex	Uklonjeno klauzula DEFINER: {0}.
+bs	Zaključaj sve tabele	Funkcije i procedure	Događaji	Okidači	Više redova po INSERT-u	Komentari	Izostavi DEFINER	Binarni podaci kao hex	Uklonjeno klauzula DEFINER: {0}.
+sr-Cyrl	Закључај све табеле	Функције и процедуре	Догађаји	Окидачи	Више редова по INSERT-у	Коментари	Изостави DEFINER	Бинарни подаци као hex	Уклоњено клаузула DEFINER: {0}.
+mk	Заклучи ги сите табели	Функции и процедури	Настани	Активатори	Повеќе редови по INSERT	Коментари	Изостави DEFINER	Бинарни податоци како hex	Отстранети DEFINER-клаузули: {0}.
+bg	Заключване на всички таблици	Функции и процедури	Събития	Тригери	Много редове на INSERT	Коментари	Без DEFINER	Двоични данни като hex	Премахнати клаузи DEFINER: {0}.
+ru	Заблокировать все таблицы	Функции и процедуры	События	Триггеры	Несколько строк в INSERT	Комментарии	Без DEFINER	Двоичные данные в hex	Удалено предложений DEFINER: {0}.
+uk	Заблокувати всі таблиці	Функції та процедури	Події	Тригери	Кілька рядків в INSERT	Коментарі	Без DEFINER	Двійкові дані в hex	Вилучено речень DEFINER: {0}.
+be	Заблакаваць усе табліцы	Функцыі і працэдуры	Падзеі	Трыгеры	Некалькі радкоў у INSERT	Каментарыі	Без DEFINER	Двайковыя даныя ў hex	Выдалена сказаў DEFINER: {0}.
+et	Lukusta kõik tabelid	Funktsioonid ja protseduurid	Sündmused	Päästikud	Mitu rida INSERT-i kohta	Kommentaarid	Jäta DEFINER välja	Kahendandmed kuueteistkümnendkujul	Eemaldati {0} DEFINER-klauslit.
+lv	Bloķēt visas tabulas	Funkcijas un procedūras	Notikumi	Trigeri	Vairākas rindas vienā INSERT	Komentāri	Izlaist DEFINER	Binārie dati kā hex	Noņemtas DEFINER klauzulas: {0}.
+lt	Užrakinti visas lenteles	Funkcijos ir procedūros	Įvykiai	Trigeriai	Kelios eilutės viename INSERT	Komentarai	Praleisti DEFINER	Dvejetainiai duomenys kaip hex	Pašalinta DEFINER sakinių: {0}.
+hu	Összes tábla zárolása	Függvények és eljárások	Események	Triggerek	Több sor INSERT-enként	Megjegyzések	DEFINER elhagyása	Bináris adatok hexában	{0} DEFINER-záradék eltávolítva.
+ro	Blochează toate tabelele	Funcții și proceduri	Evenimente	Declanșatoare	Mai multe rânduri per INSERT	Comentarii	Omite DEFINER	Date binare în hexazecimal	{0} clauze DEFINER eliminate.
+sq	Kyç të gjitha tabelat	Funksione dhe procedura	Ngjarje	Këmbëza	Shumë rreshta për INSERT	Komente	Lër jashtë DEFINER	Të dhëna binare në hex	U hoqën {0} klauzola DEFINER.
+el	Κλείδωμα όλων των πινάκων	Συναρτήσεις και διαδικασίες	Συμβάντα	Εναύσματα	Πολλές γραμμές ανά INSERT	Σχόλια	Παράλειψη DEFINER	Δυαδικά δεδομένα σε hex	Αφαιρέθηκαν {0} όροι DEFINER.
+tr	Tüm tabloları kilitle	Fonksiyonlar ve yordamlar	Olaylar	Tetikleyiciler	INSERT başına çok satır	Yorumlar	DEFINER'ı çıkar	İkili veriler onaltılık	{0} DEFINER yan tümcesi kaldırıldı.
+az	Bütün cədvəlləri kilidlə	Funksiyalar və prosedurlar	Hadisələr	Tetikləyicilər	Hər INSERT üçün çox sətir	Şərhlər	DEFINER-i çıxar	İkili verilənlər hex kimi	{0} DEFINER ifadəsi silindi.
+hy	Կողպել բոլոր աղյուսակները	Ֆունկցիաներ և ընթացակարգեր	Իրադարձություններ	Թրիգերներ	Շատ տողեր յուրաքանչյուր INSERT-ում	Մեկնաբանություններ	Բաց թողնել DEFINER-ը	Երկուական տվյալներ hex-ով	Հեռացվեց {0} DEFINER դրույթ։
+ka	ყველა ცხრილის ჩაკეტვა	ფუნქციები და პროცედურები	მოვლენები	ტრიგერები	ბევრი სტრიქონი თითო INSERT-ში	კომენტარები	DEFINER-ის გამოტოვება	ორობითი მონაცემები hex-ით	წაიშალა {0} DEFINER პუნქტი.
+ar	قفل كل الجداول	الدوال والإجراءات	الأحداث	المشغلات	صفوف كثيرة لكل INSERT	التعليقات	حذف DEFINER	البيانات الثنائية بصيغة hex	أزيلت {0} من عبارات DEFINER.
+ur	تمام ٹیبلز لاک کریں	فنکشنز اور پروسیجرز	ایونٹس	ٹریگرز	ہر INSERT میں کئی قطاریں	تبصرے	DEFINER چھوڑ دیں	بائنری ڈیٹا hex میں	{0} DEFINER شقیں ہٹا دی گئیں۔
+hi	सभी टेबल लॉक करें	फ़ंक्शन और प्रक्रियाएँ	इवेंट	ट्रिगर	प्रति INSERT कई पंक्तियाँ	टिप्पणियाँ	DEFINER छोड़ें	बाइनरी डेटा hex में	{0} DEFINER खंड हटाए गए।
+mr	सर्व टेबल लॉक करा	फंक्शन्स आणि प्रोसिजर्स	इव्हेंट्स	ट्रिगर्स	प्रति INSERT अनेक ओळी	टिप्पण्या	DEFINER वगळा	बायनरी डेटा hex मध्ये	{0} DEFINER खंड काढले.
+bn	সব টেবিল লক করুন	ফাংশন ও প্রসিডিউর	ইভেন্ট	ট্রিগার	প্রতি INSERT-এ অনেক সারি	মন্তব্য	DEFINER বাদ দিন	বাইনারি ডেটা hex-এ	{0}টি DEFINER অংশ সরানো হয়েছে।
+ta	எல்லா அட்டவணைகளையும் பூட்டு	செயல்பாடுகள் மற்றும் நடைமுறைகள்	நிகழ்வுகள்	தூண்டிகள்	ஒரு INSERT-க்கு பல வரிசைகள்	கருத்துகள்	DEFINER-ஐ விடு	இரும தரவு hex ஆக	{0} DEFINER பகுதிகள் நீக்கப்பட்டன.
+te	అన్ని పట్టికలను లాక్ చేయి	ఫంక్షన్లు మరియు ప్రొసీజర్లు	ఈవెంట్లు	ట్రిగ్గర్లు	ఒక్కో INSERTకు అనేక వరుసలు	వ్యాఖ్యలు	DEFINER వదిలేయి	బైనరీ డేటా hexగా	{0} DEFINER క్లాజులు తీసివేయబడ్డాయి.
+vi	Khóa mọi bảng	Hàm và thủ tục	Sự kiện	Trigger	Nhiều hàng mỗi INSERT	Chú thích	Bỏ DEFINER	Dữ liệu nhị phân dạng hex	Đã bỏ {0} mệnh đề DEFINER.
+id	Kunci semua tabel	Fungsi dan prosedur	Event	Trigger	Banyak baris per INSERT	Komentar	Tanpa DEFINER	Data biner sebagai hex	{0} klausa DEFINER dihapus.
+ja	すべてのテーブルをロック	関数とプロシージャ	イベント	トリガー	INSERT ごとに複数行	コメント	DEFINER を省く	バイナリデータを16進で	DEFINER 句を {0} 件削除しました。
+ko	모든 테이블 잠금	함수와 프로시저	이벤트	트리거	INSERT당 여러 행	주석	DEFINER 제외	이진 데이터를 16진수로	DEFINER 절 {0}개를 제거했습니다.
+zh-Hans	锁定所有表	函数和过程	事件	触发器	每条 INSERT 多行	注释	省略 DEFINER	二进制数据用十六进制	已移除 {0} 个 DEFINER 子句。
+zh-Hant	鎖定所有資料表	函式和程序	事件	觸發程序	每個 INSERT 多列	註解	省略 DEFINER	二進位資料用十六進位	已移除 {0} 個 DEFINER 子句。
+ca	Bloqueja totes les taules	Funcions i procediments	Esdeveniments	Disparadors	Diverses files per INSERT	Comentaris	Omet DEFINER	Dades binàries en hexadecimal	S'han eliminat {0} clàusules DEFINER.
+eu	Blokeatu taula guztiak	Funtzioak eta prozedurak	Gertaerak	Abiarazleak	Errenkada asko INSERT bakoitzeko	Iruzkinak	Kendu DEFINER	Datu bitarrak hamaseitarrean	{0} DEFINER klausula kendu dira.
+gl	Bloquear todas as táboas	Funcións e procedementos	Eventos	Disparadores	Varias filas por INSERT	Comentarios	Omitir DEFINER	Datos binarios en hexadecimal	Elimináronse {0} cláusulas DEFINER.
+cy	Cloi pob tabl	Ffwythiannau a gweithdrefnau	Digwyddiadau	Sbardunau	Llawer o resi i bob INSERT	Sylwadau	Hepgor DEFINER	Data deuaidd fel hecs	Tynnwyd {0} cymal DEFINER.
+ga	Glasáil gach tábla	Feidhmeanna agus nósanna imeachta	Imeachtaí	Truicir	Go leor rónna in aghaidh an INSERT	Tráchtanna	Fág DEFINER amach	Sonraí dénártha mar heics	Baineadh {0} clásal DEFINER.
+mt	Sakkar it-tabelli kollha	Funzjonijiet u proċeduri	Avvenimenti	Triggers	Ħafna ringieli għal kull INSERT	Kummenti	Ħalli barra DEFINER	Data binarja bħala hex	Tneħħew {0} klawżoli DEFINER.
+lb	All Tabelle spären	Funktiounen a Prozeduren	Evenementer	Trigger	Méi Zeilen pro INSERT	Kommentarer	DEFINER ewechloossen	Binärdaten als Hex	{0} DEFINER-Klauselen ewechgeholl.
+rm	Bloccar tut las tabellas	Funcziuns e proceduras	Eveniments	Triggers	Pliras lingias per INSERT	Commentaris	Laschar davent DEFINER	Datas binaras en hex	{0} clausulas DEFINER allontanadas.
+pcm	Lock all di tables	Functions and procedures	Events	Triggers	Plenty rows for each INSERT	Comments	Comot DEFINER	Binary data as hex	{0} DEFINER clauses don comot.

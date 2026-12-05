@@ -72,6 +72,7 @@ public sealed partial class MainWindowViewModel
     {
         document.AskText = (title, text) => Prompt.AskAsync(title, text);
         document.FileDialogs = FileDialogs;
+        document.ServerProduct = DataSourceNodeOf(document.Source)?.Server?.Product;
         document.CopyRequested += (_, text) => CopyToClipboard(text);
         document.Finished += async (_, _) =>
         {
