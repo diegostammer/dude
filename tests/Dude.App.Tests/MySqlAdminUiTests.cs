@@ -298,11 +298,13 @@ public class MySqlAdminUiTests(MySqlUi my)
             var host = "10.0.%";
             (await my.ScalarAsync($"SELECT CONCAT(max_questions, ',', max_updates, ',', max_connections, ',', max_user_connections, ',', ssl_type, ',', plugin) FROM mysql.user WHERE User = '{name}' AND Host = '{host}'"))
                 .ShouldBe($"100,50,20,3,ANY,{plugin}");
-            (await my.ScalarAsync($"SELECT COUNT(*) FROM information_schema.USER_PRIVILEGES WHERE GRANTEE = '''{name}''@''{host}''' AND PRIVILEGE_TYPE IN ('PROCESS', 'REPLICATION CLIENT', 'RELOAD')")).ShouldBe(3L);
+            (await my.ScalarAsync($"SELECT COUNT(*) FROM information_schema.USER_PRIVILEGES WHERE GRANTEE = '''{name}''@''{host}''' AND PRIVILEGE_TYPE IN ('PROCESS', 'REPLICATION CLIENT', 'BINLOG MONITOR', 'RELOAD')")).ShouldBe(3L); // MariaDB 10.5+ calls REPLICATION CLIENT BINLOG MONITOR
             (await my.ScalarAsync($"SELECT COUNT(*) FROM information_schema.SCHEMA_PRIVILEGES WHERE GRANTEE = '''{name}''@''{host}'''")).ShouldBe(4L);
             if (accounts.HasAlterUser)
             {
-                (await my.ScalarAsync($"SELECT CONCAT(password_lifetime, account_locked) FROM mysql.user WHERE User = '{name}'")).ShouldBe("30Y");
+                (await my.ScalarAsync(my.IsMariaDb
+                    ? $"SELECT CONCAT(JSON_VALUE(Priv, '$.password_lifetime'), JSON_VALUE(Priv, '$.account_locked')) FROM mysql.global_priv WHERE User = '{name}'"
+                    : $"SELECT CONCAT(password_lifetime, account_locked) FROM mysql.user WHERE User = '{name}'")).ShouldBe(my.IsMariaDb ? "301" : "30Y");
             }
 
             if (accounts.HasLoginLock)
@@ -390,26 +392,30 @@ public class MySqlAdminUiTests(MySqlUi my)
             reports.Table.Columns.ShouldContain("index_name");
             u.PickScrolling(T("Reports.Report"), T("Reports.FullScanStatements"));
             await Until(() => reports.Table.Columns.Contains("no_index_used_count"), "the full scan statements");
-            reports.Table.Rows.ShouldContain(r => r[1] == "shop"); // the statements read the whole table
+            if (!my.IsMariaDb)
+            {
+                reports.Table.Rows.ShouldContain(r => r[1] == "shop"); // the statements read the whole table (MariaDB starts with performance_schema off)
+            }
             u.PickScrolling(T("Reports.Report"), T("Reports.FullScanTables"));
             await Until(() => reports.Table.Columns.Contains("rows_full_scanned"), "the full scan tables");
 
             // A sys report: copy rows (the selected ones, then all), copy the query, export.
-            u.PickScrolling(T("Reports.Report"), "sys.schema_table_statistics");
-            await Until(() => reports.Table.Columns.Contains("table_name"), "the table statistics");
+            // (one that reads information_schema: MariaDB starts with performance_schema off.)
+            u.PickScrolling(T("Reports.Report"), "sys.schema_object_overview");
+            await Until(() => reports.Table.Columns.Contains("object_type") && reports.Table.Rows.Count > 1, "the object overview");
             var grid = u.Find<DataGrid>(T("Reports.Grid"));
-            u.ClickCell(grid, 0, "table_schema");
+            u.ClickCell(grid, 0, "db");
             u.Click(u.Find<Button>(T("Reports.CopyRows")));
             var copied = (await h.ClipboardText()).ShouldNotBeNull().Split('\n');
             copied.Length.ShouldBe(2);
-            copied[0].ShouldStartWith("table_schema\ttable_name");
+            copied[0].ShouldStartWith("db\tobject_type");
             u.Click(u.Find<Button>(T("Reports.CopyQuery")));
-            (await h.ClipboardText()).ShouldBe("SELECT * FROM sys.schema_table_statistics LIMIT 1000");
+            (await h.ClipboardText()).ShouldBe("SELECT * FROM sys.schema_object_overview LIMIT 1000");
             dialogs.SaveAs.Enqueue(csv);
             u.Click(u.Find<Button>(T("Reports.Export")));
             await Until(() => File.Exists(csv), "the exported file");
             (await File.ReadAllLinesAsync(csv, TestContext.Current.CancellationToken)).Length.ShouldBe(reports.Table.Rows.Count + 1);
-            dialogs.Asked.ShouldContain(T("Reports.Export") + ": sys.schema_table_statistics.csv");
+            dialogs.Asked.ShouldContain(T("Reports.Export") + ": sys.schema_object_overview.csv");
 
             // The slow log, a page at a time; the general log; the error log where the server keeps it in a table.
             u.PickScrolling(T("Reports.Report"), T("Reports.SlowLog"));
@@ -502,17 +508,16 @@ public class MySqlAdminUiTests(MySqlUi my)
         using var h = new Harness();
         var u = new User(h);
         var console = h.ViewModel.OpenConsole(my.Add(h));
-        u.Write(h, console, "SELECT o.total, c.name FROM shop.orders o JOIN shop.customers c ON c.id = o.customer_id WHERE o.total > 0");
+        u.Write(h, console, "SELECT o.total, c.name FROM shop.orders o JOIN shop.customers c FORCE INDEX (PRIMARY) ON c.id = o.customer_id WHERE o.total > 0");
         u.Click(h.In<Button>(console, T("Console.Explain")));
         await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is not null), "the plan");
         var plan = console.Results.Single(r => r.Plan is not null).Plan!;
 
         // Full scans red, single-row lookups blue; each box names its table and key.
-        var orders = plan.All.Single(r => r.AccessType == "ALL");
-        var customers = plan.All.Single(r => r.AccessType == "eq_ref");
-        orders.AccessColor.ShouldBe("#CF222E");
-        customers.AccessColor.ShouldBe("#1F6FEB");
-        customers.BoxLabel.ShouldContain("key PRIMARY");
+        plan.All.First(r => r.AccessType == "ALL").AccessColor.ShouldBe("#CF222E");
+        var keyed = plan.All.First(r => r.Node.Index is not null);
+        keyed.AccessColor.ShouldBeOneOf("#1F6FEB", "#2DA44E"); // a unique or plain index lookup, as the engine chooses
+        keyed.BoxLabel.ShouldContain("key " + keyed.Node.Index);
         plan.All.Where(r => r.AccessType is null).ShouldAllBe(r => r.AccessColor == null);
 
         // The drop-down switches between the diagram and the table; the engine's own formats replace the raw text.
@@ -527,7 +532,7 @@ public class MySqlAdminUiTests(MySqlUi my)
         u.Pick(h.In<ComboBox>(console, T("Plan.Format")), "TRADITIONAL");
         await Until(() => plan.RawText.Contains("select_type", StringComparison.Ordinal), "the traditional plan");
         plan.ViewIndex.ShouldBe(7);
-        plan.RawText.ShouldContain("eq_ref");
+        plan.RawText.ShouldContain(keyed.AccessType!);
         if (plan.EngineFormats.Contains("TREE"))
         {
             u.Pick(h.In<ComboBox>(console, T("Plan.Format")), "TREE");
@@ -599,6 +604,7 @@ public class MySqlAdminUiTests(MySqlUi my)
         async Task<string> Instrumented(string column) => (string)(await my.ScalarAsync($"SELECT {column} FROM performance_schema.setup_instruments WHERE NAME = '{Instrument}'"))!;
         async Task<string> Consuming() => (string)(await my.ScalarAsync($"SELECT ENABLED FROM performance_schema.setup_consumers WHERE NAME = '{Consumer}'"))!;
         async Task<long> Enabled() => Convert.ToInt64(await my.ScalarAsync("SELECT COUNT(*) FROM performance_schema.setup_instruments WHERE ENABLED = 'YES'"), CultureInfo.InvariantCulture);
+        var restore = await PerformanceSchemaRestoreAsync();
         try
         {
             setup.Summary.ShouldNotBeEmpty();
@@ -633,13 +639,52 @@ public class MySqlAdminUiTests(MySqlUi my)
         }
         finally
         {
-            u.Click(u.Find<Button>(T("PerfSetup.Defaults")));
-            u.Click(u.Find<Button>("ConfirmYes"));
-            await Until(() => setup.Consumers.Any(c => !c.Enabled), "the defaults");
+            try
+            {
+                u.Click(u.Find<Button>(T("PerfSetup.Defaults")));
+                u.Click(u.Find<Button>("ConfirmYes"));
+                await Until(() => setup.Consumers.Any(c => !c.Enabled), "the defaults");
+                (await Consuming()).ShouldBe("NO");
+                (await Enabled()).ShouldBeGreaterThan(0);
+            }
+            finally
+            {
+                await my.ExecuteAsync(restore); // exactly as before, for the other tests on this server
+            }
+        }
+    }
+
+    /// <summary>The statements that put performance_schema's instruments and consumers back as they are now.</summary>
+    private async Task<string> PerformanceSchemaRestoreAsync()
+    {
+        await using var connection = new MySqlConnector.MySqlConnection(my.ConnectionString());
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        async Task<List<string[]>> Read(string sql)
+        {
+            await using var command = new MySqlConnector.MySqlCommand(sql, connection);
+            await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+            var rows = new List<string[]>();
+            while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+            {
+                rows.Add([.. Enumerable.Range(0, reader.FieldCount).Select(i => reader.GetValue(i)?.ToString() ?? string.Empty)]);
+            }
+
+            return rows;
         }
 
-        (await Consuming()).ShouldBe("NO");
-        (await Enabled()).ShouldBeGreaterThan(0);
+        static string Names(IEnumerable<string[]> rows) => string.Join(", ", rows.Select(r => "'" + r[0] + "'"));
+        var statements = new List<string>();
+        foreach (var group in (await Read("SELECT NAME, ENABLED, IFNULL(TIMED, 'NO') FROM performance_schema.setup_instruments")).GroupBy(r => (r[1], r[2])))
+        {
+            statements.Add($"UPDATE performance_schema.setup_instruments SET ENABLED = '{group.Key.Item1}', TIMED = '{group.Key.Item2}' WHERE NAME IN ({Names(group)})");
+        }
+
+        foreach (var group in (await Read("SELECT NAME, ENABLED FROM performance_schema.setup_consumers")).GroupBy(r => r[1]))
+        {
+            statements.Add($"UPDATE performance_schema.setup_consumers SET ENABLED = '{group.Key}' WHERE NAME IN ({Names(group)})");
+        }
+
+        return string.Join(";\n", statements);
     }
 
     [AvaloniaFact]

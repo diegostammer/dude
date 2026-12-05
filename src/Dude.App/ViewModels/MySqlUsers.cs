@@ -350,6 +350,20 @@ public sealed partial class MySqlUsersViewModel : AdminDocument
                 $"SELECT * FROM mysql.user WHERE User = {d.StringLiteral(account.User)} AND Host = {d.StringLiteral(account.Host)}").ConfigureAwait(true);
             _loaded = row.Columns.Zip(row.Rows.Count == 0 ? row.Columns.Select(_ => string.Empty) : row.Rows[0])
                 .GroupBy(p => p.First, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Second, StringComparer.OrdinalIgnoreCase);
+            if (IsMariaDb && !_loaded.ContainsKey("password_lifetime"))
+            {
+                // MariaDB keeps the expiry policy and the lock in mysql.global_priv's JSON only (-1: the server's default).
+                var priv = await MySqlQueries.TableAsync(session, $"""
+                    SELECT IFNULL(JSON_VALUE(Priv, '$.password_lifetime'), -1), IF(JSON_VALUE(Priv, '$.account_locked') IN ('true', '1'), 'Y', 'N')
+                    FROM mysql.global_priv WHERE User = {d.StringLiteral(account.User)} AND Host = {d.StringLiteral(account.Host)}
+                    """).ConfigureAwait(true);
+                if (priv.Rows.Count == 1)
+                {
+                    _loaded["password_lifetime"] = priv.Rows[0][0] == "-1" ? string.Empty : priv.Rows[0][0];
+                    _loaded["account_locked"] = priv.Rows[0][1];
+                }
+            }
+
             UserName = account.User;
             HostPattern = account.Host;
             Plugin = _loaded.GetValueOrDefault("plugin") is { Length: > 0 } plugin ? plugin : null;
@@ -490,7 +504,17 @@ public sealed partial class MySqlUsersViewModel : AdminDocument
     }
 
     private IEnumerable<GrantChoice> PresetMembers(RolePreset preset) =>
-        preset.Privileges is ["*"] ? GlobalPrivileges.Where(p => p.Name != "GRANT OPTION") : GlobalPrivileges.Where(p => preset.Privileges.Contains(p.Name, StringComparer.OrdinalIgnoreCase));
+        preset.Privileges is ["*"]
+            ? GlobalPrivileges.Where(p => p.Name != "GRANT OPTION")
+            : GlobalPrivileges.Where(p => preset.Privileges.Any(name => string.Equals(name, p.Name, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Aliases.GetValueOrDefault(name), p.Name, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>Names MariaDB 10.5+ gives privileges the presets know by their MySQL name.</summary>
+    private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["REPLICATION CLIENT"] = "BINLOG MONITOR",
+        ["REPLICATION_SLAVE_ADMIN"] = "REPLICATION SLAVE ADMIN",
+    };
 
     private void PresetToggled(RolePreset preset, string? property)
     {

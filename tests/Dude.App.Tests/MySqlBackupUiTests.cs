@@ -81,7 +81,7 @@ public class MySqlBackupUiTests(MySqlUi my)
             dump.ShouldContain("CREATE TABLE `customers`");
             dump.ShouldContain("INSERT INTO `customers` (`id`, `name`, `photo`) VALUES (1,'Ada',0x00FF);");
             dump.ShouldContain("PROCEDURE `order_count`");
-            dump.ShouldContain("TRIGGER `orders_audit`");
+            dump.ShouldMatch("TRIGGER `?orders_audit`?"); // MariaDB keeps the body as it was written
             dump.ShouldContain("EVENT `nightly`");
             dump.ShouldNotContain("DEFINER=");
             dump.ShouldNotContain("CREATE DATABASE");
