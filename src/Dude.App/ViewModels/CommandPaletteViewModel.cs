@@ -16,8 +16,11 @@ public enum PaletteMode
     QuickList,
 }
 
-/// <summary>One popup for Search Everywhere, the command palette, Find Action and settings search.</summary>
-public sealed partial class CommandPaletteViewModel(SearchEverywhere search) : ObservableObject
+/// <summary>
+/// One popup for Search Everywhere, the command palette, Find Action and settings search. <paramref name="limit"/>
+/// gives the most results shown (Settings → Advanced "search.maxResults").
+/// </summary>
+public sealed partial class CommandPaletteViewModel(SearchEverywhere search, Func<int>? limit = null) : ObservableObject
 {
     public ObservableCollection<SearchResult> Results { get; } = [];
 
@@ -31,7 +34,11 @@ public sealed partial class CommandPaletteViewModel(SearchEverywhere search) : O
     public partial PaletteMode Mode { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview))]
     public partial int SelectedIndex { get; set; } = -1;
+
+    /// <summary>A preview of the selected result (file contents, columns, a data source's address…), or null.</summary>
+    public string? Preview => SelectedIndex >= 0 && SelectedIndex < Results.Count ? Results[SelectedIndex].Preview?.Invoke() : null;
 
     /// <summary>Name of the open quick list (shown as the popup title).</summary>
     [ObservableProperty]
@@ -133,7 +140,7 @@ public sealed partial class CommandPaletteViewModel(SearchEverywhere search) : O
             _ => null,
         };
         Results.Clear();
-        foreach (var result in search.Search(Query, only))
+        foreach (var result in search.Search(Query, only, limit?.Invoke() ?? 50))
         {
             // The calculator also answers in "Actions" mode: typing 2+2 anywhere should just work.
             Results.Add(result);
@@ -148,6 +155,7 @@ public sealed partial class CommandPaletteViewModel(SearchEverywhere search) : O
         }
 
         SelectedIndex = Results.Count > 0 ? 0 : -1;
+        OnPropertyChanged(nameof(Preview));
     }
 }
 
@@ -162,6 +170,26 @@ public sealed partial class ToastViewModel(Dude.Core.Notifications.Notification 
 
     public string Severity => notification.Severity.ToString();
 
+    /// <summary>The notification's buttons: each runs its action and closes the toast.</summary>
+    public IReadOnlyList<NotificationActionViewModel> Actions => _actions ??= [.. notification.Actions.Select(a => new NotificationActionViewModel(a.Key, a.Key, () =>
+    {
+        dismiss(this);
+        a.Value();
+    }))];
+
+    private IReadOnlyList<NotificationActionViewModel>? _actions;
+
     [RelayCommand]
     private void Dismiss() => dismiss(this);
+}
+
+/// <summary>A button of a notification (a toast or a row of the notifications window).</summary>
+public sealed class NotificationActionViewModel(string label, string accessibleName, Action run)
+{
+    public string Label => label;
+
+    /// <summary>The button's name for screen readers (unique among the buttons on screen).</summary>
+    public string AccessibleName => accessibleName;
+
+    public System.Windows.Input.ICommand Run { get; } = new RelayCommand(run);
 }

@@ -7,7 +7,7 @@ Features that depend on a vendor's own cloud service, server product, licensing 
 - **plugin-post-1.0**: needs a separate vendor server product. Optional plugin after 1.0.
 - **out-of-scope**: contradicts an owner decision, or the product no longer exists.
 
-Totals: equivalent 26, implement 39, out-of-scope 7, plugin-post-1.0 12, undecided 8
+Totals: equivalent 26, implement 39, out-of-scope 21, plugin-post-1.0 12, undecided 8
 
 | ID | Feature | Tools | Proposed | Reason | Decision |
 |---|---|---|---|---|---|
@@ -20,6 +20,9 @@ Totals: equivalent 26, implement 39, out-of-scope 7, plugin-post-1.0 12, undecid
 | CONN-0096 | Oracle OCI (thick) driver mode | DataGrip | implement | False positive (OCI = Oracle Call Interface). Thick mode via Oracle Instant Client is the legacy path (M5). | approved |
 | CONN-0097 | Oracle Cloud wallet connections | DataGrip, Oracle SQL Developer | implement | Oracle Cloud wallets (mTLS) are supported by ODP.NET managed (M5). | approved |
 | CONN-0178 | JVM-wide truststore | DbVisualizer | equivalent | No JVM: app-wide custom CA/truststore setting plus per-connection CA. | approved |
+| CONN-0198 | Managed JRE per driver | DBX | out-of-scope | managed JRE per driver is Java-specific; .NET driver packages need no runtime. | proposed |
+| CONN-0204 | PHP HTTP tunnel | DBX | out-of-scope | PHP tunnel script on the web server; generic HTTP CONNECT and SOCKS proxies and tunnel commands are built. | proposed |
+| CONN-0248 | HTTP tunnel via uploaded server script | Navicat Premium | out-of-scope | HTTP tunnel through an uploaded PHP script; see CONN-0204. | proposed |
 | CONN-0250 | Oracle Basic and TNS connection types | Navicat Premium | implement | False positive: Basic/TNS connection types (M5). | approved |
 | CONN-0269 | Connections with OCI, Entra ID and Kerberos | Oracle SQL Developer | implement | False positive: OCI IAM, Entra ID and Kerberos auth are client-side features (M5/M4). | approved |
 | CONN-0286 | Browse Azure resources by subscription | SSMS | implement | Azure Resource Manager APIs are public; browse servers by subscription after Entra sign-in (M4). | approved |
@@ -34,23 +37,34 @@ Totals: equivalent 26, implement 39, out-of-scope 7, plugin-post-1.0 12, undecid
 | CONN-0311 | Create and delete Fabric SQL databases | SSMS | implement | Fabric REST API create/delete of SQL databases (M4). | approved |
 | CONN-0312 | Connect to Azure Storage | SSMS | implement | Azure Storage SDK is public; needed for backup-to-URL and bacpac (M4). | approved |
 | EXPL-0009 | Azure resource view | Azure Data Studio | implement | Same as Azure resource browsing (M4). | approved |
+| EXPL-0037 | JDBC-metadata introspector fallback | DataGrip | out-of-scope | JDBC metadata fallback; DUDE drivers are .NET (generic ADO.NET/ODBC adapters come in M8). | proposed |
 | EDIT-0013 | KQL editor | Azure Data Studio | plugin-post-1.0 | KQL editor ships with the Kusto plugin. | approved |
+| EDIT-0128 | CodeMirror SQL editor with themes | DBX | out-of-scope | a browser editor component (Monaco/CodeMirror); DUDE uses its own native SQL editor with the same capabilities. | proposed |
 | EDIT-0196 | Editors for MDX, DMX, XMLA and DAX | SSMS | plugin-post-1.0 | MDX/DMX/XMLA/DAX editors ship with the SSAS plugin. | approved |
+| EDIT-0243 | Monaco SQL editor | Tabularis | out-of-scope | a browser editor component (Monaco/CodeMirror); DUDE uses its own native SQL editor with the same capabilities. | proposed |
 | EXEC-0165 | Toad/Quest Script Runner | TOAD | implement | False positive: script runner for SQL*Plus-style scripts (M5). | approved |
 | EXEC-0166 | Spool SQL | TOAD | implement | False positive: SPOOL output to file (M5). | approved |
+| GRID-0107 | Custom map tile layers | DBeaver | out-of-scope | no tile layer: the map draws vector shapes offline; tile servers mean a third-party service and its terms. | proposed |
 | IOEX-0044 | Import and Export Wizard | MySQL Workbench, SSMS, DbGate, Oracle SQL Developer, DbVisualizer, TOAD | implement | False positive: generic import/export wizard (M2); 'save as SSIS package' is the only part tied to SSIS and becomes 'save as DUDE job'. | approved |
 | IOEX-0086 | Export data-tier application | SSMS | implement | bacpac/dacpac via DacFx (MIT) (M4). | approved |
+| CMPR-0039 | Schema compare via Liquibase (Enterprise/Ultimate) | DBeaver | out-of-scope | Liquibase schema compare is a vendor's paid-edition integration of a third-party tool; DUDE's own schema compare and sync is M7. | proposed |
 | XFER-0001 | Migration to Azure assessment | SSMS, Azure Data Studio | equivalent | Microsoft's assessment rules are proprietary; DUDE ships its own compatibility checks for Azure SQL targets. | approved |
 | XFER-0036 | HeatWave Migration Assistant | MySQL Workbench | plugin-post-1.0 | Requires an Oracle Cloud (OCI) account and HeatWave service. | approved |
 | XFER-0051 | Managed Instance link wizard | SSMS | implement | Managed Instance link uses T-SQL plus public Azure APIs (M4). | approved |
 | BKUP-0004 | Backup to URL | SSMS, Azure Data Studio | implement | BACKUP/RESTORE ... TO URL is T-SQL; needs the Azure Storage connection (M4). | approved |
 | BKUP-0030 | Enterprise Backup profiles | MySQL Workbench | implement | Drives the mysqlbackup binary when the user has it installed, like other native tools (M3). | approved |
 | ADMN-0006 | Big Data Cluster management | Azure Data Studio | out-of-scope | SQL Server Big Data Clusters were retired by Microsoft. | approved |
+| ADMN-0029 | Web administration interface (Team Premium) | DbGate | out-of-scope | web/team-edition server features of a hosted product; DUDE is desktop-only. | proposed |
+| ADMN-0030 | Multiple sign-in methods (Team Premium) | DbGate | out-of-scope | web/team-edition server features of a hosted product; DUDE is desktop-only. | proposed |
+| ADMN-0031 | Fine-grained database and table permissions (Team Premium) | DbGate | out-of-scope | web/team-edition server features of a hosted product; DUDE is desktop-only. | proposed |
+| ADMN-0032 | Environment-variable configuration for web deployments | DbGate | out-of-scope | web/team-edition server features of a hosted product; DUDE is desktop-only. | proposed |
+| ADMN-0045 | Web login with captcha and lockout | DBX | out-of-scope | web/team-edition server features of a hosted product; DUDE is desktop-only. | proposed |
 | ADMN-0067 | Audit Inspector | MySQL Workbench | implement | Generic audit-log viewer for MySQL Enterprise, Percona and MariaDB audit plugins (M3). | approved |
 | ADMN-0068 | Enterprise Firewall management | MySQL Workbench | implement | MySQL Enterprise Firewall is managed through SQL when the plugin is installed (M3). | approved |
 | ADMN-0140 | SSIS catalog management | SSMS | implement | SSISDB catalog folders, projects, environments and executions via T-SQL (M4). | approved |
 | ADMN-0141 | Analysis Services administration | SSMS | plugin-post-1.0 | Needs SQL Server Analysis Services; SSAS plugin. | approved |
 | ADMN-0142 | Reporting Services administration | SSMS | plugin-post-1.0 | Needs SQL Server Reporting Services; SSRS plugin. | approved |
+| MONI-0120 | Query Insights (Pro) | TablePro | out-of-scope | a vendor Query Insights cloud service. | proposed |
 | DBUG-0041 | SQL Server Profiler | SSMS | implement | False positive: SQL Trace/XEvent-based profiler against the engine (M4). | approved |
 | AUTO-0054 | SSIS and SSAS job steps | SSMS | implement | Agent job step types are configured through msdb procedures (M4). | approved |
 | AI-0001 | AI Code with GitHub Copilot | Azure Data Studio, TOAD | equivalent | DUDE AI assistant with user-chosen providers (Claude, OpenAI-compatible, Ollama, and GitHub Models where the API allows). | approved |

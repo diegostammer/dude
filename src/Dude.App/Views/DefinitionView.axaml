@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             xmlns:ae="using:AvaloniaEdit"
+             x:Class="Dude.App.Views.DefinitionView"
+             x:DataType="vm:DefinitionDocumentViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <StackPanel Orientation="Horizontal" Spacing="2" Margin="6,3">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding CopyCommand}"
+                ToolTip.Tip="{l:Tr Ddl.Copy}" AutomationProperties.Name="{l:Tr Ddl.Copy}">
+          <c:Icon Kind="Copy" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding OpenInConsoleCommand}"
+                ToolTip.Tip="{l:Tr Ddl.OpenInConsole}" AutomationProperties.Name="{l:Tr Ddl.OpenInConsole}">
+          <c:Icon Kind="SquareTerminal" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ReloadCommand}" IsVisible="{Binding CanReload}"
+                ToolTip.Tip="{l:Tr Ddl.Reload}" AutomationProperties.Name="{l:Tr Ddl.Reload}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <TextBlock Text="{l:Tr Ddl.ReadOnly}" Classes="muted" VerticalAlignment="Center" Margin="8,0" />
+        <TextBlock Text="{Binding Status}" VerticalAlignment="Center" Margin="8,0" />
+      </StackPanel>
+    </Border>
+    <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}">
+      <ae:TextEditor x:Name="Editor" ShowLineNumbers="True" IsReadOnly="True" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                     FontSize="{DynamicResource DudeEditorFontSize}" Padding="4,2" AutomationProperties.Name="{l:Tr Ddl.Text}" />
+    </Border>
+  </DockPanel>
+</UserControl>

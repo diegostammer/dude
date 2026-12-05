@@ -1,0 +1,202 @@
+using Dude.Core.Connections;
+
+namespace Dude.App.ViewModels;
+
+/// <summary>The main window's side of the explorer: clipboard, DDL tabs, monitors and the properties panel.</summary>
+public sealed partial class MainWindowViewModel
+{
+    private void WireExplorer()
+    {
+        var explorer = Factory.Explorer;
+        explorer.CopyRequested += (_, text) => CopyToClipboard(text);
+        explorer.DefinitionRequested += (_, request) =>
+        {
+            var document = Definition(request.Source, request.Title, request.Text);
+            document.Fetch = request.Fetch;
+            Factory.OpenDocument(document);
+        };
+        explorer.MonitorRequested += (_, request) => OpenMonitor(request.Source, request.Kind);
+        explorer.RunInConsoleRequested += (_, request) => OpenConsole(request.Source, request.Sql, run: true);
+        explorer.FindObjectsRequested += (_, _) => Factory.OpenDocument(FindObjects());
+        explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
+        explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));
+        explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
+        explorer.ManageFiltersRequested += (_, _) => Factory.OpenDocument(FilterSets());
+        WireFiles();
+        explorer.DdlGeneratorRequested += (_, document) =>
+        {
+            document.OpenConsole = (source, sql) => OpenConsole(source, sql);
+            document.InsertIntoConsole = InsertIntoConsole;
+            document.Copy = CopyToClipboard;
+            document.PickFile = request => FileDialogs is { } dialogs ? dialogs.SaveFileAsync(request.Title, request.SuggestedName) : Task.FromResult<string?>(null);
+            document.PickFolder = title => FileDialogs is { } dialogs ? dialogs.OpenFolderAsync(title) : Task.FromResult<string?>(null);
+            Factory.OpenDocument(document);
+        };
+        explorer.GenerateSqlRequested += (_, document) =>
+        {
+            document.OpenConsole = (source, sql) => OpenConsole(source, sql);
+            document.InsertIntoConsole = InsertIntoConsole;
+            document.Copy = CopyToClipboard;
+            document.PickFile = request => FileDialogs is { } dialogs ? dialogs.SaveFileAsync(request.Title, request.SuggestedName) : Task.FromResult<string?>(null);
+            Factory.OpenDocument(document);
+        };
+        explorer.CliRequested += (_, source) =>
+            ((CliConsoleViewModel)Factory.OpenDocument(new CliConsoleViewModel(_services, source) { AskText = (title, text) => Prompt.AskAsync(title, text) })).Start();
+        Factory.DocumentClosed += (_, document) => (document as CliConsoleViewModel)?.Dispose();
+        explorer.VirtualRulesRequested += (_, node) => Factory.OpenDocument(new VirtualRulesViewModel(_services, explorer, node));
+        explorer.Choose = Choice.AskAsync;
+        explorer.CatalogRequested += (_, _) => OpenCatalog();
+        explorer.NewWindowRequested += (_, source) => OpenInNewWindow(source);
+        explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
+        explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);
+        Factory.ActiveChanged += (_, _) =>
+        {
+            MarkOpenObjects();
+            if (explorer.FollowActiveTab)
+            {
+                LocateActiveTab();
+            }
+        };
+        explorer.LocateActiveRequested += (_, _) => LocateActiveTab();
+        Factory.DocumentClosed += (_, _) => MarkOpenObjects();
+    }
+
+    /// <summary>The Files tool window: prompts, opening files and tabs, workspaces and windows.</summary>
+    private void WireFiles()
+    {
+        var files = Factory.Files;
+        Factory.Explorer.Files = files;
+        files.AskText = (title, text) => Prompt.AskAsync(title, text);
+        files.Confirm = Confirm.AskAsync;
+        files.OpenFileRequested += (_, path) => OpenFiles([path]);
+        files.DocumentRequested += (_, document) => Factory.OpenDocument(document);
+        files.WorkspaceRequested += (_, request) => OpenWorkspaceFolder(request.Folder, request.Create);
+        files.NewWindowRequested += (_, _) => NewWindow();
+        files.QueryFilesOptionChanged += (_, _) => Factory.Explorer.ApplyOptions();
+        files.PickImport = async folder => FileDialogs is not { } dialogs ? []
+            : folder ? (await dialogs.OpenFolderAsync(Localization.Loc.Instance["Files.ImportFolder"]).ConfigureAwait(true) is { } chosen ? [chosen] : [])
+            : await dialogs.OpenFilesAsync(Localization.Loc.Instance["Files.ImportFiles"], multiple: true).ConfigureAwait(true);
+        files.Import = (source, paths) => ImportSqlFiles(source, paths);
+        files.ExportFiles = ExportScriptsAsync;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(WorkspaceName))
+            {
+                files.Rebuild();
+            }
+        };
+    }
+
+    /// <summary>Inserts text at the caret of the data source's most recently used console and shows it; false when none is open.</summary>
+    internal bool InsertIntoConsole(DataSource source, string text)
+    {
+        if (Factory.RecentlyUsed.OfType<QueryConsoleViewModel>().FirstOrDefault(c => c.Source.Id == source.Id) is not { } console)
+        {
+            return false;
+        }
+
+        var caret = Math.Clamp(console.Caret, 0, console.Text.Length);
+        console.Text = console.Text.Insert(caret, text);
+        console.Caret = caret + text.Length;
+        Factory.OpenDocument(console);
+        return true;
+    }
+
+    /// <summary>Selects the active table tab's table in the explorer.</summary>
+    private void LocateActiveTab()
+    {
+        if (Factory.ActiveDocument is TableEditorViewModel table)
+        {
+            Factory.Explorer.LocateTable(table.Source.Id, table.Table.Schema, table.Table.Name);
+        }
+    }
+
+    /// <summary>Tells the explorer which tables are open in tabs (shown in bold).</summary>
+    private void MarkOpenObjects() =>
+        Factory.Explorer.SetOpenObjects(Factory.OpenDocuments.OfType<TableEditorViewModel>().Select(t => (t.Source.Id, t.Table.Schema, t.Table.Name)));
+
+    /// <summary>Opens a new main window with a console on <paramref name="source"/>.</summary>
+    public void OpenInNewWindow(DataSource source)
+    {
+        if (Windows?.Open().DataContext is MainWindowViewModel window)
+        {
+            window.OpenConsole(source);
+        }
+    }
+
+    private DefinitionDocumentViewModel Definition(DataSource source, string name, string text, string? id = null)
+    {
+        var document = new DefinitionDocumentViewModel(_services, source, name, text, id);
+        document.CopyRequested += (_, ddl) => CopyToClipboard(ddl);
+        document.ConsoleRequested += (_, ddl) => OpenConsole(document.Source, ddl);
+        return document;
+    }
+
+    private SessionsDocumentViewModel Sessions(DataSource source, string? id = null) =>
+        new(_services, source, id) { Confirm = Confirm.AskAsync };
+
+    /// <summary>Opens (or brings forward) the sessions or the dashboard of a data source's server.</summary>
+    public MonitorDocument OpenMonitor(DataSource source, MonitorKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        MonitorDocument document = kind == MonitorKind.Sessions ? Sessions(source) : new ServerDashboardViewModel(_services, source);
+        return (MonitorDocument)Factory.OpenDocument(document);
+    }
+
+    private FindObjectsViewModel FindObjects(string? id = null) => new(Factory.Explorer, id);
+
+    private FilterSetsViewModel FilterSets(string? id = null) => new(Factory.Explorer, id) { AskName = (title, text) => Prompt.AskAsync(title, text) };
+
+    private FindInDataViewModel FindInData(DataSource source, string? schema = null, string? table = null, string? id = null)
+    {
+        var document = new FindInDataViewModel(_services, source, () => DataSourceNodeOf(source)?.Model, schema, table, id);
+        document.OpenRequested += async (_, match) =>
+        {
+            var editor = OpenTable(document.Source, new Sdk.Editing.TableRef(match.Schema, match.Table));
+            editor.Where = match.Where;
+            await editor.ApplyFilterAsync().ConfigureAwait(true);
+        };
+        return document;
+    }
+
+    private T Admin<T>(T document)
+        where T : AdminDocument
+    {
+        document.Confirm = Confirm.AskAsync;
+        return document;
+    }
+
+    private RolesViewModel Roles(DataSource source, string? id = null) =>
+        Admin(new RolesViewModel(_services, source, id) { AskName = (title, text) => Prompt.AskAsync(title, text) });
+
+    private PrivilegesViewModel Privileges(DataSource source, string kind, IReadOnlyList<string> path, string? id = null) => Admin(new PrivilegesViewModel(_services, source, kind, path, id));
+
+    private ColumnUsagesViewModel Usages(DataSource source, IReadOnlyList<string> path, string? id = null) =>
+        Admin(new ColumnUsagesViewModel(_services, source, path, DataSourceNodeOf(source)?.Model, id));
+
+    /// <summary>Opens the administration tab the explorer asked for.</summary>
+    public DudeDocument OpenAdmin(string kind, ExplorerNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        var explorer = Factory.Explorer;
+        var source = explorer.SelectedSource?.Source ?? node switch
+        {
+            ObjectNode o => o.Source.Source,
+            DatabaseNode d => d.Source.Source,
+            _ => ((DataSourceNode)node).Source,
+        };
+        DudeDocument document = kind switch
+        {
+            "roles" => Roles(source),
+            "health" => Admin(new HealthViewModel(_services, source)),
+            "grants" => node switch
+            {
+                ObjectNode o => Privileges(o.EffectiveSource, o.Model.Kind.ToString(), o.Model.Path),
+                _ => Privileges(source, "Database", [((DatabaseNode)node).Info.Name]),
+            },
+            "usages" => Usages(((ObjectNode)node).EffectiveSource, ((ObjectNode)node).Model.Path),
+            _ => ObjectListViewModel.For(node),
+        };
+        return Factory.OpenDocument(document);
+    }
+}

@@ -144,7 +144,79 @@ public static class KeymapPresets
         (CommandIds.ToggleBottomPanel, ["Ctrl+J"]),
         (CommandIds.ShowProperties, ["Alt+Enter"]),
         (CommandIds.NextPane, ["F6"]),
-        (CommandIds.PreviousPane, ["Shift+F6"])));
+        (CommandIds.PreviousPane, ["Shift+F6"]),
+        (CommandIds.NewFile, ["Ctrl+N"]),
+        (CommandIds.SaveFile, ["Ctrl+S"]),
+        (CommandIds.SaveFileAs, ["Ctrl+Shift+S"]),
+        (CommandIds.RunStatement, ["Ctrl+Enter"]),
+        (CommandIds.RunScript, ["Ctrl+Shift+Enter"]),
+        (CommandIds.NewConsole, ["Ctrl+Shift+Q"]),
+        (CommandIds.FormatSql, ["Ctrl+Alt+L"]),
+        (CommandIds.Commit, ["Ctrl+Alt+Shift+Enter"]),
+        (CommandIds.Rollback, ["Ctrl+Alt+Shift+Backspace"]),
+        (CommandIds.RefreshExplorer, ["Ctrl+F5"]),
+        (CommandIds.ReloadTable, ["F5"]),
+        (CommandIds.OpenTable, ["F4"]),
+        (CommandIds.AddRow, ["Alt+Insert"]),
+        (CommandIds.DuplicateRows, ["Ctrl+D"]),
+        (CommandIds.DeleteRows, ["Delete"]),
+        (CommandIds.SetNull, ["Ctrl+Alt+N"]),
+        (CommandIds.UndoEdit, ["Ctrl+Z"]),
+        (CommandIds.RedoEdit, ["Ctrl+Y", "Ctrl+Shift+Z"]),
+        (CommandIds.CopyRows, ["Ctrl+C"]),
+        (CommandIds.PasteRows, ["Ctrl+V"]),
+        (CommandIds.FindInGrid, ["Ctrl+Shift+F"]),
+        (CommandIds.GoToRow, ["Ctrl+Shift+G"]),
+        (CommandIds.EditorBack, ["Alt+Shift+Left"]),
+        (CommandIds.EditorForward, ["Alt+Shift+Right"]),
+        (CommandIds.ValuePanel, ["Shift+Enter"]),
+        (CommandIds.TextView, ["Ctrl+Alt+X"]),
+        (ConsoleCommandIds.RunInNewTab, ["Ctrl+Alt+Enter"]),
+        (ConsoleCommandIds.RunAndAdvance, ["Ctrl+Shift+Down"]),
+        (ConsoleCommandIds.Explain, ["Ctrl+E"]),
+        (ConsoleCommandIds.ExplainAnalyze, ["Ctrl+Shift+E"]),
+        (ConsoleCommandIds.Evaluate, ["Ctrl+Alt+E"]),
+        (ConsoleCommandIds.NextStatement, ["Alt+Down"]),
+        (ConsoleCommandIds.PreviousStatement, ["Alt+Up"]),
+        (ConsoleCommandIds.SelectStatement, ["Ctrl+Shift+Up"]),
+        (ConsoleCommandIds.HistoryPrevious, ["Alt+PageUp"]),
+        (ConsoleCommandIds.HistoryNext, ["Alt+PageDown"]),
+        (ConsoleCommandIds.AddCaretAbove, ["Ctrl+Alt+Up"]),
+        (ConsoleCommandIds.AddCaretBelow, ["Ctrl+Alt+Down"]),
+        (ConsoleCommandIds.SelectNextOccurrence, ["Alt+J"]),
+        (ConsoleCommandIds.ShowHistory, ["Ctrl+Alt+H"]),
+        (ConsoleCommandIds.Complete, ["Ctrl+Space"]),
+        (ConsoleCommandIds.Find, ["Ctrl+F"]),
+        (ConsoleCommandIds.ToggleComment, ["Ctrl+Slash"]),
+        (ConsoleCommandIds.UpperCase, ["Ctrl+Shift+U"]),
+        (ConsoleCommandIds.InsertUuid, ["Ctrl+Alt+U"]),
+        (ConsoleCommandIds.NextOccurrence, ["Ctrl+F3"]),
+        (ConsoleCommandIds.PreviousOccurrence, ["Ctrl+Shift+F3"]),
+        (ConsoleCommandIds.ToggleBookmark, ["Ctrl+F2"]),
+        (ConsoleCommandIds.NextBookmark, ["F2"]),
+        (ConsoleCommandIds.WordPartLeft, ["Alt+Left"]),
+        (ConsoleCommandIds.WordPartRight, ["Alt+Right"]),
+        (ConsoleCommandIds.LookUpObject, ["F12"]),
+        (ConsoleCommandIds.InsertTemplate, ["Ctrl+Alt+J"]),
+        (ConsoleCommandIds.PasteFromStack, ["Ctrl+Shift+V"]),
+        (ConsoleCommandIds.ToggleResults, ["Ctrl+Alt+R"]),
+        (ConsoleCommandIds.MaximizeResults, ["Ctrl+Shift+M"]),
+        (ConsoleCommandIds.FocusResults, ["Alt+Shift+F12"]),
+        (ConsoleCommandIds.SelectFirstRows, ["Ctrl+Alt+D1"]),
+        (ConsoleCommandIds.CountRows, ["Ctrl+Alt+D2"]),
+
+        (CommandIds.ToggleZenMode, ["Ctrl+Alt+Z"]),
+        (CommandIds.ShowTerminal, ["Alt+F12"]),
+        (CommandIds.NewQueryFile, ["Ctrl+Alt+Shift+N"]),
+        (CommandIds.QuickLoad, ["Ctrl+Alt+O"]),
+        (CommandIds.Highlight, ["Ctrl+Alt+K"]),
+        (CommandIds.GoToLine, ["Ctrl+G"]),
+        (CommandIds.AddFavorite, ["Ctrl+Alt+F"]),
+        (CommandIds.QueryLog, ["Ctrl+Alt+Shift+H"]),
+        (CommandIds.SwitchDataSource, ["Ctrl+Alt+D"]),
+        (CommandIds.Favorite(1), ["Ctrl+D1"]), (CommandIds.Favorite(2), ["Ctrl+D2"]), (CommandIds.Favorite(3), ["Ctrl+D3"]),
+        (CommandIds.Favorite(4), ["Ctrl+D4"]), (CommandIds.Favorite(5), ["Ctrl+D5"]), (CommandIds.Favorite(6), ["Ctrl+D6"]),
+        (CommandIds.Favorite(7), ["Ctrl+D7"]), (CommandIds.Favorite(8), ["Ctrl+D8"]), (CommandIds.Favorite(9), ["Ctrl+D9"])));
 
     /// <summary>Shortcuts familiar to users of JetBrains-style IDEs.</summary>
     public static readonly KeymapPreset IdeStyle = Default with
@@ -236,6 +308,7 @@ public static class CommandIds
     public const string ZoomReset = "view.zoomReset";
     public const string ShowNotifications = "view.notifications";
     public const string ShowLog = "view.log";
+    public const string ShowFiles = "view.files";
     public const string ShowTasks = "view.tasks";
     public const string ShowWelcome = "view.welcome";
     public const string OpenWorkspace = "file.openWorkspace";
@@ -268,6 +341,78 @@ public static class CommandIds
     public const string PreviousPane = "view.previousPane";
     public const string ShowMenu = "view.menu";
     public const string ShowContextMenu = "view.contextMenu";
+    public const string NewFile = "file.new";
+    public const string SaveFile = "file.save";
+    public const string SaveFileAs = "file.saveAs";
+    public const string KeymapSettings = "app.settings.keymap";
+    public const string AppearanceSettings = "app.settings.appearance";
+    public const string ExportSettings = "app.settings.export";
+    public const string ImportSettings = "app.settings.import";
+    public const string SupportBundle = "app.diagnostics.bundle";
+    public const string ClearCaches = "app.diagnostics.clearCaches";
+    public const string CopySystemInfo = "app.diagnostics.copySystemInfo";
+    public const string OpenLogFile = "app.diagnostics.openLog";
+
+    // Database actions: each runs on the active tab (console or table editor) or the explorer's selection.
+    public const string RunStatement = "db.runStatement";
+    public const string RunScript = "db.runScript";
+    public const string CancelQuery = "db.cancelQuery";
+    public const string NewConsole = "db.newConsole";
+    public const string FormatSql = "db.format";
+
+    public const string DebugRoutine = "db.debugRoutine";
+
+    public const string RunRoutine = "db.runRoutine";
+
+    public const string InspectScript = "db.inspect";
+    public const string Commit = "db.commit";
+    public const string Rollback = "db.rollback";
+    public const string SubmitChanges = "db.submitChanges";
+    public const string ReloadTable = "db.reloadTable";
+    public const string RefreshExplorer = "db.refreshExplorer";
+    public const string OpenTable = "db.openTable";
+    public const string QueryTable = "db.queryTable";
+    public const string NewDataSource = "db.newDataSource";
+    public const string EditDataSource = "db.editDataSource";
+    public const string Disconnect = "db.disconnect";
+    public const string SwitchDataSource = "db.switchDataSource";
+    public const string ToggleZenMode = "view.zenMode";
+    public const string GoToLine = "edit.goToLine";
+    public const string CopyLink = "link.copy";
+    public const string CopyLinkWithoutHost = "link.copyWithoutHost";
+    public const string OpenLink = "link.open";
+    public const string AddFavorite = "favorite.add";
+    public const string QueryLog = "view.queryLog";
+    public const string SaveStartupTabs = "app.saveStartupTabs";
+    public const string ShowTerminal = "view.terminal";
+    public const string NewQueryFile = "file.newQuery";
+    public const string QuickLoad = "editor.quickLoad";
+    public const string BookmarkSql = "editor.bookmarkSql";
+    public const string Highlight = "editor.highlight";
+    public const string LightEdit = "view.lightEdit";
+    public const string RevertFile = "file.revert";
+    public const string RenameFile = "file.rename";
+    public const string ReaderMode = "view.readerMode";
+
+    /// <summary>Command id that opens the n-th favourite (1–9).</summary>
+    public static string Favorite(int number) => "favorite." + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // Data editor actions: they run on the active data editor (grid edits only while its grid has the focus).
+    public const string AddRow = "table.addRow";
+    public const string DuplicateRows = "table.duplicateRows";
+    public const string DeleteRows = "table.deleteRows";
+    public const string SetNull = "table.setNull";
+    public const string UndoEdit = "table.undo";
+    public const string RedoEdit = "table.redo";
+    public const string CopyRows = "table.copy";
+    public const string PasteRows = "table.paste";
+    public const string FindInGrid = "table.find";
+    public const string GoToRow = "table.goToRow";
+    public const string EditorBack = "table.back";
+    public const string EditorForward = "table.forward";
+    public const string ExportData = "table.export";
+    public const string ValuePanel = "table.valuePanel";
+    public const string TextView = "table.textView";
 
     /// <summary>Command id that opens the user's quick list called <paramref name="name"/>.</summary>
     public static string QuickListNamed(string name) => "quickList." + name;

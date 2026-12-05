@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.TunnelsView"
+             x:DataType="vm:TunnelsViewModel">
+  <DockPanel Margin="24,12">
+    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,8">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{l:Tr Tunnels.Title}" FontSize="18" FontWeight="SemiBold" />
+        <Button Grid.Column="1" Command="{Binding RefreshCommand}" AutomationProperties.Name="{l:Tr Tunnels.Refresh}" ToolTip.Tip="{l:Tr Tunnels.Refresh}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <c:Icon Kind="RefreshCw" />
+            <TextBlock Text="{l:Tr Tunnels.Refresh}" />
+          </StackPanel>
+        </Button>
+      </Grid>
+      <TextBlock Text="{l:Tr Tunnels.Intro}" Classes="muted" TextWrapping="Wrap" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Top" Text="{l:Tr Tunnels.None}" Classes="muted" IsVisible="{Binding NoTunnels}" />
+    <ScrollViewer>
+      <ItemsControl ItemsSource="{Binding Tunnels}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:TunnelItem">
+            <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4" Padding="10,8" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+                <TextBlock Grid.ColumnSpan="2" Text="{Binding Description}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Classes="muted" Text="{l:Tr Tunnels.Local}" />
+                <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Local}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+                <TextBlock Grid.Row="2" Classes="muted" Text="{l:Tr Tunnels.Forward}" />
+                <SelectableTextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Target}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+                <TextBlock Grid.Row="3" Classes="muted" Text="{l:Tr Tunnels.UsedBy}" />
+                <TextBlock Grid.Row="3" Grid.Column="1" TextWrapping="Wrap">
+                  <Run Text="{Binding UsedBy}" />
+                  <Run Text=" · " />
+                  <Run Text="{Binding ConnectionCount}" />
+                </TextBlock>
+                <TextBlock Grid.Row="4" Classes="muted" Text="{l:Tr Tunnels.State}" />
+                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding State}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

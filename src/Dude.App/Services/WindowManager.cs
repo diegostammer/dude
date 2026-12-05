@@ -23,6 +23,8 @@ public sealed class WindowManager
         _app = app;
         _services = services;
         AppCommands.Register(services, () => Active);
+        ConnectionCommands.Register(services, () => Active);
+        services.Monitor.Start();
     }
 
     public IReadOnlyList<MainWindow> Windows => _windows;
@@ -37,6 +39,12 @@ public sealed class WindowManager
         viewModel.Settings.RefreshShortcuts();
         viewModel.Settings.AppearanceChanged += (_, _) => ApplyTheme();
         var window = new MainWindow { DataContext = viewModel };
+        if (_windows.Count == 0 && !_vaultStarted)
+        {
+            _vaultStarted = true;
+            _ = ConnectionCommands.StartAsync(viewModel);
+        }
+
         if (session is not null)
         {
             viewModel.RestoreSession(session);
@@ -58,10 +66,22 @@ public sealed class WindowManager
             }
         }
 
-        window.Activated += (_, _) => _active = viewModel;
+        window.Activated += (_, _) =>
+        {
+            // An activation that arrives after the window closed (it was shown and closed at once) is stale.
+            if (_windows.Contains(window))
+            {
+                _active = viewModel;
+            }
+        };
         window.Closing += (_, _) => OnClosing(window);
         _windows.Add(window);
         _active = viewModel;
+        window.Opened += (_, _) =>
+        {
+            _services.Performance.WindowShown();
+            _services.Performance.Start();
+        };
         if (show)
         {
             window.Show();
@@ -73,20 +93,87 @@ public sealed class WindowManager
     /// <summary>Restores the last session's windows when enabled; otherwise opens one fresh window.</summary>
     public MainWindow OpenStartupWindows()
     {
-        var saved = _services.Settings.Current.Startup.RestoreLayout ? _services.Session.Load().Windows : [];
+        ReopenLastWorkspace();
+        var startup = _services.Settings.Current.Startup;
+        var saved = !startup.RestoreLayout ? []
+            : startup.Tabs == StartupTabs.SavedSet ? StartupSet.Load().Windows
+            : _services.Session.Load().Windows;
+        MainWindow first;
         if (saved.Count == 0)
         {
-            return Open(show: false);
+            first = Open(show: false);
         }
-
-        var first = Open(saved[0], show: false);
-        foreach (var session in saved.Skip(1))
+        else
         {
-            Open(session);
+            first = Open(saved[0], show: false);
+            foreach (var session in saved.Skip(1))
+            {
+                Open(session);
+            }
         }
 
         _active = (MainWindowViewModel)first.DataContext!;
+        OfferRecovery();
         return first;
+    }
+
+    /// <summary>The tabs the user chose to see at every start (Settings → Startup).</summary>
+    public SessionStore StartupSet => new(Path.Combine(_services.Paths.Config, "startup-tabs.json"));
+
+    /// <summary>Remembers the open windows and tabs as the set every start shows, and starts with it from now on.</summary>
+    public void SaveStartupSet()
+    {
+        var state = new SessionState();
+        state.Windows.AddRange(_windows.Select(w => ((MainWindowViewModel)w.DataContext!).CaptureSession()));
+        StartupSet.Save(state);
+        _services.Settings.Current.Startup.Tabs = StartupTabs.SavedSet;
+        _services.Settings.Save();
+    }
+
+    /// <summary>After a crash, offers the unsaved texts kept for recovery.</summary>
+    private void OfferRecovery()
+    {
+        var recovery = Active.Recovery;
+        var texts = recovery.Load();
+        if (texts.Count == 0)
+        {
+            return;
+        }
+
+        var loc = Localization.Loc.Instance;
+        _services.Notifications.Post(loc["Recovery.Title"], loc.Format("Recovery.Body", texts.Count), Dude.Core.Notifications.NotificationSeverity.Warning, "recovery",
+        [
+            new(loc["Recovery.Restore"], () => Active.RestoreUnsavedTexts(texts)),
+            new(loc["Recovery.Discard"], recovery.Clear),
+        ]);
+    }
+
+    /// <summary>Brings a window to the front and makes it the one commands run in.</summary>
+    public void Focus(MainWindowViewModel viewModel)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+        _active = viewModel;
+        _windows.FirstOrDefault(w => w.DataContext == viewModel)?.Activate();
+    }
+
+    /// <summary>Opens the workspace used last, when the user wants that (Settings → Startup) and it still exists.</summary>
+    private void ReopenLastWorkspace()
+    {
+        var settings = _services.Settings.Current;
+        if (!settings.Startup.ReopenLastWorkspace || settings.RecentWorkspaces.FirstOrDefault() is not { } last
+            || !File.Exists(Path.Combine(last, Dude.Core.Workspaces.Workspace.FileName)))
+        {
+            return;
+        }
+
+        try
+        {
+            _services.Workspaces.Open(last);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            _services.Notifications.Post(Localization.Loc.Instance["Workspace.OpenFailed"], ex.Message, Dude.Core.Notifications.NotificationSeverity.Error, "workspace");
+        }
     }
 
     /// <summary>Saves every open window (position, size, tabs, tool windows) to the session file.</summary>
@@ -115,6 +202,7 @@ public sealed class WindowManager
     public void ExitAll()
     {
         SaveSession();
+        Active.Recovery.Clear(); // a clean exit: nothing to recover next time
         _exiting = true;
         foreach (var window in _windows.ToList())
         {
@@ -124,17 +212,26 @@ public sealed class WindowManager
 
     private bool _exiting;
 
+    private bool _vaultStarted;
+
     private void OnClosing(MainWindow window)
     {
         if (!_exiting && _windows.Count == 1)
         {
             SaveSession(); // the last window: remember it for the next start
+            ((MainWindowViewModel)window.DataContext!).Recovery.Clear();
         }
 
+        var closing = (MainWindowViewModel)window.DataContext!;
+        closing.Factory.Terminal.Stop(); // its shell ends with the window
+        closing.StopFileTimer();
+        closing.Factory.Files.StopWatching();
         _windows.Remove(window);
-        if (_active == window.DataContext)
+        if (_active == window.DataContext && _windows.Count > 0)
         {
-            _active = _windows.Count > 0 ? (MainWindowViewModel)_windows[^1].DataContext! : _active;
+            // The keyboard goes back to the window the user returns to.
+            _active = (MainWindowViewModel)_windows[^1].DataContext!;
+            _windows[^1].Activate();
         }
     }
 

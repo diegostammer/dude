@@ -21,6 +21,27 @@ NAMES = [
     "lock", "wrench", "stethoscope", "app-window", "columns-2", "rows-2", "copy", "refresh-cw", "layers",
     "table", "languages", "zoom-in", "zoom-out", "book-open", "sparkles", "eye", "panels-top-left", "square-terminal",
     "house", "monitor", "circle-question-mark", "external-link",
+    # database UI (M2)
+    "circle-x", "loader", "list-ordered", "square-function", "shapes", "puzzle", "user", "folder-tree", "key-round",
+    "columns-3", "link", "zap", "play", "square", "undo-2", "check", "plug", "unplug", "pencil", "trash", "save",
+    "funnel", "arrow-up-down", "download", "upload", "chevrons-left", "chevrons-right", "chevron-left", "list-tree",
+    "hash", "redo-2", "rotate-ccw", "funnel-x",
+    # folder and connection appearance
+    "folder-plus", "folder-input", "briefcase", "building", "cloud", "server", "flask-conical", "bug", "star",
+    "heart", "users", "box", "leaf", "flame", "code", "chart-column", "shopping-cart", "graduation-cap", "warehouse",
+    "factory", "landmark", "hard-drive", "container", "cpu", "tag", "flag", "archive", "circle", "shield-check",
+    "test-tube", "construction", "gauge", "brain", "wallet", "truck", "mail", "smartphone", "gamepad-2", "school",
+    "camera", "map-pin", "coffee", "anchor", "sprout", "ban",
+    # explorer objects, data source actions and monitoring
+    "arrow-down-a-z", "send", "inbox", "arrow-right-left", "text-search", "package", "clock", "user-check",
+    "activity", "layout-dashboard", "file-text", "clipboard-paste", "eraser", "star-off", "octagon-x",
+    "circle-stop", "diff", "folder-cog", "lock-keyhole",
+    # data editor
+    "arrow-left", "arrow-right",
+    "sliders-horizontal", "list-collapse", "pin-off", "locate", "eye-off", "text-cursor-input", "message-square-text",
+    "heart-pulse", "file-search", "list", "key", "users-round", "brush-cleaning", "scissors", "shield-user",
+    # query console
+    "file-clock", "binoculars", "timer", "copy-plus",
 ]
 
 

@@ -457,7 +457,7 @@
   source_urls:
   - https://www.beekeeperstudio.io/pricing
   variants: []
-  milestone: M2
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -1229,7 +1229,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/data-sources-and-drivers-dialog.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: equivalent
@@ -1336,7 +1336,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/jdbc-drivers.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1352,7 +1352,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/jdbc-drivers.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1368,7 +1368,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/jdbc-drivers.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1384,7 +1384,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/data-sources-and-drivers-dialog.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1403,7 +1403,7 @@
   - https://www.jetbrains.com/help/datagrip/jdbc-drivers.html
   variants:
   - Automatic driver download from Maven
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1501,7 +1501,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/other-databases.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -1632,7 +1632,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/managing-data-sources.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -1979,7 +1979,7 @@
   - https://www.jetbrains.com/help/datagrip/managing-data-sources.html
   variants:
   - Broad engine support
-  milestone: M2
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -2221,7 +2221,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Create-Connection/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -2566,7 +2566,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Proxy-configuration/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -2640,7 +2640,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Driver-Manager/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -2657,7 +2657,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Driver-Manager/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -2674,7 +2674,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Driver-Manager/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -2691,7 +2691,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Driver-Manager/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -2708,7 +2708,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Driver-Manager/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -3114,7 +3114,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/database-connection-options/managing-database-drivers/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -3130,7 +3130,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/database-connection-options/managing-database-drivers/
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -3516,7 +3516,7 @@
   source_urls:
   - https://github.com/t8y2/dbx
   variants: []
-  milestone: M2
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -3532,7 +3532,7 @@
   source_urls:
   - https://dbxio.com/en/docs/driver-management
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -3549,7 +3549,7 @@
   source_urls:
   - https://dbxio.com/en/docs/driver-management
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -3568,7 +3568,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CONN-0199
   key: connectivity|connection url parsing
   title: Connection URL parsing
@@ -3669,7 +3669,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CONN-0205
   key: connectivity|remote sqlite over ssh
   title: Remote SQLite over SSH
@@ -3725,7 +3725,7 @@
   source_urls:
   - https://github.com/t8y2/dbx
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -3752,7 +3752,7 @@
   source_urls:
   - https://www.heidisql.com/
   variants: []
-  milestone: M2
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -4369,7 +4369,7 @@
   source_urls:
   - https://www.navicat.com/en/products/navicat-premium
   variants: []
-  milestone: M2
+  milestone: M13
   acceptance: null
   tests: []
   status: planned
@@ -4428,7 +4428,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CONN-0249
   key: connectivity|ssh http tunnel mutually exclusive
   title: SSH and HTTP tunnels are mutually exclusive
@@ -4711,7 +4711,7 @@
   source_urls:
   - https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
   variants: []
-  milestone: M2
+  milestone: M12
   acceptance: null
   tests: []
   status: planned
@@ -4743,7 +4743,7 @@
   source_urls:
   - https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-dialogs.html
   variants: []
-  milestone: M2
+  milestone: M12
   acceptance: null
   tests: []
   status: planned
@@ -4759,7 +4759,7 @@
   source_urls:
   - https://docs.oracle.com/en/database/oracle/sql-developer-data-modeler/24.3/dmdug/data-modeler-concepts-usage.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -5546,7 +5546,7 @@
   - https://github.com/TabularisDB/tabularis
   variants:
   - Built-in drivers plus plugin drivers
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -6058,7 +6058,7 @@
   source_urls:
   - https://support-public.cfm.quest.com/80563_ToadDataPoint_2025_R2_ReleaseNotes.pdf
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -6699,7 +6699,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: EXPL-0038
   key: explorer|database tree data source object
   title: Database tree of data sources and objects
@@ -8269,7 +8269,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-tables/viewing-table-relationships/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -8285,7 +8285,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-schemas/viewing-entity-relationships/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -8301,7 +8301,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-schemas/viewing-entity-relationships/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -8318,7 +8318,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-tables/navigating-table-relationships/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -9050,7 +9050,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/main_window.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -9067,7 +9067,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/main_window.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11689,7 +11689,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Visual-Query-Builder/
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11709,7 +11709,7 @@
   - https://support-public.cfm.quest.com/76384_ToadDataPoint_6.3_ReleaseNotes.pdf
   variants:
   - Query Builder with grouped AND/OR conditions
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11817,7 +11817,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11833,7 +11833,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11849,7 +11849,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -11865,7 +11865,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/sql-and-queries/query-designer/index.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -12160,7 +12160,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: EDIT-0129
   key: sql-editor|bookmark acros sql tabs
   title: Bookmarks across SQL tabs
@@ -12683,7 +12683,7 @@
   source_urls:
   - https://www.navicat.com/en/products/query-editing?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -14016,7 +14016,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: EDIT-0244
   key: sql-editor|text transform list conversion
   title: Text transforms and IN-list conversion
@@ -14048,7 +14048,7 @@
   source_urls:
   - https://tabularis.dev/wiki/notebooks
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -14065,7 +14065,7 @@
   source_urls:
   - https://tabularis.dev/wiki/notebooks
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -14332,6 +14332,64 @@
   acceptance: null
   tests: []
   status: planned
+- id: EDIT-0265
+  key: owner|EDIT-0265
+  title: Help listing every statement and command per engine, version and variant
+  description: A help window lists every SQL statement and every command (including variant-only commands and the client commands
+    DUDE supports) for a chosen engine, version and variant, with syntax, a description, the versions that introduced, deprecated
+    or removed it, and a link to the vendor's documentation; it can be searched and filtered and opens on the console's own
+    target.
+  category: sql-editor
+  engines: &id001
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given a console on SQL Server on Azure SQL Database, when the help is opened, then it lists the statements and
+    commands that target supports, marks the ones it does not, and searching finds a statement with its syntax and versions.
+  tests: []
+  status: planned
+  origin: owner
+- id: EDIT-0266
+  key: owner|EDIT-0266
+  title: Context help for the statement at the caret
+  description: A key (and a menu item) opens the help entry for the statement or command at the caret, for the console's engine,
+    version and variant.
+  category: sql-editor
+  engines: *id001
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given the caret on a statement, when context help is invoked, then the help opens on that statement's entry
+    for the console's target.
+  tests: []
+  status: planned
+  origin: owner
 - id: CODE-0001
   key: code-intelligence|scope aware autocomplete
   title: Scope-aware autocomplete
@@ -17636,6 +17694,79 @@
   acceptance: null
   tests: []
   status: planned
+- id: CODE-0202
+  key: owner|CODE-0202
+  title: Version- and variant-aware SQL lint for every engine
+  description: 'The SQL console lints every statement against the connected engine, its exact server version and its variant:
+    statements, clauses, options, functions, operators and data types the target does not support are flagged, saying which
+    version or variant has them. Covers all variants and flavours: PostgreSQL (community, Amazon RDS, Aurora PostgreSQL, Azure,
+    Google Cloud SQL, AlloyDB, CockroachDB, YugabyteDB, Timescale, Redshift), MySQL (community, Amazon RDS, Aurora MySQL,
+    Azure, Cloud SQL, MariaDB, TiDB, SingleStore), SQL Server (on-premises editions, Azure SQL Database, Azure SQL Managed
+    Instance, Azure Synapse, Amazon RDS for SQL Server), Oracle (versions and editions, Autonomous Database, Amazon RDS for
+    Oracle) and every other engine.'
+  category: code-intelligence
+  engines: *id001
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given a console on Aurora MySQL 3 (or SQL Server on Azure SQL Database, or PostgreSQL 9.6), when a statement
+    uses syntax that target lacks, then it is underlined with the reason and the versions/variants that support it; the same
+    statement on a target that supports it is not flagged.
+  tests: []
+  status: planned
+  origin: owner
+- id: CODE-0203
+  key: owner|CODE-0203
+  title: Variant-specific commands in lint
+  description: 'Commands that exist only in a variant are known and checked: Aurora and RDS functions and procedures (aurora_*,
+    mysql.rds_*, rds_*), Azure-only statements (e.g. CREATE DATABASE ... AS COPY OF, sp_set_firewall_rule) and on-premises-only
+    commands that the cloud variant rejects (e.g. BACKUP/RESTORE DATABASE, xp_cmdshell, USE on Azure SQL Database) are flagged
+    on the wrong target.'
+  category: code-intelligence
+  engines: *id001
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given a console on SQL Server on-premises, when CREATE DATABASE ... AS COPY OF is typed, then it is flagged
+    as Azure SQL Database only; given Azure SQL Database, when BACKUP DATABASE is typed, then it is flagged as not available
+    there.
+  tests: []
+  status: planned
+  origin: owner
+- id: CODE-0204
+  key: owner|CODE-0204
+  title: Deprecated and removed syntax per version
+  description: Syntax deprecated or removed in the target version is flagged with the version that deprecated or removed it
+    and, when one exists, a quick-fix to the replacement.
+  category: code-intelligence
+  engines: *id001
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given a console on a version where a construct was removed, when it is typed, then it is flagged with the removing
+    version and the quick-fix applies the replacement.
+  tests: []
+  status: planned
+  origin: owner
+- id: CODE-0205
+  key: owner|CODE-0205
+  title: Lint target for scripts without a connection
+  description: A script or console without a connection lints against an engine, version and variant the user picks; with
+    a connection the target is the server's detected profile, which the user can override to check a script for another target.
+  category: code-intelligence
+  engines: *id001
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given an SQL file with no data source, when the user picks Aurora PostgreSQL 15, then the lint uses that target;
+    when they switch to Redshift, then the findings change accordingly.
+  tests: []
+  status: planned
+  origin: owner
 - id: EXEC-0001
   key: execution|run statement selection script
   title: Run statement, selection or script
@@ -18706,7 +18837,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/cross-database-queries.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -18722,7 +18853,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/cross-database-queries.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -19354,7 +19485,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Multi-Source-Database-Driver/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -19517,7 +19648,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-sql/using-the-log-tab/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -20464,7 +20595,7 @@
   source_urls:
   - https://tabularis.dev/wiki/notebooks
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -20754,7 +20885,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/sanddance-extension
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -21083,7 +21214,7 @@
   variants:
   - Row as JSON
   - Row editor sidebar
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -21588,7 +21719,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/tables-view-data.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -22432,7 +22563,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: GRID-0108
   key: results-grid|curved geometry display
   title: Curved geometry display
@@ -22462,7 +22593,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Virtual-column-expressions/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -22872,7 +23003,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/working-with-data/perspectives/index.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -22888,7 +23019,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/working-with-data/perspectives/index.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -22905,7 +23036,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/working-with-data/perspectives/index.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -23180,7 +23311,7 @@
   source_urls:
   - https://www.dbvis.com/docs/ug/working-with-result-sets/exporting-a-grid/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -23375,7 +23506,7 @@
   source_urls:
   - https://dbxio.com/en/docs/data-grid
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -23841,7 +23972,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_filter_wizard.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -25303,7 +25434,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/working-with-the-data-editor.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -25568,7 +25699,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Mock-Data-Generation/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26137,7 +26268,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_masking.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26153,7 +26284,7 @@
   source_urls:
   - https://www.navicat.com/en/products/data-masking?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26170,7 +26301,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_masking_substitution.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26186,7 +26317,7 @@
   source_urls:
   - https://www.navicat.com/en/products/data-masking?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26202,7 +26333,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_generate.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26218,7 +26349,7 @@
   source_urls:
   - https://www.navicat.com/en/products/data-generation?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26235,7 +26366,7 @@
   source_urls:
   - https://www.navicat.com/manual/online_manual/en/navicat_18/win_manual/data_generate_generic.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26251,7 +26382,7 @@
   source_urls:
   - https://www.navicat.com/en/products/data-generation?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26333,7 +26464,7 @@
   source_urls:
   - https://tablepro.app/features/data-editing
   variants: []
-  milestone: M2
+  milestone: M6
   acceptance: null
   tests: []
   status: planned
@@ -26429,7 +26560,7 @@
   source_urls:
   - https://support-public.cfm.quest.com/43280_ToadDataPoint_4.3_ReleaseNotes.pdf
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -26638,7 +26769,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/data-extractors.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -26821,7 +26952,7 @@
   source_urls:
   - https://www.jetbrains.com/help/datagrip/data-loaders.html
   variants: []
-  milestone: M2
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -27124,7 +27255,7 @@
   source_urls:
   - https://dbeaver.com/docs/dbeaver/Data-transfer-external-storage/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -27246,7 +27377,7 @@
   source_urls:
   - https://docs.dbgate.io/dbgate/working-with-data/export-import/index.html
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -27772,7 +27903,7 @@
   source_urls:
   - https://www.navicat.com/en/products/import-export?page=feature&product=navicat-premium
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -33182,7 +33313,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: CMPR-0040
   key: compare-sync|schema compare create alter drop toggle
   title: Schema compare create/alter/drop toggles
@@ -34464,7 +34595,7 @@
   source_urls:
   - https://dev.mysql.com/doc/workbench/en/wb-migration-overview-supported.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -34486,7 +34617,7 @@
   source_urls:
   - https://dev.mysql.com/doc/workbench/en/wb-migration-overview-supported.html
   variants: []
-  milestone: M2
+  milestone: M7
   acceptance: null
   tests: []
   status: planned
@@ -35460,7 +35591,7 @@
   variants:
   - Backup and restore with native tools
   - Built-in SQL Server and MySQL/MariaDB backup and restore
-  milestone: M2
+  milestone: M4
   acceptance: null
   tests: []
   status: planned
@@ -35537,7 +35668,7 @@
   - https://dev.mysql.com/doc/workbench/en/wb-mysql-enterprise-backup-online-backup.html
   variants:
   - Scheduled full and incremental backups
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -36557,7 +36688,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0030
   key: admin-security|multiple sign method team premium
   title: Multiple sign-in methods (Team Premium)
@@ -36574,7 +36705,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0031
   key: admin-security|fine grained database table permission team premium
   title: Fine-grained database and table permissions (Team Premium)
@@ -36591,7 +36722,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0032
   key: admin-security|environment variable configuration web deployment
   title: Environment-variable configuration for web deployments
@@ -36608,7 +36739,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0033
   key: admin-security|export path remote download hardening
   title: Export path and remote download hardening
@@ -36827,7 +36958,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: ADMN-0046
   key: admin-security|table maintenance optimize check analyze repair
   title: Table maintenance (optimize, check, analyze, repair)
@@ -40875,7 +41006,7 @@
   milestone: M2
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: MONI-0121
   key: monitoring-performance|table health check
   title: Table health checks
@@ -45601,7 +45732,7 @@
   source_urls:
   - https://www.dbgate.io/news/2026-08-18-7-2-5-server-chat/
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -48151,7 +48282,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-sql-kernel
   variants: []
-  milestone: M2
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -53332,7 +53463,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/extensions/azure-arc-extension
   variants: []
-  milestone: M2
+  milestone: M4
   acceptance: null
   tests: []
   status: equivalent
@@ -54357,3 +54488,456 @@
   acceptance: null
   tests: []
   status: equivalent
+- id: MONI-0141
+  key: owner|MONI-0141
+  title: Plan viewer for every engine
+  description: 'One plan viewer works for every engine DUDE supports: from a console or a saved plan it draws the engine''s
+    execution plan as an operator tree or graph with estimated and actual rows, cost and time per operator, hot spots coloured
+    by share of cost or time, and warnings; the plan source follows the engine and version (EXPLAIN in its text, JSON, XML
+    or tree forms, showplans, query profiles, PROFILE, access plans, pipeline plans).'
+  category: monitoring-performance
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M15
+  acceptance: Given a console on any supported engine, when the user asks for the plan of a statement, then the plan viewer
+    shows that engine's plan as an operator tree with cost, rows and time per operator, and the most expensive operators stand
+    out.
+  tests: []
+  status: planned
+  origin: owner
+- id: MONI-0142
+  key: owner|MONI-0142
+  title: Estimated and actual plans with operator details
+  description: For each engine the viewer offers the estimated plan and, where the engine can run the statement to measure
+    it, the actual plan; selecting an operator shows all its properties (predicates, indexes, buffers, memory, partitions,
+    parallelism, spills) in the engine's own terms, and estimated-versus-actual mismatches are marked.
+  category: monitoring-performance
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M15
+  acceptance: Given a statement on an engine that can measure plans, when the actual plan is requested, then each operator
+    shows actual rows and time beside the estimates and large misestimates are highlighted.
+  tests: []
+  status: planned
+  origin: owner
+- id: MONI-0143
+  key: owner|MONI-0143
+  title: Raw plan formats, saved plans and export
+  description: Every plan can be seen in its raw forms (text, JSON, XML, tree), copied, saved in the engine's own file format
+    or DUDE's, opened again later without a connection, pasted in from elsewhere, and exported as an image or document.
+  category: monitoring-performance
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M15
+  acceptance: Given a plan shown in the viewer, when it is saved and opened again without a connection, then the same operator
+    tree and properties appear, and the raw text, JSON or XML form can be copied.
+  tests: []
+  status: planned
+  origin: owner
+- id: MONI-0144
+  key: owner|MONI-0144
+  title: Compare plans and plan history
+  description: Two plans of the same or different statements, versions or servers can be compared side by side with their
+    differing operators, costs and row counts marked; the plans of a statement are kept in a history so a plan change can
+    be found.
+  category: monitoring-performance
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M15
+  acceptance: Given two plans of the same statement before and after an index change, when they are compared, then the changed
+    operators and the cost and row differences are marked.
+  tests: []
+  status: planned
+  origin: owner
+- id: MONI-0145
+  key: owner|MONI-0145
+  title: Nearest equivalent for engines without query plans
+  description: 'Engines without SQL execution plans get the closest equivalent in the same viewer: query profiles and execution
+    graphs for warehouse engines, aggregation and find explain for document stores, profile and trace output for search and
+    wide-column stores, command latency and slow logs for key-value stores, consumed capacity for key-value cloud stores,
+    so every engine has a plan view.'
+  category: monitoring-performance
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M15
+  acceptance: Given a console on an engine without SQL plans, when the plan is requested, then the viewer shows that engine's
+    nearest equivalent (profile, trace, explain or capacity) in the same operator view.
+  tests: []
+  status: planned
+  origin: owner
+- id: MODL-0125
+  key: owner|MODL-0125
+  title: Data modelling for every engine
+  description: 'A model can target any engine DUDE supports, with that engine''s version and variant: its data types, object
+    kinds, options, naming rules and defaults; diagrams, notes, layers, validation and reports work the same whatever the
+    engine.'
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a new model, when any supported engine and version is chosen as its target, then tables and the other
+    object kinds of that engine can be designed with its own data types and options, and the model validates against that
+    engine.
+  tests: []
+  status: planned
+  origin: owner
+- id: MODL-0126
+  key: owner|MODL-0126
+  title: Reverse engineering from every engine
+  description: A model can be created from a live database of any supported engine (with object filters) and from that engine's
+    schema scripts or definition files, keeping engine-specific details such as storage, partitioning, keys and indexes.
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a database on any supported engine, when a model is created from it, then its tables, keys, indexes and
+    other objects appear in the model with their engine-specific properties.
+  tests: []
+  status: planned
+  origin: owner
+- id: MODL-0127
+  key: owner|MODL-0127
+  title: Forward engineering and synchronisation for every engine
+  description: A model generates the DDL or definition commands of its target engine and version, as a script or applied to
+    a live server, and can be synchronised with a database in either direction with per-object choices, on every supported
+    engine.
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a model targeting any supported engine, when it is forward engineered to a server and then changed, then
+    synchronising shows the differences and applies them as that engine's statements.
+  tests: []
+  status: planned
+  origin: owner
+- id: MODL-0128
+  key: owner|MODL-0128
+  title: Convert a model to another engine
+  description: A model can be converted from one engine to another (for example PostgreSQL to SQL Server, MySQL to Oracle,
+    a relational model to a document model), mapping data types, defaults, identity and key strategies and naming limits,
+    with a report of what could not be mapped.
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a PostgreSQL model, when it is converted to SQL Server, then every column gets a SQL Server type, identity
+    and defaults are translated, and anything without an equivalent is listed in the report.
+  tests: []
+  status: planned
+  origin: owner
+- id: MODL-0129
+  key: owner|MODL-0129
+  title: Modelling for non-relational engines
+  description: 'Document, key-value, wide-column, search and graph engines get models of their own kind: collections with
+    document schemas and validators, key and partition designs, keyspaces and tables with clustering keys, index mappings,
+    and node and relationship types, drawn in the same diagram tool and reverse and forward engineered like relational models.'
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a MongoDB, Cassandra, Elasticsearch or Neo4j database, when a model is created from it, then its collections,
+    tables, mappings or node and relationship types appear in a diagram and can be changed and applied back.
+  tests: []
+  status: planned
+  origin: owner
+- id: MODL-0130
+  key: owner|MODL-0130
+  title: Engine-aware model validation
+  description: 'Model validation checks the rules of the target engine, version and variant: reserved words, identifier length
+    and case, type limits, unsupported features, required keys and indexes, and differences between variants (for example
+    Azure SQL Database versus SQL Server).'
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a model targeting an engine and version, when it is validated, then names, types and features that engine
+    or version does not accept are reported with a fix where one exists.
+  tests: []
+  status: planned
+  origin: owner

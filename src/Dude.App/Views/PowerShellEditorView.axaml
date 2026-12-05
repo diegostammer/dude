@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             xmlns:ae="using:AvaloniaEdit"
+             xmlns:scripting="using:Dude.Core.Scripting"
+             x:Class="Dude.App.Views.PowerShellEditorView"
+             x:DataType="vm:PowerShellScriptViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.tool">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TabControl#ScriptPanels > TabItem">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="10,4" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <!-- Run and debug -->
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" Margin="6,4">
+        <Button Classes="tool" Command="{Binding RunCommand}" AutomationProperties.Name="{l:Tr PowerShell.Run}" ToolTip.Tip="{l:Tr PowerShell.RunTip}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><c:Icon Kind="Play" Width="14" Height="14" Foreground="#3FB950" /><TextBlock Text="{l:Tr PowerShell.Run}" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Command="{Binding RunSelectionCommand}" Content="{l:Tr PowerShell.RunSelection}" AutomationProperties.Name="{l:Tr PowerShell.RunSelection}"
+                ToolTip.Tip="{l:Tr PowerShell.RunSelectionTip}" />
+        <Button Classes="tool" Command="{Binding StartDebuggingCommand}" IsEnabled="{Binding CanStart}" AutomationProperties.Name="{l:Tr PowerShell.Debug}" ToolTip.Tip="{l:Tr PowerShell.DebugTip}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><c:Icon Kind="Bug" Width="14" Height="14" Foreground="#D29922" /><TextBlock Text="{l:Tr PowerShell.Debug}" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Command="{Binding StepOverCommand}" IsEnabled="{Binding CanStep}" Content="{l:Tr Debugger.StepOver}" AutomationProperties.Name="{l:Tr Debugger.StepOver}"
+                ToolTip.Tip="{l:Tr PowerShell.StepOverTip}" />
+        <Button Classes="tool" Command="{Binding StepIntoCommand}" IsEnabled="{Binding CanStep}" Content="{l:Tr Debugger.StepInto}" AutomationProperties.Name="{l:Tr Debugger.StepInto}" />
+        <Button Classes="tool" Command="{Binding StepOutCommand}" IsEnabled="{Binding CanStep}" Content="{l:Tr Debugger.StepOut}" AutomationProperties.Name="{l:Tr Debugger.StepOut}"
+                ToolTip.Tip="{l:Tr PowerShell.StepOutTip}" />
+        <Button Classes="tool" Command="{Binding StopDebuggingCommand}" IsEnabled="{Binding IsDebugging}" AutomationProperties.Name="{l:Tr Debugger.Stop}" ToolTip.Tip="{l:Tr PowerShell.StopTip}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><c:Icon Kind="Square" Width="14" Height="14" Foreground="#F85149" /><TextBlock Text="{l:Tr Debugger.Stop}" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Name="ToggleCommentButton" Content="#" AutomationProperties.Name="{l:Tr Console.ToggleComment}" ToolTip.Tip="{l:Tr PowerShell.ToggleCommentTip}" />
+        <TextBlock Name="DebugStatus" Text="{Binding DebugStatus}" Classes="muted" Classes.error="{Binding DebugStatusIsError}" VerticalAlignment="Center" Margin="8,0"
+                   TextWrapping="Wrap" MaxWidth="560" />
+      </WrapPanel>
+    </Border>
+
+    <!-- What the editor's help is doing, or what is missing for it -->
+    <SelectableTextBlock DockPanel.Dock="Top" Name="LanguageStatus" Text="{Binding LanguageStatus}" Classes="muted" Margin="8,4" TextWrapping="Wrap"
+                         IsVisible="{Binding LanguageStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <Grid RowDefinitions="*,4,190">
+      <ae:TextEditor x:Name="ScriptEditor" ShowLineNumbers="True" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="{DynamicResource DudeEditorFontSize}"
+                     HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{Binding File.Title}" />
+      <Popup Name="HoverPopup" PlacementTarget="{Binding #ScriptEditor}" Placement="Pointer" IsLightDismissEnabled="True">
+        <Border Classes="card" Padding="8,6" MaxWidth="560">
+          <SelectableTextBlock Name="HoverText" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="12" />
+        </Border>
+      </Popup>
+      <GridSplitter Grid.Row="1" Background="{DynamicResource DudeBorderBrush}" Height="1" />
+
+      <!-- Problems, and the paused script's call stack and variables -->
+      <TabControl Grid.Row="2" Name="ScriptPanels" Padding="0">
+        <TabItem Header="{l:Tr PowerShell.Problems}" AutomationProperties.Name="{l:Tr PowerShell.Problems}">
+          <ListBox ItemsSource="{Binding Problems}" SelectedItem="{Binding SelectedProblem}" AutomationProperties.Name="{l:Tr PowerShell.ProblemList}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ScriptProblem">
+                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </TabItem>
+        <TabItem Name="DebugTab" Header="{l:Tr PowerShell.Debugging}" AutomationProperties.Name="{l:Tr PowerShell.Debugging}">
+          <Grid ColumnDefinitions="*,6,2*" Margin="6">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr Debugger.Stack}" Margin="0,0,0,4" />
+              <ListBox ItemsSource="{Binding Stack}" SelectedItem="{Binding SelectedFrame}" AutomationProperties.Name="{l:Tr Debugger.Stack}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ScriptFrameRow">
+                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+            <GridSplitter Grid.Column="1" Background="{DynamicResource DudeBorderBrush}" Width="1" />
+            <DockPanel Grid.Column="2">
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
+                <TextBlock Classes="section" Text="{l:Tr Debugger.Variables}" VerticalAlignment="Center" />
+                <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding SelectedScope}" MinWidth="140" AutomationProperties.Name="{l:Tr PowerShell.Scope}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="scripting:DebugScopeInfo">
+                      <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <ListBox ItemsSource="{Binding Variables}" AutomationProperties.Name="{l:Tr Debugger.Variables}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ScriptVariableRow">
+                    <Grid ColumnDefinitions="180,*,Auto" ColumnSpacing="8">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="{DynamicResource DudeEditorFontFamily}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Text="{Binding Type}" Classes="muted" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Grid>
+        </TabItem>
+      </TabControl>
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -43,6 +43,31 @@ internal static class Program
         var platform = new HostPlatform();
         var paths = AppPaths.Resolve(platform, options.ConfigDirectory, options.Portable, channel);
         paths.EnsureCreated();
+        if (options.DataSourcesCommand is { } command)
+        {
+            var store = new Dude.Core.Connections.DataSourceStore(Path.Combine(paths.Config, "data-sources.json"));
+            if (store.IsLocked && !store.Unlock(Environment.GetEnvironmentVariable(RunRequest.PasswordVariable) ?? "-"))
+            {
+                Console.Error.WriteLine($"The data sources are encrypted: set {RunRequest.PasswordVariable} to their password.");
+                return 2;
+            }
+
+            return DataSourceCommands.Run(command, store, Console.In, Console.Out);
+        }
+
+        if (options.FormatFiles is { } formatFiles)
+        {
+            using var formatter = new AppServices(paths, platform, version);
+            return FormatCommand.Run(formatFiles, options.FormatWrite, formatter.Settings.Current.CodeStyle.ToFormatOptions(),
+                Dude.Drivers.PostgreSql.PostgresDialect.Instance, Console.Out, Console.Error);
+        }
+
+        if (options.Run is { } run)
+        {
+            using var cli = new AppServices(paths, platform, version);
+            return ScriptCommand.RunAsync(cli, run, Console.In, Console.Out, Console.Error).GetAwaiter().GetResult();
+        }
+
         if (options.ClearCaches)
         {
             DiagnosticsTools.ClearCaches(paths);
@@ -82,15 +107,45 @@ internal static class Program
         // One instance per user unless allowed otherwise; later launches hand their arguments over.
         using var instance = options.NewInstance || services.Settings.Current.Startup.AllowMultipleInstances
             ? null
-            : SingleInstance.Acquire(paths.Data, args);
+            : SingleInstance.Acquire(paths.Data, LaunchArguments.Absolute(args, Environment.CurrentDirectory));
         if (instance is { IsPrimary: false })
         {
-            return 0;
+            return 0; // the running instance opens what this launch named and comes to the front
         }
 
         Dude.App.App.Services = services;
+        Dude.App.App.StartupOptions = options;
+        Dude.App.App.Instance = instance;
+        if (OperatingSystem.IsWindows())
+        {
+            RegisterUrlScheme();
+        }
+
         Dude.App.App.ScreenshotFile = options.Screenshot;
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
+
+    /// <summary>Makes Windows open dude:// links with this executable (per user; Linux and macOS declare it in their packages).</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void RegisterUrlScheme()
+    {
+        if (Environment.ProcessPath is not { } exe)
+        {
+            return;
+        }
+
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Classes\dude");
+            key.SetValue(string.Empty, "URL:DUDE");
+            key.SetValue("URL Protocol", string.Empty);
+            using var command = key.CreateSubKey(@"shell\open\command");
+            command.SetValue(string.Empty, $"\"{exe}\" \"%1\"");
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            // Not being able to register the link handler must not stop DUDE.
+        }
     }
 
     /// <summary>Starts DUDE again with extra environment variables and waits for it; null if that failed.</summary>

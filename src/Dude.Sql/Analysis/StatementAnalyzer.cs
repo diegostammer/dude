@@ -1,0 +1,222 @@
+using Dude.Sdk.Dialects;
+using Dude.Sql.Lexing;
+
+namespace Dude.Sql.Analysis;
+
+/// <summary>What a statement does, as far as guards and transactions care.</summary>
+public enum StatementKind
+{
+    Empty,
+
+    /// <summary>Reads only: SELECT, VALUES, TABLE, SHOW, EXPLAIN (without ANALYZE).</summary>
+    Query,
+
+    /// <summary>Changes rows: INSERT, UPDATE, DELETE, MERGE, COPY … FROM, SELECT … INTO.</summary>
+    DataChange,
+
+    /// <summary>Changes structure or permissions: CREATE, ALTER, DROP, TRUNCATE, GRANT, REVOKE, COMMENT, …</summary>
+    Structure,
+
+    /// <summary>BEGIN, COMMIT, ROLLBACK, SAVEPOINT, …</summary>
+    Transaction,
+
+    /// <summary>Anything else: SET, CALL, DO, VACUUM, LOCK, …</summary>
+    Other,
+}
+
+/// <summary>Why a statement deserves a confirmation.</summary>
+public enum Danger
+{
+    /// <summary>UPDATE or DELETE without WHERE.</summary>
+    NoWhere,
+
+    /// <summary>UPDATE or DELETE whose WHERE is always true (WHERE TRUE, 1=1, x = x).</summary>
+    AlwaysTrueWhere,
+
+    /// <summary>DROP of a database object.</summary>
+    Drop,
+
+    /// <summary>TRUNCATE.</summary>
+    Truncate,
+
+    /// <summary>ALTER … DROP (a column, constraint, …).</summary>
+    AlterDrop,
+}
+
+/// <summary>The result of analyzing one statement.</summary>
+public sealed record StatementInfo(StatementKind Kind, string? Verb)
+{
+    public IReadOnlyList<Danger> Dangers { get; init; } = [];
+
+    /// <summary>The main table an UPDATE/DELETE/INSERT/TRUNCATE/DROP TABLE targets, as written.</summary>
+    public string? Target { get; init; }
+
+    public bool Modifies => Kind is StatementKind.DataChange or StatementKind.Structure;
+
+    public bool IsDangerous => Dangers.Count > 0;
+}
+
+/// <summary>Classifies statements and finds dangerous ones (for safe mode and production protection).</summary>
+public static class StatementAnalyzer
+{
+    private static readonly HashSet<string> QueryVerbs = new(StringComparer.OrdinalIgnoreCase) { "select", "values", "table", "show", "explain", "describe", "desc" };
+    private static readonly HashSet<string> DataVerbs = new(StringComparer.OrdinalIgnoreCase) { "insert", "update", "delete", "merge", "copy", "upsert", "replace", "load" };
+    private static readonly HashSet<string> StructureVerbs = new(StringComparer.OrdinalIgnoreCase) { "create", "alter", "drop", "truncate", "grant", "revoke", "comment", "rename", "reindex", "cluster", "refresh", "security", "import", "reassign" };
+    private static readonly HashSet<string> TransactionVerbs = new(StringComparer.OrdinalIgnoreCase) { "begin", "start", "commit", "end", "rollback", "abort", "savepoint", "release" };
+
+    public static StatementInfo Analyze(string sql, SqlDialect dialect)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+        ArgumentNullException.ThrowIfNull(dialect);
+        // Leading parentheses ("(SELECT 1)") do not change what a statement does.
+        var tokens = SqlLexer.Significant(sql, dialect).SkipWhile(t => t.IsSymbol("(")).ToList();
+        if (tokens.Count == 0)
+        {
+            return new StatementInfo(StatementKind.Empty, null);
+        }
+
+        var verb = tokens[0].Text.ToLowerInvariant();
+        if (verb == "with")
+        {
+            // WITH … the main verb follows the CTE list; a data-modifying CTE makes the whole statement a change.
+            var main = MainVerbAfterWith(tokens);
+            if (main.Start == tokens[0].Start)
+            {
+                return new StatementInfo(StatementKind.Other, verb); // incomplete WITH (no main statement yet)
+            }
+
+            var changes = tokens.Any(t => t.Kind == TokenKind.Keyword && DataVerbs.Contains(t.Text));
+            var info = Analyze(sql[main.Start..], dialect);
+            return changes && info.Kind == StatementKind.Query ? info with { Kind = StatementKind.DataChange } : info;
+        }
+
+        var kind = verb switch
+        {
+            _ when QueryVerbs.Contains(verb) => IsExplainAnalyze(tokens) ? StatementKind.Other : SelectInto(tokens) ? StatementKind.DataChange : StatementKind.Query,
+            _ when DataVerbs.Contains(verb) => verb == "copy" && !tokens.Any(t => t.Is("from")) ? StatementKind.Query : StatementKind.DataChange,
+            _ when StructureVerbs.Contains(verb) => StatementKind.Structure,
+            _ when TransactionVerbs.Contains(verb) || (verb == "prepare" && tokens.Count > 1 && tokens[1].Is("transaction")) => StatementKind.Transaction,
+            _ => StatementKind.Other,
+        };
+
+        var dangers = new List<Danger>();
+        string? target = null;
+        switch (verb)
+        {
+            case "update" or "delete":
+                target = TargetOf(tokens, verb == "delete" ? "from" : "update");
+                var where = tokens.FindIndex(t => t.Is("where"));
+                if (where < 0)
+                {
+                    dangers.Add(Danger.NoWhere);
+                }
+                else if (!(where + 2 < tokens.Count && tokens[where + 1].Is("current") && tokens[where + 2].Is("of")) && AlwaysTrue(tokens, where + 1))
+                {
+                    dangers.Add(Danger.AlwaysTrueWhere);
+                }
+
+                break;
+            case "drop":
+                dangers.Add(Danger.Drop);
+                target = tokens.Count > 2 && tokens[1].Is("table") ? Name(tokens, tokens[2].Is("if") ? 4 : 2) : null;
+                break;
+            case "truncate":
+                dangers.Add(Danger.Truncate);
+                target = Name(tokens, tokens.Count > 1 && tokens[1].Is("table") ? 2 : 1);
+                break;
+            case "alter":
+                if (tokens.Skip(2).Any(t => t.Is("drop")))
+                {
+                    dangers.Add(Danger.AlterDrop);
+                }
+
+                break;
+            case "insert" or "merge":
+                target = TargetOf(tokens, "into");
+                break;
+        }
+
+        return new StatementInfo(kind, verb) { Dangers = dangers, Target = target };
+    }
+
+    private static Token MainVerbAfterWith(List<Token> tokens)
+    {
+        // Skip "name AS ( … )" groups at depth 0 until a verb appears outside parentheses.
+        var depth = 0;
+        foreach (var token in tokens.Skip(1))
+        {
+            if (token.IsSymbol("("))
+            {
+                depth++;
+            }
+            else if (token.IsSymbol(")"))
+            {
+                depth--;
+            }
+            else if (depth == 0 && token.Kind == TokenKind.Keyword && (QueryVerbs.Contains(token.Text) || DataVerbs.Contains(token.Text)))
+            {
+                return token;
+            }
+        }
+
+        return tokens[0];
+    }
+
+    private static bool IsExplainAnalyze(List<Token> tokens) => tokens[0].Is("explain") && tokens.Take(6).Any(t => t.Is("analyze") || t.Is("analyse"));
+
+    private static bool SelectInto(List<Token> tokens) => tokens[0].Is("select") && tokens.Any(t => t.Is("into"));
+
+    private static string? TargetOf(List<Token> tokens, string keyword)
+    {
+        var index = tokens.FindIndex(t => t.Is(keyword));
+        if (index < 0)
+        {
+            return null;
+        }
+
+        var start = index + 1;
+        if (start < tokens.Count && tokens[start].Is("only"))
+        {
+            start++;
+        }
+
+        return Name(tokens, start);
+    }
+
+    /// <summary>A possibly qualified name starting at <paramref name="index"/> ("a.b.c").</summary>
+    private static string? Name(List<Token> tokens, int index)
+    {
+        if (index >= tokens.Count || !IsNamePart(tokens[index]))
+        {
+            return null;
+        }
+
+        var name = tokens[index].Text;
+        while (index + 2 < tokens.Count && tokens[index + 1].IsSymbol(".") && IsNamePart(tokens[index + 2]))
+        {
+            name += "." + tokens[index + 2].Text;
+            index += 2;
+        }
+
+        return name;
+    }
+
+    private static bool IsNamePart(Token token) => token.Kind == TokenKind.Identifier || token.Kind == TokenKind.QuotedIdentifier || token.Kind == TokenKind.Keyword;
+
+    /// <summary>WHERE TRUE, WHERE 1=1, WHERE 'a'='a', WHERE x = x, WHERE NOT FALSE (the whole condition).</summary>
+    private static bool AlwaysTrue(List<Token> tokens, int start)
+    {
+        var condition = tokens.Skip(start).TakeWhile(t => !t.IsSymbol(";") && !t.Is("returning")).ToList();
+        if (condition.Count == 1)
+        {
+            return condition[0].Is("true") || (condition[0].Kind == TokenKind.Number && condition[0].Text != "0");
+        }
+
+        if (condition.Count == 2 && condition[0].Is("not"))
+        {
+            return condition[1].Is("false");
+        }
+
+        return condition.Count == 3 && condition[1].Text is "=" && string.Equals(condition[0].Text, condition[2].Text, StringComparison.OrdinalIgnoreCase) && condition[0].Kind == condition[2].Kind;
+    }
+}

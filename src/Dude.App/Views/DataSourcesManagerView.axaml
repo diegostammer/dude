@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:core="using:Dude.Core.Connections"
+             xmlns:drivers="using:Dude.Sdk.Drivers"
+             x:Class="Dude.App.Views.DataSourcesManagerView"
+             x:DataType="vm:DataSourcesManagerViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="4,10,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="vm:TemplateDetail">
+      <StackPanel Margin="24,12" Spacing="8" MaxWidth="700" HorizontalAlignment="Left">
+        <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Summary}" FontFamily="{DynamicResource DudeEditorFontFamily}" TextWrapping="Wrap" />
+        <TextBlock Text="{l:Tr Manager.TemplateHint}" Classes="muted" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="accent" Content="{l:Tr Manager.UseTemplate}" AutomationProperties.Name="{l:Tr Manager.UseTemplate}"
+                  Command="{Binding $parent[UserControl].((vm:DataSourcesManagerViewModel)DataContext).UseTemplateCommand}" />
+          <Button Content="{l:Tr Manager.RemoveTemplate}" AutomationProperties.Name="{l:Tr Manager.RemoveTemplate}"
+                  Command="{Binding $parent[UserControl].((vm:DataSourcesManagerViewModel)DataContext).RemoveTemplateCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:DataType="vm:DriverDetail">
+      <StackPanel Margin="24,12" Spacing="8" MaxWidth="700" HorizontalAlignment="Left">
+        <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
+          <TextBlock Classes="muted" Text="{l:Tr Manager.DriverId}" />
+          <TextBlock Grid.Column="1" Text="{Binding Id}" />
+          <TextBlock Grid.Row="1" Classes="muted" Text="{l:Tr Manager.DefaultPort}" />
+          <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DefaultPort}" />
+          <TextBlock Grid.Row="2" Classes="muted" Text="{l:Tr Manager.UrlSchemes}" />
+          <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Schemes}" />
+          <TextBlock Grid.Row="3" Classes="muted" Text="{l:Tr Manager.DriverProperties}" />
+          <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Properties}" />
+        </Grid>
+        <TextBlock Text="{l:Tr Manager.Usages}" FontWeight="SemiBold" Margin="0,8,0,0" />
+        <TextBlock Text="{l:Tr Manager.NoUsages}" Classes="muted" IsVisible="{Binding IsUnused}" />
+        <ItemsControl ItemsSource="{Binding Usages}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="core:DataSource">
+              <Button Content="{Binding Path}" Margin="0,0,0,4" AutomationProperties.Name="{Binding Path}"
+                      Command="{Binding $parent[UserControl].((vm:DataSourcesManagerViewModel)DataContext).OpenUsageCommand}" CommandParameter="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <Grid ColumnDefinitions="260,*">
+    <Border BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <ScrollViewer>
+        <StackPanel Margin="8">
+          <TextBlock Classes="heading" Text="{l:Tr Manager.DataSources}" Margin="4,0,0,4" />
+          <ListBox ItemsSource="{Binding Sources}" SelectedItem="{Binding SelectedSource}" AutomationProperties.Name="{l:Tr Manager.DataSources}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="core:DataSource">
+                <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Classes="heading" Text="{l:Tr Manager.Templates}" />
+          <TextBlock Text="{l:Tr Manager.NoTemplates}" Classes="muted" Margin="4,0" TextWrapping="Wrap" IsVisible="{Binding !Templates.Count}" />
+          <ListBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" AutomationProperties.Name="{l:Tr Manager.Templates}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="core:DataSource">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Classes="heading" Text="{l:Tr Manager.Drivers}" />
+          <ListBox ItemsSource="{Binding Drivers}" SelectedItem="{Binding SelectedDriver}" AutomationProperties.Name="{l:Tr Manager.Drivers}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="drivers:IDriver">
+                <TextBlock Text="{Binding Info.Name}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+    <Grid Grid.Column="1">
+      <TextBlock Text="{l:Tr Manager.Choose}" Classes="muted" Margin="24" IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNull}}" />
+      <ContentControl Content="{Binding Detail}" />
+    </Grid>
+  </Grid>
+</UserControl>

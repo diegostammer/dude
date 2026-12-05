@@ -1,0 +1,60 @@
+@keys Cmd.RunRoutine,Debugger.RunWithoutDebugging,Routine.Default,Routine.UsesDefault,Routine.NotFound,RoutineCall.Title,RoutineCall.Run
+en	Run the routine called here, with arguments	Run without debugging	default: {0}	{0} uses its default	No function or procedure named {0} was found.	Run {0}	Run
+de	Hier aufgerufene Routine mit Argumenten ausführen	Ohne Debugging ausführen	Standard: {0}	{0} verwendet den Standardwert	Keine Funktion oder Prozedur namens {0} gefunden.	{0} ausführen	Ausführen
+fr	Exécuter la routine appelée ici, avec des arguments	Exécuter sans débogage	par défaut : {0}	{0} utilise sa valeur par défaut	Aucune fonction ou procédure nommée {0} n’a été trouvée.	Exécuter {0}	Exécuter
+es	Ejecutar la rutina llamada aquí, con argumentos	Ejecutar sin depurar	predeterminado: {0}	{0} usa su valor predeterminado	No se encontró ninguna función o procedimiento llamado {0}.	Ejecutar {0}	Ejecutar
+it	Esegui la routine chiamata qui, con argomenti	Esegui senza debug	predefinito: {0}	{0} usa il valore predefinito	Nessuna funzione o procedura chiamata {0} trovata.	Esegui {0}	Esegui
+pt-BR	Executar a rotina chamada aqui, com argumentos	Executar sem depurar	padrão: {0}	{0} usa o valor padrão	Nenhuma função ou procedimento chamado {0} foi encontrado.	Executar {0}	Executar
+pt-PT	Executar a rotina chamada aqui, com argumentos	Executar sem depurar	predefinição: {0}	{0} usa o valor predefinido	Não foi encontrada nenhuma função ou procedimento chamado {0}.	Executar {0}	Executar
+nl	Hier aangeroepen routine uitvoeren, met argumenten	Uitvoeren zonder debuggen	standaard: {0}	{0} gebruikt de standaardwaarde	Geen functie of procedure met de naam {0} gevonden.	{0} uitvoeren	Uitvoeren
+sv	Kör rutinen som anropas här, med argument	Kör utan felsökning	standard: {0}	{0} använder sitt standardvärde	Ingen funktion eller procedur med namnet {0} hittades.	Kör {0}	Kör
+da	Kør rutinen, der kaldes her, med argumenter	Kør uden fejlfinding	standard: {0}	{0} bruger sin standardværdi	Der blev ikke fundet nogen funktion eller procedure med navnet {0}.	Kør {0}	Kør
+nb	Kjør rutinen som kalles her, med argumenter	Kjør uten feilsøking	standard: {0}	{0} bruker standardverdien	Fant ingen funksjon eller prosedyre med navnet {0}.	Kjør {0}	Kjør
+fi	Suorita tässä kutsuttu rutiini argumenteilla	Suorita ilman virheenjäljitystä	oletus: {0}	{0} käyttää oletusarvoaan	Funktiota tai proseduuria nimeltä {0} ei löytynyt.	Suorita {0}	Suorita
+is	Keyra rútínuna sem kölluð er hér, með viðföngum	Keyra án villuleitar	sjálfgefið: {0}	{0} notar sjálfgefið gildi	Engin fallið eða ferli sem heitir {0} fannst.	Keyra {0}	Keyra
+fo	Koyr rutinuna, sum verður kallað her, við argumentum	Koyr uttan feilleiting	vanligt: {0}	{0} brúkar vanliga virðið	Eingin funktión ella mannagongd við navninum {0} varð funnin.	Koyr {0}	Koyr
+pl	Uruchom wywoływaną tu procedurę z argumentami	Uruchom bez debugowania	domyślnie: {0}	{0} używa wartości domyślnej	Nie znaleziono funkcji ani procedury o nazwie {0}.	Uruchom {0}	Uruchom
+cs	Spustit zde volanou rutinu s argumenty	Spustit bez ladění	výchozí: {0}	{0} používá výchozí hodnotu	Nebyla nalezena žádná funkce ani procedura s názvem {0}.	Spustit {0}	Spustit
+sk	Spustiť tu volanú rutinu s argumentmi	Spustiť bez ladenia	predvolené: {0}	{0} používa predvolenú hodnotu	Nenašla sa žiadna funkcia ani procedúra s názvom {0}.	Spustiť {0}	Spustiť
+sl	Zaženi tukaj klicano rutino z argumenti	Zaženi brez razhroščevanja	privzeto: {0}	{0} uporablja privzeto vrednost	Ni bilo najdene funkcije ali procedure z imenom {0}.	Zaženi {0}	Zaženi
+hr	Pokreni ovdje pozvanu rutinu s argumentima	Pokreni bez otklanjanja pogrešaka	zadano: {0}	{0} koristi zadanu vrijednost	Nije pronađena funkcija ni procedura naziva {0}.	Pokreni {0}	Pokreni
+bs	Pokreni ovdje pozvanu rutinu s argumentima	Pokreni bez otklanjanja grešaka	zadano: {0}	{0} koristi zadanu vrijednost	Nije pronađena funkcija ni procedura s imenom {0}.	Pokreni {0}	Pokreni
+sr-Cyrl	Покрени овде позвану рутину са аргументима	Покрени без отклањања грешака	подразумевано: {0}	{0} користи подразумевану вредност	Није пронађена функција ни процедура са именом {0}.	Покрени {0}	Покрени
+mk	Изврши ја рутината повикана тука, со аргументи	Изврши без дебагирање	стандардно: {0}	{0} ја користи стандардната вредност	Не е пронајдена функција или процедура со име {0}.	Изврши {0}	Изврши
+bg	Изпълни извиканата тук рутина с аргументи	Изпълни без дебъгване	по подразбиране: {0}	{0} използва стойността по подразбиране	Не е намерена функция или процедура с име {0}.	Изпълни {0}	Изпълни
+ru	Выполнить вызываемую здесь подпрограмму с аргументами	Выполнить без отладки	по умолчанию: {0}	{0} использует значение по умолчанию	Функция или процедура с именем {0} не найдена.	Выполнить {0}	Выполнить
+uk	Виконати викликану тут підпрограму з аргументами	Виконати без налагодження	за замовчуванням: {0}	{0} використовує значення за замовчуванням	Функцію чи процедуру з назвою {0} не знайдено.	Виконати {0}	Виконати
+be	Выканаць выкліканую тут падпраграму з аргументамі	Выканаць без адладкі	па змаўчанні: {0}	{0} выкарыстоўвае значэнне па змаўчанні	Функцыя ці працэдура з назвай {0} не знойдзена.	Выканаць {0}	Выканаць
+et	Käivita siin kutsutud rutiin argumentidega	Käivita ilma silumiseta	vaikimisi: {0}	{0} kasutab vaikeväärtust	Funktsiooni ega protseduuri nimega {0} ei leitud.	Käivita {0}	Käivita
+lv	Palaist šeit izsaukto rutīnu ar argumentiem	Palaist bez atkļūdošanas	noklusējums: {0}	{0} izmanto noklusējuma vērtību	Netika atrasta funkcija vai procedūra ar nosaukumu {0}.	Palaist {0}	Palaist
+lt	Vykdyti čia iškviečiamą rutiną su argumentais	Vykdyti be derinimo	numatytoji: {0}	{0} naudoja numatytąją reikšmę	Funkcija ar procedūra pavadinimu {0} nerasta.	Vykdyti {0}	Vykdyti
+hu	Az itt meghívott rutin futtatása argumentumokkal	Futtatás hibakeresés nélkül	alapértelmezett: {0}	{0} az alapértelmezett értéket használja	Nem található {0} nevű függvény vagy eljárás.	{0} futtatása	Futtatás
+ro	Rulează rutina apelată aici, cu argumente	Rulează fără depanare	implicit: {0}	{0} folosește valoarea implicită	Nu a fost găsită nicio funcție sau procedură numită {0}.	Rulează {0}	Rulează
+sq	Ekzekuto rutinën e thirrur këtu, me argumente	Ekzekuto pa korrigjim	parazgjedhje: {0}	{0} përdor vlerën e parazgjedhur	Nuk u gjet asnjë funksion ose procedurë me emrin {0}.	Ekzekuto {0}	Ekzekuto
+el	Εκτέλεση της ρουτίνας που καλείται εδώ, με ορίσματα	Εκτέλεση χωρίς αποσφαλμάτωση	προεπιλογή: {0}	Το {0} χρησιμοποιεί την προεπιλεγμένη τιμή	Δεν βρέθηκε συνάρτηση ή διαδικασία με όνομα {0}.	Εκτέλεση {0}	Εκτέλεση
+tr	Burada çağrılan rutini bağımsız değişkenlerle çalıştır	Hata ayıklamadan çalıştır	varsayılan: {0}	{0} varsayılan değerini kullanır	{0} adlı işlev veya yordam bulunamadı.	{0} çalıştır	Çalıştır
+az	Burada çağırılan rutini arqumentlərlə icra et	Sazlamadan icra et	standart: {0}	{0} standart dəyərdən istifadə edir	{0} adlı funksiya və ya prosedur tapılmadı.	{0} icra et	İcra et
+hy	Գործարկել այստեղ կանչվող ռուտինան՝ արգումենտներով	Գործարկել առանց վրիպազերծման	լռելյայն՝ {0}	{0}-ն օգտագործում է լռելյայն արժեքը	{0} անունով ֆունկցիա կամ ընթացակարգ չի գտնվել։	Գործարկել {0}	Գործարկել
+ka	აქ გამოძახებული რუტინის გაშვება არგუმენტებით	გაშვება გამართვის გარეშე	ნაგულისხმევი: {0}	{0} იყენებს ნაგულისხმევ მნიშვნელობას	ფუნქცია ან პროცედურა სახელით {0} ვერ მოიძებნა.	{0}-ის გაშვება	გაშვება
+ar	تشغيل الإجراء المستدعى هنا مع الوسائط	تشغيل دون تصحيح	الافتراضي: {0}	يستخدم {0} قيمته الافتراضية	لم يُعثر على دالة أو إجراء باسم {0}.	تشغيل {0}	تشغيل
+ur	یہاں بلائی گئی روٹین کو دلائل کے ساتھ چلائیں	ڈیبگ کیے بغیر چلائیں	طے شدہ: {0}	{0} اپنی طے شدہ قدر استعمال کرتا ہے	{0} نام کا کوئی فنکشن یا پروسیجر نہیں ملا۔	{0} چلائیں	چلائیں
+hi	यहाँ बुलाए गए रूटीन को तर्कों के साथ चलाएँ	डीबग किए बिना चलाएँ	डिफ़ॉल्ट: {0}	{0} अपने डिफ़ॉल्ट मान का उपयोग करता है	{0} नाम का कोई फ़ंक्शन या प्रोसीजर नहीं मिला।	{0} चलाएँ	चलाएँ
+mr	येथे बोलावलेले रूटीन युक्तिवादांसह चालवा	डीबग न करता चालवा	डीफॉल्ट: {0}	{0} त्याचे डीफॉल्ट मूल्य वापरते	{0} नावाचे कोणतेही फंक्शन किंवा प्रोसिजर सापडले नाही.	{0} चालवा	चालवा
+bn	এখানে ডাকা রুটিনটি আর্গুমেন্টসহ চালান	ডিবাগ না করে চালান	ডিফল্ট: {0}	{0} তার ডিফল্ট মান ব্যবহার করে	{0} নামের কোনো ফাংশন বা প্রসিডিওর পাওয়া যায়নি।	{0} চালান	চালান
+ta	இங்கு அழைக்கப்படும் ரூட்டீனை மதிப்புருக்களுடன் இயக்கு	பிழைத்திருத்தம் இல்லாமல் இயக்கு	இயல்புநிலை: {0}	{0} அதன் இயல்புநிலை மதிப்பைப் பயன்படுத்துகிறது	{0} என்ற பெயரில் செயல்பாடு அல்லது செயல்முறை எதுவும் இல்லை.	{0} இயக்கு	இயக்கு
+te	ఇక్కడ పిలిచిన రూటీన్‌ను ఆర్గ్యుమెంట్‌లతో అమలు చేయి	డీబగ్ చేయకుండా అమలు చేయి	డిఫాల్ట్: {0}	{0} తన డిఫాల్ట్ విలువను ఉపయోగిస్తుంది	{0} అనే ఫంక్షన్ లేదా ప్రొసీజర్ కనుగొనబడలేదు.	{0} అమలు చేయి	అమలు చేయి
+vi	Chạy thủ tục được gọi ở đây, với đối số	Chạy không gỡ lỗi	mặc định: {0}	{0} dùng giá trị mặc định	Không tìm thấy hàm hay thủ tục nào tên {0}.	Chạy {0}	Chạy
+id	Jalankan rutin yang dipanggil di sini, dengan argumen	Jalankan tanpa debug	bawaan: {0}	{0} memakai nilai bawaannya	Tidak ditemukan fungsi atau prosedur bernama {0}.	Jalankan {0}	Jalankan
+ja	ここで呼び出すルーチンを引数付きで実行	デバッグせずに実行	既定値: {0}	{0} は既定値を使用	{0} という名前の関数またはプロシージャが見つかりません。	{0} を実行	実行
+ko	여기서 호출하는 루틴을 인수와 함께 실행	디버깅 없이 실행	기본값: {0}	{0}은(는) 기본값 사용	{0}(이)라는 함수나 프로시저를 찾을 수 없습니다.	{0} 실행	실행
+zh-Hans	使用参数运行此处调用的例程	不调试直接运行	默认值：{0}	{0} 使用默认值	未找到名为 {0} 的函数或过程。	运行 {0}	运行
+zh-Hant	使用引數執行此處呼叫的常式	不偵錯直接執行	預設值：{0}	{0} 使用預設值	找不到名為 {0} 的函式或程序。	執行 {0}	執行
+ca	Executa la rutina cridada aquí, amb arguments	Executa sense depurar	per defecte: {0}	{0} fa servir el valor per defecte	No s’ha trobat cap funció ni procediment anomenat {0}.	Executa {0}	Executa
+eu	Exekutatu hemen deitutako errutina, argumentuekin	Exekutatu araztu gabe	lehenetsia: {0}	{0}(e)k balio lehenetsia erabiltzen du	Ez da aurkitu {0} izeneko funtzio edo prozedurarik.	Exekutatu {0}	Exekutatu
+gl	Executar a rutina chamada aquí, con argumentos	Executar sen depurar	predeterminado: {0}	{0} usa o valor predeterminado	Non se atopou ningunha función nin procedemento chamado {0}.	Executar {0}	Executar
+cy	Rhedeg y drefn a elwir yma, gyda dadleuon	Rhedeg heb ddadfygio	rhagosodiad: {0}	Mae {0} yn defnyddio ei werth rhagosodedig	Ni chafwyd hyd i ffwythiant na gweithdrefn o’r enw {0}.	Rhedeg {0}	Rhedeg
+ga	Rith an gnáthamh a ghlaoitear anseo, le hargóintí	Rith gan dífhabhtú	réamhshocrú: {0}	Úsáideann {0} a luach réamhshocraithe	Níor aimsíodh feidhm ná nós imeachta darb ainm {0}.	Rith {0}	Rith
+mt	Mexxi r-rutina msejħa hawn, b’argumenti	Mexxi mingħajr debugging	default: {0}	{0} juża l-valur default tiegħu	Ma nstabet l-ebda funzjoni jew proċedura bl-isem {0}.	Mexxi {0}	Mexxi
+lb	Hei opgeruffe Routine mat Argumenter ausféieren	Ouni Debugging ausféieren	Standard: {0}	{0} benotzt säi Standardwäert	Keng Funktioun oder Prozedur mam Numm {0} fonnt.	{0} ausféieren	Ausféieren
+rm	Exequir la rutina clamada qua, cun arguments	Exequir senza debugging	predefinì: {0}	{0} utilisescha la valur predefinida	Betg chattà ina funcziun u procedura cun il num {0}.	Exequir {0}	Exequir
+pcm	Run di routine wey dem call here, wit arguments	Run am without debugging	default: {0}	{0} dey use im default	We no see any function or procedure wey dem call {0}.	Run {0}	Run

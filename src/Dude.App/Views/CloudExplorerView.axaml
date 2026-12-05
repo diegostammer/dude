@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.CloudExplorerView"
+             x:DataType="vm:CloudExplorerViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel Margin="24,12">
+    <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+      <TextBlock Text="{l:Tr Cloud.Title}" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Text="{l:Tr Cloud.Intro}" Classes="muted" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="{l:Tr Cloud.AddAws}" Command="{Binding AddAwsAccountCommand}" AutomationProperties.Name="{l:Tr Cloud.AddAws}" />
+        <Button Content="{l:Tr Cloud.AddGoogle}" Command="{Binding AddGoogleAccountCommand}" AutomationProperties.Name="{l:Tr Cloud.AddGoogle}" />
+        <Button Content="{l:Tr Cloud.AddAzure}" Command="{Binding AddAzureAccountCommand}" AutomationProperties.Name="{l:Tr Cloud.AddAzure}" />
+      </StackPanel>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+      <Button Classes="accent" Content="{l:Tr Cloud.AddSelected}" Command="{Binding AddSelectedCommand}" AutomationProperties.Name="{l:Tr Cloud.AddSelected}" />
+      <TextBlock Text="{Binding Status}" VerticalAlignment="Center" />
+    </StackPanel>
+    <Grid>
+      <TextBlock Text="{l:Tr Cloud.NoAccounts}" Classes="muted" IsVisible="{Binding NoAccounts}" />
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Accounts}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CloudAccountItem">
+              <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4" Padding="12,10" Margin="0,0,0,10" Width="860" HorizontalAlignment="Left">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding ProviderLabel}" Classes="muted" />
+                  <Grid ColumnDefinitions="170,*">
+                    <TextBlock Classes="label" Text="{l:Tr Cloud.AccountName}" />
+                    <TextBox Grid.Column="1" Text="{Binding Name}" AutomationProperties.Name="{l:Tr Cloud.AccountName}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="170,*" IsVisible="{Binding IsAws}">
+                    <TextBlock Classes="label" Text="{l:Tr Aws.Credentials}" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding AwsCredentialSources}" SelectedItem="{Binding AwsCredentials}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Cloud.AwsCredentials}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="170,*" IsVisible="{Binding UsesAwsProfile}">
+                    <TextBlock Classes="label" Text="{l:Tr Aws.Profile}" />
+                    <TextBox Grid.Column="1" Text="{Binding AwsProfile}" PlaceholderText="default" AutomationProperties.Name="{l:Tr Cloud.AwsProfile}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="170,*" IsVisible="{Binding UsesAwsKeys}">
+                    <TextBlock Classes="label" Text="{l:Tr Aws.AccessKeyId}" />
+                    <TextBox Grid.Column="1" Text="{Binding AwsAccessKeyId}" AutomationProperties.Name="{l:Tr Cloud.AwsAccessKeyId}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="170,*" IsVisible="{Binding UsesAwsKeys}">
+                    <TextBlock Classes="label" Text="{l:Tr Aws.SecretKey}" />
+                    <TextBox Grid.Column="1" PasswordChar="•" Text="{Binding AwsSecretAccessKey}" AutomationProperties.Name="{l:Tr Cloud.AwsSecretKey}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="170,*" IsVisible="{Binding IsAws}">
+                    <TextBlock Classes="label" Text="{l:Tr Aws.Role}" />
+                    <TextBox Grid.Column="1" Text="{Binding AwsRoleArn}" AutomationProperties.Name="{l:Tr Cloud.AwsRole}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="170,*" IsVisible="{Binding IsAws}">
+                    <TextBlock Classes="label" Text="{l:Tr Cloud.Regions}" />
+                    <TextBox Grid.Column="1" Text="{Binding Regions}" PlaceholderText="eu-west-1, us-east-1" AutomationProperties.Name="{l:Tr Cloud.Regions}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="170,*" IsVisible="{Binding IsGoogle}">
+                    <TextBlock Classes="label" Text="{l:Tr Cloud.Projects}" />
+                    <TextBox Grid.Column="1" Text="{Binding Projects}" PlaceholderText="my-project" AutomationProperties.Name="{l:Tr Cloud.Projects}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="170,*" IsVisible="{Binding IsGoogle}">
+                    <TextBlock Classes="label" Text="{l:Tr DataSource.GoogleFile}" />
+                    <TextBox Grid.Column="1" Text="{Binding GoogleCredentialsFile}" PlaceholderText="{l:Tr DataSource.GoogleFileHint}" AutomationProperties.Name="{l:Tr Cloud.GoogleFile}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="170,*" IsVisible="{Binding IsAzure}">
+                    <TextBlock Classes="label" Text="{l:Tr Azure.Tenant}" />
+                    <TextBox Grid.Column="1" Text="{Binding AzureTenantId}" PlaceholderText="{l:Tr Azure.TenantHint}" AutomationProperties.Name="{l:Tr Cloud.AzureTenant}" />
+                  </Grid>
+                  <CheckBox Margin="170,0,0,0" IsChecked="{Binding AzureBrowser}" Content="{l:Tr Azure.Browser}" IsVisible="{Binding IsAzure}" AutomationProperties.Name="{l:Tr Cloud.AzureBrowser}" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="accent" Content="{l:Tr Cloud.Discover}" AutomationProperties.Name="{l:Tr Cloud.Discover}" IsEnabled="{Binding !IsBusy}"
+                            Command="{Binding $parent[UserControl].((vm:CloudExplorerViewModel)DataContext).DiscoverCommand}" CommandParameter="{Binding}" />
+                    <Button Content="{l:Tr Cloud.SaveAccount}" AutomationProperties.Name="{l:Tr Cloud.SaveAccount}"
+                            Command="{Binding $parent[UserControl].((vm:CloudExplorerViewModel)DataContext).SaveAccountCommand}" CommandParameter="{Binding}" />
+                    <Button Content="{l:Tr Cloud.RemoveAccount}" AutomationProperties.Name="{l:Tr Cloud.RemoveAccount}"
+                            Command="{Binding $parent[UserControl].((vm:CloudExplorerViewModel)DataContext).RemoveAccountCommand}" CommandParameter="{Binding}" />
+                    <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" Classes.error="{Binding StatusIsError}" />
+                  </StackPanel>
+                  <ItemsControl ItemsSource="{Binding Groups}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CloudGroupItem">
+                        <StackPanel Margin="0,6,0,0" Spacing="2">
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                          <ItemsControl ItemsSource="{Binding Instances}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:CloudInstanceItem">
+                                <CheckBox IsChecked="{Binding IsChecked}" Margin="12,0,0,0" AutomationProperties.Name="{Binding Name}">
+                                  <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding Name}" />
+                                    <TextBlock Text="{Binding Detail}" Classes="muted" />
+                                  </StackPanel>
+                                </CheckBox>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</UserControl>

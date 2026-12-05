@@ -31,7 +31,15 @@ def features_by_test() -> dict[str, set[str]]:
         namespace = (re.search(r'^namespace\s+([\w.]+)', text, re.M) or [None, ""])[1]
         current_class = None
         pending: set[str] = set()
-        for line in text.splitlines():
+        # An attribute may wrap onto several lines: join it into one before reading.
+        lines, buffer = [], ""
+        for raw in text.splitlines():
+            buffer = buffer + " " + raw.strip() if buffer else raw
+            if "[Feature(" in buffer and ")]" not in buffer[buffer.index("[Feature("):]:
+                continue
+            lines.append(buffer)
+            buffer = ""
+        for line in lines:
             cls = re.match(r'^\s*(?:public|internal)\s+(?:sealed\s+|static\s+)*class\s+(\w+)', line)
             if cls:
                 current_class = cls.group(1)

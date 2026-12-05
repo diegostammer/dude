@@ -2,13 +2,18 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
              xmlns:txt="using:Dude.Core.Text"
+             xmlns:v="using:Dude.App.Views"
              x:Class="Dude.App.Views.FileDocumentView"
              x:DataType="vm:FileDocumentViewModel">
   <DockPanel>
-    <Border DockPanel.Dock="Top" Padding="8,4" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1">
-      <Grid ColumnDefinitions="*,Auto,Auto">
-        <TextBlock Text="{Binding Path}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+    <Border DockPanel.Dock="Top" Padding="8,4" BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1" IsVisible="{Binding IsEditing}">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Path}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <TextBlock Name="EditorConfigSummary" Text="{Binding Rules.Summary}" Classes="muted" VerticalAlignment="Center" ToolTip.Tip=".editorconfig" />
+        </StackPanel>
         <TextBlock Grid.Column="1" Text="{l:Tr File.Encoding}" Classes="muted" VerticalAlignment="Center" Margin="12,0,6,0" />
         <ComboBox Grid.Column="2" Name="EncodingBox" ItemsSource="{Binding Encodings}" SelectedItem="{Binding SelectedEncoding}" MinWidth="220"
                   AutomationProperties.Name="{l:Tr File.Encoding}">
@@ -18,11 +23,75 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
+        <!-- The data source the file runs on -->
+        <ComboBox Grid.Column="3" ItemsSource="{Binding Target.Choices}" SelectedItem="{Binding Target.Selected}" MinWidth="160" Margin="12,0,0,0" IsVisible="{Binding IsPlainText}"
+                  ToolTip.Tip="{l:Tr File.DataSource}" AutomationProperties.Name="{l:Tr File.DataSource}" />
+        <Button Grid.Column="4" Margin="6,0,0,0" Padding="8,3" Content="{l:Tr File.Run}" Command="{Binding Target.RunCommand}" IsEnabled="{Binding Target.IsAttached}" IsVisible="{Binding IsPlainText}"
+                AutomationProperties.Name="{l:Tr File.Run}" />
+        <Button Grid.Column="5" Margin="6,0,0,0" Padding="8,3" Content="{l:Tr File.OpenInConsole}" Command="{Binding Target.OpenInConsoleCommand}" IsEnabled="{Binding Target.IsAttached}" IsVisible="{Binding IsPlainText}"
+                AutomationProperties.Name="{l:Tr File.OpenInConsole}" />
+        <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="4" Margin="12,0,0,0">
+          <Button Classes="icon" Command="{Binding FormatCommand}" IsVisible="{Binding IsSql}" ToolTip.Tip="{l:Tr File.Format}" AutomationProperties.Name="{l:Tr File.Format}">
+            <c:Icon Kind="Sparkles" />
+          </Button>
+          <Button Classes="icon" Command="{Binding RevertCommand}" ToolTip.Tip="{l:Tr File.Revert}" AutomationProperties.Name="{l:Tr File.Revert}">
+            <c:Icon Kind="RotateCcw" />
+          </Button>
+          <Button Classes="icon" Command="{Binding RenameCommand}" ToolTip.Tip="{l:Tr File.Rename}" AutomationProperties.Name="{l:Tr File.Rename}">
+            <c:Icon Kind="Pencil" />
+          </Button>
+          <Button Classes="icon" Command="{Binding ExportToFolderCommand}" IsEnabled="{Binding Path, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="{l:Tr File.ExportToFolder}" AutomationProperties.Name="{l:Tr File.ExportToFolder}">
+            <c:Icon Kind="FolderOutput" />
+          </Button>
+          <ToggleButton Classes="icon" IsChecked="{Binding ShowPreview}" IsVisible="{Binding IsMarkdown}" ToolTip.Tip="{l:Tr File.Preview}" AutomationProperties.Name="{l:Tr File.Preview}">
+            <c:Icon Kind="Eye" />
+          </ToggleButton>
+          <Button Classes="icon" Command="{Binding ToggleReaderModeCommand}" ToolTip.Tip="{l:Tr File.ReaderMode}" AutomationProperties.Name="{l:Tr File.ReaderMode}">
+            <c:Icon Kind="BookOpen" />
+          </Button>
+        </StackPanel>
       </Grid>
     </Border>
+
+    <!-- Another program changed the file while it has changes here -->
+    <Border DockPanel.Dock="Top" Name="DiskChangedBanner" Classes="card" Margin="8,6" IsVisible="{Binding DiskChanged}">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="{Binding DiskMessage}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <Button Content="{l:Tr File.ReloadFromDisk}" Command="{Binding ReloadFromDiskCommand}" AutomationProperties.Name="{l:Tr File.ReloadFromDisk}" />
+        <Button Content="{l:Tr File.KeepMine}" Command="{Binding KeepMineCommand}" AutomationProperties.Name="{l:Tr File.KeepMine}" />
+      </StackPanel>
+    </Border>
+    <TextBlock DockPanel.Dock="Top" Name="FileNotice" Text="{Binding Notice}" Classes="muted" Margin="8,4" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <TextBlock DockPanel.Dock="Top" Name="TruncatedNotice" Text="{Binding TruncatedNotice}" Margin="8,4" TextWrapping="Wrap" IsVisible="{Binding IsTruncated}" />
+    <TextBlock DockPanel.Dock="Top" Name="FileDescription" Text="{Binding FrontMatter.Description}" Classes="muted" Margin="8,4" TextWrapping="Wrap" IsVisible="{Binding HasDescription}" />
     <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Foreground="OrangeRed" Margin="8" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-    <TextBox Name="FileText" Text="{Binding Text}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
-             FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="{DynamicResource DudeEditorFontSize}"
-             BorderThickness="0" AutomationProperties.Name="{Binding Title}" />
+
+    <!-- Reader mode: the file for reading -->
+    <Grid IsVisible="{Binding ReaderMode}">
+      <ScrollViewer Name="Reader">
+        <StackPanel MaxWidth="760" Margin="32,24">
+          <Button HorizontalAlignment="Right" Content="{l:Tr File.LeaveReaderMode}" Command="{Binding ToggleReaderModeCommand}" AutomationProperties.Name="{l:Tr File.LeaveReaderMode}" />
+          <c:MarkdownView Name="ReaderMarkdown" Markdown="{Binding PreviewText}" BaseSize="17" IsVisible="{Binding IsMarkdown}" />
+          <SelectableTextBlock Name="ReaderText" Text="{Binding Text}" FontSize="17" TextWrapping="Wrap" IsVisible="{Binding !IsMarkdown}" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <Grid ColumnDefinitions="*,Auto,*" IsVisible="{Binding IsEditing}">
+      <TextBox Name="FileText" DataContext="{Binding PlainText}" IsVisible="{Binding $parent[UserControl].((vm:FileDocumentViewModel)DataContext).IsPlainText}" Text="{Binding Text}" CaretIndex="{Binding CaretIndex, Mode=TwoWay}"
+               SelectionStart="{Binding SelectionStart, Mode=TwoWay}" SelectionEnd="{Binding SelectionEnd, Mode=TwoWay}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+               IsReadOnly="{Binding IsTruncated}" Grid.ColumnSpan="{Binding EditorSpan}"
+               FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="{DynamicResource DudeEditorFontSize}"
+               BorderThickness="0" AutomationProperties.Name="{Binding Title}" />
+      <!-- A PowerShell script: the PowerShell editor -->
+      <Panel Grid.ColumnSpan="3" IsVisible="{Binding !IsPlainText}">
+        <v:PowerShellEditorView DataContext="{Binding PowerShell}" />
+      </Panel>
+      <GridSplitter Grid.Column="1" Width="4" IsVisible="{Binding ShowsPreview}" />
+      <ScrollViewer Grid.Column="2" Name="MarkdownPreview" IsVisible="{Binding ShowsPreview}" Padding="16,8">
+        <c:MarkdownView Markdown="{Binding PreviewText}" />
+      </ScrollViewer>
+    </Grid>
   </DockPanel>
 </UserControl>

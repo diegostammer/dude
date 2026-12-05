@@ -1,0 +1,170 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Dude.App.Localization;
+using Dude.Core.Connections;
+using Dude.Sdk.Dialects;
+using Dude.Sdk.Metadata;
+
+namespace Dude.App.ViewModels;
+
+/// <summary>The statements that can be generated for an object.</summary>
+public enum GeneratedStatement
+{
+    Ddl,
+    Select,
+    Insert,
+    Update,
+    Delete,
+    Call,
+}
+
+/// <summary>Writes SELECT, INSERT, UPDATE, DELETE and CALL statements for an object, with :name placeholders for the values.</summary>
+public static class SqlGenerator
+{
+    private static readonly HashSet<ObjectKind> Writable = [ObjectKind.Table, ObjectKind.ForeignTable];
+
+    private static readonly HashSet<ObjectKind> Readable = [ObjectKind.Table, ObjectKind.ForeignTable, ObjectKind.View, ObjectKind.MaterializedView];
+
+    /// <summary>What can be generated for an object: always its DDL, then what fits its kind.</summary>
+    public static IReadOnlyList<GeneratedStatement> KindsFor(DbObject model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        List<GeneratedStatement> kinds = [GeneratedStatement.Ddl];
+        if (Readable.Contains(model.Kind))
+        {
+            kinds.Add(GeneratedStatement.Select);
+        }
+
+        if (Writable.Contains(model.Kind))
+        {
+            kinds.AddRange([GeneratedStatement.Insert, GeneratedStatement.Update, GeneratedStatement.Delete]);
+        }
+
+        if (model.Kind is ObjectKind.Function or ObjectKind.Procedure)
+        {
+            kinds.Add(GeneratedStatement.Call);
+        }
+
+        return kinds;
+    }
+
+    private static List<string> Columns(DbObject model) =>
+        [.. model.ChildrenOf(ObjectKind.Column).Where(c => !c.Properties.ContainsKey(VirtualObjects.Marker)).Select(c => c.Name)];
+
+    /// <summary>The key columns rows are found by: the primary key's, or every column when there is none.</summary>
+    private static IReadOnlyList<string> KeyColumns(DbObject model) =>
+        model.ChildrenOf(ObjectKind.PrimaryKey).FirstOrDefault()?.Key?.Columns is { Count: > 0 } key ? key : Columns(model);
+
+    private static string Placeholder(string column) => ":" + new string([.. column.Where(c => char.IsLetterOrDigit(c) || c == '_').DefaultIfEmpty('v')]);
+
+    /// <summary>The statement of a kind (other than DDL, which the server writes).</summary>
+    public static string Statement(GeneratedStatement kind, DbObject model, SqlDialect dialect)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(dialect);
+        var name = ObjectSql.Name(model, dialect);
+        var columns = Columns(model);
+        string Quoted(string c) => dialect.QuoteIfNeeded(c);
+        string Where() => string.Join(" AND ", KeyColumns(model).Select(c => $"{Quoted(c)} = {Placeholder(c)}"));
+        return kind switch
+        {
+            GeneratedStatement.Select => $"SELECT {(columns.Count == 0 ? "*" : string.Join(", ", columns.Select(Quoted)))}\nFROM {name};",
+            GeneratedStatement.Insert => $"INSERT INTO {name} ({string.Join(", ", columns.Select(Quoted))})\nVALUES ({string.Join(", ", columns.Select(Placeholder))});",
+            GeneratedStatement.Update => $"UPDATE {name}\nSET {string.Join(", ", columns.Except(KeyColumns(model)).DefaultIfEmpty(columns.FirstOrDefault() ?? "x").Select(c => $"{Quoted(c)} = {Placeholder(c)}"))}\nWHERE {Where()};",
+            GeneratedStatement.Delete => $"DELETE FROM {name}\nWHERE {Where()};",
+            GeneratedStatement.Call => ObjectSql.Call(model, string.Join(", ", (model.Routine?.Arguments ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a => Placeholder(a.Split(' ')[0]))), dialect),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The DDL comes from the server."),
+        };
+    }
+}
+
+/// <summary>One statement kind offered in the generator.</summary>
+public sealed record StatementChoice(GeneratedStatement Kind)
+{
+    public string Title => Loc.Instance["Generate." + Kind];
+
+    public override string ToString() => Title;
+}
+
+/// <summary>
+/// "Generate SQL": a statement for an object (DDL, SELECT, INSERT, UPDATE, DELETE, CALL) shown, then sent to a new
+/// console, into the current console of the data source at its caret, to the clipboard or to a file.
+/// </summary>
+public sealed partial class GenerateSqlViewModel : DudeDocument
+{
+    public const string KindName = "generate";
+
+    private readonly DbObject _model;
+    private readonly SqlDialect _dialect;
+    private readonly Func<Task<string?>> _ddl;
+
+    public GenerateSqlViewModel(DataSource source, DbObject model, SqlDialect dialect, Func<Task<string?>> ddl)
+        : base(KindName, $"{KindName}:{Guid.NewGuid():N}", Loc.Instance.Format("Generate.Title", model?.Name), "Generate.Title")
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        Source = source;
+        _model = model;
+        _dialect = dialect;
+        _ddl = ddl;
+        Kinds = [.. SqlGenerator.KindsFor(model).Select(k => new StatementChoice(k))];
+        SelectedKind = Kinds.Count > 1 ? Kinds[1] : Kinds[0];
+    }
+
+    public DataSource Source { get; }
+
+    public IReadOnlyList<StatementChoice> Kinds { get; }
+
+    [ObservableProperty]
+    public partial StatementChoice SelectedKind { get; set; }
+
+    [ObservableProperty]
+    public partial string Sql { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string? Status { get; set; }
+
+    /// <summary>Opens a new console of the data source with the text.</summary>
+    public Action<DataSource, string>? OpenConsole { get; set; }
+
+    /// <summary>Inserts the text at the caret of the data source's current console; false when it has none open.</summary>
+    public Func<DataSource, string, bool>? InsertIntoConsole { get; set; }
+
+    public Action<string>? Copy { get; set; }
+
+    /// <summary>Asks for the file to write.</summary>
+    public Func<FileRequest, Task<string?>>? PickFile { get; set; }
+
+    partial void OnSelectedKindChanged(StatementChoice value) => _ = GenerateAsync(value.Kind);
+
+    private async Task GenerateAsync(GeneratedStatement kind)
+    {
+        Sql = kind == GeneratedStatement.Ddl
+            ? await _ddl().ConfigureAwait(true) ?? string.Empty
+            : SqlGenerator.Statement(kind, _model, _dialect);
+    }
+
+    [RelayCommand]
+    public void ToNewConsole() => OpenConsole?.Invoke(Source, Sql);
+
+    [RelayCommand]
+    public void ToCurrentConsole() =>
+        Status = InsertIntoConsole?.Invoke(Source, Sql) == true ? Loc.Instance["Generate.Inserted"] : Loc.Instance["Generate.NoConsole"];
+
+    [RelayCommand]
+    public void ToClipboard()
+    {
+        Copy?.Invoke(Sql);
+        Status = Loc.Instance["Generate.Copied"];
+    }
+
+    [RelayCommand]
+    public async Task ToFile()
+    {
+        if (PickFile is not null && await PickFile(new FileRequest(Loc.Instance["Generate.ToFile"], true, _model.Name + ".sql")).ConfigureAwait(true) is { } path)
+        {
+            await File.WriteAllTextAsync(path, Sql + Environment.NewLine).ConfigureAwait(true);
+            Status = Loc.Instance.Format("Generate.Saved", path);
+        }
+    }
+}

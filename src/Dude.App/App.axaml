@@ -37,6 +37,7 @@
           <SolidColorBrush x:Key="DudeBorderBrush" Color="#E1E3E8" />
           <SolidColorBrush x:Key="DudeTextBrush" Color="#1F2125" />
           <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#6B7080" />
+          <SolidColorBrush x:Key="DudeErrorTextBrush" Color="#B42318" />
           <SolidColorBrush x:Key="DudeHoverBrush" Color="#E4E6EB" />
           <SolidColorBrush x:Key="DudeSelectedBrush" Color="#FBE2D4" />
           <SolidColorBrush x:Key="DudeFieldBrush" Color="#FFFFFF" />
@@ -118,6 +119,7 @@
           <SolidColorBrush x:Key="DudeBorderBrush" Color="#36393E" />
           <SolidColorBrush x:Key="DudeTextBrush" Color="#DCDFE4" />
           <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#969AA3" />
+          <SolidColorBrush x:Key="DudeErrorTextBrush" Color="#F47067" />
           <SolidColorBrush x:Key="DudeHoverBrush" Color="#33363B" />
           <SolidColorBrush x:Key="DudeSelectedBrush" Color="#4B3427" />
           <SolidColorBrush x:Key="DudeFieldBrush" Color="#1D1F21" />
@@ -199,6 +201,7 @@
           <SolidColorBrush x:Key="DudeBorderBrush" Color="#000000" />
           <SolidColorBrush x:Key="DudeTextBrush" Color="#000000" />
           <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#000000" />
+          <SolidColorBrush x:Key="DudeErrorTextBrush" Color="#8B0000" />
           <SolidColorBrush x:Key="DudeHoverBrush" Color="#E0E0E0" />
           <SolidColorBrush x:Key="DudeSelectedBrush" Color="#FFD8B8" />
           <SolidColorBrush x:Key="DudeFieldBrush" Color="#FFFFFF" />
@@ -280,6 +283,7 @@
           <SolidColorBrush x:Key="DudeBorderBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="DudeTextBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="DudeMutedTextBrush" Color="#FFFF00" />
+          <SolidColorBrush x:Key="DudeErrorTextBrush" Color="#FF8080" />
           <SolidColorBrush x:Key="DudeHoverBrush" Color="#2A2A2A" />
           <SolidColorBrush x:Key="DudeSelectedBrush" Color="#663300" />
           <SolidColorBrush x:Key="DudeFieldBrush" Color="#000000" />
@@ -362,6 +366,8 @@
   <Application.Styles>
     <FluentTheme />
     <dockTheme:DockFluentTheme DensityStyle="Compact" />
+    <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+    <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
     <!-- Accessibility: the close button of tool windows (part of the docking library's template) gets a name. -->
     <Style Selector="ContentPresenter#PART_ClosePresenter Button">
       <Setter Property="AutomationProperties.Name" Value="{l:Tr Common.Close}" />
@@ -369,6 +375,37 @@
     </Style>
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{DynamicResource DudeMutedTextBrush}" />
+    </Style>
+    <!-- Pending changes: new rows green, changed rows blue, deleted rows red and faded -->
+    <Style Selector="DataGridRow.odd">
+      <Setter Property="Background" Value="#10808080" />
+    </Style>
+    <Style Selector="DataGridRow.band">
+      <Setter Property="Background" Value="#18808080" />
+    </Style>
+    <Style Selector="DataGridRow.highlighted">
+      <Setter Property="Background" Value="#40E3B341" />
+    </Style>
+    <Style Selector="DataGridRow.inserted">
+      <Setter Property="Background" Value="#303FB950" />
+    </Style>
+    <Style Selector="DataGridRow.modified">
+      <Setter Property="Background" Value="#204F8FE8" />
+    </Style>
+    <Style Selector="DataGridRow.deleted">
+      <Setter Property="Background" Value="#30F85149" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="TextBlock.null">
+      <Setter Property="Foreground" Value="{DynamicResource DudeMutedTextBrush}" />
+      <Setter Property="FontStyle" Value="Italic" />
+    </Style>
+    <Style Selector="Border.changed">
+      <Setter Property="Background" Value="#404F8FE8" />
+    </Style>
+    <!-- Error text (failed connection test, server errors): its own colour in every theme -->
+    <Style Selector=":is(TextBlock).error">
+      <Setter Property="Foreground" Value="{DynamicResource DudeErrorTextBrush}" />
     </Style>
     <Style Selector="TextBlock.h1">
       <Setter Property="FontSize" Value="22" />

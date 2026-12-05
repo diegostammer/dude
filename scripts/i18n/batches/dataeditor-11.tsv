@@ -1,0 +1,60 @@
+@keys Table.LanguageColumn,Table.MetaLength,Table.MetaPrecision,Table.MetaNotNull,Table.MetaNullable,Table.MetaKey,Table.MetaGenerated,Value.Language,Value.Highlighted,Enum.ValueView.Highlighted,Enum.CodeLanguage.None,Enum.CodeLanguage.Json,Enum.CodeLanguage.Xml,Enum.CodeLanguage.Html,Enum.CodeLanguage.Css,Settings.GridSuggest
+en	Language of {0}	length {0}	precision {0}, scale {1}	NOT NULL	NULL allowed	key	generated	Language	Highlighted value	Highlighted	Plain text	JSON	XML	HTML	CSS	Suggest the column's values while typing
+ar	لغة {0}	الطول {0}	الدقة {0}، المقياس {1}	NOT NULL	يُسمح بـ NULL	مفتاح	مولّد	اللغة	قيمة ملونة	ملوّن	نص عادي	JSON	XML	HTML	CSS	اقتراح قيم العمود أثناء الكتابة
+az	{0} dili	uzunluq {0}	dəqiqlik {0}, miqyas {1}	NOT NULL	NULL icazəlidir	açar	yaradılmış	Dil	Vurğulanmış dəyər	Vurğulanmış	Sadə mətn	JSON	XML	HTML	CSS	Yazarkən sütunun dəyərlərini təklif et
+be	Мова слупка {0}	даўжыня {0}	дакладнасць {0}, маштаб {1}	NOT NULL	NULL дазволены	ключ	вылічальны	Мова	Падсвечанае значэнне	З падсветкай	Звычайны тэкст	JSON	XML	HTML	CSS	Прапаноўваць значэнні слупка падчас уводу
+bg	Език на {0}	дължина {0}	точност {0}, мащаб {1}	NOT NULL	NULL е разрешено	ключ	генерирана	Език	Оцветена стойност	Оцветено	Обикновен текст	JSON	XML	HTML	CSS	Предлагане на стойности от колоната при писане
+bn	{0}-এর ভাষা	দৈর্ঘ্য {0}	নির্ভুলতা {0}, স্কেল {1}	NOT NULL	NULL অনুমোদিত	কী	তৈরি	ভাষা	হাইলাইট করা মান	হাইলাইট করা	সাধারণ লেখা	JSON	XML	HTML	CSS	টাইপ করার সময় কলামের মান প্রস্তাব করুন
+bs	Jezik kolone {0}	dužina {0}	preciznost {0}, skala {1}	NOT NULL	NULL dozvoljen	ključ	generisan	Jezik	Istaknuta vrijednost	Istaknuto	Običan tekst	JSON	XML	HTML	CSS	Predlaži vrijednosti kolone tokom kucanja
+ca	Llenguatge de {0}	longitud {0}	precisió {0}, escala {1}	NOT NULL	Es permet NULL	clau	generada	Llenguatge	Valor ressaltat	Ressaltat	Text pla	JSON	XML	HTML	CSS	Suggereix els valors de la columna en escriure
+cs	Jazyk sloupce {0}	délka {0}	přesnost {0}, měřítko {1}	NOT NULL	NULL povoleno	klíč	generovaný	Jazyk	Zvýrazněná hodnota	Zvýrazněno	Prostý text	JSON	XML	HTML	CSS	Při psaní nabízet hodnoty sloupce
+cy	Iaith {0}	hyd {0}	manwl gywirdeb {0}, graddfa {1}	NOT NULL	Caniateir NULL	allwedd	wedi’i chynhyrchu	Iaith	Gwerth wedi’i amlygu	Wedi’i amlygu	Testun plaen	JSON	XML	HTML	CSS	Awgrymu gwerthoedd y golofn wrth deipio
+da	Sprog for {0}	længde {0}	præcision {0}, skala {1}	NOT NULL	NULL tilladt	nøgle	genereret	Sprog	Fremhævet værdi	Fremhævet	Ren tekst	JSON	XML	HTML	CSS	Foreslå kolonnens værdier under indtastning
+de	Sprache von {0}	Länge {0}	Genauigkeit {0}, Skala {1}	NOT NULL	NULL erlaubt	Schlüssel	generiert	Sprache	Hervorgehobener Wert	Hervorgehoben	Klartext	JSON	XML	HTML	CSS	Beim Tippen Werte der Spalte vorschlagen
+el	Γλώσσα της {0}	μήκος {0}	ακρίβεια {0}, κλίμακα {1}	NOT NULL	Επιτρέπεται NULL	κλειδί	παραγόμενη	Γλώσσα	Επισημασμένη τιμή	Επισημασμένη	Απλό κείμενο	JSON	XML	HTML	CSS	Πρόταση τιμών της στήλης κατά την πληκτρολόγηση
+es	Lenguaje de {0}	longitud {0}	precisión {0}, escala {1}	NOT NULL	NULL permitido	clave	generada	Lenguaje	Valor resaltado	Resaltado	Texto plano	JSON	XML	HTML	CSS	Sugerir valores de la columna al escribir
+et	{0} keel	pikkus {0}	täpsus {0}, skaala {1}	NOT NULL	NULL lubatud	võti	genereeritud	Keel	Esiletõstetud väärtus	Esiletõstetud	Lihttekst	JSON	XML	HTML	CSS	Paku tippimisel veeru väärtusi
+eu	{0}(r)en lengoaia	luzera {0}	zehaztasuna {0}, eskala {1}	NOT NULL	NULL onartzen da	gakoa	sortua	Lengoaia	Nabarmendutako balioa	Nabarmendua	Testu arrunta	JSON	XML	HTML	CSS	Proposatu zutabearen balioak idaztean
+fi	Sarakkeen {0} kieli	pituus {0}	tarkkuus {0}, skaala {1}	NOT NULL	NULL sallittu	avain	generoitu	Kieli	Korostettu arvo	Korostettu	Pelkkä teksti	JSON	XML	HTML	CSS	Ehdota sarakkeen arvoja kirjoitettaessa
+fo	Mál hjá {0}	longd {0}	neyvleiki {0}, stigi {1}	NOT NULL	NULL loyvt	lykil	framleiddur	Mál	Litað virði	Litað	Reinur tekstur	JSON	XML	HTML	CSS	Skjót upp virði í teiginum, meðan tú skrivar
+fr	Langage de {0}	longueur {0}	précision {0}, échelle {1}	NOT NULL	NULL autorisé	clé	générée	Langage	Valeur colorée	Coloré	Texte brut	JSON	XML	HTML	CSS	Proposer les valeurs de la colonne pendant la saisie
+ga	Teanga {0}	fad {0}	beachtas {0}, scála {1}	NOT NULL	NULL ceadaithe	eochair	ginte	Teanga	Luach aibhsithe	Aibhsithe	Gnáththéacs	JSON	XML	HTML	CSS	Mol luachanna an cholúin agus tú ag clóscríobh
+gl	Linguaxe de {0}	lonxitude {0}	precisión {0}, escala {1}	NOT NULL	Permítese NULL	clave	xerada	Linguaxe	Valor resaltado	Resaltado	Texto simple	JSON	XML	HTML	CSS	Suxerir os valores da columna ao escribir
+hi	{0} की भाषा	लंबाई {0}	परिशुद्धता {0}, स्केल {1}	NOT NULL	NULL की अनुमति	कुंजी	उत्पन्न	भाषा	हाइलाइट किया मान	हाइलाइट किया	सादा पाठ	JSON	XML	HTML	CSS	टाइप करते समय कॉलम के मान सुझाएँ
+hr	Jezik stupca {0}	duljina {0}	preciznost {0}, skala {1}	NOT NULL	NULL dopušten	ključ	generiran	Jezik	Istaknuta vrijednost	Istaknuto	Običan tekst	JSON	XML	HTML	CSS	Predlaži vrijednosti stupca tijekom tipkanja
+hu	{0} nyelve	hossz: {0}	pontosság: {0}, skála: {1}	NOT NULL	NULL megengedett	kulcs	generált	Nyelv	Kiemelt érték	Kiemelt	Egyszerű szöveg	JSON	XML	HTML	CSS	Az oszlop értékeinek felajánlása gépeléskor
+hy	{0}-ի լեզուն	երկարություն {0}	ճշգրտություն {0}, մասշտաբ {1}	NOT NULL	NULL թույլատրված է	բանալի	գեներացված	Լեզու	Ընդգծված արժեք	Ընդգծված	Պարզ տեքստ	JSON	XML	HTML	CSS	Մուտքագրելիս առաջարկել սյունակի արժեքները
+id	Bahasa {0}	panjang {0}	presisi {0}, skala {1}	NOT NULL	NULL diizinkan	kunci	dihasilkan	Bahasa	Nilai disorot	Disorot	Teks biasa	JSON	XML	HTML	CSS	Sarankan nilai kolom saat mengetik
+is	Mál {0}	lengd {0}	nákvæmni {0}, kvarði {1}	NOT NULL	NULL leyft	lykill	myndaður	Mál	Litað gildi	Litað	Hreinn texti	JSON	XML	HTML	CSS	Stinga upp á gildum dálksins við innslátt
+it	Linguaggio di {0}	lunghezza {0}	precisione {0}, scala {1}	NOT NULL	NULL ammesso	chiave	generata	Linguaggio	Valore evidenziato	Evidenziato	Testo semplice	JSON	XML	HTML	CSS	Suggerisci i valori della colonna durante la digitazione
+ja	{0} の言語	長さ {0}	精度 {0}、小数桁 {1}	NOT NULL	NULL 可	キー	生成列	言語	色分けした値	色分け	プレーンテキスト	JSON	XML	HTML	CSS	入力中に列の値を候補表示
+ka	{0}-ის ენა	სიგრძე {0}	სიზუსტე {0}, მასშტაბი {1}	NOT NULL	NULL დაშვებულია	გასაღები	გენერირებული	ენა	გამოკვეთილი მნიშვნელობა	გამოკვეთილი	უბრალო ტექსტი	JSON	XML	HTML	CSS	აკრეფისას სვეტის მნიშვნელობების შეთავაზება
+ko	{0}의 언어	길이 {0}	정밀도 {0}, 소수 자릿수 {1}	NOT NULL	NULL 허용	키	생성됨	언어	강조 표시된 값	강조 표시	일반 텍스트	JSON	XML	HTML	CSS	입력 중 열 값 제안
+lb	Sprooch vu {0}	Längt {0}	Präzisioun {0}, Skala {1}	NOT NULL	NULL erlaabt	Schlëssel	generéiert	Sprooch	Ervirgehuewene Wäert	Ervirgehuewen	Einfachen Text	JSON	XML	HTML	CSS	Beim Tippen d’Wäerter vun der Kolonn virschloen
+lt	{0} kalba	ilgis {0}	tikslumas {0}, skalė {1}	NOT NULL	NULL leidžiama	raktas	generuojamas	Kalba	Paryškinta reikšmė	Paryškinta	Paprastas tekstas	JSON	XML	HTML	CSS	Rašant siūlyti stulpelio reikšmes
+lv	{0} valoda	garums {0}	precizitāte {0}, mērogs {1}	NOT NULL	NULL atļauts	atslēga	ģenerēta	Valoda	Izcelta vērtība	Izcelts	Vienkāršs teksts	JSON	XML	HTML	CSS	Rakstot ieteikt kolonnas vērtības
+mk	Јазик на колоната {0}	должина {0}	прецизност {0}, скала {1}	NOT NULL	NULL дозволен	клуч	генериран	Јазик	Истакната вредност	Истакнато	Обичен текст	JSON	XML	HTML	CSS	Предлагај вредности од колоната при пишување
+mr	{0} ची भाषा	लांबी {0}	अचूकता {0}, प्रमाण {1}	NOT NULL	NULL ला परवानगी	की	निर्मित	भाषा	ठळक मूल्य	ठळक	साधा मजकूर	JSON	XML	HTML	CSS	टाइप करताना स्तंभाची मूल्ये सुचवा
+mt	Lingwa ta’ {0}	tul {0}	preċiżjoni {0}, skala {1}	NOT NULL	NULL permess	ċavetta	iġġenerata	Lingwa	Valur enfasizzat	Enfasizzat	Test sempliċi	JSON	XML	HTML	CSS	Issuġġerixxi l-valuri tal-kolonna waqt it-tajpjar
+nb	Språk for {0}	lengde {0}	presisjon {0}, skala {1}	NOT NULL	NULL tillatt	nøkkel	generert	Språk	Fremhevet verdi	Fremhevet	Ren tekst	JSON	XML	HTML	CSS	Foreslå kolonnens verdier mens du skriver
+nl	Taal van {0}	lengte {0}	precisie {0}, schaal {1}	NOT NULL	NULL toegestaan	sleutel	gegenereerd	Taal	Gemarkeerde waarde	Gemarkeerd	Platte tekst	JSON	XML	HTML	CSS	Waarden van de kolom voorstellen tijdens typen
+pcm	Language of {0}	length {0}	precision {0}, scale {1}	NOT NULL	NULL dey allowed	key	e generate	Language	Value wey shine	E shine	Plain text	JSON	XML	HTML	CSS	Suggest di column values as you dey type
+pl	Język kolumny {0}	długość {0}	precyzja {0}, skala {1}	NOT NULL	NULL dozwolone	klucz	generowana	Język	Wyróżniona wartość	Wyróżniony	Zwykły tekst	JSON	XML	HTML	CSS	Podpowiadaj wartości kolumny podczas pisania
+pt-BR	Linguagem de {0}	comprimento {0}	precisão {0}, escala {1}	NOT NULL	NULL permitido	chave	gerada	Linguagem	Valor destacado	Destacado	Texto simples	JSON	XML	HTML	CSS	Sugerir valores da coluna ao digitar
+pt-PT	Linguagem de {0}	comprimento {0}	precisão {0}, escala {1}	NOT NULL	NULL permitido	chave	gerada	Linguagem	Valor realçado	Realçado	Texto simples	JSON	XML	HTML	CSS	Sugerir valores da coluna ao escrever
+rm	Linguatg da {0}	lunghezza {0}	precisiun {0}, scala {1}	NOT NULL	NULL permess	clav	generada	Linguatg	Valur accentuada	Accentuà	Text simpel	JSON	XML	HTML	CSS	Proponer las valurs da la colonna durant scriver
+ro	Limbajul coloanei {0}	lungime {0}	precizie {0}, scală {1}	NOT NULL	NULL permis	cheie	generată	Limbaj	Valoare evidențiată	Evidențiat	Text simplu	JSON	XML	HTML	CSS	Sugerează valorile coloanei la tastare
+ru	Язык столбца {0}	длина {0}	точность {0}, масштаб {1}	NOT NULL	NULL допустим	ключ	вычисляемый	Язык	Подсвеченное значение	С подсветкой	Обычный текст	JSON	XML	HTML	CSS	Предлагать значения столбца при вводе
+sk	Jazyk stĺpca {0}	dĺžka {0}	presnosť {0}, mierka {1}	NOT NULL	NULL povolené	kľúč	generovaný	Jazyk	Zvýraznená hodnota	Zvýraznené	Obyčajný text	JSON	XML	HTML	CSS	Pri písaní ponúkať hodnoty stĺpca
+sl	Jezik stolpca {0}	dolžina {0}	natančnost {0}, merilo {1}	NOT NULL	NULL dovoljen	ključ	ustvarjen	Jezik	Označena vrednost	Označeno	Navadno besedilo	JSON	XML	HTML	CSS	Med tipkanjem predlagaj vrednosti stolpca
+sq	Gjuha e {0}	gjatësia {0}	saktësia {0}, shkalla {1}	NOT NULL	Lejohet NULL	çelës	e gjeneruar	Gjuha	Vlerë e theksuar	E theksuar	Tekst i thjeshtë	JSON	XML	HTML	CSS	Sugjero vlerat e kolonës gjatë shkrimit
+sr-Cyrl	Језик колоне {0}	дужина {0}	прецизност {0}, скала {1}	NOT NULL	NULL дозвољен	кључ	генерисан	Језик	Истакнута вредност	Истакнуто	Обичан текст	JSON	XML	HTML	CSS	Предлажи вредности колоне током куцања
+sv	Språk för {0}	längd {0}	precision {0}, skala {1}	NOT NULL	NULL tillåtet	nyckel	genererad	Språk	Färgat värde	Färgat	Oformaterad text	JSON	XML	HTML	CSS	Föreslå kolumnens värden vid inmatning
+ta	{0} இன் மொழி	நீளம் {0}	துல்லியம் {0}, அளவுகோல் {1}	NOT NULL	NULL அனுமதி	விசை	உருவாக்கப்பட்டது	மொழி	முன்னிலைப்படுத்திய மதிப்பு	முன்னிலைப்படுத்தப்பட்டது	வெற்று உரை	JSON	XML	HTML	CSS	தட்டச்சு செய்யும்போது நெடுவரிசை மதிப்புகளைப் பரிந்துரை
+te	{0} భాష	పొడవు {0}	ఖచ్చితత్వం {0}, స్కేల్ {1}	NOT NULL	NULL అనుమతి	కీ	రూపొందించబడింది	భాష	హైలైట్ చేసిన విలువ	హైలైట్ చేయబడింది	సాదా పాఠ్యం	JSON	XML	HTML	CSS	టైప్ చేస్తున్నప్పుడు నిలువు వరుస విలువలను సూచించు
+tr	{0} dili	uzunluk {0}	duyarlık {0}, ölçek {1}	NOT NULL	NULL olabilir	anahtar	üretilmiş	Dil	Vurgulu değer	Vurgulu	Düz metin	JSON	XML	HTML	CSS	Yazarken sütunun değerlerini öner
+uk	Мова стовпця {0}	довжина {0}	точність {0}, масштаб {1}	NOT NULL	NULL дозволено	ключ	обчислюваний	Мова	Підсвічене значення	З підсвіткою	Звичайний текст	JSON	XML	HTML	CSS	Пропонувати значення стовпця під час введення
+ur	{0} کی زبان	لمبائی {0}	درستگی {0}، پیمانہ {1}	NOT NULL	NULL کی اجازت	کلید	تیار کردہ	زبان	رنگین قدر	رنگین	سادہ متن	JSON	XML	HTML	CSS	ٹائپ کرتے وقت کالم کی قدریں تجویز کریں
+vi	Ngôn ngữ của {0}	độ dài {0}	độ chính xác {0}, tỷ lệ {1}	NOT NULL	Cho phép NULL	khóa	được sinh	Ngôn ngữ	Giá trị tô màu	Tô màu	Văn bản thuần	JSON	XML	HTML	CSS	Gợi ý giá trị của cột khi gõ
+zh-Hans	{0} 的语言	长度 {0}	精度 {0}，小数位 {1}	NOT NULL	允许 NULL	键	生成列	语言	高亮显示的值	高亮	纯文本	JSON	XML	HTML	CSS	输入时提示该列的值
+zh-Hant	{0} 的語言	長度 {0}	精確度 {0}，小數位 {1}	NOT NULL	允許 NULL	鍵	產生欄	語言	醒目顯示的值	醒目顯示	純文字	JSON	XML	HTML	CSS	輸入時提示該欄的值

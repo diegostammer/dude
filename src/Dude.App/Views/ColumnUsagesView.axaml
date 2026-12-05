@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.ColumnUsagesView"
+             x:DataType="vm:ColumnUsagesViewModel">
+  <DockPanel Margin="8">
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" />
+    <DataGrid x:Name="UsagesGrid" Margin="0,6,0,0" ItemsSource="{Binding Usages}" IsReadOnly="True" AutoGenerateColumns="False"
+              GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Usages.List}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{l:Tr Properties.Kind}" Binding="{Binding Kind}" x:DataType="vm:ColumnUsage" />
+        <DataGridTextColumn Header="{l:Tr Search.Location}" Binding="{Binding Where}" x:DataType="vm:ColumnUsage" />
+        <DataGridTextColumn Header="{l:Tr Health.Detail}" Binding="{Binding Detail}" x:DataType="vm:ColumnUsage" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

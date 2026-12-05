@@ -1,4 +1,5 @@
 using Dude.Core.Commands;
+using Dude.Core.Connections;
 using Dude.Core.Search;
 
 namespace Dude.Core.Tests;
@@ -126,5 +127,70 @@ public class SearchTests
         search.Search("1+1").First().Kind.ShouldBe(SearchResultKind.Calculation);
         search.Search("command", SearchResultKind.Setting).ShouldBeEmpty();
         search.Search("command").Select(r => r.Title).ShouldBe(["Command 0", "Command 1", "Command 2", "Command 3", "Command 4"]);
+    }
+
+    [Fact]
+    [Feature("UIUX-0018", "UIUX-0019")]
+    public void Items_are_found_by_title_detail_or_keyword()
+    {
+        var opened = new List<string>();
+        var items = new[]
+        {
+            new SearchItem("orders", "Table · sales", () => opened.Add("orders")) { Keywords = ["purchases"] },
+            new SearchItem("customers", "Table · sales", () => opened.Add("customers")),
+        };
+        var search = new SearchEverywhere([new ItemSearchProvider(SearchResultKind.DatabaseObject, () => items)]);
+        search.Search("ordrs").Single().Title.ShouldBe("orders");
+        search.Search("purchases").Single().Activate();
+        opened.ShouldBe(["orders"]);
+        search.Search("sales").Count.ShouldBe(2);
+        search.Search("sales").ShouldAllBe(r => r.Kind == SearchResultKind.DatabaseObject);
+        search.Search("zzz").ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Feature("UIUX-0018")]
+    public void Data_sources_are_found_by_name_or_any_field()
+    {
+        using var dir = new TempDir();
+        var store = new DataSourceStore(dir.Combine("ds.json"));
+        var shop = store.Save(new DataSource { Name = "Shop", Host = "db1", Database = "shop" });
+        store.Save(new DataSource { Name = "Crm", Host = "crm.internal", Comment = "customer data" });
+        var opened = new List<DataSource>();
+        var search = new SearchEverywhere([new DataSourceSearchProvider(store, opened.Add)]);
+        var hit = search.Search("shp").Single();
+        hit.Kind.ShouldBe(SearchResultKind.DataSource);
+        hit.Detail.ShouldBe("shop@db1");
+        hit.Activate();
+        opened.Single().Id.ShouldBe(shop.Id);
+        var byComment = search.Search("customer").Single();
+        byComment.Title.ShouldBe("Crm");
+        byComment.Detail.ShouldBe("crm.internal");
+        byComment.Score.ShouldBe(0);
+        search.Search("nothing like it").ShouldBeEmpty();
+        Should.Throw<ArgumentNullException>(() => new DataSourceSearchProvider(store, _ => { }).Search(null!).ToList());
+    }
+
+    [Fact]
+    [Feature("EXPL-0088")]
+    public void Results_carry_a_preview_of_what_was_found()
+    {
+        var registry = new CommandRegistry();
+        registry.Register(new CommandDefinition(CommandIds.ZoomIn, "Zoom in", "View", () => { }));
+        registry.Register(new CommandDefinition("x.none", "No keys", "View", () => { }));
+        var commands = new CommandSearchProvider(registry, () => new Keymap(KeymapPresets.Default), () => false);
+        commands.Search("zoom in").Single().Preview!().ShouldBe($"View: Zoom in{Environment.NewLine}Ctrl+Plus{Environment.NewLine}{CommandIds.ZoomIn}");
+        commands.Search("no keys").Single().Preview!().ShouldBe($"View: No keys{Environment.NewLine}x.none");
+        new SettingsSearchProvider(() => [new SettingsEntry("Proxy", "Network", () => { })]).Search("proxy").Single().Preview!().ShouldBe("Network → Proxy");
+        new ItemSearchProvider(SearchResultKind.File, () => [new SearchItem("a.sql", "/x/a.sql", () => { }) { Preview = () => "select 1;" }])
+            .Search("a").Single().Preview!().ShouldBe("select 1;");
+
+        using var dir = new TempDir();
+        var store = new DataSourceStore(dir.Combine("ds.json"));
+        store.Save(new DataSource { Name = "Shop", Host = "db1", Port = 5433, Database = "shop", User = "ada", Folder = "Clients", Comment = "main" });
+        store.Save(new DataSource { Name = "Bare", Host = "db2" });
+        var sources = new DataSourceSearchProvider(store, _ => { });
+        sources.Search("shop").Single().Preview!().ShouldBe(string.Join(Environment.NewLine, "Shop", "postgresql://db1:5433/shop", "ada", "Clients", "main"));
+        sources.Search("bare").Single().Preview!().ShouldBe(string.Join(Environment.NewLine, "Bare", "postgresql://db2/"));
     }
 }
