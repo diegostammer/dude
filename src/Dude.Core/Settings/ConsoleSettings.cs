@@ -188,6 +188,9 @@ public sealed class ExecutionSettings
 
     /// <summary>Comma-separated parts of column names that count as sensitive.</summary>
     public string SensitiveColumns { get; set; } = Connections.ColumnMasking.DefaultPatterns;
+
+    /// <summary>Running at the caret asks which to run when there is a choice: a subquery, the statement or all statements.</summary>
+    public bool ChooseStatement { get; set; }
 }
 
 /// <summary>Where a data source's colour shows in its consoles.</summary>

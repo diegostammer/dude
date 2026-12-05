@@ -5,6 +5,7 @@ public static class ConsoleCommandIds
 {
     public const string RunInNewTab = "db.runInNewTab";
     public const string RunAndAdvance = "db.runAndAdvance";
+    public const string RunChoose = "db.runChoose";
     public const string Explain = "db.explain";
     public const string ExplainAnalyze = "db.explainAnalyze";
     public const string PreviewChanges = "db.previewChanges";

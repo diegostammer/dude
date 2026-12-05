@@ -288,6 +288,7 @@
             <ae:TextEditor.ContextMenu>
               <ContextMenu x:Name="EditorMenu">
                 <MenuItem Header="{l:Tr Console.RunAndAdvance}" InputGesture="Ctrl+Shift+Down" Tag="db.runAndAdvance" />
+                <MenuItem Header="{l:Tr Console.RunChoose}" Tag="db.runChoose" />
                 <MenuItem Header="{l:Tr Console.SelectStatement}" InputGesture="Ctrl+Shift+Up" Tag="db.selectStatement" />
                 <MenuItem Header="{l:Tr Console.NextStatement}" InputGesture="Alt+Down" Tag="db.nextStatement" />
                 <MenuItem Header="{l:Tr Console.PreviousStatement}" InputGesture="Alt+Up" Tag="db.previousStatement" />
@@ -402,6 +403,25 @@
             <Button Command="{Binding DeclineCommand}" Content="{l:Tr Console.Stop}" AutomationProperties.Name="{l:Tr Console.Stop}" />
           </StackPanel>
         </StackPanel>
+      </Border>
+      <!-- Run what? A subquery around the caret, its statement or all statements -->
+      <Border Grid.Row="2" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding HasRunChoices}" Name="RunChoicesPanel">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="{l:Tr Common.Close}" Command="{Binding CloseRunChoicesCommand}"
+                  AutomationProperties.Name="{l:Tr Console.CloseRunChoices}" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="{l:Tr Console.RunChoiceTitle}" FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding RunChoices}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RunChoice">
+                  <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,1" Content="{Binding Label}"
+                          FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{Binding Label}"
+                          Command="{Binding $parent[UserControl].((vm:QueryConsoleViewModel)DataContext).RunChoiceCommand}" CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </DockPanel>
       </Border>
       <!-- The values of an INSERT statement as a table -->
       <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowInsertEditor}" Name="InsertPanel">

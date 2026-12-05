@@ -132,4 +132,81 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         console.Problems.ShouldBeEmpty();
         await h.Services.Connections.DisconnectAllAsync();
     }
+
+    [AvaloniaFact]
+    [Feature("EXEC-0013")]
+    public Task Mysql_run_at_the_caret_offers_the_subquery_the_statement_or_all() => ChoicesAsync(MySqlConsoleServers.MySqlImage, "My shop");
+
+    [AvaloniaFact]
+    [Feature("EXEC-0013")]
+    public Task Mariadb_run_at_the_caret_offers_the_subquery_the_statement_or_all() => ChoicesAsync(MySqlConsoleServers.MariaDbImage, "Maria shop");
+
+    private async Task ChoicesAsync(string image, string name)
+    {
+        var (h, u, console) = await ConsoleAsync(image, name);
+        using var _ = h;
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.Check(T("Settings.ChooseStatement"));
+        h.Services.Settings.Current.Execution.ChooseStatement.ShouldBeTrue();
+        u.Click(u.TabHeader(h, console));
+
+        // The caret in the subquery: Ctrl+Enter asks what to run.
+        const string Script = "SELECT id FROM orders WHERE total > (SELECT AVG(total) AS average FROM orders);\nSELECT 2 AS two;";
+        u.Write(h, console, Script);
+        u.CaretTo(Script.IndexOf("AVG", StringComparison.Ordinal));
+        u.Press(PhysicalKey.Enter, Ctrl);
+        console.RunChoices.Select(c => c.Label).ShouldBe(
+        [
+            Loc("Console.RunChoiceSubquery", "SELECT AVG(total) AS average FROM orders"),
+            Loc("Console.RunChoiceStatement", "SELECT id FROM orders WHERE total > (SELECT AVG(total) AS average FROM orders)"),
+            Loc("Console.RunChoiceAll", 2),
+        ]);
+        h.Screenshot(console.Dialect.Product == "MariaDB" ? "mariadb-run-choices" : "mysql-run-choices");
+        u.Click(u.Find<Button>(console.RunChoices[0].Label));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the subquery's result");
+        console.Results[0].Columns[0].Name.ShouldBe("average");
+        console.HasRunChoices.ShouldBeFalse();
+
+        u.Click(h.EditorOf(console));
+        u.CaretTo(Script.IndexOf("AVG", StringComparison.Ordinal));
+        u.Press(PhysicalKey.Enter, Ctrl);
+        u.Click(u.Find<Button>(console.RunChoices[1].Label));
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name == "id", "the statement's result");
+        console.Results[0].Rows.Count.ShouldBe(1, "only the order above the average");
+
+        u.Click(h.EditorOf(console));
+        u.CaretTo(3);
+        u.Press(PhysicalKey.Enter, Ctrl);
+        console.RunChoices.Count.ShouldBe(2, "no subquery at the caret: the statement or all");
+        u.Click(u.Find<Button>(Loc("Console.RunChoiceAll", 2)));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "both results");
+
+        // Closing the choices runs nothing; a selection runs as it is.
+        u.Click(h.EditorOf(console));
+        u.CaretTo(3);
+        u.Press(PhysicalKey.Enter, Ctrl);
+        u.Click(u.Find<Button>(T("Console.CloseRunChoices")));
+        console.HasRunChoices.ShouldBeFalse();
+        console.IsRunning.ShouldBeFalse();
+        u.Click(h.EditorOf(console));
+        u.Press(PhysicalKey.End, Ctrl);
+        u.Press(PhysicalKey.Home, RawInputModifiers.Shift);
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name == "two", "the selection's result");
+
+        // Without the setting Ctrl+Enter runs the statement; the editor's menu still offers the choice.
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.Check(T("Settings.ChooseStatement"), false);
+        u.Click(u.TabHeader(h, console));
+        u.Click(h.EditorOf(console));
+        u.CaretTo(Script.IndexOf("AVG", StringComparison.Ordinal));
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name == "id", "the statement at once");
+        console.HasRunChoices.ShouldBeFalse();
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.RunChoose"));
+        console.RunChoices.Count.ShouldBe(3);
+        u.Click(u.Find<Button>(console.RunChoices[0].Label));
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name == "average", "the subquery again");
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }

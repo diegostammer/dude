@@ -1,0 +1,60 @@
+@keys Console.RunChoose,Console.RunChoiceTitle,Console.RunChoiceSubquery,Console.RunChoiceStatement,Console.RunChoiceAll,Console.CloseRunChoices,Settings.ChooseStatement
+en	Run statement or subquery…	Run which?	Subquery: {0}	Statement: {0}	All statements ({0})	Close the run choices	Ask which statement or subquery to run at the caret
+de	Anweisung oder Unterabfrage ausführen…	Was ausführen?	Unterabfrage: {0}	Anweisung: {0}	Alle Anweisungen ({0})	Auswahl schließen	Fragen, welche Anweisung oder Unterabfrage am Cursor ausgeführt wird
+fr	Exécuter l'instruction ou la sous-requête…	Exécuter quoi ?	Sous-requête : {0}	Instruction : {0}	Toutes les instructions ({0})	Fermer le choix	Demander quelle instruction ou sous-requête exécuter au curseur
+es	Ejecutar sentencia o subconsulta…	¿Qué ejecutar?	Subconsulta: {0}	Sentencia: {0}	Todas las sentencias ({0})	Cerrar la elección	Preguntar qué sentencia o subconsulta ejecutar en el cursor
+it	Esegui istruzione o sottoquery…	Cosa eseguire?	Sottoquery: {0}	Istruzione: {0}	Tutte le istruzioni ({0})	Chiudi la scelta	Chiedi quale istruzione o sottoquery eseguire al cursore
+pt-BR	Executar instrução ou subconsulta…	Executar o quê?	Subconsulta: {0}	Instrução: {0}	Todas as instruções ({0})	Fechar a escolha	Perguntar qual instrução ou subconsulta executar no cursor
+pt-PT	Executar instrução ou subconsulta…	Executar o quê?	Subconsulta: {0}	Instrução: {0}	Todas as instruções ({0})	Fechar a escolha	Perguntar que instrução ou subconsulta executar no cursor
+nl	Instructie of subquery uitvoeren…	Wat uitvoeren?	Subquery: {0}	Instructie: {0}	Alle instructies ({0})	Keuze sluiten	Vragen welke instructie of subquery bij de cursor wordt uitgevoerd
+sv	Kör sats eller underfråga…	Köra vad?	Underfråga: {0}	Sats: {0}	Alla satser ({0})	Stäng valet	Fråga vilken sats eller underfråga som ska köras vid markören
+da	Kør sætning eller underforespørgsel…	Køre hvad?	Underforespørgsel: {0}	Sætning: {0}	Alle sætninger ({0})	Luk valget	Spørg hvilken sætning eller underforespørgsel der skal køres ved markøren
+nb	Kjør setning eller underspørring…	Kjøre hva?	Underspørring: {0}	Setning: {0}	Alle setninger ({0})	Lukk valget	Spør hvilken setning eller underspørring som skal kjøres ved markøren
+fi	Suorita lause tai alikysely…	Mitä suoritetaan?	Alikysely: {0}	Lause: {0}	Kaikki lauseet ({0})	Sulje valinta	Kysy, mikä lause tai alikysely suoritetaan kohdistimen kohdalla
+is	Keyra skipun eða undirfyrirspurn…	Keyra hvað?	Undirfyrirspurn: {0}	Skipun: {0}	Allar skipanir ({0})	Loka valinu	Spyrja hvaða skipun eða undirfyrirspurn á að keyra við bendilinn
+fo	Koyr boð ella undirfyrispurning…	Koyra hvat?	Undirfyrispurning: {0}	Boð: {0}	Øll boð ({0})	Lat valið aftur	Spyr hvørt boð ella undirfyrispurning skal koyrast við bendilin
+pl	Wykonaj instrukcję lub podzapytanie…	Co wykonać?	Podzapytanie: {0}	Instrukcja: {0}	Wszystkie instrukcje ({0})	Zamknij wybór	Pytaj, którą instrukcję lub podzapytanie wykonać przy kursorze
+cs	Spustit příkaz nebo poddotaz…	Co spustit?	Poddotaz: {0}	Příkaz: {0}	Všechny příkazy ({0})	Zavřít výběr	Ptát se, který příkaz nebo poddotaz u kurzoru spustit
+sk	Spustiť príkaz alebo poddotaz…	Čo spustiť?	Poddotaz: {0}	Príkaz: {0}	Všetky príkazy ({0})	Zavrieť výber	Pýtať sa, ktorý príkaz alebo poddotaz pri kurzore spustiť
+sl	Zaženi stavek ali podpoizvedbo…	Kaj zagnati?	Podpoizvedba: {0}	Stavek: {0}	Vsi stavki ({0})	Zapri izbiro	Vprašaj, kateri stavek ali podpoizvedbo zagnati pri kazalki
+hr	Pokreni naredbu ili podupit…	Što pokrenuti?	Podupit: {0}	Naredba: {0}	Sve naredbe ({0})	Zatvori izbor	Pitaj koju naredbu ili podupit pokrenuti kod pokazivača
+bs	Pokreni naredbu ili podupit…	Šta pokrenuti?	Podupit: {0}	Naredba: {0}	Sve naredbe ({0})	Zatvori izbor	Pitaj koju naredbu ili podupit pokrenuti kod kursora
+sr-Cyrl	Покрени наредбу или подупит…	Шта покренути?	Подупит: {0}	Наредба: {0}	Све наредбе ({0})	Затвори избор	Питај коју наредбу или подупит покренути код курсора
+mk	Изврши наредба или подпрашалник…	Што да се изврши?	Подпрашалник: {0}	Наредба: {0}	Сите наредби ({0})	Затвори го изборот	Прашај која наредба или подпрашалник да се изврши кај курсорот
+bg	Изпълни оператор или подзаявка…	Какво да се изпълни?	Подзаявка: {0}	Оператор: {0}	Всички оператори ({0})	Затвори избора	Питай кой оператор или подзаявка да се изпълни при курсора
+ru	Выполнить оператор или подзапрос…	Что выполнить?	Подзапрос: {0}	Оператор: {0}	Все операторы ({0})	Закрыть выбор	Спрашивать, какой оператор или подзапрос выполнить у курсора
+uk	Виконати оператор або підзапит…	Що виконати?	Підзапит: {0}	Оператор: {0}	Усі оператори ({0})	Закрити вибір	Питати, який оператор або підзапит виконати біля курсора
+be	Выканаць аператар або падзапыт…	Што выканаць?	Падзапыт: {0}	Аператар: {0}	Усе аператары ({0})	Закрыць выбар	Пытацца, які аператар або падзапыт выканаць каля курсора
+et	Käivita lause või alampäring…	Mida käivitada?	Alampäring: {0}	Lause: {0}	Kõik laused ({0})	Sulge valik	Küsi, millist lauset või alampäringut kursori juures käivitada
+lv	Izpildīt priekšrakstu vai apakšvaicājumu…	Ko izpildīt?	Apakšvaicājums: {0}	Priekšraksts: {0}	Visi priekšraksti ({0})	Aizvērt izvēli	Jautāt, kuru priekšrakstu vai apakšvaicājumu izpildīt pie kursora
+lt	Vykdyti sakinį ar papildomą užklausą…	Ką vykdyti?	Papildoma užklausa: {0}	Sakinys: {0}	Visi sakiniai ({0})	Uždaryti pasirinkimą	Klausti, kurį sakinį ar papildomą užklausą vykdyti ties žymekliu
+hu	Utasítás vagy allekérdezés futtatása…	Mit futtassunk?	Allekérdezés: {0}	Utasítás: {0}	Minden utasítás ({0})	Választás bezárása	Kérdezze meg, melyik utasítás vagy allekérdezés fusson a kurzornál
+ro	Rulează instrucțiunea sau subinterogarea…	Ce să ruleze?	Subinterogare: {0}	Instrucțiune: {0}	Toate instrucțiunile ({0})	Închide alegerea	Întreabă ce instrucțiune sau subinterogare să ruleze la cursor
+sq	Ekzekuto deklaratën ose nënpyetsorin…	Çfarë të ekzekutohet?	Nënpyetsor: {0}	Deklaratë: {0}	Të gjitha deklaratat ({0})	Mbyll zgjedhjen	Pyet cila deklaratë ose nënpyetsor të ekzekutohet te kursori
+el	Εκτέλεση εντολής ή υποερωτήματος…	Τι να εκτελεστεί;	Υποερώτημα: {0}	Εντολή: {0}	Όλες οι εντολές ({0})	Κλείσιμο επιλογής	Ερώτηση για το ποια εντολή ή υποερώτημα θα εκτελεστεί στον δρομέα
+tr	Deyimi veya alt sorguyu çalıştır…	Ne çalıştırılsın?	Alt sorgu: {0}	Deyim: {0}	Tüm deyimler ({0})	Seçimi kapat	İmleçte hangi deyimin veya alt sorgunun çalışacağını sor
+az	İfadəni və ya alt sorğunu icra et…	Nə icra edilsin?	Alt sorğu: {0}	İfadə: {0}	Bütün ifadələr ({0})	Seçimi bağla	Kursorda hansı ifadənin və ya alt sorğunun icra ediləcəyini soruş
+hy	Կատարել հրահանգը կամ ենթահարցումը…	Ի՞նչ կատարել	Ենթահարցում՝ {0}	Հրահանգ՝ {0}	Բոլոր հրահանգները ({0})	Փակել ընտրությունը	Հարցնել, թե կուրսորի մոտ որ հրահանգը կամ ենթահարցումը կատարել
+ka	ბრძანების ან ქვემოთხოვნის გაშვება…	რა გაეშვას?	ქვემოთხოვნა: {0}	ბრძანება: {0}	ყველა ბრძანება ({0})	არჩევანის დახურვა	კურსორთან რომელი ბრძანება ან ქვემოთხოვნა გაეშვას — კითხვა
+ar	تشغيل العبارة أو الاستعلام الفرعي…	تشغيل ماذا؟	استعلام فرعي: {0}	عبارة: {0}	كل العبارات ({0})	إغلاق الاختيار	السؤال عن العبارة أو الاستعلام الفرعي المراد تشغيله عند المؤشر
+ur	بیان یا ذیلی استفسار چلائیں…	کیا چلائیں؟	ذیلی استفسار: {0}	بیان: {0}	تمام بیانات ({0})	انتخاب بند کریں	پوچھیں کہ کرسر پر کون سا بیان یا ذیلی استفسار چلانا ہے
+hi	कथन या उपक्वेरी चलाएँ…	क्या चलाएँ?	उपक्वेरी: {0}	कथन: {0}	सभी कथन ({0})	विकल्प बंद करें	पूछें कि कर्सर पर कौन सा कथन या उपक्वेरी चलानी है
+mr	विधान किंवा उपक्वेरी चालवा…	काय चालवायचे?	उपक्वेरी: {0}	विधान: {0}	सर्व विधाने ({0})	निवड बंद करा	कर्सरवर कोणते विधान किंवा उपक्वेरी चालवायची ते विचारा
+bn	বিবৃতি বা উপ-কোয়েরি চালান…	কী চালাবেন?	উপ-কোয়েরি: {0}	বিবৃতি: {0}	সব বিবৃতি ({0})	পছন্দ বন্ধ করুন	কার্সরে কোন বিবৃতি বা উপ-কোয়েরি চালাবেন তা জিজ্ঞাসা করুন
+ta	கூற்று அல்லது துணைவினவலை இயக்கு…	எதை இயக்குவது?	துணைவினவல்: {0}	கூற்று: {0}	அனைத்துக் கூற்றுகளும் ({0})	தேர்வை மூடு	சுட்டியில் எந்தக் கூற்று அல்லது துணைவினவலை இயக்குவது எனக் கேள்
+te	స్టేట్‌మెంట్ లేదా సబ్‌క్వెరీని అమలు చేయి…	ఏది అమలు చేయాలి?	సబ్‌క్వెరీ: {0}	స్టేట్‌మెంట్: {0}	అన్ని స్టేట్‌మెంట్‌లు ({0})	ఎంపికను మూసివేయి	కర్సర్ వద్ద ఏ స్టేట్‌మెంట్ లేదా సబ్‌క్వెరీని అమలు చేయాలో అడుగు
+vi	Chạy câu lệnh hoặc truy vấn con…	Chạy gì?	Truy vấn con: {0}	Câu lệnh: {0}	Tất cả câu lệnh ({0})	Đóng lựa chọn	Hỏi chạy câu lệnh hay truy vấn con nào tại con trỏ
+id	Jalankan pernyataan atau subkueri…	Jalankan apa?	Subkueri: {0}	Pernyataan: {0}	Semua pernyataan ({0})	Tutup pilihan	Tanyakan pernyataan atau subkueri mana yang dijalankan di kursor
+ja	ステートメントまたはサブクエリを実行…	何を実行しますか?	サブクエリ: {0}	ステートメント: {0}	すべてのステートメント ({0})	選択を閉じる	カーソル位置で実行するステートメントまたはサブクエリを尋ねる
+ko	문 또는 하위 쿼리 실행…	무엇을 실행할까요?	하위 쿼리: {0}	문: {0}	모든 문 ({0})	선택 닫기	커서 위치에서 실행할 문 또는 하위 쿼리를 묻기
+zh-Hans	运行语句或子查询…	运行哪个？	子查询：{0}	语句：{0}	所有语句 ({0})	关闭选择	询问在光标处运行哪个语句或子查询
+zh-Hant	執行陳述式或子查詢…	執行哪個？	子查詢：{0}	陳述式：{0}	所有陳述式 ({0})	關閉選擇	詢問在游標處執行哪個陳述式或子查詢
+ca	Executa la sentència o la subconsulta…	Què s'executa?	Subconsulta: {0}	Sentència: {0}	Totes les sentències ({0})	Tanca l'elecció	Pregunta quina sentència o subconsulta s'executa al cursor
+eu	Exekutatu instrukzioa edo azpikontsulta…	Zer exekutatu?	Azpikontsulta: {0}	Instrukzioa: {0}	Instrukzio guztiak ({0})	Itxi aukera	Galdetu kurtsorean zein instrukzio edo azpikontsulta exekutatu
+gl	Executar a instrución ou subconsulta…	Que executar?	Subconsulta: {0}	Instrución: {0}	Todas as instrucións ({0})	Pechar a escolla	Preguntar que instrución ou subconsulta executar no cursor
+cy	Rhedeg datganiad neu is-ymholiad…	Rhedeg beth?	Is-ymholiad: {0}	Datganiad: {0}	Pob datganiad ({0})	Cau'r dewis	Gofyn pa ddatganiad neu is-ymholiad i'w redeg wrth y cyrchwr
+ga	Rith ráiteas nó fo-iarratas…	Cad atá le rith?	Fo-iarratas: {0}	Ráiteas: {0}	Gach ráiteas ({0})	Dún an rogha	Fiafraigh cén ráiteas nó fo-iarratas le rith ag an gcúrsóir
+mt	Mexxi l-istqarrija jew is-sottomistoqsija…	X'għandu jitmexxa?	Sottomistoqsija: {0}	Stqarrija: {0}	L-istqarrijiet kollha ({0})	Agħlaq l-għażla	Staqsi liema stqarrija jew sottomistoqsija titmexxa fil-kursur
+lb	Uweisung oder Ënnerufro ausféieren…	Wat ausféieren?	Ënnerufro: {0}	Uweisung: {0}	All Uweisungen ({0})	Auswiel zoumaachen	Froen, wéi eng Uweisung oder Ënnerufro beim Cursor ausgefouert gëtt
+rm	Exequir l'instrucziun u la sutdumonda…	Tge exequir?	Sutdumonda: {0}	Instrucziun: {0}	Tut las instrucziuns ({0})	Serrar la tscherna	Dumandar tgenina instrucziun u sutdumonda exequir tar il cursur
+pcm	Run statement or subquery…	Wetin we go run?	Subquery: {0}	Statement: {0}	All di statement dem ({0})	Close di choice	Ask which statement or subquery to run for where cursor dey

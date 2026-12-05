@@ -63,6 +63,7 @@ public static class ConsoleCommands
 
         Db(Ids.RunInNewTab, "Console.RunNewTab", c => c.RunInNewTabCommand.Execute(null), "execute", "keep results");
         Db(Ids.RunAndAdvance, "Console.RunAndAdvance", c => c.RunAndAdvanceCommand.Execute(null), "execute", "step");
+        Db(Ids.RunChoose, "Console.RunChoose", c => c.ChooseAndRunCommand.Execute(null), "execute", "subquery", "current statement", "choose");
         Db(Ids.Explain, "Console.Explain", c => c.ExplainCommand.Execute(null), "plan", "explain");
         Db(Ids.ExplainAnalyze, "Console.ExplainAnalyze", c => c.ExplainAnalyzeCommand.Execute(null), "plan", "analyze", "profile");
         Db(Ids.PreviewChanges, "Console.PreviewChanges", c => c.PreviewChangesCommand.Execute(null), "dry run", "update", "delete");

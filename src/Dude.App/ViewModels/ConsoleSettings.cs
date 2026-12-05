@@ -377,6 +377,16 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool ChooseStatement
+    {
+        get => S.Execution.ChooseStatement;
+        set
+        {
+            S.Execution.ChooseStatement = value;
+            Save();
+        }
+    }
+
     public bool ShowSentSql
     {
         get => S.Execution.ShowSentSql;

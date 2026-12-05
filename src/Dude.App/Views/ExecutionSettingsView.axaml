@@ -48,6 +48,7 @@
     <CheckBox IsChecked="{Binding StripComments}" Content="{l:Tr Console.StripComments}" />
     <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" />
     <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" />
+    <CheckBox IsChecked="{Binding ChooseStatement}" Content="{l:Tr Settings.ChooseStatement}" />
     <CheckBox IsChecked="{Binding ClearOutput}" Content="{l:Tr Settings.ClearOutput}" />
     <CheckBox IsChecked="{Binding NewResultTab}" Content="{l:Tr Settings.NewResultTab}" />
     <TextBlock Text="{l:Tr Console.ParameterMarkers}" />
