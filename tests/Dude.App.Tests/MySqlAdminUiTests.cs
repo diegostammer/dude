@@ -572,7 +572,10 @@ public class MySqlAdminUiTests(MySqlUi my)
         }
 
         await Until(() => sessions.Thread.Rows.Any(r => r[0] == "PROCESSLIST_ID" && r[1] == id), "the thread details");
-        sessions.MetadataLocks.Rows.ShouldContain(r => r[2] == "audit" && r[5] == "GRANTED");
+        if (my.AtLeast(new Version(8, 0), null))
+        {
+            sessions.MetadataLocks.Rows.ShouldContain(r => r[2] == "audit" && r[5] == "GRANTED"); // 5.7 ships with the MDL instrument off
+        }
         sessions.Attributes.Rows.ShouldContain(r => r[0] == "program_name" && r[1] == "lock-holder");
 
         h.Screenshot("mysql-session-details");
