@@ -225,6 +225,25 @@ public sealed class User
         Harness.Pump();
     });
 
+    /// <summary>
+    /// Closes menus left open before choosing again. Escape closes the focused menu; when a swallowed click left a menu
+    /// open with nothing focused, Escape goes nowhere and a user would click away, so the remaining menus are closed.
+    /// </summary>
+    public void CloseMenus()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            Press(PhysicalKey.Escape);
+        }
+
+        foreach (var menu in Window.GetVisualDescendants().OfType<ContextMenu>().Where(m => m.IsOpen).ToList())
+        {
+            menu.Close();
+        }
+
+        Harness.Pump();
+    }
+
     /// <summary>Opens the combo box and clicks the entry showing <paramref name="text"/>.</summary>
     public void Pick(ComboBox combo, string text)
     {

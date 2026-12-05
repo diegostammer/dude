@@ -256,10 +256,7 @@ public class AdminUiTests(PostgresUi pg)
                 for (var attempt = 0; attempt < 3 && !h.ViewModel.Confirm.IsOpen; attempt++)
                 {
                     // Nested headless pop-ups sometimes swallow the first click; a user would click again.
-                    for (var close = 0; close < 3; close++)
-                    {
-                        u.Press(PhysicalKey.Escape);
-                    }
+                    u.CloseMenus();
 
                     u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.AdminMenu"), T("Explorer.DatabaseMaintenance"), operation);
                 }
