@@ -198,16 +198,21 @@ public class MySqlConsoleUiTests(MySqlConsoleServers servers)
         await Until(() => !console.IsRunning && console.Output.Any(o => o.StartsWith("Warning: ", StringComparison.Ordinal) && o.Contains("12abc", StringComparison.Ordinal)), "the warning");
 
         // \G: the rows vertically, like the mysql client.
-        u.Write(h, console, "SELECT 1 AS a, 'x' AS bee\\G");
+        u.Write(h, console, "SELECT 1 AS a, 'x' AS bee, NULL AS c\\G");
         u.Press(PhysicalKey.Enter, Ctrl);
         await Until(() => !console.IsRunning && console.Output.Any(o => o.Contains("1. row", StringComparison.Ordinal)), "the vertical rows");
-        console.Output.Last(o => o.Contains("1. row", StringComparison.Ordinal)).ShouldContain("  a: 1\nbee: x\n" + Loc("Console.RowsInSet", 1));
+        console.Output.Last(o => o.Contains("1. row", StringComparison.Ordinal)).ShouldContain("  a: 1\nbee: x\n  c: NULL\n" + Loc("Console.RowsInSet", 1));
 
         // Executable comments run as the server runs them (MariaDB skips MySQL 5.7+ versions).
         u.Write(h, console, "SELECT 1 /*!50700 + 1 */ AS v");
         u.Press(PhysicalKey.Enter, Ctrl);
         await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name == "v", "the executable comment");
         Convert.ToInt64(console.Results[0].Rows[0][0], System.Globalization.CultureInfo.InvariantCulture).ShouldBe(mariaDb || node.Server.Version < new Version(5, 7) ? 1 : 2);
+
+        // The TODO window reads # comments of a MySQL console.
+        u.Write(h, console, "SELECT 1 # TODO: a mysql task\n-- FIXME: a dash comment");
+        u.RunFromPalette(T("Todo.Title"));
+        h.ViewModel.Factory.TodoTool.Rows.Select(r => r.Text).ShouldBe(["TODO: a mysql task", "FIXME: a dash comment"]);
 
         // Dangerous statements are flagged before they run.
         u.Write(h, console, "DELETE FROM `orders`");
@@ -223,12 +228,13 @@ public class MySqlConsoleUiTests(MySqlConsoleServers servers)
         u.ChooseFromMenu(h.EditorOf(console), T("Console.VisualizePlan"));
         console.Results[^1].Title.ShouldBe(T("Plan.Pasted"));
         console.Results[^1].Plan!.Roots.ShouldNotBeEmpty();
-        if (raw.TrimStart().StartsWith('{'))
-        {
-            u.Write(h, console, raw);
-            u.ChooseFromMenu(h.EditorOf(console), T("Console.VisualizePlan"));
-            console.Results[^1].Plan!.Roots.ShouldNotBeEmpty();
-        }
+        raw.ShouldNotBeEmpty();
+        u.Write(h, console, """{ "query_block": { "select_id": 1, "table": { "table_name": "orders", "access_type": "ALL", "rows_examined_per_scan": 3 } } }""");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.VisualizePlan"));
+        console.Results[^1].Plan!.Roots.ShouldNotBeEmpty();
+        u.Write(h, console, """{ "query_block": { "select_id": 1, "r_total_time_ms": 0.05, "table": { "table_name": "orders", "access_type": "ALL", "r_rows": 3 } } }""");
+        u.ChooseFromMenu(h.EditorOf(console), T("Console.VisualizePlan"));
+        console.Results[^1].Plan!.Roots.ShouldNotBeEmpty();
 
         // SET sql_mode: the editor reads "…" as a name from now on.
         console.Dialect.DoubleQuotedStrings.ShouldBeTrue();
@@ -259,5 +265,7 @@ public class MySqlConsoleUiTests(MySqlConsoleServers servers)
         h.Services.OfflineDialect.ShouldBeSameAs(Dude.Drivers.MySql.MySqlDialect.Instance);
         u.Pick(T("Settings.OfflineDialect"), "PostgreSQL");
         h.Services.OfflineDialect.ShouldBeSameAs(Dude.Drivers.PostgreSql.PostgresDialect.Instance);
+        u.Pick(T("Settings.OfflineDialect"), T("Settings.StandardSql"));
+        h.Services.OfflineDialect.Name.ShouldBe(Dude.App.Services.StandardSql.Dialect.Name);
     }
 }

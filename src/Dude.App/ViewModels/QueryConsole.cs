@@ -321,31 +321,27 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// <summary>Adapts the dialect to the session's server (null: back to the driver's).</summary>
     private void UseServer(ServerProfile? server)
     {
-        var dialect = server is null ? null : _services.Drivers.Get(Source.DriverId).Dialect.ForServer(server);
-        if (!ReferenceEquals(dialect, _sessionDialect))
-        {
-            _sessionDialect = dialect;
-            OnPropertyChanged(nameof(Dialect));
-            Analyze();
-        }
+        _sessionDialect = server is null ? null : _services.Drivers.Get(Source.DriverId).Dialect.ForServer(server);
+        OnPropertyChanged(nameof(Dialect));
+        Analyze();
     }
 
     /// <summary>After SET sql_mode in a MySQL script, reads the session's new sql_mode so the editor reads text the server's way.</summary>
-    private async Task FollowSqlModeAsync(Connection connection, string script)
+    private async Task FollowSqlModeAsync(Connection connection, string script, bool lost)
     {
-        if (!Dialect.ServerVariables || !script.Contains("sql_mode", StringComparison.OrdinalIgnoreCase) || !connection.Session.IsOpen)
+        if (lost || !Dialect.ServerVariables || !script.Contains("sql_mode", StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
 
-        string? mode = null;
+        var mode = string.Empty;
         await foreach (var e in connection.Session.ExecuteAsync("SELECT @@SESSION.sql_mode", new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
         {
-            mode = e is RowsChunk { Rows: [var row, ..] } ? Convert.ToString(row[0], CultureInfo.InvariantCulture) : mode;
+            mode = e is RowsChunk chunk ? Convert.ToString(chunk.Rows[0][0], CultureInfo.InvariantCulture)! : mode;
         }
 
         var server = connection.Session.Server;
-        if (mode is not null && mode != server.Settings.GetValueOrDefault("sql_mode"))
+        if (mode != server.Settings.GetValueOrDefault("sql_mode"))
         {
             UseServer(server with { Settings = new Dictionary<string, string>(server.Settings, StringComparer.OrdinalIgnoreCase) { ["sql_mode"] = mode } });
         }
@@ -1658,7 +1654,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
             lost = failed && !connection.Session.IsOpen;
             SyncSession(connection);
-            await FollowSqlModeAsync(connection, script).ConfigureAwait(true);
+            await FollowSqlModeAsync(connection, script, lost).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
