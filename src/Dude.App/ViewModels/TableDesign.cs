@@ -544,7 +544,7 @@ public sealed partial class TableDesignViewModel : ObservableObject
     [RelayCommand]
     public void AddIndex()
     {
-        var column = SelectedColumn?.Name ?? Table.Columns.FirstOrDefault()?.Name ?? "id";
+        var column = (SelectedColumn?.Column ?? Table.Columns.FirstOrDefault())?.Name ?? "id";
         var index = new ModelIndex
         {
             Name = ModelNames.Unique(ModelEditing.Expand(Naming.IndexName, new Dictionary<string, string> { ["column"] = column, ["table"] = Table.Name }) + "{n}", Table.Indexes.Select(i => i.Name)),

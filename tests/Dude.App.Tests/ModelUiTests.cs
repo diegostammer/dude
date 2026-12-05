@@ -669,6 +669,8 @@ public class ModelUiTests
         u.DoubleClick(u.TreeRow(tableB.Name));
         model.Editor.ShouldBeOfType<TableDesignViewModel>().Table.ShouldBe(tableB);
         u.Tap(T("Model.CloseEditor"));
+        u.Click(u.TreeRow(tableB.Name), MouseButton.Right); // a right press starts no drag
+        u.CloseMenus();
         var item = new DataTransferItem();
         item.Set(DiagramCanvas.ObjectFormat, tableB.Id);
         var data = new DataTransfer();
@@ -678,6 +680,15 @@ public class ModelUiTests
         u.DoubleClickCanvas(h, diagram, Inside(a));
         model.Editor.ShouldBeOfType<TableDesignViewModel>().Table.Id.ShouldBe(a.ObjectId);
         u.Tap(T("Model.CloseEditor"));
+
+        model.Change("type", () => model.Model.DataTypes.Add(new ModelDataType { Name = "money" }));
+        u.DoubleClick(u.TreeRow(T("Model.DataTypes")));
+        model.Editor.ShouldBeNull("the data types group is no object");
+        var catalog = u.Find<TreeView>(T("Model.Catalog"));
+        var empty = new Point(catalog.Bounds.Width / 2, catalog.Bounds.Height - 6);
+        u.ClickAt(catalog, empty);
+        u.ClickAt(catalog, empty); // a double click below the rows
+        model.Editor.ShouldBeNull("nothing there");
 
         // The navigator: zoom and the viewport.
         u.HeaderTab(h, T("Model.Navigator"));

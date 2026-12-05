@@ -69,8 +69,8 @@ public static class SceneDrawing
                         new Typeface(new FontFamily(t.Font), FontStyle.Normal, t.Bold ? FontWeight.Bold : FontWeight.Normal), t.Size, Brush(t.Color));
                     context.DrawText(text, new Point(t.X, t.Y));
                     break;
-                case SceneImage i:
-                    DrawImage(context, i);
+                default: // the last kind of primitive
+                    DrawImage(context, (SceneImage)primitive);
                     break;
             }
         }
@@ -147,7 +147,7 @@ public sealed class DiagramCanvas : Control
         set => SetValue(DiagramProperty, value);
     }
 
-    private double Zoom => Diagram?.Zoom ?? 1;
+    private double Zoom => Diagram!.Zoom; // asked only while a diagram is shown
 
     private Point Unscaled(Point point) => new(point.X / Zoom, point.Y / Zoom);
 

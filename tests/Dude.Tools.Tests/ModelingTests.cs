@@ -25,7 +25,12 @@ public sealed class ModelingTests
     public void Model_files_round_trip_and_reject_what_is_not_a_model()
     {
         var (model, _, _, _) = Shop();
-        model.Diagrams.Add(new ModelDiagram { Figures = [new DiagramFigure { Kind = FigureKind.Note, Text = "hi" }] });
+        model.Diagrams.Add(new ModelDiagram
+        {
+            Figures = [new DiagramFigure { Kind = FigureKind.Note, Text = "hi" }],
+            Markers = [new DiagramMarker { Number = 3, X = 10, Y = 20, Zoom = 1.5 }],
+        });
+        model.Users.Add(new ModelUser { Name = "app", Privileges = [new ModelPrivilege { Schema = "shop", Privileges = ["SELECT"] }] });
         model.Scripts.Add(new ModelScript { Name = "seed", Text = "SELECT 1;" });
         model.Notes.Add(new ModelNote { Name = "readme", Text = "notes" });
         var folder = Directory.CreateTempSubdirectory("dude-model-");
@@ -39,6 +44,8 @@ public sealed class ModelingTests
             back.Diagrams[0].Figures[0].Text.ShouldBe("hi");
             back.Scripts[0].Text.ShouldBe("SELECT 1;");
             back.Notes[0].Text.ShouldBe("notes");
+            back.Diagrams[0].Markers[0].Zoom.ShouldBe(1.5);
+            back.Users[0].Privileges[0].Privileges.ShouldBe(["SELECT"]);
         }
         finally
         {

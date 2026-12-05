@@ -204,9 +204,9 @@ public sealed partial class ForwardEngineerViewModel : ModelTaskViewModel
 
     private void Update()
     {
-        if (Objects is null || TargetVersion is null)
+        if (TargetVersion is null)
         {
-            return; // still being made
+            return; // the version list has no choice yet
         }
 
         Script = Document.Sql.CreateScript(Document.Model, Options(delimiters: !ToServer));

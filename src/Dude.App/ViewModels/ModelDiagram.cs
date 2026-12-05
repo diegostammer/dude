@@ -626,7 +626,6 @@ public sealed partial class DiagramViewModel : ObservableObject
         _document.Status = Loc.Instance["Model.Copied"];
     }
 
-    internal static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 }
 
 /// <summary>The properties palette: the selected figure's text, colour, place, size, font, shape and lock.</summary>

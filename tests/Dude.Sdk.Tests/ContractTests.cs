@@ -533,6 +533,7 @@ public class DriverContractTests
         driver.Dialect.RowIdSelect.ShouldBeNull();
         driver.BackupTools.ShouldBeNull("drivers without native dump tools have none");
         driver.Designer.ShouldBeNull("drivers without an object designer have none");
+        driver.ModelSql.ShouldBeNull("drivers without model engineering have none");
         driver.Debugger.ShouldBeNull("drivers without a routine debugger have none");
         driver.RoutineCaller.ShouldBeNull("drivers without a routine caller have none");
     }

@@ -42,7 +42,8 @@ public static class DiagramPrinter
         SceneEllipse e => e with { X = e.X * k, Y = e.Y * k, Width = e.Width * k, Height = e.Height * k },
         SceneLine l => l with { Points = [.. l.Points.Select(p => new ScenePoint(p.X * k, p.Y * k))], Width = l.Width * k },
         SceneText t => t with { X = t.X * k, Y = t.Y * k, Size = t.Size * k },
-        SceneImage i => i with { X = i.X * k, Y = i.Y * k, Width = i.Width * k, Height = i.Height * k },
-        _ => primitive,
+        _ => Scaled((SceneImage)primitive, k), // the last kind of primitive
     };
+
+    private static SceneImage Scaled(SceneImage i, double k) => i with { X = i.X * k, Y = i.Y * k, Width = i.Width * k, Height = i.Height * k };
 }

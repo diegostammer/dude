@@ -29,7 +29,7 @@ public partial class ModelView : UserControl
     private ModelDocumentViewModel? Model => DataContext as ModelDocumentViewModel;
 
     private static CatalogNode? NodeAt(object? source) =>
-        (source as Visual)?.GetSelfAndVisualAncestors().OfType<TreeViewItem>().FirstOrDefault()?.DataContext as CatalogNode;
+        ((Visual)source!).GetSelfAndVisualAncestors().OfType<TreeViewItem>().FirstOrDefault()?.DataContext as CatalogNode;
 
     private void OnCatalogPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -58,12 +58,12 @@ public partial class ModelView : UserControl
     {
         if (NodeAt(e.Source) is { Id: { } id })
         {
-            Model?.Edit(id);
+            Model!.Edit(id);
         }
     }
 
     private void OnDiagramScrolled(object? sender, ScrollChangedEventArgs e) =>
-        (sender as ScrollViewer)?.GetVisualDescendants().OfType<DiagramCanvas>().FirstOrDefault()?.ReportViewport();
+        ((ScrollViewer)sender!).GetVisualDescendants().OfType<DiagramCanvas>().First().ReportViewport();
 
     /// <summary>The model asks whether a text box has the focus: the window's undo keys then leave its typing to it.</summary>
     protected override void OnDataContextChanged(EventArgs e)

@@ -66,6 +66,15 @@ public sealed class ModelSqlTests
     }
 
     [Fact]
+    [Feature("MODL-0063")]
+    public void The_driver_offers_its_designer_and_model_engineering()
+    {
+        var driver = new MySqlDriver();
+        driver.Designer.ShouldBeSameAs(MySqlDesigner.Instance);
+        driver.ModelSql.ShouldBeSameAs(Sql);
+    }
+
+    [Fact]
     [Feature("MODL-0061", "MODL-0054", "MODL-0062")]
     public void Writes_a_create_script_with_every_object_for_the_target_version()
     {

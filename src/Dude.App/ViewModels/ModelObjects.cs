@@ -39,8 +39,6 @@ public sealed partial class SchemaEditorViewModel(ModelDocumentViewModel documen
         Document.Edit(routine.Id);
     }
 
-    public static string Title => Loc.Instance["Design.Kind.schema"];
-
     public string Name
     {
         get => schema.Name;
@@ -449,6 +447,4 @@ public sealed class ModelOptionsViewModel(ModelDocumentViewModel document) : Obs
         value?.Trim() is { } text && System.Text.RegularExpressions.Regex.IsMatch(text, "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1))
             ? text.ToUpperInvariant()
             : current;
-
-    internal static string Number(double value) => value.ToString(CultureInfo.InvariantCulture);
 }
