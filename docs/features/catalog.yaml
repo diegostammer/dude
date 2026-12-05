@@ -46454,7 +46454,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/github-copilot/agent-mode
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -46470,7 +46470,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/release-notes-22
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -46486,7 +46486,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/release-notes-22
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -46503,7 +46503,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/release-notes-22
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -46519,7 +46519,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/github-copilot/query-performance-tuning-ssms-github-copilot
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -46568,7 +46568,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/github-copilot/chat-context
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -46584,7 +46584,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/release-notes-22
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -46616,7 +46616,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/release-notes-22
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -46664,7 +46664,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/release-notes-21
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -48298,7 +48298,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/notebooks/notebooks-sql-kernel
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -48410,7 +48410,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -48666,7 +48666,7 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
   status: planned
@@ -53466,7 +53466,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: equivalent
+  status: exception-candidate
 - id: PLAT-0003
   key: platform-packaging|cros platform desktop application
   title: Cross-platform desktop application

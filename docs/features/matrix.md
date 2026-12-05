@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3218 distinct features** · by status: equivalent 30, exception-candidate 28, out-of-scope 11, planned 3137, plugin-post-1.0 12
+**3218 distinct features** · by status: equivalent 29, exception-candidate 29, out-of-scope 11, planned 3137, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -28,12 +28,12 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M1 | 95 |
 | M2 | 924 |
 | M3 | 266 |
-| M4 | 505 |
+| M4 | 493 |
 | M5 | 460 |
 | M6 | 202 |
 | M7 | 243 |
 | M8 | 100 |
-| M9 | 240 |
+| M9 | 252 |
 | M10 | 105 |
 | M11 | 17 |
 | M12 | 12 |
@@ -2873,20 +2873,20 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | AI-0103 | Copilot code actions: document, explain, fix, optimize | sqlserver | M9 |  |  |  | ✔ |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | AI-0104 | Copilot code completions | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0105 | Next edit suggestions | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0106 | Agent tool approvals | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0107 | Agent opens tool windows | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0108 | Agent interacts with Object Explorer | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0109 | Agent diagnostic skills | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0110 | Agent query performance tuning | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0106 | Agent tool approvals | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0107 | Agent opens tool windows | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0108 | Agent interacts with Object Explorer | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0109 | Agent diagnostic skills | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0110 | Agent query performance tuning | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0111 | Database instructions via extended properties | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0112 | Copilot execution context user | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0113 | Chat context and threads | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0114 | Chat interacts with results pane | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0113 | Chat context and threads | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0114 | Chat interacts with results pane | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0115 | Copilot admin controls | generic | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0116 | Connection banner in responses | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0116 | Connection banner in responses | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0117 | Ask Copilot in feature search | generic | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0118 | Copilot walkthrough | generic | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| AI-0119 | Sync chat to active editor | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| AI-0119 | Sync chat to active editor | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | AI-0120 | Many AI providers including local Ollama | generic | M9 |  |  |  |  |  | ✔ |  |  |  |  | ✔ |  |  |  |  |  |
 | AI-0121 | AI chat with Ask, Edit and Agent modes | generic | M9 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | AI-0122 | AI context attachments and slash commands | generic | M9 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
@@ -2995,14 +2995,14 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | NOSQ-0001 | Jupyter notebooks | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0002 | SQL kernel notebooks | postgresql, sqlserver | M9 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
-| NOSQ-0003 | Change notebook connection | sqlserver | M4 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
+| NOSQ-0003 | Change notebook connection | sqlserver | M9 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0004 | Python kernel notebooks | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0005 | Notebook package manager | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0006 | PowerShell notebooks | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0007 | Kqlmagic in Python notebooks | kusto | post-1.0 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0008 | Kusto kernel notebooks | kusto | post-1.0 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0009 | Log Analytics kernel notebooks | loganalytics | post-1.0 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
-| NOSQ-0010 | Charts in SQL notebooks | sqlserver | M4 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
+| NOSQ-0010 | Charts in SQL notebooks | sqlserver | M9 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0011 | WYSIWYG markdown editing | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0012 | Run all and run cell | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0013 | Split and collapsible cells | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
@@ -3018,7 +3018,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | NOSQ-0023 | Move and convert cells | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0024 | Find in notebook | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0025 | Pin notebooks | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
-| NOSQ-0026 | SQL notebook results streaming | sqlserver | M4 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
+| NOSQ-0026 | SQL notebook results streaming | sqlserver | M9 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0027 | Spark kernels for Big Data Clusters | sqlserver | — |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0028 | .NET Interactive notebooks | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | NOSQ-0029 | Open notebook from browser | generic | M10 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |

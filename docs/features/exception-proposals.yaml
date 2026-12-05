@@ -120,3 +120,6 @@ CONN-0230: {decision: proposed, proposal: out-of-scope, reason: "LDAP SASL/GSSAP
 CONN-0231: {decision: proposed, proposal: out-of-scope, reason: "Native Kerberos authentication (authentication_kerberos) is a MySQL Enterprise server plugin: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against); MariaDB's GSSAPI (Kerberos) plugin is built under CONN-0007."}
 CONN-0215: {decision: proposed, proposal: equivalent, reason: "DUDE ships one managed client library (MySqlConnector, MIT) for MySQL and MariaDB, with every protocol option exposed; choosing a native libmysql/libmariadb is not needed."}
 EXTN-0057: {decision: proposed, proposal: equivalent, reason: "MySQL Utilities reached end of life and is replaced by MySQL Shell; DUDE opens MySQL Shell with the current session instead."}
+
+# M4 triage (2026-12-06): new exception candidates, awaiting the owner's decision.
+PLAT-0002: {decision: proposed, proposal: out-of-scope, reason: "Azure Arc data services are managed through Azure and Kubernetes (a vendor cloud service); nothing can be tested locally."}

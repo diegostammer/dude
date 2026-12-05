@@ -7,7 +7,7 @@ Features that depend on a vendor's own cloud service, server product, licensing 
 - **plugin-post-1.0**: needs a separate vendor server product. Optional plugin after 1.0.
 - **out-of-scope**: contradicts an owner decision, or the product no longer exists.
 
-Totals: equivalent 28, implement 36, out-of-scope 33, plugin-post-1.0 12, undecided 8
+Totals: equivalent 27, implement 36, out-of-scope 34, plugin-post-1.0 12, undecided 8
 
 | ID | Feature | Tools | Proposed | Reason | Decision |
 |---|---|---|---|---|---|
@@ -109,7 +109,7 @@ Totals: equivalent 28, implement 36, out-of-scope 33, plugin-post-1.0 12, undeci
 | EXTN-0048 | Plugin CLI, templates and signed marketplace | DBX | equivalent | dotnet new plugin template, signing tool and plugin index (M8). | approved |
 | EXTN-0057 | MySQL Utilities console | MySQL Workbench | equivalent | MySQL Utilities reached end of life and is replaced by MySQL Shell; DUDE opens MySQL Shell with the current session instead. | proposed |
 | EXTN-0058 | REST Data Services integration | Oracle SQL Developer | implement | ORDS is configured through PL/SQL packages in the database (M5). | approved |
-| PLAT-0002 | Azure Arc data services | Azure Data Studio | equivalent | Arc-enabled SQL Managed Instance connects as a normal SQL Server endpoint; Arc control plane is Azure-only. | approved |
+| PLAT-0002 | Azure Arc data services | Azure Data Studio | out-of-scope | Azure Arc data services are managed through Azure and Kubernetes (a vendor cloud service); nothing can be tested locally. | proposed |
 | PLAT-0005 | Usage data controls | Azure Data Studio | undecided |  | pending |
 | PLAT-0007 | Windows, Linux and macOS builds | Beekeeper Studio, DbGate, TablePro, HeidiSQL | implement | False positive: Windows, Linux and macOS builds (M1). | approved |
 | PLAT-0009 | Open-core licensing | Beekeeper Studio | undecided |  | pending |
