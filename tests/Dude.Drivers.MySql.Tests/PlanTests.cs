@@ -44,7 +44,7 @@ public abstract class PlanTests(ServerFixture server)
             lookup.Index.ShouldBe(lookup.Relation == "c" ? "PRIMARY" : "ix");
         }
 
-        if (server.AtLeast(new Version(8, 0), new Version(10, 6)))
+        if (server.AtLeast(new Version(8, 0), null))
         {
             reads.Single(r => r.Relation == "c").Operation.ShouldBe("Unique index lookup");
         }
@@ -64,10 +64,25 @@ public abstract class PlanTests(ServerFixture server)
 
         var plan = await session.ExplainAsync(Query, new ExplainOptions(), Ct);
         plan.RawFormat.ShouldBe("json");
+
+        // MySQL 9 writes the iterator tree (JSON format version 2) by default; earlier servers write query blocks.
+        if (plan.RawText.Contains("\"query_plan\"", StringComparison.Ordinal))
+        {
+            plan.Root.Operation.ShouldStartWith("Sort");
+            plan.Root.Descendants().Single(n => n.Relation == "c").Index.ShouldBe("PRIMARY");
+            plan.Root.Descendants().ShouldContain(n => n.Operation.StartsWith("Nested loop", StringComparison.Ordinal));
+            return;
+        }
+
         plan.Root.Operation.ShouldBe("Query block #1");
         var tables = plan.Root.Descendants().Where(n => n.Relation is not null).ToList();
         tables.Select(t => t.Relation).ShouldBe(["o", "c"], ignoreOrder: true);
-        tables.Single(t => t.Relation == "c").Index.ShouldBe("PRIMARY");
+        tables.ShouldAllBe(t => t.Index == null || t.Index == (t.Relation == "c" ? "PRIMARY" : "ix"), "old optimizers may scan both small tables");
+        if (server.AtLeast(new Version(8, 0), null))
+        {
+            tables.Single(t => t.Relation == "c").Index.ShouldBe("PRIMARY");
+        }
+
         plan.Root.Descendants().ShouldContain(n => n.Operation == "Nested loop");
     }
 
@@ -144,13 +159,43 @@ public sealed class PlanParserTests
     };
 
     [Fact]
+    public void Reads_the_json_format_version_2_as_its_iterator_tree()
+    {
+        const string json = """
+            {"query": "select 1", "query_type": "select", "json_schema_version": "2.0", "query_plan": {
+              "operation": "Sort: sum(o.total)", "access_type": "sort", "sort_fields": ["sum(o.total)"], "inputs": [
+                {"operation": "Nested loop inner join", "access_type": "join", "join_type": "inner join", "estimated_rows": 1.0, "estimated_total_cost": 0.9, "inputs": [
+                  {"alias": "o", "table_name": "po", "operation": "Table scan on o", "access_type": "table", "estimated_rows": 3.0, "estimated_total_cost": 0.55,
+                   "actual_rows": 3.0, "actual_loops": 2, "actual_first_row_ms": 0.01, "actual_last_row_ms": 0.04, "estimated_first_row_cost": 0.1},
+                  {"table_name": "pc", "operation": "Single-row index lookup on c using PRIMARY (id = o.cid)", "index_name": "PRIMARY", "estimated_rows": 1.0},
+                  "not an input"]},
+                {"access_type": "x", "inputs": "none"}]}}
+            """;
+        var plan = MySqlSession.ParseJsonPlan(json, analyzed: true);
+        plan.Analyzed.ShouldBeTrue();
+        plan.Root.Operation.ShouldBe("Sort: sum(o.total)");
+        plan.Root.Details["sort_fields"].ShouldBe("sum(o.total)");
+        var join = plan.Root.Children[0];
+        join.Details["join_type"].ShouldBe("inner join");
+        join.TotalCost.ShouldBe(0.9);
+        var scan = join.Children[0];
+        (scan.Relation, scan.EstimatedRows, scan.ActualRows, scan.Loops, scan.ActualStartupMs, scan.ActualTotalMs, scan.StartupCost).ShouldBe(("o", 3.0, 3.0, 2L, 0.01, 0.04, 0.1));
+        scan.Details.ShouldNotContainKey("table_name");
+        var lookup = join.Children[1];
+        (lookup.Relation, lookup.Index, lookup.Loops).ShouldBe(("pc", "PRIMARY", (long?)null));
+        join.Children.Count.ShouldBe(2, "only objects are inputs");
+        plan.Root.Children[1].Operation.ShouldBe("Operation", "a node without its text");
+        plan.Root.Children[1].Children.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Chooses_the_explain_statement_by_version()
     {
         var mysql8 = Profile("MySQL", "8.4.0", "explain-json", "explain-tree", "explain-analyze");
         MySqlSession.ExplainStatement(mysql8, "SELECT 1", new ExplainOptions()).ShouldBe(("EXPLAIN FORMAT=JSON SELECT 1", "json"));
         MySqlSession.ExplainStatement(mysql8, "SELECT 1", new ExplainOptions { Format = "TREE" }).ShouldBe(("EXPLAIN FORMAT=TREE SELECT 1", "tree"));
         MySqlSession.ExplainStatement(mysql8, "SELECT 1", new ExplainOptions { Analyze = true, Format = "json" }).ShouldBe(("EXPLAIN ANALYZE SELECT 1", "tree"));
-        MySqlSession.ExplainStatement(mysql8, "SELECT 1", new ExplainOptions { Format = "traditional" }).ShouldBe(("EXPLAIN SELECT 1", "traditional"));
+        MySqlSession.ExplainStatement(mysql8, "SELECT 1", new ExplainOptions { Format = "traditional" }).ShouldBe(("EXPLAIN FORMAT=TRADITIONAL SELECT 1", "traditional"));
         var mysql56 = Profile("MySQL", "5.6.51", "explain-json");
         MySqlSession.ExplainStatement(mysql56, "SELECT 1", new ExplainOptions { Format = "traditional" }).ShouldBe(("EXPLAIN EXTENDED SELECT 1", "traditional"));
         Should.Throw<NotSupportedException>(() => MySqlSession.ExplainStatement(mysql56, "SELECT 1", new ExplainOptions { Analyze = true })).Message.ShouldContain("MySQL 5.6.51");

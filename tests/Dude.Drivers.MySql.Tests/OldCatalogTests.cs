@@ -47,6 +47,24 @@ public abstract class OldCatalogTests(ServerFixture server)
     }
 
     [Fact]
+    public async Task Check_constraints_load_without_their_level_on_mariadb_before_10_5()
+    {
+        await using var session = await server.OpenAsync();
+        if (!session.Server.Supports("check-constraint-levels"))
+        {
+            return; // the real thing: the matrix runs this server's own catalog
+        }
+
+        session.Server = session.Server with { Features = session.Server.Features.Where(f => f != "check-constraint-levels").ToHashSet() };
+        await OkAsync(session, "DROP TABLE IF EXISTS old_ck");
+        await OkAsync(session, "CREATE TABLE old_ck (v int CHECK (v > 0), w int, CONSTRAINT w_ck CHECK (w < 9))");
+        var catalog = await session.InspectAsync(InspectionScope.Of("shop"), Ct);
+        catalog.Find(ObjectKind.Schema, "shop")!.Find(ObjectKind.Table, "old_ck")!.ChildrenOf(ObjectKind.CheckConstraint)
+            .Select(c => c.Name).ShouldContain("w_ck", "every check reads as a table check");
+        await OkAsync(session, "DROP TABLE old_ck");
+    }
+
+    [Fact]
     public async Task Monitors_and_explains_with_the_oldest_catalog()
     {
         await using var session = await StrippedAsync();

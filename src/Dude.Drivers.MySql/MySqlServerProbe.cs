@@ -35,6 +35,7 @@ internal static class MySqlServerProbe
     [
         ("check-constraints", "CHECK_CONSTRAINTS"),
         ("check-constraint-tables", "CHECK_CONSTRAINTS.TABLE_NAME"),
+        ("check-constraint-levels", "CHECK_CONSTRAINTS.LEVEL"),
         ("constraint-enforcement", "TABLE_CONSTRAINTS.ENFORCED"),
         ("generated-columns", "COLUMNS.GENERATION_EXPRESSION"),
         ("spatial-srid", "COLUMNS.SRS_ID"),

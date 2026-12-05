@@ -192,7 +192,7 @@ public sealed class UrlTests
         b.SslCert.ShouldBe("/c.pem");
         b.SslKey.ShouldBe("/k.pem");
         b.CertificatePassword.ShouldBe("kp");
-        b.TlsVersion.ShouldBe("TLS 1.1, TLS 1.2, TLS 1.3");
+        b.TlsVersion.ShouldBe("TLS 1.1, TLS 1.2", "the cipher list has no TLS 1.3 suite");
         b.UseCompression.ShouldBeTrue();
         b.Keepalive.ShouldBe(15u);
         b.InteractiveSession.ShouldBeTrue();
@@ -215,6 +215,20 @@ public sealed class UrlTests
         new[] { TlsMode.Disable, TlsMode.Allow, TlsMode.Prefer, TlsMode.Require, TlsMode.VerifyCa }
             .Select(m => MySqlDriver.ConnectionString(new ConnectionSettings { DriverId = "mysql", Tls = new TlsSettings { Mode = m } }).SslMode)
             .ShouldBe([MySqlSslMode.None, MySqlSslMode.Preferred, MySqlSslMode.Preferred, MySqlSslMode.Required, MySqlSslMode.VerifyCA]);
+        // Without a list of its own, DHE suites are offered beside .NET's ECDHE ones (old servers have only DHE); where
+        // .NET cannot set a list, the system's applies.
+        MySqlTls.CipherPolicySupported = true;
+        try
+        {
+            MySqlDriver.ConnectionString(new ConnectionSettings { DriverId = "mysql" }).TlsCipherSuites.ShouldBe(MySqlTls.DefaultCipherSuites);
+            MySqlTls.CipherPolicySupported = false;
+            MySqlDriver.ConnectionString(new ConnectionSettings { DriverId = "mysql" }).TlsCipherSuites.ShouldBeNullOrEmpty();
+        }
+        finally
+        {
+            MySqlTls.CipherPolicySupported = OperatingSystem.IsLinux();
+        }
+
         var empty = MySqlDriver.ConnectionString(new ConnectionSettings { DriverId = "mysql", Database = string.Empty });
         empty.Database.ShouldBeEmpty();
         empty.UserID.ShouldBeEmpty();
@@ -253,6 +267,10 @@ public sealed class UrlTests
     public void Verifies_against_the_trusted_authorities_and_the_system_store()
     {
         static TlsSettings Verify(TlsMode mode = TlsMode.VerifyFull) => new() { Mode = mode };
+        MySqlTls.VersionsFor("TLS 1.2, TLS 1.3", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256").ShouldBe("TLS 1.2", "no TLS 1.3 suite: no TLS 1.3");
+        MySqlTls.VersionsFor("", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256").ShouldBe("TLS 1.0, TLS 1.1, TLS 1.2");
+        MySqlTls.VersionsFor("TLS 1.2, TLS 1.3", "TLS_DHE_RSA_WITH_AES_128_GCM_SHA256, tls_aes_128_gcm_sha256").ShouldBe("TLS 1.2, TLS 1.3");
+        MySqlTls.VersionsFor("TLS 1.3", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256").ShouldBe("TLS 1.3", "the user's own conflict, reported by the connection");
         MySqlTls.NeedsOwnVerification(Verify()).ShouldBeFalse();
         MySqlTls.NeedsOwnVerification(Verify() with { RootCertificate = "/ca.pem" }).ShouldBeFalse("MySqlConnector checks a CA file itself");
         MySqlTls.NeedsOwnVerification(Verify(TlsMode.VerifyCa) with { TrustedCertificates = ["/corp.pem"] }).ShouldBeTrue();

@@ -113,6 +113,7 @@ public sealed class MySqlDriver : IDriver
                 _ => MySqlSslMode.VerifyFull,
             },
             TlsVersion = MySqlTls.Versions(settings.Tls.MinimumProtocol),
+            TlsCipherSuites = MySqlTls.CipherPolicySupported ? MySqlTls.DefaultCipherSuites : null,
         };
 
         if (!MySqlTls.NeedsOwnVerification(settings.Tls) && settings.Tls.RootCertificate is { } ca)
@@ -186,6 +187,7 @@ public sealed class MySqlDriver : IDriver
                     break;
                 case "tls_cipher_list":
                     builder.TlsCipherSuites = value;
+                    builder.TlsVersion = MySqlTls.VersionsFor(builder.TlsVersion, value);
                     break;
                 case "server_spn":
                     builder.ServerSPN = value;

@@ -306,13 +306,14 @@ public sealed partial class MySqlSession : ISchemaInspector
             return;
         }
 
-        // MariaDB's CHECK_CONSTRAINTS names the table (and has column-level checks); MySQL's joins TABLE_CONSTRAINTS for it.
+        // MariaDB's CHECK_CONSTRAINTS names the table (and, from 10.5.10, tells column-level checks apart); MySQL's joins
+        // TABLE_CONSTRAINTS for it.
         var enforced = Has("constraint-enforcement") ? "tc.ENFORCED" : "'YES'";
         var (checkFilter, checkParameters) = Has("check-constraint-tables")
             ? Filter("CONSTRAINT_SCHEMA", schemas, "TABLE_NAME", onlyName)
             : Filter("tc.TABLE_SCHEMA", schemas, "tc.TABLE_NAME", onlyName);
         var sql = Has("check-constraint-tables")
-            ? $"SELECT CONSTRAINT_SCHEMA, TABLE_NAME, CONSTRAINT_NAME, CHECK_CLAUSE, 'YES', LEVEL FROM information_schema.CHECK_CONSTRAINTS WHERE {checkFilter} ORDER BY 1, 2, 3"
+            ? $"SELECT CONSTRAINT_SCHEMA, TABLE_NAME, CONSTRAINT_NAME, CHECK_CLAUSE, 'YES', {(Has("check-constraint-levels") ? "LEVEL" : "'Table'")} FROM information_schema.CHECK_CONSTRAINTS WHERE {checkFilter} ORDER BY 1, 2, 3"
             : $"SELECT tc.TABLE_SCHEMA, tc.TABLE_NAME, tc.CONSTRAINT_NAME, cc.CHECK_CLAUSE, {enforced}, 'Table' FROM information_schema.TABLE_CONSTRAINTS tc " +
               "JOIN information_schema.CHECK_CONSTRAINTS cc ON cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA AND cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME " +
               $"WHERE {checkFilter} AND tc.CONSTRAINT_TYPE = 'CHECK' ORDER BY 1, 2, 3";

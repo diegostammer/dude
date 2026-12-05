@@ -95,10 +95,12 @@ public abstract class ConnectionTests(ServerFixture server)
         RequireTls();
         var tls13 = server.AtLeast(new Version(8, 0), new Version(10, 4));
         var settings = server.Settings with { Tls = new TlsSettings { Mode = TlsMode.Require, MinimumProtocol = tls13 ? "1.3" : "1.2" } };
-        settings = settings.WithProperty("tls_cipher_list", tls13 ? "TLS_AES_128_GCM_SHA256" : "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256");
+        // MySQL 5.7's images (OpenSSL 1.0) offer no ECDHE key exchange, only DHE.
+        var tls12Suite = server.IsMariaDb ? "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256" : "TLS_DHE_RSA_WITH_AES_128_GCM_SHA256";
+        settings = settings.WithProperty("tls_cipher_list", tls13 ? "TLS_AES_128_GCM_SHA256" : tls12Suite);
         await using var session = await server.OpenAsync(settings);
         (await RowsAsync(session, "SHOW SESSION STATUS LIKE 'Ssl_version'"))[0][1].ShouldBe(tls13 ? "TLSv1.3" : "TLSv1.2");
-        (await CipherAsync(session)).ShouldBe(tls13 ? "TLS_AES_128_GCM_SHA256" : "ECDHE-RSA-AES128-GCM-SHA256");
+        (await CipherAsync(session)).ShouldBe(tls13 ? "TLS_AES_128_GCM_SHA256" : server.IsMariaDb ? "ECDHE-RSA-AES128-GCM-SHA256" : "DHE-RSA-AES128-GCM-SHA256");
     }
 
     [Fact]

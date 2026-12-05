@@ -72,8 +72,9 @@ public sealed partial class MySqlSession : IPlanProvider
             Json when server.Supports("explain-json") => ($"EXPLAIN FORMAT=JSON {sql}", Json),
             Tree when server.Supports("explain-tree") => ($"EXPLAIN FORMAT=TREE {sql}", Tree),
 
-            // Before MySQL 5.7 the filtered column needs EXTENDED.
-            Traditional => (server.AtLeast(5, 7) || server.Product == "MariaDB" ? $"EXPLAIN {sql}" : $"EXPLAIN EXTENDED {sql}", Traditional),
+            // Before MySQL 5.7 the filtered column needs EXTENDED; from 5.7 the format is named, as explain_format may be TREE
+            // (MySQL 9's default). MariaDB has no FORMAT=TRADITIONAL.
+            Traditional => (server.Product == "MariaDB" ? $"EXPLAIN {sql}" : server.AtLeast(5, 7) ? $"EXPLAIN FORMAT=TRADITIONAL {sql}" : $"EXPLAIN EXTENDED {sql}", Traditional),
             _ => throw new NotSupportedException($"{server.DisplayName} has no '{options.Format}' plan format."),
         };
     }
@@ -158,6 +159,11 @@ public sealed partial class MySqlSession : IPlanProvider
         ArgumentNullException.ThrowIfNull(json);
         using var document = JsonDocument.Parse(json);
         var top = document.RootElement;
+        if (top.TryGetProperty("query_plan", out var tree))
+        {
+            return new QueryPlan(IteratorNode(tree), json, "json") { Analyzed = analyzed };
+        }
+
         var block = top.GetProperty("query_block");
         var root = JsonNode("query_block", block);
         var total = block.TryGetProperty("r_total_time_ms", out var time) && time.ValueKind == JsonValueKind.Number ? time.GetDouble() : (double?)null;
@@ -238,6 +244,48 @@ public sealed partial class MySqlSession : IPlanProvider
             {
                 node.Details[property.Name] = Scalar(value);
             }
+        }
+
+        return node;
+    }
+
+    /// <summary>Keys of a version 2 node read into the node itself rather than its details.</summary>
+    private static readonly HashSet<string> IteratorKeys = new(StringComparer.Ordinal)
+    {
+        "operation", "inputs", "alias", "table_name", "index_name", "estimated_rows", "estimated_total_cost", "estimated_first_row_cost",
+        "actual_rows", "actual_loops", "actual_first_row_ms", "actual_last_row_ms",
+    };
+
+    /// <summary>
+    /// A node of MySQL's JSON format version 2 (explain_json_format_version = 2, MySQL 9's default): the iterator tree of
+    /// the TREE format, each node with its operation text, estimates, measurements and inputs.
+    /// </summary>
+    private static PlanNode IteratorNode(JsonElement element)
+    {
+        double? Num(string name) => element.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
+        string? Text(string name) => element.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+        var loops = Num("actual_loops");
+        var node = new PlanNode(Text("operation") ?? "Operation")
+        {
+            Relation = Text("alias") ?? Text("table_name"),
+            Index = Text("index_name"),
+            EstimatedRows = Num("estimated_rows"),
+            TotalCost = Num("estimated_total_cost"),
+            StartupCost = Num("estimated_first_row_cost"),
+            ActualRows = Num("actual_rows"),
+            ActualStartupMs = Num("actual_first_row_ms"),
+            ActualTotalMs = Num("actual_last_row_ms"),
+            Loops = loops is { } l ? (long)l : null,
+        };
+        foreach (var property in element.EnumerateObject().Where(p => !IteratorKeys.Contains(p.Name)))
+        {
+            node.Details[property.Name] = Scalar(property.Value);
+        }
+
+        if (element.TryGetProperty("inputs", out var inputs) && inputs.ValueKind == JsonValueKind.Array)
+        {
+            node.Children.AddRange(inputs.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Object).Select(IteratorNode));
         }
 
         return node;
