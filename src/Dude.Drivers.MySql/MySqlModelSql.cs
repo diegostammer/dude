@@ -24,6 +24,11 @@ public sealed partial class MySqlModelSql : IModelSql
         "YEAR", "JSON", "GEOMETRY", "POINT", "LINESTRING", "POLYGON",
     ];
 
+    public ModelFeatures Features =>
+        ModelFeatures.NumericFlags | ModelFeatures.Charsets | ModelFeatures.OnUpdate | ModelFeatures.IndexOptions | ModelFeatures.IndexMethods
+        | ModelFeatures.FullTextSpatial | ModelFeatures.StorageEngines | ModelFeatures.Partitioning | ModelFeatures.UnenforcedChecks
+        | ModelFeatures.TriggerOrder | ModelFeatures.ViewAlgorithms | ModelFeatures.OnlineAlter;
+
     public IReadOnlyList<string> StorageEngines { get; } = ["InnoDB", "MyISAM", "MEMORY", "ARCHIVE", "CSV", "BLACKHOLE", "Aria", "ROCKSDB"];
 
     public string ShowCreateTable(string schema, string table) => $"SHOW CREATE TABLE {Q(schema)}.{Q(table)}";

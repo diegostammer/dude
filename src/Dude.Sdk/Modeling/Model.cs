@@ -13,7 +13,10 @@ public sealed class DataModel
 
     public string Name { get; set; } = "Model";
 
-    /// <summary>The engine the model targets ("mysql").</summary>
+    /// <summary>
+    /// The engine the model targets: the id of the driver whose forward and reverse engineering it uses ("mysql" for
+    /// MySQL and MariaDB, "sqlserver" for SQL Server and Azure SQL). The version is <see cref="ModelOptions.TargetVersion"/>.
+    /// </summary>
     public string Engine { get; set; } = "mysql";
 
     public List<ModelSchema> Schemas { get; set; } = [];
@@ -35,18 +38,21 @@ public sealed class DataModel
     public IEnumerable<(ModelSchema Schema, ModelTable Table)> AllTables() =>
         Schemas.SelectMany(s => s.Tables.Select(t => (s, t)));
 
-    /// <summary>The schema, table, view or routine group with this id, or null.</summary>
+    /// <summary>The schema, table, view, routine, routine group, sequence, synonym or data type with this id, or null.</summary>
     public object? Find(string id) =>
         Schemas.FirstOrDefault(s => s.Id == id) as object
         ?? Schemas.SelectMany(s => s.Tables).FirstOrDefault(t => t.Id == id) as object
         ?? Schemas.SelectMany(s => s.Views).FirstOrDefault(v => v.Id == id) as object
         ?? Schemas.SelectMany(s => s.Routines).FirstOrDefault(r => r.Id == id) as object
         ?? Schemas.SelectMany(s => s.RoutineGroups).FirstOrDefault(g => g.Id == id) as object
+        ?? Schemas.SelectMany(s => s.Sequences).FirstOrDefault(q => q.Id == id) as object
+        ?? Schemas.SelectMany(s => s.Synonyms).FirstOrDefault(y => y.Id == id) as object
         ?? DataTypes.FirstOrDefault(t => t.Id == id);
 
     /// <summary>The schema that holds the object with this id, or null.</summary>
     public ModelSchema? SchemaOf(string id) => Schemas.FirstOrDefault(s =>
-        s.Tables.Any(t => t.Id == id) || s.Views.Any(v => v.Id == id) || s.Routines.Any(r => r.Id == id) || s.RoutineGroups.Any(g => g.Id == id));
+        s.Tables.Any(t => t.Id == id) || s.Views.Any(v => v.Id == id) || s.Routines.Any(r => r.Id == id) || s.RoutineGroups.Any(g => g.Id == id)
+        || s.Sequences.Any(q => q.Id == id) || s.Synonyms.Any(y => y.Id == id));
 
     /// <summary>A new short id for a model object.</summary>
     public static string NewId() => Guid.NewGuid().ToString("N")[..12];
@@ -143,6 +149,12 @@ public sealed class ModelSchema
 
     public List<ModelRoutineGroup> RoutineGroups { get; set; } = [];
 
+    /// <summary>Number generators (SQL Server, MariaDB, Oracle, PostgreSQL).</summary>
+    public List<ModelSequence> Sequences { get; set; } = [];
+
+    /// <summary>Other names of objects (SQL Server, Oracle).</summary>
+    public List<ModelSynonym> Synonyms { get; set; } = [];
+
     public ModelTable? Table(string name) => Tables.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
 }
 
@@ -167,6 +179,27 @@ public sealed class ModelTable
     public string? KeyBlockSize { get; set; }
 
     public string? StatsPersistent { get; set; }
+
+    /// <summary>Kept in memory (SQL Server In-Memory OLTP).</summary>
+    public bool MemoryOptimized { get; set; }
+
+    /// <summary>SCHEMA_AND_DATA or SCHEMA_ONLY for a memory-optimized table; null for the default (SCHEMA_AND_DATA).</summary>
+    public string? Durability { get; set; }
+
+    /// <summary>System-versioned (temporal): the server keeps old rows in <see cref="HistoryTable"/>; the period columns are the two with <see cref="ModelColumn.GeneratedAlways"/>.</summary>
+    public bool SystemVersioned { get; set; }
+
+    /// <summary>The history table of a system-versioned table ("schema.name" or "name"), or null for the server's own name.</summary>
+    public string? HistoryTable { get; set; }
+
+    /// <summary>"node" or "edge" for a graph table (SQL Server), or null.</summary>
+    public string? Graph { get; set; }
+
+    /// <summary>The filegroup (SQL Server) or tablespace the table is stored in, or null for the default.</summary>
+    public string? Filegroup { get; set; }
+
+    /// <summary>Data compression: NONE, ROW or PAGE (SQL Server), or null for none.</summary>
+    public string? Compression { get; set; }
 
     public List<ModelColumn> Columns { get; set; } = [];
 
@@ -232,6 +265,21 @@ public sealed class ModelColumn
 
     public string? Comment { get; set; }
 
+    /// <summary>The first value of an identity (auto-increment) column, or null for 1.</summary>
+    public string? IdentitySeed { get; set; }
+
+    /// <summary>The step of an identity column, or null for 1.</summary>
+    public string? IdentityIncrement { get; set; }
+
+    /// <summary>A sparse column: NULLs take no space (SQL Server).</summary>
+    public bool Sparse { get; set; }
+
+    /// <summary>"ROW START" or "ROW END": a period column of a system-versioned table the server fills; null for others.</summary>
+    public string? GeneratedAlways { get; set; }
+
+    /// <summary>Left out of SELECT * (SQL Server period columns).</summary>
+    public bool Hidden { get; set; }
+
     /// <summary>
     /// While a table is edited: the name the column has on the server (or in the saved table), so that a change becomes
     /// CHANGE COLUMN rather than DROP and ADD. Not stored.
@@ -249,6 +297,15 @@ public enum IndexKind
     Index,
     FullText,
     Spatial,
+
+    /// <summary>A column store (SQL Server): clustered, the whole table, or nonclustered on chosen columns.</summary>
+    Columnstore,
+
+    /// <summary>An index on the paths of a JSON column (SQL Server 2025).</summary>
+    Json,
+
+    /// <summary>An approximate nearest-neighbour index on a vector column (SQL Server 2025).</summary>
+    Vector,
 }
 
 public sealed class ModelIndex
@@ -270,6 +327,21 @@ public sealed class ModelIndex
     public string? Parser { get; set; }
 
     public bool Visible { get; set; } = true;
+
+    /// <summary>The table's rows are stored in this index's order (SQL Server); null for the engine's default (the primary key).</summary>
+    public bool? Clustered { get; set; }
+
+    /// <summary>Columns stored in the index's leaf level without being keys (SQL Server INCLUDE).</summary>
+    public List<string> Included { get; set; } = [];
+
+    /// <summary>The WHERE predicate of a filtered index, or null.</summary>
+    public string? Filter { get; set; }
+
+    /// <summary>Buckets of a hash index of a memory-optimized table.</summary>
+    public int? BucketCount { get; set; }
+
+    /// <summary>Further options as SQL: a JSON index's FOR ('$.path', …) or a vector index's WITH (METRIC = 'cosine').</summary>
+    public string? Options { get; set; }
 }
 
 public sealed class ModelIndexColumn
@@ -346,6 +418,12 @@ public sealed class ModelPartitioning
     /// <summary>The expression or column list partitioned by.</summary>
     public string Expression { get; set; } = string.Empty;
 
+    /// <summary>
+    /// An existing partition scheme the table is stored on (SQL Server, method SCHEME). With RANGE LEFT or RANGE RIGHT
+    /// and listed partitions, forward engineering creates the function and the scheme (named pf_ and ps_ after the table).
+    /// </summary>
+    public string? Scheme { get; set; }
+
     /// <summary>PARTITIONS n (HASH and KEY without listed partitions).</summary>
     public int? Count { get; set; }
 
@@ -386,6 +464,9 @@ public sealed class ModelView
     /// <summary>CASCADED or LOCAL check option, or null.</summary>
     public string? CheckOption { get; set; }
 
+    /// <summary>The view is bound to the tables it reads: they cannot change under it (SQL Server WITH SCHEMABINDING).</summary>
+    public bool SchemaBinding { get; set; }
+
     public string? Comment { get; set; }
 }
 
@@ -400,6 +481,48 @@ public sealed class ModelRoutine
 
     /// <summary>The whole CREATE statement.</summary>
     public string Definition { get; set; } = string.Empty;
+
+    public string? Comment { get; set; }
+}
+
+/// <summary>A sequence: numbers handed out in order.</summary>
+public sealed class ModelSequence
+{
+    public string Id { get; set; } = DataModel.NewId();
+
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The numbers' type.</summary>
+    public string Type { get; set; } = "BIGINT";
+
+    /// <summary>The first number, or null for the type's minimum (ascending) or maximum (descending).</summary>
+    public string? Start { get; set; }
+
+    /// <summary>The step, or null for 1.</summary>
+    public string? Increment { get; set; }
+
+    public string? Minimum { get; set; }
+
+    public string? Maximum { get; set; }
+
+    /// <summary>After the last number, start again.</summary>
+    public bool Cycle { get; set; }
+
+    /// <summary>Numbers kept ready in memory: a count, "0" for none, or null for the server's default.</summary>
+    public string? Cache { get; set; }
+
+    public string? Comment { get; set; }
+}
+
+/// <summary>A synonym: another name for an object, maybe of another database or server.</summary>
+public sealed class ModelSynonym
+{
+    public string Id { get; set; } = DataModel.NewId();
+
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The object it names, as written ("dbo.orders", "otherdb.dbo.t", "server.db.dbo.t").</summary>
+    public string Target { get; set; } = string.Empty;
 
     public string? Comment { get; set; }
 }
