@@ -54488,3 +54488,210 @@
   acceptance: null
   tests: []
   status: equivalent
+- id: MONI-0141
+  key: owner|MONI-0141
+  title: Plan viewer for every engine
+  description: 'One plan viewer works for every engine DUDE supports: from a console or a saved plan it draws the engine''s
+    execution plan as an operator tree or graph with estimated and actual rows, cost and time per operator, hot spots coloured
+    by share of cost or time, and warnings; the plan source follows the engine and version (EXPLAIN in its text, JSON, XML
+    or tree forms, showplans, query profiles, PROFILE, access plans, pipeline plans).'
+  category: monitoring-performance
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M15
+  acceptance: Given a console on any supported engine, when the user asks for the plan of a statement, then the plan viewer
+    shows that engine's plan as an operator tree with cost, rows and time per operator, and the most expensive operators stand
+    out.
+  tests: []
+  status: planned
+  origin: owner
+- id: MONI-0142
+  key: owner|MONI-0142
+  title: Estimated and actual plans with operator details
+  description: For each engine the viewer offers the estimated plan and, where the engine can run the statement to measure
+    it, the actual plan; selecting an operator shows all its properties (predicates, indexes, buffers, memory, partitions,
+    parallelism, spills) in the engine's own terms, and estimated-versus-actual mismatches are marked.
+  category: monitoring-performance
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M15
+  acceptance: Given a statement on an engine that can measure plans, when the actual plan is requested, then each operator
+    shows actual rows and time beside the estimates and large misestimates are highlighted.
+  tests: []
+  status: planned
+  origin: owner
+- id: MONI-0143
+  key: owner|MONI-0143
+  title: Raw plan formats, saved plans and export
+  description: Every plan can be seen in its raw forms (text, JSON, XML, tree), copied, saved in the engine's own file format
+    or DUDE's, opened again later without a connection, pasted in from elsewhere, and exported as an image or document.
+  category: monitoring-performance
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M15
+  acceptance: Given a plan shown in the viewer, when it is saved and opened again without a connection, then the same operator
+    tree and properties appear, and the raw text, JSON or XML form can be copied.
+  tests: []
+  status: planned
+  origin: owner
+- id: MONI-0144
+  key: owner|MONI-0144
+  title: Compare plans and plan history
+  description: Two plans of the same or different statements, versions or servers can be compared side by side with their
+    differing operators, costs and row counts marked; the plans of a statement are kept in a history so a plan change can
+    be found.
+  category: monitoring-performance
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M15
+  acceptance: Given two plans of the same statement before and after an index change, when they are compared, then the changed
+    operators and the cost and row differences are marked.
+  tests: []
+  status: planned
+  origin: owner
+- id: MONI-0145
+  key: owner|MONI-0145
+  title: Nearest equivalent for engines without query plans
+  description: 'Engines without SQL execution plans get the closest equivalent in the same viewer: query profiles and execution
+    graphs for warehouse engines, aggregation and find explain for document stores, profile and trace output for search and
+    wide-column stores, command latency and slow logs for key-value stores, consumed capacity for key-value cloud stores,
+    so every engine has a plan view.'
+  category: monitoring-performance
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M15
+  acceptance: Given a console on an engine without SQL plans, when the plan is requested, then the viewer shows that engine's
+    nearest equivalent (profile, trace, explain or capacity) in the same operator view.
+  tests: []
+  status: planned
+  origin: owner

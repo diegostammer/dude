@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3218 distinct features** · by status: equivalent 30, exception-candidate 14, out-of-scope 11, planned 3151, plugin-post-1.0 12
+**3223 distinct features** · by status: equivalent 30, exception-candidate 14, out-of-scope 11, planned 3156, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -39,6 +39,7 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M12 | 12 |
 | M13 | 19 |
 | M14 | 6 |
+| M15 | 5 |
 | post-1.0 | 12 |
 | none | 11 |
 
@@ -2405,7 +2406,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | ADMN-0166 | LogMiner front end | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | ADMN-0167 | Objects flashback | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 
-## monitoring-performance (140)
+## monitoring-performance (145)
 
 | ID | Feature | Engines | MS | **DG** | NAV | MWB | SSMS | DBV | TBS | BKS | DBX | DBG | OSD | TBP | DVIS | ADS | PLSD | HEI | TOAD |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2549,6 +2550,11 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | MONI-0138 | Index monitoring | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | MONI-0139 | Redo log manager and switch frequency map | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | MONI-0140 | Spotlight on Oracle integration | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
+| MONI-0141 | Plan viewer for every engine | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M15 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| MONI-0142 | Estimated and actual plans with operator details | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M15 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| MONI-0143 | Raw plan formats, saved plans and export | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M15 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| MONI-0144 | Compare plans and plan history | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M15 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| MONI-0145 | Nearest equivalent for engines without query plans | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M15 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 ## debugging-profiling (53)
 
