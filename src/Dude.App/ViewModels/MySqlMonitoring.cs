@@ -294,7 +294,7 @@ public sealed partial class PerformanceDashboardViewModel : MonitorDocument
             tile.Add(value, rate ? Format(value) + "/s" : Format(value));
             tile.Detail = rate
                 ? Loc.Instance.Format("Perf.RateDetail", Format(total), Format(value))
-                : Loc.Instance.Format("Perf.LevelDetail", Format(value), Format(tile.History.Count == 0 ? value : tile.History.Max()));
+                : Loc.Instance.Format("Perf.LevelDetail", Format(value), Format(tile.History.Max()));
         }
 
         var commands = status.Where(p => p.Key.StartsWith("Com_", StringComparison.OrdinalIgnoreCase) && !p.Key.StartsWith("Com_stmt", StringComparison.OrdinalIgnoreCase))

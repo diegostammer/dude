@@ -64,14 +64,22 @@ public sealed partial class PlanRowViewModel : ObservableObject
     /// The access type as a colour from cheap to costly: blue for single-row lookups, green for index lookups, amber for
     /// ranges, orange for full index scans and red for full table scans; null when the engine reports none.
     /// </summary>
-    public string? AccessColor => AccessType?.ToUpperInvariant() switch
+    public string? AccessColor => AccessType is { } type && AccessColors.TryGetValue(type, out var color) ? color : null;
+
+    private static readonly Dictionary<string, string> AccessColors = new(StringComparer.OrdinalIgnoreCase)
     {
-        "SYSTEM" or "CONST" or "EQ_REF" => "#1F6FEB",
-        "REF" or "REF_OR_NULL" or "FULLTEXT" or "UNIQUE_SUBQUERY" or "INDEX_SUBQUERY" => "#2DA44E",
-        "RANGE" or "INDEX_MERGE" => "#BF8700",
-        "INDEX" => "#E8743B",
-        "ALL" => "#CF222E",
-        _ => null,
+        ["system"] = "#1F6FEB",
+        ["const"] = "#1F6FEB",
+        ["eq_ref"] = "#1F6FEB",
+        ["ref"] = "#2DA44E",
+        ["ref_or_null"] = "#2DA44E",
+        ["fulltext"] = "#2DA44E",
+        ["unique_subquery"] = "#2DA44E",
+        ["index_subquery"] = "#2DA44E",
+        ["range"] = "#BF8700",
+        ["index_merge"] = "#BF8700",
+        ["index"] = "#E8743B",
+        ["ALL"] = "#CF222E",
     };
 
     /// <summary>What a diagram box says under its operation: the table read and the index (key) used.</summary>

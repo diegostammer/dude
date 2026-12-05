@@ -115,7 +115,7 @@ public sealed partial class MySqlUsersViewModel : AdminDocument
         foreach (var (key, privileges) in Presets)
         {
             var preset = new RolePreset(key, privileges);
-            preset.PropertyChanged += (_, e) => PresetToggled(preset, e.PropertyName);
+            preset.PropertyChanged += (_, _) => PresetToggled(preset); // IsChecked is its only changing property
             RolePresets.Add(preset);
         }
     }
@@ -134,15 +134,15 @@ public sealed partial class MySqlUsersViewModel : AdminDocument
 
     /// <summary>MariaDB (its own syntax for plugins and roles).</summary>
     [ObservableProperty]
-    public partial bool IsMariaDb { get; private set; }
+    public partial bool IsMariaDb { get; internal set; }
 
     /// <summary>The server has ALTER USER with expiry, lock and limits (MySQL 5.7.6+, MariaDB 10.4+).</summary>
     [ObservableProperty]
-    public partial bool HasAlterUser { get; private set; }
+    public partial bool HasAlterUser { get; internal set; }
 
     /// <summary>Failed-login lock and random passwords (MySQL 8.0.19+).</summary>
     [ObservableProperty]
-    public partial bool HasLoginLock { get; private set; }
+    public partial bool HasLoginLock { get; internal set; }
 
     /// <summary>The server has roles (MySQL 8.0+, MariaDB 10.0.5+).</summary>
     [ObservableProperty]
@@ -516,9 +516,9 @@ public sealed partial class MySqlUsersViewModel : AdminDocument
         ["REPLICATION_SLAVE_ADMIN"] = "REPLICATION SLAVE ADMIN",
     };
 
-    private void PresetToggled(RolePreset preset, string? property)
+    private void PresetToggled(RolePreset preset)
     {
-        if (property != nameof(RolePreset.IsChecked) || _presetsChanging)
+        if (_presetsChanging)
         {
             return;
         }
@@ -551,7 +551,7 @@ public sealed partial class MySqlUsersViewModel : AdminDocument
 
         var name = Name(target);
         var d = Dialect;
-        var plugin = Plugin is { Length: > 0 } chosen && chosen != (_loaded.GetValueOrDefault("plugin") ?? string.Empty) ? chosen : null;
+        var plugin = Plugin is { Length: > 0 } chosen && chosen != _loaded.GetValueOrDefault("plugin") ? chosen : null;
         if (Password.Length > 0 || plugin is not null)
         {
             statements.Add(PasswordStatement(name, plugin, Password.Length > 0 ? Password : null));

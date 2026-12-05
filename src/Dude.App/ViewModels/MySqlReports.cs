@@ -283,7 +283,8 @@ public sealed partial class MySqlReportsViewModel : AdminDocument
             if (line.EndsWith(delimiter, StringComparison.Ordinal))
             {
                 current.Append(line.AsSpan(0, line.Length - delimiter.Length));
-                if (current.ToString().Trim() is { Length: > 0 } statement)
+                var statement = current.ToString().Trim();
+                if (statement.Length > 0)
                 {
                     statements.Add(statement);
                 }
@@ -296,7 +297,8 @@ public sealed partial class MySqlReportsViewModel : AdminDocument
             }
         }
 
-        if (current.ToString().Trim() is { Length: > 0 } last)
+        var last = current.ToString().Trim();
+        if (last.Length > 0)
         {
             statements.Add(last);
         }

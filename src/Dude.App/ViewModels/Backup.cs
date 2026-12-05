@@ -222,9 +222,7 @@ public abstract partial class BackupToolDocument : SourceDocument
     partial void OnServerProductChanged(string? value) => ProductChanged();
 
     /// <summary>A new product may have other tools: a format they lack falls back to the first they have.</summary>
-    protected virtual void ProductChanged()
-    {
-    }
+    protected abstract void ProductChanged();
 
     protected INativeBackupTools? Tools => Services.Drivers.Get(Source.DriverId).BackupTools?.ForProduct(ServerProduct);
 

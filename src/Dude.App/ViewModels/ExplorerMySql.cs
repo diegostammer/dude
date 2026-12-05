@@ -15,7 +15,7 @@ public sealed partial class ExplorerToolViewModel
     {
         if (IsMySqlSource)
         {
-            AdminRequested?.Invoke(this, (kind, (ExplorerNode?)Selected ?? SelectedSource!));
+            AdminRequested?.Invoke(this, (kind, Selected!)); // a MySQL source is selected, so a node is
         }
     }
 
