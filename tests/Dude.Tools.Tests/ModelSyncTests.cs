@@ -50,6 +50,7 @@ public sealed class ModelSyncTests
             new() { Name = "by_name", Kind = IndexKind.Index, Columns = [new() { Column = "name" }] },
         ]);
         var same = Table("same", "id");
+        same.Columns[0].Type = "int(11)"; // a server before MySQL 8.0.19 shows INT with its display width
         same.AutoIncrement = "7";
         same.ForeignKeys.Add(new() { Name = "fk_same", Columns = ["id"], ReferencedTable = "customers", ReferencedColumns = ["id"] });
         same.Indexes.Add(new() { Name = "fk_same", Kind = IndexKind.Index, Columns = [new() { Column = "id" }] }); // made by the server for the key
@@ -92,6 +93,17 @@ public sealed class ModelSyncTests
 
         ModelSync.Compare(Model(), Model(), Sql, ["shop", "plans"]).ShouldBeEmpty("a model matches itself");
         ModelSync.Compare(Model(), Database(), Sql, []).ShouldBeEmpty("no schema chosen");
+
+        // A display width the model states is compared.
+        DataModel Widths(string type)
+        {
+            var table = Table("t", "id");
+            table.Columns[0].Type = type;
+            return new DataModel { Schemas = [new ModelSchema { Name = "w", Tables = [table] }] };
+        }
+
+        ModelSync.Compare(Widths("INT(5)"), Widths("INT(11)"), Sql, ["w"]).ShouldHaveSingleItem().Change.ShouldBe(SyncChange.Different);
+        ModelSync.Compare(Widths("BIGINT"), Widths("BIGINT(20)"), Sql, ["w"]).ShouldBeEmpty();
     }
 
     [Fact]

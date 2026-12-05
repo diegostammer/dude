@@ -67,6 +67,10 @@ public static partial class ModelSync
     [GeneratedRegex(@"DEFINER\s*=\s*\S+\s+", RegexOptions.IgnoreCase)]
     private static partial Regex Definer();
 
+    /// <summary>An integer type with a display width, such as INT(11): servers before MySQL 8.0.19 report one.</summary>
+    [GeneratedRegex(@"^\s*(TINYINT|SMALLINT|MEDIUMINT|INT|INTEGER|BIGINT)\s*\(\s*\d+\s*\)", RegexOptions.IgnoreCase)]
+    private static partial Regex DisplayWidth();
+
     /// <summary>
     /// The objects of <paramref name="schemas"/> that differ between <paramref name="model"/> and
     /// <paramref name="database"/>, grouped by schema and kind and named in order.
@@ -137,7 +141,8 @@ public static partial class ModelSync
 
     /// <summary>
     /// The ALTER statements that make the database's table like the model's: columns matched by name, the auto-increment
-    /// counter left as the database has it, and so are the indexes the server made for the model's foreign keys.
+    /// counter left as the database has it, and so are the indexes the server made for the model's foreign keys; an integer
+    /// column the model gives no display width keeps the one the server reports (INT is INT(11) there).
     /// </summary>
     private static string Alter(IModelSql sql, string schema, ModelTable database, ModelTable model)
     {
@@ -145,7 +150,12 @@ public static partial class ModelSync
         target.AutoIncrement = database.AutoIncrement;
         foreach (var column in target.Columns)
         {
-            column.OldName = database.Column(column.Name)?.Name;
+            var old = database.Column(column.Name);
+            column.OldName = old?.Name;
+            if (old is not null && string.Equals(DisplayWidth().Replace(old.Type, "$1"), column.Type, StringComparison.OrdinalIgnoreCase))
+            {
+                column.Type = old.Type;
+            }
         }
 
         foreach (var index in database.Indexes.Where(i => i.Kind == IndexKind.Index && !target.Indexes.Any(t => t.Name.Equals(i.Name, StringComparison.OrdinalIgnoreCase))))
