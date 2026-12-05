@@ -26,6 +26,9 @@ public sealed partial class QueryConsoleViewModel
 
     private readonly List<ClientRunStatistics> _clientRuns = [];
 
+    /// <summary>How many runs the console has recorded (their numbers go on counting past the ones compared).</summary>
+    private int _clientRunCount;
+
     /// <summary>The console talks to SQL Server or Azure SQL.</summary>
     public bool IsSqlServerConsole => Source.DriverId == "sqlserver";
 
@@ -219,6 +222,7 @@ public sealed partial class QueryConsoleViewModel
     internal void RecordClientStatistics(ClientRunStatistics run)
     {
         _clientRuns.Insert(0, run);
+        _clientRunCount++;
         if (_clientRuns.Count > ClientStatisticsRuns)
         {
             _clientRuns.RemoveAt(_clientRuns.Count - 1);
@@ -228,7 +232,7 @@ public sealed partial class QueryConsoleViewModel
         columns.AddRange(_clientRuns.Select((r, i) => new ColumnInfo
         {
             Ordinal = i + 1,
-            Name = Loc.Instance.Format("Console.ClientRun", _clientRuns.Count - i, r.At.ToLocalTime().ToString("T", CultureInfo.CurrentCulture)),
+            Name = Loc.Instance.Format("Console.ClientRun", _clientRunCount - i, r.At.ToLocalTime().ToString("T", CultureInfo.CurrentCulture)),
             TypeName = "numeric",
         }));
         columns.Add(new ColumnInfo { Ordinal = columns.Count, Name = Loc.Instance["Console.ClientAverage"], TypeName = "numeric" });

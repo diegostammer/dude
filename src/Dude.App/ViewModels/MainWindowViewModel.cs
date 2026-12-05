@@ -658,7 +658,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (IsTableLike(node))
         {
             var dialect = _services.Drivers.Get(node.Source.Source.DriverId).Dialect;
-            var name = SqlNames.For(node.Source.Source, dialect, node.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, node.Model.Name);
+            var name = SqlNames.For(node.Source.Source, dialect, node.Model.SchemaName, node.Model.Name);
             var columns = node.Model.ChildrenOf(Sdk.Metadata.ObjectKind.Column).Select(c => dialect.QuoteIfNeeded(c.Name)).ToList();
             OpenConsole(node.EffectiveSource, ObjectSql.FirstRows(name, _services.Settings.Current.DataEditor.SelectTopRows, dialect, columns.Count == 0 ? "*" : string.Join(", ", columns)) + ";", run: true);
         }
@@ -670,7 +670,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(node);
         if (IsTableLike(node))
         {
-            var editor = OpenTable(node.EffectiveSource, new Sdk.Editing.TableRef(node.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, node.Model.Name));
+            var editor = OpenTable(node.EffectiveSource, new Sdk.Editing.TableRef(node.Model.SchemaName, node.Model.Name));
             editor.PageSize = _services.Settings.Current.DataEditor.EditTopRows;
         }
     }

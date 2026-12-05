@@ -90,6 +90,8 @@ public sealed class SqlServerExplorerUiTests(SqlServerUi ms)
             CREATE ROLE readers;
             CREATE USER app WITHOUT LOGIN WITH DEFAULT_SCHEMA = sales;
             """);
+        var serverTrigger = "dude_audit_" + db;
+        await ms.SqlAsync($"CREATE TRIGGER [{serverTrigger}] ON ALL SERVER FOR CREATE_LOGIN AS PRINT 'login';", "master");
         try
         {
             using var h = new Harness();
@@ -143,6 +145,12 @@ public sealed class SqlServerExplorerUiTests(SqlServerUi ms)
             h.Nodes().OfType<ObjectNode>().Single(n => n.Label == "secrets").Icon.ShouldBe("Key");
             h.Screenshot("mssql-explorer-kinds");
 
+            // A server trigger is the server's: in the server objects beside the databases.
+            Children(h, "Shop").ShouldContain(T("Explorer.ServerObjects"));
+            u.Open(T("Explorer.ServerObjects"));
+            u.Open(T("Explorer.ServerTriggers"));
+            u.TreeRow(serverTrigger).ShouldNotBeNull();
+
             // Another database loads when opened; the system databases come on demand.
             u.Open("shop");
             await Until(() => h.Nodes().OfType<DatabaseNode>().Single(d => d.Label == "shop").Model is not null, "the other database");
@@ -154,6 +162,7 @@ public sealed class SqlServerExplorerUiTests(SqlServerUi ms)
         }
         finally
         {
+            await ms.SqlAsync($"DROP TRIGGER [{serverTrigger}] ON ALL SERVER;", "master");
             await ms.DropDatabaseAsync(db);
         }
     }

@@ -108,6 +108,14 @@ public sealed class SqlServerConsoleUiTests(SqlServerUi ms)
             await Run(u, h, console, "SELECT n FROM dbo.nums;");
             await Until(() => console.Output.Any(o => o.Contains("Scan count", StringComparison.Ordinal)), "the I/O statistics");
             console.Output.ShouldContain(o => o.Contains("CPU time", StringComparison.Ordinal));
+
+            // Quick actions on the name at the caret: the first rows with TOP, the row count.
+            u.Write(h, console, "dbo.nums");
+            u.CaretTo(3);
+            u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuQuickActions"), T("Console.SelectFirstRows"));
+            await Settled(console, () => console.Results.Any(r => r.Columns.Count == 2 && r.Rows.Count == 5), "the first rows");
+            u.ChooseFromSubmenu(h.EditorOf(console), T("Console.MenuQuickActions"), T("Console.CountRows"));
+            await Settled(console, () => console.Results.Any(r => r.Columns.Count == 1 && r.Rows.Count == 1 && Int(r.Rows[0][0]) == 5), "the row count");
             await h.Services.Connections.DisconnectAllAsync();
         }
         finally

@@ -92,6 +92,11 @@ public class TSqlDialectTests
         Should.Throw<ArgumentNullException>(() => T.ForServer(null!));
         var off = boxed.WithQuotedIdentifier(false);
         (off.QuotedIdentifier, off.EngineEdition, off.CompatibilityLevel, off.ServerVersion).ShouldBe((false, 3, 130, new Version(15, 0)));
+        off.SqlCmdCommands.ShouldBeTrue("QUOTED_IDENTIFIER leaves sqlcmd mode alone");
+        var plain = off.WithSqlCmdMode(false);
+        (plain.SqlCmdCommands, plain.QuotedIdentifier, plain.CompatibilityLevel, plain.ServerVersion).ShouldBe((false, false, 130, new Version(15, 0)));
+        plain.WithQuotedIdentifier(true).SqlCmdCommands.ShouldBeFalse();
+        T.LimitNeedsOrderBy.ShouldBeTrue();
     }
 
     [Fact]
