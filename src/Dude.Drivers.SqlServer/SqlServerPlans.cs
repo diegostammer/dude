@@ -20,6 +20,16 @@ public sealed partial class SqlServerSession : IPlanProvider
     /// <summary>The column name SQL Server gives the plan result sets of SET STATISTICS XML.</summary>
     internal const string PlanColumn = "Microsoft SQL Server 2005 XML Showplan";
 
+    /// <summary>
+    /// The plan of a showplan XML document (a .sqlplan file, a cached or a live plan); actual when it carries run-time
+    /// counts. Throws <see cref="System.Xml.XmlException"/> when the text is not XML.
+    /// </summary>
+    public static QueryPlan ParseShowplan(string xml)
+    {
+        ArgumentNullException.ThrowIfNull(xml);
+        return ParsePlans([xml], xml.Contains("<RunTimeInformation", StringComparison.Ordinal));
+    }
+
     public Task<QueryPlan> ExplainAsync(string sql, ExplainOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(sql);
@@ -129,9 +139,13 @@ public sealed partial class SqlServerSession : IPlanProvider
         return new QueryPlan(root, string.Join("\n", documents), "xml") { Analyzed = analyzed, PlanningMs = compile, ExecutionMs = elapsed };
     }
 
-    /// <summary>A statement element of a showplan (StmtSimple, StmtCond, StmtCursor, StmtUseDb, …).</summary>
+    /// <summary>
+    /// A statement element of a showplan (StmtSimple, StmtCond, StmtCursor, StmtUseDb, …): with its text, or with a plan
+    /// (cached and live plans leave the text out).
+    /// </summary>
     private static bool IsStatement(XElement element) =>
-        element.Name.Namespace == Showplan && element.Name.LocalName.StartsWith("Stmt", StringComparison.Ordinal) && element.Attribute("StatementText") is not null;
+        element.Name.Namespace == Showplan && element.Name.LocalName.StartsWith("Stmt", StringComparison.Ordinal)
+        && (element.Attribute("StatementText") is not null || element.Element(Showplan + "QueryPlan") is not null);
 
     private static double? Sum(double? total, double? value) => value is { } v ? (total ?? 0) + v : total;
 

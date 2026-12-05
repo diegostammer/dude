@@ -1,0 +1,60 @@
+@keys Plan.Issue.Warnings,Plan.Issue.MissingIndex
+en	Warnings: {0}	An index is missing: {0}
+de	Warnungen: {0}	Ein Index fehlt: {0}
+fr	Avertissements : {0}	Un index manque : {0}
+es	Advertencias: {0}	Falta un índice: {0}
+it	Avvisi: {0}	Manca un indice: {0}
+pt-BR	Avisos: {0}	Falta um índice: {0}
+pt-PT	Avisos: {0}	Falta um índice: {0}
+nl	Waarschuwingen: {0}	Er ontbreekt een index: {0}
+sv	Varningar: {0}	Ett index saknas: {0}
+da	Advarsler: {0}	Et indeks mangler: {0}
+nb	Advarsler: {0}	En indeks mangler: {0}
+fi	Varoitukset: {0}	Indeksi puuttuu: {0}
+is	Viðvaranir: {0}	Vísi vantar: {0}
+fo	Ávaringar: {0}	Ein indeksur manglar: {0}
+pl	Ostrzeżenia: {0}	Brakuje indeksu: {0}
+cs	Upozornění: {0}	Chybí index: {0}
+sk	Upozornenia: {0}	Chýba index: {0}
+sl	Opozorila: {0}	Manjka indeks: {0}
+hr	Upozorenja: {0}	Nedostaje indeks: {0}
+bs	Upozorenja: {0}	Nedostaje indeks: {0}
+sr-Cyrl	Упозорења: {0}	Недостаје индекс: {0}
+mk	Предупредувања: {0}	Недостасува индекс: {0}
+bg	Предупреждения: {0}	Липсва индекс: {0}
+ru	Предупреждения: {0}	Отсутствует индекс: {0}
+uk	Попередження: {0}	Бракує індексу: {0}
+be	Папярэджанні: {0}	Не хапае індэкса: {0}
+et	Hoiatused: {0}	Indeks puudub: {0}
+lv	Brīdinājumi: {0}	Trūkst indeksa: {0}
+lt	Įspėjimai: {0}	Trūksta indekso: {0}
+hu	Figyelmeztetések: {0}	Hiányzik egy index: {0}
+ro	Avertismente: {0}	Lipsește un index: {0}
+sq	Paralajmërime: {0}	Mungon një indeks: {0}
+el	Προειδοποιήσεις: {0}	Λείπει ένα ευρετήριο: {0}
+tr	Uyarılar: {0}	Bir dizin eksik: {0}
+az	Xəbərdarlıqlar: {0}	İndeks çatışmır: {0}
+hy	Զգուշացումներ՝ {0}	Ինդեքս է պակասում՝ {0}
+ka	გაფრთხილებები: {0}	ინდექსი აკლია: {0}
+ar	تحذيرات: {0}	هناك فهرس مفقود: {0}
+ur	انتباہات: {0}	ایک انڈیکس موجود نہیں: {0}
+hi	चेतावनियाँ: {0}	एक इंडेक्स गायब है: {0}
+mr	चेतावण्या: {0}	एक इंडेक्स गहाळ आहे: {0}
+bn	সতর্কতা: {0}	একটি ইনডেক্স নেই: {0}
+ta	எச்சரிக்கைகள்: {0}	ஒரு குறியீடு இல்லை: {0}
+te	హెచ్చరికలు: {0}	ఒక ఇండెక్స్ లేదు: {0}
+vi	Cảnh báo: {0}	Thiếu một chỉ mục: {0}
+id	Peringatan: {0}	Ada indeks yang hilang: {0}
+ja	警告: {0}	インデックスが不足しています: {0}
+ko	경고: {0}	인덱스가 없습니다: {0}
+zh-Hans	警告: {0}	缺少索引: {0}
+zh-Hant	警告: {0}	缺少索引: {0}
+ca	Avisos: {0}	Falta un índex: {0}
+eu	Abisuak: {0}	Indize bat falta da: {0}
+gl	Avisos: {0}	Falta un índice: {0}
+cy	Rhybuddion: {0}	Mae mynegai ar goll: {0}
+ga	Rabhaidh: {0}	Tá innéacs in easnamh: {0}
+mt	Twissijiet: {0}	Hemm indiċi nieqes: {0}
+lb	Warnungen: {0}	Et feelt en Index: {0}
+rm	Avertiments: {0}	I manca in index: {0}
+pcm	Warnings: {0}	One index dey miss: {0}

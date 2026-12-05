@@ -16,6 +16,7 @@ public sealed partial class MainWindowViewModel
         SqlServerToolDocument? document = kind switch
         {
             SqlAgentViewModel.KindName => new SqlAgentViewModel(_services, source, id),
+            ActivityMonitorViewModel.KindName => new ActivityMonitorViewModel(_services, source, id),
             _ => null,
         };
         return document is null ? null : WireSqlServer(document);
@@ -31,7 +32,16 @@ public sealed partial class MainWindowViewModel
         document.PickFiles = (title, multiple) => FileDialogs?.OpenFilesAsync(title, multiple) ?? Task.FromResult<IReadOnlyList<string>>([]);
         document.Copy = CopyToClipboard;
         document.OpenConsole = sql => OpenConsole(document.Source, sql);
-        document.OpenDocument = tab => Factory.OpenDocument(tab);
+        document.OpenDocument = tab => Factory.OpenDocument(tab is SqlPlanViewModel plan ? WirePlan(plan) : tab);
         return document;
+    }
+
+    /// <summary>Gives a showplan tab the window's file pickers.</summary>
+    internal SqlPlanViewModel WirePlan(SqlPlanViewModel plan)
+    {
+        plan.SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null);
+        plan.PickFiles = (title, multiple) => FileDialogs?.OpenFilesAsync(title, multiple) ?? Task.FromResult<IReadOnlyList<string>>([]);
+        plan.Copy = CopyToClipboard;
+        return plan;
     }
 }

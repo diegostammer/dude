@@ -2065,8 +2065,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     }
 
     /// <summary>
-    /// Shows a plan the user pasted as a plan tab: PostgreSQL's EXPLAIN … FORMAT JSON output, or on MySQL and MariaDB
-    /// EXPLAIN FORMAT=JSON, FORMAT=TREE and EXPLAIN ANALYZE output.
+    /// Shows a plan the user pasted as a plan tab: PostgreSQL's EXPLAIN … FORMAT JSON output, on MySQL and MariaDB
+    /// EXPLAIN FORMAT=JSON, FORMAT=TREE and EXPLAIN ANALYZE output, or a SQL Server showplan (XML).
     /// </summary>
     [RelayCommand]
     public void VisualizePlan()
@@ -2075,18 +2075,21 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         try
         {
             var pasted = SelectionLength > 0 ? text : Text;
-            var plan = Source.DriverId != "mysql"
-                ? Dude.Drivers.PostgreSql.PostgresSession.ParsePlan(pasted, Text.Contains("\"Actual Total Time\"", StringComparison.Ordinal))
-                : pasted.TrimStart().StartsWith('{')
+            var plan = Source.DriverId switch
+            {
+                "mysql" => pasted.TrimStart().StartsWith('{')
                     ? Dude.Drivers.MySql.MySqlSession.ParseJsonPlan(pasted, pasted.Contains("\"r_total_time_ms\"", StringComparison.Ordinal))
-                    : Dude.Drivers.MySql.MySqlSession.ParseTreePlan(pasted);
+                    : Dude.Drivers.MySql.MySqlSession.ParseTreePlan(pasted),
+                "sqlserver" => Dude.Drivers.SqlServer.SqlServerSession.ParseShowplan(pasted),
+                _ => Dude.Drivers.PostgreSql.PostgresSession.ParsePlan(pasted, Text.Contains("\"Actual Total Time\"", StringComparison.Ordinal)),
+            };
             var tab = new ResultTabViewModel(Loc.Instance["Plan.Pasted"], new PlanViewModel(plan), string.Empty);
             Results.Add(tab);
             SelectedResult = tab;
         }
-        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or IndexOutOfRangeException)
+        catch (Exception e) when (e is System.Text.Json.JsonException or System.Xml.XmlException or InvalidOperationException or KeyNotFoundException or IndexOutOfRangeException)
         {
-            Output.Add(Loc.Instance["Plan.NotAPlan"]);
+            Output.Add(Loc.Instance[Source.DriverId == "sqlserver" ? "SqlPlan.NotAPlan" : "Plan.NotAPlan"]);
             OutputRequested?.Invoke(this, EventArgs.Empty);
         }
     }

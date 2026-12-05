@@ -21,6 +21,7 @@ public class SqlServerToolUnitTests
         var source = Source(h);
         h.ViewModel.CreateDocument(SqlAgentViewModel.KindName, $"{SqlAgentViewModel.KindName}:{source.Id:N}").ShouldBeOfType<SqlAgentViewModel>().Source.Id.ShouldBe(source.Id);
         h.ViewModel.CreateDocument(SqlAgentViewModel.KindName, $"{SqlAgentViewModel.KindName}:{Guid.NewGuid():N}").ShouldBeNull();
+        h.ViewModel.CreateDocument(ActivityMonitorViewModel.KindName, $"{ActivityMonitorViewModel.KindName}:{source.Id:N}").ShouldBeOfType<ActivityMonitorViewModel>();
         h.ViewModel.CreateDocument("no-such-tool", $"no-such-tool:{source.Id:N}").ShouldBeNull();
     }
 
@@ -144,9 +145,88 @@ public class SqlServerToolUnitTests
     [AvaloniaFact]
     public void A_tool_view_without_a_tool_shows_nothing()
     {
-        var window = new Window { Content = new SqlAgentView() };
-        window.Show();
-        Harness.Pump();
-        window.Close();
+        foreach (var view in new Control[] { new SqlAgentView(), new ActivityMonitorView(), new SqlPlanView() })
+        {
+            var window = new Window { Content = view };
+            window.Show();
+            Harness.Pump();
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Activity_Monitor_commands_with_nothing_to_act_on_do_nothing()
+    {
+        using var h = new Harness();
+        var monitor = new ActivityMonitorViewModel(h.Services, Source(h));
+        monitor.Tiles.Count.ShouldBe(4);
+        await monitor.Kill();
+        await monitor.LivePlan();
+        await monitor.ShowPlan();
+        monitor.CopyQuery();
+        monitor.Status.ShouldBeNull();
+
+        // Refreshes rest while the tab is hidden, and the timer skips a beat while one runs.
+        monitor.AutoRefresh = false;
+        monitor.AutoRefresh = true;
+        monitor.Shown(true);
+        monitor.Shown(false);
+        monitor.IsBusy = true;
+        monitor.Tick();
+        monitor.Status.ShouldBeNull();
+        monitor.IsBusy = false;
+        monitor.Tick(); // without a server, the refresh fails
+        await Until(() => monitor.StatusIsError, "the refresh to fail");
+    }
+
+    private const string Showplan = """<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan"><BatchSequence><Batch><Statements><StmtSimple StatementType="SELECT"><QueryPlan><RelOp NodeId="0" PhysicalOp="Constant Scan" LogicalOp="Constant Scan" /></QueryPlan></StmtSimple></Statements></Batch></BatchSequence></ShowPlanXML>""";
+
+    [AvaloniaFact]
+    public async Task Plan_tabs_without_pickers_or_a_clipboard_do_nothing_and_a_failing_live_plan_stops()
+    {
+        var plan = new SqlPlanViewModel("p", Showplan);
+        plan.ObjectKey.ShouldBe(plan.Id);
+        plan.Status.ShouldBeNull();
+        plan.Shown(true); // not live: nothing to follow
+        await plan.Save();
+        await plan.Compare();
+        plan.CopyRaw(plan.Plan);
+        Should.Throw<ArgumentNullException>(() => plan.CopyRaw(null!));
+        plan.Path.ShouldBeNull();
+        plan.IsComparing.ShouldBeFalse();
+
+        // A live plan whose server is gone keeps what it showed and says why.
+        var live = new SqlPlanViewModel("live", Showplan, () => throw new InvalidOperationException("gone"));
+        live.IsLive.ShouldBeTrue();
+        live.Shown(true);
+        live.Shown(false);
+        var shown = live.Plan;
+        await live.TickAsync();
+        (live.IsLive, live.Status, live.Plan).ShouldBe((false, "gone", shown));
+    }
+
+    [AvaloniaFact]
+    public void A_plan_file_is_its_tab()
+    {
+        using var h = new Harness();
+        var path = Path.Combine(h.Root, "a.sqlplan");
+        File.WriteAllText(path, Showplan);
+        var plan = SqlPlanViewModel.Open(path);
+        (plan.Title, plan.Path, plan.ObjectKey).ShouldBe(("a.sqlplan", path, path));
+    }
+
+    [AvaloniaFact]
+    public async Task Killing_a_process_is_asked_first()
+    {
+        using var h = new Harness();
+        var monitor = new ActivityMonitorViewModel(h.Services, Source(h)) { Confirm = (_, _) => Task.FromResult(false) };
+        monitor.SelectedProcess = new ProcessRow(51, "sa", "shop", "running", "SELECT", "app");
+        await monitor.Kill();
+        monitor.Status.ShouldBeNull();
+        monitor.Confirm = null;
+        await monitor.Kill(); // without a server, KILL fails
+        monitor.StatusIsError.ShouldBeTrue();
+        monitor.SelectedQuery = new ExpensiveListRow(new ExpensiveRow("SELECT 1", "shop", 0, 0, 0, 0, 0, 0, 1, "0x01"));
+        monitor.CopyQuery(); // nowhere to copy to
     }
 }
