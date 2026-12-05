@@ -532,4 +532,17 @@ public class MySqlReportsEdgeTests(MySqlUi my)
         reports.CopyRows();
         copied.ShouldHaveSingleItem().ShouldStartWith(string.Join('\t', reports.Table.Columns));
     }
+
+    [AvaloniaFact]
+    public async Task Maintenance_keeps_its_database_and_leaves_one_that_is_gone()
+    {
+        using var h = new Harness();
+        var source = my.Add(h);
+        var kept = new MySqlMaintenanceViewModel(h.Services, source, "shop");
+        kept.EnsureStarted();
+        await Until(() => kept.Tables.Any(t => t.Name == "customers"), "the tables of shop");
+        var gone = new MySqlMaintenanceViewModel(h.Services, source, "dropped_long_ago");
+        gone.EnsureStarted();
+        await Until(() => gone.Database is { } other && other != "dropped_long_ago" && !gone.IsBusy, "another database");
+    }
 }

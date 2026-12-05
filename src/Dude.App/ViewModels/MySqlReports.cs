@@ -367,19 +367,23 @@ public sealed partial class MySqlMaintenanceViewModel : AdminDocument
     {
         var session = await SessionAsync().ConfigureAwait(true);
         var databases = (await MySqlQueries.TableAsync(session, "SHOW DATABASES").ConfigureAwait(true)).Rows.Select(r => r[0]).ToList();
+        var wanted = Database; // the list below may clear the choice while it refills
         Databases.Clear();
         foreach (var database in databases)
         {
             Databases.Add(database);
         }
 
-        if (Database is null || !Databases.Contains(Database))
+        var chosen = wanted is not null && Databases.Contains(wanted)
+            ? wanted
+            : Databases.FirstOrDefault(d => d is not ("information_schema" or "mysql" or "performance_schema" or "sys")) ?? Databases.FirstOrDefault();
+        if (Database == chosen)
         {
-            Database = Databases.FirstOrDefault(d => d is not ("information_schema" or "mysql" or "performance_schema" or "sys")) ?? Databases.FirstOrDefault();
+            await LoadTablesAsync().ConfigureAwait(true);
         }
         else
         {
-            await LoadTablesAsync().ConfigureAwait(true);
+            Database = chosen;
         }
     }
 

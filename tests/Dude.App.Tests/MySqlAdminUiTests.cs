@@ -66,6 +66,10 @@ public class MySqlAdminUiTests(MySqlUi my)
         await my.ExecuteAsync("SELECT COUNT(*) FROM shop.customers");
         u.Click(u.Find<Button>(T("Monitor.Refresh")));
         await Until(() => dashboard.Tiles[0].History.Count >= 2, "a second reading");
+        u.Pick(T("Monitor.Interval"), "1 s");
+        u.Check(T("Monitor.AutoRefresh"), false);
+        dashboard.AutoRefresh.ShouldBeFalse();
+        u.Check(T("Monitor.AutoRefresh"));
         dashboard.Tiles.Select(t => t.Title).ShouldContain(T("Perf.Incoming"));
         dashboard.Tiles.Select(t => t.Title).ShouldContain(T("Perf.DataWritten"));
         dashboard.Tiles[0].Value.ShouldEndWith("/s");
@@ -94,6 +98,8 @@ public class MySqlAdminUiTests(MySqlUi my)
         var u = new User(h);
         var variables = await Open<ServerVariablesViewModel>(h, u, "Explorer.ServerVariables");
         await Until(() => variables.Variables.Count > 100, "the variables");
+        u.Click(u.Find<Button>(T("Monitor.Refresh")));
+        await Until(() => !variables.IsBusy && variables.Variables.Count > 100, "the variables read again");
         var grid = u.Find<DataGrid>(T("Variables.List"));
 
         // Status counters, then the settings again; a filter by name.
@@ -316,7 +322,17 @@ public class MySqlAdminUiTests(MySqlUi my)
             await Until(() => accounts.Selected?.Host == host && accounts.SchemaGrants.Count == 2, "the saved account");
             accounts.MaxUserConnections.ShouldBe(3);
             accounts.TlsRequirement.ShouldBe("SSL");
+            var list = u.Find<ListBox>(T("Accounts.List"));
+            list.ScrollIntoView(accounts.Selected!);
+            Harness.Pump();
+            u.Click(list.GetVisualDescendants().OfType<ListBoxItem>().First(i => Equals(i.DataContext, accounts.Selected)));
+            u.Tab("Accounts.Schemas");
+            u.Click(u.Find<ListBox>(T("Accounts.SchemaList")).GetVisualDescendants().OfType<ListBoxItem>().First());
+            u.Tab("Accounts.Sql");
+            u.Click(u.Find<TextBox>(T("Accounts.SqlPreview")));
             u.Tab("Accounts.Login");
+            u.Fill(T("Accounts.UserName"), name);
+            accounts.Statements().ShouldBeEmpty("the same name again changes nothing");
             u.Click(u.Find<Button>(T("Accounts.RandomPassword")));
             u.Click(u.Find<Button>("ConfirmYes"));
             await Until(() => accounts.GeneratedPassword.Length > 0, "the random password");
@@ -349,6 +365,43 @@ public class MySqlAdminUiTests(MySqlUi my)
             {
                 await my.ExecuteAsync(my.IsMariaDb ? $"DROP ROLE IF EXISTS {role}" : $"DROP ROLE IF EXISTS '{role}'@'%'");
             }
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0244")]
+    public async Task An_account_with_a_pre_4_1_password_hash_is_upgraded_to_native_hashing()
+    {
+        if (!my.IsMariaDb)
+        {
+            return; // MySQL 5.7.5 removed the old hashing; MariaDB still creates such accounts
+        }
+
+        var name = Unique("old");
+        await my.ExecuteAsync($"SET SESSION old_passwords = 1; CREATE USER '{name}'@'%' IDENTIFIED BY 'Old-pass1'; SET SESSION old_passwords = 0");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var accounts = await Open<MySqlUsersViewModel>(h, u, "Explorer.Accounts");
+            await Until(() => !accounts.IsBusy && accounts.Accounts.Any(a => a.User == name), "the accounts");
+            var list = u.Find<ListBox>(T("Accounts.List"));
+            var account = accounts.Accounts.Single(a => a.User == name);
+            list.ScrollIntoView(account);
+            Harness.Pump();
+            u.Click(list.GetVisualDescendants().OfType<ListBoxItem>().First(i => Equals(i.DataContext, account)));
+            await Until(() => accounts.Selected == account && accounts.HasOldPassword, "the old hash");
+            u.Tab("Accounts.Login");
+            u.Click(u.Find<Button>(T("Accounts.Upgrade")));
+            u.Answer("New-pass1");
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => !accounts.HasOldPassword || accounts.StatusIsError, "the upgrade");
+            accounts.StatusIsError.ShouldBeFalse(accounts.Status);
+            (await my.ScalarAsync($"SELECT LENGTH(Password) FROM mysql.user WHERE User = '{name}'")).ShouldBe(41L);
+        }
+        finally
+        {
+            await my.ExecuteAsync($"DROP USER '{name}'@'%'");
         }
     }
 
@@ -386,6 +439,8 @@ public class MySqlAdminUiTests(MySqlUi my)
             var reports = await Open<MySqlReportsViewModel>(h, u, "Explorer.Reports");
             await Until(() => reports.Reports.Count > 0 && !reports.IsBusy && reports.Table.Columns.Count > 0, "the first report");
             reports.SysMissing.ShouldBeFalse();
+            u.Click(u.Find<Button>(T("Monitor.Refresh")));
+            await Until(() => !reports.IsBusy && reports.Table.Columns.Count > 0, "the report read again");
 
             // Unused indexes and full table scans.
             reports.Report!.Title.ShouldBe(T("Reports.UnusedIndexes"));
@@ -465,6 +520,8 @@ public class MySqlAdminUiTests(MySqlUi my)
         await Until(() => maintenance.Databases.Count > 0 && !maintenance.IsBusy, "the databases");
         u.Pick(T("DataSource.Database"), "shop");
         await Until(() => maintenance.Tables.Any(t => t.Name == "customers"), "the tables of shop");
+        u.Click(u.Find<Button>(T("Monitor.Refresh")));
+        await Until(() => !maintenance.IsBusy && maintenance.Tables.Any(t => t.Name == "customers"), "the tables read again");
 
         // Nothing ticked says so; all and none tick every table.
         u.Click(u.Find<Button>("OPTIMIZE"));
@@ -595,6 +652,8 @@ public class MySqlAdminUiTests(MySqlUi my)
         var u = new User(h);
         var setup = await Open<MySqlPerformanceSetupViewModel>(h, u, "Explorer.PerformanceSetup");
         await Until(() => setup.Consumers.Count > 0 || !setup.IsAvailable, "the setup");
+        u.Click(u.Find<Button>(T("Monitor.Refresh")));
+        await Until(() => !setup.IsBusy && (setup.Consumers.Count > 0 || !setup.IsAvailable), "the setup read again");
         if (!setup.IsAvailable)
         {
             // MariaDB images start with performance_schema off: the tab says how to turn it on.
@@ -778,6 +837,7 @@ public class MySqlAdminUiTests(MySqlUi my)
         control.Log.ShouldContain(l => l.EndsWith($"$ docker pause {my.Name}", StringComparison.Ordinal));
         control.Log.ShouldContain(l => l.EndsWith($"$ docker unpause {my.Name} && echo started", StringComparison.Ordinal));
         control.Log.ShouldContain("started");
+        u.Click(u.Find<ListBox>(T("Control.Log")));
         control.Log.ShouldContain(string.Format(CultureInfo.InvariantCulture, T("Control.ExitCode"), 0));
         h.Screenshot("mysql-server-control");
         u.Click(u.Find<Button>(T("Control.ClearLog")));
