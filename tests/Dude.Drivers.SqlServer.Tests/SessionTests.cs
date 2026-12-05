@@ -353,6 +353,21 @@ public sealed class SessionTests(SqlServerFixture server)
     }
 
     [Fact]
+    public async Task Parse_only_and_no_exec_batches_leave_the_transaction_state_as_it_was()
+    {
+        await using var session = await server.OpenAsync();
+        await OkAsync(session, "SET PARSEONLY ON");
+        (await RunAsync(session, "SELECT FROM WHERE")).OfType<RequestCompleted>().Single().Error.ShouldNotBeNull();
+        await OkAsync(session, "SELECT 1");
+        await OkAsync(session, "SET PARSEONLY OFF");
+        await OkAsync(session, "SET NOEXEC ON");
+        await OkAsync(session, "SELECT 1");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        await OkAsync(session, "SET NOEXEC OFF");
+        (await RowsAsync(session, "SELECT 7"))[0][0].ShouldBe(7);
+    }
+
+    [Fact]
     public async Task Manual_transactions_begin_with_the_first_statement_and_end_with_commit_or_rollback()
     {
         await using var session = await server.OpenAsync();
