@@ -34,7 +34,7 @@ record "PowerShell test tools" pass
 step "Tests with coverage (100% line and branch gate on every assembly)"
 rm -rf artifacts/e2e   # the end-to-end coverage record is rebuilt by this run
 export MSBUILDDISABLENODEREUSE=1 DOTNET_gcServer=0   # keep memory low on 16 GB machines
-scripts/coverage.sh --all
+DUDE_TEST_BATCHES=${DUDE_TEST_BATCHES:-4} scripts/coverage.sh --all
 record "Tests + coverage gate (all assemblies)" pass
 
 step "End-to-end coverage (every control, command and setting operated by a user-level test)"

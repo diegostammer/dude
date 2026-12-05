@@ -2,6 +2,7 @@
 # Runs every test project with code coverage, merges the reports and enforces the coverage gate:
 # 100% line and branch coverage for the gated assemblies (Dude.Sdk, Dude.Core, Dude.Sql, Dude.Tools).
 #   scripts/coverage.sh [--no-gate | --all] [project-filter]
+# DUDE_TEST_BATCHES=N runs Dude.App.Tests as N test processes (classes dealt round-robin) to keep memory low.
 # --all gates every assembly under src/ that the tests load (App, drivers, plugins, desktop too) and prints each one's
 # numbers; it is not yet part of scripts/ci-local.sh.
 set -euo pipefail
@@ -20,9 +21,28 @@ for project in tests/*.Tests/; do
   [[ -f "$project/$name.csproj" ]] || continue
   [[ -n "$FILTER" && "$name" != *"$FILTER"* ]] && continue
   echo "==> $name"
-  dotnet test --project "$project" --coverage --coverage-output-format cobertura \
-    --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name.cobertura.xml" \
-    --report-trx --report-trx-filename "$name.trx" --results-directory "$PWD/$OUT/trx" --no-progress
+  batches=${DUDE_TEST_BATCHES:-1}
+  [[ $name == Dude.App.Tests ]] || batches=1
+  if [[ $batches -le 1 ]]; then
+    dotnet test --project "$project" --coverage --coverage-output-format cobertura \
+      --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name.cobertura.xml" \
+      --report-trx --report-trx-filename "$name.trx" --results-directory "$PWD/$OUT/trx" --no-progress
+    continue
+  fi
+  # A large UI suite runs as several test processes, each with a share of the classes, so the peak memory stays low;
+  # their coverage reports are merged below like any other project's, and every class is run exactly once.
+  dotnet build "$project" -m:2 -v q -nologo > /dev/null
+  exe="$project/bin/Debug/net10.0/$name"
+  mapfile -t classes < <("$exe" -list classes 2>/dev/null | grep -E '^Dude\.' | sort)
+  [[ ${#classes[@]} -gt 0 ]] || { echo "No test classes found in $name"; exit 1; }
+  for ((b = 0; b < batches; b++)); do
+    args=()
+    for ((i = b; i < ${#classes[@]}; i += batches)); do args+=(--filter-class "${classes[$i]}"); done
+    echo "  batch $((b + 1))/$batches: $(( ${#args[@]} / 2 )) classes"
+    dotnet test --project "$project" --no-build "${args[@]}" --coverage --coverage-output-format cobertura \
+      --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name-$b.cobertura.xml" \
+      --report-trx --report-trx-filename "$name-$b.trx" --results-directory "$PWD/$OUT/trx" --no-progress
+  done
 done
 
 dotnet tool run reportgenerator -reports:"$OUT/raw/*.cobertura.xml" -targetdir:"$OUT" \
