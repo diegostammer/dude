@@ -126,6 +126,21 @@ public sealed class MySqlUi : IAsyncLifetime
 
     public Task DropDatabaseAsync(string name) => SqlAsync($"DROP DATABASE IF EXISTS `{name}`", null);
 
+    /// <summary>Whether the server accepts TLS connections (MariaDB before 11.4 has no certificate of its own in the image).</summary>
+    public async Task<bool> HasTlsAsync()
+    {
+        try
+        {
+            await using var connection = new MySqlConnector.MySqlConnection(ConnectionString(null).Replace("SSL Mode=None", "SSL Mode=Required", StringComparison.Ordinal));
+            await connection.OpenAsync();
+            return true;
+        }
+        catch (MySqlConnector.MySqlException)
+        {
+            return false;
+        }
+    }
+
     public string ConnectionString(string? database) =>
         $"Server={Host};Port={Port};User ID=root;Password={Password};{(database is null ? string.Empty : $"Database={database};")}" +
         "Pooling=false;Connection Timeout=5;SSL Mode=None;Allow Public Key Retrieval=true;Allow User Variables=true;Allow Zero DateTime=true";

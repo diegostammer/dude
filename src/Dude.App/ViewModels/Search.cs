@@ -390,7 +390,7 @@ public sealed partial class FindInDataViewModel : SourceDocument
         return $"{value} {(CaseSensitive ? "LIKE" : "ILIKE")} {dialect.StringLiteral(pattern)}";
     }
 
-    /// <summary>A regular expression match: PostgreSQL's ~ and ~*; REGEXP_LIKE on MySQL 8, REGEXP with inline flags on MariaDB, REGEXP [BINARY] on MySQL 5.</summary>
+    /// <summary>A regular expression match: PostgreSQL's ~ and ~*; REGEXP_LIKE on MySQL 8, REGEXP with inline flags on MariaDB, REGEXP BINARY or REGEXP in a case-insensitive collation on MySQL 5.</summary>
     private string RegexCondition(string value, string literal, Sdk.Dialects.SqlDialect dialect)
     {
         if (!ObjectSql.IsMySql(dialect))
@@ -405,7 +405,8 @@ public sealed partial class FindInDataViewModel : SourceDocument
 
         return dialect.ServerVersion is { Major: >= 8 }
             ? $"REGEXP_LIKE({value}, {literal}, '{(CaseSensitive ? 'c' : 'i')}')"
-            : $"{value} REGEXP {(CaseSensitive ? "BINARY " : string.Empty)}{literal}";
+            : CaseSensitive ? $"{value} REGEXP BINARY {literal}"
+            : $"CONVERT({value} USING utf8mb4) COLLATE utf8mb4_general_ci REGEXP {literal}"; // case ignored whatever the column's collation
     }
 
     /// <summary>A number type (not a geometric point or an interval, whose names hold "int").</summary>

@@ -314,5 +314,46 @@ public abstract class MySqlConsoleRunUiTestsBase(MySqlUi my, bool mariaDb) : MyS
         }
     }
 
+    [AvaloniaFact]
+    [Feature("EXEC-0042", "EXEC-0043", "EXEC-0044", "EXEC-0045")]
+    public async Task The_services_window_gives_a_mysql_console_a_new_session_and_moves_it()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var alpha = My.Add(h, "Alpha");
+        My.Add(h, "Beta");
+        var console = h.ViewModel.OpenConsole(alpha);
+        u.Write(h, console, "SELECT CONNECTION_ID()");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the first run");
+        var id = console.Results[0].Rows[0][0];
+
+        u.RunFromPalette(T("Services.Title"));
+        var services = h.ViewModel.Factory.ServicesTool;
+        var view = h.Window.GetVisualDescendants().OfType<ServicesToolView>().Single();
+        Control Of(string name) => view.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(c) == name);
+        Control Row(int index) => ((ListBox)Of(T("Services.Title"))).ContainerFromIndex(index)!;
+        services.Rows.Select(r => (r.Label, r.IsConnected)).ShouldBe([("Alpha", true), (console.Title!, true)]);
+
+        // A new session: another connection id.
+        u.Click(Row(1));
+        u.Click(Of(T("Services.NewSession")));
+        await Until(() => console.IsConnected && !console.IsRunning, "the new session");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1 && !Equals(console.Results[0].Rows[0][0], id), "a run on the new session");
+
+        // Every session of Alpha closes; the console moves to Beta.
+        u.Click(Row(0));
+        u.Click(Of(T("Services.DisconnectAll")));
+        await Until(() => services.Rows.Count == 2 && !services.Rows[0].IsConnected, "the closed sessions");
+        u.Click(Row(1));
+        u.Pick((ComboBox)Of(T("Services.Target")), "Beta");
+        u.Click(Of(T("Services.Attach")));
+        await Until(() => console.Source.Name == "Beta", "the move");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "a run on Beta");
+        await h.Services.Connections.DisconnectAllAsync();
+    }
+
     private static string MySqlDialectLiteral(string text) => Dude.Drivers.MySql.MySqlDialect.Instance.StringLiteral(text);
 }

@@ -104,7 +104,7 @@ public abstract class MySqlImportExportUiTestsBase(MySqlUi my, bool mariaDb) : M
             u.Button(T("Import.Start"));
             await Until(() => !import.IsRunning, "the import");
             import.StatusIsError.ShouldBeFalse(import.Status);
-            (await My.ScalarAsync("SELECT CONCAT(CAST(SUM(price) AS DECIMAL(8,2)), ' ', CAST(MAX(picked) AS DATETIME), ' ', SUM(JSON_EXTRACT(meta, '$.a'))) FROM fruit", db))
+            (await My.ScalarAsync("SELECT CAST(CONCAT(CAST(SUM(price) AS DECIMAL(8,2)), ' ', CAST(MAX(picked) AS DATETIME), ' ', SUM(JSON_EXTRACT(meta, '$.a'))) AS CHAR) FROM fruit", db))
                 .ShouldBe("3.50 2026-03-05 11:30:00 3");
 
             // Into an existing table: rows with the same key are updated (ON DUPLICATE KEY UPDATE), then skipped.
@@ -196,7 +196,7 @@ public abstract class MySqlImportExportUiTestsBase(MySqlUi my, bool mariaDb) : M
             restore.StatusIsError.ShouldBeFalse(restore.Status + "\n" + restore.Log);
             (await My.ScalarAsync("SELECT CONCAT_WS('|', COUNT(*), MAX(note), HEX(MAX(data)), MAX(flags + 0), MAX(born), MAX(total), MAX(JSON_EXTRACT(doc, '$.a'))) FROM parts", target))
                 .ShouldBe("2|it's a \\ back\nslash|00FF|10|2026-01-02|4|1");
-            (await My.ScalarAsync("SELECT CONCAT(twice(2), ' ', (SELECT COUNT(*) FROM bigger), ' ', (SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE()), ' ', (SELECT COUNT(*) FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE()))", target))
+            (await My.ScalarAsync("SELECT CAST(CONCAT(twice(2), ' ', (SELECT COUNT(*) FROM bigger), ' ', (SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE()), ' ', (SELECT COUNT(*) FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE())) AS CHAR)", target))
                 .ShouldBe("4 1 1 1");
             await h.Services.Connections.DisconnectAllAsync();
         }

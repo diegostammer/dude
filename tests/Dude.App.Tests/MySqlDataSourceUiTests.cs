@@ -49,6 +49,7 @@ public abstract class MySqlDataSourceUiTestsBase(MySqlUi my, bool mariaDb) : MyS
     public async Task A_pasted_url_driver_properties_and_tls_reach_the_session()
     {
         var db = await My.NewDatabaseAsync("src");
+        var tls = await My.HasTlsAsync();
         try
         {
             using var h = new Harness();
@@ -59,14 +60,14 @@ public abstract class MySqlDataSourceUiTestsBase(MySqlUi my, bool mariaDb) : MyS
 
             // A JDBC URL fills the fields (its timeout in milliseconds); a mariadb:// one too.
             var scheme = MariaDb ? "jdbc:mariadb" : "jdbc:mysql";
-            u.FillField(T("DataSource.Url"), $"{scheme}://{My.Host}:{My.Port}/{db}?user=root&sslMode=REQUIRED&connectTimeout=7000&useCompression=true");
+            u.FillField(T("DataSource.Url"), $"{scheme}://{My.Host}:{My.Port}/{db}?user=root&sslMode={(tls ? "REQUIRED" : "PREFERRED")}&connectTimeout=7000&useCompression=true");
             editor.Status.ShouldBe(T("DataSource.UrlRead"));
             u.TextOf(T("DataSource.Host")).ShouldBe(My.Host);
             u.TextOf(T("DataSource.Port")).ShouldBe(My.Port.ToString(CultureInfo.InvariantCulture));
             u.TextOf(T("DataSource.Database")).ShouldBe(db);
             u.TextOf(T("DataSource.User")).ShouldBe("root");
             u.Tab("DataSource.TabTls");
-            u.Find<ComboBox>(T("DataSource.Ssl")).SelectedItem.ShouldBe(TlsMode.Require);
+            u.Find<ComboBox>(T("DataSource.Ssl")).SelectedItem.ShouldBe(tls ? TlsMode.Require : TlsMode.Prefer);
             u.Tab("DataSource.TabOptions");
             u.TextOf(T("DataSource.ConnectTimeout")).ShouldBe("7");
             u.Tab("DataSource.TabGeneral");
@@ -91,7 +92,7 @@ public abstract class MySqlDataSourceUiTestsBase(MySqlUi my, bool mariaDb) : MyS
             (await ReadAsync(u, h, "Pasted", "SELECT CONCAT(@@session.sql_mode, '|', @@session.time_zone, '|', @dude_init)")).ShouldBe("ANSI_QUOTES|+02:00|7");
             (await ReadAsync(u, h, "Pasted", "SHOW SESSION STATUS LIKE 'Compression'")).ShouldBe("ON");
             var cipher = await ReadAsync(u, h, "Pasted", "SHOW SESSION STATUS LIKE 'Ssl_cipher'");
-            cipher.ShouldBeOfType<string>().ShouldNotBeEmpty("TLS is required");
+            (cipher is string { Length: > 0 }).ShouldBe(tls, "TLS is required where the server has it");
             await h.Services.Connections.DisconnectAllAsync();
 
             // A wrong password: the test says why.
