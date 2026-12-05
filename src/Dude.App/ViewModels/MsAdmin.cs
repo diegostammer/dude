@@ -330,6 +330,9 @@ public sealed partial class MsAdminViewModel : AdminDocument
 
     public ObservableCollection<MsRow> Objects { get; } = [];
 
+    /// <summary>What the category offers without an object chosen.</summary>
+    public ObservableCollection<MsTool> Tools { get; } = [];
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     public partial MsRow? Selected { get; set; }
@@ -359,6 +362,12 @@ public sealed partial class MsAdminViewModel : AdminDocument
 
     partial void OnCategoryChanged(MsCategory value)
     {
+        Tools.Clear();
+        foreach (var tool in value.Tools)
+        {
+            Tools.Add(tool);
+        }
+
         Task = null;
         Results = TextTable.Empty;
         if (Major > 0)
@@ -418,6 +427,10 @@ public sealed partial class MsAdminViewModel : AdminDocument
         {
             Database = "master";
         }
+        else
+        {
+            OnPropertyChanged(nameof(Database)); // the list filled after the choice: show it
+        }
 
         if (_pendingCategory is not null && Categories.FirstOrDefault(c => c.Key == _pendingCategory) is { } wanted && wanted != Category)
         {
@@ -464,6 +477,7 @@ public sealed partial class MsAdminViewModel : AdminDocument
     {
         ArgumentNullException.ThrowIfNull(action);
         var row = Selected!;
+        IsBusy = true;
         try
         {
             if (action.Form is { } form)
@@ -496,12 +510,17 @@ public sealed partial class MsAdminViewModel : AdminDocument
             Status = e.Message;
             StatusIsError = true;
         }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
     public async Task UseTool(MsTool tool)
     {
         ArgumentNullException.ThrowIfNull(tool);
+        IsBusy = true;
         try
         {
             if (tool.Form is { } form)
@@ -521,6 +540,10 @@ public sealed partial class MsAdminViewModel : AdminDocument
         {
             Status = e.Message;
             StatusIsError = true;
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 

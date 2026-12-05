@@ -30,10 +30,10 @@
       </ListBox>
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
       <DockPanel Grid.Column="2">
-        <WrapPanel DockPanel.Dock="Top" ItemSpacing="4" LineSpacing="4" Margin="0,4">
-          <Button Command="{Binding NewObjectCommand}" IsVisible="{Binding CanCreate}" Content="{l:Tr Explorer.NewObject}"
-                  AutomationProperties.Name="{l:Tr Explorer.NewObject}" Classes="accent" />
-          <ItemsControl ItemsSource="{Binding Category.Tools}">
+        <DockPanel DockPanel.Dock="Top" Margin="0,4">
+          <Button DockPanel.Dock="Left" Command="{Binding NewObjectCommand}" IsVisible="{Binding CanCreate}" Content="{l:Tr Explorer.NewObject}"
+                  AutomationProperties.Name="{l:Tr Explorer.NewObject}" Classes="accent" Margin="0,0,4,0" />
+          <ItemsControl ItemsSource="{Binding Tools}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <WrapPanel ItemSpacing="4" LineSpacing="4" />
@@ -46,7 +46,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-        </WrapPanel>
+        </DockPanel>
         <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Actions}" Margin="0,4" IsVisible="{Binding HasSelection}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>

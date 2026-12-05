@@ -227,7 +227,7 @@ public static partial class MsCategories
             Tools =
             [
                 new MsTool("Ms.A.Digest") { Query = _ => "EXEC sys.sp_generate_database_ledger_digest;" },
-                new MsTool("Audit.Verify") { Query = _ => "DECLARE @d TABLE (digest nvarchar(max)); INSERT @d EXEC sys.sp_generate_database_ledger_digest; DECLARE @json nvarchar(max) = (SELECT TOP (1) digest FROM @d); EXEC sys.sp_verify_database_ledger @json;" },
+                new MsTool("Audit.Verify") { Form = VerifyLedger },
             ],
         },
     ];
@@ -507,10 +507,13 @@ public static partial class MsCategories
               ISNULL(sp.operation_desc, ''), p.is_enabled, p.is_schema_bound
             FROM sys.security_predicates sp JOIN sys.security_policies p ON p.object_id = sp.object_id WHERE p.object_id = OBJECT_ID({S(Qualified(row.Name))})
             """).ConfigureAwait(true);
-        var adds = predicates.Rows.Select(p => $"  ADD {p[0]} PREDICATE {p[1]} ON {p[2]}{(p[3].Length > 0 ? " " + p[3].Replace('_', ' ') : string.Empty)}");
+        var adds = predicates.Rows.Select(p => $"  ADD {p[0]} PREDICATE {Unwrapped(p[1])} ON {p[2]}{(p[3].Length > 0 ? " " + p[3].Replace('_', ' ') : string.Empty)}");
         var first = predicates.Rows[0];
         return $"CREATE SECURITY POLICY {Qualified(row.Name)}\n{string.Join(",\n", adds)}\n  WITH (STATE = {OnOff(first[4] == "True")}, SCHEMABINDING = {OnOff(first[5] == "True")});";
     }
+
+    /// <summary>A predicate as the catalog keeps it, "(f(c))", without the outer parentheses CREATE SECURITY POLICY does not take.</summary>
+    internal static string Unwrapped(string definition) => definition.StartsWith('(') && definition.EndsWith(')') ? definition[1..^1] : definition;
 
     private static async Task<MsTask> Mask(MsAdminViewModel vm)
     {
@@ -788,6 +791,20 @@ public static partial class MsCategories
             Choice("sample", "Ms.F.Sample", ["FULLSCAN", "SAMPLE", "RESAMPLE"]),
             Text("percent", "PERCENT", "50").When(t => t["sample"] == "SAMPLE"),
         ]);
+
+    /// <summary>Verifies the ledger against a digest made now; verification reads under snapshot isolation, which the form can turn on.</summary>
+    private static async Task<MsTask> VerifyLedger(MsAdminViewModel vm)
+    {
+        var snapshot = await vm.ValueAsync("SELECT snapshot_isolation_state FROM sys.databases WHERE database_id = DB_ID()").ConfigureAwait(true) == "1";
+        return new MsTask(string.Empty, vm.Database, t =>
+        [
+            .. t.On("snapshot") ? new[] { "ALTER DATABASE CURRENT SET ALLOW_SNAPSHOT_ISOLATION ON;" } : [],
+            "DECLARE @d TABLE (digest nvarchar(max)); INSERT @d EXEC sys.sp_generate_database_ledger_digest; DECLARE @json nvarchar(max) = (SELECT TOP (1) digest FROM @d);",
+            "EXEC sys.sp_verify_database_ledger @json; SELECT N'OK' AS verification;",
+        ],
+        [Check("snapshot", "ALLOW_SNAPSHOT_ISOLATION ON", !snapshot).When(_ => !snapshot)])
+        { IsQuery = true };
+    }
 
     private static MsTask LedgerTable(MsAdminViewModel vm) =>
         new(string.Empty, vm.Database, t => t["name"].Length == 0 || t["columns"].Length == 0 ? []
