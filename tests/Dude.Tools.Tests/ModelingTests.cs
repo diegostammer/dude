@@ -706,4 +706,29 @@ public sealed class ModelingTests
         imported.Checks.ShouldBeEmpty();
         imported.ForeignKeys.Single().ShouldSatisfyAllConditions(k => k.ReferencedTable.ShouldBeEmpty(), k => k.ReferencedSchema.ShouldBeNull(), k => k.Mandatory.ShouldBeFalse());
     }
+
+    [Fact]
+    [Feature("MODL-0047")]
+    public void Scripts_merge_into_a_model_by_the_conflict_rule()
+    {
+        var (model, schema, _, orders) = Shop();
+        model.Users.Add(new ModelUser { Name = "app", Host = "%" });
+        static DataModel Imported() => new()
+        {
+            Schemas =
+            [
+                new() { Name = "SHOP", Tables = [new() { Name = "orders" }, new() { Name = "items" }], Views = [new() { Name = "v" }], Routines = [new() { Name = "r" }] },
+                new() { Name = "archive", Charset = "latin1", Tables = [new() { Name = "old" }] },
+            ],
+            Users = [new() { Name = "app", Host = "%", Comment = "new" }, new() { Name = "report", Host = "localhost" }],
+        };
+        CatalogImport.Merge(model, Imported(), ConflictRule.Skip).ShouldBe(new ImportSummary(5, 0, 2));
+        schema.Tables.Select(t => t.Name).ShouldBe(["customers", "orders", "items"]);
+        model.Schemas.Last().ShouldSatisfyAllConditions(s => s.Name.ShouldBe("archive"), s => s.Charset.ShouldBe("latin1"));
+        CatalogImport.Merge(model, Imported(), ConflictRule.Overwrite).ShouldBe(new ImportSummary(0, 7, 0));
+        schema.Table("orders")!.ShouldSatisfyAllConditions(t => t.Id.ShouldBe(orders.Id), t => t.Columns.ShouldBeEmpty());
+        model.Users[0].Comment.ShouldBe("new");
+        CatalogImport.Merge(model, Imported(), ConflictRule.Duplicate).ShouldBe(new ImportSummary(5, 0, 2));
+        schema.Tables.Select(t => t.Name).ShouldBe(["customers", "orders", "items", "orders_2", "items_2"]);
+    }
 }

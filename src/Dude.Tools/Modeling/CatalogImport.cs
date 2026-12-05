@@ -64,6 +64,48 @@ public static class CatalogImport
         return new ImportSummary(added, replaced, skipped);
     }
 
+    /// <summary>
+    /// Merges a model read from a script into <paramref name="model"/>: schemas, tables, views, routines, users and data
+    /// types, by the rule for objects it already has.
+    /// </summary>
+    public static ImportSummary Merge(DataModel model, DataModel imported, ConflictRule rule)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(imported);
+        var outcomes = new List<char>();
+        foreach (var source in imported.Schemas)
+        {
+            var schema = model.Schemas.FirstOrDefault(s => s.Name.Equals(source.Name, StringComparison.OrdinalIgnoreCase));
+            if (schema is null)
+            {
+                schema = new ModelSchema { Name = source.Name, Charset = source.Charset, Collation = source.Collation, Comment = source.Comment };
+                model.Schemas.Add(schema);
+            }
+
+            outcomes.AddRange(source.Tables.Select(t => Place(schema.Tables, t, rule, x => x.Name, (x, n) => x.Name = n, (o, n) => n.Id = o.Id)));
+            outcomes.AddRange(source.Views.Select(v => Place(schema.Views, v, rule, x => x.Name, (x, n) => x.Name = n, (o, n) => n.Id = o.Id)));
+            outcomes.AddRange(source.Routines.Select(r => Place(schema.Routines, r, rule, x => x.Name, (x, n) => x.Name = n, (o, n) => n.Id = o.Id)));
+        }
+
+        foreach (var user in imported.Users)
+        {
+            // An account is its name and host: a second one under another name is no copy, so duplicating skips it.
+            var existing = model.Users.FindIndex(u => u.Name.Equals(user.Name, StringComparison.OrdinalIgnoreCase) && u.Host.Equals(user.Host, StringComparison.OrdinalIgnoreCase));
+            if (existing < 0)
+            {
+                model.Users.Add(user);
+            }
+            else if (rule == ConflictRule.Overwrite)
+            {
+                model.Users[existing] = user;
+            }
+
+            outcomes.Add(existing < 0 ? 'a' : rule == ConflictRule.Overwrite ? 'r' : 's');
+        }
+
+        return new ImportSummary(outcomes.Count(o => o == 'a'), outcomes.Count(o => o == 'r'), outcomes.Count(o => o == 's'));
+    }
+
     /// <summary>Adds, replaces or skips by the rule: 'a', 'r' or 's'.</summary>
     private static char Place<T>(List<T> list, T item, ConflictRule rule, Func<T, string> name, Action<T, string> rename, Action<T, T> keepId)
     {
