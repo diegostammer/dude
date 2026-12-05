@@ -344,6 +344,7 @@ public static class CommandIds
     public const string PreviousTab = "tab.previous";
     public const string MoveTabLeft = "tab.moveLeft";
     public const string MoveTabRight = "tab.moveRight";
+    public const string SortTabs = "tab.sort";
     public const string SplitRight = "tab.splitRight";
     public const string SplitDown = "tab.splitDown";
     public const string FloatTab = "tab.float";

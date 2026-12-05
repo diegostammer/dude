@@ -211,4 +211,16 @@ public class SqlServerEditorUnitTests
         console.Text.ShouldBe("select (1) AS a;\nselect 2 AS b;");
         console.Output.ShouldContain(Localization.Loc.Instance.Format("Console.Replaced", 2));
     }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0050")]
+    public void Sorting_tabs_without_a_tab_does_nothing()
+    {
+        using var h = new Harness();
+        var f = h.ViewModel.Factory;
+        f.CloseAllTabs();
+        f.OpenDocuments.ShouldBeEmpty();
+        f.SortTabs();
+        f.OpenDocuments.ShouldBeEmpty();
+    }
 }

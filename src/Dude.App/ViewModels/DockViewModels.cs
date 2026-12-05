@@ -602,7 +602,26 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         }
 
         Show(document);
+        LimitTabs(document);
         return document;
+    }
+
+    /// <summary>With a tab limit set, closes the least recently used tabs beyond it that are neither pinned nor hold unsaved work (never the one just opened).</summary>
+    private void LimitTabs(DudeDocument opened)
+    {
+        var open = OpenDocuments;
+        var limit = services.Settings.Current.Tabs.MaxOpenTabs;
+        if (limit <= 0 || open.Count <= limit)
+        {
+            return;
+        }
+
+        // Pinned tabs cannot close; a tab never activated counts as the oldest ((uint)-1 is the largest index).
+        var spare = open.Where(d => d != opened && d.CanClose && !NeedsConfirmClose(d)).OrderByDescending(d => (uint)_recent.IndexOf(d));
+        foreach (var old in spare.Take(open.Count - limit).ToList())
+        {
+            CloseDockable(old);
+        }
     }
 
     // ---- Tab operations ----------------------------------------------------------------------
@@ -722,6 +741,29 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         {
             MoveDockable(owner, doc, tabs[target]);
         }
+    }
+
+    /// <summary>Sorts the tabs of the active tab's group by title; pinned tabs stay first, in their order.</summary>
+    public void SortTabs()
+    {
+        if (ActiveDocument is not { Owner: IDock owner } active)
+        {
+            return;
+        }
+
+        var tabs = owner.VisibleDockables!;
+        var documents = tabs.OfType<DudeDocument>().ToList();
+        var sorted = documents.Where(d => d.IsPinned)
+            .Concat(documents.Where(d => !d.IsPinned).OrderBy(d => d.Title, StringComparer.CurrentCultureIgnoreCase)).ToList();
+        for (var i = 0; i < sorted.Count; i++)
+        {
+            if (tabs.IndexOf(sorted[i]) != i)
+            {
+                MoveDockable(owner, sorted[i], tabs[i]);
+            }
+        }
+
+        SetActiveDockable(active);
     }
 
     /// <summary>Moves the active tab into a new group beside the current one (side-by-side editing).</summary>

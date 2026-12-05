@@ -166,6 +166,9 @@ public sealed class TabSettings
     /// <summary>How many closed tabs "Reopen closed tab" remembers.</summary>
     public int ClosedTabHistory { get; set; } = 20;
 
+    /// <summary>Most tabs open at once (0 for no limit): opening one more closes the least recently used tab that is neither pinned nor holding unsaved work.</summary>
+    public int MaxOpenTabs { get; set; }
+
     /// <summary>Show data source names in full in tab titles (otherwise long names are shortened).</summary>
     public bool FullDataSourceNames { get; set; }
 

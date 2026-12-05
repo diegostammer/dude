@@ -107,4 +107,58 @@ public sealed class SqlServerEditorFilesUiTests(SqlServerUi ms)
         f.Documents.TabsLayout.ShouldBe(Dock.Model.Core.DocumentTabLayout.Left);
         await h.Services.Connections.DisconnectAllAsync();
     }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0050")]
+    public async Task Tabs_sort_by_name_with_pinned_ones_first_and_the_oldest_close_beyond_the_limit()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var source = ms.Add(h, database: "master");
+        var f = h.ViewModel.Factory;
+        QueryConsoleViewModel Named(string name)
+        {
+            var console = h.ViewModel.OpenConsole(source);
+            u.Menu("_Window", T("Cmd.RenameTab"));
+            u.SelectAllAndType(name);
+            u.Press(PhysicalKey.Enter);
+            console.Title.ShouldBe(name);
+            return console;
+        }
+
+        QueryConsoleViewModel[] Order() => [.. f.Documents.VisibleDockables!.OfType<QueryConsoleViewModel>()];
+
+        // Sorted by name, the pinned tab staying first.
+        var gamma = Named("Gamma");
+        var alpha = Named("Alpha");
+        var beta = Named("Beta");
+        u.Menu("_Window", T("Cmd.PinTab"));
+        Order().ShouldBe([beta, gamma, alpha]);
+        u.Menu("_Window", T("Cmd.SortTabs"));
+        Order().ShouldBe([beta, alpha, gamma]);
+        f.ActiveDocument.ShouldBe(beta);
+
+        // Alpha holds a transaction, so it never closes on its own.
+        u.Click(u.TabHeader(h, alpha));
+        await Run(u, h, alpha, "BEGIN TRANSACTION; SELECT 1 AS one;");
+        alpha.InTransaction.ShouldBeTrue();
+
+        // Under the limit nothing closes; beyond it the least recently used tabs that may close do.
+        u.OpenSettingsPage(T("Settings.Page.Tabs"));
+        u.SetNumber(T("Settings.MaxOpenTabs"), 6);
+        var delta = h.ViewModel.OpenConsole(source);
+        f.OpenDocuments.Count.ShouldBe(6, "the welcome page, settings and four consoles");
+        u.OpenSettingsPage(T("Settings.Page.Tabs"));
+        u.SetNumber(T("Settings.MaxOpenTabs"), 4);
+        var epsilon = h.ViewModel.OpenConsole(source);
+        Harness.Pump();
+        f.OpenDocuments.Count.ShouldBe(4);
+        f.OpenDocuments.ShouldNotContain(f.Welcome, "never looked at, it counts as the oldest");
+        f.OpenDocuments.ShouldNotContain(gamma);
+        f.OpenDocuments.ShouldNotContain(delta);
+        f.OpenDocuments.ShouldContain(alpha);
+        f.OpenDocuments.ShouldContain(beta);
+        f.OpenDocuments.ShouldContain(epsilon);
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }
