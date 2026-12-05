@@ -119,7 +119,8 @@ public static class SqlGenerator
         {
             if (i == arguments.Length || (arguments[i] == ',' && depth == 0))
             {
-                if (arguments[start..i].Trim() is { Length: > 0 } argument)
+                var argument = arguments[start..i].Trim();
+                if (argument.Length > 0)
                 {
                     result.Add(argument);
                 }

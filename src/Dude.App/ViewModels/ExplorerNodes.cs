@@ -457,10 +457,7 @@ public sealed partial class ObjectNode : ExplorerNode
         ObjectKind.Job when model.Subtype == "event" => "Timer",
         ObjectKind.Other when model.Subtype is "partition" or "partition-scheme" => "Columns2",
         ObjectKind.Other when model.Subtype == "partition-function" => "SquareFunction",
-        ObjectKind.Other when model.Subtype == "assembly" => "Package",
-        ObjectKind.Other when model.Subtype == "fulltext-catalog" => "TextSearch",
-        ObjectKind.Other when model.Subtype == "certificate" => "ShieldCheck",
-        ObjectKind.Other when model.Subtype is "symmetric-key" or "asymmetric-key" => "Key",
+        ObjectKind.Other when SqlServerFolders.TryGetValue("other:" + model.Subtype, out var folder) => folder.Icon,
         _ => GroupOrder.FirstOrDefault(g => g.Kind == model.Kind).Icon ?? "Shapes",
     };
 
@@ -580,15 +577,50 @@ public sealed partial class ObjectNode : ExplorerNode
     /// <summary>The sections of a SQL Server database, in their order.</summary>
     private static readonly string[] SqlServerSections = ["Explorer.Programmability", "Explorer.Storage", "Explorer.Security", "Explorer.ServerObjects"];
 
-    /// <summary>The section a database-level SQL Server object goes in, or null for one shown as usual.</summary>
-    internal static string? SqlServerSection(DbObject item) => item switch
+    /// <summary>What a SQL Server object is for its section and folder: "other:" and its subtype, a server or database trigger, a user or role, or its kind.</summary>
+    private static string SqlServerShape(DbObject item) => item.Kind switch
     {
-        { Kind: ObjectKind.EventTrigger, Subtype: "server" } => "Explorer.ServerObjects",
-        { Kind: ObjectKind.EventTrigger } or { Kind: ObjectKind.Other, Subtype: "assembly" } => "Explorer.Programmability",
-        { Kind: ObjectKind.Tablespace } or { Kind: ObjectKind.Other, Subtype: "partition-function" or "partition-scheme" or "fulltext-catalog" } => "Explorer.Storage",
-        { Kind: ObjectKind.Role } or { Kind: ObjectKind.Other, Subtype: "certificate" or "symmetric-key" or "asymmetric-key" } => "Explorer.Security",
-        _ => null,
+        ObjectKind.Other => "other:" + item.Subtype,
+        ObjectKind.EventTrigger => item.Subtype == "server" ? "server-trigger" : "database-trigger",
+        ObjectKind.Role => item.Subtype is "role" or "application-role" ? "role" : "user",
+        _ => item.Kind.ToString(),
     };
+
+    /// <summary>The section of each SQL Server shape shown in one.</summary>
+    private static readonly Dictionary<string, string> SqlServerSectionOf = new(StringComparer.Ordinal)
+    {
+        ["server-trigger"] = "Explorer.ServerObjects",
+        ["database-trigger"] = "Explorer.Programmability",
+        ["other:assembly"] = "Explorer.Programmability",
+        [nameof(ObjectKind.Tablespace)] = "Explorer.Storage",
+        ["other:partition-function"] = "Explorer.Storage",
+        ["other:partition-scheme"] = "Explorer.Storage",
+        ["other:fulltext-catalog"] = "Explorer.Storage",
+        ["role"] = "Explorer.Security",
+        ["user"] = "Explorer.Security",
+        ["other:certificate"] = "Explorer.Security",
+        ["other:symmetric-key"] = "Explorer.Security",
+        ["other:asymmetric-key"] = "Explorer.Security",
+    };
+
+    /// <summary>The folders SQL Server names its own way: users apart from roles, filegroups, keys, catalogs, database and server triggers.</summary>
+    private static readonly Dictionary<string, (string Key, string Icon)> SqlServerFolders = new(StringComparer.Ordinal)
+    {
+        ["user"] = ("Explorer.Users", "Users"),
+        [nameof(ObjectKind.Tablespace)] = ("Explorer.Filegroups", "HardDrive"),
+        ["server-trigger"] = ("Explorer.ServerTriggers", "Zap"),
+        ["database-trigger"] = ("Explorer.DatabaseTriggers", "Zap"),
+        ["other:assembly"] = ("Explorer.Assemblies", "Package"),
+        ["other:partition-function"] = ("Explorer.PartitionFunctions", "SquareFunction"),
+        ["other:partition-scheme"] = ("Explorer.PartitionSchemes", "Columns2"),
+        ["other:fulltext-catalog"] = ("Explorer.FullTextCatalogs", "TextSearch"),
+        ["other:certificate"] = ("Explorer.Certificates", "ShieldCheck"),
+        ["other:symmetric-key"] = ("Explorer.EncryptionKeys", "Key"),
+        ["other:asymmetric-key"] = ("Explorer.EncryptionKeys", "Key"),
+    };
+
+    /// <summary>The section a database-level SQL Server object goes in, or null for one shown as usual.</summary>
+    internal static string? SqlServerSection(DbObject item) => SqlServerSectionOf.GetValueOrDefault(SqlServerShape(item));
 
     /// <summary>
     /// Whether an object of the data source's database is the server's (shown beside the databases): roles and tablespaces on
@@ -631,21 +663,8 @@ public sealed partial class ObjectNode : ExplorerNode
         _ => (key, icon),
     };
 
-    /// <summary>The folders SQL Server names its own way: users apart from roles, filegroups, keys, catalogs, database and server triggers.</summary>
-    private static (string Key, string Icon) SqlServerFolderOf(DbObject item, string key, string icon) => item switch
-    {
-        { Kind: ObjectKind.Role, Subtype: not ("role" or "application-role") } => ("Explorer.Users", "Users"),
-        { Kind: ObjectKind.Tablespace } => ("Explorer.Filegroups", "HardDrive"),
-        { Kind: ObjectKind.EventTrigger, Subtype: "server" } => ("Explorer.ServerTriggers", "Zap"),
-        { Kind: ObjectKind.EventTrigger } => ("Explorer.DatabaseTriggers", "Zap"),
-        { Kind: ObjectKind.Other, Subtype: "assembly" } => ("Explorer.Assemblies", "Package"),
-        { Kind: ObjectKind.Other, Subtype: "partition-function" } => ("Explorer.PartitionFunctions", "SquareFunction"),
-        { Kind: ObjectKind.Other, Subtype: "partition-scheme" } => ("Explorer.PartitionSchemes", "Columns2"),
-        { Kind: ObjectKind.Other, Subtype: "fulltext-catalog" } => ("Explorer.FullTextCatalogs", "TextSearch"),
-        { Kind: ObjectKind.Other, Subtype: "certificate" } => ("Explorer.Certificates", "ShieldCheck"),
-        { Kind: ObjectKind.Other, Subtype: "symmetric-key" or "asymmetric-key" } => ("Explorer.EncryptionKeys", "Key"),
-        _ => (key, icon),
-    };
+    private static (string Key, string Icon) SqlServerFolderOf(DbObject item, string key, string icon) =>
+        SqlServerFolders.TryGetValue(SqlServerShape(item), out var folder) ? folder : (key, icon);
 
     /// <summary>With "group by prefix", objects whose names share the part before "_" (two or more) go in a folder of their own.</summary>
     internal static IReadOnlyList<ExplorerNode> PrefixFolders(IReadOnlyList<ExplorerNode> nodes, ExplorerSettings options)

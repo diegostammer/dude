@@ -45,6 +45,29 @@ public sealed class SqlServerAppUnitTests
     }
 
     [Fact]
+    public void What_each_engine_renames_drops_and_describes()
+    {
+        var kinds = Enum.GetValues<ObjectKind>();
+        kinds.Select(ObjectSql.SqlServerKeyword).Count(k => k is not null).ShouldBe(17, "every kind SQL Server drops");
+        foreach (var dialect in new SqlDialect?[] { Ms, Dude.Drivers.MySql.MySqlDialect.Instance, Dude.Drivers.PostgreSql.PostgresDialect.Instance, null })
+        {
+            var objects = kinds.Select(k => In(Schema(), new DbObject(k, "x"))).ToList();
+            objects.Count(o => ObjectSql.CanRename(o, dialect)).ShouldBeGreaterThan(0);
+            objects.Count(o => ObjectSql.CanDrop(o, dialect)).ShouldBeGreaterThan(0);
+            objects.Count(o => ObjectSql.CanComment(o, dialect)).ShouldBeGreaterThan(0);
+        }
+
+        var pg = Dude.Drivers.PostgreSql.PostgresDialect.Instance;
+        var routine = In(Schema(), new DbObject(ObjectKind.Function, "f") { Routine = new RoutineDetails("a int", "int") });
+        ObjectSql.Name(routine, pg).ShouldBe("dbo.f(a int)");
+        ObjectSql.Name(routine, Dude.Drivers.MySql.MySqlDialect.Instance).ShouldBe("dbo.f");
+        ObjectSql.Call(routine, "1", pg).ShouldBe("SELECT * FROM dbo.f(1);");
+        ObjectSql.Rename(routine, "g", pg).ShouldContain("RENAME TO g");
+        ObjectSql.Drop(routine, pg).ShouldStartWith("DROP FUNCTION");
+        ObjectSql.Comment(routine, "x", pg).ShouldStartWith("COMMENT ON FUNCTION");
+    }
+
+    [Fact]
     public void Renames_drops_and_descriptions_are_written_in_t_sql()
     {
         var dbo = Schema();
@@ -148,6 +171,8 @@ public sealed class SqlServerAppUnitTests
             (new DbObject(ObjectKind.Other, "signer") { Subtype = "certificate" }, "Explorer.Security", "Explorer.Certificates", "ShieldCheck"),
             (new DbObject(ObjectKind.Other, "sym") { Subtype = "symmetric-key" }, "Explorer.Security", "Explorer.EncryptionKeys", "Key"),
             (new DbObject(ObjectKind.Other, "asym") { Subtype = "asymmetric-key" }, "Explorer.Security", "Explorer.EncryptionKeys", "Key"),
+            (new DbObject(ObjectKind.Role, "tool") { Subtype = "application-role" }, "Explorer.Security", "k", "i"),
+            (new DbObject(ObjectKind.Other, "odd") { Subtype = "odd" }, null, "k", "i"),
             (new DbObject(ObjectKind.Table, "t"), null, "k", "i"),
         };
         foreach (var (item, section, folder, icon) in expected)
@@ -169,6 +194,8 @@ public sealed class SqlServerAppUnitTests
         new ObjectNode(ms, null, new DbObject(ObjectKind.Other, "ps") { Subtype = "partition-scheme" }).Icon.ShouldBe("Columns2");
         new ObjectNode(ms, null, new DbObject(ObjectKind.Other, "c") { Subtype = "certificate" }).Icon.ShouldBe("ShieldCheck");
         new ObjectNode(ms, null, new DbObject(ObjectKind.Other, "k") { Subtype = "asymmetric-key" }).Icon.ShouldBe("Key");
+        new ObjectNode(ms, null, new DbObject(ObjectKind.Other, "k") { Subtype = "symmetric-key" }).Icon.ShouldBe("Key");
+        new ObjectNode(ms, null, new DbObject(ObjectKind.Other, "k") { Subtype = "odd" }).Icon.ShouldBe("Shapes");
     }
 
     [AvaloniaFact]
