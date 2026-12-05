@@ -53,7 +53,9 @@ public sealed partial class DataSourceEditorViewModel
     /// <summary>The installed drivers (a data source can move to another one).</summary>
     public IReadOnlyList<Option<string>> Drivers => [.. _services.Drivers.All.Select(d => new Option<string>(d.Info.Id, d.Info.Name)).OrderBy(o => o.Label, StringComparer.CurrentCulture)];
 
-    [ObservableProperty] public partial Option<string>? DriverChoice { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsMySql))]
+    public partial Option<string>? DriverChoice { get; set; }
 
     partial void OnDriverChoiceChanged(Option<string>? oldValue, Option<string>? newValue)
     {
