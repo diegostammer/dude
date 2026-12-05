@@ -228,6 +228,7 @@ public sealed partial class MainWindowViewModel
             PerformanceDashboardViewModel.KindName => new PerformanceDashboardViewModel(_services, source),
             MySqlUsersViewModel.KindName => Accounts(source),
             MySqlReportsViewModel.KindName => Reports(source),
+            MySqlPerformanceSetupViewModel.KindName => Admin(new MySqlPerformanceSetupViewModel(_services, source)),
             MySqlMaintenanceViewModel.KindName => Admin(new MySqlMaintenanceViewModel(_services, source, node switch
             {
                 DatabaseNode d => d.Info.Name,

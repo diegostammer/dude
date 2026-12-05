@@ -578,4 +578,67 @@ public class MySqlAdminUiTests(MySqlUi my)
         u.Click(u.Find<TextBlock>(own));
         await Until(() => sessions.Thread.Rows.Any(r => r[0] == "PROCESSLIST_ID" && r[1] == own), "the other session's details");
     }
+
+    [AvaloniaFact]
+    [Feature("MONI-0048")]
+    public async Task Performance_schema_instruments_and_consumers_are_switched_all_at_once_or_one_by_one()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var setup = await Open<MySqlPerformanceSetupViewModel>(h, u, "Explorer.PerformanceSetup");
+        await Until(() => setup.Consumers.Count > 0 || !setup.IsAvailable, "the setup");
+        if (!setup.IsAvailable)
+        {
+            // MariaDB images start with performance_schema off: the tab says how to turn it on.
+            u.Find<TextBlock>(T("PerfSetup.Off")).IsEffectivelyVisible.ShouldBeTrue();
+            return;
+        }
+
+        const string Instrument = "wait/io/file/sql/binlog";
+        const string Consumer = "events_waits_history_long";
+        async Task<string> Instrumented(string column) => (string)(await my.ScalarAsync($"SELECT {column} FROM performance_schema.setup_instruments WHERE NAME = '{Instrument}'"))!;
+        async Task<string> Consuming() => (string)(await my.ScalarAsync($"SELECT ENABLED FROM performance_schema.setup_consumers WHERE NAME = '{Consumer}'"))!;
+        async Task<long> Enabled() => Convert.ToInt64(await my.ScalarAsync("SELECT COUNT(*) FROM performance_schema.setup_instruments WHERE ENABLED = 'YES'"), CultureInfo.InvariantCulture);
+        try
+        {
+            setup.Summary.ShouldNotBeEmpty();
+            setup.Instruments.Count.ShouldBe(MySqlPerformanceSetupViewModel.MaxShown);
+            u.TypeInto(u.Find<TextBox>(T("PerfSetup.Filter")), "wait/io/file/sql/bin");
+            await Until(() => setup.Instruments.Any(i => i.Name == Instrument), "the filtered instruments");
+            setup.Instruments.ShouldAllBe(i => i.Name.Contains("wait/io/file/sql/bin", StringComparison.Ordinal));
+            var instrument = setup.Instruments.Single(i => i.Name == Instrument);
+            var wasOn = instrument.Enabled;
+            u.Click(u.Find<CheckBox>(instrument.EnabledName));
+            u.Click(u.Find<CheckBox>(instrument.TimedName));
+            var consumer = setup.Consumers.Single(c => c.Name == Consumer);
+            var consumed = consumer.Enabled;
+            u.Click(u.Find<CheckBox>(consumer.EnabledName));
+            setup.Statements().Count.ShouldBe(2);
+            u.Click(u.Find<Button>(T("PerfSetup.Apply")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => setup.Status == string.Format(CultureInfo.InvariantCulture, T("Admin.Done"), 2), "the changes");
+            (await Instrumented("ENABLED")).ShouldBe(wasOn ? "NO" : "YES");
+            (await Consuming()).ShouldBe(consumed ? "NO" : "YES");
+            h.Screenshot("mysql-performance-setup");
+
+            u.Click(u.Find<Button>(T("PerfSetup.AllOff")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => setup.Consumers.All(c => !c.Enabled), "everything off");
+            (await Instrumented("ENABLED")).ShouldBe("NO"); // only the server's always-on memory instruments stay
+            (await Enabled()).ShouldBeLessThan(100);
+            u.Click(u.Find<Button>(T("PerfSetup.AllOn")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => setup.Consumers.All(c => c.Enabled), "everything on");
+            (await Instrumented("TIMED")).ShouldBe("YES");
+        }
+        finally
+        {
+            u.Click(u.Find<Button>(T("PerfSetup.Defaults")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => setup.Consumers.Any(c => !c.Enabled), "the defaults");
+        }
+
+        (await Consuming()).ShouldBe("NO");
+        (await Enabled()).ShouldBeGreaterThan(0);
+    }
 }
