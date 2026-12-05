@@ -154,6 +154,37 @@ public sealed class SqlServerScriptsUiTests(SqlServerUi ms)
         }
     }
 
+    [AvaloniaFact]
+    [Feature("DSGN-0046")]
+    public async Task Script_table_from_a_table_ticks_only_that_table()
+    {
+        var db = await ms.NewDatabaseAsync("scrt", Setup);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            ms.Add(h, database: db);
+            await u.ExpandSource(h, "Shop");
+            u.Open("dbo");
+            u.Open(T("Explorer.Tables"));
+            u.Click(u.TreeRow("customers"));
+            u.ChooseFromSubmenu(u.TreeRow("customers"), T("Explorer.AdminMenu"), T("MsScripts.Open"));
+            var scripts = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MsScriptsViewModel>();
+            await Until(() => scripts.Generated > 0 && !scripts.IsBusy, "the script");
+            scripts.Items.Where(i => i.IsIncluded).Select(i => i.Title).ShouldBe(["Table · dbo.customers"]);
+            scripts.Items.Count.ShouldBe(4, "the whole database is offered");
+            scripts.Script.ShouldContain("CREATE TABLE dbo.customers");
+            scripts.Script.ShouldNotContain("orders");
+            await Regenerated(u, scripts, () => u.Pick(T("MsScripts.Statement"), "SELECT"));
+            scripts.Script.ShouldBe($"USE [{db}];\nGO\nSELECT [id], [name], [order]\nFROM [dbo].[customers];\n");
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await ms.DropDatabaseAsync(db);
+        }
+    }
+
     /// <summary>Does what a user does and waits for the script to be made again.</summary>
     private static async Task Regenerated(User u, MsScriptsViewModel scripts, Action step)
     {

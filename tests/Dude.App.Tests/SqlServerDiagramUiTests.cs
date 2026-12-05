@@ -130,4 +130,31 @@ public sealed class SqlServerDiagramUiTests(SqlServerUi ms)
             await ms.DropDatabaseAsync(db);
         }
     }
+
+    [AvaloniaFact]
+    [Feature("DSGN-0122")]
+    public async Task The_diagram_of_a_database_shows_all_its_tables_and_relationships()
+    {
+        var db = await ms.NewDatabaseAsync("diaga", Setup);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            ms.Add(h, database: db);
+            await u.ExpandSource(h, "Shop");
+            u.ChooseFromSubmenu(u.TreeRow(db), T("Explorer.AdminMenu"), T("MsDiagram.Open"));
+            await Until(() => h.ViewModel.Factory.ActiveDocument is ModelDocumentViewModel { Diagram.Diagram.Figures.Count: > 0 } or ModelDocumentViewModel { StatusIsError: true }, "the diagram");
+            var model = (ModelDocumentViewModel)h.ViewModel.Factory.ActiveDocument!;
+            model.StatusIsError.ShouldBeFalse(model.Status);
+            Shown(model).ShouldBe(["customers", "order_lines", "orders", "products", "reviews", "unrelated"]);
+            DiagramScene.Lines(model.Model, model.Diagram!.Diagram).Count.ShouldBe(3);
+            u.Click(u.Find<Button>(T("MsDiagram.SaveToDatabase")));
+            await Until(() => model.Status == T("Admin.NoChanges"), "nothing to save: " + model.Status);
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await ms.DropDatabaseAsync(db);
+        }
+    }
 }

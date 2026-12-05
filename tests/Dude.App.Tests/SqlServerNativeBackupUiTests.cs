@@ -325,4 +325,38 @@ public sealed class SqlServerNativeBackupUiTests(SqlServerUi ms)
             await ms.DropDatabaseAsync(db);
         }
     }
+
+    [AvaloniaFact]
+    public async Task The_administration_tab_opens_backup_and_restore_of_a_database_and_a_database_starts_on_its_users()
+    {
+        var db = await ms.NewDatabaseAsync("bkadm", Setup);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            ms.Add(h, database: db);
+            await u.ExpandSource(h, "Shop");
+            u.ChooseFromSubmenu(u.TreeRow(db), T("Explorer.AdminMenu"), T("Ms.Open"));
+            var admin = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MsAdminViewModel>();
+            await Until(() => admin.Major > 0 && !admin.IsBusy, "the database's administration");
+            (admin.Category.Key, admin.Database).ShouldBe(("users", db));
+            await u.Category(admin, "databases");
+            u.Select(admin, db);
+            await u.Act(admin, "Explorer.BackUp");
+            var backup = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MsBackupViewModel>();
+            await Until(() => backup.Databases.Count > 0 && !backup.IsBusy, "the backup tab");
+            backup.Database.ShouldBe(db);
+            await Run(u, backup);
+            u.Click(u.TabHeader(h, admin));
+            await u.Act(admin, "Explorer.Restore");
+            var restore = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MsRestoreViewModel>();
+            await Until(() => !restore.IsBusy, "the restore tab");
+            restore.SourceDatabase.ShouldBe(db);
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await ms.DropDatabaseAsync(db);
+        }
+    }
 }
