@@ -70,6 +70,7 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
             compare.TargetDefinition.ShouldContain("CREATE TABLE [dbo].[Legacy]");
             compare.SourceDefinition.ShouldBeEmpty();
             u.Click(u.Find<TextBox>(T("SqlCmp.TargetDefinition")));
+            u.Click(u.Find<TextBox>(T("SqlCmp.SourceDefinition")));
             h.Screenshot("sqlserver-schema-compare");
 
             // The script drops the table with rows: a data-loss warning; left out, the table stays.
@@ -113,6 +114,14 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
             u.Find<ListBox>(T("SqlCmp.OptionsList")).ScrollIntoView(compare.OptionRows.First(o => o.Name == "IgnoreColumnOrder"));
             Harness.Pump();
             u.Check("IgnoreColumnOrder");
+            var shortest = compare.OptionRows.MinBy(o => o.Name.Length)!;
+            var was = shortest.Value;
+            ClickRow(u, T("SqlCmp.OptionsList"), shortest);
+            shortest.Value.ShouldBe(was);
+            var type = compare.TypeRows.MinBy(t => t.Name.Length)!;
+            var excluded = type.Excluded;
+            ClickRow(u, T("SqlCmp.ExcludedTypes"), type);
+            type.Excluded.ShouldBe(excluded);
             compare.DacOptions.Get("IgnoreColumnOrder").ShouldBeTrue();
             u.Find<ListBox>(T("SqlCmp.ExcludedTypes")).ScrollIntoView(compare.TypeRows.First(t => t.Name == "Tables"));
             Harness.Pump();
@@ -248,6 +257,7 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
             ShowProjects(h, u);
             u.Click(u.Find<Button>(T("Dac.Title")));
             var dac = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SqlDacViewModel>();
+            u.Pick(T("Console.DataSource"), "Ms");
 
             // Nothing to work on yet.
             u.Click(u.Find<Button>(T("Dac.Extract")));
@@ -263,6 +273,7 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
             u.Click(u.Find<Button>(T("Dac.SaveDacpacAs")));
             u.Click(u.Find<Button>(T("Dac.SaveDacpacAs"))); // cancelled: the file stays
             dac.DacpacFile.ShouldBe(dacpac);
+            u.TypeInto(T("Dac.DacpacFile"), dacpac);
             u.TypeInto(T("Properties.Version"), "x");
             u.Click(u.Find<Button>(T("Dac.Extract")));
             await Idle(dac);
@@ -325,6 +336,7 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
             var bacpac = Path.Combine(h.Root, database + ".bacpac");
             dialogs.SaveAs.Enqueue(bacpac);
             u.Click(u.Find<Button>(T("Dac.SaveBacpacAs")));
+            u.TypeInto(T("Dac.BacpacFile"), bacpac);
             u.Click(u.Find<Button>(T("Dac.Export")));
             await Idle(dac);
             dac.StatusIsError.ShouldBeFalse(dac.Status);
@@ -344,6 +356,7 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
             dac.Status.ShouldBe(T("SqlTools.NoTarget"));
             u.Pick(T("Dac.TargetSource"), "Ms");
             u.TypeInto(T("Dac.TargetDatabase"), copied);
+            u.Check(T("Dac.CopyLogins"), false);
             u.Check(T("Dac.CopyLogins"));
             u.Click(u.Find<Button>(T("Dac.Copy")));
             await Idle(dac);

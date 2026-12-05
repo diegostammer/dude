@@ -61,6 +61,15 @@ public abstract class SqlServerUiTests(SqlServerTestServer server)
     }
 
     protected static Task Idle(DudeDocument document) => Until(() => !document.IsBusy, "the tool to finish");
+
+    /// <summary>Clicks a list's row beside its check box (the list takes the click, the box keeps its state).</summary>
+    protected static void ClickRow(User u, string list, object row)
+    {
+        var box = u.Find<ListBox>(list);
+        box.ScrollIntoView(row);
+        Harness.Pump();
+        u.Click((ListBoxItem)box.ContainerFromItem(row)!);
+    }
 }
 
 /// <summary>
@@ -185,6 +194,12 @@ public sealed class SqlServerProjectsUiTests(SqlServerTestServer server) : SqlSe
             u.ChooseFromMenu(u.TreeRow("Shop"), T("SqlProj.Publish"));
             var publish = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SqlPublishViewModel>();
             publish.Database.ShouldBe(database);
+            u.Pick(T("Console.DataSource"), "Ms");
+            u.Click(u.Find<TabItem>(T("DataSource.Options")));
+            var shortest = publish.OptionRows.MinBy(o => o.Name.Length)!;
+            var was = shortest.Value;
+            ClickRow(u, T("SqlCmp.OptionsList"), shortest);
+            shortest.Value.ShouldBe(was);
             u.Click(u.Find<TabItem>(T("Variables.List")));
             u.EditCell(u.Find<DataGrid>(T("SqlPub.VariablesGrid")), 0, T("Design.Field.value"), "prod");
             u.Click(u.Find<Button>(T("SqlPub.GenerateScript")));
@@ -309,6 +324,9 @@ public sealed class SqlServerProjectsUiTests(SqlServerTestServer server) : SqlSe
         var compare = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SchemaCompareViewModel>();
         compare.Right.Source.ShouldBe(source);
         compare.Right.Schema.ShouldBe("ledger");
+        ShowProjects(h, u);
+        u.Click(u.Find<Button>(T("SqlProj.Compare")));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SchemaCompareViewModel>().ShouldNotBe(compare);
 
         // A comparison saved on another machine: its server is none of these data sources, so the first one stays.
         var foreign = Path.Combine(h.Root, "Ledger", "Far" + SqlSchemaComparison.Extension);
@@ -439,12 +457,16 @@ public sealed class SqlServerProjectsUiTests(SqlServerTestServer server) : SqlSe
             u.Open(database);
             u.Open("dbo");
             u.Open("Tables");
+            u.ChooseFromMenu(u.TreeRow("Customers.sql"), T("Files.Open"));
+            h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().Path.ShouldBe(project.PathOf("dbo/Tables/Customers.sql"));
+            ShowProjects(h, u);
             u.ChooseFromMenu(u.TreeRow("Customers.sql"), T("SqlProj.DesignTable"));
             var design = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SqlTableDesignViewModel>();
             design.Table.Columns.Select(c => c.Name).ShouldBe(["Id", "Name"]);
             u.Click(u.Find<Button>(T("Model.AddColumn")));
             design.IsModified.ShouldBeTrue();
             design.Script.ShouldContain(design.Table.Columns[^1].Name);
+            u.Click(u.Find<TextBox>(T("SqlProj.TableScript")));
             h.Screenshot("sqlserver-project-table-designer");
             u.Click(u.Find<Button>(T("SqlProj.SaveTable")));
             design.IsModified.ShouldBeFalse();
