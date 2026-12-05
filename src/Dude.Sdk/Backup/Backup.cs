@@ -42,6 +42,32 @@ public enum DumpConsistency
     LockAll,
 }
 
+/// <summary>How the rows of a dump are written (MySQL and MariaDB).</summary>
+public enum DumpInsertMode
+{
+    /// <summary>INSERT: a row that exists already stops the restore.</summary>
+    Insert,
+
+    /// <summary>REPLACE: a row with the same key replaces the one there.</summary>
+    Replace,
+
+    /// <summary>INSERT IGNORE: a row with the same key is skipped.</summary>
+    Ignore,
+}
+
+/// <summary>Which names a dump quotes (MySQL and MariaDB).</summary>
+public enum DumpQuoting
+{
+    /// <summary>The tool's own way (mysqldump quotes every name, the built-in dump the names that need it).</summary>
+    Default,
+
+    /// <summary>Every table and column name in backquotes.</summary>
+    All,
+
+    /// <summary>As few as possible (mysqldump --skip-quote-names quotes none; the built-in dump only names that need it).</summary>
+    Minimal,
+}
+
 /// <summary>A schema, or one table of it, to dump.</summary>
 public sealed record DumpObject(string Schema, string? Table = null)
 {
@@ -119,6 +145,15 @@ public sealed record DumpOptions
 
     /// <summary>Write binary columns as hexadecimal literals.</summary>
     public bool HexBlob { get; init; }
+
+    /// <summary>INSERT, REPLACE or INSERT IGNORE for the rows.</summary>
+    public DumpInsertMode InsertMode { get; init; }
+
+    /// <summary>Which names are quoted.</summary>
+    public DumpQuoting Quoting { get; init; }
+
+    /// <summary>Each table's rows go between LOCK TABLES … WRITE and UNLOCK TABLES (faster restores).</summary>
+    public bool AddLocks { get; init; } = true;
 }
 
 /// <summary>Options of a restore.</summary>

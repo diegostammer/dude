@@ -247,6 +247,49 @@ public sealed class EditBuffer
         return row;
     }
 
+    /// <summary>
+    /// Adds new rows in one step (one undo): each sets the given columns (by ordinal) to text values; columns left out
+    /// and read-only ones stay unset and get their defaults on insert.
+    /// </summary>
+    public IReadOnlyList<EditRow> AddRows(IReadOnlyList<IReadOnlyDictionary<int, string?>> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        RequireRows();
+        var added = rows.Select(_ => new EditRow(new object?[Columns.Count], RowState.Inserted)).ToList();
+        Record(added, () =>
+        {
+            _rows.AddRange(added);
+            for (var r = 0; r < rows.Count; r++)
+            {
+                foreach (var (column, text) in rows[r].Where(c => c.Key < Columns.Count && !IsReadOnly(c.Key)))
+                {
+                    Assign(added[r], column, new CellAssignment(Columns[column].Name, text));
+                }
+            }
+        });
+        return added;
+    }
+
+    /// <summary>
+    /// The rows of a CSV text as values for <see cref="AddRows"/>: when the first line names columns of the table
+    /// (in any case), fields go to those columns and the others are left out; otherwise every line is data, in the
+    /// table's column order. Empty fields and \N are NULL.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyDictionary<int, string?>> CsvRows(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var data = Import.TabularReaders.ReadCsv(text);
+        var ordinals = data.Columns.Select(n => Columns.ToList().FindIndex(c => string.Equals(c.Name, n, StringComparison.OrdinalIgnoreCase))).ToList();
+        if (!ordinals.Exists(o => o >= 0))
+        {
+            data = Import.TabularReaders.ReadCsv(text, new Import.CsvReadOptions { Header = false });
+            ordinals = [.. Enumerable.Range(0, data.Columns.Count)];
+        }
+
+        return [.. data.Rows.Select(r => (IReadOnlyDictionary<int, string?>)Enumerable.Range(0, ordinals.Count).Where(i => ordinals[i] >= 0)
+            .ToDictionary(i => ordinals[i], i => (string?)r[i]))];
+    }
+
     /// <summary>Adds a new row with the editable values of another row (not its row id, generated or server-numbered columns).</summary>
     public EditRow DuplicateRow(EditRow source)
     {

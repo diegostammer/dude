@@ -10,6 +10,7 @@ using Dude.Sdk.Sessions;
 using Dude.Tools.Editing;
 using Dude.Tools.Export;
 using Dude.Tools.Grid;
+using Dude.Tools.Values;
 
 namespace Dude.App.ViewModels;
 
@@ -24,6 +25,7 @@ public enum EditorPanel
     References,
     Map,
     Filters,
+    BulkUpdate,
 }
 
 /// <summary>A saved WHERE condition of a filter group, switched on and off.</summary>
@@ -393,7 +395,7 @@ public sealed partial class TableEditorViewModel
     // ---- Side panel ------------------------------------------------------------------------------
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsValuePanelOpen), nameof(IsRecordOpen), nameof(IsColumnsOpen), nameof(IsGroupsOpen), nameof(IsReferencesOpen), nameof(IsMapOpen), nameof(IsFiltersOpen), nameof(IsPanelOpen))]
+    [NotifyPropertyChangedFor(nameof(IsValuePanelOpen), nameof(IsRecordOpen), nameof(IsColumnsOpen), nameof(IsGroupsOpen), nameof(IsReferencesOpen), nameof(IsMapOpen), nameof(IsFiltersOpen), nameof(IsBulkUpdateOpen), nameof(IsPanelOpen))]
     public partial EditorPanel Panel { get; set; }
 
     public bool IsPanelOpen => Panel != EditorPanel.None;
@@ -1108,6 +1110,33 @@ public sealed partial class TableEditorViewModel
         return items;
     }
 
+    /// <summary>The columns of the row the foreign-key column <paramref name="ordinal"/> refers to with <paramref name="value"/>, as text.</summary>
+    internal async Task<IReadOnlyList<ReferencedField>> ReferencedRowAsync(int ordinal, object? value)
+    {
+        if (ForeignKeyOf(ordinal) is not { ReferencedTable: { } table } key || await TryConnectAsync().ConfigureAwait(true) is not { } connection)
+        {
+            return [];
+        }
+
+        var sql = $"SELECT * FROM {new TableRef(key.ReferencedSchema, table).ToSql(Dialect)} WHERE {TableDataSql.In(key.ReferencedColumns[0], [value], Dialect)}";
+        IReadOnlyList<ColumnInfo> columns = [];
+        var fields = new List<ReferencedField>();
+        await foreach (var e in connection.Session.ExecuteAsync(sql, new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+        {
+            switch (e)
+            {
+                case ResultSetStarted started:
+                    columns = started.Columns;
+                    break;
+                case RowsChunk { Rows: [var row, ..] } when fields.Count == 0:
+                    fields.AddRange(columns.Select((c, i) => new ReferencedField(c.Name, row[i] is null ? "NULL" : CellValues.FullText(row[i]!))));
+                    break;
+            }
+        }
+
+        return fields;
+    }
+
     // ---- Saved views ----------------------------------------------------------------------------
 
     private TableViewStore ViewStore => new(Path.Combine(_services.Paths.Config, "table-views.json"));
@@ -1273,6 +1302,9 @@ public sealed partial class TableEditorViewModel
             SetCell(row, column, change((string)row[column]!));
         }
     }
+
+    /// <summary>Each word with a capital first letter and the rest in lower case ("ada LOVELACE" → "Ada Lovelace").</summary>
+    public static string Capitalize(string text) => CultureInfo.CurrentCulture.TextInfo.ToTitleCase(text.ToLower(CultureInfo.CurrentCulture));
 
     /// <summary>Gives the selected cells new random UUIDs.</summary>
     public void SetNewUuids()

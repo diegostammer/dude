@@ -44,6 +44,9 @@
         </DataTemplate>
       </ComboBox.ItemTemplate>
     </ComboBox>
+    <TextBlock Text="{l:Tr Settings.MapUrl}" />
+    <TextBox Text="{Binding MapUrl}" Width="520" HorizontalAlignment="Left" PlaceholderText="{Binding DefaultMapUrl}" AutomationProperties.Name="{l:Tr Settings.MapUrl}"
+             ToolTip.Tip="{l:Tr Settings.MapUrlHint}" />
     <TextBlock Classes="h3" Text="{l:Tr Settings.GridFormats}" />
     <StackPanel Orientation="Horizontal" Spacing="8">
       <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}" Width="180" PlaceholderText="{l:Tr Settings.GridProfile}" AutomationProperties.Name="{l:Tr Settings.GridProfile}" />

@@ -103,7 +103,7 @@ public sealed partial class ExplorerToolViewModel
         nameof(ShowSizes), nameof(ShowRefreshTime), nameof(GroupByKind), nameof(GroupByPrefix), nameof(CompactFolders), nameof(ShowTableChildren),
         nameof(ConstraintsUnderSchema), nameof(NonEmptyTablesOnly), nameof(DefaultSchemaOnly), nameof(BoldOpenObjects), nameof(LoadSources), nameof(SyncAfterDdl), nameof(FollowActiveTab),
         nameof(IsSortAlphabetical), nameof(IsSortNatural), nameof(IsModeAdvanced), nameof(IsModeSimple), nameof(IsModeCustom), nameof(IsDoubleClickOpen),
-        nameof(IsDoubleClickDefinition), nameof(IsDoubleClickExpand), nameof(IsRefreshOff), nameof(IsRefresh1), nameof(IsRefresh5), nameof(IsRefresh15), nameof(AutoLevels), nameof(ShowLevels), nameof(FullReloads), nameof(FlattenVirtualFolders), nameof(FilterSetChoices), nameof(BundledChoices),
+        nameof(IsDoubleClickDefinition), nameof(IsDoubleClickExpand), nameof(IsDoubleClickInsert), nameof(IsRefreshOff), nameof(IsRefresh1), nameof(IsRefresh5), nameof(IsRefresh15), nameof(AutoLevels), nameof(ShowLevels), nameof(FullReloads), nameof(FlattenVirtualFolders), nameof(FilterSetChoices), nameof(BundledChoices),
         nameof(KindChoices), nameof(HasNoDataSources),
     ];
 
@@ -254,6 +254,8 @@ public sealed partial class ExplorerToolViewModel
     public bool IsDoubleClickDefinition => Options.DoubleClick == ExplorerDoubleClick.ShowDefinition;
 
     public bool IsDoubleClickExpand => Options.DoubleClick == ExplorerDoubleClick.Expand;
+
+    public bool IsDoubleClickInsert => Options.DoubleClick == ExplorerDoubleClick.InsertName;
 
     public bool IsRefreshOff => Options.RefreshMinutes <= 0;
 

@@ -73,6 +73,14 @@ public sealed class BackupToolsTests
         Args(Dump(Plain() with { Consistency = DumpConsistency.LockAll })).ShouldContain("--lock-all-tables --routines");
         Args(Dump(Plain() with { Consistency = (DumpConsistency)99 })).ShouldContain("--skip-lock-tables --routines"); // an unknown value locks nothing
         Args(Dump(Plain() with { Routines = false, Events = false })).ShouldContain("--skip-lock-tables --skip-add-drop-table");
+        Args(Dump(Plain() with { InsertMode = DumpInsertMode.Replace, Quoting = DumpQuoting.All, AddLocks = false }))
+            .ShouldContain("--events --replace --quote-names --skip-add-locks --skip-add-drop-table shop");
+        Args(Dump(Plain() with { InsertMode = DumpInsertMode.Ignore, Quoting = DumpQuoting.Minimal }))
+            .ShouldContain("--events --insert-ignore --skip-quote-names --skip-add-drop-table shop");
+        My.FlagOf(nameof(DumpOptions.InsertMode)).ShouldBe("--replace / --insert-ignore");
+        My.FlagOf(nameof(RestoreOptions.Tables)).ShouldBe("--includeTables");
+        MySqlBackupTools.MariaDbInstance.FlagOf(nameof(RestoreOptions.Tables)).ShouldBeNull();
+        MySqlBackupTools.MariaDbInstance.FlagOf(nameof(DumpOptions.HexBlob)).ShouldBe("--hex-blob");
         My.FlagOf(nameof(DumpOptions.HexBlob)).ShouldBe("--hex-blob");
         My.FlagOf(nameof(DumpOptions.Inserts)).ShouldBeNull();
     }
@@ -145,6 +153,14 @@ public sealed class BackupToolsTests
             .ShouldEndWith("load-dump /d/shop --threads=1 --loadDdl=false --schema=shop --resetProgress=true");
         Args(My.Restore(Settings with { Database = null }, new RestoreOptions { File = "/d/shop", Format = DumpFormat.Directory, CreateDatabase = true }))
             .ShouldEndWith("load-dump /d/shop --threads=1 --resetProgress=true");
+
+        // Tables chosen from the folder: names without a database get the restored one (or the connection's).
+        Args(My.Restore(Settings, new RestoreOptions { File = "/d/shop", Format = DumpFormat.Directory, Tables = ["orders", "crm.notes"] }))
+            .ShouldEndWith("--includeTables=shop.orders,crm.notes --resetProgress=true");
+        Args(My.Restore(Settings, new RestoreOptions { File = "/d/shop", Format = DumpFormat.Directory, Tables = ["orders"], Schemas = ["copy"] }))
+            .ShouldContain("--includeTables=copy.orders");
+        Args(My.Restore(Settings with { Database = null }, new RestoreOptions { File = "/d/shop", Format = DumpFormat.Directory, Tables = ["orders"] }))
+            .ShouldContain("--includeTables=orders");
     }
 
     [Fact]

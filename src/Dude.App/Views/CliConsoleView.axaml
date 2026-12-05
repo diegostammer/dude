@@ -9,7 +9,8 @@
       <Button Content="{l:Tr Cli.Start}" Command="{Binding StartCommand}" IsVisible="{Binding IsStopped}" AutomationProperties.Name="{l:Tr Cli.Start}" />
       <Button Content="{l:Tr Cli.Stop}" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" AutomationProperties.Name="{l:Tr Cli.Stop}" />
       <Button Content="{l:Tr Cli.Clear}" Command="{Binding ClearCommand}" AutomationProperties.Name="{l:Tr Cli.Clear}" />
-      <Button Content="{l:Tr Cli.Program}" Command="{Binding ChooseProgramCommand}" AutomationProperties.Name="{l:Tr Cli.Program}" />
+      <Button Content="{Binding ProgramLabel}" Command="{Binding ChooseProgramCommand}" AutomationProperties.Name="{Binding ProgramLabel}" />
+      <Button Content="{l:Tr Cli.SystemTerminal}" Command="{Binding OpenInTerminalCommand}" AutomationProperties.Name="{l:Tr Cli.SystemTerminal}" />
     </StackPanel>
     <TextBox DockPanel.Dock="Bottom" Text="{Binding Input}" Margin="0,6,0,0" FontFamily="{DynamicResource DudeEditorFontFamily}"
              IsEnabled="{Binding IsRunning}" PlaceholderText="{l:Tr Cli.Input}" AutomationProperties.Name="{l:Tr Cli.Input}">
@@ -18,6 +19,6 @@
       </TextBox.KeyBindings>
     </TextBox>
     <TextBox x:Name="CliOutput" Text="{Binding Output}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" Margin="0,6,0,0"
-             FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Cli.Output}" />
+             FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{Binding OutputLabel}" />
   </DockPanel>
 </UserControl>

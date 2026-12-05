@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.ShapefileImportView"
+             x:DataType="vm:ShapefileImportViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="20,16" Spacing="10" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock Classes="h2" Text="{Binding Title}" />
+      <TextBlock Text="{l:Tr Shapefile.Intro}" TextWrapping="Wrap" Opacity="0.8" />
+      <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+        <TextBlock Text="{l:Tr Shapefile.File}" VerticalAlignment="Center" />
+        <DockPanel Grid.Column="1">
+          <Button DockPanel.Dock="Right" Content="{l:Tr Shapefile.Browse}" Command="{Binding BrowseCommand}" Margin="6,0,0,0" AutomationProperties.Name="{l:Tr Shapefile.Browse}" />
+          <TextBox Text="{Binding FilePath}" PlaceholderText="{l:Tr Shapefile.FileHint}" AutomationProperties.Name="{l:Tr Shapefile.File}" />
+        </DockPanel>
+        <TextBlock Grid.Row="1" Text="{l:Tr Shapefile.Into}" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" MinWidth="220" AutomationProperties.Name="{l:Tr Shapefile.Into}" />
+        <TextBlock Grid.Row="2" Text="{l:Tr Shapefile.Table}" VerticalAlignment="Center" />
+        <Panel Grid.Row="2" Grid.Column="1">
+          <TextBox Text="{Binding NewTable}" IsVisible="{Binding IsNewTable}" AutomationProperties.Name="{l:Tr Shapefile.NewTableName}" />
+          <ComboBox ItemsSource="{Binding Tables}" SelectedItem="{Binding ExistingTable}" MinWidth="220" IsVisible="{Binding IsExistingTable}" AutomationProperties.Name="{l:Tr Shapefile.ExistingTableName}" />
+        </Panel>
+        <TextBlock Grid.Row="3" Text="{l:Tr Shapefile.GeometryColumn}" VerticalAlignment="Center" />
+        <Panel Grid.Row="3" Grid.Column="1">
+          <TextBox Text="{Binding GeometryColumn}" IsVisible="{Binding IsNewTable}" AutomationProperties.Name="{l:Tr Shapefile.GeometryColumn}" />
+          <ComboBox ItemsSource="{Binding GeometryColumns}" SelectedItem="{Binding GeometryColumn}" MinWidth="220" IsVisible="{Binding IsExistingTable}" AutomationProperties.Name="{l:Tr Shapefile.GeometryColumnPick}" />
+        </Panel>
+        <TextBlock Grid.Row="4" Text="{l:Tr Shapefile.Srid}" VerticalAlignment="Center" />
+        <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding Srid}" Minimum="0" Maximum="2147483647" Increment="1" FormatString="0" HorizontalAlignment="Left" MinWidth="160"
+                       AutomationProperties.Name="{l:Tr Shapefile.Srid}" />
+        <CheckBox Grid.Row="5" Grid.Column="1" IsChecked="{Binding SpatialIndex}" Content="{l:Tr Shapefile.SpatialIndex}" IsVisible="{Binding IsNewTable}" AutomationProperties.Name="{l:Tr Shapefile.SpatialIndex}" />
+      </Grid>
+      <SelectableTextBlock Text="{Binding FileSummary}" TextWrapping="Wrap" IsVisible="{Binding FileSummary, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="accent" Content="{l:Tr Shapefile.Import}" Command="{Binding ImportCommand}" AutomationProperties.Name="{l:Tr Shapefile.Import}" />
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" />
+      </StackPanel>
+      <SelectableTextBlock Text="{Binding Status}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

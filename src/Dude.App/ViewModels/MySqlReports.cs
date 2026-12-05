@@ -361,7 +361,10 @@ public sealed partial class MySqlMaintenanceViewModel : AdminDocument
     [ObservableProperty]
     public partial TextTable Results { get; private set; } = TextTable.Empty;
 
-    partial void OnDatabaseChanged(string? value) => _ = LoadTablesAsync();
+    /// <summary>The load of the tables the last database choice started.</summary>
+    private Task _tablesLoad = Task.CompletedTask;
+
+    partial void OnDatabaseChanged(string? value) => _tablesLoad = LoadTablesAsync();
 
     protected override async Task LoadAsync()
     {
@@ -401,6 +404,8 @@ public sealed partial class MySqlMaintenanceViewModel : AdminDocument
         {
             Tables.Add(new GrantChoice(table[0], false));
         }
+
+        await LoadTriggersAsync(database).ConfigureAwait(true);
     }
 
     [RelayCommand]
@@ -439,7 +444,11 @@ public sealed partial class MySqlMaintenanceViewModel : AdminDocument
     }
 
     [RelayCommand]
-    public Task Run(MaintenanceOperation operation) => RunMaintenanceAsync(Statement(operation));
+    public Task Run(MaintenanceOperation operation)
+    {
+        LastOperation = operation;
+        return RunMaintenanceAsync(Statement(operation));
+    }
 
     private async Task RunMaintenanceAsync(string? statement)
     {

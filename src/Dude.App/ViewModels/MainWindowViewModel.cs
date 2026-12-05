@@ -267,6 +267,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [ExportViewModel.KindName] = id => null, // a finished task, nothing to reopen
         [ImportViewModel.KindName] = id => null, // a finished task, nothing to reopen
         [CompareDataViewModel.KindName] = id => null, // a finished task, nothing to reopen
+        [ShapefileImportViewModel.KindName] = id => null, // an import is a finished task, nothing to reopen
+        [SchemaCompareViewModel.KindName] = id => null, // a comparison is read again by its Compare button; it is not reopened
         [GeoMapViewModel.KindName] = id => null, // a map is a snapshot of the rows chosen; it is not reopened
         [CsvTableViewModel.KindName] = id => CsvTableViewModel.PathOf(id) is { } csv && File.Exists(csv) ? new CsvTableViewModel(csv, id) : null,
         [FindObjectsViewModel.KindName] = id => FindObjects(id),
@@ -277,9 +279,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [ServerHelpViewModel.KindName] = id => DataSourceFor(id) is { } source ? ServerHelp(source, id) : null,
         [PerformanceDashboardViewModel.KindName] = id => DataSourceFor(id) is { } source ? new PerformanceDashboardViewModel(_services, source, id) : null,
         [MySqlReportsViewModel.KindName] = id => DataSourceFor(id) is { } source ? Reports(source, id) : null,
+        [MySqlInspectorViewModel.KindName] = id => DataSourceFor(id) is { } source && MySqlInspectorViewModel.TargetOf(id) is var (schema, table) ? Inspector(source, schema, table, id) : null,
         [MySqlServerControlViewModel.KindName] = id => DataSourceFor(id) is { } source ? ServerControl(source, id) : null,
         [MySqlPerformanceSetupViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlPerformanceSetupViewModel(_services, source, id)) : null,
-        [MySqlMaintenanceViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlMaintenanceViewModel(_services, source, null, id)) : null,
+        [MySqlMaintenanceViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlMaintenanceViewModel(_services, source, null, id) { AskText = (title, text) => Prompt.AskAsync(title, text) }) : null,
         [MySqlUsersViewModel.KindName] = id => DataSourceFor(id) is { } source ? Accounts(source, id) : null,
         [RolesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Roles(source, id) : null,
         [HealthViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,

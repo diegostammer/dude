@@ -77,15 +77,23 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>The selected data source can open its engine's command-line client (psql for PostgreSQL).</summary>
     public bool CanOpenCli => Selected is DataSourceNode { Source.DriverId: "postgresql" };
 
-    /// <summary>Raised to open the command-line client of a data source in a tab.</summary>
-    public event EventHandler<Core.Connections.DataSource>? CliRequested;
+    /// <summary>The selected data source is a MySQL or MariaDB server: the mysql client and MySQL Shell open for it.</summary>
+    public bool CanOpenMySqlCli => Selected is DataSourceNode { Source.DriverId: "mysql" };
+
+    /// <summary>Raised to open a command-line client of a data source in a tab.</summary>
+    public event EventHandler<(Core.Connections.DataSource Source, CliProgram Program)>? CliRequested;
 
     [RelayCommand]
     public void OpenCli()
     {
         if (CanOpenCli)
         {
-            CliRequested?.Invoke(this, ((DataSourceNode)Selected!).Source);
+            CliRequested?.Invoke(this, (((DataSourceNode)Selected!).Source, CliProgram.Psql));
         }
     }
+
+    /// <summary>Opens the mysql client (MySQL Shell) for the selected MySQL data source.</summary>
+    [RelayCommand]
+    public void OpenMySqlCli(string? shell) =>
+        CliRequested?.Invoke(this, (((DataSourceNode)Selected!).Source, shell == "shell" ? CliProgram.MySqlShell : CliProgram.MySql));
 }

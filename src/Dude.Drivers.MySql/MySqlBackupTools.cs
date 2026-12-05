@@ -47,9 +47,13 @@ public sealed class MySqlBackupTools : INativeBackupTools
         [nameof(DumpOptions.ExtendedInserts)] = "--skip-extended-insert",
         [nameof(DumpOptions.Comments)] = "--skip-comments",
         [nameof(DumpOptions.HexBlob)] = "--hex-blob",
+        [nameof(DumpOptions.InsertMode)] = "--replace / --insert-ignore",
+        [nameof(DumpOptions.Quoting)] = "--quote-names / --skip-quote-names",
+        [nameof(DumpOptions.AddLocks)] = "--skip-add-locks",
         [nameof(DumpOptions.StripDefiners)] = "DEFINER=…",
         [nameof(DumpOptions.Consistency)] = "--single-transaction / --lock-tables / --lock-all-tables",
         [nameof(RestoreOptions.ExitOnError)] = "--force",
+        [nameof(RestoreOptions.Tables)] = "--includeTables",
     };
 
     public IReadOnlyList<string> ToolNames => MariaDb ? ["mariadb-dump", "mariadb"] : ["mysqldump", "mysql", Shell];
@@ -57,7 +61,8 @@ public sealed class MySqlBackupTools : INativeBackupTools
     /// <summary>Plain SQL with mysqldump; a folder with MySQL Shell (MySQL only).</summary>
     public IReadOnlyList<DumpFormat> Formats => MariaDb ? [DumpFormat.Plain] : [DumpFormat.Plain, DumpFormat.Directory];
 
-    public string? FlagOf(string option) => Flags.GetValueOrDefault(option);
+    /// <summary>The flag behind an option; tables are chosen only in MySQL Shell's dump folders (MySQL).</summary>
+    public string? FlagOf(string option) => MariaDb && option == nameof(RestoreOptions.Tables) ? null : Flags.GetValueOrDefault(option);
 
     public INativeBackupTools ForProduct(string? product) =>
         string.Equals(product, "MariaDB", StringComparison.OrdinalIgnoreCase) ? MariaDbInstance : Instance;
@@ -93,6 +98,11 @@ public sealed class MySqlBackupTools : INativeBackupTools
         AddIf(args, options.ColumnInserts, "--complete-insert");
         AddIf(args, !options.Comments, "--skip-comments");
         AddIf(args, options.HexBlob, "--hex-blob");
+        AddIf(args, options.InsertMode == DumpInsertMode.Replace, "--replace");
+        AddIf(args, options.InsertMode == DumpInsertMode.Ignore, "--insert-ignore");
+        AddIf(args, options.Quoting == DumpQuoting.All, "--quote-names");
+        AddIf(args, options.Quoting == DumpQuoting.Minimal, "--skip-quote-names");
+        AddIf(args, !options.AddLocks, "--skip-add-locks");
         args.Add(options.Clean ? "--add-drop-table" : "--skip-add-drop-table");
 
         var database = settings.Database;
@@ -217,6 +227,12 @@ public sealed class MySqlBackupTools : INativeBackupTools
             else if (settings.Database is { Length: > 0 } target && options.CreateDatabase)
             {
                 util.Add("--schema=" + target);
+            }
+
+            if (options.Tables.Count > 0)
+            {
+                var schema = options.Schemas.FirstOrDefault() ?? settings.Database;
+                util.Add("--includeTables=" + string.Join(',', options.Tables.Select(t => t.Contains('.', StringComparison.Ordinal) || schema is null ? t : $"{schema}.{t}")));
             }
 
             util.Add("--resetProgress=true");

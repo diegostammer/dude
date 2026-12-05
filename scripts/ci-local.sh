@@ -79,7 +79,8 @@ fi
 step "Feature traceability gate (M1, M2)"
 python3 scripts/catalog/feature_report.py --milestone M1 --enforce
 python3 scripts/catalog/feature_report.py --milestone M2 --enforce
-record "Feature gates M1 + M2" pass
+python3 scripts/catalog/feature_report.py --milestone M3 --enforce
+record "Feature gates M1 + M2 + M3" pass
 
 printf '\n| Check | Result |\n|---|---|\n'
 for r in "${results[@]}"; do printf '| %s | %s |\n' "${r%%|*}" "${r##*|}"; done

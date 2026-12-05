@@ -143,6 +143,9 @@
         <ToggleButton Classes="icon" IsChecked="{Binding IsReferencesOpen}" ToolTip.Tip="{l:Tr Table.References}" AutomationProperties.Name="{l:Tr Table.References}">
           <c:Icon Kind="Link" />
         </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding IsBulkUpdateOpen}" ToolTip.Tip="{l:Tr Table.BulkUpdate}" AutomationProperties.Name="{l:Tr Table.BulkUpdate}">
+          <c:Icon Kind="Zap" />
+        </ToggleButton>
         <c:Icon Kind="Clock" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip.Tip="{l:Tr Table.AutoRefresh}" />
         <ComboBox Name="AutoRefresh" Height="26" MinWidth="70" Margin="4,0" ItemsSource="{x:Static vm:TableEditorViewModel.RefreshIntervals}"
                   SelectedItem="{Binding AutoRefreshSeconds}" ToolTip.Tip="{l:Tr Table.AutoRefresh}" AutomationProperties.Name="{l:Tr Table.AutoRefresh}">
@@ -249,13 +252,31 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:RecordField">
                     <StackPanel Margin="0,0,0,6">
-                      <TextBlock Classes="muted" FontSize="11">
-                        <Run Text="{Binding Name}" FontWeight="SemiBold" />
-                        <Run Text="{Binding TypeName}" />
-                      </TextBlock>
+                      <DockPanel>
+                        <ToggleButton DockPanel.Dock="Right" Classes="icon" Width="20" Height="18" Padding="2" IsVisible="{Binding IsReference}" IsChecked="{Binding IsExpanded}"
+                                      ToolTip.Tip="{Binding ExpandLabel}" AutomationProperties.Name="{Binding ExpandLabel}">
+                          <c:Icon Kind="ChevronDown" Width="12" Height="12" />
+                        </ToggleButton>
+                        <TextBlock Classes="muted" FontSize="11">
+                          <Run Text="{Binding Name}" FontWeight="SemiBold" />
+                          <Run Text="{Binding TypeName}" />
+                        </TextBlock>
+                      </DockPanel>
                       <TextBox Text="{Binding Text, UpdateSourceTrigger=LostFocus}" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="NULL"
                                AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120" FontFamily="{DynamicResource DudeEditorFontFamily}"
                                AutomationProperties.Name="{Binding Name}" />
+                      <Border IsVisible="{Binding IsExpanded}" Margin="10,4,0,0" Padding="8,4" BorderThickness="2,0,0,0" BorderBrush="{DynamicResource DudeBorderBrush}">
+                        <ItemsControl ItemsSource="{Binding Referenced}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReferencedField">
+                              <TextBlock TextWrapping="Wrap" FontSize="12">
+                                <Run Text="{Binding Name}" Classes="muted" />
+                                <Run Text="{Binding Text}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+                              </TextBlock>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </Border>
                     </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -359,6 +380,25 @@
             </ScrollViewer>
           </DockPanel>
 
+          <!-- Bulk update: one column of every row matching a condition -->
+          <StackPanel IsVisible="{Binding IsBulkUpdateOpen}" Spacing="6">
+            <TextBlock Classes="panelTitle" Text="{l:Tr Table.BulkUpdate}" />
+            <TextBlock Classes="muted" Text="{l:Tr Table.BulkColumn}" />
+            <ComboBox ItemsSource="{Binding BulkColumns}" SelectedItem="{Binding BulkColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Table.BulkColumn}" />
+            <TextBlock Classes="muted" Text="{l:Tr Table.BulkValue}" />
+            <TextBox Text="{Binding BulkValue}" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="''" AutomationProperties.Name="{l:Tr Table.BulkValue}" />
+            <CheckBox IsChecked="{Binding BulkIsExpression}" Content="{l:Tr Table.BulkExpression}" AutomationProperties.Name="{l:Tr Table.BulkExpression}" />
+            <TextBlock Classes="muted" Text="{l:Tr Table.BulkWhere}" />
+            <TextBox Text="{Binding BulkWhere}" FontFamily="{DynamicResource DudeEditorFontFamily}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48"
+                     PlaceholderText="{l:Tr Table.BulkAllRows}" AutomationProperties.Name="{l:Tr Table.BulkWhere}" />
+            <SelectableTextBlock Text="{Binding BulkSql}" FontFamily="{DynamicResource DudeEditorFontFamily}" TextWrapping="Wrap" Classes="muted" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Content="{l:Tr Table.BulkEstimateButton}" Command="{Binding EstimateBulkCommand}" AutomationProperties.Name="{l:Tr Table.BulkEstimateButton}" />
+              <Button Classes="accent" Content="{l:Tr Table.BulkRun}" Command="{Binding RunBulkCommand}" IsEnabled="{Binding CanEdit}" AutomationProperties.Name="{l:Tr Table.BulkRun}" />
+            </StackPanel>
+            <SelectableTextBlock Text="{Binding BulkStatus}" Classes.error="{Binding BulkStatusIsError}" TextWrapping="Wrap" />
+          </StackPanel>
+
           <!-- Saved filter rules in switchable groups -->
           <DockPanel IsVisible="{Binding IsFiltersOpen}">
             <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="{l:Tr Table.FilterGroups}" Margin="0,0,0,6" />
@@ -456,6 +496,7 @@
                 <MenuItem Name="NewUuid" Header="{l:Tr Table.NewUuid}" />
                 <MenuItem Name="UpperCase" Header="{l:Tr Table.Upper}" />
                 <MenuItem Name="LowerCase" Header="{l:Tr Table.Lower}" />
+                <MenuItem Name="CapitalizeCase" Header="{l:Tr Table.Capitalize}" />
                 <MenuItem Name="TrimText" Header="{l:Tr Table.Trim}" />
               </MenuItem>
               <Separator />
@@ -501,6 +542,7 @@
               <MenuItem Header="{l:Tr Table.OpenSave}">
                 <MenuItem Name="OpenValue" Header="{l:Tr Table.OpenValue}" />
                 <MenuItem Name="ShowOnMap" Header="{l:Tr Table.ShowOnMap}" />
+                <MenuItem Name="OpenOnlineMap" Header="{l:Tr Table.OpenOnlineMap}" />
                 <MenuItem Name="LoadFull" Header="{l:Tr Table.LoadFull}" />
                 <MenuItem Name="SaveValue" Header="{l:Tr Table.SaveValue}" />
                 <MenuItem Name="SaveText" Header="{l:Tr Table.SaveText}" />
@@ -513,6 +555,7 @@
                 <MenuItem Name="CopyWithNames" Header="{l:Tr Table.CopyWithNames}" />
               </MenuItem>
               <MenuItem Name="PasteRows" Header="{l:Tr Table.Paste}" InputGesture="Ctrl+V" />
+              <MenuItem Name="LoadCsv" Header="{l:Tr Table.LoadCsv}" />
               <Separator />
               <MenuItem Header="{l:Tr Table.AddRow}" Command="{Binding AddRowCommand}" InputGesture="Alt+Insert" />
               <MenuItem Header="{l:Tr Table.Duplicate}" Command="{Binding DuplicateRowsCommand}" InputGesture="Ctrl+D" />

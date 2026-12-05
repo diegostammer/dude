@@ -138,6 +138,19 @@ public sealed partial class DataEditorSettingsViewModel(AppServices services) : 
         }
     }
 
+    /// <summary>The online map's address template ({lat}, {lon}, {zoom}); empty uses OpenStreetMap.</summary>
+    public string MapUrl
+    {
+        get => S.MapUrl;
+        set
+        {
+            S.MapUrl = value.Trim();
+            services.Settings.Save();
+        }
+    }
+
+    public static string DefaultMapUrl => Tools.Values.GeoColumns.DefaultMapUrl;
+
     public string DecimalSeparator
     {
         get => S.DecimalSeparator;

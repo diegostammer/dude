@@ -20,6 +20,9 @@ public enum ExplorerDoubleClick
     OpenData,
     ShowDefinition,
     Expand,
+
+    /// <summary>Inserts the name of a table, view, routine or column at the caret of the data source's console.</summary>
+    InsertName,
 }
 
 /// <summary>How much the explorer shows.</summary>

@@ -42,4 +42,26 @@ public sealed partial class ExplorerToolViewModel
 
     [RelayCommand]
     public void OpenServerControl() => RequestMySqlAdmin(MySqlServerControlViewModel.KindName);
+
+    /// <summary>A schema of an engine that writes model scripts is selected: it can be compared with another.</summary>
+    public bool CanCompareSchemas => Selected is ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Schema } node && Services.Drivers.Get(node.Source.Source.DriverId).ModelSql is not null;
+
+    /// <summary>Raised to compare the selected schema with another.</summary>
+    public event EventHandler<(Core.Connections.DataSource Source, string Schema)>? SchemaCompareRequested;
+
+    [RelayCommand]
+    public void CompareSchemas() => SchemaCompareRequested?.Invoke(this, (((ObjectNode)Selected!).EffectiveSource, ((ObjectNode)Selected!).Model.Name));
+
+    /// <summary>A MySQL database or table is selected: a shapefile can be loaded into it.</summary>
+    public bool CanImportShapefile => CanInspect;
+
+    [RelayCommand]
+    public void ImportShapefile() => RequestMySqlAdmin(ShapefileImportViewModel.KindName);
+
+    /// <summary>A MySQL database or table is selected: its inspector can open.</summary>
+    public bool CanInspect => IsMySqlSource && Selected is ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Schema or Sdk.Metadata.ObjectKind.Table };
+
+    /// <summary>Opens the schema inspector of the selected database, or the table inspector of the selected table.</summary>
+    [RelayCommand]
+    public void OpenInspector() => RequestMySqlAdmin(MySqlInspectorViewModel.KindName);
 }

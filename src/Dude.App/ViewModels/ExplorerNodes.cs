@@ -19,6 +19,50 @@ public sealed partial class DataSourceNode : ExplorerNode
         Owner = owner;
         Source = source;
         Invalidate();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IsLoading) && !IsLoading && Model is not null && !_restored)
+            {
+                _restored = true;
+                RestoreExpanded();
+            }
+        };
+    }
+
+    /// <summary>The nodes open in the last session were opened again after the first load since connecting.</summary>
+    private bool _restored;
+
+    private bool _restoring;
+
+    /// <summary>Saves which nodes under the data source are open (and shown), for the next session.</summary>
+    internal void RememberExpanded()
+    {
+        if (!_restoring && Model is not null)
+        {
+            Owner.ExpandedNodes.Save(Source.Id, [.. SelfAndDescendants().Where(n => n != this && IsShownOpen(n)).Select(n => n.PathBelow(this))]);
+        }
+    }
+
+    /// <summary>Open, and every node above it up to the data source open too.</summary>
+    private bool IsShownOpen(ExplorerNode node)
+    {
+        for (var n = node; n != this; n = n.Parent!)
+        {
+            if (!n.IsExpanded)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Opens the nodes that were open when the data source was last used (in this session or an earlier one).</summary>
+    private void RestoreExpanded()
+    {
+        _restoring = true;
+        Reopen(Owner.ExpandedNodes.Paths(Source.Id).ToHashSet(StringComparer.Ordinal));
+        _restoring = false;
     }
 
     internal ExplorerToolViewModel Owner { get; }
@@ -191,7 +235,7 @@ public sealed partial class DataSourceNode : ExplorerNode
 
     private void Reopen(HashSet<string> expanded)
     {
-        foreach (var node in SelfAndDescendants().Where(n => n != this && expanded.Contains(n.PathBelow(this))))
+        foreach (var node in SelfAndDescendants().Where(n => n != this && expanded.Contains(n.PathBelow(this))).ToList())
         {
             node.IsExpanded = true;
         }
@@ -199,6 +243,7 @@ public sealed partial class DataSourceNode : ExplorerNode
 
     public void MarkDisconnected()
     {
+        _restored = false;
         IsConnected = false;
         Model = null;
         Server = null;

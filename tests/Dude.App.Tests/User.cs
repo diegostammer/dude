@@ -161,6 +161,8 @@ public sealed class User
             .FirstOrDefault(m => m.IsEffectivelyVisible && m.Header as string == item)
             ?? throw new InvalidOperationException($"The context menu has no visible item \"{item}\".");
         menuItem.IsEffectivelyEnabled.ShouldBeTrue($"menu item \"{item}\" is disabled");
+        menuItem.BringIntoView(); // a menu taller than the window scrolls, as a user would scroll it
+        Harness.Pump();
         Click(menuItem);
     }
 

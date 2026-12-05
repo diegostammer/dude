@@ -157,7 +157,7 @@ public sealed partial class MySqlSession : ISqlDumper
                 if (dataPart)
                 {
                     say($"table data {QualifiedName(table)}");
-                    await WriteRowsAsync(table, output, cancellationToken).ConfigureAwait(false);
+                    await WriteRowsAsync(table, options, output, cancellationToken).ConfigureAwait(false);
                 }
 
                 progress?.Report(++done / steps);
@@ -199,7 +199,7 @@ public sealed partial class MySqlSession : ISqlDumper
             var keyword = MySqlDumpKeyword(item.Kind);
             if (options.Clean)
             {
-                text.Append(CultureInfo.InvariantCulture, $"DROP {keyword} IF EXISTS {D.QuoteIfNeeded(item.Name)};\n");
+                text.Append(CultureInfo.InvariantCulture, $"DROP {keyword} IF EXISTS {NameIn(options, item.Name)};\n");
             }
 
             var body = ddl[item];
@@ -221,8 +221,22 @@ public sealed partial class MySqlSession : ISqlDumper
         _ => "EVENT",
     };
 
-    /// <summary>The rows of a table as multi-row INSERTs: binary values in hex, BIT as numbers, the rest as text MySQL converts back.</summary>
-    private Task WriteRowsAsync(DbObject table, TextWriter output, CancellationToken cancellationToken) => LockedAsync(async () =>
+    /// <summary>A name as the dump writes it: always quoted, or only when it needs to be.</summary>
+    internal static string NameIn(DumpOptions options, string name) => options.Quoting == DumpQuoting.All ? D.Quote(name) : D.QuoteIfNeeded(name);
+
+    /// <summary>The statement that writes rows: INSERT, REPLACE or INSERT IGNORE.</summary>
+    internal static string InsertVerb(DumpInsertMode mode) => mode switch
+    {
+        DumpInsertMode.Replace => "REPLACE",
+        DumpInsertMode.Ignore => "INSERT IGNORE",
+        _ => "INSERT",
+    };
+
+    /// <summary>
+    /// The rows of a table as multi-row INSERTs (or REPLACE, INSERT IGNORE), between LOCK TABLES and UNLOCK TABLES when
+    /// asked: binary values in hex, BIT as numbers, the rest as text MySQL converts back.
+    /// </summary>
+    private Task WriteRowsAsync(DbObject table, DumpOptions options, TextWriter output, CancellationToken cancellationToken) => LockedAsync(async () =>
     {
         var columns = table.ChildrenOf(ObjectKind.Column).Where(c => c.Column?.IsGenerated != true).ToList();
         if (columns.Count == 0)
@@ -237,7 +251,8 @@ public sealed partial class MySqlSession : ISqlDumper
             DumpValue.Number => $"CAST({D.QuoteIfNeeded(c.Name)} AS UNSIGNED)",
             _ => $"CAST({D.QuoteIfNeeded(c.Name)} AS CHAR)",
         }));
-        var head = $"INSERT INTO {D.QuoteIfNeeded(table.Name)} ({D.ColumnList(columns.Select(c => c.Name))}) VALUES\n";
+        var name = NameIn(options, table.Name);
+        var head = $"{InsertVerb(options.InsertMode)} INTO {name} ({string.Join(", ", columns.Select(c => NameIn(options, c.Name)))}) VALUES\n";
         await using var command = new MySqlCommand($"SELECT {select} FROM {QualifiedName(table)}", _connection);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var rows = new List<string>(RowsPerInsert);
@@ -248,6 +263,11 @@ public sealed partial class MySqlSession : ISqlDumper
                 await output.WriteLineAsync((head + string.Join(",\n", rows) + ";").AsMemory(), cancellationToken).ConfigureAwait(false);
                 rows.Clear();
             }
+        }
+
+        if (options.AddLocks)
+        {
+            await output.WriteLineAsync($"LOCK TABLES {name} WRITE;".AsMemory(), cancellationToken).ConfigureAwait(false);
         }
 
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -266,6 +286,10 @@ public sealed partial class MySqlSession : ISqlDumper
         }
 
         await Flush().ConfigureAwait(false);
+        if (options.AddLocks)
+        {
+            await output.WriteLineAsync("UNLOCK TABLES;".AsMemory(), cancellationToken).ConfigureAwait(false);
+        }
     });
 
     internal enum DumpValue

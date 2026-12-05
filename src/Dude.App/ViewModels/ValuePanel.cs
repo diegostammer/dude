@@ -75,7 +75,37 @@ public sealed partial class RecordField(ValuePanelViewModel panel, ColumnInfo co
             }
         }
     }
+
+    /// <summary>The column is a foreign key with a value: its referenced row can be shown under it.</summary>
+    public bool IsReference { get; } = current is not null && panel.IsReference(column.Ordinal);
+
+    /// <summary>The accessible name of the expand button ("Show the row customer_id refers to").</summary>
+    public string ExpandLabel => Loc.Instance.Format("Table.RecordExpand", column.Name);
+
+    /// <summary>The referenced row's columns, read when the field is expanded.</summary>
+    public ObservableCollection<ReferencedField> Referenced { get; } = [];
+
+    /// <summary>Shows (or hides) the referenced row under the field.</summary>
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; }
+
+    partial void OnIsExpandedChanged(bool value) => _ = ExpandAsync(value);
+
+    private async Task ExpandAsync(bool expanded)
+    {
+        Referenced.Clear();
+        if (expanded)
+        {
+            foreach (var field in await panel.ReferencedRowAsync(column.Ordinal, current).ConfigureAwait(true))
+            {
+                Referenced.Add(field);
+            }
+        }
+    }
 }
+
+/// <summary>A column of the row a foreign-key field refers to, shown read-only under the field.</summary>
+public sealed record ReferencedField(string Name, string Text);
 
 /// <summary>
 /// The value panel of the data editor: the current cell as text, JSON, XML, hex, text in an encoding, an image, a
@@ -530,6 +560,12 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
             Fields.Add(new RecordField(this, column, masked ? Core.Connections.ColumnMasking.Mask : row.Row.Values[column.Ordinal], masked || !editor.CanEdit || buffer.IsReadOnly(column.Ordinal)));
         }
     }
+
+    /// <summary>True when the column refers to another table through a one-column foreign key.</summary>
+    internal bool IsReference(int ordinal) => editor.ForeignKeyOf(ordinal) is not null;
+
+    /// <summary>The columns of the row a foreign-key value refers to (empty when it is not found).</summary>
+    internal Task<IReadOnlyList<ReferencedField>> ReferencedRowAsync(int ordinal, object? value) => editor.ReferencedRowAsync(ordinal, value);
 
     internal void SetField(RecordField field, string text)
     {

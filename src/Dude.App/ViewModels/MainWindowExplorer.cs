@@ -1,3 +1,4 @@
+using Dude.App.Localization;
 using Dude.Core.Connections;
 
 namespace Dude.App.ViewModels;
@@ -17,6 +18,13 @@ public sealed partial class MainWindowViewModel
         };
         explorer.MonitorRequested += (_, request) => OpenMonitor(request.Source, request.Kind);
         explorer.RunInConsoleRequested += (_, request) => OpenConsole(request.Source, request.Sql, run: true);
+        explorer.InsertNameRequested += (_, request) =>
+        {
+            if (!InsertIntoConsole(request.Source, request.Name))
+            {
+                OpenConsole(request.Source, request.Name);
+            }
+        };
         explorer.FindObjectsRequested += (_, _) => Factory.OpenDocument(FindObjects());
         explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
         explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));
@@ -40,8 +48,16 @@ public sealed partial class MainWindowViewModel
             document.PickFile = request => FileDialogs is { } dialogs ? dialogs.SaveFileAsync(request.Title, request.SuggestedName) : Task.FromResult<string?>(null);
             Factory.OpenDocument(document);
         };
-        explorer.CliRequested += (_, source) =>
-            ((CliConsoleViewModel)Factory.OpenDocument(new CliConsoleViewModel(_services, source.WithActiveVariant()) { AskText = (title, text) => Prompt.AskAsync(title, text) })).Start();
+        explorer.SchemaCompareRequested += (_, request) => Factory.OpenDocument(new SchemaCompareViewModel(_services, request.Source, request.Schema)
+        {
+            Copy = CopyToClipboard,
+            SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null),
+            OpenConsole = (source, sql) => OpenConsole(source, sql),
+            Left = { PickFile = PickModelOrScript },
+            Right = { PickFile = PickModelOrScript },
+        });
+        explorer.CliRequested += (_, request) =>
+            ((CliConsoleViewModel)Factory.OpenDocument(new CliConsoleViewModel(_services, request.Source.WithActiveVariant(), program: request.Program) { AskText = (title, text) => Prompt.AskAsync(title, text) })).Start();
         Factory.DocumentClosed += (_, document) => (document as CliConsoleViewModel)?.Dispose();
         explorer.VirtualRulesRequested += (_, node) => Factory.OpenDocument(new VirtualRulesViewModel(_services, explorer, node));
         explorer.Choose = Choice.AskAsync;
@@ -206,6 +222,20 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
+    private MySqlInspectorViewModel Inspector(DataSource source, string schema, string? table, string? id = null)
+    {
+        var document = Admin(new MySqlInspectorViewModel(_services, source, schema, table, id)
+        {
+            FindTable = (s, t) => DataSourceNodeOf(source)?.Model?.Descendants().FirstOrDefault(o => o.Kind == Sdk.Metadata.ObjectKind.Table && o.Name == t && o.SchemaName == s),
+        });
+        document.DesignRequested += (_, request) => Factory.OpenDocument(DesignDocument(request));
+        document.TableRequested += (_, table) => Factory.OpenDocument(Inspector(source, schema, table));
+        return document;
+    }
+
+    private async Task<string?> PickModelOrScript() =>
+        FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(Loc.Instance["SchemaCompare.Browse"], false).ConfigureAwait(true) is [var file, ..] ? file : null;
+
     /// <summary>Opens the administration tab the explorer asked for.</summary>
     public DudeDocument OpenAdmin(string kind, ExplorerNode node)
     {
@@ -231,6 +261,13 @@ public sealed partial class MainWindowViewModel
             PerformanceDashboardViewModel.KindName => new PerformanceDashboardViewModel(_services, source),
             MySqlUsersViewModel.KindName => Accounts(source),
             MySqlReportsViewModel.KindName => Reports(source),
+            MySqlInspectorViewModel.KindName => Inspector(source, ((ObjectNode)node).Model.SchemaName!, // a database or a table in one
+                ((ObjectNode)node).Model.Kind == Sdk.Metadata.ObjectKind.Schema ? null : ((ObjectNode)node).Model.Name),
+            ShapefileImportViewModel.KindName => Admin(new ShapefileImportViewModel(_services, source, ((ObjectNode)node).Model.SchemaName!,
+                ((ObjectNode)node).Model.Kind == Sdk.Metadata.ObjectKind.Schema ? null : ((ObjectNode)node).Model.Name)
+            {
+                PickFile = async title => FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(title, false).ConfigureAwait(true) is [var file, ..] ? file : null,
+            }),
             MySqlServerControlViewModel.KindName => ServerControl(source),
             MySqlPerformanceSetupViewModel.KindName => Admin(new MySqlPerformanceSetupViewModel(_services, source)),
             MySqlMaintenanceViewModel.KindName => Admin(new MySqlMaintenanceViewModel(_services, source, node switch
@@ -238,7 +275,8 @@ public sealed partial class MainWindowViewModel
                 DatabaseNode d => d.Info.Name,
                 ObjectNode o => o.Model.Path.FirstOrDefault(),
                 _ => null,
-            })),
+            })
+            { AskText = (title, text) => Prompt.AskAsync(title, text) }),
             "usages" => Usages(((ObjectNode)node).EffectiveSource, ((ObjectNode)node).Model.Path),
             _ => ObjectListViewModel.For(node),
         };

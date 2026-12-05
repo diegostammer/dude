@@ -72,9 +72,11 @@ public sealed partial class TableEditorView : UserControl
         Hook("NewUuid", e => Run(e.SetNewUuids));
         Hook("UpperCase", e => Run(() => e.TransformCells(t => t.ToUpper(CultureInfo.CurrentCulture))));
         Hook("LowerCase", e => Run(() => e.TransformCells(t => t.ToLower(CultureInfo.CurrentCulture))));
+        Hook("CapitalizeCase", e => Run(() => e.TransformCells(TableEditorViewModel.Capitalize)));
         Hook("TrimText", e => Run(() => e.TransformCells(t => t.Trim())));
         Hook("OpenValue", e => e.OpenValueAsync());
         Hook("ShowOnMap", e => Run(e.ShowOnMap));
+        Hook("OpenOnlineMap", e => e.OpenOnlineMapAsync());
         Hook("LoadFull", e => e.LoadFullValueAsync());
         Hook("SaveValue", e => e.SaveValueAsync());
         Hook("SaveText", e => e.SaveSelectionTextAsync());
@@ -95,6 +97,7 @@ public sealed partial class TableEditorView : UserControl
         Hook("CopyInsert", e => e.CopyToClipboardAsync(ExportFormat.SqlInsert));
         Hook("CopyJson", e => e.CopyToClipboardAsync(ExportFormat.Json));
         Hook("PasteRows", e => e.PasteFromClipboardAsync());
+        Hook("LoadCsv", e => e.LoadCsvAsync());
     }
 
     /// <summary>Extends the selection: the cell's row → its whole column (every row) → the whole grid (every column).</summary>

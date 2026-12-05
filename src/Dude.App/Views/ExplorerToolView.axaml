@@ -121,6 +121,7 @@
             <MenuItem Header="{l:Tr Explorer.DoubleClickOpen}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickOpen, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="OpenData" />
             <MenuItem Header="{l:Tr Explorer.DoubleClickDdl}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickDefinition, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="ShowDefinition" />
             <MenuItem Header="{l:Tr Explorer.DoubleClickExpand}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickExpand, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="Expand" />
+            <MenuItem Header="{l:Tr Explorer.DoubleClickInsert}" ToggleType="Radio" IsChecked="{Binding IsDoubleClickInsert, Mode=OneWay}" Command="{Binding SetDoubleClickCommand}" CommandParameter="InsertName" />
           </MenuItem>
           <Separator />
           <MenuItem Header="{l:Tr Explorer.LoadSources}" ToggleType="CheckBox" IsChecked="{Binding LoadSources, Mode=TwoWay}" />
@@ -253,6 +254,11 @@
             </MenuItem>
             <MenuItem Header="{l:Tr Explorer.DefaultSchema}" Command="{Binding UseAsDefaultSchemaCommand}" IsVisible="{Binding IsSchemaSelected}" />
             <MenuItem Header="{l:Tr Explorer.ListObjects}" Command="{Binding ListObjectsCommand}" IsVisible="{Binding CanListObjects}" />
+            <MenuItem Header="{l:Tr Inspector.Open}" Command="{Binding OpenInspectorCommand}" IsVisible="{Binding CanInspect}" />
+            <MenuItem Header="{l:Tr Explorer.SchemaTools}" IsVisible="{Binding CanImportShapefile}">
+              <MenuItem Header="{l:Tr SchemaCompare.Open}" Command="{Binding CompareSchemasCommand}" IsVisible="{Binding CanCompareSchemas}" />
+              <MenuItem Header="{l:Tr Shapefile.Open}" Command="{Binding ImportShapefileCommand}" IsVisible="{Binding CanImportShapefile}" />
+            </MenuItem>
             <MenuItem Header="{l:Tr Search.FindData}" Command="{Binding FindInDataCommand}" IsVisible="{Binding CanFindInData}" />
             <Separator IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
@@ -261,6 +267,8 @@
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.More}" IsVisible="{Binding IsDataSourceNodeSelected}">
               <MenuItem Header="{l:Tr Cli.Open}" Command="{Binding OpenCliCommand}" IsVisible="{Binding CanOpenCli}" />
+              <MenuItem Header="{l:Tr Cli.OpenMySql}" Command="{Binding OpenMySqlCliCommand}" CommandParameter="client" IsVisible="{Binding CanOpenMySqlCli}" />
+              <MenuItem Header="{l:Tr Cli.OpenShell}" Command="{Binding OpenMySqlCliCommand}" CommandParameter="shell" IsVisible="{Binding CanOpenMySqlCli}" />
               <MenuItem Header="{l:Tr Files.NewQueryFile}" Command="{Binding NewQueryFileCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
               <MenuItem Header="{l:Tr Files.RevealDatabase}" Command="{Binding RevealDatabaseFileCommand}" IsVisible="{Binding HasDatabaseFile}" />
               <MenuItem Header="{l:Tr Scope.Choose}" Command="{Binding ChooseSchemasCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
@@ -298,10 +306,10 @@
             <MenuItem x:Name="ObjectActionsMenu" Header="{l:Tr Explorer.ObjectActions}" ItemsSource="{Binding ObjectActionChoices}" IsVisible="{Binding HasObjectActions}" />
             <MenuItem x:Name="TemplateMenu" Header="{l:Tr Explorer.Templates}" ItemsSource="{Binding TemplateChoices}" IsVisible="{Binding HasTemplates}" />
             <Separator IsVisible="{Binding IsSourceSelected}" />
-            <MenuItem Header="{l:Tr Explorer.NewConnection}" Command="{Binding NewDataSourceCommand}" />
-            <MenuItem Header="{l:Tr Cmd.ConnectionCatalog}" Command="{Binding OpenCatalogCommand}" />
-            <MenuItem Header="{l:Tr Explorer.NewFolder}" Command="{Binding NewFolderCommand}" />
-            <MenuItem Header="{l:Tr Explorer.RunInDocker}" Command="{Binding RunInDockerCommand}" />
+            <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Explorer.NewConnection}" Command="{Binding NewDataSourceCommand}" />
+            <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Cmd.ConnectionCatalog}" Command="{Binding OpenCatalogCommand}" />
+            <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Explorer.NewFolder}" Command="{Binding NewFolderCommand}" />
+            <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Explorer.RunInDocker}" Command="{Binding RunInDockerCommand}" />
             <MenuItem Header="{l:Tr Explorer.RenameFolder}" Command="{Binding RenameFolderCommand}" IsVisible="{Binding IsFolderSelected}" />
             <MenuItem Header="{l:Tr Explorer.Appearance}" Command="{Binding ChangeAppearanceCommand}" IsVisible="{Binding CanChangeAppearance}" />
             <MenuItem Header="{l:Tr Explorer.MoveTo}" Command="{Binding MoveToFolderCommand}" IsVisible="{Binding CanMove}" />
@@ -324,14 +332,14 @@
             <MenuItem Header="{l:Tr Explorer.Disconnect}" Command="{Binding DisconnectCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.OpenInNewWindow}" Command="{Binding OpenInNewWindowCommand}" IsVisible="{Binding IsSingleDataSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Delete}" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
-            <Separator />
-            <MenuItem Header="{l:Tr Explorer.ImportExport}">
+            <Separator IsVisible="{Binding ShowsTreeCommands}" />
+            <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Explorer.ImportExport}">
               <MenuItem Header="{l:Tr Explorer.ExportClipboard}" Command="{Binding ExportToClipboardCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
               <MenuItem Header="{l:Tr Explorer.ExportFile}" Command="{Binding ExportToFileCommand}" />
               <MenuItem Header="{l:Tr Explorer.ImportClipboard}" Command="{Binding ImportFromClipboardCommand}" />
               <MenuItem Header="{l:Tr Explorer.ImportFile}" Command="{Binding ImportFromFileCommand}" />
             </MenuItem>
-            <MenuItem Header="{l:Tr Explorer.ConnectionTypes}" Command="{Binding ManageConnectionTypesCommand}" />
+            <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Explorer.ConnectionTypes}" Command="{Binding ManageConnectionTypesCommand}" />
           </ContextMenu>
         </TreeView.ContextMenu>
         <TreeView.DataTemplates>

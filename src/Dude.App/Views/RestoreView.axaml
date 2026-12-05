@@ -42,6 +42,23 @@
         <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding Jobs}" Minimum="1" Maximum="64" Increment="1" FormatString="0" Width="120" HorizontalAlignment="Left"
                        ToolTip.Tip="{Binding Flags[Jobs]}" AutomationProperties.Name="{l:Tr Backup.Jobs}" />
       </Grid>
+      <StackPanel Spacing="6" IsVisible="{Binding HasFolderTables}">
+        <TextBlock Classes="section" Text="{l:Tr Restore.FolderTables}" />
+        <TextBlock Classes="muted" Text="{l:Tr Restore.FolderTablesHint}" />
+        <Border Classes="card" Padding="6" MaxHeight="220">
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding FolderTables}" ToolTip.Tip="{Binding Flags[Tables]}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DumpObjectChoice">
+                  <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Label}">
+                    <TextBlock Text="{Binding Label}" />
+                  </CheckBox>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </StackPanel>
       <WrapPanel Orientation="Horizontal" ItemSpacing="18" LineSpacing="6">
         <CheckBox IsChecked="{Binding Clean}" Content="{l:Tr Backup.Clean}" IsVisible="{Binding IsNative}" ToolTip.Tip="{Binding Flags[Clean]}" AutomationProperties.Name="{l:Tr Backup.Clean}" />
         <CheckBox IsChecked="{Binding IfExists}" Content="{l:Tr Backup.IfExists}" IsEnabled="{Binding Clean}" ToolTip.Tip="{Binding Flags[IfExists]}"

@@ -16,6 +16,12 @@ public enum GeneratedStatement
     Update,
     Delete,
     Call,
+
+    /// <summary>The rows matching a key, then the rows of every table that refers to them (and to those, in turn).</summary>
+    SelectWithReferences,
+
+    /// <summary>Deletes the rows matching a key after the rows that refer to them, deepest first.</summary>
+    DeleteWithReferences,
 }
 
 /// <summary>Writes SELECT, INSERT, UPDATE, DELETE and CALL statements for an object, with :name placeholders for the values.</summary>
@@ -37,7 +43,7 @@ public static class SqlGenerator
 
         if (Writable.Contains(model.Kind))
         {
-            kinds.AddRange([GeneratedStatement.Insert, GeneratedStatement.Update, GeneratedStatement.Delete]);
+            kinds.AddRange([GeneratedStatement.Insert, GeneratedStatement.Update, GeneratedStatement.Delete, GeneratedStatement.SelectWithReferences, GeneratedStatement.DeleteWithReferences]);
         }
 
         if (model.Kind is ObjectKind.Function or ObjectKind.Procedure)
@@ -64,6 +70,44 @@ public static class SqlGenerator
         return words.Length > 1 && words[0].ToUpperInvariant() is "IN" or "OUT" or "INOUT" or "VARIADIC" ? words[1] : words[0];
     }
 
+    /// <summary>How deep references are followed (a table referring to a table referring to …).</summary>
+    public const int ReferenceDepth = 8;
+
+    /// <summary>
+    /// The table with its condition, then each table whose foreign key refers to it with a condition that picks the
+    /// referring rows ("fk IN (SELECT key FROM parent WHERE …)"), depth first; a table already on the path (a cycle or a
+    /// self-reference) is not followed again.
+    /// </summary>
+    private static List<(DbObject Table, string Condition)> References(DbObject table, string condition, SqlDialect dialect)
+    {
+        var root = table;
+        while (root.Parent is { } parent)
+        {
+            root = parent;
+        }
+
+        var keys = root.Descendants().Where(o => o.Kind == ObjectKind.ForeignKey && o.Key?.ReferencedTable is not null && o.Parent is not null).ToList();
+        string Tuple(IReadOnlyList<string> columns) => columns.Count == 1 ? dialect.QuoteIfNeeded(columns[0]) : $"({string.Join(", ", columns.Select(dialect.QuoteIfNeeded))})";
+        var result = new List<(DbObject, string)>();
+        void Follow(DbObject parent, string where, List<DbObject> path)
+        {
+            result.Add((parent, where));
+            if (path.Count > ReferenceDepth)
+            {
+                return;
+            }
+
+            foreach (var key in keys.Where(k => k.Key!.ReferencedTable == parent.Name && (k.Key.ReferencedSchema ?? k.SchemaName) == parent.SchemaName && !path.Contains(k.Parent!)))
+            {
+                var child = key.Parent!;
+                Follow(child, $"{Tuple(key.Key!.Columns)} IN (SELECT {string.Join(", ", key.Key.ReferencedColumns.Select(dialect.QuoteIfNeeded))} FROM {ObjectSql.Name(parent, dialect)} WHERE {where})", [.. path, child]);
+            }
+        }
+
+        Follow(table, condition, [table]);
+        return result;
+    }
+
     /// <summary>The statement of a kind (other than DDL, which the server writes).</summary>
     public static string Statement(GeneratedStatement kind, DbObject model, SqlDialect dialect)
     {
@@ -79,6 +123,8 @@ public static class SqlGenerator
             GeneratedStatement.Insert => $"INSERT INTO {name} ({string.Join(", ", columns.Select(Quoted))})\nVALUES ({string.Join(", ", columns.Select(Placeholder))});",
             GeneratedStatement.Update => $"UPDATE {name}\nSET {string.Join(", ", columns.Except(KeyColumns(model)).DefaultIfEmpty(columns.FirstOrDefault() ?? "x").Select(c => $"{Quoted(c)} = {Placeholder(c)}"))}\nWHERE {Where()};",
             GeneratedStatement.Delete => $"DELETE FROM {name}\nWHERE {Where()};",
+            GeneratedStatement.SelectWithReferences => string.Join("\n", References(model, Where(), dialect).Select(r => $"SELECT *\nFROM {ObjectSql.Name(r.Table, dialect)}\nWHERE {r.Condition};")),
+            GeneratedStatement.DeleteWithReferences => string.Join("\n", Enumerable.Reverse(References(model, Where(), dialect)).Select(r => $"DELETE FROM {ObjectSql.Name(r.Table, dialect)}\nWHERE {r.Condition};")),
             GeneratedStatement.Call => ObjectSql.Call(model, string.Join(", ", (model.Routine?.Arguments ?? string.Empty)
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a => Placeholder(ArgumentName(a)))), dialect),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The DDL comes from the server."),
