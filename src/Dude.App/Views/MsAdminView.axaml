@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+
+             x:Class="Dude.App.Views.MsAdminView"
+             x:DataType="vm:MsAdminViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <StackPanel Orientation="Horizontal" Spacing="6" Margin="6,3">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <TextBlock Text="{l:Tr DataSource.Database}" VerticalAlignment="Center" IsVisible="{Binding InDatabase}" />
+        <ComboBox ItemsSource="{Binding Databases}" SelectedItem="{Binding Database}" MinWidth="180" Height="26" IsVisible="{Binding InDatabase}"
+                  AutomationProperties.Name="{l:Tr Console.Database}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0"
+                   TextTrimming="CharacterEllipsis" MaxWidth="900" />
+      </StackPanel>
+    </Border>
+    <Grid ColumnDefinitions="210,4,340,4,*">
+      <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" AutomationProperties.Name="{l:Tr Ms.Categories}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:MsCategory">
+            <TextBlock Text="{Binding Title}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+      <DockPanel Grid.Column="2">
+        <WrapPanel DockPanel.Dock="Top" ItemSpacing="4" LineSpacing="4" Margin="0,4">
+          <Button Command="{Binding NewObjectCommand}" IsVisible="{Binding CanCreate}" Content="{l:Tr Explorer.NewObject}"
+                  AutomationProperties.Name="{l:Tr Explorer.NewObject}" Classes="accent" />
+          <ItemsControl ItemsSource="{Binding Category.Tools}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemSpacing="4" LineSpacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MsTool">
+                <Button Content="{Binding Text}" AutomationProperties.Name="{Binding Text}"
+                        Command="{Binding $parent[UserControl].((vm:MsAdminViewModel)DataContext).UseToolCommand}" CommandParameter="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </WrapPanel>
+        <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Actions}" Margin="0,4" IsVisible="{Binding HasSelection}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel ItemSpacing="4" LineSpacing="4" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MsAction">
+              <Button Content="{Binding Text}" AutomationProperties.Name="{Binding Text}"
+                      Command="{Binding $parent[UserControl].((vm:MsAdminViewModel)DataContext).ActCommand}" CommandParameter="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ListBox ItemsSource="{Binding Objects}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Backup.Objects}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:MsRow">
+              <StackPanel>
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+      <GridSplitter Grid.Column="3" ResizeDirection="Columns" />
+      <Grid Grid.Column="4" RowDefinitions="*,Auto">
+        <DockPanel IsVisible="{Binding HasTask}" Margin="6,4">
+          <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,6">
+            <TextBlock Text="{Binding Task.Title}" FontWeight="SemiBold" FontSize="14" />
+            <TextBlock Text="{Binding Task.Hint}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Task.Hint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
+            <Button Command="{Binding RunTaskCommand}" Content="{l:Tr Design.Run}" AutomationProperties.Name="{l:Tr Design.Run}" Classes="accent" />
+            <Button Command="{Binding CopyScriptCommand}" Content="{l:Tr Model.CopyScript}" AutomationProperties.Name="{l:Tr Model.CopyScript}" />
+            <Button Command="{Binding OpenScriptCommand}" Content="{l:Tr File.OpenInConsole}" AutomationProperties.Name="{l:Tr File.OpenInConsole}" />
+            <Button Command="{Binding CancelTaskCommand}" Content="{l:Tr Common.Cancel}" AutomationProperties.Name="{l:Tr Common.Cancel}" />
+          </StackPanel>
+          <TextBox DockPanel.Dock="Bottom" Text="{Binding Task.Script}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="130"
+                   FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Ms.ScriptPreview}" />
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Task.Fields}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MsField">
+                  <Grid ColumnDefinitions="230,*" Margin="0,2,12,2" IsVisible="{Binding IsShown}" MaxWidth="760">
+                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" IsVisible="{Binding !IsCheck}" TextWrapping="Wrap" />
+                    <TextBox Grid.Column="1" Text="{Binding Text}" IsVisible="{Binding IsText}" AutomationProperties.Name="{Binding Label}" />
+                    <TextBox Grid.Column="1" Text="{Binding Text}" IsVisible="{Binding IsSecret}" PasswordChar="•" AutomationProperties.Name="{Binding Label}" />
+                    <TextBox Grid.Column="1" Text="{Binding Text}" IsVisible="{Binding IsLines}" AcceptsReturn="True" Height="90" TextWrapping="NoWrap"
+                             FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{Binding Label}" />
+                    <CheckBox Grid.ColumnSpan="2" IsChecked="{Binding IsChecked}" IsVisible="{Binding IsCheck}" AutomationProperties.Name="{Binding Label}">
+                      <TextBlock Text="{Binding Label}" />
+                    </CheckBox>
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Choice}" IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch"
+                              MaxDropDownHeight="400" AutomationProperties.Name="{Binding Label}" />
+                    <Border Grid.Column="1" IsVisible="{Binding IsItems}" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" MaxHeight="180">
+                      <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding Items}" Margin="4,2">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <WrapPanel ItemSpacing="8" />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MsItem">
+                              <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}" MinWidth="160">
+                                <TextBlock Text="{Binding Name}" />
+                              </CheckBox>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </ScrollViewer>
+                    </Border>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+        <DockPanel Grid.Row="1" IsVisible="{Binding HasResults}" Margin="6,4" Height="260">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="{l:Tr Maintenance.Results}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button Command="{Binding CloseResultsCommand}" Content="{l:Tr Common.Close}" AutomationProperties.Name="{l:Tr Common.Close}" />
+          </StackPanel>
+          <c:TextTableGrid Table="{Binding Results}" AutomationProperties.Name="{l:Tr Maintenance.Results}" />
+        </DockPanel>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</UserControl>

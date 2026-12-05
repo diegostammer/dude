@@ -278,6 +278,7 @@ public sealed partial class MainWindowViewModel
             })
             { AskText = (title, text) => Prompt.AskAsync(title, text) }),
             "usages" => Usages(((ObjectNode)node).EffectiveSource, ((ObjectNode)node).Model.Path),
+            _ when kind.StartsWith("mssql", StringComparison.Ordinal) => SqlServerTool(kind, source, node),
             _ => ObjectListViewModel.For(node),
         };
         return Factory.OpenDocument(document);
