@@ -44,7 +44,8 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 
 ## Downloaded on first use (Microsoft licence, not shipped)
 
-DacFx is not open source. DUDE compiles against it (`ExcludeAssets="runtime"`, so the build output does not contain it) and
+DacFx is not open source; DUDE uses it under the additional permission for vendors' database tooling libraries in
+[`LICENSING.md`](../LICENSING.md). DUDE compiles against it (`ExcludeAssets="runtime"`, so the build output does not contain it) and
 `src/Dude.Tools/SqlServer/DacFxLibrary.cs` downloads it from nuget.org the first time a SQL project, schema comparison or
 data-tier task needs it, after the user accepts Microsoft's licence. Every package is pinned to a version and checked
 against its SHA-512 before it is loaded. The test projects reference DacFx directly.
