@@ -17,7 +17,7 @@ public static partial class MsCategories
     private static readonly string[] LoginKinds = ["WITH PASSWORD", "FROM WINDOWS", "FROM EXTERNAL PROVIDER", "FROM CERTIFICATE", "FROM ASYMMETRIC KEY"];
 
     /// <summary>Every category, server ones first.</summary>
-    public static IReadOnlyList<MsCategory> All { get; } = [.. Server(), .. ServerProperties(), .. InDatabase(), .. DatabaseProperties(), .. Broker()];
+    public static IReadOnlyList<MsCategory> All { get; } = [.. Server(), .. ServerProperties(), .. Availability(), .. InDatabase(), .. DatabaseProperties(), .. Broker()];
 
     private static MsField Text(string key, string label, string text = "") => new(key, MsFieldKind.Text, label, text);
 

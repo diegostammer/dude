@@ -79,7 +79,8 @@
             <TextBlock Text="{Binding Task.Hint}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Task.Hint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
           <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
-            <Button Command="{Binding RunTaskCommand}" Content="{l:Tr Design.Run}" AutomationProperties.Name="{l:Tr Design.Run}" Classes="accent" />
+            <Button Command="{Binding RunTaskCommand}" Content="{l:Tr Design.Run}" AutomationProperties.Name="{l:Tr Design.Run}" Classes="accent"
+                    IsVisible="{Binding !Task.ScriptOnly}" />
             <Button Command="{Binding CopyScriptCommand}" Content="{l:Tr Model.CopyScript}" AutomationProperties.Name="{l:Tr Model.CopyScript}" />
             <Button Command="{Binding OpenScriptCommand}" Content="{l:Tr File.OpenInConsole}" AutomationProperties.Name="{l:Tr File.OpenInConsole}" />
             <Button Command="{Binding CancelTaskCommand}" Content="{l:Tr Common.Cancel}" AutomationProperties.Name="{l:Tr Common.Cancel}" />

@@ -175,6 +175,9 @@ public sealed partial class MsTask : ObservableObject
     /// <summary>The statements are a query whose rows are shown; nothing changes.</summary>
     public bool IsQuery { get; init; }
 
+    /// <summary>The statements run elsewhere (other replicas): the form gives the script, it does not run it.</summary>
+    public bool ScriptOnly { get; init; }
+
     /// <summary>A field's value as the form opened.</summary>
     public string Initial(string key) => _initial[key];
 
