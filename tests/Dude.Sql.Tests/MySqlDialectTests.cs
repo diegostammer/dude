@@ -65,6 +65,8 @@ public class MySqlLexerTests
         lexed.ShouldContain((TokenKind.Punctuation, "\\G"));
         Lex("SELECT 1 --").Last().ShouldBe((TokenKind.LineComment, "--"), "\"--\" at the end is a comment");
         Lex("@ ").Single().ShouldBe((TokenKind.Operator, "@"));
+        Lex("SELECT @").Last().ShouldBe((TokenKind.Operator, "@"));
+        Lex("@@a$b.c @x$y").Select(t => t.Text).ShouldBe(["@@a$b.c", "@x$y"]);
         Lex("@@").Single().ShouldBe((TokenKind.ServerVariable, "@@"), "a system variable being typed");
         Lex("@'open").Single().ShouldBe((TokenKind.ServerVariable, "@'open"));
         SqlLexer.Tokenize("@'open", MySqlDialects.Any).Single().Unterminated.ShouldBeTrue();
@@ -152,6 +154,8 @@ public class MySqlScriptTests
         ScriptSplitter.Split("SELECT 1 # x\n;", MySqlDialects.Any, new SplitOptions { StripComments = true }).Single().Text.ShouldBe("SELECT 1");
         ScriptSplitter.Split("/*!40101 SET x = 1 */ /* note */;", MySqlDialects.Any, new SplitOptions { StripComments = true }).Single().Text.ShouldBe("/*!40101 SET x = 1 */");
         ScriptSplitter.Split("SELECT 1\\G", MySqlDialects.Any, new SplitOptions { BatchSeparator = "GO" }).Single().Text.ShouldBe("SELECT 1\\G", "batches end only at the separator");
+        Texts("-- @block\nSELECT 1\\G\n-- @endblock").ShouldBe(["SELECT 1\\G"], "a marked block is sent whole");
+        Texts("CREATE PROCEDURE p() BEGIN SELECT 1\\G END; SELECT 2;").ShouldBe(["CREATE PROCEDURE p() BEGIN SELECT 1\\G END", "SELECT 2"]);
     }
 
     [Fact]
@@ -226,7 +230,11 @@ public class MySqlFormatterTests
             ON DUPLICATE KEY UPDATE a = VALUES (a);
 
             """);
-        SqlFormatter.Format("DELIMITER $$\nCREATE PROCEDURE p() BEGIN SELECT 1$$x; end$$", MySqlDialects.Any).ShouldBe("DELIMITER $$\nCREATE PROCEDURE p() BEGIN SELECT 1$$x; END$$\n");
+        SqlFormatter.Format("DELIMITER $$\nCREATE PROCEDURE p() BEGIN SELECT a$$x; end$$", MySqlDialects.Any).ShouldBe("DELIMITER $$\nCREATE PROCEDURE p() BEGIN SELECT a$$x; END$$\n");
+        SqlFormatter.Format("/* c */ delimiter //", MySqlDialects.Any).ShouldBe("/* c */ delimiter //\n", "DELIMITER after a comment on its line is not the command");
+        SqlFormatter.Format("/* c */delimiter //", MySqlDialects.Any).ShouldBe("/* c */delimiter //\n");
+        SqlFormatter.Format("SELECT `a` FROM `t`;", MySqlDialects.Any).ShouldBe("SELECT `a`\nFROM `t`;\n");
+        SqlFormatter.Format("select 1\\g select 2", MySqlDialects.Any).ShouldBe("SELECT 1\\g\n\nSELECT 2\n");
         SqlFormatter.Format("replace into t values (1);\n-- @formatter:off\nselect   1;\n-- @formatter:on\nselect 2", MySqlDialects.Any)
             .ShouldBe("REPLACE INTO t\nVALUES (1);\n-- @formatter:off\nselect   1;\n-- @formatter:on\n\nSELECT 2\n");
         SqlFormatter.Format("select 1 ;\n\n\nselect 2;", MySqlDialects.Any, new FormatOptions { BlankLineBetweenStatements = false }).ShouldBe("SELECT 1;\nSELECT 2;\n");
@@ -242,7 +250,7 @@ public class MySqlFormatterTests
     public void Lays_out_compound_statements_when_the_style_asks()
     {
         var style = new FormatOptions { FormatProceduralBodies = true, ParametersOnePerLine = true };
-        const string routine = "DELIMITER //\nCREATE DEFINER=`root`@`%` PROCEDURE p(IN a INT, OUT b INT)\nBEGIN\nDECLARE i INT DEFAULT 0;\nDECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN\nSET b = 0;\nEND;\nIF a > 0 THEN\nSET b = 1;\nELSEIF a < 0 THEN\nSET b = -1;\nELSE\nSET b = 0;\nEND IF;\nWHILE i < 3 DO\nSET i = i + 1;\nEND WHILE;\nrepeat\nset i = i - 1;\nuntil i = 0\nend repeat;\nCASE a\nWHEN 1 THEN\nSET b = 2;\nWHEN 2 THEN\nSET b = 3;\nELSE\nSET b = 4;\nEND CASE;\nSET b = CASE WHEN a THEN 1 ELSE 2 END;\nlbl: LOOP\nLEAVE lbl;\nEND LOOP lbl;\nEND//";
+        const string routine = "DELIMITER //\nCREATE DEFINER=`root`@`%` PROCEDURE p(IN a INT, OUT b INT)\nBEGIN\nDECLARE i INT DEFAULT 0;\nDECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN\nSET b = 0;\nEND;\nIF a > 0 THEN\nSET b = 1;\nELSEIF a < 0 THEN\nSET b = -1;\nELSE\nSET b = 0;\nEND IF;\nWHILE i < 3 DO\nSET i = i + 1;\nEND WHILE;\nrepeat\nset i = i - 1;\nuntil i = 0\nend repeat;\nCASE a\nWHEN 1 THEN\nSET b = 2;\nWHEN 2 THEN\nSET b = 3;\nELSE\nSET b = 4;\nEND CASE;\nSET b = CASE WHEN a THEN 1 ELSE 2 END;\nSET b = CASE\nWHEN a THEN 1\nEND;\nlbl: LOOP\nLEAVE lbl;\nEND LOOP lbl;\nSET b = CASE a\nWHEN 1 THEN 2 END;\nEND//";
         SqlFormatter.Format(routine, MySqlDialects.Any, style).ShouldBe("""
             DELIMITER //
             CREATE DEFINER=`root`@`%` PROCEDURE p(
@@ -277,9 +285,14 @@ public class MySqlFormatterTests
                         SET b = 4;
                 END CASE;
                 SET b = CASE WHEN a THEN 1 ELSE 2 END;
+                SET b = CASE
+                    WHEN a THEN 1
+                END;
                 lbl: LOOP
                     LEAVE lbl;
                 END LOOP lbl;
+                SET b = CASE a
+                WHEN 1 THEN 2 END;
             END//
 
             """);

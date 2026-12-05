@@ -178,7 +178,7 @@ public static class ScriptSplitter
                 blockDepth = BlockDepth(significant, blockDepth, dialect, delimiter);
             }
 
-            if (delimiter is not null && !marked && blockDepth == 0 && token.Kind == TokenKind.Punctuation && token.Text is ['\\', 'g' or 'G'])
+            if (delimiter is not null && !marked && blockDepth == 0 && SqlLexer.IsClientTerminator(token))
             {
                 Flush(token.Start, vertical: token.Text[1] == 'G');
                 continue;

@@ -139,23 +139,28 @@ public static class MySqlLanguage
     public static IEnumerable<string> Functions(SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(dialect);
-        return Words(dialect, dialect.Functions, VersionedFunctions);
+        return Words(dialect, dialect.Functions, FunctionEntries);
     }
 
     /// <summary>Data types of the dialect's server.</summary>
     public static IEnumerable<string> DataTypes(SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(dialect);
-        return Words(dialect, dialect.DataTypes, VersionedTypes);
+        return Words(dialect, dialect.DataTypes, TypeEntries);
     }
 
     /// <summary>System variables of the dialect's server (names without @@).</summary>
     public static IEnumerable<string> Variables(SqlDialect dialect) => Available(SystemVariables, dialect);
 
-    private static IEnumerable<string> Words(SqlDialect dialect, IEnumerable<string> words, string[] versioned)
+    private static readonly Dictionary<string, Entry> FunctionEntries = VersionedFunctions.Select(Parse).ToDictionary(e => e.Word, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly Dictionary<string, Entry> TypeEntries = VersionedTypes.Select(Parse).ToDictionary(e => e.Word, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The dialect's words without the versioned ones, plus the versioned ones the server has.</summary>
+    private static IEnumerable<string> Words(SqlDialect dialect, IEnumerable<string> words, Dictionary<string, Entry> entries)
     {
-        var entries = versioned.Select(Parse).ToDictionary(e => e.Word, StringComparer.OrdinalIgnoreCase);
-        return words.Where(w => !entries.ContainsKey(w)).Concat(entries.Values.Where(e => Has(e, dialect)).Select(e => e.Word)).Order(StringComparer.Ordinal);
+        var available = entries.Values.Where(e => Has(e, dialect)).Select(e => e.Word);
+        return words.Where(w => !entries.ContainsKey(w)).Concat(available).Order(StringComparer.Ordinal);
     }
 
     private sealed record Entry(string Word, string MySql, string MariaDb);

@@ -233,7 +233,7 @@ public static class SqlFormatter
             blocks.Add(token);
         }
 
-        var terminator = token.Kind == TokenKind.Punctuation && token.Text is ['\\', 'g' or 'G'];
+        var terminator = SqlLexer.IsClientTerminator(token);
         var delimiter = blocks.Delimiter;
         if (blocks.Depth == 0 && !token.IsTrivia && token.Kind is not (TokenKind.String or TokenKind.QuotedIdentifier)
             && (terminator || string.CompareOrdinal(sql, token.Start, delimiter, 0, delimiter.Length) == 0))

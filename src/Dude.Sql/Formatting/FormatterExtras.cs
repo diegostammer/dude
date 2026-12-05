@@ -258,7 +258,7 @@ internal static class FormatterExtras
             else if (compound)
             {
                 at = stack.Count;
-                if (first == "case" && !line.Contains(" end", StringComparison.OrdinalIgnoreCase))
+                if ((first == "case" || last == "case") && !line.Contains(" end", StringComparison.OrdinalIgnoreCase))
                 {
                     stack.Push("case");
                 }

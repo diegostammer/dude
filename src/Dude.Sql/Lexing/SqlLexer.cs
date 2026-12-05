@@ -62,6 +62,9 @@ public static class SqlLexer
 
     private static readonly Func<char, bool> Digit = char.IsAsciiDigit;
 
+    /// <summary>Characters of an unquoted @ or @@ variable name (dots for scopes and component variables).</summary>
+    private static readonly Func<char, bool> VariableChar = ch => char.IsLetterOrDigit(ch) || ch is '_' or '$' or '.';
+
     /// <summary>Character sets MySQL and MariaDB accept as string introducers (_utf8mb4'…').</summary>
     private static readonly HashSet<string> Charsets = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -106,6 +109,9 @@ public static class SqlLexer
 
     /// <summary>An executable comment's opener or closer: comment tokens that tools removing comments must keep.</summary>
     public static bool IsExecutableMarker(Token token) => IsExecutableOpener(token) || (token.Kind == TokenKind.BlockComment && token.Text == "*/");
+
+    /// <summary>The mysql client's \g or \G (the only two-character punctuation).</summary>
+    public static bool IsClientTerminator(Token token) => token.Kind == TokenKind.Punctuation && token.Length == 2;
 
     /// <summary>Tokens without whitespace and comments.</summary>
     public static IReadOnlyList<Token> Significant(string sql, SqlDialect dialect) => [.. Tokenize(sql, dialect).Where(t => !t.IsTrivia)];
@@ -299,11 +305,10 @@ public static class SqlLexer
     /// <summary>@name, @'name', @`name`, @"name" (user variables) or @@[scope.]name (system variables).</summary>
     private static Token ServerVariable(string s, int i, SqlDialect dialect)
     {
-        static bool NameChar(char ch) => char.IsLetterOrDigit(ch) || ch is '_' or '$' or '.';
         var next = i + 1 < s.Length ? s[i + 1] : '\0';
         if (next == '@')
         {
-            return Make(TokenKind.ServerVariable, s, i, Scan(s, i + 2, NameChar));
+            return Make(TokenKind.ServerVariable, s, i, Scan(s, i + 2, VariableChar));
         }
 
         if (next == '\'' || next == '"' || next == dialect.IdentifierOpenQuote)
@@ -312,7 +317,7 @@ public static class SqlLexer
             return new Token(TokenKind.ServerVariable, i, quoted.End - i, s[i..quoted.End]) { Unterminated = quoted.Unterminated };
         }
 
-        var end = Scan(s, i + 1, NameChar);
+        var end = Scan(s, i + 1, VariableChar);
         return end == i + 1 ? Make(TokenKind.Operator, s, i, i + 1) : Make(TokenKind.ServerVariable, s, i, end);
     }
 
