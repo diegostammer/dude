@@ -52,31 +52,31 @@ public sealed class MySqlDesigner : IObjectDesigner
 
     private static DesignField Multiline(string id, string value) => new(id, DesignFieldType.Multiline, value) { Required = true };
 
-    public DesignForm NewForm(string kind, DbObject? context)
+    /// <summary>The new-object form of each kind.</summary>
+    private static readonly Dictionary<string, Func<DbObject?, IReadOnlyList<DesignField>>> NewForms = new(StringComparer.Ordinal)
     {
-        IReadOnlyList<DesignField> fields = kind switch
-        {
-            Database => DatabaseFields(string.Empty, "utf8mb4", string.Empty),
-            View => ViewFields(string.Empty, "UNDEFINED", "DEFINER", "NONE", "SELECT 1 AS id"),
-            Procedure => RoutineFields(false, string.Empty, string.Empty, string.Empty, false, "CONTAINS SQL", "DEFINER", string.Empty, "BEGIN\n    SELECT 1;\nEND"),
-            Function => RoutineFields(true, string.Empty, string.Empty, "INT", true, "NO SQL", "DEFINER", string.Empty, "BEGIN\n    RETURN 1;\nEND"),
-            Trigger => TriggerFields(string.Empty, "BEFORE", "INSERT", "NONE", string.Empty, "BEGIN\n    SET NEW.id = NEW.id;\nEND"),
-            Event => EventFields(string.Empty, "EVERY", "CURRENT_TIMESTAMP + INTERVAL 1 HOUR", "1", "DAY", string.Empty, string.Empty, "NOT PRESERVE", "ENABLE", string.Empty, "BEGIN\n    DO 1;\nEND"),
-            Index => IndexFields(string.Empty, "INDEX", context?.Children.FirstOrDefault(c => c.Kind == ObjectKind.Column)?.Name ?? string.Empty, "DEFAULT", string.Empty, string.Empty, string.Empty, true),
-            Tablespace => [Name(), Text("datafile"), Text("fileBlockSize"), Choice("engine", "InnoDB", "InnoDB", "NDB"), Text("comment")],
-            Sequence => [Name(), Text("start", "1"), Text("increment", "1"), Text("minValue", "1"), Text("maxValue", "9223372036854775806"), Text("cache", "1000"), Check("cycle", false)],
-            User => [Name(), Text("host", "%"), Text("password"), Check("locked", false), Check("expired", false)],
-            BulkTables =>
-            [
-                Multiline("tables", string.Join('\n', context?.Children.Where(c => c.Kind == ObjectKind.Table).Select(c => c.Name) ?? [])),
-                Choice("change", "engine", "engine", "collation", "database"),
-                new DesignField("value", DesignFieldType.Text, "InnoDB") { Required = true },
-            ],
-            Table => [Name()],
-            _ => throw new ArgumentException($"MySQL cannot design a {kind}.", nameof(kind)),
-        };
-        return new DesignForm(kind, fields) { Context = context };
-    }
+        [Database] = _ => DatabaseFields(string.Empty, "utf8mb4", string.Empty),
+        [View] = _ => ViewFields(string.Empty, "UNDEFINED", "DEFINER", "NONE", "SELECT 1 AS id"),
+        [Procedure] = _ => RoutineFields(false, string.Empty, string.Empty, string.Empty, false, "CONTAINS SQL", "DEFINER", string.Empty, "BEGIN\n    SELECT 1;\nEND"),
+        [Function] = _ => RoutineFields(true, string.Empty, string.Empty, "INT", true, "NO SQL", "DEFINER", string.Empty, "BEGIN\n    RETURN 1;\nEND"),
+        [Trigger] = _ => TriggerFields(string.Empty, "BEFORE", "INSERT", "NONE", string.Empty, "BEGIN\n    SET NEW.id = NEW.id;\nEND"),
+        [Event] = _ => EventFields(string.Empty, "EVERY", "CURRENT_TIMESTAMP + INTERVAL 1 HOUR", "1", "DAY", string.Empty, string.Empty, "NOT PRESERVE", "ENABLE", string.Empty, "BEGIN\n    DO 1;\nEND"),
+        [Index] = context => IndexFields(string.Empty, "INDEX", context?.Children.FirstOrDefault(c => c.Kind == ObjectKind.Column)?.Name ?? string.Empty, "DEFAULT", string.Empty, string.Empty, string.Empty, true),
+        [Tablespace] = _ => [Name(), Text("datafile"), Text("fileBlockSize"), Choice("engine", "InnoDB", "InnoDB", "NDB"), Text("comment")],
+        [Sequence] = _ => [Name(), Text("start", "1"), Text("increment", "1"), Text("minValue", "1"), Text("maxValue", "9223372036854775806"), Text("cache", "1000"), Check("cycle", false)],
+        [User] = _ => [Name(), Text("host", "%"), Text("password"), Check("locked", false), Check("expired", false)],
+        [BulkTables] = context =>
+        [
+            Multiline("tables", string.Join('\n', context?.Children.Where(c => c.Kind == ObjectKind.Table).Select(c => c.Name) ?? [])),
+            Choice("change", "engine", "engine", "collation", "database"),
+            new DesignField("value", DesignFieldType.Text, "InnoDB") { Required = true },
+        ],
+        [Table] = _ => [Name()],
+    };
+
+    public DesignForm NewForm(string kind, DbObject? context) => NewForms.TryGetValue(kind, out var fields)
+        ? new DesignForm(kind, fields(context)) { Context = context }
+        : throw new ArgumentException($"MySQL cannot design a {kind}.", nameof(kind));
 
     public DesignForm? EditForm(DbObject target)
     {
@@ -184,6 +184,9 @@ public sealed class MySqlDesigner : IObjectDesigner
         return at < 0 ? text : text[(at + "FOR EACH ROW".Length)..].Trim();
     }
 
+    /// <summary>Words that start a two-word clause (LEFT JOIN, GROUP BY, UNION ALL): the second word stays on their line.</summary>
+    private static readonly HashSet<string> JoinWords = new(["left", "right", "inner", "cross", "group", "order", "union"], StringComparer.OrdinalIgnoreCase);
+
     private static readonly string[] Breaks =
     [
         "from", "where", "group by", "having", "order by", "limit", "union all", "union", "left join", "right join", "inner join", "cross join",
@@ -218,7 +221,7 @@ public sealed class MySqlDesigner : IObjectDesigner
             };
             var lower = string.Join(' ', tokens.Skip(i).Take(2).Select(x => x.Text.ToLowerInvariant()));
             var clause = t.Kind == 'w' && i > 0 && Breaks.Any(b => lower == b || lower.StartsWith(b + " ", StringComparison.Ordinal) || t.Text.Equals(b, StringComparison.OrdinalIgnoreCase));
-            if (clause && !(previous.Kind == 'w' && previous.Text.ToLowerInvariant() is "left" or "right" or "inner" or "cross" or "group" or "order" or "union"))
+            if (clause && !(previous.Kind == 'w' && JoinWords.Contains(previous.Text)))
             {
                 sql.Append('\n');
             }

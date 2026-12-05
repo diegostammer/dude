@@ -657,6 +657,7 @@ public sealed class ModelingTests
         DiagramExport.PostScript([new Unknown()], (0, 0, 1, 1), "t").ShouldNotContain(") show");
         Encoding.ASCII.GetString(DiagramExport.Pdf([new Unknown()], (0, 0, 1, 1), "t")).ShouldNotContain("Tj");
         new ModelHistory(3).UndoLabel.ShouldBeNull();
+        new DiagramMarker().Zoom.ShouldBe(1);
         customers.Columns[0].Clone().ShouldNotBeSameAs(customers.Columns[0]);
         new ModelTable().IsPrimary("id").ShouldBeFalse();
 

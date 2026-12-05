@@ -291,13 +291,8 @@ public sealed partial class MySqlModelSql : IModelSql
         return sql.ToString();
     }
 
-    private static string IndexWord(IndexKind kind) => kind switch
-    {
-        IndexKind.Unique => "UNIQUE INDEX",
-        IndexKind.FullText => "FULLTEXT INDEX",
-        IndexKind.Spatial => "SPATIAL INDEX",
-        _ => "INDEX",
-    };
+    /// <summary>INDEX, UNIQUE INDEX, FULLTEXT INDEX or SPATIAL INDEX (primary keys are written apart).</summary>
+    private static string IndexWord(IndexKind kind) => kind == IndexKind.Index ? "INDEX" : kind.ToString().ToUpperInvariant() + " INDEX";
 
     internal static string IndexSql(ModelIndex index, Version target) => index.Kind == IndexKind.Primary
         ? $"PRIMARY KEY ({Parts(index, target)}){IndexOptions(index, target)}"
@@ -308,13 +303,15 @@ public sealed partial class MySqlModelSql : IModelSql
 
     internal static string ForeignKeySql(string schema, ModelForeignKey key)
     {
-        var sql = new StringBuilder("CONSTRAINT ").Append(Q(key.Name)).Append(" FOREIGN KEY (").Append(string.Join(", ", key.Columns.Select(Q)))
+        var sql = new StringBuilder("CONSTRAINT ").Append(Q(key.Name)).Append(" FOREIGN KEY (").Append(Names(key.Columns))
             .Append(") REFERENCES ").Append(Name(key.ReferencedSchema ?? schema, key.ReferencedTable))
-            .Append(" (").Append(string.Join(", ", key.ReferencedColumns.Select(Q))).Append(')');
+            .Append(" (").Append(Names(key.ReferencedColumns)).Append(')');
         Append(sql, " ON DELETE ", key.OnDelete);
         Append(sql, " ON UPDATE ", key.OnUpdate);
         return sql.ToString();
     }
+
+    private static string Names(IEnumerable<string> names) => string.Join(", ", names.Select(Q));
 
     internal static string CheckSql(ModelCheck check) =>
         $"CONSTRAINT {Q(check.Name)} CHECK ({check.Expression.Trim().TrimStart('(').TrimEnd(')')}){(check.Enforced ? string.Empty : " NOT ENFORCED")}";

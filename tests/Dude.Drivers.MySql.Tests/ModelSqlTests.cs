@@ -133,8 +133,13 @@ public sealed class ModelSqlTests
         var model = Shop();
         var options = new ForwardOptions
         {
-            SortAlphabetically = true, SkipForeignKeys = true, GenerateUse = false, SeparateIndexes = true, UseDelimiters = false,
-            IncludeViews = false, IncludeUsers = true,
+            SortAlphabetically = true,
+            SkipForeignKeys = true,
+            GenerateUse = false,
+            SeparateIndexes = true,
+            UseDelimiters = false,
+            IncludeViews = false,
+            IncludeUsers = true,
         };
         options.Excluded.Add("shop.touch");
         options.Excluded.Add("reader@%");
@@ -248,7 +253,11 @@ public sealed class ModelSqlTests
         var moved = Edited(before);
         moved.Partitioning = new ModelPartitioning
         {
-            Method = "RANGE", Expression = "id", SubMethod = "HASH", SubExpression = "id", SubCount = 2,
+            Method = "RANGE",
+            Expression = "id",
+            SubMethod = "HASH",
+            SubExpression = "id",
+            SubCount = 2,
             Partitions = [new() { Name = "p0", Values = "LESS THAN (100)", Comment = "small" }, new() { Name = "p1", Values = "LESS THAN MAXVALUE" }],
         };
         (moved.Columns[0], moved.Columns[1]) = (moved.Columns[1], moved.Columns[0]);

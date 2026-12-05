@@ -169,7 +169,11 @@ public static partial class ModelEditing
         {
             var name = Unique(options.ForeignKeyColumn, new Dictionary<string, string>
             {
-                ["stable"] = child.Name, ["dtable"] = parent.Name, ["dcolumn"] = referenced.Name, ["column"] = referenced.Name, ["table"] = parent.Name,
+                ["stable"] = child.Name,
+                ["dtable"] = parent.Name,
+                ["dcolumn"] = referenced.Name,
+                ["column"] = referenced.Name,
+                ["table"] = parent.Name,
             }, n => child.Column(n) is not null);
             child.Columns.Add(new ModelColumn { Name = name, Type = referenced.Type, Unsigned = referenced.Unsigned, NotNull = true });
             key.Columns.Add(name);
