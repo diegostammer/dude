@@ -57,9 +57,12 @@ public sealed partial class QueryConsoleViewModel
         line = Math.Min(line, lines.Length);
         var column = parts.Length > 1 && int.TryParse(parts[1], out var c) ? Math.Clamp(c, 1, lines[line - 1].Length + 1) : 1;
         var offset = lines.Take(line - 1).Sum(l => l.Length + 1) + column - 1;
-        CaretRequested?.Invoke(this, (offset, 0));
+        MoveCaret(offset);
         return true;
     }
+
+    /// <summary>Asks the editor, when one shows the console, to put the caret at <paramref name="start"/> (selecting <paramref name="length"/> characters).</summary>
+    private void MoveCaret(int start, int length = 0) => CaretRequested?.Invoke(this, (start, length));
 
     /// <summary>"line:column" of the caret, for the Go to Line prompt.</summary>
     public string CaretPosition
@@ -77,7 +80,7 @@ public sealed partial class QueryConsoleViewModel
         if (CodeInsight.PairAt(Text, Caret, Dialect) is { } pair)
         {
             var atOpen = Caret <= pair.OpenStart + pair.OpenLength; // the caret is in one of the two
-            CaretRequested?.Invoke(this, (atOpen ? pair.CloseStart + pair.CloseLength : pair.OpenStart, 0));
+            MoveCaret(atOpen ? pair.CloseStart + pair.CloseLength : pair.OpenStart);
         }
     }
 
@@ -112,7 +115,7 @@ public sealed partial class QueryConsoleViewModel
         }
 
         _editIndex = index;
-        CaretRequested?.Invoke(this, (Math.Min(_edits[index], Text.Length), 0));
+        MoveCaret(Math.Min(_edits[index], Text.Length));
     }
 
     // ---- Find and replace in the selection ------------------------------------------------------
@@ -176,7 +179,7 @@ public sealed partial class QueryConsoleViewModel
         if (Matches() is { Count: > 0 } found)
         {
             var next = found.FirstOrDefault(m => m.Index >= SelectionStart + Math.Max(SelectionLength, 1)) ?? found[0];
-            CaretRequested?.Invoke(this, (next.Index, next.Length));
+            MoveCaret(next.Index, next.Length);
         }
     }
 

@@ -230,8 +230,13 @@ public sealed partial class ExplorerToolViewModel : Tool
     [RelayCommand]
     public void QueryGroup()
     {
-        if (Selected is FolderNode folder
-            && Services.DataSources.InFolder(folder.Path, recursive: true).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList() is { Count: > 0 } members)
+        if (Selected is not FolderNode folder)
+        {
+            return;
+        }
+
+        var members = Services.DataSources.InFolder(folder.Path, recursive: true).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        if (members.Count > 0)
         {
             GroupConsoleRequested?.Invoke(this, new GroupConsoleRequest(folder.Label, members));
         }

@@ -139,6 +139,9 @@ public class SqlServerEditorUnitTests
         history.Refresh();
         history.Selected = history.Entries.Single();
         history.InsertIntoConsole();
+        history.ActiveConsole = () => new QueryConsoleViewModel(h.Services, Saved(h, "Idle"));
+        history.Selected = null;
+        history.InsertIntoConsole();
         history.ThisConsoleOnly = true;
         history.Entries.ShouldBeEmpty();
     }
@@ -195,6 +198,9 @@ public class SqlServerEditorUnitTests
         console.RememberEdit(20);
         console.NavigateBack();
         console.NavigateForward();
+        console.GoToOutput(null);
+        console.GoToOutput("no error line");
+        console.CaretPosition.ShouldBe("1:8");
 
         // No editor applies the change: the text is changed directly.
         console.FindInSelection();

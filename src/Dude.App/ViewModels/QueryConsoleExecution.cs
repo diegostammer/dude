@@ -24,7 +24,7 @@ public sealed partial class QueryConsoleViewModel
     {
         if (line is not null && _outputLocations.TryGetValue(line, out var offset))
         {
-            CaretRequested?.Invoke(this, (Math.Min(offset, Text.Length), 0));
+            MoveCaret(Math.Min(offset, Text.Length));
         }
     }
 

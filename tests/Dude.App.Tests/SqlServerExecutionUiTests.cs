@@ -256,11 +256,14 @@ public sealed class SqlServerExecutionUiTests(SqlServerUi ms)
             console.Title.ShouldStartWith(Localization.Loc.Instance.Format("Console.GroupTitle", "Fleet", 3));
             h.In<TextBlock>(console, "GroupStatus").Text.ShouldBe(Localization.Loc.Instance.Format("Console.GroupConnected", 0, 3));
 
-            // One statement, every server at once: one result with the server's name first.
-            u.Write(h, console, "PRINT 'hi';\nSELECT DB_NAME() AS db;");
+            // Every server at once: one result per statement, with the server's name first.
+            u.Write(h, console, "PRINT 'hi';\nSELECT DB_NAME() AS db;\nSELECT 2 AS two;");
             u.Click(h.In<Button>(console, T("Console.RunScript")));
             await Settled(console, () => console.Output.Any(o => o.StartsWith("Ran on", StringComparison.Ordinal)), "the group run");
-            var result = console.Results.ShouldHaveSingleItem();
+            console.Results.Count.ShouldBe(2);
+            console.Results[1].Rows.Select(r => r[1]!.ToString()).ShouldBe(["2", "2"]);
+            var result = console.Results[0];
+            console.SelectedResult.ShouldBe(result);
             result.Columns.Select(c => c.Name).ShouldBe([T("Console.GroupServer"), "db"]);
             result.Rows.Select(r => $"{r[0]}={r[1]}").Order().ShouldBe(["Alpha=master", $"Beta={db}"]);
             console.Output.ShouldContain(o => o.StartsWith("Gamma: ", StringComparison.Ordinal));

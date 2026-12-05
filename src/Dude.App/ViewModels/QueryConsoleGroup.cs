@@ -126,7 +126,11 @@ public sealed partial class QueryConsoleViewModel
         var tab = new ResultTabViewModel(ResultTitle(columns), withServer, script);
         merged.Add(tab);
         Results.Add(tab);
-        SelectedResult ??= tab;
+        if (merged.Count == 1)
+        {
+            SelectedResult = tab; // the first result of the run shows
+        }
+
         return tab;
     }
 }
