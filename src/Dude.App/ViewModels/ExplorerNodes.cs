@@ -14,8 +14,6 @@ public sealed partial class DataSourceNode : ExplorerNode
 {
     private IReadOnlyList<DbObject> _databases = [];
 
-    private bool _schemasAreDatabases;
-
     public DataSourceNode(ExplorerToolViewModel owner, DataSource source)
     {
         Owner = owner;
@@ -26,6 +24,9 @@ public sealed partial class DataSourceNode : ExplorerNode
     internal ExplorerToolViewModel Owner { get; }
 
     public DataSource Source { get; private set; }
+
+    /// <summary>The server's databases are its schemas (MySQL, MariaDB): known once connected.</summary>
+    public bool SchemasAreDatabases { get; private set; }
 
     public override string Label => Source.DisplayName;
 
@@ -96,7 +97,7 @@ public sealed partial class DataSourceNode : ExplorerNode
         var connection = await Owner.MetadataConnectionAsync(Source).ConfigureAwait(true);
         IsConnected = true;
         Server = connection.Session.Server;
-        _schemasAreDatabases = Owner.Services.Drivers.Get(Source.DriverId).Info.SchemasAreDatabases;
+        SchemasAreDatabases = Owner.Services.Drivers.Get(Source.DriverId).Info.SchemasAreDatabases;
         var inspector = (ISchemaInspector)connection.Session;
         Model = await Owner.InspectAsync(inspector, Source).ConfigureAwait(true);
         // The change tokens read PostgreSQL's catalog; other servers reload everything on Refresh.
@@ -133,7 +134,7 @@ public sealed partial class DataSourceNode : ExplorerNode
         }
 
         // One database, or a server whose databases are the schemas (MySQL): the schemas sit right under the data source.
-        if (Source.SingleDatabase || _schemasAreDatabases)
+        if (Source.SingleDatabase || SchemasAreDatabases)
         {
             result.AddRange(ObjectNode.Groups(this, null, model, ObjectLevel.All));
             return result;
@@ -342,6 +343,7 @@ public sealed partial class ObjectNode : ExplorerNode
         (ObjectKind.Trigger, "Explorer.Triggers", "Zap"),
         (ObjectKind.Rule, "Explorer.Rules", "Shapes"),
         (ObjectKind.Policy, "Explorer.Policies", "Shield"),
+        (ObjectKind.Other, "Explorer.Other", "Shapes"),
     ];
 
     public ObjectNode(DataSourceNode source, string? database, DbObject model)
@@ -396,6 +398,7 @@ public sealed partial class ObjectNode : ExplorerNode
         ObjectKind.Index or ObjectKind.Sequence => "ListOrdered",
         ObjectKind.Function or ObjectKind.Procedure or ObjectKind.Aggregate => "SquareFunction",
         ObjectKind.Trigger or ObjectKind.EventTrigger => "Zap",
+        ObjectKind.Job or ObjectKind.Other when model.Subtype is "event" or "partition" => model.Subtype == "event" ? "Timer" : "Columns2",
         _ => GroupOrder.FirstOrDefault(g => g.Kind == model.Kind).Icon ?? "Shapes",
     };
 
@@ -506,17 +509,24 @@ public sealed partial class ObjectNode : ExplorerNode
         {
             var kinds = group.Select(g => g.Kind).ToHashSet();
             var kindItems = items.Where(c => kinds.Contains(c.Kind));
-            var members = (order == GroupOrder ? Sort(kindItems, options) : kindItems).Select(c => (ExplorerNode)new ObjectNode(source, database, c)).ToList();
-            if (members.Count == 1 && options.CompactFolders)
+            foreach (var folder in (order == GroupOrder ? Sort(kindItems, options) : kindItems).GroupBy(c => FolderOf(source, c, group.Key, group.First().Icon)))
             {
-                yield return members[0];
-            }
-            else if (members.Count > 0)
-            {
-                yield return new GroupNode(Loc.Instance[group.Key], group.First().Icon, PrefixFolders(source.Owner.VirtualFolders(source, string.Join('.', container.Path), members), options)).Fill();
+                var members = folder.Select(c => (ExplorerNode)new ObjectNode(source, database, c)).ToList();
+                yield return members.Count == 1 && options.CompactFolders
+                    ? members[0]
+                    : new GroupNode(Loc.Instance[folder.Key.Key], folder.Key.Icon, PrefixFolders(source.Owner.VirtualFolders(source, string.Join('.', container.Path), members), options)).Fill();
             }
         }
     }
+
+    /// <summary>The folder of an object: its kind's, or one named the engine's way (MySQL's events, partitions and users).</summary>
+    internal static (string Key, string Icon) FolderOf(DataSourceNode source, DbObject item, string key, string icon) => item switch
+    {
+        { Kind: ObjectKind.Job, Subtype: "event" } => ("Explorer.Events", "Timer"),
+        { Kind: ObjectKind.Other, Subtype: "partition" } => ("Explorer.Partitions", "Columns2"),
+        { Kind: ObjectKind.Role } when source.SchemasAreDatabases => ("Explorer.Users", "Users"),
+        _ => (key, icon),
+    };
 
     /// <summary>With "group by prefix", objects whose names share the part before "_" (two or more) go in a folder of their own.</summary>
     internal static IReadOnlyList<ExplorerNode> PrefixFolders(IReadOnlyList<ExplorerNode> nodes, ExplorerSettings options)
