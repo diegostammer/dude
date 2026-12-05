@@ -17,7 +17,7 @@ public sealed class MySqlOptionsFile
     {
         ArgumentNullException.ThrowIfNull(text);
         var lines = text.ReplaceLineEndings("\n").Split('\n').ToList();
-        if (lines.Count > 0 && lines[^1].Length == 0)
+        if (lines[^1].Length == 0)
         {
             lines.RemoveAt(lines.Count - 1); // the final line end
         }
@@ -82,7 +82,7 @@ public sealed class MySqlOptionsFile
             return;
         }
 
-        var (_, end) = Range(group);
+        var end = EndOf(group);
         if (end < 0)
         {
             if (_lines.Count > 0 && _lines[^1].Trim().Length > 0)
@@ -137,24 +137,35 @@ public sealed class MySqlOptionsFile
         return (comment < 0 ? value : value[..comment]).TrimEnd();
     }
 
+    /// <summary>The lines setting an option in every section of a group.</summary>
     private List<int> Indexes(string group, string name)
     {
         var key = Normalize(name);
-        var (start, end) = Range(group);
-        return start < 0 ? [] : [.. Enumerable.Range(start, end - start).Where(i => OptionOf(_lines[i]) is { } o && Normalize(o.Name) == key)];
+        var result = new List<int>();
+        string? current = null;
+        for (var i = 0; i < _lines.Count; i++)
+        {
+            current = GroupOf(_lines[i]) ?? current;
+            if (string.Equals(current, group, StringComparison.OrdinalIgnoreCase) && OptionOf(_lines[i]) is { } option && Normalize(option.Name) == key)
+            {
+                result.Add(i);
+            }
+        }
+
+        return result;
     }
 
-    /// <summary>The lines of a group's first section (after its header, up to the next header); (-1, -1) when absent.</summary>
-    private (int Start, int End) Range(string group)
+    /// <summary>Where a group's first section ends (the next header or the end of the file); -1 when the group is absent.</summary>
+    private int EndOf(string group)
     {
         var start = _lines.FindIndex(l => string.Equals(GroupOf(l), group, StringComparison.OrdinalIgnoreCase));
         if (start < 0)
         {
-            return (-1, -1);
+            return -1;
         }
 
         var next = _lines.FindIndex(start + 1, l => GroupOf(l) is not null);
-        return (start + 1, next < 0 ? _lines.Count : next);
+        return next < 0 ? _lines.Count : next;
     }
 
     private static string? GroupOf(string line)
@@ -166,7 +177,7 @@ public sealed class MySqlOptionsFile
     private static (string Name, string? Value)? OptionOf(string line)
     {
         var text = line.Trim();
-        if (text.Length == 0 || text[0] is '#' or ';' or '[' or '!')
+        if (text.Length == 0 || "#;[!".Contains(text[0], StringComparison.Ordinal))
         {
             return null;
         }

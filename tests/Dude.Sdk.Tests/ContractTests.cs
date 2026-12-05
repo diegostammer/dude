@@ -576,6 +576,31 @@ public class BackupContractTests
         Backup.NativeCommand.SplitPath("--verbose").ShouldBe((string.Empty, "--verbose"));
         Should.Throw<ArgumentNullException>(() => Backup.NativeCommand.SplitPath(null!));
     }
+
+    [Fact]
+    public void Tools_serve_every_product_with_the_four_dump_formats_unless_they_say_otherwise()
+    {
+        Backup.INativeBackupTools tools = new MinimalTools();
+        tools.ForProduct("MariaDB").ShouldBeSameAs(tools);
+        tools.Formats.ShouldBe([Backup.DumpFormat.Plain, Backup.DumpFormat.Custom, Backup.DumpFormat.Directory, Backup.DumpFormat.Tar]);
+        var command = new Backup.NativeCommand("mysql", []) { Input = "secret", FailurePrefix = "ERROR " };
+        (command.Input, command.FailurePrefix).ShouldBe(("secret", "ERROR "));
+    }
+
+    private sealed class MinimalTools : Backup.INativeBackupTools
+    {
+        public IReadOnlyList<string> ToolNames => [];
+
+        public Backup.NativeCommand Dump(ConnectionSettings settings, Backup.DumpOptions options) => throw new NotSupportedException();
+
+        public Backup.NativeCommand Restore(ConnectionSettings settings, Backup.RestoreOptions options) => throw new NotSupportedException();
+
+        public Backup.NativeCommand DumpGlobals(ConnectionSettings settings, Backup.GlobalsOptions options) => throw new NotSupportedException();
+
+        public string? FlagOf(string option) => null;
+
+        public Backup.DumpFormat? DetectFormat(string path) => null;
+    }
 }
 
 public class DesignContractTests
