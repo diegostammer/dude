@@ -177,6 +177,58 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool EditorAskToSaveOnClose
+    {
+        get => S.Editor.AskToSaveOnClose;
+        set
+        {
+            S.Editor.AskToSaveOnClose = value;
+            Save();
+        }
+    }
+
+    public int MaxHistoryEntries
+    {
+        get => S.Execution.MaxHistoryEntries;
+        set
+        {
+            S.Execution.MaxHistoryEntries = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public IReadOnlyList<HistoryAction> HistoryActions { get; } = Enum.GetValues<HistoryAction>();
+
+    public HistoryAction HistoryDoubleClick
+    {
+        get => S.Execution.HistoryDoubleClick;
+        set
+        {
+            S.Execution.HistoryDoubleClick = value;
+            Save();
+        }
+    }
+
+    public int NotifyAfterSeconds
+    {
+        get => S.Execution.NotifyAfterSeconds;
+        set
+        {
+            S.Execution.NotifyAfterSeconds = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public int KillAfterCancelSeconds
+    {
+        get => S.Execution.KillAfterCancelSeconds;
+        set
+        {
+            S.Execution.KillAfterCancelSeconds = Math.Max(0, value);
+            Save();
+        }
+    }
+
     public int EditorIntelliSenseMaxKb
     {
         get => S.Editor.IntelliSenseMaxKb;

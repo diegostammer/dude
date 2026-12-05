@@ -64,6 +64,9 @@ public sealed record HistoryQuery
     public RunStatus? Status { get; init; }
 
     public int Limit { get; init; } = 500;
+
+    /// <summary>Only entries of this origin (e.g. one console's).</summary>
+    public string? Origin { get; init; }
 }
 
 /// <summary>
@@ -101,6 +104,9 @@ public sealed class QueryHistory : IDisposable
     /// <summary>Statements longer than this many characters are not kept (0 keeps all); read at each <see cref="Add"/>.</summary>
     public Func<int> MaxStatementLength { get; set; } = () => 0;
 
+    /// <summary>Entries kept; past it the oldest are deleted (0 keeps all); read at each <see cref="Add"/>.</summary>
+    public Func<int> MaxEntries { get; set; } = () => 0;
+
     /// <summary>Keeps <paramref name="entry"/>; one longer than <see cref="MaxStatementLength"/> is returned unsaved (Id 0).</summary>
     public HistoryEntry Add(HistoryEntry entry)
     {
@@ -131,6 +137,13 @@ public sealed class QueryHistory : IDisposable
             command.Parameters.AddWithValue("$error", (object?)entry.Error ?? DBNull.Value);
             command.Parameters.AddWithValue("$origin", (object?)entry.Origin ?? DBNull.Value);
             saved = entry with { Id = (long)command.ExecuteScalar()! };
+            if (MaxEntries() is > 0 and var keep)
+            {
+                using var trim = _db.CreateCommand();
+                trim.CommandText = "DELETE FROM history WHERE id NOT IN (SELECT id FROM history ORDER BY id DESC LIMIT $keep)";
+                trim.Parameters.AddWithValue("$keep", keep);
+                trim.ExecuteNonQuery();
+            }
         }
 
         Added?.Invoke(this, saved);
@@ -157,6 +170,11 @@ public sealed class QueryHistory : IDisposable
         if (!string.IsNullOrWhiteSpace(query.Text))
         {
             Filter("instr(lower(sql), lower($text)) > 0", "$text", query.Text);
+        }
+
+        if (query.Origin is { } origin)
+        {
+            Filter("origin = $origin", "$origin", origin);
         }
 
         if (query.DataSourceId is { } id)
@@ -217,6 +235,18 @@ public sealed class QueryHistory : IDisposable
             }
 
             return result;
+        }
+    }
+
+    /// <summary>Deletes one history entry.</summary>
+    public bool Delete(long id)
+    {
+        lock (_lock)
+        {
+            using var command = _db.CreateCommand();
+            command.CommandText = "DELETE FROM history WHERE id = $id";
+            command.Parameters.AddWithValue("$id", id);
+            return command.ExecuteNonQuery() > 0;
         }
     }
 

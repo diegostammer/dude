@@ -113,6 +113,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.HistoryTool.OpenConsole = (source, sql, run) => OpenConsole(source, sql, run);
         Factory.HistoryTool.Confirm = Confirm.AskAsync;
         Factory.HistoryTool.ShowAudit = () => OpenAuditLog();
+        Factory.HistoryTool.ActiveConsole = () => Factory.ActiveDocument as QueryConsoleViewModel;
+        Factory.NeedsConfirmClose = document => document is QueryConsoleViewModel { InTransaction: true }
+            || (document is FileDocumentViewModel { IsModified: true } && _services.Settings.Current.Editor.AskToSaveOnClose);
+        Factory.ConfirmClose = ConfirmCloseAsync;
         RightStripe = [Stripe(Factory.Properties, "Info", CommandIds.ShowProperties), Stripe(Factory.NotificationsTool, "Bell", CommandIds.ShowNotifications),
             Stripe(Factory.TemplateExplorer, "FileCode", ConsoleCommandIds.ShowTemplates)];
         Factory.TemplateExplorer.ActiveConsole = () => Factory.ActiveDocument as QueryConsoleViewModel;
@@ -1032,6 +1036,35 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _services.DataSources.Changed += (_, _) => file.Target.Refresh();
         PrepareFile(file);
         return file;
+    }
+
+    /// <summary>Before a tab closes: a console's open transaction is committed or rolled back, a file's changes saved or dropped.</summary>
+    private async Task<bool> ConfirmCloseAsync(DudeDocument document)
+    {
+        Factory.SetActiveDockable(document);
+        if (document is QueryConsoleViewModel console)
+        {
+            var choice = await Choice.AskAsync(Loc.Instance["Explorer.OpenTransaction"], Loc.Instance.Format("Console.OpenTransactionClose", console.Title),
+                [Loc.Instance["Console.Commit"], Loc.Instance["Console.Rollback"], Loc.Instance["Common.Cancel"]]).ConfigureAwait(true);
+            if (choice is not (0 or 1))
+            {
+                return false;
+            }
+
+            await (choice == 0 ? console.CommitAsync() : console.RollbackAsync()).ConfigureAwait(true);
+            return !console.InTransaction;
+        }
+
+        var file = (FileDocumentViewModel)document;
+        var answer = await Choice.AskAsync(Loc.Instance["File.SaveChanges"], Loc.Instance.Format("File.SaveChangesBody", file.Title),
+            [Loc.Instance["File.Save"], Loc.Instance["File.DontSave"], Loc.Instance["Common.Cancel"]]).ConfigureAwait(true);
+        if (answer == 0)
+        {
+            await SaveFileAsync().ConfigureAwait(true);
+            return !file.IsModified;
+        }
+
+        return answer == 1;
     }
 
     /// <summary>Saves the active file tab; a new file asks where to save it.</summary>

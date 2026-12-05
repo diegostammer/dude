@@ -469,6 +469,34 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         ActiveChanged?.Invoke(this, dockable);
     }
 
+    /// <summary>Whether a tab must ask before it closes (an open transaction, unsaved changes); set by the window.</summary>
+    public Func<DudeDocument, bool> NeedsConfirmClose { get; set; } = _ => false;
+
+    /// <summary>Asks before a tab closes and settles what it holds; true lets it close. Set by the window.</summary>
+    public Func<DudeDocument, Task<bool>> ConfirmClose { get; set; } = _ => Task.FromResult(true);
+
+    private readonly HashSet<IDockable> _confirmedClose = [];
+
+    public override bool OnDockableClosing(IDockable? dockable)
+    {
+        if (dockable is DudeDocument document && !_confirmedClose.Remove(document) && NeedsConfirmClose(document))
+        {
+            _ = ConfirmThenCloseAsync(document);
+            return false;
+        }
+
+        return base.OnDockableClosing(dockable);
+    }
+
+    private async Task ConfirmThenCloseAsync(DudeDocument document)
+    {
+        if (await ConfirmClose(document).ConfigureAwait(true))
+        {
+            _confirmedClose.Add(document);
+            CloseDockable(document);
+        }
+    }
+
     public override void OnDockableClosed(IDockable? dockable)
     {
         base.OnDockableClosed(dockable);

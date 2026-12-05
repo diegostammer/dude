@@ -134,6 +134,9 @@ public class ConsoleExecutionTests : IDisposable
         s.Execution.ClearOutput.ShouldBeFalse();
         s.Execution.NewResultTab.ShouldBeFalse();
         s.Execution.ActivateOutput.ShouldBe(OutputActivation.ErrorsAndNoResults);
+        (s.Execution.MaxHistoryEntries, s.Execution.HistoryDoubleClick, s.Execution.NotifyAfterSeconds, s.Execution.KillAfterCancelSeconds).ShouldBe((10000, HistoryAction.Open, 20, 0));
+        (s.Editor.CompletionOnTyping, s.Editor.ParameterInfoOnTyping, s.Editor.UnderlineErrors, s.Editor.SuggestionCase, s.Editor.IntelliSenseMaxKb, s.Editor.AskToSaveOnClose)
+            .ShouldBe((false, true, true, WordCase.AsIs, 1024, false));
         s.CodeStyle.ToFormatOptions().ShouldBe(new FormatOptions());
 
         s.Execution.OnError = ErrorPolicy.Continue;

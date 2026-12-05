@@ -96,6 +96,8 @@ public sealed partial class QueryConsoleView : UserControl
                 _console?.GoToLog(row);
             }
         };
+        var output = this.FindControl<ListBox>("OutputList")!;
+        output.DoubleTapped += (_, _) => _console!.GoToOutput(output.SelectedItem as string);
         this.FindControl<ContextMenu>("EditorMenu")!.Opening += OnEditorMenuOpening;
         this.FindControl<ComboBox>("CompareWith")!.DropDownOpened += (_, _) => _console?.RefreshCompareChoices();
         this.FindControl<ListBox>("SchemaList")!.SelectionChanged += (sender, _) =>

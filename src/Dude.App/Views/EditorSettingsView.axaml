@@ -38,6 +38,7 @@
     <TextBlock Text="{l:Tr Settings.IntelliSenseMaxKb}" />
     <NumericUpDown Value="{Binding EditorIntelliSenseMaxKb}" Minimum="0" Maximum="1048576" Increment="256" FormatString="0" Width="180" HorizontalAlignment="Left"
                    AutomationProperties.Name="{l:Tr Settings.IntelliSenseMaxKb}" />
+    <CheckBox IsChecked="{Binding EditorAskToSaveOnClose}" Content="{l:Tr Settings.AskToSaveOnClose}" AutomationProperties.Name="{l:Tr Settings.AskToSaveOnClose}" />
     <CheckBox IsChecked="{Binding EditorVimMode}" Content="{l:Tr Settings.VimMode}" />
     <CheckBox IsChecked="{Binding EditorStickyLines}" Content="{l:Tr Settings.StickyLines}" />
     <CheckBox IsChecked="{Binding EditorScrollbarLens}" Content="{l:Tr Settings.ScrollbarLens}" />

@@ -89,6 +89,43 @@ public class SqlServerEditorUnitTests
     }
 
     [AvaloniaFact]
+    [Feature("CODE-0186", "EDIT-0007")]
+    public void Code_insight_stays_out_of_texts_over_the_size_limit_and_sqlcmd_mode_follows_the_console()
+    {
+        using var h = new Harness();
+        var console = new QueryConsoleViewModel(h.Services, Saved(h, "Big")) { Text = "SELECT ABS(1) FROM t;" + new string(' ', 2048) };
+        h.Services.Settings.Current.Editor.IntelliSenseMaxKb = 1;
+        console.Caret = 11;
+        console.ShowParameterInfo();
+        console.Signature.ShouldBeNull();
+        console.QuickInfoText(8).ShouldBeNull();
+        console.Complete().Items.ShouldBeEmpty();
+        console.ShowQuickInfo();
+        h.Services.Settings.Current.Editor.IntelliSenseMaxKb = 0;
+        console.ShowParameterInfo();
+        console.Signature.ShouldNotBeNull();
+        console.QuickInfoText(8).ShouldNotBeNull();
+        console.SqlCmdMode = false;
+        ((Dude.Sdk.Dialects.TSqlDialect)console.Dialect).SqlCmdCommands.ShouldBeFalse();
+        console.SqlCmdMode = true;
+        ((Dude.Sdk.Dialects.TSqlDialect)console.Dialect).SqlCmdCommands.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    [Feature("EXEC-0004")]
+    public void History_entries_go_into_no_console_when_none_is_active()
+    {
+        using var h = new Harness();
+        h.Services.History.Add(new Core.History.HistoryEntry { Sql = "SELECT 1;", Origin = "console:x" });
+        var history = new HistoryToolViewModel(h.Services);
+        history.Refresh();
+        history.Selected = history.Entries.Single();
+        history.InsertIntoConsole();
+        history.ThisConsoleOnly = true;
+        history.Entries.ShouldBeEmpty();
+    }
+
+    [AvaloniaFact]
     [Feature("EDIT-0229", "EDIT-0231")]
     public async Task The_template_explorer_does_nothing_without_a_template_a_console_or_an_answer()
     {

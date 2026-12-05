@@ -1374,7 +1374,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         RefreshStatus();
     }
 
-    private async Task<Connection> ConnectionAsync()
+    private async Task<Connection> ConnectionAsync(CancellationToken cancellationToken = default)
     {
         if (_connection is { IsStale: false } open && open.Session.IsOpen)
         {
@@ -1382,7 +1382,16 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             return open;
         }
 
-        _connection = await _services.Connections.OpenAsync(Source, _services.DataSources).ConfigureAwait(true);
+        _connecting = true;
+        try
+        {
+            _connection = await _services.Connections.OpenAsync(Source, _services.DataSources, cancellationToken: cancellationToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            _connecting = false;
+        }
+
         var session = _connection.Session;
         UseServer(session.Server);
         await session.SetTransactionModeAsync(TransactionMode).ConfigureAwait(true);
@@ -1635,6 +1644,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         BlockScripts = Source.Restrictions.NoScripts,
         BaseDirectory = BaseDirectory.Trim().Length == 0 ? null : BaseDirectory.Trim(),
         Commands = _commands,
+        Origin = HistoryOrigin,
         Execution = new ExecutionOptions { MaxRows = _sink is null ? Math.Max(0, MaxRows) : 0, TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = IncludeActualPlan && IsSqlServerConsole ? 0 : 100_000 },
     };
 
@@ -1691,7 +1701,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         var lost = false;
         try
         {
-            var connection = await ConnectionAsync().ConfigureAwait(true);
+            var connection = await ConnectionAsync(_running.Token).ConfigureAwait(true);
             var statistics = QueryStatistics && IsMySqlConsole ? await MySqlQueryStatistics.BeginAsync(connection.Session).ConfigureAwait(true) : null;
             await ApplySqlServerOptionsAsync(connection.Session).ConfigureAwait(true);
             var (resultSets, rowsReturned, rowsAffected) = (0, 0L, 0L);
@@ -1866,6 +1876,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
 
         await CloseScriptConnectionsAsync().ConfigureAwait(true);
+        NotifyIfLong(DateTimeOffset.Now - started, failed);
 
         // The connection dropped before anything ran: connect again and run once more.
         if (lost && succeeded == 0 && !retried)
@@ -1903,7 +1914,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             : "✗ " + finished.Status;
         if (finished.Error is { } error)
         {
-            Output.Add($"[{started:HH:mm:ss}] {finished.Status}: {error.Text}{(error.Code is null ? string.Empty : $" ({error.Code})")}");
+            var line = $"[{started:HH:mm:ss}] {finished.Status}: {error.Text}{(error.Code is null ? string.Empty : $" ({error.Code})")}";
+            Output.Add(line);
+            _outputLocations[line] = error.Position is { } where ? Math.Clamp(at + where - 1, 0, Text.Length) : at;
             if (error.Detail is { Length: > 0 } detail && finished.Status != RunStatus.Blocked)
             {
                 Output.Add(Loc.Instance.Format("Console.Detail", detail));
@@ -1957,9 +1970,15 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     {
         _psql?.Kill(entireProcessTree: true);
         Question?.Decline();
-        if (_connection is { } connection)
+        if (_connecting)
         {
+            _running?.Cancel(); // a connection still being made
+        }
+        else if (_connection is { } connection)
+        {
+            var run = _running;
             await connection.Session.CancelAsync().ConfigureAwait(true);
+            EndIfStalled(run, connection);
         }
     });
 
@@ -2869,7 +2888,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     }
 
     [RelayCommand]
-    public void ClearOutput() => Output.Clear();
+    public void ClearOutput()
+    {
+        Output.Clear();
+        _outputLocations.Clear();
+    }
 
     // ---- Result tabs --------------------------------------------------------------------------
 

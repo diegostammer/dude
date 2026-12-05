@@ -25,11 +25,6 @@ public sealed partial class QueryConsoleViewModel
     /// <summary>The parameter info shown (null: hidden).</summary>
     [ObservableProperty] public partial SignatureHelp? Signature { get; private set; }
 
-    /// <summary>The parameter the caret is in, of the first signature that has that many.</summary>
-    public string? CurrentParameter => Signature is { } help ? help.Signatures.FirstOrDefault(s => s.Parameters.Count > help.Parameter)?.Parameters[help.Parameter] : null;
-
-    partial void OnSignatureChanged(SignatureHelp? value) => OnPropertyChanged(nameof(CurrentParameter));
-
     /// <summary>The brackets, quotes or BEGIN/CASE…END pair at the caret, highlighted together.</summary>
     public TextPair? Pair => CodeInsight.PairAt(Text, Caret, Dialect);
 
@@ -61,8 +56,7 @@ public sealed partial class QueryConsoleViewModel
             return null;
         }
 
-        var head = Loc.Instance.Format("Insight." + info.Kind, info.Name);
-        return info.Detail.Length == 0 ? head : head + "\n" + info.Detail;
+        return (Loc.Instance.Format("Insight." + info.Kind, info.Name) + "\n" + info.Detail).TrimEnd('\n');
     }
 
     /// <summary>Quick info at the caret.</summary>

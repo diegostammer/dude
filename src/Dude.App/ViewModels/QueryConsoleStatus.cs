@@ -46,7 +46,7 @@ public sealed partial class QueryConsoleViewModel
             var port = _services.Drivers.All.FirstOrDefault(d => d.Info.Id == Source.DriverId)?.Info.DefaultPort;
             return Source.Port is > 0 && Source.Port != port
                 ? string.Create(CultureInfo.InvariantCulture, $"{Source.Host}{(IsSqlServerConsole ? "," : ":")}{Source.Port}")
-                : Source.Host ?? string.Empty;
+                : Source.Host;
         }
     }
 

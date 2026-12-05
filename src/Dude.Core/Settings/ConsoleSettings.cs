@@ -114,6 +114,9 @@ public sealed class EditorSettings
 
     /// <summary>Completion, parameter info, quick info and the problems are off for texts larger than this (KB); 0 for no limit.</summary>
     public int IntelliSenseMaxKb { get; set; } = 1024;
+
+    /// <summary>Closing a file tab with unsaved changes asks whether to save them.</summary>
+    public bool AskToSaveOnClose { get; set; }
 }
 
 /// <summary>Defaults of how consoles run SQL; each console can change them for itself.</summary>
@@ -170,6 +173,18 @@ public sealed class ExecutionSettings
 
     /// <summary>Statements longer than this (characters) are not kept in the query history; 0 keeps all.</summary>
     public int MaxHistoryLength { get; set; }
+
+    /// <summary>Entries the query history keeps; past it the oldest go (0 keeps all).</summary>
+    public int MaxHistoryEntries { get; set; } = 10000;
+
+    /// <summary>What double-clicking a query history entry does.</summary>
+    public HistoryAction HistoryDoubleClick { get; set; }
+
+    /// <summary>A run lasting at least this many seconds posts a notification when it ends; 0 posts none.</summary>
+    public int NotifyAfterSeconds { get; set; } = 20;
+
+    /// <summary>When a cancelled statement still runs this many seconds later, its server session is ended; 0 never ends it.</summary>
+    public int KillAfterCancelSeconds { get; set; }
 
     /// <summary>Rows read per result set (the rest are counted, not kept); 0 reads all.</summary>
     public long MaxRows { get; set; } = 500;
@@ -236,6 +251,16 @@ public sealed class ExecutionSettings
 
     /// <summary>Milliseconds between updates of a running console's progress (statement, time, rows); 0 shows none.</summary>
     public int ProgressIntervalMs { get; set; } = 500;
+}
+
+/// <summary>What double-clicking a query history entry does.</summary>
+public enum HistoryAction
+{
+    /// <summary>Opens the statement in a new console.</summary>
+    Open,
+
+    /// <summary>Opens the statement in a new console and runs it.</summary>
+    Run,
 }
 
 /// <summary>Where a data source's colour shows in its consoles.</summary>
