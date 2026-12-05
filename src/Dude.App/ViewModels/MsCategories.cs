@@ -17,7 +17,7 @@ public static partial class MsCategories
     private static readonly string[] LoginKinds = ["WITH PASSWORD", "FROM WINDOWS", "FROM EXTERNAL PROVIDER", "FROM CERTIFICATE", "FROM ASYMMETRIC KEY"];
 
     /// <summary>Every category, server ones first.</summary>
-    public static IReadOnlyList<MsCategory> All { get; } = [.. Server(), .. InDatabase()];
+    public static IReadOnlyList<MsCategory> All { get; } = [.. Server(), .. ServerProperties(), .. InDatabase(), .. DatabaseProperties()];
 
     private static MsField Text(string key, string label, string text = "") => new(key, MsFieldKind.Text, label, text);
 
@@ -202,7 +202,7 @@ public static partial class MsCategories
             New = NewDatabase,
             Actions =
             [
-                new("Properties.Title") { Opens = "database", When = r => Is(r, "state", "ONLINE") },
+                new("Properties.Title") { Form = DatabaseOptions, When = r => Is(r, "state", "ONLINE") },
                 new("Explorer.BackUp") { Opens = "backup", When = r => Is(r, "state", "ONLINE") && r.Name != "tempdb" },
                 new("Explorer.Restore") { Opens = "restore", When = r => r.Name != "tempdb" },
                 new("Ms.A.Offline") { When = r => Is(r, "state", "ONLINE") && !IsSystem(r.Name), Run = (_, r) => [$"ALTER DATABASE {Q(r.Name)} SET OFFLINE WITH ROLLBACK IMMEDIATE;"] },

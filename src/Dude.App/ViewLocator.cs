@@ -49,6 +49,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(MsLogViewModel)] = () => new MsLogView(),
         [typeof(MsBackupViewModel)] = () => new MsBackupView(),
         [typeof(MsRestoreViewModel)] = () => new MsRestoreView(),
+        [typeof(MsPermissionsViewModel)] = () => new MsPermissionsView(),
         [typeof(MySqlReportsViewModel)] = () => new MySqlReportsView(),
         [typeof(MySqlInspectorViewModel)] = () => new MySqlInspectorView(),
         [typeof(SchemaCompareViewModel)] = () => new SchemaCompareView(),

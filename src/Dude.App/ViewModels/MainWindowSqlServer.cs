@@ -37,6 +37,13 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
+    private MsPermissionsViewModel MsPermissions(DataSource source, string? database, string? principal, string? securable, string? id = null)
+    {
+        var document = Admin(new MsPermissionsViewModel(_services, source, database, principal, securable, id));
+        document.CopyRequested += (_, text) => CopyToClipboard(text);
+        return document;
+    }
+
     /// <summary>Opens what an action of the administration tab asked for.</summary>
     private void OpenFromAdmin(DataSource source, string kind, string? database, string name) =>
         Factory.OpenDocument(kind switch
@@ -44,6 +51,8 @@ public sealed partial class MainWindowViewModel
             "audit-log" => MsLog(source, MsLogKind.Audit, name),
             "backup" => MsBackup(source, name),
             "restore" => MsRestore(source, name),
+            "permissions" => MsPermissions(source, database, name, null),
+            "schema-permissions" => MsPermissions(source, database, null, $"SCHEMA::{MsSql.Q(name)}"),
             _ => MsLog(source, MsLogKind.Mail),
         });
 

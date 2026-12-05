@@ -292,6 +292,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [MsLogViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsLog(source, id: id) : null,
         [MsBackupViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsBackup(source, null, id) : null,
         [MsRestoreViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsRestore(source, null, id) : null,
+        [MsPermissionsViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsPermissions(source, null, null, null, id) : null,
         [RolesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Roles(source, id) : null,
         [HealthViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
         [PrivilegesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,

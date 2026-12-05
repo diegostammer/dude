@@ -69,7 +69,7 @@ public static partial class MsCategories
             """)
         {
             New = vm => SchemaOwner(vm, null),
-            Actions = [new("Ms.A.Owner") { Form = SchemaOwner }, new("Settings.Page.Permissions") { Opens = "permissions" }, Drop with { Run = (_, r) => [$"DROP SCHEMA {Q(r.Name)};"] }],
+            Actions = [new("Ms.A.Owner") { Form = SchemaOwner }, new("Settings.Page.Permissions") { Opens = "schema-permissions" }, Drop with { Run = (_, r) => [$"DROP SCHEMA {Q(r.Name)};"] }],
         },
         new("certificates", true, """
             SELECT name, subject, CONVERT(varchar(10), expiry_date, 23) AS expiry, pvt_key_encryption_type_desc AS private_key
