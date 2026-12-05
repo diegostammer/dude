@@ -329,15 +329,10 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
         }
 
         (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Function, "order_total")!, Ct))!.ShouldContain("STABLE");
-        var sequence = await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Sequence, "ticket_seq")!, Ct);
-        if (Major >= 10)
-        {
-            sequence!.ShouldContain("INCREMENT BY 5");
-        }
-        else
-        {
-            sequence.ShouldBeNull("pg_sequences starts in PostgreSQL 10");
-        }
+        var sequence = (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Sequence, "ticket_seq")!, Ct))!;
+        sequence.ShouldContain("INCREMENT BY 5");
+        sequence.ShouldContain("START WITH 100");
+        sequence.Contains(" AS bigint ", StringComparison.Ordinal).ShouldBe(Major >= 10, "CREATE SEQUENCE takes a type from PostgreSQL 10");
 
         (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Type, "mood")!, Ct))!.ShouldBe("CREATE TYPE cat.mood AS ENUM ('sad', 'ok', 'happy');\n");
         (await Session.GetDefinitionAsync(Schema.Find(ObjectKind.Domain, "positive")!, Ct))!.ShouldBe("CREATE DOMAIN cat.positive AS integer NOT NULL CHECK (VALUE > 0);\n");

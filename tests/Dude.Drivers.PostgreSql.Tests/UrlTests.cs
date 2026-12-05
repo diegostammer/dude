@@ -311,6 +311,14 @@ public class UrlTests
         PostgresSession.ToMessage(new Npgsql.PostgresException("bad", "ERROR", "ERROR", "42601")).Position.ShouldBeNull();
         PostgresSession.ActivityColumns(new Dude.Sdk.Servers.ServerProfile { Product = "PostgreSQL", Version = new Version(9, 1) }).Pid.ShouldBe("a.procpid");
         PostgresSession.ActivityColumns(new Dude.Sdk.Servers.ServerProfile { Product = "PostgreSQL", Version = new Version(9, 2) }).Pid.ShouldBe("a.pid");
+        // Sequences before PostgreSQL 10: the settings come from the sequence itself, and CREATE SEQUENCE takes no type.
+        var seq = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "s").Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Sequence, "n"));
+        var old = PostgresSession.SequenceQuery(new Dude.Sdk.Servers.ServerProfile { Product = "PostgreSQL", Version = new Version(9, 6) }, seq);
+        old.Query.ShouldBe("SELECT NULL::text, start_value, increment_by, min_value, max_value, cache_value, is_cycled FROM s.n");
+        old.Parameters.ShouldBeEmpty();
+        PostgresSession.SequenceQuery(new Dude.Sdk.Servers.ServerProfile { Product = "PostgreSQL", Version = new Version(10, 0) }, seq).Parameters.ShouldBe(["s", "n"]);
+        PostgresSession.SequenceDdl("s.n", null, 1L, 1L, 1L, 9L, 1L, cycle: true).ShouldBe("CREATE SEQUENCE s.n INCREMENT BY 1 MINVALUE 1 MAXVALUE 9 START WITH 1 CACHE 1 CYCLE;\n");
+        PostgresSession.SequenceDdl("s.n", "integer", 1L, 1L, 1L, 9L, 1L, cycle: false).ShouldBe("CREATE SEQUENCE s.n AS integer INCREMENT BY 1 MINVALUE 1 MAXVALUE 9 START WITH 1 CACHE 1;\n");
         var now = DateTimeOffset.UtcNow;
         PostgresSession.Time(now).ShouldBe(now);
         PostgresSession.Time(now.UtcDateTime).ShouldBe(now);

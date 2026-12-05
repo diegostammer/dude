@@ -239,9 +239,9 @@ public class DesignerServerTests(PostgresFixture pg)
     public async Task The_statements_run_on_the_server()
     {
         await using var session = await pg.OpenAsync();
-        if (session.Server.Version.Major < 11)
+        if (session.Server.Version.Major < 13)
         {
-            return; // EXECUTE FUNCTION and default partitions need PostgreSQL 11
+            return; // BEFORE ... FOR EACH ROW triggers on a partitioned table need PostgreSQL 13
         }
 
         var designer = PostgresDesigner.Instance;

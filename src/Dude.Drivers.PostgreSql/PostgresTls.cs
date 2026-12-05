@@ -18,10 +18,6 @@ internal static class PostgresTls
     {
         var protocols = Protocols(tls.MinimumProtocol);
         var own = NeedsOwnVerification(tls);
-        if (protocols is null && !own)
-        {
-            return; // Npgsql verifies against the system store (or does not verify, below verify-ca)
-        }
 
         // Npgsql verifies against one set of roots only, so DUDE verifies itself: TLS is required and the callback
         // checks the chain (and, for verify-full, the host name) against every trusted authority.
@@ -35,9 +31,10 @@ internal static class PostgresTls
         builder.UseSslClientAuthenticationOptionsCallback(options => Configure(options, tls, protocols, roots));
     }
 
-    /// <summary>Sets the protocol floor and, when DUDE verifies itself, the certificate check.</summary>
+    /// <summary>Sets the cipher suites, the protocol floor and, when DUDE verifies itself, the certificate check.</summary>
     public static void Configure(SslClientAuthenticationOptions options, TlsSettings tls, SslProtocols? protocols, X509Certificate2Collection? roots)
     {
+        Ciphers(options, OperatingSystem.IsLinux());
         if (protocols is { } floor)
         {
             options.EnabledSslProtocols = floor;
@@ -46,6 +43,38 @@ internal static class PostgresTls
         if (roots is not null)
         {
             options.RemoteCertificateValidationCallback = (_, certificate, _, errors) => Verify(certificate, errors, tls, roots);
+        }
+    }
+
+    /// <summary>
+    /// The suites offered on Linux: .NET's own default list there (ECDHE key exchange only) plus DHE-RSA with AES-GCM, which
+    /// PostgreSQL before 9.4 needs because it sets up no ECDH curve. Elsewhere the operating system's TLS offers DHE already.
+    /// </summary>
+    internal static readonly TlsCipherSuite[] Suites =
+    [
+        TlsCipherSuite.TLS_AES_256_GCM_SHA384,
+        TlsCipherSuite.TLS_AES_128_GCM_SHA256,
+        TlsCipherSuite.TLS_CHACHA20_POLY1305_SHA256,
+        TlsCipherSuite.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+        TlsCipherSuite.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+        TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+        TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+        TlsCipherSuite.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384,
+        TlsCipherSuite.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256,
+        TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384,
+        TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256,
+        TlsCipherSuite.TLS_DHE_RSA_WITH_AES_256_GCM_SHA384,
+        TlsCipherSuite.TLS_DHE_RSA_WITH_AES_128_GCM_SHA256,
+    ];
+
+    /// <summary>Offers <see cref="Suites"/> where .NET lets the application choose them (Linux).</summary>
+    internal static void Ciphers(SslClientAuthenticationOptions options, bool linux)
+    {
+        if (linux)
+        {
+#pragma warning disable CA1416 // only reached on Linux (the caller passes OperatingSystem.IsLinux())
+            options.CipherSuitesPolicy = new CipherSuitesPolicy(Suites);
+#pragma warning restore CA1416
         }
     }
 

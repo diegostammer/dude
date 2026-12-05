@@ -1,5 +1,6 @@
 using System.Globalization;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Servers;
 
 namespace Dude.Drivers.PostgreSql;
 
@@ -35,18 +36,16 @@ public sealed partial class PostgresSession
                 return target.Parent is null || target.Source is null
                     ? null
                     : $"ALTER TABLE {PostgresDdl.Name(target.Parent)} ADD CONSTRAINT {dialect.QuoteIfNeeded(target.Name)} {target.Source};\n";
-            case ObjectKind.Sequence when Server.AtLeast(10):
-                var sequence = await LockedAsync(() => QueryAsync(
-                    "SELECT data_type::text, start_value, increment_by, min_value, max_value, cache_size, cycle FROM pg_sequences WHERE schemaname = $1 AND sequencename = $2",
-                    cancellationToken, target.Ancestor(ObjectKind.Schema)?.Name ?? "public", target.Name)).ConfigureAwait(false);
+            case ObjectKind.Sequence:
+                var (query, parameters) = SequenceQuery(Server, target);
+                var sequence = await LockedAsync(() => QueryAsync(query, cancellationToken, parameters)).ConfigureAwait(false);
                 if (sequence.Count == 0)
                 {
                     return null;
                 }
 
                 var s = sequence[0];
-                return string.Create(CultureInfo.InvariantCulture,
-                    $"CREATE SEQUENCE {PostgresDdl.Name(target)} AS {s[0]} INCREMENT BY {s[2]} MINVALUE {s[3]} MAXVALUE {s[4]} START WITH {s[1]} CACHE {s[5]}{((bool)s[6]! ? " CYCLE" : string.Empty)};\n");
+                return SequenceDdl(PostgresDdl.Name(target), s[0] as string, s[1], s[2], s[3], s[4], s[5], (bool)s[6]!);
             case ObjectKind.Schema:
                 return PostgresDdl.Schema(target);
             case ObjectKind.Type or ObjectKind.Domain:
@@ -66,4 +65,18 @@ public sealed partial class PostgresSession
                 return null;
         }
     }
+
+    /// <summary>
+    /// The query that reads a sequence's settings: pg_sequences from PostgreSQL 10; before it, the sequence relation
+    /// itself holds them (and every sequence is a bigint, which CREATE SEQUENCE cannot state yet).
+    /// </summary>
+    internal static (string Query, object[] Parameters) SequenceQuery(ServerProfile server, DbObject target) => server.AtLeast(10)
+        ? ("SELECT data_type::text, start_value, increment_by, min_value, max_value, cache_size, cycle FROM pg_sequences WHERE schemaname = $1 AND sequencename = $2",
+            [target.Ancestor(ObjectKind.Schema)?.Name ?? "public", target.Name])
+        : ($"SELECT NULL::text, start_value, increment_by, min_value, max_value, cache_value, is_cycled FROM {PostgresDdl.Name(target)}", []);
+
+    /// <summary>CREATE SEQUENCE with every setting; the type only when the server reports one (PostgreSQL 10 and later).</summary>
+    internal static string SequenceDdl(string name, string? type, object? start, object? increment, object? min, object? max, object? cache, bool cycle) =>
+        string.Create(CultureInfo.InvariantCulture,
+            $"CREATE SEQUENCE {name}{(type is null ? string.Empty : $" AS {type}")} INCREMENT BY {increment} MINVALUE {min} MAXVALUE {max} START WITH {start} CACHE {cache}{(cycle ? " CYCLE" : string.Empty)};\n");
 }

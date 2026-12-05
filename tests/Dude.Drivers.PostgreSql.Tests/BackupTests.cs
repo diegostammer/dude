@@ -259,7 +259,9 @@ public class BuiltInDumpTests(PostgresFixture pg) : IAsyncLifetime
         (await ScalarAsync(target, "SELECT nextval('cat.ticket_seq')")).ShouldBe(100L);
         (await ScalarAsync(target, "SELECT count(*) FROM pg_trigger WHERE tgname = 'orders_audit'")).ShouldBe(1L);
         (await ScalarAsync(target, "SELECT obj_description('cat.customers'::regclass)")).ShouldBe("People who buy");
-        await PostgresFixture.OkAsync(Session, $"DROP DATABASE {target} WITH (FORCE)");
+        // DROP DATABASE ... WITH (FORCE) needs PostgreSQL 13: end the pooled connections first instead.
+        await PostgresFixture.OkAsync(Session, $"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{target}'");
+        await PostgresFixture.OkAsync(Session, $"DROP DATABASE {target}");
     }
 
     [Fact]
@@ -291,10 +293,11 @@ public class BuiltInDumpTests(PostgresFixture pg) : IAsyncLifetime
     public async Task The_whole_database_dumps_with_extensions_and_excluded_tables()
     {
         var probe = $"probe_{Guid.NewGuid():N}"[..14];
+        var materialized = Session.Server.AtLeast(9, 3); // materialized views arrived in PostgreSQL 9.3
         await PostgresFixture.OkAsync(Session, $"""
             CREATE TABLE public.{probe} (id int);
             CREATE VIEW public.{probe}_v AS SELECT id FROM public.{probe};
-            CREATE MATERIALIZED VIEW public.{probe}_m AS SELECT id FROM public.{probe};
+            {(materialized ? $"CREATE MATERIALIZED VIEW public.{probe}_m AS SELECT id FROM public.{probe};" : string.Empty)}
             CREATE SEQUENCE public.{probe}_s;
             CREATE DOMAIN public.{probe}_d AS int;
             CREATE TYPE public.{probe}_t AS ENUM ('a');
@@ -305,7 +308,7 @@ public class BuiltInDumpTests(PostgresFixture pg) : IAsyncLifetime
         script.ShouldNotContain("CREATE UNLOGGED TABLE cat.scratch");
         script.ShouldContain("CREATE SCHEMA cat;");
         script.ShouldContain($"DROP TABLE public.{probe} CASCADE;");
-        foreach (var (kind, suffix) in new[] { ("VIEW", "_v"), ("MATERIALIZED VIEW", "_m"), ("SEQUENCE", "_s"), ("DOMAIN", "_d"), ("TYPE", "_t") })
+        foreach (var (kind, suffix) in new[] { ("VIEW", "_v"), ("MATERIALIZED VIEW", "_m"), ("SEQUENCE", "_s"), ("DOMAIN", "_d"), ("TYPE", "_t") }.Where(k => materialized || k.Item2 != "_m"))
         {
             script.ShouldContain($"DROP {kind} public.{probe}{suffix} CASCADE;");
         }

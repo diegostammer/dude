@@ -30,17 +30,22 @@ public sealed class TestPki : IDisposable
 
     public string AuthorityFile { get; }
 
-    /// <summary>A server certificate for <paramref name="host"/>, with its PEM certificate and key.</summary>
+    /// <summary>
+    /// An RSA server certificate for <paramref name="host"/>, with its PEM certificate and key. RSA because PostgreSQL
+    /// before 9.4 sets up no ECDH curve, so it has no cipher for an ECDSA certificate.
+    /// </summary>
     public (X509Certificate2 Certificate, string CertificatePem, string KeyPem) Issue(string host)
     {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var request = new CertificateRequest($"CN={host}", key, HashAlgorithmName.SHA256);
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest($"CN={host}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var names = new SubjectAlternativeNameBuilder();
         names.AddDnsName(host);
         request.CertificateExtensions.Add(names.Build());
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, false));
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
-        var certificate = request.Create(Authority, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddMonths(6), RandomNumberGenerator.GetBytes(8));
+        using var authorityKey = Authority.GetECDsaPrivateKey()!;
+        using var certificate = request.Create(Authority.SubjectName, X509SignatureGenerator.CreateForECDsa(authorityKey),
+            DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddMonths(6), RandomNumberGenerator.GetBytes(8));
         return (certificate.CopyWithPrivateKey(key), certificate.ExportCertificatePem(), key.ExportPkcs8PrivateKeyPem());
     }
 
@@ -127,6 +132,13 @@ public class TlsTests
         PostgresTls.Configure(untouched, Verify(), null, null);
         untouched.EnabledSslProtocols.ShouldBe(SslProtocols.None);
         untouched.RemoteCertificateValidationCallback.ShouldBeNull();
+#pragma warning disable CA1416 // the policy is read back only to see whether it was set
+        (untouched.CipherSuitesPolicy is null).ShouldBe(!OperatingSystem.IsLinux(), "on Linux DUDE offers DHE too, for servers before 9.4");
+        var elsewhere = new SslClientAuthenticationOptions();
+        PostgresTls.Ciphers(elsewhere, linux: false);
+        elsewhere.CipherSuitesPolicy.ShouldBeNull("other systems keep their own suites");
+#pragma warning restore CA1416
+        PostgresTls.Suites.ShouldContain(TlsCipherSuite.TLS_DHE_RSA_WITH_AES_256_GCM_SHA384);
     }
 
     [Fact]
@@ -136,18 +148,38 @@ public class TlsTests
         using var pki = new TestPki();
         var (server, certificate, key) = pki.Issue("localhost");
         server.Dispose();
-        var script = "cp /tls/server.crt /tls/server.key /var/lib/postgresql/ && chown postgres /var/lib/postgresql/server.* "
-            + "&& chmod 600 /var/lib/postgresql/server.key && exec docker-entrypoint.sh postgres -c ssl=on "
-            + "-c ssl_cert_file=/var/lib/postgresql/server.crt -c ssl_key_file=/var/lib/postgresql/server.key";
-        await using var container = new PostgreSqlBuilder(PostgresFixture.Image)
+        // PostgreSQL before 10 offers DHE with 1024-bit parameters, which today's OpenSSL refuses, unless dh1024.pem in the
+        // data directory says otherwise: it gets the standard 2048-bit group (RFC 7919 ffdhe2048). Init scripts run as root
+        // in the oldest images, hence the chown.
+        const string ffdhe2048 = """
+        -----BEGIN DH PARAMETERS-----
+        MIIBCAKCAQEA//////////+t+FRYortKmq/cViAnPTzx2LnFg84tNpWp4TZBFGQz
+        +8yTnc4kmz75fS/jY2MMddj2gbICrsRhetPfHtXV/WVhJDP1H18GbtCFY2VVPe0a
+        87VXE15/V8k1mE8McODmi3fipona8+/och3xWKE2rec1MKzKT0g6eXq8CrGCsyT7
+        YdEIqUuyyOP7uWrat2DX9GgdT0Kj3jlN9K5W7edjcrsZCwenyO4KbXCeAvzhzffi
+        7MA0BM0oNC9hkXL+nOmFg/+OTxIy7vKBg8P+OxtMb61zO7X8vC7CIAXFjvGDfRaD
+        ssbzSibBsu/6iGtCOGEoXJf//////////wIBAg==
+        -----END DH PARAMETERS-----
+        """;
+        var builder = PostgresFixture.Configure(new PostgreSqlBuilder(PostgresFixture.Image), "tls-pass")
             .WithName($"dude-test-tls-{Guid.NewGuid():N}"[..24])
             .WithDatabase("shop")
             .WithUsername("dude")
             .WithPassword("tls-pass")
             .WithResourceMapping(Encoding.UTF8.GetBytes(certificate), DotNet.Testcontainers.Builders.FilePath.Of("/tls/server.crt"))
             .WithResourceMapping(Encoding.UTF8.GetBytes(key), DotNet.Testcontainers.Builders.FilePath.Of("/tls/server.key"))
-            .WithEntrypoint("sh", "-c", script)
-            .Build();
+            .WithResourceMapping(Encoding.UTF8.GetBytes(ffdhe2048 + "\n"), DotNet.Testcontainers.Builders.FilePath.Of("/tls/dh.pem"));
+        const string dh = "cp /tls/dh.pem \"$PGDATA\"/dh1024.pem && chown postgres:postgres \"$PGDATA\"/dh1024.pem\n";
+        builder = PostgresFixture.ImageVersion < new Version(9, 2)
+            // 9.1 has no ssl_cert_file: the certificate and key go into the data directory once it exists.
+            ? builder.WithResourceMapping(Encoding.UTF8.GetBytes("cp /tls/server.crt /tls/server.key \"$PGDATA\"/ && chown postgres:postgres \"$PGDATA\"/server.* && chmod 600 \"$PGDATA\"/server.key\n" + dh),
+                    DotNet.Testcontainers.Builders.FilePath.Of("/docker-entrypoint-initdb.d/tls.sh"))
+                .WithCommand("-c", "ssl=on")
+            : builder.WithResourceMapping(Encoding.UTF8.GetBytes(dh), DotNet.Testcontainers.Builders.FilePath.Of("/docker-entrypoint-initdb.d/dh.sh"))
+                .WithEntrypoint("sh", "-c", "cp /tls/server.crt /tls/server.key /var/lib/postgresql/ && chown postgres /var/lib/postgresql/server.* "
+                    + "&& chmod 600 /var/lib/postgresql/server.key && exec docker-entrypoint.sh postgres -c ssl=on "
+                    + "-c ssl_cert_file=/var/lib/postgresql/server.crt -c ssl_key_file=/var/lib/postgresql/server.key");
+        await using var container = builder.Build();
         await container.StartAsync(TestContext.Current.CancellationToken);
         var settings = new ConnectionSettings
         {

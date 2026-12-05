@@ -33,15 +33,15 @@ public sealed class PostgresFixture : IAsyncLifetime
         .Build();
 
     /// <summary>pg_isready (Testcontainers' readiness check) arrived in 9.3; older images are ready when a login works.</summary>
-    private static PostgreSqlBuilder Configure(PostgreSqlBuilder builder) => ImageVersion >= new Version(9, 3)
+    internal static PostgreSqlBuilder Configure(PostgreSqlBuilder builder, string password = Password) => ImageVersion >= new Version(9, 3)
         ? builder
-        : builder.WithWaitStrategy(DotNet.Testcontainers.Builders.Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks()));
+        : builder.WithWaitStrategy(DotNet.Testcontainers.Builders.Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(password)));
 
-    private sealed class LoginWorks : DotNet.Testcontainers.Configurations.IWaitUntil
+    private sealed class LoginWorks(string password) : DotNet.Testcontainers.Configurations.IWaitUntil
     {
         public async Task<bool> UntilAsync(DotNet.Testcontainers.Containers.IContainer container)
         {
-            var connection = $"Host={container.Hostname};Port={container.GetMappedPublicPort(5432)};Database=shop;Username=dude;Password={Password};Timeout=3;Pooling=false";
+            var connection = $"Host={container.Hostname};Port={container.GetMappedPublicPort(5432)};Database=shop;Username=dude;Password={password};Timeout=3;Pooling=false";
             try
             {
                 await using var db = new Npgsql.NpgsqlConnection(connection);
