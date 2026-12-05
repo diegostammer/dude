@@ -1,0 +1,60 @@
+@keys Console.Profile,Console.QueryStatistics,Console.SessionStatus,Console.Statistics,Console.QueryStatisticsOption
+en	Stage profile	Statement statistics	Session status changes	Statistics	Profile each run
+de	Phasenprofil	Anweisungsstatistik	Geänderter Sitzungsstatus	Statistik	Jeden Lauf profilieren
+fr	Profil des étapes	Statistiques des instructions	Changements du statut de session	Statistiques	Profiler chaque exécution
+es	Perfil de etapas	Estadísticas de sentencias	Cambios del estado de la sesión	Estadísticas	Perfilar cada ejecución
+it	Profilo delle fasi	Statistiche delle istruzioni	Modifiche dello stato di sessione	Statistiche	Profila ogni esecuzione
+pt-BR	Perfil das etapas	Estatísticas das instruções	Mudanças no status da sessão	Estatísticas	Perfilar cada execução
+pt-PT	Perfil das etapas	Estatísticas das instruções	Alterações ao estado da sessão	Estatísticas	Perfilar cada execução
+nl	Fasenprofiel	Statementstatistieken	Gewijzigde sessiestatus	Statistieken	Elke uitvoering profileren
+sv	Stegprofil	Satsstatistik	Ändrad sessionsstatus	Statistik	Profilera varje körning
+da	Faseprofil	Sætningsstatistik	Ændret sessionsstatus	Statistik	Profilér hver kørsel
+nb	Fasprofil	Setningsstatistikk	Endret øktstatus	Statistikk	Profiler hver kjøring
+fi	Vaiheprofiili	Lausetilastot	Istunnon tilan muutokset	Tilastot	Profiloi jokainen ajo
+is	Þrepasnið	Tölfræði skipana	Breytingar á lotustöðu	Tölfræði	Greina hverja keyrslu
+fo	Stigsnið	Hagtøl um boð	Broytingar í setustøðu	Hagtøl	Greina hvørja koyring
+pl	Profil etapów	Statystyki instrukcji	Zmiany statusu sesji	Statystyki	Profiluj każde uruchomienie
+cs	Profil fází	Statistiky příkazů	Změny stavu relace	Statistiky	Profilovat každé spuštění
+sk	Profil fáz	Štatistiky príkazov	Zmeny stavu relácie	Štatistiky	Profilovať každé spustenie
+sl	Profil faz	Statistika stavkov	Spremembe stanja seje	Statistika	Profiliraj vsak zagon
+hr	Profil faza	Statistika naredbi	Promjene statusa sesije	Statistika	Profiliraj svako pokretanje
+bs	Profil faza	Statistika naredbi	Promjene statusa sesije	Statistika	Profiliraj svako pokretanje
+sr-Cyrl	Профил фаза	Статистика наредби	Промене статуса сесије	Статистика	Профилиши свако покретање
+mk	Профил на фази	Статистика на наредби	Промени во статусот на сесијата	Статистика	Профилирај секое извршување
+bg	Профил на етапите	Статистика на заявките	Промени в състоянието на сесията	Статистика	Профилиране на всяко изпълнение
+ru	Профиль этапов	Статистика операторов	Изменения статуса сеанса	Статистика	Профилировать каждый запуск
+uk	Профіль етапів	Статистика операторів	Зміни стану сеансу	Статистика	Профілювати кожен запуск
+be	Профіль этапаў	Статыстыка аператараў	Змены стану сеансу	Статыстыка	Прафіляваць кожны запуск
+et	Etappide profiil	Lausete statistika	Seansi oleku muutused	Statistika	Profileeri iga käivitust
+lv	Posmu profils	Priekšrakstu statistika	Sesijas statusa izmaiņas	Statistika	Profilēt katru izpildi
+lt	Etapų profilis	Sakinių statistika	Seanso būsenos pokyčiai	Statistika	Profiliuoti kiekvieną vykdymą
+hu	Szakaszprofil	Utasításstatisztika	A munkamenet állapotának változásai	Statisztika	Minden futtatás profilozása
+ro	Profilul etapelor	Statisticile instrucțiunilor	Modificări ale stării sesiunii	Statistici	Profilează fiecare rulare
+sq	Profili i fazave	Statistikat e urdhrave	Ndryshimet e gjendjes së seancës	Statistika	Profilizo çdo ekzekutim
+el	Προφίλ σταδίων	Στατιστικά εντολών	Αλλαγές κατάστασης συνεδρίας	Στατιστικά	Προφίλ κάθε εκτέλεσης
+tr	Aşama profili	Deyim istatistikleri	Oturum durumu değişiklikleri	İstatistikler	Her çalıştırmanın profilini çıkar
+az	Mərhələ profili	İfadə statistikası	Sessiya statusu dəyişiklikləri	Statistika	Hər icranın profilini çıxar
+hy	Փուլերի պրոֆիլ	Հրահանգների վիճակագրություն	Սեանսի կարգավիճակի փոփոխություններ	Վիճակագրություն	Պրոֆիլավորել յուրաքանչյուր գործարկում
+ka	ეტაპების პროფილი	ბრძანებების სტატისტიკა	სესიის სტატუსის ცვლილებები	სტატისტიკა	ყოველი გაშვების პროფილირება
+ar	ملف المراحل	إحصاءات العبارات	تغييرات حالة الجلسة	الإحصاءات	تحليل كل تشغيل
+ur	مراحل کا پروفائل	بیانات کے اعداد و شمار	سیشن اسٹیٹس کی تبدیلیاں	اعداد و شمار	ہر رن کا پروفائل بنائیں
+hi	चरण प्रोफ़ाइल	स्टेटमेंट आँकड़े	सत्र स्थिति में बदलाव	आँकड़े	हर रन की प्रोफ़ाइल बनाएँ
+mr	टप्प्यांची प्रोफाइल	विधान आकडेवारी	सत्र स्थितीतील बदल	आकडेवारी	प्रत्येक रनची प्रोफाइल करा
+bn	ধাপের প্রোফাইল	স্টেটমেন্ট পরিসংখ্যান	সেশন স্ট্যাটাসের পরিবর্তন	পরিসংখ্যান	প্রতিটি রানের প্রোফাইল করুন
+ta	நிலை விவரக்குறிப்பு	கூற்றுப் புள்ளிவிவரங்கள்	அமர்வு நிலை மாற்றங்கள்	புள்ளிவிவரங்கள்	ஒவ்வொரு இயக்கத்தையும் விவரக்குறி
+te	దశల ప్రొఫైల్	స్టేట్‌మెంట్ గణాంకాలు	సెషన్ స్థితి మార్పులు	గణాంకాలు	ప్రతి రన్‌ను ప్రొఫైల్ చేయండి
+vi	Hồ sơ các giai đoạn	Thống kê câu lệnh	Thay đổi trạng thái phiên	Thống kê	Lập hồ sơ mỗi lần chạy
+id	Profil tahap	Statistik pernyataan	Perubahan status sesi	Statistik	Profilkan setiap eksekusi
+ja	ステージのプロファイル	ステートメントの統計	セッション状態の変化	統計	実行ごとにプロファイル
+ko	단계 프로필	문 통계	세션 상태 변경	통계	실행할 때마다 프로파일링
+zh-Hans	阶段剖析	语句统计	会话状态变化	统计	剖析每次运行
+zh-Hant	階段剖析	陳述式統計	工作階段狀態變更	統計	剖析每次執行
+ca	Perfil de les etapes	Estadístiques de les sentències	Canvis de l'estat de la sessió	Estadístiques	Perfila cada execució
+eu	Faseen profila	Sententzien estatistikak	Saioaren egoeraren aldaketak	Estatistikak	Profilatu exekuzio bakoitza
+gl	Perfil das etapas	Estatísticas das sentenzas	Cambios no estado da sesión	Estatísticas	Perfilar cada execución
+cy	Proffil y camau	Ystadegau datganiadau	Newidiadau statws y sesiwn	Ystadegau	Proffilio pob rhediad
+ga	Próifíl na gcéimeanna	Staitisticí na ráiteas	Athruithe ar stádas an tseisiúin	Staitisticí	Próifíligh gach rith
+mt	Profil tal-istadji	Statistika tal-istqarrijiet	Bidliet fl-istatus tas-sessjoni	Statistika	Ipprofila kull tħaddim
+lb	Phaseprofil	Statistik vun den Uweisungen	Ännerunge vum Sessiounsstatus	Statistik	All Laf profiléieren
+rm	Profil da las fasas	Statisticas da las instrucziuns	Midadas dal status da la sessiun	Statisticas	Profilar mintga execuziun
+pcm	Stage profile	Statement stats	Session status changes	Stats	Profile every run

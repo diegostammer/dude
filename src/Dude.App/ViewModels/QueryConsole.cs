@@ -606,6 +606,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [ObservableProperty] public partial bool ExplainVerbose { get; set; }
     [ObservableProperty] public partial bool ExplainSettings { get; set; }
 
+    /// <summary>The console talks to MySQL or MariaDB (stage profiling and statement statistics are on offer).</summary>
+    public bool IsMySqlConsole => Source.DriverId == "mysql";
+
+    /// <summary>After each run, adds tabs with its stage profile, statement statistics and changed session counters.</summary>
+    [ObservableProperty] public partial bool QueryStatistics { get; set; }
+
     public IReadOnlyList<TransactionMode> TransactionModes { get; } = Enum.GetValues<TransactionMode>();
 
     public IReadOnlyList<IsolationLevel> IsolationLevels { get; } = Enum.GetValues<IsolationLevel>();
@@ -1499,6 +1505,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         try
         {
             var connection = await ConnectionAsync().ConfigureAwait(true);
+            var statistics = QueryStatistics && IsMySqlConsole ? await MySqlQueryStatistics.BeginAsync(connection.Session).ConfigureAwait(true) : null;
             ResultTabViewModel? current = null;
             ScriptStatement? statement = null;
             await foreach (var e in _runner!.RunAsync(script, Options(), this, _running.Token).ConfigureAwait(true))
@@ -1589,6 +1596,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             }
 
             lost = failed && !connection.Session.IsOpen;
+            if (statistics is not null && connection.Session.IsOpen)
+            {
+                foreach (var tab in await statistics.EndAsync(connection.Session).ConfigureAwait(true))
+                {
+                    Results.Add(tab);
+                }
+            }
+
             SyncSession(connection);
         }
         catch (OperationCanceledException)

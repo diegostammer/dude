@@ -641,4 +641,44 @@ public class MySqlAdminUiTests(MySqlUi my)
         (await Consuming()).ShouldBe("NO");
         (await Enabled()).ShouldBeGreaterThan(0);
     }
+
+    [AvaloniaFact]
+    [Feature("MONI-0038", "MONI-0050")]
+    public async Task A_profiled_run_adds_its_stage_profile_statement_statistics_and_session_counters()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(my.Add(h));
+        u.Click(h.In<Avalonia.Controls.Primitives.ToggleButton>(console, T("Console.Options")));
+        u.Click(h.In<CheckBox>(console, T("Console.QueryStatisticsOption")));
+        console.QueryStatistics.ShouldBeTrue();
+        u.Write(h, console, "SELECT name FROM customers ORDER BY name;\nSELECT count(*) FROM orders WHERE total > 100;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Title == T("Console.SessionStatus")), "the statistics");
+
+        var profile = console.Results.Single(r => r.Title == T("Console.Profile"));
+        profile.Rows.ShouldContain(r => (string)r[0]! == "executing" || (string)r[0]! == "Sending data");
+        profile.Magics[2]!.Kind.ShouldBe(Dude.Tools.Grid.MagicKind.Progress);
+        profile.Rows.Sum(r => (double)r[2]!).ShouldBeInRange(99, 101);
+        var counters = console.Results.Single(r => r.Title == T("Console.SessionStatus"));
+        counters.Rows.ShouldContain(r => (string)r[0]! == "Handler_read_first" || (string)r[0]! == "Select_scan");
+        if (!my.IsMariaDb)
+        {
+            // performance_schema keeps each statement's time, rows and scans; the slowest fills its bar.
+            var statements = console.Results.Single(r => r.Title == T("Console.QueryStatistics"));
+            statements.Rows.Count.ShouldBe(2, string.Join(" // ", statements.Rows.Select(r => r[0])));
+            statements.Rows[0][0].ShouldBe("SELECT name FROM customers ORDER BY name");
+            statements.Rows.Max(r => (double)r[2]!).ShouldBe(100);
+            ((double)statements.Rows[1][5]!).ShouldBeGreaterThan(0); // rows examined
+        }
+
+        u.ResultTab(h, console, T("Console.Profile"));
+        h.Screenshot("mysql-query-profile");
+
+        // Off again: the next run adds no statistics.
+        u.Click(h.In<CheckBox>(console, T("Console.QueryStatisticsOption")));
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the plain run");
+        console.Results.ShouldNotContain(r => r.Title == T("Console.Profile"));
+    }
 }
