@@ -56,6 +56,29 @@
             <NumericUpDown Value="{Binding GridFontSize}" Minimum="8" Maximum="32" Increment="1" Width="130" AutomationProperties.Name="{l:Tr Settings.GridFontSize}"
                            c:SettingLock.Path="appearance.gridFontSize" />
           </StackPanel>
+          <TextBlock Text="{l:Tr Settings.ShellFont}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox AutomationProperties.Name="{l:Tr Settings.ShellFont}" c:SettingLock.Path="appearance.shellFontFamily" Text="{Binding ShellFontFamily}" Width="320" />
+            <NumericUpDown Value="{Binding ShellFontSize}" Minimum="8" Maximum="48" Increment="1" Width="130" AutomationProperties.Name="{l:Tr Settings.ShellFontSize}"
+                           c:SettingLock.Path="appearance.shellFontSize" />
+          </StackPanel>
+          <TextBlock Text="{l:Tr Settings.SyntaxScheme}" />
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <ComboBox AutomationProperties.Name="{l:Tr Settings.SyntaxScheme}" c:SettingLock.Path="appearance.syntaxScheme" ItemsSource="{Binding SyntaxSchemes}"
+                      SelectedItem="{Binding SyntaxScheme}" MinWidth="180" />
+            <ItemsControl ItemsSource="{Binding SyntaxPreview}" VerticalAlignment="Center" Name="SyntaxPreview">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="10" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SyntaxSample">
+                  <TextBlock Text="{Binding Text}" Foreground="{Binding Brush}" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
           <TextBlock Text="{l:Tr Settings.FallbackFonts}" />
           <TextBox AutomationProperties.Name="{l:Tr Settings.FallbackFonts}" c:SettingLock.Path="appearance.fallbackFontFamilies" Text="{Binding FallbackFontFamilies}" Width="520" HorizontalAlignment="Left" />
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.FallbackFontsHelp}" />

@@ -465,4 +465,76 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
             await h.Services.Connections.DisconnectAllAsync();
         }
     }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0152")]
+    public Task Mysql_console_fonts_and_sql_colours_follow_the_settings() => FontsAndColoursAsync(MySqlConsoleServers.MySqlImage, "My shop");
+
+    [AvaloniaFact]
+    [Feature("EDIT-0152")]
+    public Task Mariadb_console_fonts_and_sql_colours_follow_the_settings() => FontsAndColoursAsync(MySqlConsoleServers.MariaDbImage, "Maria shop");
+
+    private async Task FontsAndColoursAsync(string image, string name)
+    {
+        var (h, u, console) = await ConsoleAsync(image, name);
+        using var _ = h;
+        try
+        {
+            u.Write(h, console, "SELECT 'a' AS t, 42 AS n -- note");
+            u.Press(PhysicalKey.Enter, Ctrl);
+            await Until(() => !console.IsRunning && console.Results.Any(r => r.Columns.Count == 2), "the result");
+            var editor = h.EditorOf(console);
+            Brush(editor).ShouldBe(Avalonia.Media.Color.Parse("#4F8FE8"), "DUDE's own keyword colour first");
+
+            // Editor, grid and terminal fonts, and the SQL colours.
+            u.OpenSettingsPage(T("Settings.Page.Appearance"));
+            u.Fill(T("Settings.EditorFont"), "DejaVu Sans Mono");
+            u.SetNumber(T("Settings.EditorFontSize"), 16);
+            u.Fill(T("Settings.GridFont"), "DejaVu Sans");
+            u.SetNumber(T("Settings.GridFontSize"), 14);
+            u.Fill(T("Settings.ShellFont"), "Liberation Mono");
+            u.SetNumber(T("Settings.ShellFontSize"), 15);
+            u.Pick(T("Settings.SyntaxScheme"), T("Settings.Syntax.Vivid"));
+            u.Find<ItemsControl>("SyntaxPreview").ItemsSource.ShouldBeAssignableTo<IReadOnlyList<SyntaxSample>>()!.First().Brush
+                .ShouldBeOfType<Avalonia.Media.SolidColorBrush>().Color.ShouldBe(Avalonia.Media.Color.Parse("#1F6FEB"));
+            var appearance = h.Services.Settings.Current.Appearance;
+            appearance.SyntaxScheme.ShouldBe(Core.Settings.SyntaxScheme.Vivid);
+            appearance.ShellFontFamily.ShouldBe("Liberation Mono");
+            appearance.ShellFontSize.ShouldBe(15);
+
+            u.Click(u.TabHeader(h, console));
+            editor = h.EditorOf(console);
+            editor.FontFamily.Name.ShouldBe("DejaVu Sans Mono");
+            editor.FontSize.ShouldBe(16);
+            Brush(editor).ShouldBe(Avalonia.Media.Color.Parse("#1F6FEB"), "keywords in the Vivid blue");
+            var grid = h.In<DataGrid>(console, console.Results.First(r => r.Columns.Count == 2).Title);
+            grid.FontFamily.Name.ShouldStartWith("DejaVu Sans");
+            grid.FontSize.ShouldBe(14);
+            h.Screenshot(console.Dialect.Product == "MariaDB" ? "mariadb-fonts-colours" : "mysql-fonts-colours");
+
+            u.RunFromPalette(T("Terminal.Title"));
+            var terminal = u.Find<TextBox>("TerminalOutput");
+            terminal.FontFamily.Name.ShouldBe("Liberation Mono");
+            terminal.FontSize.ShouldBe(15);
+
+            // Monochrome keeps the kinds in greys.
+            u.OpenSettingsPage(T("Settings.Page.Appearance"));
+            u.Pick(T("Settings.SyntaxScheme"), T("Settings.Syntax.Monochrome"));
+            u.Click(u.TabHeader(h, console));
+            Brush(h.EditorOf(console)).ShouldBe(Avalonia.Media.Color.Parse("#7F7F7F"));
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            Dude.App.Services.ThemeService.Apply(Avalonia.Application.Current!, new Core.Settings.AppearanceSettings());
+        }
+    }
+
+    /// <summary>The colour the editor paints the first word of its first line with.</summary>
+    private static Avalonia.Media.Color Brush(AvaloniaEdit.TextEditor editor)
+    {
+        Harness.Pump();
+        var line = editor.TextArea.TextView.GetOrConstructVisualLine(editor.Document.GetLineByNumber(1));
+        return line.Elements[0].TextRunProperties.ForegroundBrush.ShouldBeAssignableTo<Avalonia.Media.ISolidColorBrush>()!.Color;
+    }
 }

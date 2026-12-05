@@ -181,7 +181,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("appearance", "Settings.Theme"), Entry("appearance", "Settings.Accent"), Entry("appearance", "Settings.UiFont"),
         Entry("appearance", "Settings.EditorFont"), Entry("appearance", "Settings.Zoom"), Entry("appearance", "Settings.BackgroundImage"),
         Entry("appearance", "Settings.ClassicLayout"), Entry("appearance", "Settings.CustomTheme"), Entry("appearance", "Settings.GridFont"),
-        Entry("appearance", "Settings.FallbackFonts"),
+        Entry("appearance", "Settings.FallbackFonts"), Entry("appearance", "Settings.ShellFont"), Entry("appearance", "Settings.SyntaxScheme"),
         Entry("language", "Settings.Language"), Entry("language", "Settings.Encoding"), Entry("language", "Settings.FallbackEncoding"),
         Entry("tabs", "Settings.TabPlacement"), Entry("tabs", "Settings.LabelPattern"), Entry("tabs", "Settings.MiddleClickCloses"),
         Entry("tabs", "Settings.DoubleClick"), Entry("tabs", "Settings.OpenIn"), Entry("tabs", "Settings.Favorites"),

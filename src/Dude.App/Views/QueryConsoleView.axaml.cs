@@ -170,6 +170,13 @@ public sealed partial class QueryConsoleView : UserControl
 
     private EditorSettings EditorOptions => _console?.Services.Settings.Current.Editor ?? new EditorSettings();
 
+    /// <summary>Shown again (another tab was in front): paint with the syntax colours in use now.</summary>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _editor.TextArea.TextView.Redraw();
+    }
+
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
@@ -224,6 +231,7 @@ public sealed partial class QueryConsoleView : UserControl
     {
         ApplyEditorSettings();
         _console?.RefreshLook();
+        _editor.TextArea.TextView.Redraw(); // the syntax colours may have changed
     });
 
     /// <summary>Whitespace, column guide and tab options from Settings > Editor.</summary>
@@ -1004,7 +1012,8 @@ public sealed partial class QueryConsoleView : UserControl
             HeadersVisibility = DataGridHeadersVisibility.All,
             RowHeight = 24,
         };
-        grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeEditorFontFamily"));
+        grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeGridFontFamily"));
+        grid.Bind(TemplatedControl.FontSizeProperty, grid.GetResourceObservable("DudeGridFontSize"));
         grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         foreach (var column in buffer.Columns)
         {
@@ -1088,7 +1097,8 @@ public sealed partial class QueryConsoleView : UserControl
             HeadersVisibility = DataGridHeadersVisibility.All,
             RowHeight = 24,
         };
-        grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeEditorFontFamily"));
+        grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeGridFontFamily"));
+        grid.Bind(TemplatedControl.FontSizeProperty, grid.GetResourceObservable("DudeGridFontSize"));
         grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         for (var i = 0; i < result.Columns.Count; i++)
         {
@@ -1494,60 +1504,6 @@ public sealed partial class QueryConsoleView : UserControl
                 view.SyncCaret();
                 console.RunCommand.Execute(null);
                 e.Handled = true;
-            }
-        }
-    }
-
-    /// <summary>Colours SQL with DUDE's own lexer, so highlighting follows the dialect exactly.</summary>
-    private sealed class SqlColorizer(SqlDialect dialect) : DocumentColorizingTransformer
-    {
-        private static readonly IBrush Keyword = new SolidColorBrush(Color.Parse("#4F8FE8"));
-        private static readonly IBrush Text = new SolidColorBrush(Color.Parse("#5FA35F"));
-        private static readonly IBrush Number = new SolidColorBrush(Color.Parse("#C9853B"));
-        private static readonly IBrush Comment = new SolidColorBrush(Color.Parse("#8A8A8A"));
-        private static readonly IBrush Special = new SolidColorBrush(Color.Parse("#B26ADB"));
-        private IReadOnlyList<Token> _tokens = [];
-        private ITextSourceVersion? _version;
-
-        protected override void ColorizeLine(DocumentLine line)
-        {
-            var document = CurrentContext.Document;
-            if (_version is null || !document.Version.Equals(_version))
-            {
-                _tokens = SqlLexer.Tokenize(document.Text, dialect);
-                _version = document.Version;
-            }
-
-            foreach (var token in _tokens)
-            {
-                if (token.End <= line.Offset || token.Start >= line.EndOffset)
-                {
-                    continue;
-                }
-
-                var brush = token.Kind switch
-                {
-                    TokenKind.Keyword => Keyword,
-                    TokenKind.String => Text,
-                    TokenKind.Number => Number,
-                    TokenKind.LineComment or TokenKind.BlockComment => Comment,
-                    TokenKind.Parameter or TokenKind.Variable or TokenKind.QuotedIdentifier => Special,
-                    _ => null,
-                };
-                if (brush is null)
-                {
-                    continue;
-                }
-
-                var italic = token.Kind is TokenKind.LineComment or TokenKind.BlockComment;
-                ChangeLinePart(Math.Max(token.Start, line.Offset), Math.Min(token.End, line.EndOffset), element =>
-                {
-                    element.TextRunProperties.SetForegroundBrush(brush);
-                    if (italic)
-                    {
-                        element.TextRunProperties.SetTypeface(new Typeface(element.TextRunProperties.Typeface.FontFamily, FontStyle.Italic));
-                    }
-                });
             }
         }
     }
