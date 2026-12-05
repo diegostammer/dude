@@ -25,6 +25,7 @@ public class SqlServerToolUnitTests
         h.ViewModel.CreateDocument(QueryStoreViewModel.KindName, $"{QueryStoreViewModel.KindName}:{source.Id:N}").ShouldBeOfType<QueryStoreViewModel>();
         h.ViewModel.CreateDocument(XEventSessionsViewModel.KindName, $"{XEventSessionsViewModel.KindName}:{source.Id:N}").ShouldBeOfType<XEventSessionsViewModel>();
         h.ViewModel.CreateDocument(TSqltViewModel.KindName, $"{TSqltViewModel.KindName}:{source.Id:N}").ShouldBeOfType<TSqltViewModel>();
+        h.ViewModel.CreateDocument(ReportsViewModel.KindName, $"{ReportsViewModel.KindName}:{source.Id:N}").ShouldBeOfType<ReportsViewModel>();
         h.ViewModel.CreateDocument("no-such-tool", $"no-such-tool:{source.Id:N}").ShouldBeNull();
     }
 
@@ -148,7 +149,7 @@ public class SqlServerToolUnitTests
     [AvaloniaFact]
     public void A_tool_view_without_a_tool_shows_nothing()
     {
-        foreach (var view in new Control[] { new SqlAgentView(), new ActivityMonitorView(), new SqlPlanView(), new QueryStoreView(), new XEventSessionsView(), new XEventViewerView(), new TSqltView() })
+        foreach (var view in new Control[] { new SqlAgentView(), new ActivityMonitorView(), new SqlPlanView(), new QueryStoreView(), new XEventSessionsView(), new XEventViewerView(), new TSqltView(), new ReportsView() })
         {
             var window = new Window { Content = view };
             window.Show();
@@ -374,5 +375,34 @@ public class SqlServerToolUnitTests
         tool.AskText = (_, _) => Task.FromResult<string?>("test x");
         await tool.NewTest(); // no console to open
         tool.Status.ShouldBeNull();
+    }
+
+    [AvaloniaFact]
+    public async Task Reports_with_nothing_to_act_on_do_nothing()
+    {
+        using var h = new Harness();
+        var tool = new ReportsViewModel(h.Services, Source(h)) { Launch = _ => throw new InvalidOperationException("not asked") };
+        (tool.HasRun, tool.UsesDatabase, tool.HasParameters).ShouldBe((false, false, false));
+        await tool.Run();
+        await tool.ExportHtml();
+        await tool.ExportCsv();
+        await tool.Print();
+        await tool.OpenCustom(); // no file dialog
+        tool.PickFiles = (_, _) => Task.FromResult<IReadOnlyList<string>>([]);
+        await tool.OpenCustom(); // nothing picked
+        tool.Status.ShouldBeNull();
+
+        // A file that cannot be read says why, and adds nothing.
+        tool.PickFiles = (_, _) => Task.FromResult<IReadOnlyList<string>>([Path.Combine(h.Root, "missing.rdl")]);
+        await tool.OpenCustom();
+        tool.StatusIsError.ShouldBeTrue();
+        (tool.Reports.Count, tool.SelectedReport).ShouldBe((15, null));
+
+        // A report chosen then none: no parameters (the sections of a report without a server show its error).
+        tool.SelectedReport = tool.Reports[0];
+        await Until(() => !tool.IsBusy, "the run");
+        tool.Sections.ShouldAllBe(s => s.HasError);
+        tool.SelectedReport = null;
+        tool.Parameters.ShouldBeEmpty();
     }
 }

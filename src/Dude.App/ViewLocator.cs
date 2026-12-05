@@ -53,6 +53,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(XEventSessionsViewModel)] = () => new XEventSessionsView(),
         [typeof(XEventViewerViewModel)] = () => new XEventViewerView(),
         [typeof(TSqltViewModel)] = () => new TSqltView(),
+        [typeof(ReportsViewModel)] = () => new ReportsView(),
         [typeof(MySqlInspectorViewModel)] = () => new MySqlInspectorView(),
         [typeof(SchemaCompareViewModel)] = () => new SchemaCompareView(),
         [typeof(SqlProjectsToolViewModel)] = () => new SqlProjectsToolView(),
