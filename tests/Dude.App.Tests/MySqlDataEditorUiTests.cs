@@ -254,6 +254,11 @@ public abstract class MySqlDataEditorUiTestsBase(MySqlUi my, bool mariaDb) : MyS
             u.Check("green", false);
             editor.Rows[0][5].ShouldBe("red,blue");
 
+            // Binary shown as text in an encoding.
+            u.ClickCell(grid, 0, "code");
+            u.Pick(T("Value.ViewAs"), T("Enum.ValueView.Encoded"));
+            editor.Value.Text.ShouldBe("AB");
+
             // JSON as text; a binary value saved to and loaded from a file.
             u.EditCell(grid, 0, "doc", """{"a": 2}""");
             var folder = Directory.CreateDirectory(Path.Combine(Harness.RepoRoot, "artifacts", "e2e-files", "my-lob-" + Guid.NewGuid().ToString("N")[..8])).FullName;
@@ -288,7 +293,7 @@ public abstract class MySqlDataEditorUiTestsBase(MySqlUi my, bool mariaDb) : MyS
     }
 
     [AvaloniaFact]
-    [Feature("GRID-0190")]
+    [Feature("GRID-0190", "DATA-0087", "GRID-0101")]
     public async Task A_table_without_a_key_is_edited_one_row_at_a_time()
     {
         var db = await My.NewDatabaseAsync("nokey", "CREATE TABLE logbook (at DATE, line VARCHAR(20)); INSERT INTO logbook VALUES ('2026-01-01', 'same'), ('2026-01-01', 'same'), ('2026-01-02', 'other');");
@@ -298,6 +303,7 @@ public abstract class MySqlDataEditorUiTestsBase(MySqlUi my, bool mariaDb) : MyS
             var u = new User(h);
             My.Add(h);
             var editor = await u.OpenTable(h, db, "logbook");
+            editor.KeyText.ShouldBe(T("Table.NoKey"), "the toolbar says rows are found by all their values");
             var grid = h.Grid();
             u.EditCell(grid, 0, "line", "changed");
             var preview = u.Find<Expander>(T("Table.Preview"));

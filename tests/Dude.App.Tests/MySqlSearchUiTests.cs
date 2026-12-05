@@ -208,7 +208,7 @@ public abstract class MySqlSearchUiTestsBase(MySqlUi my, bool mariaDb) : MySqlSe
     }
 
     [AvaloniaFact]
-    [Feature("EXPL-0074", "EXPL-0075", "EXPL-0076", "EXPL-0077", "EXPL-0156")]
+    [Feature("EXPL-0074", "EXPL-0076", "EXPL-0077", "EDIT-0080")]
     public async Task Virtual_objects_and_dragged_tables_work_on_mysql()
     {
         var db = await My.NewDatabaseAsync("virt", """

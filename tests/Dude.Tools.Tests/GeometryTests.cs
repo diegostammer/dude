@@ -99,6 +99,21 @@ public class GeometryTests
     }
 
     [Fact]
+    [Feature("GRID-0250")]
+    public void MySQL_geometry_bytes_are_read_after_their_SRID()
+    {
+        // SRID 0 and 4326 in four little-endian bytes, then a WKB point (5 6).
+        var point = Convert.FromHexString("010100000000000000000014400000000000001840");
+        Geometry.Parse((byte[])[0, 0, 0, 0, .. point]).ShouldHaveSingleItem().Parts[0][0].ShouldBe((5d, 6d));
+        Geometry.Parse((byte[])[0xE6, 0x10, 0, 0, .. point]).ShouldHaveSingleItem().Parts[0][0].ShouldBe((5d, 6d));
+
+        // Not geometry either way: too short, no byte order after the SRID, a broken body.
+        Geometry.Parse((byte[])[9, 9, 9, 9, 9]).ShouldBeNull();
+        Geometry.Parse((byte[])[9, 9, 9, 9, 7, 1, 0, 0, 0, 1]).ShouldBeNull();
+        Geometry.Parse((byte[])[0, 0, 0, 0, 1, 2, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0x7F]).ShouldBeNull("a line claiming more points than there are bytes");
+    }
+
+    [Fact]
     [Feature("GRID-0071", "GRID-0080")]
     public void WKB_and_EWKB_are_read_from_bytes_and_hex()
     {
