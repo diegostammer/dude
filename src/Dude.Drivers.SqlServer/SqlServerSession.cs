@@ -77,8 +77,6 @@ public sealed partial class SqlServerSession : IDbSession
 
     public event EventHandler<ServerMessage>? MessageReceived;
 
-    internal SqlConnection Connection => _connection;
-
     internal static async Task<SqlServerSession> CreateAsync(SqlConnection connection, ConnectionSettings settings, CancellationToken cancellationToken)
     {
         var session = new SqlServerSession(connection, settings);
