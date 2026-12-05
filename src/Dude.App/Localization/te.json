@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "ప్రతి బ్యాచ్‌కు వరుసలు",
   "Transfer.Columns": "నిలువు వరుసలు",
   "Transfer.CommitEach": "ప్రతి బ్యాచ్ తర్వాత కమిట్ చేయి",
+  "Transfer.CreateTable": "పట్టిక లేకపోతే సృష్టించు",
   "Transfer.Done": "{0} వరుసలు కాపీ అయ్యాయి, {1} విఫలమయ్యాయి.",
   "Transfer.Filter": "ఈ వరుసలు మాత్రమే",
   "Transfer.FromOf": "నుండి: {0}",

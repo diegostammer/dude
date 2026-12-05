@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Rhesi fesul swp",
   "Transfer.Columns": "Colofnau",
   "Transfer.CommitEach": "Ymrwymo ar ôl pob swp",
+  "Transfer.CreateTable": "Creu'r tabl os nad yw'n bodoli",
   "Transfer.Done": "Copïwyd {0} rhes, methodd {1}.",
   "Transfer.Filter": "Dim ond rhesi lle",
   "Transfer.FromOf": "O: {0}",

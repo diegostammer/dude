@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "バッチあたりの行数",
   "Transfer.Columns": "列",
   "Transfer.CommitEach": "バッチごとにコミット",
+  "Transfer.CreateTable": "テーブルがなければ作成する",
   "Transfer.Done": "{0} 行をコピー、{1} 行が失敗しました。",
   "Transfer.Filter": "次の条件の行のみ",
   "Transfer.FromOf": "コピー元: {0}",

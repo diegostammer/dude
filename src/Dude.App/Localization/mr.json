@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "प्रति बॅच ओळी",
   "Transfer.Columns": "स्तंभ",
   "Transfer.CommitEach": "प्रत्येक बॅचनंतर कमिट करा",
+  "Transfer.CreateTable": "तक्ता नसल्यास तयार करा",
   "Transfer.Done": "{0} ओळी कॉपी झाल्या, {1} अयशस्वी.",
   "Transfer.Filter": "फक्त त्या ओळी जिथे",
   "Transfer.FromOf": "कोठून: {0}",

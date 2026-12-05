@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Eilučių pakete",
   "Transfer.Columns": "Stulpeliai",
   "Transfer.CommitEach": "Patvirtinti po kiekvieno paketo",
+  "Transfer.CreateTable": "Sukurti lentelę, jei jos nėra",
   "Transfer.Done": "Nukopijuota eilučių: {0}, nepavyko: {1}.",
   "Transfer.Filter": "Tik eilutės, kur",
   "Transfer.FromOf": "Iš: {0}",

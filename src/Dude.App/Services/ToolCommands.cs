@@ -367,7 +367,7 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
         var types = TypeInference.Infer(data);
         var create = args["CreateTableSQL"]
             ?? (clean == "drop" || args.Flag("CreateTable")
-                ? TypeInference.CreateTable(table, [.. columns.Select(c => c.Target)], [.. columns.Select(c => TypeInference.PostgresName(types[Math.Max(0, data.Columns.ToList().FindIndex(n => string.Equals(n, c.Source, StringComparison.OrdinalIgnoreCase)))]))], dialect)
+                ? TypeInference.CreateTable(table, [.. columns.Select(c => c.Target)], [.. columns.Select(c => TypeInference.TypeName(types[Math.Max(0, data.Columns.ToList().FindIndex(n => string.Equals(n, c.Source, StringComparison.OrdinalIgnoreCase)))], dialect))], dialect)
                 : null);
         return new ImportPlan
         {
@@ -445,7 +445,7 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
             {
                 Target = to,
                 Columns = [.. data.Columns.Select(c => new ColumnMapping(c, c))],
-                CreateTableSql = TypeInference.CreateTable(to, data.Columns, [.. kept.Select(c => c.TypeName)], dialect),
+                CreateTableSql = TypeInference.CreateTable(to, data.Columns, [.. kept.Select(c => TypeMapping.Translate(c, context.Dialect, dialect))], dialect),
                 BatchSize = args.Number("BatchSize", 1000),
                 SingleTransaction = session.TransactionStatus == TransactionStatus.Idle,
             };

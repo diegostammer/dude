@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Строк в пакете",
   "Transfer.Columns": "Столбцы",
   "Transfer.CommitEach": "Фиксировать после каждого пакета",
+  "Transfer.CreateTable": "Создать таблицу, если её нет",
   "Transfer.Done": "Скопировано строк: {0}, с ошибкой: {1}.",
   "Transfer.Filter": "Только строки, где",
   "Transfer.FromOf": "Откуда: {0}",

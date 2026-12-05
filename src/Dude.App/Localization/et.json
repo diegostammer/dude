@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Ridu partiis",
   "Transfer.Columns": "Veerud",
   "Transfer.CommitEach": "Kinnita pärast iga partiid",
+  "Transfer.CreateTable": "Loo tabel, kui seda pole",
   "Transfer.Done": "{0} rida kopeeritud, {1} nurjus.",
   "Transfer.Filter": "Ainult read, kus",
   "Transfer.FromOf": "Kust: {0}",

@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Տողեր փաթեթում",
   "Transfer.Columns": "Սյունակներ",
   "Transfer.CommitEach": "Հաստատել յուրաքանչյուր փաթեթից հետո",
+  "Transfer.CreateTable": "Ստեղծել աղյուսակը, եթե այն չկա",
   "Transfer.Done": "Պատճենվեց {0} տող, ձախողվեց {1}։",
   "Transfer.Filter": "Միայն այն տողերը, որտեղ",
   "Transfer.FromOf": "Որտեղից՝ {0}",

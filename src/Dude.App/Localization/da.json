@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Rækker pr. batch",
   "Transfer.Columns": "Kolonner",
   "Transfer.CommitEach": "Commit efter hver batch",
+  "Transfer.CreateTable": "Opret tabellen, hvis den ikke findes",
   "Transfer.Done": "{0} rækker kopieret, {1} fejlede.",
   "Transfer.Filter": "Kun rækker hvor",
   "Transfer.FromOf": "Fra: {0}",

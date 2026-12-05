@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Zeilen pro Stapel",
   "Transfer.Columns": "Kolonnen",
   "Transfer.CommitEach": "No all Stapel festschreiwen",
+  "Transfer.CreateTable": "D'Tabell uleeën, wann et se net gëtt",
   "Transfer.Done": "{0} Zeilen kopéiert, {1} feelgeschloen.",
   "Transfer.Filter": "Nëmmen Zeilen, wou",
   "Transfer.FromOf": "Vun: {0}",

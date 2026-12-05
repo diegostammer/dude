@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Righe per blocco",
   "Transfer.Columns": "Colonne",
   "Transfer.CommitEach": "Conferma dopo ogni blocco",
+  "Transfer.CreateTable": "Crea la tabella se non esiste",
   "Transfer.Done": "{0} righe copiate, {1} non riuscite.",
   "Transfer.Filter": "Solo righe in cui",
   "Transfer.FromOf": "Da: {0}",

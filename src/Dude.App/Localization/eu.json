@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Errenkadak sorta bakoitzeko",
   "Transfer.Columns": "Zutabeak",
   "Transfer.CommitEach": "Baieztatu sorta bakoitzaren ondoren",
+  "Transfer.CreateTable": "Sortu taula ez badago",
   "Transfer.Done": "{0} errenkada kopiatuta, {1} huts eginda.",
   "Transfer.Filter": "Errenkada hauek soilik",
   "Transfer.FromOf": "Nondik: {0}",

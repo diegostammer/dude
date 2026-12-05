@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Redova po grupi",
   "Transfer.Columns": "Kolone",
   "Transfer.CommitEach": "Potvrdi nakon svake grupe",
+  "Transfer.CreateTable": "Napravi tabelu ako ne postoji",
   "Transfer.Done": "Kopirano redova: {0}, neuspjelo: {1}.",
   "Transfer.Filter": "Samo redovi gdje",
   "Transfer.FromOf": "Iz: {0}",

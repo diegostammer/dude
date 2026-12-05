@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Wiersze na partię",
   "Transfer.Columns": "Kolumny",
   "Transfer.CommitEach": "Zatwierdzaj po każdej partii",
+  "Transfer.CreateTable": "Utwórz tabelę, jeśli nie istnieje",
   "Transfer.Done": "Skopiowano {0} wierszy, {1} nie powiodło się.",
   "Transfer.Filter": "Tylko wiersze, gdzie",
   "Transfer.FromOf": "Z: {0}",

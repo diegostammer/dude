@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Files per lot",
   "Transfer.Columns": "Columnes",
   "Transfer.CommitEach": "Confirma després de cada lot",
+  "Transfer.CreateTable": "Crea la taula si no existeix",
   "Transfer.Done": "{0} files copiades, {1} amb error.",
   "Transfer.Filter": "Només files on",
   "Transfer.FromOf": "Des de: {0}",

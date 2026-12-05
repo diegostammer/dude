@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Sorok kötegenként",
   "Transfer.Columns": "Oszlopok",
   "Transfer.CommitEach": "Véglegesítés minden köteg után",
+  "Transfer.CreateTable": "A tábla létrehozása, ha nem létezik",
   "Transfer.Done": "{0} sor másolva, {1} sikertelen.",
   "Transfer.Filter": "Csak azok a sorok, ahol",
   "Transfer.FromOf": "Honnan: {0}",

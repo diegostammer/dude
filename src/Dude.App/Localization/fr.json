@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Lignes par lot",
   "Transfer.Columns": "Colonnes",
   "Transfer.CommitEach": "Valider après chaque lot",
+  "Transfer.CreateTable": "Créer la table si elle n'existe pas",
   "Transfer.Done": "{0} lignes copiées, {1} en échec.",
   "Transfer.Filter": "Seulement les lignes où",
   "Transfer.FromOf": "Depuis : {0}",

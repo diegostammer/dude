@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Rows per batch",
   "Transfer.Columns": "Columns",
   "Transfer.CommitEach": "Commit after each batch",
+  "Transfer.CreateTable": "Create the table if it does not exist",
   "Transfer.Done": "{0} rows copied, {1} failed.",
   "Transfer.Filter": "Only rows where",
   "Transfer.FromOf": "From: {0}",

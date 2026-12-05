@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Рядків у пакеті",
   "Transfer.Columns": "Стовпці",
   "Transfer.CommitEach": "Фіксувати після кожного пакета",
+  "Transfer.CreateTable": "Створити таблицю, якщо її немає",
   "Transfer.Done": "Скопійовано рядків: {0}, з помилкою: {1}.",
   "Transfer.Filter": "Лише рядки, де",
   "Transfer.FromOf": "Звідки: {0}",

@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "প্রতি ব্যাচে সারি",
   "Transfer.Columns": "কলাম",
   "Transfer.CommitEach": "প্রতি ব্যাচের পরে কমিট",
+  "Transfer.CreateTable": "টেবিল না থাকলে তৈরি করুন",
   "Transfer.Done": "{0}টি সারি কপি হয়েছে, {1}টি ব্যর্থ।",
   "Transfer.Filter": "শুধু সেই সারি যেখানে",
   "Transfer.FromOf": "থেকে: {0}",

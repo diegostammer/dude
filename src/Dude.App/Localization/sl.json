@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Vrstic na paket",
   "Transfer.Columns": "Stolpci",
   "Transfer.CommitEach": "Potrdi po vsakem paketu",
+  "Transfer.CreateTable": "Ustvari tabelo, če ne obstaja",
   "Transfer.Done": "Kopiranih {0} vrstic, {1} ni uspelo.",
   "Transfer.Filter": "Samo vrstice, kjer",
   "Transfer.FromOf": "Iz: {0}",

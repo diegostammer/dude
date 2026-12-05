@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Sraitheanna in aghaidh an bhaisc",
   "Transfer.Columns": "Colúin",
   "Transfer.CommitEach": "Tiomnaigh tar éis gach baisc",
+  "Transfer.CreateTable": "Cruthaigh an tábla mura bhfuil sé ann",
   "Transfer.Done": "Cóipeáladh {0} sraith, theip ar {1}.",
   "Transfer.Filter": "Na sraitheanna seo amháin",
   "Transfer.FromOf": "Ó: {0}",

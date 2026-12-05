@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "სტრიქონები პაკეტში",
   "Transfer.Columns": "სვეტები",
   "Transfer.CommitEach": "დადასტურება ყოველი პაკეტის შემდეგ",
+  "Transfer.CreateTable": "ცხრილის შექმნა, თუ არ არსებობს",
   "Transfer.Done": "დაკოპირდა {0} სტრიქონი, ვერ შესრულდა {1}.",
   "Transfer.Filter": "მხოლოდ სტრიქონები, სადაც",
   "Transfer.FromOf": "საიდან: {0}",

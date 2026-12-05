@@ -27,9 +27,21 @@ public static class RowTransfer
         return string.IsNullOrWhiteSpace(where) ? sql : $"{sql} WHERE {where.Trim()}";
     }
 
-    /// <summary>Reads the rows; the columns are named after <paramref name="expressions"/>.</summary>
+    /// <summary>
+    /// CREATE TABLE IF NOT EXISTS for copied rows: the target columns with the types the source's result gave them,
+    /// translated for the target's engine.
+    /// </summary>
+    public static string CreateTable(TableRef table, IReadOnlyList<string> columns, IReadOnlyList<ColumnInfo> types, SqlDialect from, SqlDialect to)
+    {
+        ArgumentNullException.ThrowIfNull(columns);
+        ArgumentNullException.ThrowIfNull(types);
+        var sql = TypeInference.CreateTable(table, columns, [.. columns.Select((_, i) => i < types.Count ? TypeMapping.Translate(types[i], from, to) : TypeInference.TypeName(InferredType.Text, to))], to);
+        return "CREATE TABLE IF NOT EXISTS" + sql["CREATE TABLE".Length..];
+    }
+
+    /// <summary>Reads the rows; the columns are named after <paramref name="expressions"/>, and their types go to <paramref name="columns"/>.</summary>
     public static async Task<TabularData> ReadAsync(IDbSession source, SqlDialect dialect, TableRef table, IReadOnlyList<string> expressions, string? where = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, Action<IReadOnlyList<ColumnInfo>>? columns = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         var sql = Query(dialect, table, expressions, where);
@@ -38,6 +50,9 @@ public static class RowTransfer
         {
             switch (e)
             {
+                case ResultSetStarted set:
+                    columns?.Invoke(set.Columns);
+                    break;
                 case RowsChunk chunk:
                     rows.AddRange(chunk.Rows.Select(r => r.Select(v => v is DBNull ? null : v).ToArray()));
                     break;

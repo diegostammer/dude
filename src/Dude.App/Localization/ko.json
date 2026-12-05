@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "일괄 처리당 행 수",
   "Transfer.Columns": "열",
   "Transfer.CommitEach": "일괄 처리마다 커밋",
+  "Transfer.CreateTable": "테이블이 없으면 만들기",
   "Transfer.Done": "{0}개 행 복사, {1}개 실패.",
   "Transfer.Filter": "다음 조건의 행만",
   "Transfer.FromOf": "원본: {0}",

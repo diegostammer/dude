@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Ringieli għal kull lott",
   "Transfer.Columns": "Kolonni",
   "Transfer.CommitEach": "Ikkommetti wara kull lott",
+  "Transfer.CreateTable": "Oħloq it-tabella jekk ma teżistix",
   "Transfer.Done": "Ġew ikkupjati {0} ringieli, {1} fallew.",
   "Transfer.Filter": "Ringieli biss fejn",
   "Transfer.FromOf": "Minn: {0}",

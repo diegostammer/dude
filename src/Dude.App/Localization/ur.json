@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "فی بیچ قطاریں",
   "Transfer.Columns": "کالم",
   "Transfer.CommitEach": "ہر بیچ کے بعد کمٹ کریں",
+  "Transfer.CreateTable": "ٹیبل موجود نہ ہو تو بنائیں",
   "Transfer.Done": "{0} قطاریں کاپی ہوئیں، {1} ناکام۔",
   "Transfer.Filter": "صرف وہ قطاریں جہاں",
   "Transfer.FromOf": "سے: {0}",

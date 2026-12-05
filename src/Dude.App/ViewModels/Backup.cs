@@ -974,11 +974,11 @@ public sealed partial class RestoreDocumentViewModel : BackupToolDocument
 
     public override string CopyLabel => Loc.Instance["Restore.CopyIn"];
 
-    /// <summary>A newly chosen file sets the format from its content.</summary>
+    /// <summary>A newly chosen file sets the format from its content (plain SQL for the built-in restore of an engine without native tools).</summary>
     protected override void FilePathChanged(string value)
     {
         var local = IsDocker && CopyPath.Trim().Length > 0 ? CopyPath.Trim() : value.Trim();
-        if (local.Length > 0 && Tools?.DetectFormat(local) is { } format)
+        if (local.Length > 0 && (Tools is null ? IsNative ? null : DumpFormat.Plain : Tools.DetectFormat(local)) is { } format)
         {
             Format = Formats.First(f => f.Value == format);
         }

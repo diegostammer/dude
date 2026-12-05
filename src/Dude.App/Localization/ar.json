@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "صفوف لكل دفعة",
   "Transfer.Columns": "الأعمدة",
   "Transfer.CommitEach": "الالتزام بعد كل دفعة",
+  "Transfer.CreateTable": "أنشئ الجدول إن لم يكن موجودًا",
   "Transfer.Done": "نُسخ {0} صف، وفشل {1}.",
   "Transfer.Filter": "فقط الصفوف التي",
   "Transfer.FromOf": "من: {0}",

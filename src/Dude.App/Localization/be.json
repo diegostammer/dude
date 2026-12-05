@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Радкоў у пакеце",
   "Transfer.Columns": "Слупкі",
   "Transfer.CommitEach": "Фіксаваць пасля кожнага пакета",
+  "Transfer.CreateTable": "Стварыць табліцу, калі яе няма",
   "Transfer.Done": "Скапіявана радкоў: {0}, з памылкай: {1}.",
   "Transfer.Filter": "Толькі радкі, дзе",
   "Transfer.FromOf": "Адкуль: {0}",

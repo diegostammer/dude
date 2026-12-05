@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "प्रति बैच पंक्तियाँ",
   "Transfer.Columns": "कॉलम",
   "Transfer.CommitEach": "हर बैच के बाद कमिट करें",
+  "Transfer.CreateTable": "तालिका न हो तो बनाएँ",
   "Transfer.Done": "{0} पंक्तियाँ कॉपी हुईं, {1} विफल।",
   "Transfer.Filter": "केवल वे पंक्तियाँ जहाँ",
   "Transfer.FromOf": "से: {0}",

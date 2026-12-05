@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Raðir í hvørjum bunka",
   "Transfer.Columns": "Teigar",
   "Transfer.CommitEach": "Váttað eftir hvønn bunka",
+  "Transfer.CreateTable": "Stovna talvuna, um hon ikki finst",
   "Transfer.Done": "{0} raðir avritaðar, {1} miseydnaðust.",
   "Transfer.Filter": "Bert raðir har",
   "Transfer.FromOf": "Úr: {0}",

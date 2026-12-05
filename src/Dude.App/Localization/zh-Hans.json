@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "每批行数",
   "Transfer.Columns": "列",
   "Transfer.CommitEach": "每批后提交",
+  "Transfer.CreateTable": "如果表不存在则创建",
   "Transfer.Done": "已复制 {0} 行，{1} 行失败。",
   "Transfer.Filter": "仅限满足条件的行",
   "Transfer.FromOf": "来源：{0}",

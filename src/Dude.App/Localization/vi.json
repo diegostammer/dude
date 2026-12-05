@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Số hàng mỗi lô",
   "Transfer.Columns": "Cột",
   "Transfer.CommitEach": "Commit sau mỗi lô",
+  "Transfer.CreateTable": "Tạo bảng nếu chưa có",
   "Transfer.Done": "Đã sao chép {0} hàng, {1} lỗi.",
   "Transfer.Filter": "Chỉ các hàng có",
   "Transfer.FromOf": "Từ: {0}",

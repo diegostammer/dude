@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Rader per bunke",
   "Transfer.Columns": "Kolonner",
   "Transfer.CommitEach": "Bekreft etter hver bunke",
+  "Transfer.CreateTable": "Opprett tabellen hvis den ikke finnes",
   "Transfer.Done": "{0} rader kopiert, {1} mislyktes.",
   "Transfer.Filter": "Bare rader der",
   "Transfer.FromOf": "Fra: {0}",

@@ -104,6 +104,11 @@ public sealed partial class ImportViewModel : DudeDocument
     [ObservableProperty]
     public partial bool DisableTriggers { get; set; }
 
+    /// <summary>The target's engine can switch its triggers off for the load (MySQL cannot).</summary>
+    public bool CanDisableTriggers => ImportPlan.CanDisableTriggers(Dialect);
+
+    private Sdk.Dialects.SqlDialect Dialect => _services.Drivers.Get(DataSource.DriverId).Dialect;
+
     [ObservableProperty]
     public partial bool StopOnError { get; set; } = true;
 
@@ -221,7 +226,7 @@ public sealed partial class ImportViewModel : DudeDocument
         var types = TypeInference.Infer(_data);
         for (var i = 0; i < _data.Columns.Count; i++)
         {
-            Mapping.Add(new ImportColumn(_data.Columns[i], _data.Columns[i], TypeInference.PostgresName(types[i])));
+            Mapping.Add(new ImportColumn(_data.Columns[i], _data.Columns[i], TypeInference.TypeName(types[i], Dialect)));
         }
     }
 
@@ -278,7 +283,7 @@ public sealed partial class ImportViewModel : DudeDocument
             return;
         }
 
-        var dialect = _services.Drivers.Get(DataSource.DriverId).Dialect;
+        var dialect = Dialect;
         var plan = new ImportPlan
         {
             Target = target,
@@ -289,7 +294,7 @@ public sealed partial class ImportViewModel : DudeDocument
             SingleTransaction = StopOnError,
             CreateTableSql = CreateTable ? TypeInference.CreateTable(target, [.. columns.Select(c => c.Target.Trim())], [.. columns.Select(c => c.TypeName.Trim())], dialect) : null,
         };
-        if (DisableTriggers)
+        if (DisableTriggers && CanDisableTriggers)
         {
             plan = plan.WithoutTriggers(dialect);
         }

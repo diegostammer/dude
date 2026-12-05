@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Lingias per pachet",
   "Transfer.Columns": "Colonnas",
   "Transfer.CommitEach": "Confermar suenter mintga pachet",
+  "Transfer.CreateTable": "Crear la tabella sch'ella n'exista betg",
   "Transfer.Done": "{0} lingias copiadas, {1} cun sbagl.",
   "Transfer.Filter": "Mo lingias nua che",
   "Transfer.FromOf": "Da: {0}",

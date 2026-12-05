@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "每批資料列數",
   "Transfer.Columns": "欄位",
   "Transfer.CommitEach": "每批後認可",
+  "Transfer.CreateTable": "如果資料表不存在則建立",
   "Transfer.Done": "已複製 {0} 列，{1} 列失敗。",
   "Transfer.Filter": "僅限符合條件的資料列",
   "Transfer.FromOf": "來源：{0}",

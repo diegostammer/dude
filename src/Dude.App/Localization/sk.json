@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Riadkov v dávke",
   "Transfer.Columns": "Stĺpce",
   "Transfer.CommitEach": "Potvrdiť po každej dávke",
+  "Transfer.CreateTable": "Vytvoriť tabuľku, ak neexistuje",
   "Transfer.Done": "Skopírovaných {0} riadkov, {1} zlyhalo.",
   "Transfer.Filter": "Len riadky, kde",
   "Transfer.FromOf": "Z: {0}",

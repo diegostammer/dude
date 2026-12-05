@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Paketdə sətir sayı",
   "Transfer.Columns": "Sütunlar",
   "Transfer.CommitEach": "Hər paketdən sonra təsdiqlə",
+  "Transfer.CreateTable": "Cədvəl yoxdursa, yarat",
   "Transfer.Done": "{0} sətir köçürüldü, {1} uğursuz.",
   "Transfer.Filter": "Yalnız bu şərtlə",
   "Transfer.FromOf": "Haradan: {0}",

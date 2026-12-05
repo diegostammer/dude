@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Γραμμές ανά δέσμη",
   "Transfer.Columns": "Στήλες",
   "Transfer.CommitEach": "Οριστικοποίηση μετά από κάθε δέσμη",
+  "Transfer.CreateTable": "Δημιουργία του πίνακα αν δεν υπάρχει",
   "Transfer.Done": "Αντιγράφηκαν {0} γραμμές, απέτυχαν {1}.",
   "Transfer.Filter": "Μόνο γραμμές όπου",
   "Transfer.FromOf": "Από: {0}",

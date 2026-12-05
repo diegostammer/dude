@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Rindas paketē",
   "Transfer.Columns": "Kolonnas",
   "Transfer.CommitEach": "Apstiprināt pēc katras paketes",
+  "Transfer.CreateTable": "Izveidot tabulu, ja tās nav",
   "Transfer.Done": "Nokopētas {0} rindas, {1} neizdevās.",
   "Transfer.Filter": "Tikai rindas, kur",
   "Transfer.FromOf": "No: {0}",

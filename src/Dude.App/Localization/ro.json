@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Rânduri pe lot",
   "Transfer.Columns": "Coloane",
   "Transfer.CommitEach": "Confirmă după fiecare lot",
+  "Transfer.CreateTable": "Creează tabelul dacă nu există",
   "Transfer.Done": "{0} rânduri copiate, {1} eșuate.",
   "Transfer.Filter": "Doar rândurile unde",
   "Transfer.FromOf": "Din: {0}",

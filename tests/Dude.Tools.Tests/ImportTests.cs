@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using Dude.Drivers.MySql;
 using Dude.Drivers.PostgreSql;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Servers;
@@ -204,6 +205,40 @@ public class ImportRunnerTests
     }
 
     [Fact]
+    [Feature("IOEX-0071", "XFER-0053")]
+    public async Task MySQL_targets_get_question_marks_their_duplicate_handling_and_their_types()
+    {
+        var session = new RecordingSession();
+        var typed = new TabularData(["id", "name", "price"], [[(byte)1, (ushort)2, 3u], [4UL, (sbyte)-5, new[] { 1, 2 }]]);
+        await ImportRunner.RunAsync(session, MySqlDialect.Instance, typed, Plan(ImportMode.Upsert) with { SingleTransaction = false }, cancellationToken: Ct);
+        session.Executed.Single().Sql.ShouldBe("INSERT INTO public.items (id, name, price) VALUES (?, ?, ?), (?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), price = VALUES(price)");
+        session.Executed.Single().Parameters.Select(p => p.Value).ShouldBe([1, 2, 3L, 4m, -5, "[1,2]"]);
+        session.Executed.Clear();
+        await ImportRunner.RunAsync(session, MySqlDialect.Instance, typed, Plan(ImportMode.SkipDuplicates) with { SingleTransaction = false }, cancellationToken: Ct);
+        session.Executed.Single().Sql.ShouldEndWith(" ON DUPLICATE KEY UPDATE id = id");
+        session.Executed.Clear();
+        await ImportRunner.RunAsync(session, MySqlDialect.Instance, typed, Plan(ImportMode.Upsert) with { SingleTransaction = false, Columns = [new("id", "id")] }, cancellationToken: Ct);
+        session.Executed.Single().Sql.ShouldEndWith(" ON DUPLICATE KEY UPDATE id = id");
+
+        // Arrays stay arrays for PostgreSQL; a placeholder of the plan's own wins.
+        session.Executed.Clear();
+        await ImportRunner.RunAsync(session, PostgresDialect.Instance, typed, Plan() with { SingleTransaction = false, Placeholder = i => ":p" + i }, cancellationToken: Ct);
+        session.Executed.Single().Sql.ShouldContain("(:p1, :p2, :p3)");
+        session.Executed.Single().Parameters[5].Value.ShouldBe(new[] { 1, 2 });
+
+        TypeInference.TypeName(InferredType.Decimal, MySqlDialect.Instance).ShouldBe("decimal(38,10)");
+        TypeInference.TypeName(InferredType.Timestamp, MySqlDialect.Instance).ShouldBe("datetime(6)");
+        TypeInference.TypeName(InferredType.Uuid, MySqlDialect.Instance).ShouldBe("char(36)");
+        TypeInference.TypeName(InferredType.Json, MySqlDialect.Instance).ShouldBe("json");
+        TypeInference.TypeName(InferredType.Integer, MySqlDialect.Instance).ShouldBe("integer");
+        TypeInference.TypeName(InferredType.Json, PostgresDialect.Instance).ShouldBe("jsonb");
+        Should.Throw<ArgumentNullException>(() => TypeInference.TypeName(InferredType.Json, null!));
+        ImportPlan.CanDisableTriggers(MySqlDialect.Instance).ShouldBeFalse();
+        ImportPlan.CanDisableTriggers(PostgresDialect.Instance).ShouldBeTrue();
+        Should.Throw<ArgumentNullException>(() => ImportPlan.CanDisableTriggers(null!));
+    }
+
+    [Fact]
     [Feature("IOEX-0043", "IOEX-0028", "IOEX-0025")]
     public async Task Upserts_skips_duplicates_creates_tables_and_runs_setup()
     {
@@ -273,7 +308,7 @@ public class ImportRunnerTests
         await Should.ThrowAsync<ArgumentNullException>(() => ImportRunner.RunAsync(new RecordingSession(), PostgresDialect.Instance, Data, null!, cancellationToken: Ct));
         Should.Throw<ArgumentNullException>(() => Plan().WithoutTriggers(null!));
         await new RecordingSession().DisposeAsync();
-        Plan().Placeholder(3).ShouldBe("$3");
+        Plan().Placeholder.ShouldBeNull("the dialect's placeholders are used");
     }
 
     private sealed class Progress(List<long> values) : IProgress<long>

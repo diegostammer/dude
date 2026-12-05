@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Rijen per batch",
   "Transfer.Columns": "Kolommen",
   "Transfer.CommitEach": "Vastleggen na elke batch",
+  "Transfer.CreateTable": "Maak de tabel aan als die niet bestaat",
   "Transfer.Done": "{0} rijen gekopieerd, {1} mislukt.",
   "Transfer.Filter": "Alleen rijen waar",
   "Transfer.FromOf": "Van: {0}",

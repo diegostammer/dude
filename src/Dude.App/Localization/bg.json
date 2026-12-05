@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Редове на пакет",
   "Transfer.Columns": "Колони",
   "Transfer.CommitEach": "Потвърждавай след всеки пакет",
+  "Transfer.CreateTable": "Създай таблицата, ако не съществува",
   "Transfer.Done": "Копирани редове: {0}, неуспешни: {1}.",
   "Transfer.Filter": "Само редове, където",
   "Transfer.FromOf": "От: {0}",

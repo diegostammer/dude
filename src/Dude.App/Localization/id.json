@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Baris per batch",
   "Transfer.Columns": "Kolom",
   "Transfer.CommitEach": "Commit setelah tiap batch",
+  "Transfer.CreateTable": "Buat tabel jika belum ada",
   "Transfer.Done": "{0} baris disalin, {1} gagal.",
   "Transfer.Filter": "Hanya baris di mana",
   "Transfer.FromOf": "Dari: {0}",

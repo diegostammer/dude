@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Rader per omgång",
   "Transfer.Columns": "Kolumner",
   "Transfer.CommitEach": "Checka in efter varje omgång",
+  "Transfer.CreateTable": "Skapa tabellen om den inte finns",
   "Transfer.Done": "{0} rader kopierade, {1} misslyckades.",
   "Transfer.Filter": "Bara rader där",
   "Transfer.FromOf": "Från: {0}",

@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Raðir í hverri lotu",
   "Transfer.Columns": "Dálkar",
   "Transfer.CommitEach": "Staðfesta eftir hverja lotu",
+  "Transfer.CreateTable": "Búa til töfluna ef hún er ekki til",
   "Transfer.Done": "{0} raðir afritaðar, {1} mistókust.",
   "Transfer.Filter": "Aðeins raðir þar sem",
   "Transfer.FromOf": "Úr: {0}",

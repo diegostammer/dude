@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Zeilen pro Stapel",
   "Transfer.Columns": "Spalten",
   "Transfer.CommitEach": "Nach jedem Stapel festschreiben",
+  "Transfer.CreateTable": "Tabelle anlegen, falls sie nicht existiert",
   "Transfer.Done": "{0} Zeilen kopiert, {1} fehlgeschlagen.",
   "Transfer.Filter": "Nur Zeilen mit",
   "Transfer.FromOf": "Aus: {0}",

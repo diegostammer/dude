@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Filas por lote",
   "Transfer.Columns": "Columnas",
   "Transfer.CommitEach": "Confirmar tras cada lote",
+  "Transfer.CreateTable": "Crear la tabla si no existe",
   "Transfer.Done": "{0} filas copiadas, {1} con error.",
   "Transfer.Filter": "Solo filas donde",
   "Transfer.FromOf": "Desde: {0}",

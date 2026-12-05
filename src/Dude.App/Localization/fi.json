@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Rivejä erässä",
   "Transfer.Columns": "Sarakkeet",
   "Transfer.CommitEach": "Vahvista jokaisen erän jälkeen",
+  "Transfer.CreateTable": "Luo taulu, jos sitä ei ole",
   "Transfer.Done": "{0} riviä kopioitu, {1} epäonnistui.",
   "Transfer.Filter": "Vain rivit, joissa",
   "Transfer.FromOf": "Mistä: {0}",

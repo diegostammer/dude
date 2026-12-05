@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Rreshta për grup",
   "Transfer.Columns": "Kolonat",
   "Transfer.CommitEach": "Konfirmo pas çdo grupi",
+  "Transfer.CreateTable": "Krijo tabelën nëse nuk ekziston",
   "Transfer.Done": "U kopjuan {0} rreshta, {1} dështuan.",
   "Transfer.Filter": "Vetëm rreshtat ku",
   "Transfer.FromOf": "Nga: {0}",

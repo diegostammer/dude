@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "தொகுதிக்கு வரிசைகள்",
   "Transfer.Columns": "நெடுவரிசைகள்",
   "Transfer.CommitEach": "ஒவ்வொரு தொகுதிக்குப் பிறகும் உறுதிசெய்",
+  "Transfer.CreateTable": "அட்டவணை இல்லையெனில் உருவாக்கு",
   "Transfer.Done": "{0} வரிசைகள் நகலெடுக்கப்பட்டன, {1} தோல்வி.",
   "Transfer.Filter": "இந்த வரிசைகள் மட்டும்",
   "Transfer.FromOf": "இருந்து: {0}",

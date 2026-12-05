@@ -1,0 +1,61 @@
+@keys Transfer.CreateTable
+en	Create the table if it does not exist
+ar	أنشئ الجدول إن لم يكن موجودًا
+az	Cədvəl yoxdursa, yarat
+be	Стварыць табліцу, калі яе няма
+bg	Създай таблицата, ако не съществува
+bn	টেবিল না থাকলে তৈরি করুন
+bs	Napravi tabelu ako ne postoji
+ca	Crea la taula si no existeix
+cs	Vytvořit tabulku, pokud neexistuje
+cy	Creu'r tabl os nad yw'n bodoli
+da	Opret tabellen, hvis den ikke findes
+de	Tabelle anlegen, falls sie nicht existiert
+el	Δημιουργία του πίνακα αν δεν υπάρχει
+es	Crear la tabla si no existe
+et	Loo tabel, kui seda pole
+eu	Sortu taula ez badago
+fi	Luo taulu, jos sitä ei ole
+fo	Stovna talvuna, um hon ikki finst
+fr	Créer la table si elle n'existe pas
+ga	Cruthaigh an tábla mura bhfuil sé ann
+gl	Crear a táboa se non existe
+hi	तालिका न हो तो बनाएँ
+hr	Stvori tablicu ako ne postoji
+hu	A tábla létrehozása, ha nem létezik
+hy	Ստեղծել աղյուսակը, եթե այն չկա
+id	Buat tabel jika belum ada
+is	Búa til töfluna ef hún er ekki til
+it	Crea la tabella se non esiste
+ja	テーブルがなければ作成する
+ka	ცხრილის შექმნა, თუ არ არსებობს
+ko	테이블이 없으면 만들기
+lb	D'Tabell uleeën, wann et se net gëtt
+lt	Sukurti lentelę, jei jos nėra
+lv	Izveidot tabulu, ja tās nav
+mk	Создај ја табелата ако не постои
+mr	तक्ता नसल्यास तयार करा
+mt	Oħloq it-tabella jekk ma teżistix
+nb	Opprett tabellen hvis den ikke finnes
+nl	Maak de tabel aan als die niet bestaat
+pcm	Make di table if e no dey
+pl	Utwórz tabelę, jeśli nie istnieje
+pt-BR	Criar a tabela se ela não existir
+pt-PT	Criar a tabela se não existir
+rm	Crear la tabella sch'ella n'exista betg
+ro	Creează tabelul dacă nu există
+ru	Создать таблицу, если её нет
+sk	Vytvoriť tabuľku, ak neexistuje
+sl	Ustvari tabelo, če ne obstaja
+sq	Krijo tabelën nëse nuk ekziston
+sr-Cyrl	Направи табелу ако не постоји
+sr-Latn	Napravi tabelu ako ne postoji
+sv	Skapa tabellen om den inte finns
+ta	அட்டவணை இல்லையெனில் உருவாக்கு
+te	పట్టిక లేకపోతే సృష్టించు
+tr	Tablo yoksa oluştur
+uk	Створити таблицю, якщо її немає
+ur	ٹیبل موجود نہ ہو تو بنائیں
+vi	Tạo bảng nếu chưa có
+zh-Hans	如果表不存在则创建
+zh-Hant	如果資料表不存在則建立

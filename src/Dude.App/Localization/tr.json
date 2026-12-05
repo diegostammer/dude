@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Toplu iş başına satır",
   "Transfer.Columns": "Sütunlar",
   "Transfer.CommitEach": "Her toplu işten sonra onayla",
+  "Transfer.CreateTable": "Tablo yoksa oluştur",
   "Transfer.Done": "{0} satır kopyalandı, {1} başarısız.",
   "Transfer.Filter": "Yalnızca şu satırlar",
   "Transfer.FromOf": "Kaynak: {0}",

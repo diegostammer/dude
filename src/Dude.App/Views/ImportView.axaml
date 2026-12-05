@@ -61,7 +61,7 @@
         <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding KeyColumns}" Width="260" HorizontalAlignment="Left" IsVisible="{Binding NeedsKey}" AutomationProperties.Name="{l:Tr Import.Keys}" />
         <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="16">
           <CheckBox IsChecked="{Binding StopOnError}" Content="{l:Tr Import.StopOnError}" AutomationProperties.Name="{l:Tr Import.StopOnError}" />
-          <CheckBox IsChecked="{Binding DisableTriggers}" Content="{l:Tr Import.DisableTriggers}" AutomationProperties.Name="{l:Tr Import.DisableTriggers}" />
+          <CheckBox IsChecked="{Binding DisableTriggers}" IsVisible="{Binding CanDisableTriggers}" Content="{l:Tr Import.DisableTriggers}" AutomationProperties.Name="{l:Tr Import.DisableTriggers}" />
         </StackPanel>
       </Grid>
 

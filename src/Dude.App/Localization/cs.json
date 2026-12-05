@@ -2357,6 +2357,7 @@
   "Transfer.Batch": "Řádků v dávce",
   "Transfer.Columns": "Sloupce",
   "Transfer.CommitEach": "Potvrdit po každé dávce",
+  "Transfer.CreateTable": "Vytvořit tabulku, pokud neexistuje",
   "Transfer.Done": "Zkopírováno {0} řádků, {1} selhalo.",
   "Transfer.Filter": "Jen řádky, kde",
   "Transfer.FromOf": "Z: {0}",
