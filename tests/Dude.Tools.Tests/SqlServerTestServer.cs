@@ -8,7 +8,7 @@ namespace Dude.Testing;
 /// One SQL Server for the database project, DACPAC and schema compare tests: a container of
 /// mcr.microsoft.com/mssql/server:2022-latest (or DUDE_TEST_MSSQL_IMAGE) held to 1.5 GB, or an already running server
 /// named by DUDE_TEST_MSSQL_SERVER ("host,port", sa's password in DUDE_TEST_MSSQL_PASSWORD). Each test makes its own
-/// databases and drops them. SQL Server Agent runs in it. Shared by the tools tests and the app tests (linked into both).
+/// databases and drops them. SQL Server Agent runs in it, and Always On is enabled (a one-node availability group). Shared by the tools tests and the app tests (linked into both).
 /// </summary>
 public sealed class SqlServerTestServer : IAsyncLifetime
 {
@@ -52,6 +52,7 @@ public sealed class SqlServerTestServer : IAsyncLifetime
                 .WithEnvironment("MSSQL_PID", "Developer")
                 .WithEnvironment("MSSQL_MEMORY_LIMIT_MB", "1536")
                 .WithEnvironment("MSSQL_AGENT_ENABLED", "true")
+                .WithEnvironment("MSSQL_ENABLE_HADR", "1")
                 .WithPortBinding(1433, true)
                 .Build();
             await _container.StartAsync();

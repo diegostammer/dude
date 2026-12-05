@@ -23,6 +23,17 @@ public static class MsAdminUserExtensions
         return admin;
     }
 
+    /// <summary>Opens the administration tab from the menu of a data source already in the tree (the tools tests' "Ms").</summary>
+    public static async Task<MsAdminViewModel> OpenMsAdminOn(this User u, Harness h, string sourceRow = "Ms")
+    {
+        await u.ExpandSource(h, sourceRow);
+        u.ChooseFromSubmenu(u.TreeRow(sourceRow), T("Explorer.AdminMenu"), T("Ms.Open"));
+        var admin = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MsAdminViewModel>();
+        await Until(() => admin.Major > 0 && !admin.IsBusy, "the administration tab");
+        admin.StatusIsError.ShouldBeFalse(admin.Status);
+        return admin;
+    }
+
     /// <summary>Clicks the entry showing <paramref name="text"/> in a list, scrolling it into view first.</summary>
     public static void ClickInList(this User u, ListBox list, string text)
     {
