@@ -317,6 +317,16 @@ public sealed partial class SqlAgentViewModel : SqlServerToolDocument
         SelectedSchedule = null;
     }
 
+    /// <summary>Puts a job made elsewhere (a script sent to a job) in the editor as a new job, ready to be saved.</summary>
+    public void EditNewJob(JobDefinition job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        SelectedJob = null;
+        Job = job;
+        SelectedStep = job.Steps.FirstOrDefault();
+        SelectedSchedule = null;
+    }
+
     [RelayCommand]
     public Task SaveJob() => Job is not { } job ? Task.CompletedTask : TryAsync(async () =>
     {

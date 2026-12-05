@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} γραμμές",
   "Ms.RunTitle": "Εκτέλεση στον διακομιστή",
   "Ms.ScriptPreview": "Σενάριο",
+  "Ms.ScriptToJob": "Δέσμη ενεργειών σε εργασία",
   "Ms.TestMailBody": "Αυτό είναι δοκιμαστικό μήνυμα που έστειλε το DUDE μέσω Database Mail.",
   "Ms.TestMailSubject": "Δοκιμή Database Mail",
   "Ms.Title": "Διαχείριση: {0}",

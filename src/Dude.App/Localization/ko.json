@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0}개 행",
   "Ms.RunTitle": "서버에서 실행",
   "Ms.ScriptPreview": "스크립트",
+  "Ms.ScriptToJob": "작업으로 스크립팅",
   "Ms.TestMailBody": "DUDE가 데이터베이스 메일로 보낸 테스트 메시지입니다.",
   "Ms.TestMailSubject": "데이터베이스 메일 테스트",
   "Ms.Title": "관리: {0}",

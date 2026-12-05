@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} 行",
   "Ms.RunTitle": "サーバーで実行",
   "Ms.ScriptPreview": "スクリプト",
+  "Ms.ScriptToJob": "ジョブにスクリプト化",
   "Ms.TestMailBody": "これは DUDE がデータベース メールで送信したテスト メッセージです。",
   "Ms.TestMailSubject": "データベース メールのテスト",
   "Ms.Title": "管理: {0}",

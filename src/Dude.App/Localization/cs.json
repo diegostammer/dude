@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} řádků",
   "Ms.RunTitle": "Spustit na serveru",
   "Ms.ScriptPreview": "Skript",
+  "Ms.ScriptToJob": "Skript do úlohy",
   "Ms.TestMailBody": "Toto je testovací zpráva, kterou DUDE odeslal přes databázovou poštu.",
   "Ms.TestMailSubject": "Test databázové pošty",
   "Ms.Title": "Správa: {0}",

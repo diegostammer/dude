@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} rækker",
   "Ms.RunTitle": "Kør på serveren",
   "Ms.ScriptPreview": "Script",
+  "Ms.ScriptToJob": "Script til job",
   "Ms.TestMailBody": "Dette er en testbesked sendt af DUDE via Database Mail.",
   "Ms.TestMailSubject": "Test af Database Mail",
   "Ms.Title": "Administration: {0}",

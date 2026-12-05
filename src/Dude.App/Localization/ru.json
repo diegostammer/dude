@@ -2715,6 +2715,7 @@
   "Ms.Rows": "Строк: {0}",
   "Ms.RunTitle": "Выполнить на сервере",
   "Ms.ScriptPreview": "Скрипт",
+  "Ms.ScriptToJob": "Скрипт в задание",
   "Ms.TestMailBody": "Это тестовое сообщение, отправленное DUDE через компонент Database Mail.",
   "Ms.TestMailSubject": "Проверка Database Mail",
   "Ms.Title": "Администрирование: {0}",

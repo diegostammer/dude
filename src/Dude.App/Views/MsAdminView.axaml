@@ -83,6 +83,7 @@
                     IsVisible="{Binding !Task.ScriptOnly}" />
             <Button Command="{Binding CopyScriptCommand}" Content="{l:Tr Model.CopyScript}" AutomationProperties.Name="{l:Tr Model.CopyScript}" />
             <Button Command="{Binding OpenScriptCommand}" Content="{l:Tr File.OpenInConsole}" AutomationProperties.Name="{l:Tr File.OpenInConsole}" />
+            <Button Command="{Binding ScriptToJobCommand}" Content="{l:Tr Ms.ScriptToJob}" AutomationProperties.Name="{l:Tr Ms.ScriptToJob}" />
             <Button Command="{Binding CancelTaskCommand}" Content="{l:Tr Common.Cancel}" AutomationProperties.Name="{l:Tr Common.Cancel}" />
           </StackPanel>
           <TextBox DockPanel.Dock="Bottom" Text="{Binding Task.Script}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="130"

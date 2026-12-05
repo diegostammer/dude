@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} पंक्तियाँ",
   "Ms.RunTitle": "सर्वर पर चलाएँ",
   "Ms.ScriptPreview": "स्क्रिप्ट",
+  "Ms.ScriptToJob": "जॉब में स्क्रिप्ट करें",
   "Ms.TestMailBody": "यह DUDE द्वारा Database Mail के माध्यम से भेजा गया परीक्षण संदेश है।",
   "Ms.TestMailSubject": "Database Mail परीक्षण",
   "Ms.Title": "प्रशासन: {0}",

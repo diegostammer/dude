@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} sor",
   "Ms.RunTitle": "Futtatás a kiszolgálón",
   "Ms.ScriptPreview": "Szkript",
+  "Ms.ScriptToJob": "Parancsfájl feladatba",
   "Ms.TestMailBody": "Ez egy tesztüzenet, amelyet a DUDE az adatbázis-levelezésen keresztül küldött.",
   "Ms.TestMailSubject": "Adatbázis-levelezés tesztje",
   "Ms.Title": "Felügyelet: {0}",

@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} 行",
   "Ms.RunTitle": "在服务器上运行",
   "Ms.ScriptPreview": "脚本",
+  "Ms.ScriptToJob": "编写脚本到作业",
   "Ms.TestMailBody": "这是 DUDE 通过数据库邮件发送的测试消息。",
   "Ms.TestMailSubject": "数据库邮件测试",
   "Ms.Title": "管理：{0}",

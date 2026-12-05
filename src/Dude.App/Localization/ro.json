@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} rânduri",
   "Ms.RunTitle": "Rulează pe server",
   "Ms.ScriptPreview": "Script",
+  "Ms.ScriptToJob": "Script în job",
   "Ms.TestMailBody": "Acesta este un mesaj de test trimis de DUDE prin Database Mail.",
   "Ms.TestMailSubject": "Test Database Mail",
   "Ms.Title": "Administrare: {0}",

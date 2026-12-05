@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} მწკრივი",
   "Ms.RunTitle": "სერვერზე გაშვება",
   "Ms.ScriptPreview": "სკრიპტი",
+  "Ms.ScriptToJob": "სკრიპტი დავალებაში",
   "Ms.TestMailBody": "ეს არის სატესტო შეტყობინება, რომელიც DUDE-მ Database Mail-ით გაგზავნა.",
   "Ms.TestMailSubject": "Database Mail-ის ტესტი",
   "Ms.Title": "ადმინისტრირება: {0}",

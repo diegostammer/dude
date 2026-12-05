@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} rows",
   "Ms.RunTitle": "Run on the server",
   "Ms.ScriptPreview": "Script",
+  "Ms.ScriptToJob": "Script to job",
   "Ms.TestMailBody": "This is a test message sent by DUDE through Database Mail.",
   "Ms.TestMailSubject": "Database Mail test",
   "Ms.Title": "Administration: {0}",

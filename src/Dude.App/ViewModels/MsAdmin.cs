@@ -270,6 +270,9 @@ public sealed record MsCategory(string Key, bool InDatabase, string List)
 }
 
 /// <summary>T-SQL quoting for the SQL Server tools.</summary>
+/// <summary>A new Agent job asked for by a dialog: its name, the T-SQL it runs and the database it runs in.</summary>
+public sealed record JobRequest(string Name, string Script, string Database);
+
 public static class MsSql
 {
     /// <summary>A bracket-quoted identifier.</summary>
@@ -667,6 +670,13 @@ public sealed partial class MsAdminViewModel : AdminDocument
 
     [RelayCommand]
     public void OpenScript() => ScriptRequested?.Invoke(this, $"{Use(Task!.Database)}\nGO\n{Task.Script}");
+
+    /// <summary>Asks for a new Agent job that runs the form's statements.</summary>
+    [RelayCommand]
+    public void ScriptToJob() => JobRequested?.Invoke(this, new JobRequest(Task!.Title, Task.Script, Task.Database ?? (InDatabase ? Database : null) ?? "master"));
+
+    /// <summary>A new Agent job is wanted for a script.</summary>
+    public event EventHandler<JobRequest>? JobRequested;
 
     [RelayCommand]
     public void CloseResults() => Results = TextTable.Empty;

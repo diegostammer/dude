@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} filas",
   "Ms.RunTitle": "Ejecutar en el servidor",
   "Ms.ScriptPreview": "Script",
+  "Ms.ScriptToJob": "Generar script en un trabajo",
   "Ms.TestMailBody": "Este es un mensaje de prueba enviado por DUDE mediante Correo electrónico de base de datos.",
   "Ms.TestMailSubject": "Prueba del correo de base de datos",
   "Ms.Title": "Administración: {0}",

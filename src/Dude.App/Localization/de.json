@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} Zeilen",
   "Ms.RunTitle": "Auf dem Server ausführen",
   "Ms.ScriptPreview": "Skript",
+  "Ms.ScriptToJob": "Als Auftrag skripten",
   "Ms.TestMailBody": "Dies ist eine Testnachricht, die DUDE über Datenbank-E-Mail gesendet hat.",
   "Ms.TestMailSubject": "Test der Datenbank-E-Mail",
   "Ms.Title": "Verwaltung: {0}",

@@ -63,6 +63,7 @@ public sealed partial class MainWindowViewModel
         document.CopyRequested += (_, text) => CopyToClipboard(text);
         document.ScriptRequested += (_, sql) => OpenConsole(document.Source, sql);
         document.OpenRequested += (_, request) => OpenFromAdmin(document.Source, request.Kind, request.Database, request.Name);
+        document.JobRequested += (_, request) => OpenJob(document.Source, request);
         return document;
     }
 
@@ -78,6 +79,7 @@ public sealed partial class MainWindowViewModel
         var document = Admin(new MsBackupViewModel(_services, source, database, id));
         document.CopyRequested += (_, text) => CopyToClipboard(text);
         document.ScriptRequested += (_, sql) => OpenConsole(document.Source, sql);
+        document.JobRequested += (_, request) => OpenJob(document.Source, request);
         return document;
     }
 
@@ -86,6 +88,7 @@ public sealed partial class MainWindowViewModel
         var document = Admin(new MsRestoreViewModel(_services, source, database, id));
         document.CopyRequested += (_, text) => CopyToClipboard(text);
         document.ScriptRequested += (_, sql) => OpenConsole(document.Source, sql);
+        document.JobRequested += (_, request) => OpenJob(document.Source, request);
         return document;
     }
 
@@ -94,6 +97,15 @@ public sealed partial class MainWindowViewModel
         var document = Admin(new MsPermissionsViewModel(_services, source, database, principal, securable, id));
         document.CopyRequested += (_, text) => CopyToClipboard(text);
         return document;
+    }
+
+    /// <summary>Opens the Agent tab of the server with a new job that runs a script, ready to be saved.</summary>
+    private void OpenJob(DataSource source, JobRequest request)
+    {
+        if (Factory.OpenDocument(WireSqlServer(new SqlAgentViewModel(_services, source))) is SqlAgentViewModel agent)
+        {
+            agent.EditNewJob(Dude.Tools.SqlServer.SqlAgent.JobFor(request.Name, request.Script, request.Database));
+        }
     }
 
     /// <summary>Opens what an action of the administration tab asked for.</summary>

@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} rijen",
   "Ms.RunTitle": "Uitvoeren op de server",
   "Ms.ScriptPreview": "Script",
+  "Ms.ScriptToJob": "Script naar taak",
   "Ms.TestMailBody": "Dit is een testbericht dat DUDE via Database Mail heeft verzonden.",
   "Ms.TestMailSubject": "Test van Database Mail",
   "Ms.Title": "Beheer: {0}",

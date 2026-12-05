@@ -2715,6 +2715,7 @@
   "Ms.Rows": "{0} files",
   "Ms.RunTitle": "Executa al servidor",
   "Ms.ScriptPreview": "Script",
+  "Ms.ScriptToJob": "Script a una tasca",
   "Ms.TestMailBody": "Aquest és un missatge de prova enviat per DUDE amb el correu de la base de dades.",
   "Ms.TestMailSubject": "Prova del correu de la base de dades",
   "Ms.Title": "Administració: {0}",
