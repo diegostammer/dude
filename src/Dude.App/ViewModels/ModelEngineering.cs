@@ -52,6 +52,36 @@ public abstract partial class ModelTaskViewModel(ModelDocumentViewModel document
 
     public IReadOnlyList<Choice<string>> ConflictRules { get; } = [.. Enum.GetNames<ConflictRule>().Select(n => new Choice<string>(n, Loc.Instance["Model.Rule." + n]))];
 
+    /// <summary>Notes the data source among the recent models: the model's associated database.</summary>
+    protected void Remember(DataSource source) => Document.Services.RememberModel(Document.Path, source.Name);
+
+    /// <summary>Reads the catalog of a data source (tables, views, routines, with their details).</summary>
+    protected async Task<DbObject> ReadDatabaseAsync(DataSource source)
+    {
+        var services = Document.Services;
+        await using var connection = await services.Connections.OpenAsync(source, services.DataSources).ConfigureAwait(true);
+        var root = await ((ISchemaInspector)connection.Session).InspectAsync(InspectionScope.All).ConfigureAwait(true);
+        Remember(source);
+        return root;
+    }
+
+    /// <summary>Runs a script on a data source in auto-commit mode; the first error stops it.</summary>
+    protected async Task RunScriptAsync(DataSource source, string script)
+    {
+        var services = Document.Services;
+        await using var connection = await services.Connections.OpenAsync(source, services.DataSources).ConfigureAwait(true);
+        await connection.Session.SetTransactionModeAsync(TransactionMode.Auto).ConfigureAwait(true);
+        await foreach (var e in connection.Session.ExecuteAsync(script, new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+        {
+            if (e is RequestCompleted { Error: { } error })
+            {
+                throw new InvalidOperationException(error.Text);
+            }
+        }
+
+        Remember(source);
+    }
+
     /// <summary>Adds a diagram with the tables just imported, arranged by their keys.</summary>
     protected void PlaceOnNewDiagram(IReadOnlyCollection<string> tableIds)
     {
@@ -245,17 +275,7 @@ public sealed partial class ForwardEngineerViewModel : ModelTaskViewModel
         IsBusy = true;
         try
         {
-            var services = Document.Services;
-            await using var connection = await services.Connections.OpenAsync(source, services.DataSources).ConfigureAwait(true);
-            await connection.Session.SetTransactionModeAsync(TransactionMode.Auto).ConfigureAwait(true);
-            await foreach (var e in connection.Session.ExecuteAsync(Script, new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
-            {
-                if (e is RequestCompleted { Error: { } error })
-                {
-                    throw new InvalidOperationException(error.Text);
-                }
-            }
-
+            await RunScriptAsync(source, Script).ConfigureAwait(true);
             Say(Loc.Instance.Format("Model.ForwardDone", source.Name));
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -299,11 +319,7 @@ public sealed partial class ReverseEngineerViewModel : ModelTaskViewModel
         IsBusy = true;
         try
         {
-            var services = Document.Services;
-            await using var connection = await services.Connections.OpenAsync(source, services.DataSources).ConfigureAwait(true);
-            var inspector = (ISchemaInspector)connection.Session;
-            var root = await inspector.InspectAsync(InspectionScope.All).ConfigureAwait(true);
-            _found = [.. CatalogImport.Importable(root)];
+            _found = [.. CatalogImport.Importable(await ReadDatabaseAsync(source).ConfigureAwait(true))];
             Objects.Clear();
             foreach (var item in _found)
             {

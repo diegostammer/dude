@@ -1,0 +1,60 @@
+@keys CommandLine.NoDiagrams
+en	The model {0} has no diagrams.
+ar	لا يحتوي النموذج {0} على أي مخططات.
+az	{0} modelində diaqram yoxdur.
+be	У мадэлі {0} няма дыяграм.
+bg	Моделът {0} няма диаграми.
+bn	{0} মডেলে কোনো ডায়াগ্রাম নেই।
+bs	Model {0} nema dijagrama.
+ca	El model {0} no té cap diagrama.
+cs	Model {0} nemá žádné diagramy.
+cy	Does gan y model {0} ddim diagramau.
+da	Modellen {0} har ingen diagrammer.
+de	Das Modell {0} hat keine Diagramme.
+el	Το μοντέλο {0} δεν έχει διαγράμματα.
+es	El modelo {0} no tiene diagramas.
+et	Mudelil {0} pole diagramme.
+eu	{0} ereduak ez du diagramarik.
+fi	Mallissa {0} ei ole kaavioita.
+fo	Myndilin {0} hevur ongar diagrammir.
+fr	Le modèle {0} n’a aucun diagramme.
+ga	Níl aon léaráidí sa mhúnla {0}.
+gl	O modelo {0} non ten diagramas.
+hi	मॉडल {0} में कोई आरेख नहीं है।
+hr	Model {0} nema dijagrama.
+hu	A(z) {0} modellnek nincsenek diagramjai.
+hy	{0} մոդելը դիագրամներ չունի։
+id	Model {0} tidak memiliki diagram.
+is	Líkanið {0} hefur engar skýringarmyndir.
+it	Il modello {0} non ha diagrammi.
+ja	モデル {0} には図がありません。
+ka	მოდელს {0} დიაგრამები არ აქვს.
+ko	모델 {0}에 다이어그램이 없습니다.
+lb	De Modell {0} huet keng Diagrammer.
+lt	Modelis {0} neturi diagramų.
+lv	Modelim {0} nav diagrammu.
+mk	Моделот {0} нема дијаграми.
+mr	मॉडेल {0} मध्ये कोणतेही आकृतीबंध नाहीत.
+mt	Il-mudell {0} m’għandux dijagrammi.
+nb	Modellen {0} har ingen diagrammer.
+nl	Het model {0} heeft geen diagrammen.
+pcm	Di model {0} no get any diagram.
+pl	Model {0} nie ma diagramów.
+pt-BR	O modelo {0} não tem diagramas.
+pt-PT	O modelo {0} não tem diagramas.
+rm	Il model {0} n’ha nagins diagrams.
+ro	Modelul {0} nu are diagrame.
+ru	В модели {0} нет диаграмм.
+sk	Model {0} nemá žiadne diagramy.
+sl	Model {0} nima diagramov.
+sq	Modeli {0} nuk ka diagrame.
+sr-Cyrl	Модел {0} нема дијаграме.
+sv	Modellen {0} har inga diagram.
+ta	{0} மாதிரியில் வரைபடங்கள் இல்லை.
+te	{0} మోడల్‌లో రేఖాచిత్రాలు లేవు.
+tr	{0} modelinde diyagram yok.
+uk	У моделі {0} немає діаграм.
+ur	ماڈل {0} میں کوئی خاکہ نہیں ہے۔
+vi	Mô hình {0} không có sơ đồ nào.
+zh-Hans	模型 {0} 没有图表。
+zh-Hant	模型 {0} 沒有圖表。

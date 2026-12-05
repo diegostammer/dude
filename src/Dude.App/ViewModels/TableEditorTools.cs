@@ -62,8 +62,8 @@ public sealed partial class FilterRuleGroup(string name, IReadOnlyList<FilterRul
     internal void Refresh() => OnPropertyChanged(nameof(IsEnabled));
 }
 
-/// <summary>How the user set up one column: shown or hidden, pinned to the left, its display format and heatmap.</summary>
-public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSetting, bool> changed) : ObservableObject
+/// <summary>How the user set up one column: shown or hidden, pinned to the left, its display format, heatmap and wrapping.</summary>
+public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSetting, bool> changed, bool wrap = false) : ObservableObject
 {
     public ColumnInfo Column => column;
 
@@ -87,6 +87,12 @@ public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSettin
 
     [ObservableProperty]
     public partial bool Heatmap { get; set; }
+
+    /// <summary>The column's text wraps and rows grow to show it.</summary>
+    [ObservableProperty]
+    public partial bool Wrap { get; set; } = wrap;
+
+    public string WrapLabel => Loc.Instance.Format("Table.WrapColumn", Name);
 
     /// <summary>Text columns: the language their values are highlighted as in the value panel.</summary>
     [ObservableProperty]
@@ -128,6 +134,8 @@ public sealed partial class ColumnSetting(ColumnInfo column, Action<ColumnSettin
     partial void OnFormatChanged(DisplayFormat value) => changed(this, false);
 
     partial void OnHeatmapChanged(bool value) => changed(this, false);
+
+    partial void OnWrapChanged(bool value) => changed(this, true);
 }
 
 /// <summary>A group of the loaded rows, as the groups panel shows it.</summary>
@@ -236,7 +244,7 @@ public sealed partial class TableEditorViewModel
         ColumnSettings.Clear();
         foreach (var column in Columns)
         {
-            ColumnSettings.Add(new ColumnSetting(column, OnColumnSettingChanged));
+            ColumnSettings.Add(new ColumnSetting(column, OnColumnSettingChanged, Appearance.WrapCellText));
         }
 
         GroupColumn = null;
@@ -336,6 +344,21 @@ public sealed partial class TableEditorViewModel
             setting.Heatmap = !setting.Heatmap;
         }
     }
+
+    /// <summary>Wraps the text of the current cell's column, or stops wrapping it.</summary>
+    public void ToggleWrapCurrentColumn()
+    {
+        if (CurrentColumn is { } ordinal && SettingOf(ordinal) is { } setting)
+        {
+            setting.Wrap = !setting.Wrap;
+        }
+    }
+
+    /// <summary>Some shown column wraps: rows grow to their text.</summary>
+    public bool WrapsAny => ColumnSettings.Any(s => s.Wrap && s.IsVisible);
+
+    /// <summary>Whether the column with this ordinal wraps.</summary>
+    public bool Wraps(int ordinal) => SettingOf(ordinal)?.Wrap == true;
 
     /// <summary>Asks the view to size columns: fit them to the window, or back to their automatic width.</summary>
     public event EventHandler<bool>? FitColumnsRequested;

@@ -27,6 +27,11 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
         _services = services;
         ShowOnStartup = services.Settings.Current.Startup.ShowWelcomeOnStartup;
         services.DataSources.Changed += (_, _) => ConnectionsChanged();
+        services.RecentModelsChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(RecentModels));
+            OnPropertyChanged(nameof(HasRecentModels));
+        };
         Loc.Instance.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Loc.Language))
@@ -56,6 +61,26 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
     private WelcomeAction Action(string icon, string titleKey, string commandId) =>
         new(icon, Loc.Instance[titleKey], commandId, _services.Keymap.GesturesFor(commandId).FirstOrDefault() ?? string.Empty,
             new RelayCommand(() => _services.Commands.TryExecute(commandId)));
+
+    /// <summary>The models opened lately, newest first, with when and their database.</summary>
+    public IReadOnlyList<RecentModelItem> RecentModels => [.. _services.Settings.Current.RecentModels.Select(m => new RecentModelItem(m, path => OpenModel?.Invoke(path)))];
+
+    public bool HasRecentModels => _services.Settings.Current.RecentModels.Count > 0;
+
+    /// <summary>Opens a model file (set by the main window).</summary>
+    public Action<string>? OpenModel { get; set; }
+
+    [RelayCommand]
+    private void RemoveRecentModel(string path) => _services.ForgetModel(path);
+
+    [RelayCommand]
+    private void NewModel() => _services.Commands.TryExecute(CommandIds.NewModel);
+
+    [RelayCommand]
+    private void OpenModelFile() => _services.Commands.TryExecute(CommandIds.OpenModel);
+
+    [RelayCommand]
+    private void ModelFromDatabase() => _services.Commands.TryExecute(CommandIds.ModelFromDatabase);
 
     /// <summary>Opens a recent workspace (set by the main window).</summary>
     public Action<string>? OpenRecent { get; set; }

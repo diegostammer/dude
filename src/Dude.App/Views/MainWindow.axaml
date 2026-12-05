@@ -67,6 +67,16 @@
           <MenuItem Header="{l:Tr Cmd.OpenFile}" Command="{Binding RunCommandCommand}" CommandParameter="file.open" />
           <MenuItem Header="{l:Tr Cmd.NewFile}" Command="{Binding RunCommandCommand}" CommandParameter="file.new" />
           <MenuItem Header="{l:Tr Cmd.NewModel}" Command="{Binding RunCommandCommand}" CommandParameter="model.new" />
+          <MenuItem Header="{l:Tr Cmd.OpenModel}" Command="{Binding RunCommandCommand}" CommandParameter="model.open" />
+          <MenuItem Header="{l:Tr Cmd.ModelFromDatabase}" Command="{Binding RunCommandCommand}" CommandParameter="model.fromDatabase" />
+          <MenuItem Header="{l:Tr Menu.RecentModels}" ItemsSource="{Binding RecentModels}">
+            <MenuItem.ItemContainerTheme>
+              <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:RecentModelItem">
+                <Setter Property="Header" Value="{Binding Title}" />
+                <Setter Property="Command" Value="{Binding Open}" />
+              </ControlTheme>
+            </MenuItem.ItemContainerTheme>
+          </MenuItem>
           <MenuItem Header="{l:Tr Cmd.SaveFile}" Command="{Binding RunCommandCommand}" CommandParameter="file.save" />
           <MenuItem Header="{l:Tr Cmd.SaveFileAs}" Command="{Binding RunCommandCommand}" CommandParameter="file.saveAs" />
           <Separator />

@@ -251,8 +251,9 @@ public class ConnectionServicesTests
     public void Paths_handed_to_the_running_instance_are_made_absolute()
     {
         var cwd = Path.GetFullPath(Path.GetTempPath());
-        LaunchArguments.Absolute(["a.sql", "--config-dir", "conf", "--lang", "de", "--log-level", "Debug", "--screenshot", "s.png", "--workspace", "ws", "--new-instance"], cwd)
-            .ShouldBe([Path.Combine(cwd, "a.sql"), "--config-dir", "conf", "--lang", "de", "--log-level", "Debug", "--screenshot", "s.png", "--workspace", Path.Combine(cwd, "ws"), "--new-instance"]);
+        LaunchArguments.Absolute(["a.sql", "--config-dir", "conf", "--lang", "de", "--log-level", "Debug", "--screenshot", "s.png", "--workspace", "ws", "--new-instance", "--diagram", "Orders", "--export-png", "o.png"], cwd)
+            .ShouldBe([Path.Combine(cwd, "a.sql"), "--config-dir", "conf", "--lang", "de", "--log-level", "Debug", "--screenshot", "s.png", "--workspace", Path.Combine(cwd, "ws"), "--new-instance",
+                "--diagram", "Orders", "--export-png", Path.Combine(cwd, "o.png")]);
         Should.Throw<ArgumentNullException>(() => LaunchArguments.Absolute(null!, cwd));
     }
 

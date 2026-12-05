@@ -20,11 +20,15 @@ internal sealed class MySqlQueryStatistics
 
     private const string ThreadEvents = """
         SELECT SQL_TEXT, ROUND(TIMER_WAIT / 1000000000, 3), ROUND(LOCK_TIME / 1000000000, 3), ROWS_SENT, ROWS_EXAMINED, ROWS_AFFECTED,
-          CREATED_TMP_TABLES, CREATED_TMP_DISK_TABLES, SELECT_SCAN, SORT_ROWS, NO_INDEX_USED, EVENT_ID
+          CREATED_TMP_TABLES, CREATED_TMP_DISK_TABLES, SELECT_FULL_JOIN, SELECT_FULL_RANGE_JOIN, SELECT_RANGE, SELECT_RANGE_CHECK, SELECT_SCAN,
+          SORT_MERGE_PASSES, SORT_RANGE, SORT_ROWS, SORT_SCAN, NO_INDEX_USED, NO_GOOD_INDEX_USED, EVENT_ID
         FROM performance_schema.events_statements_history
         WHERE THREAD_ID = (SELECT THREAD_ID FROM performance_schema.threads WHERE PROCESSLIST_ID = CONNECTION_ID())
         ORDER BY EVENT_ID
         """;
+
+    /// <summary>The column of <see cref="ThreadEvents"/> with the statement's event id (after its figures).</summary>
+    private const int EventId = 19;
 
     private readonly IReadOnlyDictionary<string, string> _status;
     private readonly long _lastProfile;
@@ -40,7 +44,7 @@ internal sealed class MySqlQueryStatistics
         await ReadAsync(session, "SET profiling = 1").ConfigureAwait(true);
         var profiles = await ReadAsync(session, "SHOW PROFILES").ConfigureAwait(true);
         var events = await ReadAsync(session, ThreadEvents).ConfigureAwait(true);
-        return new MySqlQueryStatistics(status, Last(profiles, 0), Last(events, 11));
+        return new MySqlQueryStatistics(status, Last(profiles, 0), Last(events, EventId));
     }
 
     /// <summary>The run's statistics as result tabs (each left out when the server had nothing to say).</summary>
@@ -50,7 +54,7 @@ internal sealed class MySqlQueryStatistics
 
         // Statements first: the server keeps only the last few per session, and the reads below are statements too.
         var events = (await ReadAsync(session, ThreadEvents).ConfigureAwait(true)).Rows
-            .Where(r => long.Parse(r[11], CultureInfo.InvariantCulture) > _lastEvent && !IsOwn(r[0])).ToList();
+            .Where(r => long.Parse(r[EventId], CultureInfo.InvariantCulture) > _lastEvent && !IsOwn(r[0])).ToList();
         var profiles = (await ReadAsync(session, "SHOW PROFILES").ConfigureAwait(true)).Rows
             .Where(r => long.Parse(r[0], CultureInfo.InvariantCulture) > _lastProfile && !IsOwn(r[2])).Select(r => r[0]).ToList();
         var stages = new List<(string Stage, double Seconds)>();
@@ -74,12 +78,13 @@ internal sealed class MySqlQueryStatistics
         {
             var slowest = events.Max(e => Number(e[1]));
             tabs.Add(Tab("Console.QueryStatistics",
-                ["SQL", "ms", "time__format__progress", "lock ms", "rows sent", "rows examined", "rows affected", "tmp tables", "tmp disk tables", "full scans", "sorted rows", "no index"],
-                events.Select(e => new object?[]
-                {
-                    e[0], Number(e[1]), slowest > 0 ? Math.Round(Number(e[1]) * 100 / slowest, 1) : 0d, Number(e[2]), Number(e[3]), Number(e[4]), Number(e[5]),
-                    Number(e[6]), Number(e[7]), Number(e[8]), Number(e[9]), Number(e[10]),
-                })));
+                [
+                    "SQL", "ms", "time__format__progress", "lock ms", "rows sent", "rows examined", "rows affected", "tmp tables", "tmp disk tables",
+                    "full joins", "full range joins", "range selects", "range checks", "full scans", "sort merge passes", "range sorts", "sorted rows",
+                    "scan sorts", "no index", "no good index",
+                ],
+                events.Select(e => new object?[] { e[0], Number(e[1]), slowest > 0 ? Math.Round(Number(e[1]) * 100 / slowest, 1) : 0d }
+                    .Concat(e.Skip(2).Take(EventId - 2).Select(v => (object?)Number(v))).ToArray())));
         }
 
         var changed = status.Where(s => !Own.Contains(s.Key) && _status.TryGetValue(s.Key, out var was) && was != s.Value

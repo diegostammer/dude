@@ -72,6 +72,18 @@ public interface IModelSql
     /// </summary>
     string AlterScript(string schema, ModelTable? before, ModelTable after, AlterOptions options);
 
+    /// <summary>The statement that creates (or replaces) a view of <paramref name="schema"/>.</summary>
+    string ViewScript(string schema, ModelView view);
+
+    /// <summary>The statements that create a routine in <paramref name="schema"/>, dropping one of the same name first.</summary>
+    string RoutineScript(string schema, ModelRoutine routine);
+
+    /// <summary>The statement that drops a table, view, procedure or function ("table", "view", "procedure", "function").</summary>
+    string DropScript(string schema, string kind, string name);
+
+    /// <summary>The statement that creates a schema when it does not exist.</summary>
+    string SchemaScript(ModelSchema schema);
+
     /// <summary>Reads the schemas, tables, views, routines, triggers, users and grants of a script into a model.</summary>
     DataModel ImportScript(string script, string defaultSchema);
 

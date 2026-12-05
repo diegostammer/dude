@@ -294,6 +294,7 @@
                         <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="8" Margin="24,2,0,0">
                           <CheckBox IsChecked="{Binding IsPinned}" Content="{l:Tr Table.Pin}" AutomationProperties.Name="{Binding PinLabel}" />
                           <CheckBox IsChecked="{Binding Heatmap}" Content="{l:Tr Table.Heatmap}" AutomationProperties.Name="{Binding HeatmapLabel}" />
+                          <CheckBox IsChecked="{Binding Wrap}" Content="{l:Tr Table.Wrap}" AutomationProperties.Name="{Binding WrapLabel}" />
                           <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding Format}" IsVisible="{Binding HasFormats}" MinWidth="100" Height="26"
                                     AutomationProperties.Name="{Binding FormatLabel}">
                             <ComboBox.ItemTemplate>
@@ -479,6 +480,7 @@
               <MenuItem Header="{l:Tr Table.ColumnTools}">
                 <MenuItem Name="ColumnStats" Header="{l:Tr Table.ColumnStats}" />
                 <MenuItem Name="StripeColumn" Header="{l:Tr Table.StripeColumn}" />
+                <MenuItem Name="WrapColumn" Header="{l:Tr Table.WrapToggle}" />
                 <MenuItem Name="HighlightRows" Header="{l:Tr Table.Highlight}" />
                 <MenuItem Name="ClearHighlights" Header="{l:Tr Table.ClearHighlights}" />
                 <Separator />

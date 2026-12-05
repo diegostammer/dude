@@ -21,6 +21,9 @@ public sealed class DataEditorSettings
     /// <summary>Every other row gets a slightly different background.</summary>
     public bool StripedRows { get; set; }
 
+    /// <summary>Cell text wraps and rows grow to show it all (columns can also wrap one by one).</summary>
+    public bool WrapCellText { get; set; }
+
     /// <summary>Numbers, dates and booleans get their own text colours.</summary>
     public bool ColorByType { get; set; }
 

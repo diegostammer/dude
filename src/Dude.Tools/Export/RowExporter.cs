@@ -42,6 +42,7 @@ public static class RowExporter
             ExportFormat.Markdown => await WriteMarkdownAsync(writer, columns, selected, limited, options).ConfigureAwait(false),
             ExportFormat.Html => await WriteHtmlAsync(writer, columns, selected, limited, options).ConfigureAwait(false),
             ExportFormat.Xml => await WriteXmlAsync(writer, columns, selected, limited, options).ConfigureAwait(false),
+            ExportFormat.Dude => await TableDataFile.WriteAsync(writer, columns, selected, limited).ConfigureAwait(false),
             ExportFormat.SqlInsert => await WriteInsertsAsync(writer, columns, selected, limited, options, dialect ?? throw new ArgumentNullException(nameof(dialect), "SQL export needs a dialect.")).ConfigureAwait(false),
             _ => await WriteTextAsync(writer, columns, selected, limited, options).ConfigureAwait(false),
         };

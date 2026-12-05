@@ -490,4 +490,24 @@ public sealed class ModelSqlTests
         back.Schemas[0].Routines.Count.ShouldBe(2);
         back.Users.Count.ShouldBe(3);
     }
+
+    [Fact]
+    [Feature("CMPR-0061", "CMPR-0062")]
+    public void Synchronising_scripts_create_views_routines_and_schemas_and_drop_objects()
+    {
+        IModelSql sql = Sql;
+        var model = Shop();
+        var schema = model.Schemas[0];
+        sql.ViewScript("shop", schema.Views[0]).ShouldStartWith("CREATE ");
+        sql.ViewScript("shop", schema.Views[0]).ShouldEndWith(";");
+        sql.ViewScript("shop", schema.Views[0]).ShouldContain("`shop`.`big`");
+        sql.RoutineScript("shop", schema.Routines[1]).ShouldBe("DROP PROCEDURE IF EXISTS `shop`.`touch`;\nUSE `shop`;\nCREATE PROCEDURE touch()\nBEGIN\n  SELECT 1;\nEND;");
+        sql.DropScript("shop", "view", "big").ShouldBe("DROP VIEW IF EXISTS `shop`.`big`;");
+        sql.SchemaScript(schema).ShouldBe("CREATE SCHEMA IF NOT EXISTS `shop` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;");
+        sql.SchemaScript(model.Schemas[1]).ShouldBe("CREATE SCHEMA IF NOT EXISTS `empty`;");
+        Should.Throw<ArgumentNullException>(() => sql.ViewScript("shop", null!));
+        Should.Throw<ArgumentNullException>(() => sql.RoutineScript("shop", null!));
+        Should.Throw<ArgumentNullException>(() => sql.DropScript("shop", null!, "x"));
+        Should.Throw<ArgumentNullException>(() => sql.SchemaScript(null!));
+    }
 }

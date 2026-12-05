@@ -39,6 +39,7 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
 
         _autoSave = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Max(1, services.Settings.Current.Modeling.AutoSaveSeconds)) };
         _autoSave.Tick += (_, _) => AutoSave();
+        services.RememberModel(Path);
         Reload();
         SelectedPage = Pages[0];
     }
@@ -127,9 +128,22 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
     /// <summary>The editor of the object chosen (a table designer, a view, an account…), or null.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEditing))]
+    [NotifyPropertyChangedFor(nameof(ShowEditorBody))]
     public partial object? Editor { get; set; }
 
     public bool IsEditing => Editor is not null;
+
+    /// <summary>The object editor shows only its header, leaving the height to the diagram.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEditorBody))]
+    public partial bool EditorCollapsed { get; set; }
+
+    /// <summary>The editor is open and not collapsed (its splitter shows).</summary>
+    public bool ShowEditorBody => IsEditing && !EditorCollapsed;
+
+    /// <summary>The catalog, properties and navigator palettes show beside the pages.</summary>
+    [ObservableProperty]
+    public partial bool ShowPalettes { get; set; } = true;
 
     private string? _editedId;
 
@@ -543,6 +557,9 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
     public void ImportScript() => ActiveTask = new ImportScriptViewModel(this);
 
     [RelayCommand]
+    public void Synchronize() => ActiveTask = new ModelSyncViewModel(this);
+
+    [RelayCommand]
     public void Validate()
     {
         var validation = new ValidationViewModel(this);
@@ -552,6 +569,22 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
 
     [RelayCommand]
     public void Report() => ActiveTask = new ReportViewModel(this);
+}
+
+/// <summary>A recent model on the welcome page and in the File menu: its name, when it was opened and its database.</summary>
+public sealed class RecentModelItem(Dude.Core.Settings.RecentModel entry, Action<string> open)
+{
+    public string Path => entry.Path;
+
+    public string Name => System.IO.Path.GetFileNameWithoutExtension(entry.Path);
+
+    public string Detail => Loc.Instance.Format("Welcome.ModelDetail", entry.Opened.LocalDateTime.ToString("g", System.Globalization.CultureInfo.CurrentCulture),
+        entry.DataSource ?? Loc.Instance["Welcome.NoDatabase"]);
+
+    /// <summary>The File menu's entry.</summary>
+    public string Title => $"{Name} · {Detail}";
+
+    public System.Windows.Input.ICommand Open { get; } = new RelayCommand(() => open(entry.Path));
 }
 
 /// <summary>The first page of a model: its lists and options.</summary>
