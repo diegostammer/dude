@@ -196,15 +196,15 @@ public sealed partial class SqlServerSession : ISchemaInspector
         var temporal = Str(r[7]);
         var subtype = kind switch
         {
-            ObjectKind.Table when Flag(r[12]) => "graph-node",
-            ObjectKind.Table when Flag(r[13]) => "graph-edge",
+            ObjectKind.Table when Flag(r[11]) => "graph-node",
+            ObjectKind.Table when Flag(r[12]) => "graph-edge",
             ObjectKind.Table when temporal == "SYSTEM_VERSIONED_TEMPORAL_TABLE" => "temporal",
             ObjectKind.Table when temporal == "HISTORY_TABLE" => "history",
-            ObjectKind.Table when Str(r[14]) is "UPDATABLE_LEDGER_TABLE" or "APPEND_ONLY_LEDGER_TABLE" => "ledger",
-            ObjectKind.Table when Str(r[14]) == "HISTORY_TABLE" => "ledger-history",
+            ObjectKind.Table when Str(r[13]) is "UPDATABLE_LEDGER_TABLE" or "APPEND_ONLY_LEDGER_TABLE" => "ledger",
+            ObjectKind.Table when Str(r[13]) == "HISTORY_TABLE" => "ledger-history",
             ObjectKind.Table when Flag(r[9]) => "memory-optimized",
-            ObjectKind.Table when Flag(r[15]) || type == "ET" => "external",
-            ObjectKind.Table when Str(r[17]) == "PS" => "partitioned",
+            ObjectKind.Table when Flag(r[14]) || type == "ET" => "external",
+            ObjectKind.Table when Str(r[16]) == "PS" => "partitioned",
             ObjectKind.Procedure when type is "PC" => "clr",
             ObjectKind.Procedure when type is "X" => "extended",
             ObjectKind.Procedure when type is "RF" => "replication-filter",
@@ -223,11 +223,11 @@ public sealed partial class SqlServerSession : ISchemaInspector
             Id = Text(r[0]),
             Subtype = subtype,
             IsSystem = Flag(r[4]),
-            Comment = Str(r[19]),
+            Comment = Str(r[18]),
             Level = level,
             RefreshedAt = DateTimeOffset.UtcNow,
             Routine = kind is ObjectKind.Procedure or ObjectKind.Function or ObjectKind.Aggregate && parameterRows is not null
-                ? Routine(kind, subtype, Int(r[20]), parameterRows)
+                ? Routine(kind, subtype, Int(r[19]), parameterRows)
                 : null,
         };
         node.Properties["type"] = type;
@@ -239,9 +239,9 @@ public sealed partial class SqlServerSession : ISchemaInspector
             SetIf(node, "history_table", r[8]);
             SetIf(node, "memory_optimized", Flag(r[9]) ? "true" : null);
             SetIf(node, "durability", Flag(r[9]) ? r[10] : null);
-            SetIf(node, "ledger_type", Str(r[14]) is "NON_LEDGER_TABLE" ? null : r[14]);
-            SetIf(node, "lock_escalation", r[16]);
-            SetIf(node, Str(r[17]) == "PS" ? "partition_scheme" : "filegroup", r[18]);
+            SetIf(node, "ledger_type", Str(r[13]) is "NON_LEDGER_TABLE" ? null : r[13]);
+            SetIf(node, "lock_escalation", r[15]);
+            SetIf(node, Str(r[16]) == "PS" ? "partition_scheme" : "filegroup", r[17]);
         }
 
         return node;

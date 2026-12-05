@@ -14,7 +14,6 @@ public sealed class SessionTests(SqlServerFixture server)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    [Feature("CONN-0303")]
     public async Task Connects_and_profiles_the_server()
     {
         await using var session = await server.OpenAsync();
