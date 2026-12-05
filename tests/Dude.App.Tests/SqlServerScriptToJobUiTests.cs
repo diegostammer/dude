@@ -58,6 +58,16 @@ public sealed class SqlServerScriptToJobUiTests(SqlServerTestServer server) : Sq
                 agent.Job.Steps.ShouldHaveSingleItem().Command.ShouldBe(backup.Script);
                 agent.Job.Steps[0].Command.ShouldContain($"BACKUP DATABASE [{db}]");
                 agent.Job.Steps[0].Database.ShouldBe("master");
+
+                // And a restore.
+                u.Click(u.TabHeader(h, admin));
+                u.Select(admin, db);
+                await u.Act(admin, "Explorer.Restore");
+                var restore = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MsRestoreViewModel>();
+                await Until(() => !restore.IsBusy, "the restore tab");
+                u.Click(u.Find<Button>(T("Ms.ScriptToJob")));
+                h.ViewModel.Factory.ActiveDocument.ShouldBeSameAs(agent);
+                agent.Job!.Name.ShouldBe(restore.Title);
                 await h.Services.Connections.DisconnectAllAsync();
             }
         }

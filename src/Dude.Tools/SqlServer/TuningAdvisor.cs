@@ -24,8 +24,10 @@ public sealed record IndexRecommendation(string Schema, string Table, IReadOnlyL
     public string Key => $"{Schema}.{Table}({string.Join(",", Keys)})";
 
     public string Create =>
-        $"CREATE NONCLUSTERED INDEX {TSql.Name(Name)} ON {TSql.Name(Schema)}.{TSql.Name(Table)} ({string.Join(", ", Keys.Select(TSql.Name))})"
-        + (Include.Count > 0 ? $" INCLUDE ({string.Join(", ", Include.Select(TSql.Name))})" : string.Empty) + ";";
+        $"CREATE NONCLUSTERED INDEX {TSql.Name(Name)} ON {TSql.Name(Schema)}.{TSql.Name(Table)} ({Names(Keys)})"
+        + (Include.Count > 0 ? $" INCLUDE ({Names(Include)})" : string.Empty) + ";";
+
+    private static string Names(IEnumerable<string> columns) => string.Join(", ", columns.Select(TSql.Name));
 }
 
 /// <summary>Statistics the advisor recommends on a column the optimizer found none for.</summary>

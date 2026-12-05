@@ -181,24 +181,19 @@ public static class PolicyManagement
     public static string? Predicate(PolicyFacet facet, PolicyCondition condition)
     {
         ArgumentNullException.ThrowIfNull(facet);
-        switch (condition)
+        if (condition is PolicyJunction junction)
         {
-            case PolicyJunction junction:
-                return Predicate(facet, junction.Left) is { } left && Predicate(facet, junction.Right) is { } right ? $"({left} {junction.Operator} {right})" : null;
-            case PolicyComparison comparison when Property(facet, comparison.Property) is { } property:
-                return $"({property.Sql} {Operators[comparison.Operator]} {Literal(property, comparison.Value)})";
-            default:
-                return null;
+            return Predicate(facet, junction.Left) is { } left && Predicate(facet, junction.Right) is { } right ? $"({left} {junction.Operator} {right})" : null;
         }
+
+        var comparison = (PolicyComparison)condition; // a condition is a comparison or a junction of two
+        return Property(facet, comparison.Property) is { } property ? $"({property.Sql} {Operators[comparison.Operator]} {Literal(property, comparison.Value)})" : null;
     }
 
     /// <summary>The properties a condition reads, in order, once each.</summary>
-    public static IReadOnlyList<string> Attributes(PolicyCondition condition) => condition switch
-    {
-        PolicyJunction junction => [.. Attributes(junction.Left).Concat(Attributes(junction.Right)).Distinct(StringComparer.OrdinalIgnoreCase)],
-        PolicyComparison comparison => [comparison.Property],
-        _ => [],
-    };
+    public static IReadOnlyList<string> Attributes(PolicyCondition condition) => condition is PolicyJunction junction
+        ? [.. Attributes(junction.Left).Concat(Attributes(junction.Right)).Distinct(StringComparer.OrdinalIgnoreCase)]
+        : [((PolicyComparison)condition).Property];
 
     /// <summary>
     /// The query that evaluates a condition against the facet's targets (all, or the one named): each target with the

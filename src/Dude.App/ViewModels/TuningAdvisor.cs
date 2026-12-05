@@ -201,19 +201,17 @@ public sealed partial class TuningAdvisorViewModel : SqlServerToolDocument
     {
         if (_report is { } report)
         {
-            OpenConsole?.Invoke($"USE {TSql.Name(Database!)};\nGO\n{report.Script}");
+            OpenConsole!($"USE {TSql.Name(Database!)};\nGO\n{report.Script}"); // the window sets it
         }
     }
 
     private static string Ms(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
 
     /// <summary>What the hints tried say: the fastest hint, that none beats the statement, or why the statement failed.</summary>
-    internal static string Advice(HintReport report) => report switch
-    {
-        { Best: { } best, Baseline: { } baseline } => Loc.Instance.Format("Tuning.HintBest", best.Hint, Ms(best.Milliseconds), Ms(baseline.Milliseconds)),
-        { Baseline: { } baseline } => Loc.Instance.Format("Tuning.HintNone", Ms(baseline.Milliseconds)),
-        _ => report.Trials.FirstOrDefault()?.Error ?? string.Empty,
-    };
+    internal static string Advice(HintReport report) =>
+        report.Baseline is not { } baseline ? report.Trials.FirstOrDefault()?.Error ?? string.Empty
+        : report.Best is { } best ? Loc.Instance.Format("Tuning.HintBest", best.Hint, Ms(best.Milliseconds), Ms(baseline.Milliseconds))
+        : Loc.Instance.Format("Tuning.HintNone", Ms(baseline.Milliseconds));
 
     /// <summary>Runs the statement with each hint within the budget and says which is fastest.</summary>
     [RelayCommand]

@@ -54,6 +54,7 @@ public sealed class InsightsTests
         bars[3].Text.ShouldBe("?");
         Insights.Bars(["n", "v"], [["a", "1"], ["b", null]], [])[1].Text.ShouldBeEmpty();
         Insights.Bars(["n", "v"], [["a", "1"]], []).ShouldHaveSingleItem().Color.ShouldBeNull();
+        Insights.Bars(["n", "v"], [], []).ShouldBeEmpty();
         Insights.Bars(["n", "v"], [["a", "0"]], []).ShouldHaveSingleItem().Length.ShouldBe(0);
         Insights.Bars(["n", "t"], [["a", "x"]], []).ShouldBeEmpty();
         Insights.Bars(["n"], [["a"]], []).ShouldBeEmpty();

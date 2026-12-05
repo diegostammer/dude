@@ -80,6 +80,30 @@ public static class MaintenancePlans
     /// <summary>The first line of each step: the databases it works on (read back when the subplan is edited).</summary>
     private const string Header = "-- databases: ";
 
+    /// <summary>The T-SQL of each task per database (task, database, backup folder, days kept); the history cleanup is the rest.</summary>
+    private static readonly Dictionary<string, Func<string, string, string, string, string>> Commands = new(StringComparer.Ordinal)
+    {
+        ["CHECKDB"] = (_, database, _, _) => $"DBCC CHECKDB({Q(database)}) WITH NO_INFOMSGS;",
+        ["SHRINK"] = (_, database, _, _) => $"DBCC SHRINKDATABASE({Q(database)}, 10) WITH NO_INFOMSGS;",
+        ["REORGANIZE"] = Indexes,
+        ["REBUILD"] = Indexes,
+        ["STATISTICS"] = (_, database, _, _) => $"EXEC {Q(database)}.sys.sp_updatestats;",
+        ["BACKUP"] = (_, database, folder, _) => $"""
+            DECLARE @file nvarchar(4000) = {L(folder + "/" + database + "_")} + FORMAT(SYSDATETIME(), 'yyyyMMdd_HHmmss') + N'.bak';
+            BACKUP DATABASE {Q(database)} TO DISK = @file WITH CHECKSUM, INIT;
+            """,
+        ["BACKUP CLEANUP"] = (_, _, folder, days) => $"DECLARE @before datetime = DATEADD(DAY, -{days}, GETDATE());\nEXEC master.dbo.xp_delete_file 0, {L(folder)}, N'bak', @before;",
+    };
+
+    private static string Indexes(string task, string database, string folder, string days) => $"""
+        DECLARE @sql nvarchar(max) = N'';
+        SELECT @sql += N'ALTER INDEX ALL ON ' + QUOTENAME(s.name) + N'.' + QUOTENAME(t.name) + N' {task};' FROM {Q(database)}.sys.tables t JOIN {Q(database)}.sys.schemas s ON s.schema_id = t.schema_id WHERE t.is_ms_shipped = 0;
+        EXEC {Q(database)}.sys.sp_executesql @sql;
+        """;
+
+    private static string HistoryCleanup(string task, string database, string folder, string days) =>
+        $"DECLARE @before datetime = DATEADD(DAY, -{days}, GETDATE());\nEXEC msdb.dbo.sp_delete_backuphistory @oldest_date = @before;\nEXEC msdb.dbo.sp_purge_jobhistory @oldest_date = @before;";
+
     /// <summary>The T-SQL of a task on the databases.</summary>
     public static string Command(string task, MaintenanceSubplan subplan)
     {
@@ -87,27 +111,9 @@ public static class MaintenancePlans
         var lines = new List<string> { Header + string.Join(", ", subplan.Databases) };
         var days = subplan.KeepDays.ToString(CultureInfo.InvariantCulture);
         var folder = subplan.BackupFolder.TrimEnd('/', '\\');
-        foreach (var database in task is "HISTORY CLEANUP" or "BACKUP CLEANUP" ? [string.Empty] : subplan.Databases)
-        {
-            lines.Add(task switch
-            {
-                "CHECKDB" => $"DBCC CHECKDB({Q(database)}) WITH NO_INFOMSGS;",
-                "SHRINK" => $"DBCC SHRINKDATABASE({Q(database)}, 10) WITH NO_INFOMSGS;",
-                "REORGANIZE" or "REBUILD" => $"""
-                    DECLARE @sql nvarchar(max) = N'';
-                    SELECT @sql += N'ALTER INDEX ALL ON ' + QUOTENAME(s.name) + N'.' + QUOTENAME(t.name) + N' {task};' FROM {Q(database)}.sys.tables t JOIN {Q(database)}.sys.schemas s ON s.schema_id = t.schema_id WHERE t.is_ms_shipped = 0;
-                    EXEC {Q(database)}.sys.sp_executesql @sql;
-                    """,
-                "STATISTICS" => $"EXEC {Q(database)}.sys.sp_updatestats;",
-                "BACKUP" => $"""
-                    DECLARE @file nvarchar(4000) = {L(folder + "/" + database + "_")} + FORMAT(SYSDATETIME(), 'yyyyMMdd_HHmmss') + N'.bak';
-                    BACKUP DATABASE {Q(database)} TO DISK = @file WITH CHECKSUM, INIT;
-                    """,
-                "BACKUP CLEANUP" => $"DECLARE @before datetime = DATEADD(DAY, -{days}, GETDATE());\nEXEC master.dbo.xp_delete_file 0, {L(folder)}, N'bak', @before;",
-                _ => $"DECLARE @before datetime = DATEADD(DAY, -{days}, GETDATE());\nEXEC msdb.dbo.sp_delete_backuphistory @oldest_date = @before;\nEXEC msdb.dbo.sp_purge_jobhistory @oldest_date = @before;",
-            });
-        }
-
+        var command = Commands.GetValueOrDefault(task, HistoryCleanup);
+        var once = !Commands.ContainsKey(task) || task == "BACKUP CLEANUP"; // the cleanups are not per database
+        lines.AddRange((once ? [string.Empty] : subplan.Databases).Select(database => command(task, database, folder, days)));
         return string.Join('\n', lines);
     }
 

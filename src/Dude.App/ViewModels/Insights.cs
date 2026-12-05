@@ -59,7 +59,7 @@ public sealed partial class InsightWidgetView(InsightWidget widget, Action<Insig
     {
         Error = null;
         Table = table;
-        Count = table.Rows.Count > 0 && table.Columns.Count > 0 ? table.Rows[0][0] : string.Empty;
+        Count = table.Rows.FirstOrDefault()?.FirstOrDefault() ?? string.Empty;
         Bars.Clear();
         foreach (var bar in Insights.Bars(table.Columns, table.Rows, Widget.Colors))
         {
@@ -213,7 +213,7 @@ public sealed partial class InsightsViewModel : SqlServerToolDocument
         });
     }
 
-    private string InDatabase(InsightWidget widget, string sql) => SqlServerReports.InDatabase(widget.Database ? Database ?? "master" : "master", sql);
+    internal string InDatabase(InsightWidget widget, string sql) => SqlServerReports.InDatabase(widget.Database ? Database ?? "master" : "master", sql);
 
     /// <summary>Opens the details panel of a widget with the rows of its details query.</summary>
     internal Task ShowDetailsAsync(InsightWidgetView view) => TryAsync(async () =>

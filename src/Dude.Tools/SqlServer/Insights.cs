@@ -223,7 +223,7 @@ public static class Insights
 
         var colorColumn = columns.ToList().FindIndex(c => c.Equals("color", StringComparison.OrdinalIgnoreCase));
         var values = rows.Select(r => Number(r[valueColumn]) ?? 0).ToList();
-        var top = values.Count == 0 ? 0 : values.Max(Math.Abs);
+        var top = values.Max(Math.Abs); // a value column has a number
         return
         [
             .. rows.Select((row, i) => new InsightBar(
@@ -235,8 +235,5 @@ public static class Insights
         ];
     }
 
-    private static double? Number(string? text) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value
-        : double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value) ? value
-        : null;
+    private static double? Number(string? text) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
 }

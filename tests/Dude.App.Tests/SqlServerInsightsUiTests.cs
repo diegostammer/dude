@@ -89,6 +89,14 @@ public sealed class SqlServerInsightsUiTests(SqlServerTestServer server) : SqlSe
                 ColorOf(space.Bars[0].Brush).ShouldBe(Color.Parse("#E8743B"));
                 ColorOf(space.Bars[1].Brush).ShouldBe(Color.Parse("#3B82F6"));
                 h.Screenshot("mssql-insights-database");
+                // Another database picked: the database tab runs again there, and again when refreshed.
+                u.Pick(T("Agent.Database"), "master");
+                await Ran(tool, T("Insights.BuiltIn.database"), 2);
+                tool.Widgets[1].Bars.ShouldNotContain(b => b.Label == "dbo.big");
+                u.Pick(T("Agent.Database"), db);
+                await Ran(tool, T("Insights.BuiltIn.database"), 2);
+                u.Click(u.Find<Button>(T("Monitor.Refresh")));
+                await Ran(tool, T("Insights.BuiltIn.database"), 2);
                 u.Click(u.Find<Button>(Format("Insights.DetailsOf", T("Insights.BuiltIn.table-space"))));
                 await Until(() => tool.HasDetails && !tool.IsBusy, "the details panel");
                 tool.Details.Rows.ShouldContain(r => r[tool.Details.Columns.ToList().IndexOf("index")] == "ix_k");
@@ -107,7 +115,11 @@ public sealed class SqlServerInsightsUiTests(SqlServerTestServer server) : SqlSe
                 h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MsRestoreViewModel>();
                 u.Click(u.TabHeader(h, tool));
 
-                // The settings as JSON: a colour that is not hex is refused, then custom widgets replace the built-in ones.
+                // The settings as JSON: left without a change, then a colour that is not hex is refused, then custom widgets
+                // replace the built-in ones.
+                u.Click(u.Find<Button>(T("Insights.EditSettings")));
+                u.Click(u.Find<Button>(T("Common.Cancel")));
+                tool.IsEditingSettings.ShouldBeFalse();
                 u.Click(u.Find<Button>(T("Insights.EditSettings")));
                 tool.SettingsJson.ShouldContain("sys.query_store_runtime_stats");
                 u.Fill(T("Insights.SettingsJson"), Custom.Replace("#ABCDEF", "teal", StringComparison.Ordinal));

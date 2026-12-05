@@ -83,6 +83,19 @@ public sealed class SqlServerTuningAdvisorUiTests(SqlServerTestServer server) : 
                 h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Text.ShouldContain($"USE [{db}];\nGO\nCREATE NONCLUSTERED INDEX [{index[0]}]");
                 u.Click(u.TabHeader(h, tool));
 
+                // Typed, without statistics or indexes and with a budget that is not a number: nothing to recommend.
+                u.TypeInto(u.Find<TextBox>(T("Tuning.Workload")), Query);
+                u.Check(T("Tuning.Indexes"), false);
+                u.Check(T("Tuning.Statistics"), false);
+                u.Fill(T("Tuning.Budget"), "soon");
+                var before = tool.Statements;
+                u.Click(u.Find<Button>(T("Tuning.Analyze")));
+                await Until(() => !tool.IsBusy && !ReferenceEquals(tool.Statements, before), "the plain analysis");
+                tool.Recommendations.Rows.ShouldBeEmpty();
+                u.Check(T("Tuning.Indexes"));
+                u.Check(T("Tuning.Statistics"));
+                u.Fill(T("Tuning.Budget"), "0");
+
                 // A workload file with two batches (a USE left out), then one that does not compile.
                 var file = Path.Combine(h.Root, "workload.sql");
                 await File.WriteAllTextAsync(file, $"USE [{db}];\nGO\n{Query}\nGO\nSELECT * FROM dbo.nothing_here\nGO\n");
@@ -94,7 +107,9 @@ public sealed class SqlServerTuningAdvisorUiTests(SqlServerTestServer server) : 
                 Cell(tool.Statements, 1, "uses").ShouldContain("nothing_here");
                 tool.Summary.ShouldStartWith(Format("Tuning.Analyzed", 1, 2, string.Empty).Split(';')[0]);
 
-                // The plan cache, Query Store and a trace table as workloads.
+                // The plan cache, Query Store and a trace table as workloads, in the test's database (picked again).
+                u.Pick(T("Agent.Database"), "master");
+                u.Pick(T("Agent.Database"), db);
                 foreach (var (source, label) in new[] { ("PlanCache", "Tuning.Source.PlanCache"), ("QueryStore", "Tuning.Source.QueryStore"), ("TraceTable", "Tuning.Source.TraceTable") })
                 {
                     u.Pick(T("Tuning.Source"), T(label));
@@ -130,6 +145,9 @@ public sealed class SqlServerTuningAdvisorUiTests(SqlServerTestServer server) : 
                 tool.HintAdvice.ShouldNotBeEmpty();
                 tool.Status.ShouldBe(tool.HintAdvice);
                 h.Screenshot("mssql-tuning-hints");
+
+                // The data source's menu brings the same tab back.
+                (await OpenTool<TuningAdvisorViewModel>(h, u, "Tuning.Menu")).Id.ShouldBe(tool.Id);
                 await h.Services.Connections.DisconnectAllAsync();
             }
         }

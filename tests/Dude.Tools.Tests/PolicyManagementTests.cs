@@ -50,6 +50,7 @@ public sealed class PolicyManagementTests
         PolicyManagement.Predicate(Database, new PolicyComparison("CompatibilityLevel", "GE", "140.5")).ShouldBe("(d.compatibility_level >= 140.5)");
         PolicyManagement.Predicate(Database, new PolicyComparison("CompatibilityLevel", "LT", "high")).ShouldBe("(d.compatibility_level < NULL)");
         PolicyManagement.Predicate(Database, new PolicyComparison("Owner", "LIKE", "sa%")).ShouldBe("(SUSER_SNAME(d.owner_sid) LIKE N'sa%')");
+        PolicyManagement.Predicate(Database, new PolicyComparison("AutoClose", "NE", "true")).ShouldBe("(d.is_auto_close_on <> 1)");
         PolicyManagement.Predicate(Database, new PolicyComparison("Nope", "EQ", "1")).ShouldBeNull();
         PolicyManagement.Predicate(Database, new PolicyJunction("OR", new PolicyComparison("Nope", "EQ", "1"), condition)).ShouldBeNull();
         PolicyManagement.Predicate(Database, new PolicyJunction("OR", condition, new PolicyComparison("Nope", "EQ", "1"))).ShouldBeNull();

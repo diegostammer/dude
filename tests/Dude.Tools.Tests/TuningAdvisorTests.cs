@@ -67,6 +67,8 @@ public sealed class TuningAdvisorTests(SqlServerTestServer server)
         var merged = TuningAdvisor.Merge([missing[1], missing[0], missing[0] with { Include = ["C", "d"] }]).ShouldHaveSingleItem();
         (merged.Impact, string.Join(",", merged.Include)).ShouldBe((90.5, "c,d"));
         new IndexRecommendation("s", new string('t', 130), ["a"], [], 1).Name.Length.ShouldBe(120);
+        new IndexRecommendation("s", "t", ["a"], [], 1).Create.ShouldBe("CREATE NONCLUSTERED INDEX [dude_ix_t_a] ON [s].[t] ([a]);");
+        new IndexRecommendation("s", "t", ["a"], ["b"], 1).Create.ShouldEndWith(" INCLUDE ([b]);");
         var statistics = TuningAdvisor.MissingStatistics(plan).ShouldHaveSingleItem();
         statistics.Create.ShouldBe("CREATE STATISTICS [dude_st_t_x] ON [dbo].[t] ([x]);");
         TuningAdvisor.IndexesUsed(plan, missing).ShouldBe(["dude_ix_t_a_b", "dude_ix_t_a_b"]);
