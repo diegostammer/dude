@@ -48,6 +48,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(MySqlReportsViewModel)] = () => new MySqlReportsView(),
         [typeof(MySqlMaintenanceViewModel)] = () => new MySqlMaintenanceView(),
         [typeof(MySqlPerformanceSetupViewModel)] = () => new MySqlPerformanceSetupView(),
+        [typeof(MySqlServerControlViewModel)] = () => new MySqlServerControlView(),
         [typeof(PrivilegesViewModel)] = () => new PrivilegesView(),
         [typeof(HealthViewModel)] = () => new HealthView(),
         [typeof(ObjectListViewModel)] = () => new ObjectListView(),

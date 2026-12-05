@@ -181,6 +181,9 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
+    private MySqlServerControlViewModel ServerControl(DataSource source, string? id = null) =>
+        new(_services, source, id) { AskName = (title, text) => Prompt.AskAsync(title, text), Confirm = Confirm.AskAsync };
+
     private MySqlUsersViewModel Accounts(DataSource source, string? id = null)
     {
         var document = Admin(new MySqlUsersViewModel(_services, source, id)
@@ -228,6 +231,7 @@ public sealed partial class MainWindowViewModel
             PerformanceDashboardViewModel.KindName => new PerformanceDashboardViewModel(_services, source),
             MySqlUsersViewModel.KindName => Accounts(source),
             MySqlReportsViewModel.KindName => Reports(source),
+            MySqlServerControlViewModel.KindName => ServerControl(source),
             MySqlPerformanceSetupViewModel.KindName => Admin(new MySqlPerformanceSetupViewModel(_services, source)),
             MySqlMaintenanceViewModel.KindName => Admin(new MySqlMaintenanceViewModel(_services, source, node switch
             {

@@ -681,4 +681,140 @@ public class MySqlAdminUiTests(MySqlUi my)
         await Until(() => !console.IsRunning && console.Results.Count == 2, "the plain run");
         console.Results.ShouldNotContain(r => r.Title == T("Console.Profile"));
     }
+
+    [AvaloniaFact]
+    [Feature("ADMN-0052", "CONN-0240")]
+    public async Task The_server_is_stopped_started_and_checked_with_custom_commands_and_a_startup_log()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var control = await Open<MySqlServerControlViewModel>(h, u, "Explorer.ServerControl");
+        u.Click(u.Find<TabItem>(T("Control.SettingsTab")));
+
+        // Over SSH the host, port, user and key are asked for; here the commands run on this computer (the server is a container).
+        u.Pick(T("Control.Where"), T("Control.Ssh"));
+        u.TypeInto(u.Find<TextBox>(T("Control.SshHost")), "db.example.com");
+        u.Number(T("Control.SshPort"), 2222);
+        u.TypeInto(u.Find<TextBox>(T("Control.SshUser")), "admin");
+        u.TypeInto(u.Find<TextBox>(T("Control.SshKey")), "~/.ssh/id_ed25519");
+        control.Settings().ShouldBe(control.Settings() with { Host = Dude.Tools.Admin.ControlHost.Ssh, SshHost = "db.example.com", SshPort = 2222, SshUser = "admin", SshKey = "~/.ssh/id_ed25519" });
+        u.Pick(T("Control.Where"), T("Control.Local"));
+        u.TryFind<TextBox>(T("Control.SshHost")).ShouldBeNull();
+        u.TypeInto(u.Find<TextBox>(T("Control.StartCommand")), $"docker unpause {my.Name} && echo started");
+        u.TypeInto(u.Find<TextBox>(T("Control.StopCommand")), $"docker pause {my.Name}");
+        u.TypeInto(u.Find<TextBox>(T("Control.StatusCommand")), $"docker inspect -f '{{{{.State.Paused}}}}' {my.Name} | grep -q false");
+        u.Click(u.Find<Button>(T("Control.SaveSettings")));
+        control.Status.ShouldBe(T("Control.Saved"));
+        h.Services.SavedTasks.Defaults($"server-control:{control.Source.Id:N}")["start"].ShouldStartWith("docker unpause");
+
+        u.Click(u.Find<Button>(T("Control.CheckStatus")));
+        await Until(() => control.IsServerRunning == true, "the running state");
+        control.State.ShouldBe(T("Control.Running"));
+        try
+        {
+            u.Click(u.Find<Button>(T("Control.Stop")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => control.IsServerRunning == false, "the stopped state");
+            control.State.ShouldBe(T("Control.Stopped"));
+            u.Click(u.Find<Button>(T("Control.Start")));
+            await Until(() => control.IsServerRunning == true, "the started state");
+            (await my.ScalarAsync("SELECT 1")).ShouldBe(1L);
+        }
+        finally
+        {
+            await System.Diagnostics.Process.Start("docker", ["unpause", my.Name]).WaitForExitAsync(TestContext.Current.CancellationToken);
+        }
+
+        // The log keeps each command with its output and exit code.
+        u.Click(u.Find<TabItem>(T("Control.LogTab")));
+        control.Log.ShouldContain(l => l.EndsWith($"$ docker pause {my.Name}", StringComparison.Ordinal));
+        control.Log.ShouldContain(l => l.EndsWith($"$ docker unpause {my.Name} && echo started", StringComparison.Ordinal));
+        control.Log.ShouldContain("started");
+        control.Log.ShouldContain(string.Format(CultureInfo.InvariantCulture, T("Control.ExitCode"), 0));
+        h.Screenshot("mysql-server-control");
+        u.Click(u.Find<Button>(T("Control.ClearLog")));
+        control.Log.ShouldBeEmpty();
+
+        // An empty command is refused; a command that fails is reported with its exit code.
+        u.Click(u.Find<TabItem>(T("Control.SettingsTab")));
+        u.TypeInto(u.Find<TextBox>(T("Control.StartCommand")), " ");
+        u.Click(u.Find<Button>(T("Control.Start")));
+        control.Status.ShouldBe(T("Control.NoCommand"));
+        u.TypeInto(u.Find<TextBox>(T("Control.StartCommand")), "exit 3");
+        u.Click(u.Find<Button>(T("Control.Start")));
+        await Until(() => control.Status == string.Format(CultureInfo.InvariantCulture, T("Control.ExitCode"), 3), "the failure");
+        control.StatusIsError.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    [Feature("ADMN-0053")]
+    public async Task The_options_file_is_edited_by_category_with_search_and_option_groups()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var folder = DumpFolder();
+        var file = Path.Combine(folder, "my.cnf");
+        await File.WriteAllTextAsync(file, """
+            # Server options
+            [client]
+            port = 3306
+
+            [mysqld]
+            datadir = /var/lib/mysql
+            log-bin
+            max_connections = 151 # default
+            custom_tuning = 5
+            !includedir /etc/mysql/conf.d/
+            """, TestContext.Current.CancellationToken);
+        var control = await Open<MySqlServerControlViewModel>(h, u, "Explorer.ServerControl");
+        u.Click(u.Find<TabItem>(T("Control.SettingsTab")));
+        u.TypeInto(u.Find<TextBox>(T("Control.OptionsFile")), file);
+        u.Click(u.Find<TabItem>(T("Options.Tab")));
+        u.Click(u.Find<Button>(T("Options.Load")));
+        await Until(() => control.IsFileLoaded, "the options file");
+        control.Group.ShouldBe("mysqld");
+        control.Groups.ShouldContain("client");
+
+        // Networking: change a value; Replication: unset an option; Other: the options the catalogue does not know.
+        u.Click(u.Find<TabItem>(T("Options.Category.Networking")));
+        u.TypeInto(u.Find<TextBox>(string.Format(CultureInfo.InvariantCulture, T("Options.ValueOf"), "max_connections")), "300");
+        u.Click(u.Find<TabItem>(T("Options.Category.Replication")));
+        u.Click(u.Find<CheckBox>(string.Format(CultureInfo.InvariantCulture, T("Options.SetOf"), "log-bin")));
+        u.Click(u.Find<TabItem>(T("Options.Category.Other")));
+        u.Find<TextBox>(string.Format(CultureInfo.InvariantCulture, T("Options.ValueOf"), "custom_tuning")).Text.ShouldBe("5");
+
+        // Search narrows every category; typing a value sets the option.
+        u.TypeInto(u.Find<TextBox>(T("Options.Search")), "buffer_pool_size");
+        u.Click(u.Find<TabItem>(T("Options.Category.InnoDb")));
+        control.Categories.Single(c => c.Category == Dude.Tools.Admin.OptionCategory.InnoDb).Visible.Select(r => r.Name).ShouldBe(["innodb_buffer_pool_size"]);
+        u.TypeInto(u.Find<TextBox>(string.Format(CultureInfo.InvariantCulture, T("Options.ValueOf"), "innodb_buffer_pool_size")), "256M");
+        h.Screenshot("mysql-options-file");
+        u.Click(u.Find<Button>(T("Options.Save")));
+        u.Click(u.Find<Button>("ConfirmYes"));
+        await Until(() => control.Status == string.Format(CultureInfo.InvariantCulture, T("Options.Saved"), file), "the saved file");
+        var text = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
+        text.ShouldContain("max_connections = 300");
+        text.ShouldNotContain("log-bin");
+        text.ShouldContain("innodb_buffer_pool_size = 256M");
+        text.ShouldContain("!includedir /etc/mysql/conf.d/");
+        text.ShouldContain("# Server options");
+
+        // Another group: the client's options, and a new one added by name.
+        u.TypeInto(u.Find<TextBox>(T("Options.Search")), string.Empty);
+        u.Pick(T("Options.Group"), "client");
+        u.Click(u.Find<TabItem>(T("Options.Category.General")));
+        u.Find<TextBox>(string.Format(CultureInfo.InvariantCulture, T("Options.ValueOf"), "port")).Text.ShouldBe("3306");
+        u.Click(u.Find<Button>(T("Options.Add")));
+        u.Answer("default-character-set");
+        u.Click(u.Find<TabItem>(T("Options.Category.Other")));
+        u.TypeInto(u.Find<TextBox>(string.Format(CultureInfo.InvariantCulture, T("Options.ValueOf"), "default-character-set")), "utf8mb4");
+        u.Click(u.Find<Button>(T("Options.Save")));
+        u.Click(u.Find<Button>("ConfirmYes"));
+        await Until(() => File.ReadAllText(file).Contains("default-character-set = utf8mb4", StringComparison.Ordinal), "the client option");
+        File.ReadAllText(file).IndexOf("default-character-set", StringComparison.Ordinal).ShouldBeLessThan(File.ReadAllText(file).IndexOf("[mysqld]", StringComparison.Ordinal));
+
+        // Nothing changed: nothing to write.
+        u.Click(u.Find<Button>(T("Options.Save")));
+        control.Status.ShouldBe(T("Admin.NoChanges"));
+    }
 }
