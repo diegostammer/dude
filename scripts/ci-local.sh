@@ -27,6 +27,10 @@ step "Build (analysers, warnings are errors)"
 dotnet build Dude.slnx -v q -nologo
 record "Build" pass
 
+step "PowerShell 7 and PowerShell Editor Services for the PowerShell editor tests"
+scripts/fetch-powershell.sh
+record "PowerShell test tools" pass
+
 step "Tests with coverage (100% line and branch gate on every assembly)"
 rm -rf artifacts/e2e   # the end-to-end coverage record is rebuilt by this run
 export MSBUILDDISABLENODEREUSE=1 DOTNET_gcServer=0   # keep memory low on 16 GB machines

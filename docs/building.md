@@ -18,6 +18,18 @@ dotnet run --project src/Dude.Desktop
 dotnet run --project src/Dude.Desktop -- --screenshot shot.png   # render the window to a PNG and exit
 ```
 
+### PowerShell editor tests
+
+The PowerShell editor's tests run a real PowerShell 7 and PowerShell Editor Services (PSES). `scripts/fetch-powershell.sh`
+downloads PSES (and, on Linux x64 without `pwsh` on the PATH, PowerShell 7) into `.tools/` of the main checkout, where
+every worktree finds them; `scripts/ci-local.sh` and the CI workflow run it before the tests. Two environment variables
+point the tests elsewhere:
+
+| Variable | What | Default |
+|---|---|---|
+| `DUDE_PWSH` | the `pwsh` executable | `pwsh` on the PATH, else `.tools/powershell/pwsh` |
+| `DUDE_PSES` | the unzipped PSES release (holds `PowerShellEditorServices/Start-EditorServices.ps1`) | `.tools/pses` |
+
 ## Packages
 
 ```sh

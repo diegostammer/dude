@@ -209,6 +209,16 @@ public sealed class TerminalSettings
     public List<TerminalProfile> Profiles { get; set; } = [];
 }
 
+/// <summary>The PowerShell editor: where PowerShell 7 and PowerShell Editor Services are.</summary>
+public sealed class PowerShellSettings
+{
+    /// <summary>The pwsh executable; empty: the one on the PATH.</summary>
+    public string Executable { get; set; } = string.Empty;
+
+    /// <summary>The unzipped PowerShell Editor Services release (it holds PowerShellEditorServices/Start-EditorServices.ps1).</summary>
+    public string EditorServices { get; set; } = string.Empty;
+}
+
 /// <summary>.NET runtime options applied at launch (DUDE's counterpart of JVM options).</summary>
 public sealed class RuntimeSettings
 {
@@ -363,6 +373,8 @@ public sealed class AppSettings
     public TextSettings Text { get; set; } = new();
 
     public TerminalSettings Terminal { get; set; } = new();
+
+    public PowerShellSettings PowerShell { get; set; } = new();
 
     public RuntimeSettings Runtime { get; set; } = new();
 

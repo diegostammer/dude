@@ -57,6 +57,7 @@ public sealed class AppServices : IDisposable
         _secrets = Restricted(Vault);
         Connections = CreateConnections();
         Monitor = new ConnectionMonitor(this);
+        PowerShell = new PowerShellLanguage(this);
         _storage = Settings.Current.Security.PasswordStorage;
         Settings.Changed += (_, s) =>
         {
@@ -370,8 +371,12 @@ public sealed class AppServices : IDisposable
         HostKeyRemembered?.Invoke(this, new HostKeyRemembered(source.Id, hop, fingerprint));
     }
 
+    /// <summary>PowerShell 7 and PowerShell Editor Services for the PowerShell editor.</summary>
+    public PowerShellLanguage PowerShell { get; }
+
     public void Dispose()
     {
+        PowerShell.Dispose();
         Monitor.Dispose();
         Connections.DisposeAsync().AsTask().GetAwaiter().GetResult();
         History.Dispose();

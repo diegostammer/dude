@@ -4,6 +4,7 @@
              xmlns:l="using:Dude.App.Localization"
              xmlns:c="using:Dude.App.Controls"
              xmlns:txt="using:Dude.Core.Text"
+             xmlns:v="using:Dude.App.Views"
              x:Class="Dude.App.Views.FileDocumentView"
              x:DataType="vm:FileDocumentViewModel">
   <DockPanel>
@@ -23,11 +24,11 @@
           </ComboBox.ItemTemplate>
         </ComboBox>
         <!-- The data source the file runs on -->
-        <ComboBox Grid.Column="3" ItemsSource="{Binding Target.Choices}" SelectedItem="{Binding Target.Selected}" MinWidth="160" Margin="12,0,0,0"
+        <ComboBox Grid.Column="3" ItemsSource="{Binding Target.Choices}" SelectedItem="{Binding Target.Selected}" MinWidth="160" Margin="12,0,0,0" IsVisible="{Binding IsPlainText}"
                   ToolTip.Tip="{l:Tr File.DataSource}" AutomationProperties.Name="{l:Tr File.DataSource}" />
-        <Button Grid.Column="4" Margin="6,0,0,0" Padding="8,3" Content="{l:Tr File.Run}" Command="{Binding Target.RunCommand}" IsEnabled="{Binding Target.IsAttached}"
+        <Button Grid.Column="4" Margin="6,0,0,0" Padding="8,3" Content="{l:Tr File.Run}" Command="{Binding Target.RunCommand}" IsEnabled="{Binding Target.IsAttached}" IsVisible="{Binding IsPlainText}"
                 AutomationProperties.Name="{l:Tr File.Run}" />
-        <Button Grid.Column="5" Margin="6,0,0,0" Padding="8,3" Content="{l:Tr File.OpenInConsole}" Command="{Binding Target.OpenInConsoleCommand}" IsEnabled="{Binding Target.IsAttached}"
+        <Button Grid.Column="5" Margin="6,0,0,0" Padding="8,3" Content="{l:Tr File.OpenInConsole}" Command="{Binding Target.OpenInConsoleCommand}" IsEnabled="{Binding Target.IsAttached}" IsVisible="{Binding IsPlainText}"
                 AutomationProperties.Name="{l:Tr File.OpenInConsole}" />
         <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="4" Margin="12,0,0,0">
           <Button Classes="icon" Command="{Binding FormatCommand}" IsVisible="{Binding IsSql}" ToolTip.Tip="{l:Tr File.Format}" AutomationProperties.Name="{l:Tr File.Format}">
@@ -78,11 +79,15 @@
     </Grid>
 
     <Grid ColumnDefinitions="*,Auto,*" IsVisible="{Binding IsEditing}">
-      <TextBox Name="FileText" Text="{Binding Text}" CaretIndex="{Binding CaretIndex, Mode=TwoWay}"
+      <TextBox Name="FileText" DataContext="{Binding PlainText}" IsVisible="{Binding $parent[UserControl].((vm:FileDocumentViewModel)DataContext).IsPlainText}" Text="{Binding Text}" CaretIndex="{Binding CaretIndex, Mode=TwoWay}"
                SelectionStart="{Binding SelectionStart, Mode=TwoWay}" SelectionEnd="{Binding SelectionEnd, Mode=TwoWay}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
                IsReadOnly="{Binding IsTruncated}" Grid.ColumnSpan="{Binding EditorSpan}"
                FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="{DynamicResource DudeEditorFontSize}"
                BorderThickness="0" AutomationProperties.Name="{Binding Title}" />
+      <!-- A PowerShell script: the PowerShell editor -->
+      <Panel Grid.ColumnSpan="3" IsVisible="{Binding !IsPlainText}">
+        <v:PowerShellEditorView DataContext="{Binding PowerShell}" />
+      </Panel>
       <GridSplitter Grid.Column="1" Width="4" IsVisible="{Binding ShowsPreview}" />
       <ScrollViewer Grid.Column="2" Name="MarkdownPreview" IsVisible="{Binding ShowsPreview}" Padding="16,8">
         <c:MarkdownView Markdown="{Binding PreviewText}" />
