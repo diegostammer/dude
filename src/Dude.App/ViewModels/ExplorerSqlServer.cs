@@ -19,4 +19,7 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>Opens the administration tab: logins for a server, users for a database.</summary>
     [RelayCommand]
     public void OpenSqlServerAdmin() => RequestSqlServerTool(MsAdminViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenSqlServerLogs() => RequestSqlServerTool(MsLogViewModel.KindName);
 }

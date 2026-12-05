@@ -46,6 +46,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(PerformanceDashboardViewModel)] = () => new PerformanceDashboardView(),
         [typeof(MySqlUsersViewModel)] = () => new MySqlUsersView(),
         [typeof(MsAdminViewModel)] = () => new MsAdminView(),
+        [typeof(MsLogViewModel)] = () => new MsLogView(),
         [typeof(MySqlReportsViewModel)] = () => new MySqlReportsView(),
         [typeof(MySqlInspectorViewModel)] = () => new MySqlInspectorView(),
         [typeof(SchemaCompareViewModel)] = () => new SchemaCompareView(),
