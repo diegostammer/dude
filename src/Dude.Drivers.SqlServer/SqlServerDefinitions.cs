@@ -197,6 +197,11 @@ public sealed partial class SqlServerSession
                 : "SYSTEM_VERSIONING = ON");
         }
 
+        if (p.GetValueOrDefault("compression") is { } compression)
+        {
+            options.Add("DATA_COMPRESSION = " + compression);
+        }
+
         switch (p.GetValueOrDefault("ledger_type"))
         {
             case "APPEND_ONLY_LEDGER_TABLE":

@@ -73,6 +73,29 @@ public sealed partial class SqlServerModelSql
         return risks;
     }
 
+    [GeneratedRegex(@"\s+|\[|\]")]
+    private static partial Regex Noise();
+
+    /// <summary>A name, number or string in parentheses of its own, as the server writes defaults and checks: "(0)", "([qty])".</summary>
+    [GeneratedRegex(@"\(([\w.$#@]+|N?'(?:[^']|'')*')\)")]
+    private static partial Regex Wrapped();
+
+    /// <summary>
+    /// SQL as compared: without spacing, name brackets, case, and the parentheses the server puts around single names and
+    /// literals, so "qty >= 0" equals the server's "([qty]>=(0))".
+    /// </summary>
+    internal static string Normal(string? text)
+    {
+        var normal = Noise().Replace(text ?? string.Empty, string.Empty).ToLowerInvariant();
+        for (var previous = string.Empty; previous != normal;)
+        {
+            previous = normal;
+            normal = Wrapped().Replace(normal, "$1");
+        }
+
+        return normal.Length > 1 && normal[0] == '(' && normal[^1] == ')' && Balanced(normal[1..^1]) ? normal[1..^1] : normal;
+    }
+
     /// <summary>The names, as the old table has them, of the columns the new table keeps.</summary>
     private static HashSet<string> Kept(ModelTable after) =>
         after.Columns.Select(c => c.OldName).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -100,7 +123,7 @@ public sealed partial class SqlServerModelSql
             if (column.OldName is { } name && before.Column(name) is { } old
                 && (old.AutoIncrement != column.AutoIncrement || (column.AutoIncrement && (old.IdentitySeed ?? "1") != (column.IdentitySeed ?? "1"))
                     || (column.AutoIncrement && (old.IdentityIncrement ?? "1") != (column.IdentityIncrement ?? "1"))
-                    || !string.Equals(old.Generated, column.Generated, StringComparison.Ordinal) || (old.Generated is not null && old.Stored != column.Stored)
+                    || (old.Generated is null) != (column.Generated is null) || Normal(old.Generated) != Normal(column.Generated) || (old.Generated is not null && old.Stored != column.Stored)
                     || !string.Equals(old.GeneratedAlways, column.GeneratedAlways, StringComparison.OrdinalIgnoreCase)))
             {
                 return column.Name;
@@ -132,11 +155,14 @@ public sealed partial class SqlServerModelSql
         return text.Length > 0 && triggers.Any() ? text.Append("\nGO").ToString() : text.ToString();
     }
 
+    /// <summary>The variable <see cref="DropDefault"/> builds its statement in, declared once at the start of a script.</summary>
+    private const string DeclareDropDefault = "DECLARE @dude_sql nvarchar(max);";
+
     /// <summary>Drops the default of a column, whatever name the server gave it.</summary>
     internal static string DropDefault(string table, string column) =>
-        "DECLARE @dude_default sysname = (SELECT d.name FROM sys.default_constraints d WHERE d.parent_object_id = OBJECT_ID(" + Literal(table)
-        + ") AND d.parent_column_id = COLUMNPROPERTY(OBJECT_ID(" + Literal(table) + "), " + Literal(column) + ", 'ColumnId'));\n"
-        + "IF @dude_default IS NOT NULL EXEC (N'ALTER TABLE " + table.Replace("'", "''", StringComparison.Ordinal) + " DROP CONSTRAINT ' + QUOTENAME(@dude_default));";
+        "SET @dude_sql = (SELECT N'ALTER TABLE " + table.Replace("'", "''", StringComparison.Ordinal) + " DROP CONSTRAINT ' + QUOTENAME(d.name) FROM sys.default_constraints d WHERE d.parent_object_id = OBJECT_ID("
+        + Literal(table) + ") AND d.parent_column_id = COLUMNPROPERTY(OBJECT_ID(" + Literal(table) + "), " + Literal(column) + ", 'ColumnId'));\n"
+        + "IF @dude_sql IS NOT NULL EXEC (@dude_sql);";
 
     /// <summary>Sets (or removes, for an empty comment) the MS_Description of a table or a column.</summary>
     internal static string SetComment(string schema, string table, string? column, string? comment)
@@ -150,8 +176,8 @@ public sealed partial class SqlServerModelSql
     }
 
     /// <summary>The text an index or key is compared by (a change drops and creates it again).</summary>
-    private static string IndexText(string schema, string table, ModelIndex index, bool memory) =>
-        IsConstraint(index) ? ConstraintSql(index, table, memory) : memory && !IsSeparate(index, memory) ? InlineIndexSql(index) : CreateIndex(schema, table, index);
+    private static string IndexText(string schema, string table, ModelIndex index, bool memory) => Normal(
+        IsConstraint(index) ? ConstraintSql(index, table, memory) : memory && !IsSeparate(index, memory) ? InlineIndexSql(index) : CreateIndex(schema, table, index));
 
     private static bool Mentions(string text, string column) =>
         Regex.IsMatch(text, @"(?<![\w$#@])\[?" + Regex.Escape(column) + @"\]?(?![\w$#@])", RegexOptions.IgnoreCase);
@@ -187,23 +213,24 @@ public sealed partial class SqlServerModelSql
         var dropped = before.Columns.Where(c => !kept.Contains(c.Name)).ToList();
 
         // Columns whose type, collation, nullability or sparseness change: what depends on them goes first and comes back after.
-        var retyped = after.Columns.Where(c => c.OldName is { } o && before.Column(o) is { } old && AlterColumnSql(old)[Q(old.Name).Length..] != AlterColumnSql(c)[Q(c.Name).Length..])
+        var retyped = after.Columns.Where(c => c.OldName is { } o && before.Column(o) is { } old && c.Generated is null
+                && Normal(AlterColumnSql(old)[Q(old.Name).Length..]) != Normal(AlterColumnSql(c)[Q(c.Name).Length..]))
             .ToList();
         var touched = dropped.Select(c => c.Name).Concat(retyped.Select(c => c.OldName!)).ToList();
         bool Touches(string text) => touched.Any(c => Mentions(text, c));
 
         // Triggers that go or change.
-        var oldTriggers = before.Triggers.ToDictionary(t => t, t => CreateTrigger(schema, after.Name, t));
-        var newTriggers = after.Triggers.Select(t => CreateTrigger(schema, after.Name, t)).ToList();
+        var oldTriggers = before.Triggers.ToDictionary(t => t, t => Normal(CreateTrigger(schema, after.Name, t)));
+        var newTriggers = after.Triggers.Select(t => Normal(CreateTrigger(schema, after.Name, t))).ToList();
         statements.AddRange(before.Triggers.Where(t => !newTriggers.Contains(oldTriggers[t])).Select(t => $"DROP TRIGGER IF EXISTS {Name(schema, t.Name)};"));
 
         // Foreign keys, checks and indexes that go, change or depend on a changing column.
-        var keyText = before.ForeignKeys.ToDictionary(k => k, k => ForeignKeySql(schema, k));
-        var newKeys = after.ForeignKeys.Select(k => ForeignKeySql(schema, k)).ToList();
+        var keyText = before.ForeignKeys.ToDictionary(k => k, k => Normal(ForeignKeySql(schema, k)));
+        var newKeys = after.ForeignKeys.Select(k => Normal(ForeignKeySql(schema, k))).ToList();
         var droppedKeys = before.ForeignKeys.Where(k => !newKeys.Contains(keyText[k]) || k.Columns.Any(touched.Contains)).ToList();
         statements.AddRange(droppedKeys.Select(k => $"ALTER TABLE {table} DROP CONSTRAINT {Q(k.Name)};"));
-        var checkText = before.Checks.ToDictionary(c => c, c => CheckSql(c));
-        var newChecks = after.Checks.Select(c => CheckSql(c)).ToList();
+        var checkText = before.Checks.ToDictionary(c => c, c => Normal(CheckSql(c)));
+        var newChecks = after.Checks.Select(c => Normal(CheckSql(c))).ToList();
         var droppedChecks = before.Checks.Where(c => !newChecks.Contains(checkText[c]) || Touches(c.Expression)).ToList();
         statements.AddRange(droppedChecks.Select(c => $"ALTER TABLE {table} DROP CONSTRAINT {Q(c.Name)};"));
         var indexText = before.Indexes.ToDictionary(i => i, i => IndexText(schema, before.Name, i, memory));
@@ -240,7 +267,7 @@ public sealed partial class SqlServerModelSql
         foreach (var column in after.Columns.Where(c => c.OldName is not null && c.Generated is null))
         {
             var old = before.Column(column.OldName!)!;
-            var defaultChanged = !string.Equals(old.Default, column.Default, StringComparison.Ordinal);
+            var defaultChanged = (old.Default is null) != (column.Default is null) || Normal(old.Default) != Normal(column.Default);
             if (retyped.Contains(column) || defaultChanged)
             {
                 statements.Add(DropDefault(table, column.Name));
@@ -281,12 +308,12 @@ public sealed partial class SqlServerModelSql
             statements.Add($"ALTER TABLE {table} SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = {History(schema, after)}));");
         }
 
-        foreach (var index in after.Indexes.Where(i => !indexText.ContainsValue(IndexText(schema, before.Name, i, memory)) || droppedIndexes.Any(d => IndexText(schema, before.Name, d, memory) == IndexText(schema, before.Name, i, memory))).OrderBy(i => i.Kind != IndexKind.Primary))
+        foreach (var index in after.Indexes.Where(i => !indexText.ContainsValue(IndexText(schema, before.Name, i, memory)) || droppedIndexes.Any(d => indexText[d] == IndexText(schema, before.Name, i, memory))).OrderBy(i => i.Kind != IndexKind.Primary))
         {
             statements.Add(AddIndex(schema, after.Name, index, memory));
         }
 
-        foreach (var check in after.Checks.Where(c => !checkText.ContainsValue(CheckSql(c)) || droppedChecks.Any(d => CheckSql(d) == CheckSql(c))))
+        foreach (var check in after.Checks.Where(c => !checkText.ContainsValue(Normal(CheckSql(c))) || droppedChecks.Any(d => checkText[d] == Normal(CheckSql(c)))))
         {
             statements.Add($"ALTER TABLE {table} ADD {CheckSql(check)};");
             if (!check.Enforced && check.Name.Length > 0)
@@ -295,12 +322,12 @@ public sealed partial class SqlServerModelSql
             }
         }
 
-        foreach (var check in after.Checks.Where(c => c.Name.Length > 0 && before.Checks.FirstOrDefault(b => CheckSql(b) == CheckSql(c)) is { } old && !droppedChecks.Contains(old) && old.Enforced != c.Enforced))
+        foreach (var check in after.Checks.Where(c => c.Name.Length > 0 && before.Checks.FirstOrDefault(b => checkText[b] == Normal(CheckSql(c))) is { } old && !droppedChecks.Contains(old) && old.Enforced != c.Enforced))
         {
             statements.Add($"ALTER TABLE {table} {(check.Enforced ? "WITH CHECK CHECK" : "NOCHECK")} CONSTRAINT {Q(check.Name)};");
         }
 
-        foreach (var key in after.ForeignKeys.Where(k => !keyText.ContainsValue(ForeignKeySql(schema, k)) || droppedKeys.Any(d => keyText[d] == ForeignKeySql(schema, k))))
+        foreach (var key in after.ForeignKeys.Where(k => !keyText.ContainsValue(Normal(ForeignKeySql(schema, k))) || droppedKeys.Any(d => keyText[d] == Normal(ForeignKeySql(schema, k)))))
         {
             statements.Add($"ALTER TABLE {table} ADD {ForeignKeySql(schema, key)};");
         }
@@ -320,7 +347,12 @@ public sealed partial class SqlServerModelSql
             statements.Add(SetComment(schema, after.Name, column.Name, column.Comment));
         }
 
-        return Batches(statements, after.Triggers.Where(t => !oldTriggers.ContainsValue(CreateTrigger(schema, after.Name, t))).Select(t => CreateTrigger(schema, after.Name, t)));
+        if (statements.Any(t => t.StartsWith("SET @dude_sql", StringComparison.Ordinal)))
+        {
+            statements.Insert(0, DeclareDropDefault);
+        }
+
+        return Batches(statements, after.Triggers.Where(t => !oldTriggers.ContainsValue(Normal(CreateTrigger(schema, after.Name, t)))).Select(t => CreateTrigger(schema, after.Name, t)));
     }
 
     /// <summary>

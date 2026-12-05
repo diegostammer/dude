@@ -140,7 +140,8 @@ public sealed partial class SqlServerSession : ISchemaInspector
         var routineParameters = level == IntrospectionLevel.NamesOnly ? null : await LoadParametersAsync(filter, parameters, cancellationToken).ConfigureAwait(false);
         foreach (var r in await QueryAsync(
             $"SELECT o.object_id, s.name, o.name, o.type, o.is_ms_shipped, o.create_date, o.modify_date, {tableColumns}, " +
-            $"CAST(ep.value AS nvarchar(4000)), OBJECTPROPERTYEX(o.object_id, 'IsDeterministic'), {ledgerView} FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id LEFT JOIN sys.tables t ON t.object_id = o.object_id " +
+            $"CAST(ep.value AS nvarchar(4000)), OBJECTPROPERTYEX(o.object_id, 'IsDeterministic'), {ledgerView}, " +
+            "(SELECT TOP (1) p.data_compression_desc FROM sys.partitions p WHERE p.object_id = o.object_id AND p.index_id <= 1 ORDER BY p.partition_number) FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id LEFT JOIN sys.tables t ON t.object_id = o.object_id " +
             "LEFT JOIN sys.extended_properties ep ON ep.class = 1 AND ep.major_id = o.object_id AND ep.minor_id = 0 AND ep.name = 'MS_Description' " +
             $"WHERE o.type IN ('U', 'V', 'P', 'PC', 'X', 'RF', 'FN', 'IF', 'TF', 'FS', 'FT', 'AF', 'SN', 'SO') AND {filter} ORDER BY s.name, o.name",
             cancellationToken, parameters).ConfigureAwait(false))
@@ -253,6 +254,7 @@ public sealed partial class SqlServerSession : ISchemaInspector
             SetIf(node, "ledger_type", Str(r[13]) is "NON_LEDGER_TABLE" ? null : r[13]);
             SetIf(node, "lock_escalation", r[15]);
             SetIf(node, Str(r[16]) == "PS" ? "partition_scheme" : "filegroup", r[17]);
+            SetIf(node, "compression", Str(r[21]) is null or "NONE" or "COLUMNSTORE" or "COLUMNSTORE_ARCHIVE" ? null : r[21]);
         }
 
         return node;
