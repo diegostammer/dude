@@ -1,5 +1,6 @@
 using Dude.Sdk.Dialects;
 using Dude.Sdk.Metadata;
+using Dude.Sdk.Modeling;
 
 namespace Dude.App.ViewModels;
 
@@ -110,4 +111,74 @@ public static partial class ObjectSql
         routine.Kind == ObjectKind.Procedure ? $"EXEC {name}{(arguments.Length == 0 ? string.Empty : " " + arguments)};"
         : routine.Subtype is "inline-table" or "table" ? $"SELECT * FROM {name}({arguments});"
         : $"SELECT {name}({arguments});";
+
+    /// <summary>
+    /// A copy of a SQL Server table under a new name, from its model as the driver reads it: the same columns, keys,
+    /// indexes, checks and foreign keys, with every schema-scoped name (primary and unique keys, checks, foreign keys)
+    /// renamed after the copy, a foreign key to the table itself pointing at the copy, and no triggers or system
+    /// versioning. With <paramref name="withRows"/> the rows follow by an explicit column list (computed, rowversion and
+    /// period columns left to the server), with IDENTITY_INSERT around them when the table has an identity column.
+    /// Batches are separated by GO lines.
+    /// </summary>
+    public static string SqlServerDuplicate(IModelSql sql, ModelTable table, string schema, string name, bool withRows, SqlDialect dialect)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(dialect);
+        var old = table.Name;
+        string Renamed(string constraint) =>
+            (constraint.Contains(old, StringComparison.OrdinalIgnoreCase)
+                ? constraint.Replace(old, name, StringComparison.OrdinalIgnoreCase)
+                : name + "_" + constraint) is var renamed && renamed.Length > 128 ? renamed[..128] : renamed;
+
+        ModelIndex Index(ModelIndex index)
+        {
+            var clone = index.Clone();
+            clone.Name = index.Kind is IndexKind.Primary or IndexKind.Unique && index.Name.Length > 0 ? Renamed(index.Name) : index.Name;
+            return clone;
+        }
+
+        var copy = new ModelTable
+        {
+            Name = name,
+            Comment = table.Comment,
+            MemoryOptimized = table.MemoryOptimized,
+            Durability = table.Durability,
+            Graph = table.Graph,
+            Filegroup = table.Filegroup,
+            Compression = table.Compression,
+            Columns = [.. table.Columns.Select(c => c.Clone())],
+            Indexes = [.. table.Indexes.Select(Index)],
+            Checks = [.. table.Checks.Select(c => new ModelCheck { Name = c.Name.Length > 0 ? Renamed(c.Name) : c.Name, Expression = c.Expression, Enforced = c.Enforced })],
+            ForeignKeys = [.. table.ForeignKeys.Select(f => new ModelForeignKey
+            {
+                Name = Renamed(f.Name),
+                Columns = f.Columns,
+                ReferencedSchema = f.ReferencedSchema,
+                ReferencedTable = f.ReferencedTable.Equals(old, StringComparison.OrdinalIgnoreCase)
+                    && (f.ReferencedSchema ?? schema).Equals(schema, StringComparison.OrdinalIgnoreCase) ? name : f.ReferencedTable,
+                ReferencedColumns = f.ReferencedColumns,
+                OnDelete = f.OnDelete,
+                OnUpdate = f.OnUpdate,
+            })],
+        };
+        var model = new DataModel { Engine = "sqlserver", Name = name, Schemas = [new ModelSchema { Name = schema, Tables = [copy] }] };
+        sql.ApplyDefaults(model.Options);
+        var script = sql.CreateScript(model, new ForwardOptions { IncludeTriggers = false, IncludeViews = false, IncludeRoutines = false, IncludeSequences = false, GenerateUse = false });
+        if (!withRows)
+        {
+            return script;
+        }
+
+        var columns = string.Join(", ", copy.Columns
+            .Where(c => c.Generated is null && c.GeneratedAlways is null && c.Type.ToUpperInvariant() is not ("ROWVERSION" or "TIMESTAMP"))
+            .Select(c => dialect.Quote(c.Name)));
+        var target = dialect.Quote(schema) + "." + dialect.Quote(name);
+        var identity = copy.Columns.Any(c => c.AutoIncrement);
+        var rows = new System.Text.StringBuilder(script.TrimEnd()).Append('\n');
+        rows.Append(identity ? $"SET IDENTITY_INSERT {target} ON;\n" : string.Empty);
+        rows.Append($"INSERT INTO {target} ({columns}) SELECT {columns} FROM {dialect.Quote(schema)}.{dialect.Quote(old)};\n");
+        rows.Append(identity ? $"SET IDENTITY_INSERT {target} OFF;\n" : string.Empty);
+        return rows.Append("GO\n").ToString();
+    }
 }

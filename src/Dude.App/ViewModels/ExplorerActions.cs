@@ -495,7 +495,35 @@ public sealed partial class ExplorerToolViewModel
         var dialect = DialectOf(node);
         var copy = dialect.Qualify(node.Model.Ancestor(ObjectKind.Schema)?.Name, name.Trim());
         var withRows = Confirm is null || await Confirm(Loc.Instance["Explorer.DuplicateTable"], Loc.Instance["Explorer.CopyRowsToo"]).ConfigureAwait(true);
+        if (ObjectSql.IsSqlServer(dialect))
+        {
+            await DuplicateSqlServerTable(node, name.Trim(), withRows, dialect).ConfigureAwait(true);
+            return;
+        }
+
         var sql = (ObjectSql.IsMySql(dialect) ? $"CREATE TABLE {copy} LIKE {ObjectSql.Name(node.Model, dialect)};" : $"CREATE TABLE {copy} (LIKE {ObjectSql.Name(node.Model, dialect)} INCLUDING ALL);") + (withRows ? $" INSERT INTO {copy} SELECT * FROM {ObjectSql.Name(node.Model, dialect)};" : string.Empty);
+        await ChangeAsync(node, "Explorer.DuplicateTable", sql, ask: false).ConfigureAwait(true);
+    }
+
+    /// <summary>SQL Server has no CREATE TABLE … LIKE: the copy is scripted from the table's model, read through the driver.</summary>
+    private async Task DuplicateSqlServerTable(ObjectNode node, string name, bool withRows, Sdk.Dialects.SqlDialect dialect)
+    {
+        var schema = node.Model.Ancestor(ObjectKind.Schema)!.Name;
+        string sql;
+        try
+        {
+            var modelSql = Services.Drivers.Get(node.Source.Source.DriverId).ModelSql!;
+            var connection = await MetadataConnectionAsync(node.Source.Source, node.Database).ConfigureAwait(true);
+            var table = await modelSql.ReadTableAsync(connection.Session, schema, node.Model.Name).ConfigureAwait(true)
+                ?? throw new InvalidOperationException(Loc.Instance.Format("Explorer.NoDdl", node.Model.Name));
+            sql = ObjectSql.SqlServerDuplicate(modelSql, table, schema, name, withRows, dialect);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Notify(Loc.Instance["Explorer.DuplicateTable"], e.Message, NotificationSeverity.Error);
+            return;
+        }
+
         await ChangeAsync(node, "Explorer.DuplicateTable", sql, ask: false).ConfigureAwait(true);
     }
 
@@ -506,7 +534,7 @@ public sealed partial class ExplorerToolViewModel
         if (SelectedObjectNode is { } node && IsTableSelected
             && await Ask(Loc.Instance["Explorer.AddColumn"], string.Empty).ConfigureAwait(true) is { Length: > 0 } definition)
         {
-            await ChangeAsync(node, "Explorer.AddColumn", $"ALTER TABLE {ObjectSql.Name(node.Model, DialectOf(node))} ADD COLUMN {definition.Trim()};", ask: false).ConfigureAwait(true);
+            await ChangeAsync(node, "Explorer.AddColumn", $"ALTER TABLE {ObjectSql.Name(node.Model, DialectOf(node))} {(ObjectSql.IsSqlServer(DialectOf(node)) ? "ADD" : "ADD COLUMN")} {definition.Trim()};", ask: false).ConfigureAwait(true);
         }
     }
 
@@ -538,7 +566,11 @@ public sealed partial class ExplorerToolViewModel
                 await connection.Session.SetTransactionModeAsync(Sdk.Sessions.TransactionMode.Auto).ConfigureAwait(true);
             }
 
-            await ObjectSql.QueryAsync(connection.Session, sql).ConfigureAwait(true);
+            foreach (var batch in DesignDocumentViewModel.Batches(sql, DialectOf(node)))
+            {
+                await ObjectSql.QueryAsync(connection.Session, batch).ConfigureAwait(true);
+            }
+
             Notify(title, sql);
         }
         catch (Exception e) when (e is not OperationCanceledException)
