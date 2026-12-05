@@ -118,7 +118,13 @@ public static partial class ModelSync
             {
                 differences.Add(new SyncDifference
                 {
-                    Schema = schema, Kind = KindOf(item), Name = name(item), Change = SyncChange.Different, ModelDdl = ddl(item), DatabaseDdl = ddl(other), Direction = SyncDirection.UpdateModel,
+                    Schema = schema,
+                    Kind = KindOf(item),
+                    Name = name(item),
+                    Change = SyncChange.Different,
+                    ModelDdl = ddl(item),
+                    DatabaseDdl = ddl(other),
+                    Direction = SyncDirection.UpdateModel,
                 });
             }
         }
