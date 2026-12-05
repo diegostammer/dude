@@ -71,6 +71,7 @@ public sealed class BackupToolsTests
         Args(Dump(Plain() with { Content = DumpContent.DataOnly, Consistency = DumpConsistency.None, Routines = false, Events = false }))
             .ShouldEndWith("--no-create-info --skip-lock-tables --skip-triggers --skip-add-drop-table shop");
         Args(Dump(Plain() with { Consistency = DumpConsistency.LockAll })).ShouldContain("--lock-all-tables --routines");
+        Args(Dump(Plain() with { Consistency = (DumpConsistency)99 })).ShouldContain("--skip-lock-tables --routines"); // an unknown value locks nothing
         Args(Dump(Plain() with { Routines = false, Events = false })).ShouldContain("--skip-lock-tables --skip-add-drop-table");
         My.FlagOf(nameof(DumpOptions.HexBlob)).ShouldBe("--hex-blob");
         My.FlagOf(nameof(DumpOptions.Inserts)).ShouldBeNull();
