@@ -261,6 +261,8 @@ public sealed class SqlServerModelUiTests(SqlServerUi ms)
             u.Tap(T("Model.AddSequence"));
             model.Editor.ShouldBeOfType<SequenceEditorViewModel>();
             u.Field(T("Design.Field.name"), "order_no");
+            u.Suggest(T("Properties.DataType"), string.Empty);
+            model.Model.Schemas[0].Sequences.Single().Type.ShouldBe("BIGINT", "a sequence without a type is a bigint");
             u.Suggest(T("Properties.DataType"), "INT");
             u.Field(T("Design.Field.start"), "100");
             u.Field(T("Design.Field.increment"), "5");

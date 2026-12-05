@@ -441,7 +441,8 @@ public sealed partial class TableDesignViewModel : ObservableObject
 
     public bool HasFilteredIndexes => Has(ModelFeatures.FilteredIndexes);
 
-    public bool HasIndexExtras => Has(ModelFeatures.JsonVectorIndexes) || Has(ModelFeatures.FullTextSpatial) && HasClustered;
+    /// <summary>Whether indexes take further options as SQL (a JSON index's paths, a vector index's metric).</summary>
+    public bool HasIndexExtras => Has(ModelFeatures.JsonVectorIndexes);
 
     public bool HasStorageEngines => Has(ModelFeatures.StorageEngines);
 

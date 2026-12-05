@@ -346,14 +346,7 @@ public sealed partial class SqlServerModelSql
                         Included = [.. index.IncludeColumns.Select(c => c.MultiPartIdentifier.Identifiers[^1].Value)],
                         Filter = index.FilterPredicate is { } filter ? Unwrap(Text(filter)) : null,
                     });
-                }
-
-                if (definition.SystemTimePeriod is { } period)
-                {
-                    table.Column(period.StartTimeColumn.Value)?.Let(c => c.GeneratedAlways ??= "ROW START");
-                    table.Column(period.EndTimeColumn.Value)?.Let(c => c.GeneratedAlways ??= "ROW END");
-                }
-            }
+                }            }
 
             foreach (var option in statement.Options)
             {
@@ -382,7 +375,7 @@ public sealed partial class SqlServerModelSql
 
             if (statement.OnFileGroupOrPartitionScheme is { } on)
             {
-                var name = on.Name.Identifier?.Value ?? (on.Name.ValueExpression is { } value ? Text(value).Trim('\'') : string.Empty);
+                var name = on.Name.Value;
                 if (on.PartitionSchemeColumns.Count > 0)
                 {
                     table.Partitioning = new ModelPartitioning { Method = "SCHEME", Scheme = name, Expression = on.PartitionSchemeColumns[0].Value };

@@ -543,9 +543,12 @@ public sealed partial class SqlServerModelSql : IModelSql
         var memory = table.MemoryOptimized;
         if (storage && OwnScheme(table) is { } scheme && prefix.Length == 0)
         {
-            var column = table.Column(table.Partitioning!.Expression.Trim().Trim('[', ']'));
+            // A partition function takes built-in types only: an alias type is the type it stands for.
+            var type = table.Column(table.Partitioning!.Expression.Trim().Trim('[', ']'))?.Type is { } columnType
+                ? model?.DataTypes.FirstOrDefault(t => t.Kind == DataTypeKind.Distinct && t.Name.Equals(columnType, StringComparison.OrdinalIgnoreCase))?.BaseType ?? ResolveType(model, columnType)
+                : "INT";
             sql.Append(CultureInfo.InvariantCulture,
-                $"CREATE PARTITION FUNCTION {Q("pf_" + table.Name)} ({column?.Type ?? "INT"}) AS {table.Partitioning.Method} FOR VALUES ({string.Join(", ", Boundaries(table.Partitioning))});\n");
+                $"CREATE PARTITION FUNCTION {Q("pf_" + table.Name)} ({type}) AS {table.Partitioning.Method} FOR VALUES ({string.Join(", ", Boundaries(table.Partitioning))});\n");
             sql.Append(CultureInfo.InvariantCulture, $"CREATE PARTITION SCHEME {Q(scheme)} AS PARTITION {Q("pf_" + table.Name)} ALL TO ([PRIMARY]);\n");
         }
 
