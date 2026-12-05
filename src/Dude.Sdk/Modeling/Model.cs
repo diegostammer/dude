@@ -59,11 +59,11 @@ public sealed class ModelOptions
     public string TargetVersion { get; set; } = "8.0";
 
     // ---- Naming templates: {table}, {column}, {stable} and {scolumn} (the referencing side), {dtable} and {dcolumn} (the referenced side), {n} ----
-    public string PrimaryKeyColumn { get; set; } = "id{table}";
+    public string PrimaryKeyColumn { get; set; } = "id";
 
     public string PrimaryKeyType { get; set; } = "INT";
 
-    public string ColumnName { get; set; } = "{table}col{n}";
+    public string ColumnName { get; set; } = "column{n}";
 
     public string ColumnType { get; set; } = "VARCHAR(45)";
 
@@ -71,9 +71,9 @@ public sealed class ModelOptions
 
     public string ForeignKeyColumn { get; set; } = "{dtable}_{dcolumn}";
 
-    public string AssociativeTable { get; set; } = "{stable}_has_{dtable}";
+    public string AssociativeTable { get; set; } = "{stable}_{dtable}";
 
-    public string IndexName { get; set; } = "{table}_{column}_idx";
+    public string IndexName { get; set; } = "{column}_idx";
 
     public string ForeignKeyOnDelete { get; set; } = "NO ACTION";
 
