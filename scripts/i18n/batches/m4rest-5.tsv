@@ -1,0 +1,60 @@
+@keys Console.QueryShortcut,Console.NoQueryShortcut,Settings.QueryShortcuts
+en	Query shortcut {0}	Query shortcut {0} has no statement (Settings › Execution).	Query shortcuts (Ctrl+Shift+1 to 9): the statement runs with the editor's selection as its argument
+de	Abfrage-Kurzbefehl {0}	Abfrage-Kurzbefehl {0} hat keine Anweisung (Einstellungen › Ausführung).	Abfrage-Kurzbefehle (Strg+Umschalt+1 bis 9): die Anweisung läuft mit der Auswahl im Editor als Argument
+fr	Raccourci de requête {0}	Le raccourci de requête {0} n'a pas d'instruction (Paramètres › Exécution).	Raccourcis de requête (Ctrl+Maj+1 à 9) : l'instruction s'exécute avec la sélection de l'éditeur comme argument
+es	Atajo de consulta {0}	El atajo de consulta {0} no tiene instrucción (Configuración › Ejecución).	Atajos de consulta (Ctrl+Mayús+1 a 9): la instrucción se ejecuta con la selección del editor como argumento
+it	Scorciatoia query {0}	La scorciatoia query {0} non ha un'istruzione (Impostazioni › Esecuzione).	Scorciatoie query (Ctrl+Maiusc+1 a 9): l'istruzione viene eseguita con la selezione dell'editor come argomento
+pt-BR	Atalho de consulta {0}	O atalho de consulta {0} não tem instrução (Configurações › Execução).	Atalhos de consulta (Ctrl+Shift+1 a 9): a instrução roda com a seleção do editor como argumento
+pt-PT	Atalho de consulta {0}	O atalho de consulta {0} não tem instrução (Definições › Execução).	Atalhos de consulta (Ctrl+Shift+1 a 9): a instrução é executada com a seleção do editor como argumento
+nl	Querysnelkoppeling {0}	Querysnelkoppeling {0} heeft geen statement (Instellingen › Uitvoering).	Querysnelkoppelingen (Ctrl+Shift+1 t/m 9): het statement draait met de selectie in de editor als argument
+sv	Frågegenväg {0}	Frågegenväg {0} har ingen sats (Inställningar › Körning).	Frågegenvägar (Ctrl+Skift+1 till 9): satsen körs med markeringen i redigeraren som argument
+da	Forespørgselsgenvej {0}	Forespørgselsgenvej {0} har ingen sætning (Indstillinger › Kørsel).	Forespørgselsgenveje (Ctrl+Skift+1 til 9): sætningen køres med markeringen i editoren som argument
+nb	Spørringssnarvei {0}	Spørringssnarvei {0} har ingen setning (Innstillinger › Kjøring).	Spørringssnarveier (Ctrl+Skift+1 til 9): setningen kjøres med markeringen i redigeringsprogrammet som argument
+fi	Kyselypikanäppäin {0}	Kyselypikanäppäimellä {0} ei ole lausetta (Asetukset › Suoritus).	Kyselypikanäppäimet (Ctrl+Vaihto+1–9): lause suoritetaan editorin valinta argumenttinaan
+is	Fyrirspurnarflýtileið {0}	Fyrirspurnarflýtileið {0} hefur enga skipun (Stillingar › Keyrsla).	Fyrirspurnarflýtileiðir (Ctrl+Shift+1 til 9): skipunin keyrir með valið í ritlinum sem viðfang
+fo	Fyrispurningssnarvegur {0}	Fyrispurningssnarvegur {0} hevur onga boðan (Stillingar › Koyring).	Fyrispurningssnarvegir (Ctrl+Shift+1 til 9): boðanin koyrir við valinum í ritlinum sum argument
+pl	Skrót zapytania {0}	Skrót zapytania {0} nie ma instrukcji (Ustawienia › Wykonywanie).	Skróty zapytań (Ctrl+Shift+1 do 9): instrukcja jest uruchamiana z zaznaczeniem w edytorze jako argumentem
+cs	Zkratka dotazu {0}	Zkratka dotazu {0} nemá příkaz (Nastavení › Spouštění).	Zkratky dotazů (Ctrl+Shift+1 až 9): příkaz se spustí s výběrem v editoru jako argumentem
+sk	Skratka dopytu {0}	Skratka dopytu {0} nemá príkaz (Nastavenia › Spúšťanie).	Skratky dopytov (Ctrl+Shift+1 až 9): príkaz sa spustí s výberom v editore ako argumentom
+sl	Bližnjica poizvedbe {0}	Bližnjica poizvedbe {0} nima stavka (Nastavitve › Izvajanje).	Bližnjice poizvedb (Ctrl+Shift+1 do 9): stavek se izvede z izborom v urejevalniku kot argumentom
+hr	Prečac upita {0}	Prečac upita {0} nema naredbu (Postavke › Izvođenje).	Prečaci upita (Ctrl+Shift+1 do 9): naredba se izvodi s odabirom u uređivaču kao argumentom
+bs	Prečica upita {0}	Prečica upita {0} nema naredbu (Postavke › Izvršavanje).	Prečice upita (Ctrl+Shift+1 do 9): naredba se izvršava s odabirom u uređivaču kao argumentom
+sr-Cyrl	Пречица упита {0}	Пречица упита {0} нема наредбу (Подешавања › Извршавање).	Пречице упита (Ctrl+Shift+1 до 9): наредба се извршава са избором у уређивачу као аргументом
+mk	Кратенка за барање {0}	Кратенката за барање {0} нема наредба (Поставки › Извршување).	Кратенки за барања (Ctrl+Shift+1 до 9): наредбата се извршува со изборот во уредникот како аргумент
+bg	Бърза заявка {0}	Бързата заявка {0} няма израз (Настройки › Изпълнение).	Бързи заявки (Ctrl+Shift+1 до 9): изразът се изпълнява с избраното в редактора като аргумент
+ru	Быстрый запрос {0}	У быстрого запроса {0} нет инструкции (Настройки › Выполнение).	Быстрые запросы (Ctrl+Shift+1–9): инструкция выполняется с выделением в редакторе в качестве аргумента
+uk	Швидкий запит {0}	Швидкий запит {0} не має інструкції (Налаштування › Виконання).	Швидкі запити (Ctrl+Shift+1–9): інструкція виконується з виділенням у редакторі як аргументом
+be	Хуткі запыт {0}	У хуткага запыту {0} няма інструкцыі (Налады › Выкананне).	Хуткія запыты (Ctrl+Shift+1–9): інструкцыя выконваецца з вылучэннем у рэдактары ў якасці аргумента
+et	Päringu otsetee {0}	Päringu otseteel {0} pole lauset (Sätted › Käivitamine).	Päringu otseteed (Ctrl+Shift+1 kuni 9): lause käivitatakse redaktori valikuga argumendina
+lv	Vaicājuma saīsne {0}	Vaicājuma saīsnei {0} nav priekšraksta (Iestatījumi › Izpilde).	Vaicājumu saīsnes (Ctrl+Shift+1 līdz 9): priekšraksts tiek izpildīts ar redaktora atlasi kā argumentu
+lt	Užklausos spartusis klavišas {0}	Užklausos sparčiajam klavišui {0} nepriskirtas sakinys (Nustatymai › Vykdymas).	Užklausų spartieji klavišai (Ctrl+Shift+1–9): sakinys vykdomas su redaktoriaus žymėjimu kaip argumentu
+hu	Lekérdezés-gyorsbillentyű {0}	A(z) {0}. lekérdezés-gyorsbillentyűhöz nincs utasítás (Beállítások › Futtatás).	Lekérdezés-gyorsbillentyűk (Ctrl+Shift+1–9): az utasítás a szerkesztő kijelölésével mint argumentummal fut
+ro	Scurtătură de interogare {0}	Scurtătura de interogare {0} nu are instrucțiune (Setări › Execuție).	Scurtături de interogare (Ctrl+Shift+1 la 9): instrucțiunea rulează cu selecția din editor ca argument
+sq	Shkurtore pyetësori {0}	Shkurtorja e pyetësorit {0} nuk ka deklaratë (Cilësimet › Ekzekutimi).	Shkurtoret e pyetësorëve (Ctrl+Shift+1 deri 9): deklarata ekzekutohet me përzgjedhjen e redaktorit si argument
+el	Συντόμευση ερωτήματος {0}	Η συντόμευση ερωτήματος {0} δεν έχει εντολή (Ρυθμίσεις › Εκτέλεση).	Συντομεύσεις ερωτημάτων (Ctrl+Shift+1 έως 9): η εντολή εκτελείται με την επιλογή του επεξεργαστή ως όρισμα
+tr	Sorgu kısayolu {0}	Sorgu kısayolu {0} için deyim yok (Ayarlar › Çalıştırma).	Sorgu kısayolları (Ctrl+Shift+1–9): deyim, düzenleyicideki seçimle bağımsız değişken olarak çalışır
+az	Sorğu qısayolu {0}	Sorğu qısayolu {0} üçün ifadə yoxdur (Ayarlar › İcra).	Sorğu qısayolları (Ctrl+Shift+1–9): ifadə redaktordakı seçimlə arqument kimi icra olunur
+hy	Հարցման դյուրանցում {0}	{0} հարցման դյուրանցումը հրաման չունի (Կարգավորումներ › Կատարում)։	Հարցման դյուրանցումներ (Ctrl+Shift+1–9)՝ հրամանը կատարվում է խմբագրի ընտրությամբ որպես արգումենտ
+ka	მოთხოვნის მალსახმობი {0}	მოთხოვნის მალსახმობს {0} არ აქვს ბრძანება (პარამეტრები › შესრულება).	მოთხოვნის მალსახმობები (Ctrl+Shift+1–9): ბრძანება სრულდება რედაქტორის მონიშვნით არგუმენტად
+ar	اختصار الاستعلام {0}	لا يحتوي اختصار الاستعلام {0} على عبارة (الإعدادات › التنفيذ).	اختصارات الاستعلام (Ctrl+Shift+1 إلى 9): تُنفَّذ العبارة مع التحديد في المحرر كوسيطة
+ur	استفسار شارٹ کٹ {0}	استفسار شارٹ کٹ {0} میں کوئی بیان نہیں (ترتیبات › عمل درآمد)۔	استفسار شارٹ کٹس (Ctrl+Shift+1 تا 9): بیان ایڈیٹر کے انتخاب کو دلیل بنا کر چلتا ہے
+hi	क्वेरी शॉर्टकट {0}	क्वेरी शॉर्टकट {0} में कोई स्टेटमेंट नहीं है (सेटिंग्स › निष्पादन)।	क्वेरी शॉर्टकट (Ctrl+Shift+1 से 9): स्टेटमेंट संपादक के चयन को तर्क बनाकर चलता है
+mr	क्वेरी शॉर्टकट {0}	क्वेरी शॉर्टकट {0} मध्ये विधान नाही (सेटिंग्ज › अंमलबजावणी).	क्वेरी शॉर्टकट (Ctrl+Shift+1 ते 9): विधान संपादकातील निवड युक्तिवाद म्हणून घेऊन चालते
+bn	কোয়েরি শর্টকাট {0}	কোয়েরি শর্টকাট {0}-এ কোনো স্টেটমেন্ট নেই (সেটিংস › নির্বাহ)।	কোয়েরি শর্টকাট (Ctrl+Shift+1 থেকে 9): স্টেটমেন্ট এডিটরের নির্বাচনকে আর্গুমেন্ট হিসেবে নিয়ে চলে
+ta	வினவல் குறுக்குவழி {0}	வினவல் குறுக்குவழி {0} க்கு கூற்று இல்லை (அமைப்புகள் › இயக்கம்).	வினவல் குறுக்குவழிகள் (Ctrl+Shift+1 முதல் 9): கூற்று திருத்தியின் தேர்வை அளபுருவாகக் கொண்டு இயங்கும்
+te	క్వెరీ షార్ట్‌కట్ {0}	క్వెరీ షార్ట్‌కట్ {0}కి స్టేట్‌మెంట్ లేదు (సెట్టింగ్‌లు › అమలు).	క్వెరీ షార్ట్‌కట్‌లు (Ctrl+Shift+1 నుండి 9): ఎడిటర్ ఎంపికను ఆర్గ్యుమెంట్‌గా తీసుకుని స్టేట్‌మెంట్ నడుస్తుంది
+vi	Phím tắt truy vấn {0}	Phím tắt truy vấn {0} chưa có câu lệnh (Cài đặt › Thực thi).	Phím tắt truy vấn (Ctrl+Shift+1 đến 9): câu lệnh chạy với vùng chọn trong trình soạn thảo làm đối số
+id	Pintasan kueri {0}	Pintasan kueri {0} tidak punya pernyataan (Pengaturan › Eksekusi).	Pintasan kueri (Ctrl+Shift+1 sampai 9): pernyataan dijalankan dengan pilihan di editor sebagai argumen
+ja	クエリ ショートカット {0}	クエリ ショートカット {0} にステートメントがありません (設定 › 実行)。	クエリ ショートカット (Ctrl+Shift+1～9): エディターの選択範囲を引数としてステートメントを実行します
+ko	쿼리 바로 가기 {0}	쿼리 바로 가기 {0}에 문이 없습니다(설정 › 실행).	쿼리 바로 가기(Ctrl+Shift+1~9): 편집기에서 선택한 내용을 인수로 문을 실행합니다
+zh-Hans	查询快捷键 {0}	查询快捷键 {0} 没有语句(设置 › 执行)。	查询快捷键(Ctrl+Shift+1 到 9):以编辑器中的选定内容为参数运行语句
+zh-Hant	查詢快速鍵 {0}	查詢快速鍵 {0} 沒有陳述式(設定 › 執行)。	查詢快速鍵(Ctrl+Shift+1 到 9):以編輯器中的選取內容為引數執行陳述式
+ca	Drecera de consulta {0}	La drecera de consulta {0} no té cap instrucció (Configuració › Execució).	Dreceres de consulta (Ctrl+Maj+1 a 9): la instrucció s'executa amb la selecció de l'editor com a argument
+eu	{0}. kontsulta-lasterbidea	{0}. kontsulta-lasterbideak ez du instrukziorik (Ezarpenak › Exekuzioa).	Kontsulta-lasterbideak (Ctrl+Shift+1etik 9ra): instrukzioa editoreko hautapena argumentu gisa hartuta exekutatzen da
+gl	Atallo de consulta {0}	O atallo de consulta {0} non ten instrución (Configuración › Execución).	Atallos de consulta (Ctrl+Maiús+1 a 9): a instrución execútase coa selección do editor como argumento
+cy	Llwybr byr ymholiad {0}	Does gan lwybr byr ymholiad {0} ddim datganiad (Gosodiadau › Rhedeg).	Llwybrau byr ymholiad (Ctrl+Shift+1 i 9): mae'r datganiad yn rhedeg gyda'r dewis yn y golygydd fel ei ddadl
+ga	Aicearra fiosrúcháin {0}	Níl ráiteas ag aicearra fiosrúcháin {0} (Socruithe › Rith).	Aicearraí fiosrúcháin (Ctrl+Shift+1 go 9): ritheann an ráiteas leis an roghnúchán san eagarthóir mar argóint
+mt	Shortcut tal-mistoqsija {0}	Ix-shortcut tal-mistoqsija {0} m'għandux dikjarazzjoni (Settings › Eżekuzzjoni).	Shortcuts tal-mistoqsijiet (Ctrl+Shift+1 sa 9): id-dikjarazzjoni taħdem bl-għażla fl-editur bħala l-argument
+lb	Ufro-Ofkiirzung {0}	Ufro-Ofkiirzung {0} huet keng Uweisung (Astellungen › Ausféierung).	Ufro-Ofkiirzungen (Ctrl+Shift+1 bis 9): d'Uweisung leeft mat der Auswiel am Editor als Argument
+rm	Scursanida da dumonda {0}	La scursanida da dumonda {0} n'ha nagin instrucziun (Parameters › Execuziun).	Scursanidas da dumondas (Ctrl+Shift+1 fin 9): l'instrucziun vegn exequida cun la selecziun da l'editur sco argument
+pcm	Query shortcut {0}	Query shortcut {0} no get statement (Settings › Execution).	Query shortcuts (Ctrl+Shift+1 reach 9): the statement go run with wetin you select for editor as argument

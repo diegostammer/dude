@@ -218,6 +218,9 @@ public static class KeymapPresets
         (ConsoleCommandIds.ResultsToGrid, ["Ctrl+Alt+Shift+G"]),
         (ConsoleCommandIds.ResultsToText, ["Ctrl+Alt+Shift+X"]),
         (ConsoleCommandIds.ResultsToFile, ["Ctrl+Alt+Shift+O"]),
+        (ConsoleCommandIds.QueryShortcut(1), ["Ctrl+Shift+D1"]), (ConsoleCommandIds.QueryShortcut(2), ["Ctrl+Shift+D2"]), (ConsoleCommandIds.QueryShortcut(3), ["Ctrl+Shift+D3"]),
+        (ConsoleCommandIds.QueryShortcut(4), ["Ctrl+Shift+D4"]), (ConsoleCommandIds.QueryShortcut(5), ["Ctrl+Shift+D5"]), (ConsoleCommandIds.QueryShortcut(6), ["Ctrl+Shift+D6"]),
+        (ConsoleCommandIds.QueryShortcut(7), ["Ctrl+Shift+D7"]), (ConsoleCommandIds.QueryShortcut(8), ["Ctrl+Shift+D8"]), (ConsoleCommandIds.QueryShortcut(9), ["Ctrl+Shift+D9"]),
 
         (CommandIds.ToggleZenMode, ["Ctrl+Alt+Z"]),
         (CommandIds.ShowTerminal, ["Alt+F12"]),

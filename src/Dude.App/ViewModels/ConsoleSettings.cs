@@ -96,6 +96,9 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    /// <summary>The query shortcuts' statements, one box each.</summary>
+    public IReadOnlyList<QueryShortcutSlot> QueryShortcuts => field ??= [.. Enumerable.Range(1, Dude.Core.Commands.ConsoleCommandIds.QueryShortcutCount).Select(n => new QueryShortcutSlot(n, () => S.Execution, Save))];
+
     public bool ShowResultBar
     {
         get => S.Execution.ShowResultBar;
@@ -1273,4 +1276,30 @@ public sealed partial class TemplateRow : CommunityToolkit.Mvvm.ComponentModel.O
 public sealed record PreviewDialect(string Name, Dude.Sdk.Dialects.SqlDialect Dialect)
 {
     public override string ToString() => Name;
+}
+
+/// <summary>One query shortcut's statement in Settings (empty: the shortcut does nothing).</summary>
+public sealed class QueryShortcutSlot(int number, Func<ExecutionSettings> current, Action save)
+{
+    private ExecutionSettings Settings => current();
+
+    public int Number => number;
+
+    public string Label => Localization.Loc.Instance.Format("Console.QueryShortcut", number);
+
+    public string Text
+    {
+        get => number <= Settings.QueryShortcuts.Count ? Settings.QueryShortcuts[number - 1] : string.Empty;
+        set
+        {
+            var shortcuts = Settings.QueryShortcuts;
+            while (shortcuts.Count < number)
+            {
+                shortcuts.Add(string.Empty);
+            }
+
+            shortcuts[number - 1] = value ?? string.Empty;
+            save();
+        }
+    }
 }

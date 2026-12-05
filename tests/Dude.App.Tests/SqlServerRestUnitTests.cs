@@ -8,6 +8,7 @@ namespace Dude.App.Tests;
 public sealed class SqlServerRestUnitTests
 {
     [Fact]
+    [Feature("EXPL-0162")]
     public void A_duplicated_table_renames_long_and_unnamed_constraints_and_keeps_other_schemas_references()
     {
         var old = new string('t', 100);
@@ -30,5 +31,15 @@ public sealed class SqlServerRestUnitTests
 
         var longer = ObjectSql.SqlServerDuplicate(SqlServerModelSql.Instance, table, "dbo", new string('n', 120), withRows: false, SqlServerDialect.Instance);
         longer.ShouldContain("[" + new string('n', 120) + "_positiv]");
+    }
+
+    [Fact]
+    [Feature("UIUX-0116")]
+    public void A_query_shortcut_takes_a_dotted_name_as_a_string_and_anything_else_as_it_is()
+    {
+        QueryConsoleViewModel.ShortcutSql("EXEC sp_help;", "  dbo.[my_table]", SqlServerDialect.Instance).ShouldBe("EXEC sp_help N'dbo.[my_table]'");
+        QueryConsoleViewModel.ShortcutSql("EXEC sp_help", "dbo.my table", SqlServerDialect.Instance).ShouldBe("EXEC sp_help dbo.my table");
+        QueryConsoleViewModel.ShortcutSql("EXEC sp_who", "52", SqlServerDialect.Instance).ShouldBe("EXEC sp_who 52");
+        QueryConsoleViewModel.ShortcutSql("EXEC sp_who", " ", SqlServerDialect.Instance).ShouldBe("EXEC sp_who");
     }
 }

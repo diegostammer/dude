@@ -189,6 +189,12 @@ public sealed class ExecutionSettings
     /// <summary>The bar above each result (pin, filter, export, close) is shown.</summary>
     public bool ShowResultBar { get; set; } = true;
 
+    /// <summary>
+    /// Statements the query shortcuts run (Ctrl+Shift+1 … 9 by default), the first for shortcut 1; the editor's
+    /// selection, when there is one, goes after the statement as its argument.
+    /// </summary>
+    public List<string> QueryShortcuts { get; set; } = [];
+
     /// <summary>Statements longer than this (characters) are not kept in the query history; 0 keeps all.</summary>
     public int MaxHistoryLength { get; set; }
 

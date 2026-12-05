@@ -30,6 +30,18 @@
     <TextBlock Text="{l:Tr Settings.MaxTextColumnLength}" />
     <NumericUpDown Value="{Binding MaxTextColumnLength}" Minimum="0" Maximum="8192" Increment="16" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.MaxTextColumnLength}" />
     <CheckBox IsChecked="{Binding ShowResultBar}" Content="{l:Tr Settings.ShowResultBar}" AutomationProperties.Name="{l:Tr Settings.ShowResultBar}" />
+    <TextBlock Classes="label" Text="{l:Tr Settings.QueryShortcuts}" Margin="0,8,0,0" TextWrapping="Wrap" />
+    <ItemsControl ItemsSource="{Binding QueryShortcuts}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:QueryShortcutSlot">
+          <Grid ColumnDefinitions="140,*" Margin="0,0,0,4">
+            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" Text="{Binding Text}" Width="380" HorizontalAlignment="Left" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                     AutomationProperties.Name="{Binding Label}" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
     <TextBlock Text="{l:Tr Settings.MaxHistoryLength}" />
     <NumericUpDown Value="{Binding MaxHistoryLength}" Minimum="0" Maximum="100000000" Increment="100" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.MaxHistoryLength}" />
     <TextBlock Text="{l:Tr Settings.MaxHistoryEntries}" />

@@ -141,6 +141,16 @@ public static class ConsoleCommands
         Db(Ids.ResultsToGrid, "Console.ResultsToGrid", c => c.SetDestination(ResultDestination.Grid), "results", "destination", "grid");
         Db(Ids.ResultsToText, "Console.ResultsToText", c => c.SetDestination(ResultDestination.Text), "results", "destination", "text");
         Db(Ids.ResultsToFile, "Console.ResultsToFile", c => c.SetDestination(ResultDestination.File), "results", "destination", "file");
+        for (var number = 1; number <= Ids.QueryShortcutCount; number++)
+        {
+            var slot = number;
+            services.Commands.Register(new CommandDefinition(Ids.QueryShortcut(slot), loc.Format("Console.QueryShortcut", slot), loc["Cat.Database"], () => _ = Console()!.RunQueryShortcutAsync(slot))
+            {
+                Keywords = ["query shortcut", "macro", "stored statement"],
+                CanExecute = () => Console() is not null,
+            });
+        }
+
         Db(Ids.RunWithClient, "Console.RunWithClient", c => c.RunWithClientCommand.Execute(null), "psql", "native client", "command line");
         Db(Ids.RunParallel, "Console.RunParallel", c => c.RunParallelCommand.Execute(null), "concurrent", "parallel");
         Db(Ids.RunFile, "Console.RunFile", c => c.RunFileCommand.Execute(null), "large file", "script file");
