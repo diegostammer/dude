@@ -1,0 +1,60 @@
+@keys Console.RowsInSet
+en	{0} row(s) in set
+de	{0} Zeile(n) im Ergebnis
+fr	{0} ligne(s) dans le résultat
+es	{0} fila(s) en el resultado
+it	{0} riga/e nel risultato
+pt-BR	{0} linha(s) no resultado
+pt-PT	{0} linha(s) no resultado
+nl	{0} rij(en) in resultaat
+sv	{0} rad(er) i resultatet
+da	{0} række(r) i resultatet
+nb	{0} rad(er) i resultatet
+fi	{0} rivi(ä) tuloksessa
+is	{0} röð/raðir í niðurstöðu
+fo	{0} røð/raðir í úrslitinum
+pl	{0} wiersz(y) w wyniku
+cs	{0} řádek/řádků ve výsledku
+sk	{0} riadok/riadkov vo výsledku
+sl	{0} vrstic v rezultatu
+hr	{0} redak/redaka u rezultatu
+bs	{0} red(ova) u rezultatu
+sr-Cyrl	{0} ред(ова) у резултату
+mk	{0} ред(ови) во резултатот
+bg	{0} ред(а) в резултата
+ru	Строк в результате: {0}
+uk	Рядків у результаті: {0}
+be	Радкоў у выніку: {0}
+et	{0} rida tulemuses
+lv	{0} rinda(s) rezultātā
+lt	{0} eilutė(s) rezultate
+hu	{0} sor az eredményben
+ro	{0} rând(uri) în rezultat
+sq	{0} rresht(a) në rezultat
+el	{0} γραμμή(ές) στο αποτέλεσμα
+tr	Sonuçta {0} satır
+az	Nəticədə {0} sətir
+hy	Արդյունքում {0} տող
+ka	შედეგში {0} სტრიქონი
+ar	{0} صف(وف) في النتيجة
+ur	نتیجے میں {0} قطار(یں)
+hi	परिणाम में {0} पंक्ति(याँ)
+mr	निकालात {0} ओळ(ी)
+bn	ফলাফলে {0}টি সারি
+ta	முடிவில் {0} வரிசை(கள்)
+te	ఫలితంలో {0} వరుస(లు)
+vi	{0} hàng trong kết quả
+id	{0} baris dalam hasil
+ja	結果セットに {0} 行
+ko	결과 집합에 {0}개 행
+zh-Hans	结果集中有 {0} 行
+zh-Hant	結果集中有 {0} 列
+ca	{0} fila/es al resultat
+eu	{0} errenkada emaitzan
+gl	{0} fila(s) no resultado
+cy	{0} rhes yn y canlyniad
+ga	{0} ró sa toradh
+mt	{0} ringiela fir-riżultat
+lb	{0} Zeil(en) am Resultat
+rm	{0} lingia(s) en il resultat
+pcm	{0} row dey inside di result

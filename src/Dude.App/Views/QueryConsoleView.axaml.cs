@@ -252,6 +252,13 @@ public sealed partial class QueryConsoleView : UserControl
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
                 break;
+            case nameof(QueryConsoleViewModel.Dialect):
+                // Connected (or disconnected): the server's version and sql_mode change how the text reads.
+                _editor.TextArea.TextView.LineTransformers.Clear();
+                _editor.TextArea.TextView.LineTransformers.Add(new SqlColorizer(_console!.Dialect));
+                _editor.TextArea.TextView.Redraw();
+                UpdateFoldings();
+                break;
             case nameof(QueryConsoleViewModel.ShowInsertEditor) when _console!.ShowInsertEditor:
                 this.FindControl<ContentControl>("InsertGridHost")!.Content = InsertGrid(_console);
                 break;

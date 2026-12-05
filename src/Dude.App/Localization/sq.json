@@ -458,6 +458,7 @@
   "Console.Rollback": "Rikthe (rollback)",
   "Console.RolledBack": "U rikthye.",
   "Console.Rows": "{0} rreshta · {1:0} ms",
+  "Console.RowsInSet": "{0} rresht(a) në rezultat",
   "Console.RowsTruncated": "{0} rreshtat e parë · {1:0} ms (të tjerët nuk u morën)",
   "Console.Run": "Ekzekuto udhëzimin (Ctrl+Enter)",
   "Console.RunAndAdvance": "Ekzekuto dhe kalo te pasuesi",

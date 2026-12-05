@@ -458,6 +458,7 @@
   "Console.Rollback": "Razveljavi (rollback)",
   "Console.RolledBack": "Razveljavljeno.",
   "Console.Rows": "Vrstice: {0} · {1:0} ms",
+  "Console.RowsInSet": "{0} vrstic v rezultatu",
   "Console.RowsTruncated": "Prvih {0} vrstic · {1:0} ms (preostale niso bile pridobljene)",
   "Console.Run": "Zaženi ukaz (Ctrl+Enter)",
   "Console.RunAndAdvance": "Zaženi in pojdi na naslednjega",

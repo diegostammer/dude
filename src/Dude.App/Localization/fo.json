@@ -458,6 +458,7 @@
   "Console.Rollback": "Rull aftur (rollback)",
   "Console.RolledBack": "Rullað aftur.",
   "Console.Rows": "{0} røðir · {1:0} ms",
+  "Console.RowsInSet": "{0} røð/raðir í úrslitinum",
   "Console.RowsTruncated": "Fyrstu {0} røðirnar · {1:0} ms (restin varð ikki heintað)",
   "Console.Run": "Koyr boð (Ctrl+Enter)",
   "Console.RunAndAdvance": "Koyr og far til næsta",

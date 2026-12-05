@@ -458,6 +458,7 @@
   "Console.Rollback": "Desfés (rollback)",
   "Console.RolledBack": "Desfet.",
   "Console.Rows": "{0} files · {1:0} ms",
+  "Console.RowsInSet": "{0} fila/es al resultat",
   "Console.RowsTruncated": "Primeres {0} files · {1:0} ms (no se n’han obtingut més)",
   "Console.Run": "Executa la sentència (Ctrl+Retorn)",
   "Console.RunAndAdvance": "Executa i passa a la següent",

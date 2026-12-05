@@ -458,6 +458,7 @@
   "Console.Rollback": "Поништи (rollback)",
   "Console.RolledBack": "Поништено.",
   "Console.Rows": "Редови: {0} · {1:0} ms",
+  "Console.RowsInSet": "{0} ред(ова) у резултату",
   "Console.RowsTruncated": "Првих {0} редова · {1:0} ms (остатак није преузет)",
   "Console.Run": "Покрени наредбу (Ctrl+Enter)",
   "Console.RunAndAdvance": "Покрени и иди на следећу",

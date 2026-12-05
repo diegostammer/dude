@@ -458,6 +458,7 @@
   "Console.Rollback": "رول بیک",
   "Console.RolledBack": "رول بیک ہو گیا۔",
   "Console.Rows": "{0} قطاریں · {1:0} ms",
+  "Console.RowsInSet": "نتیجے میں {0} قطار(یں)",
   "Console.RowsTruncated": "پہلی {0} قطاریں · {1:0} ms (باقی حاصل نہیں کی گئیں)",
   "Console.Run": "اسٹیٹمنٹ چلائیں (Ctrl+Enter)",
   "Console.RunAndAdvance": "چلائیں اور اگلے پر جائیں",

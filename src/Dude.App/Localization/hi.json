@@ -458,6 +458,7 @@
   "Console.Rollback": "रोलबैक",
   "Console.RolledBack": "रोलबैक हो गया।",
   "Console.Rows": "{0} पंक्तियाँ · {1:0} ms",
+  "Console.RowsInSet": "परिणाम में {0} पंक्ति(याँ)",
   "Console.RowsTruncated": "पहली {0} पंक्तियाँ · {1:0} ms (बाकी नहीं लाई गईं)",
   "Console.Run": "स्टेटमेंट चलाएँ (Ctrl+Enter)",
   "Console.RunAndAdvance": "चलाएँ और अगले पर जाएँ",

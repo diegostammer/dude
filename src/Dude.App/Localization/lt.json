@@ -458,6 +458,7 @@
   "Console.Rollback": "Atšaukti transakciją (rollback)",
   "Console.RolledBack": "Transakcija atšaukta.",
   "Console.Rows": "Eilutės: {0} · {1:0} ms",
+  "Console.RowsInSet": "{0} eilutė(s) rezultate",
   "Console.RowsTruncated": "Pirmosios {0} eilutės · {1:0} ms (likusios negautos)",
   "Console.Run": "Vykdyti sakinį (Ctrl+Enter)",
   "Console.RunAndAdvance": "Vykdyti ir pereiti prie kito",

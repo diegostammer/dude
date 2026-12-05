@@ -458,6 +458,7 @@
   "Console.Rollback": "ロールバック",
   "Console.RolledBack": "ロールバックしました。",
   "Console.Rows": "{0} 行 · {1:0} ms",
+  "Console.RowsInSet": "結果セットに {0} 行",
   "Console.RowsTruncated": "先頭 {0} 行 · {1:0} ms (残りは取得していません)",
   "Console.Run": "ステートメントを実行 (Ctrl+Enter)",
   "Console.RunAndAdvance": "実行して次へ",

@@ -458,6 +458,7 @@
   "Console.Rollback": "Võta tagasi (rollback)",
   "Console.RolledBack": "Tagasi võetud.",
   "Console.Rows": "{0} rida · {1:0} ms",
+  "Console.RowsInSet": "{0} rida tulemuses",
   "Console.RowsTruncated": "Esimesed {0} rida · {1:0} ms (ülejäänuid ei laaditud)",
   "Console.Run": "Käivita lause (Ctrl+Enter)",
   "Console.RunAndAdvance": "Käivita ja mine järgmisele",

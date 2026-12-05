@@ -458,6 +458,7 @@
   "Console.Rollback": "రోల్‌బ్యాక్",
   "Console.RolledBack": "రోల్‌బ్యాక్ అయింది.",
   "Console.Rows": "{0} వరుసలు · {1:0} ms",
+  "Console.RowsInSet": "ఫలితంలో {0} వరుస(లు)",
   "Console.RowsTruncated": "మొదటి {0} వరుసలు · {1:0} ms (మిగిలినవి తీసుకురాలేదు)",
   "Console.Run": "స్టేట్‌మెంట్‌ను అమలు చేయండి (Ctrl+Enter)",
   "Console.RunAndAdvance": "అమలు చేసి తదుపరికి వెళ్లు",

@@ -458,6 +458,7 @@
   "Console.Rollback": "Visszagörgetés (rollback)",
   "Console.RolledBack": "Visszagörgetve.",
   "Console.Rows": "{0} sor · {1:0} ms",
+  "Console.RowsInSet": "{0} sor az eredményben",
   "Console.RowsTruncated": "Az első {0} sor · {1:0} ms (a többi nem lett lekérve)",
   "Console.Run": "Utasítás futtatása (Ctrl+Enter)",
   "Console.RunAndAdvance": "Futtatás és ugrás a következőre",

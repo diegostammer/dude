@@ -458,6 +458,7 @@
   "Console.Rollback": "Zurücksetzen (Rollback)",
   "Console.RolledBack": "Zurückgesetzt.",
   "Console.Rows": "{0} Zeilen · {1:0} ms",
+  "Console.RowsInSet": "{0} Zeile(n) im Ergebnis",
   "Console.RowsTruncated": "Erste {0} Zeilen · {1:0} ms (weitere wurden nicht geladen)",
   "Console.Run": "Anweisung ausführen (Strg+Eingabe)",
   "Console.RunAndAdvance": "Ausführen und weiter",

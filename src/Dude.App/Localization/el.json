@@ -458,6 +458,7 @@
   "Console.Rollback": "Αναίρεση (rollback)",
   "Console.RolledBack": "Αναιρέθηκε.",
   "Console.Rows": "{0} γραμμές · {1:0} ms",
+  "Console.RowsInSet": "{0} γραμμή(ές) στο αποτέλεσμα",
   "Console.RowsTruncated": "Πρώτες {0} γραμμές · {1:0} ms (οι υπόλοιπες δεν ανακτήθηκαν)",
   "Console.Run": "Εκτέλεση εντολής (Ctrl+Enter)",
   "Console.RunAndAdvance": "Εκτέλεση και μετάβαση στην επόμενη",

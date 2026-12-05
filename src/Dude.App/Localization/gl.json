@@ -458,6 +458,7 @@
   "Console.Rollback": "Desfacer (rollback)",
   "Console.RolledBack": "Desfeito.",
   "Console.Rows": "{0} filas · {1:0} ms",
+  "Console.RowsInSet": "{0} fila(s) no resultado",
   "Console.RowsTruncated": "Primeiras {0} filas · {1:0} ms (non se obtiveron máis)",
   "Console.Run": "Executar a sentenza (Ctrl+Intro)",
   "Console.RunAndAdvance": "Executar e pasar á seguinte",

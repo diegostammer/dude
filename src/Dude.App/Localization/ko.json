@@ -458,6 +458,7 @@
   "Console.Rollback": "롤백",
   "Console.RolledBack": "롤백되었습니다.",
   "Console.Rows": "{0}개 행 · {1:0}ms",
+  "Console.RowsInSet": "결과 집합에 {0}개 행",
   "Console.RowsTruncated": "처음 {0}개 행 · {1:0}ms (나머지는 가져오지 않음)",
   "Console.Run": "문 실행 (Ctrl+Enter)",
   "Console.RunAndAdvance": "실행 후 다음으로",

@@ -185,7 +185,7 @@ public sealed class TextSettings
     /// <summary>Format SQL files when saving them.</summary>
     public bool FormatSqlOnSave { get; set; }
 
-    /// <summary>The SQL dialect of files not attached to a data source ("postgresql" or "sql").</summary>
+    /// <summary>The SQL dialect of files not attached to a data source ("postgresql", "mysql" or "sql").</summary>
     public string OfflineDialect { get; set; } = "postgresql";
 }
 

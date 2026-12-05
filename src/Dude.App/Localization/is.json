@@ -458,6 +458,7 @@
   "Console.Rollback": "Afturkalla (rollback)",
   "Console.RolledBack": "Afturkallað.",
   "Console.Rows": "{0} raðir · {1:0} ms",
+  "Console.RowsInSet": "{0} röð/raðir í niðurstöðu",
   "Console.RowsTruncated": "Fyrstu {0} raðir · {1:0} ms (restin var ekki sótt)",
   "Console.Run": "Keyra skipun (Ctrl+Enter)",
   "Console.RunAndAdvance": "Keyra og fara í næstu",

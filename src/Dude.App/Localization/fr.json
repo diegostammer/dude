@@ -458,6 +458,7 @@
   "Console.Rollback": "Annuler la transaction",
   "Console.RolledBack": "Transaction annulée.",
   "Console.Rows": "{0} lignes · {1:0} ms",
+  "Console.RowsInSet": "{0} ligne(s) dans le résultat",
   "Console.RowsTruncated": "{0} premières lignes · {1:0} ms (la suite n’a pas été récupérée)",
   "Console.Run": "Exécuter l’instruction (Ctrl+Entrée)",
   "Console.RunAndAdvance": "Exécuter et passer à la suivante",

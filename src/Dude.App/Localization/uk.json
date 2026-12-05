@@ -458,6 +458,7 @@
   "Console.Rollback": "Відкотити (rollback)",
   "Console.RolledBack": "Відкочено.",
   "Console.Rows": "Рядків: {0} · {1:0} мс",
+  "Console.RowsInSet": "Рядків у результаті: {0}",
   "Console.RowsTruncated": "Перші {0} рядків · {1:0} мс (решту не завантажено)",
   "Console.Run": "Виконати оператор (Ctrl+Enter)",
   "Console.RunAndAdvance": "Виконати й перейти до наступного",

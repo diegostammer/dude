@@ -458,6 +458,7 @@
   "Console.Rollback": "Vrátit zpět (rollback)",
   "Console.RolledBack": "Vráceno zpět.",
   "Console.Rows": "Řádky: {0} · {1:0} ms",
+  "Console.RowsInSet": "{0} řádek/řádků ve výsledku",
   "Console.RowsTruncated": "Prvních {0} řádků · {1:0} ms (zbytek nebyl načten)",
   "Console.Run": "Spustit příkaz (Ctrl+Enter)",
   "Console.RunAndAdvance": "Spustit a přejít na další",

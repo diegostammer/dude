@@ -611,6 +611,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     public IReadOnlyList<FilterChoice<string>> OfflineDialects { get; } =
     [
         new("PostgreSQL", "postgresql"),
+        new("MySQL / MariaDB", "mysql"),
         new(Loc.Instance["Settings.StandardSql"], StandardSql.Name),
     ];
 

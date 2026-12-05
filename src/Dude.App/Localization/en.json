@@ -458,6 +458,7 @@
   "Console.Rollback": "Roll back",
   "Console.RolledBack": "Rolled back.",
   "Console.Rows": "{0} rows · {1:0} ms",
+  "Console.RowsInSet": "{0} row(s) in set",
   "Console.RowsTruncated": "First {0} rows · {1:0} ms (more were not fetched)",
   "Console.Run": "Run statement (Ctrl+Enter)",
   "Console.RunAndAdvance": "Run and go to next",

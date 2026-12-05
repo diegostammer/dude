@@ -458,6 +458,7 @@
   "Console.Rollback": "Geri qaytar (rollback)",
   "Console.RolledBack": "Geri qaytarıldı.",
   "Console.Rows": "{0} sətir · {1:0} ms",
+  "Console.RowsInSet": "Nəticədə {0} sətir",
   "Console.RowsTruncated": "İlk {0} sətir · {1:0} ms (qalanları alınmadı)",
   "Console.Run": "Əmri icra et (Ctrl+Enter)",
   "Console.RunAndAdvance": "İcra et və növbətiyə keç",

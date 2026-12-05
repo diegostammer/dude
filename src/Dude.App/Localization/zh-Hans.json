@@ -458,6 +458,7 @@
   "Console.Rollback": "回滚",
   "Console.RolledBack": "已回滚。",
   "Console.Rows": "{0} 行 · {1:0} 毫秒",
+  "Console.RowsInSet": "结果集中有 {0} 行",
   "Console.RowsTruncated": "前 {0} 行 · {1:0} 毫秒（其余未获取）",
   "Console.Run": "执行语句 (Ctrl+Enter)",
   "Console.RunAndAdvance": "运行并转到下一条",

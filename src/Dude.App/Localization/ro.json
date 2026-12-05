@@ -458,6 +458,7 @@
   "Console.Rollback": "Anulează tranzacția (rollback)",
   "Console.RolledBack": "Tranzacție anulată.",
   "Console.Rows": "{0} rânduri · {1:0} ms",
+  "Console.RowsInSet": "{0} rând(uri) în rezultat",
   "Console.RowsTruncated": "Primele {0} rânduri · {1:0} ms (restul nu au fost preluate)",
   "Console.Run": "Rulează instrucțiunea (Ctrl+Enter)",
   "Console.RunAndAdvance": "Rulează și treci la următoarea",

@@ -59,7 +59,7 @@ internal static class Program
         {
             using var formatter = new AppServices(paths, platform, version);
             return FormatCommand.Run(formatFiles, options.FormatWrite, formatter.Settings.Current.CodeStyle.ToFormatOptions(),
-                Dude.Drivers.PostgreSql.PostgresDialect.Instance, Console.Out, Console.Error);
+                formatter.OfflineDialect, Console.Out, Console.Error);
         }
 
         if (options.Run is { } run)
