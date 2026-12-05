@@ -300,6 +300,7 @@
               <MenuItem Header="{l:Tr Agent.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sql-agent" />
               <MenuItem Header="{l:Tr Activity.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="activity-monitor" />
               <MenuItem Header="{l:Tr QueryStore.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="query-store" />
+              <MenuItem Header="{l:Tr XEvents.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="xevents" />
             </MenuItem>
             <MenuItem Header="{l:Tr Explorer.BackUp}" Command="{Binding BackUpCommand}" IsVisible="{Binding CanBackUp}" />
             <MenuItem Header="{l:Tr Explorer.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" />

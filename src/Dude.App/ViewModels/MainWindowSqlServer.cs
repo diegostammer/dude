@@ -18,6 +18,7 @@ public sealed partial class MainWindowViewModel
             SqlAgentViewModel.KindName => new SqlAgentViewModel(_services, source, id),
             ActivityMonitorViewModel.KindName => new ActivityMonitorViewModel(_services, source, id),
             QueryStoreViewModel.KindName => new QueryStoreViewModel(_services, source, id),
+            XEventSessionsViewModel.KindName => new XEventSessionsViewModel(_services, source, id),
             _ => null,
         };
         return document is null ? null : WireSqlServer(document);
@@ -33,7 +34,12 @@ public sealed partial class MainWindowViewModel
         document.PickFiles = (title, multiple) => FileDialogs?.OpenFilesAsync(title, multiple) ?? Task.FromResult<IReadOnlyList<string>>([]);
         document.Copy = CopyToClipboard;
         document.OpenConsole = sql => OpenConsole(document.Source, sql);
-        document.OpenDocument = tab => Factory.OpenDocument(tab is SqlPlanViewModel plan ? WirePlan(plan) : tab);
+        document.OpenDocument = tab => Factory.OpenDocument(tab switch
+        {
+            SqlPlanViewModel plan => WirePlan(plan),
+            SqlServerToolDocument tool => WireSqlServer(tool),
+            _ => tab,
+        });
         return document;
     }
 
