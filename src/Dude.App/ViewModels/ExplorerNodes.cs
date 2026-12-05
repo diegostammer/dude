@@ -398,7 +398,8 @@ public sealed partial class ObjectNode : ExplorerNode
         ObjectKind.Index or ObjectKind.Sequence => "ListOrdered",
         ObjectKind.Function or ObjectKind.Procedure or ObjectKind.Aggregate => "SquareFunction",
         ObjectKind.Trigger or ObjectKind.EventTrigger => "Zap",
-        ObjectKind.Job or ObjectKind.Other when model.Subtype is "event" or "partition" => model.Subtype == "event" ? "Timer" : "Columns2",
+        ObjectKind.Job when model.Subtype == "event" => "Timer",
+        ObjectKind.Other when model.Subtype == "partition" => "Columns2",
         _ => GroupOrder.FirstOrDefault(g => g.Kind == model.Kind).Icon ?? "Shapes",
     };
 
