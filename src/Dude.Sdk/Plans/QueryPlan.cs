@@ -88,6 +88,12 @@ public sealed record ExplainOptions
     public bool Verbose { get; init; }
 
     public bool Settings { get; init; }
+
+    /// <summary>
+    /// The plan format to ask the engine for, by its own name (e.g. MySQL's "traditional", "json" or "tree"); null picks
+    /// the richest one the server supports. Engines with one format ignore it.
+    /// </summary>
+    public string? Format { get; init; }
 }
 
 /// <summary>Produces execution plans.</summary>

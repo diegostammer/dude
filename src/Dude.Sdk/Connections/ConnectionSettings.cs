@@ -74,6 +74,12 @@ public sealed record ConnectionSettings
 
     public string? Password { get; init; }
 
+    /// <summary>
+    /// A replacement for an expired password: when the server demands a change on login, the driver sets this one and
+    /// carries on; without it the driver throws <see cref="PasswordExpiredException"/>.
+    /// </summary>
+    public string? NewPassword { get; init; }
+
     public TlsSettings Tls { get; init; } = new();
 
     /// <summary>Seconds to wait for the connection to open (0 = driver default).</summary>
@@ -114,4 +120,23 @@ public sealed record ConnectionSettings
     /// <summary>A description safe for logs and diagnostics: no password, no key password.</summary>
     public override string ToString() =>
         $"{DriverId}://{(User is null ? "" : User + "@")}{(Transport == Transport.Socket ? SocketPath : Host + (Port is null ? "" : ":" + Port))}/{Database}";
+}
+
+/// <summary>The server accepted the login but demands a new password before anything else can run.</summary>
+public sealed class PasswordExpiredException : Exception
+{
+    public PasswordExpiredException()
+        : this("The password has expired and must be changed.")
+    {
+    }
+
+    public PasswordExpiredException(string message)
+        : base(message)
+    {
+    }
+
+    public PasswordExpiredException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
 }

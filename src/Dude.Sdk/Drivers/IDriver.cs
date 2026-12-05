@@ -67,6 +67,12 @@ public sealed record DriverInfo
 
     public bool SupportsTls { get; init; } = true;
 
+    /// <summary>
+    /// The engine has one level of namespaces, which it calls databases (MySQL, MariaDB): the inspector returns them as
+    /// the schemas of a single catalog node, and user interfaces call them databases and skip the catalog level.
+    /// </summary>
+    public bool SchemasAreDatabases { get; init; }
+
     public IReadOnlyList<DriverProperty> Properties { get; init; } = [];
 
     /// <summary>Accepts a URL whose scheme is one of <see cref="UrlSchemes"/> (case-insensitive).</summary>

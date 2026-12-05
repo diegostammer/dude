@@ -48,6 +48,24 @@ public sealed record ServerMetric(string Name, double Value, string Unit = "")
     public string Group { get; init; } = "General";
 }
 
+/// <summary>Which list of named server values to read.</summary>
+public enum VariableKind
+{
+    /// <summary>Configuration settings (MySQL system variables, PostgreSQL settings).</summary>
+    Settings,
+
+    /// <summary>Status counters (MySQL status variables).</summary>
+    Status,
+}
+
+/// <summary>A named server value at one scope ("global" or "session").</summary>
+public sealed record ServerVariable(string Name, string Value, string Scope = "global")
+{
+    public string? Description { get; init; }
+
+    public string? Category { get; init; }
+}
+
 /// <summary>Live server information: sessions, locks and counters.</summary>
 public interface IServerMonitor
 {
@@ -62,4 +80,8 @@ public interface IServerMonitor
 
     /// <summary>Ends another session.</summary>
     Task<bool> TerminateAsync(string sessionId, CancellationToken cancellationToken = default);
+
+    /// <summary>The server's settings or status counters, global and session values; empty when the engine has none.</summary>
+    Task<IReadOnlyList<ServerVariable>> ListVariablesAsync(VariableKind kind, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<ServerVariable>>([]);
 }
