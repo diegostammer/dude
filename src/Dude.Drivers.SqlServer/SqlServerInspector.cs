@@ -127,10 +127,11 @@ public sealed partial class SqlServerSession : ISchemaInspector
         var (filter, parameters) = Filter("s.name", names, "o.name", only?.Name);
         var objects = new Dictionary<int, DbObject>();
         var tableColumns = TableColumns();
+        var ledgerView = Has("ledger") ? "CAST(CASE WHEN EXISTS (SELECT 1 FROM sys.tables lt WHERE lt.ledger_view_id = o.object_id) THEN 1 ELSE 0 END AS bit)" : "NULL";
         var routineParameters = level == IntrospectionLevel.NamesOnly ? null : await LoadParametersAsync(filter, parameters, cancellationToken).ConfigureAwait(false);
         foreach (var r in await QueryAsync(
             $"SELECT o.object_id, s.name, o.name, o.type, o.is_ms_shipped, o.create_date, o.modify_date, {tableColumns}, " +
-            "CAST(ep.value AS nvarchar(4000)), OBJECTPROPERTYEX(o.object_id, 'IsDeterministic') FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id LEFT JOIN sys.tables t ON t.object_id = o.object_id " +
+            $"CAST(ep.value AS nvarchar(4000)), OBJECTPROPERTYEX(o.object_id, 'IsDeterministic'), {ledgerView} FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id LEFT JOIN sys.tables t ON t.object_id = o.object_id " +
             "LEFT JOIN sys.extended_properties ep ON ep.class = 1 AND ep.major_id = o.object_id AND ep.minor_id = 0 AND ep.name = 'MS_Description' " +
             $"WHERE o.type IN ('U', 'V', 'P', 'PC', 'X', 'RF', 'FN', 'IF', 'TF', 'FS', 'FT', 'AF', 'SN', 'SO') AND {filter} ORDER BY s.name, o.name",
             cancellationToken, parameters).ConfigureAwait(false))
@@ -187,7 +188,7 @@ public sealed partial class SqlServerSession : ISchemaInspector
 
     /// <summary>
     /// An object of a schema from the sys.objects row (id, schema, name, type, shipped, created, modified, the table facts
-    /// of <see cref="TableColumns"/>, description, determinism); routines get their parameters' rows when they were loaded.
+    /// of <see cref="TableColumns"/>, description, determinism, ledger view); routines get their parameters' rows when they were loaded.
     /// </summary>
     internal static DbObject ObjectNode(object?[] r, IntrospectionLevel level, IReadOnlyList<object?[]>? parameterRows)
     {
@@ -216,6 +217,7 @@ public sealed partial class SqlServerSession : ISchemaInspector
                 _ => "scalar",
             },
             ObjectKind.Aggregate => "clr",
+            ObjectKind.View when Flag(r[20]) => "ledger-view",
             _ => null,
         };
         var node = new DbObject(kind, Str(r[2])!)
@@ -272,10 +274,13 @@ public sealed partial class SqlServerSession : ISchemaInspector
             Has("generated-always") ? "c.generated_always_type_desc" : "NULL",
             Has("hidden-columns") ? "c.encryption_type_desc" : "NULL",
             Has("hidden-columns") ? "c.is_masked" : "NULL");
+        var mask = Has("hidden-columns")
+            ? "(SELECT CAST(mc.masking_function AS nvarchar(4000)) FROM sys.masked_columns mc WHERE mc.object_id = c.object_id AND mc.column_id = c.column_id)"
+            : "NULL";
         foreach (var r in await QueryAsync(
             "SELECT c.object_id, c.name, c.column_id, TYPE_NAME(c.user_type_id), SCHEMA_NAME(ty.schema_id), ty.is_user_defined, c.max_length, c.precision, c.scale, " +
             "c.is_nullable, c.collation_name, dc.definition, c.is_identity, CAST(ic.seed_value AS nvarchar(40)), CAST(ic.increment_value AS nvarchar(40)), cc.definition, " +
-            $"cc.is_persisted, c.is_sparse, c.is_column_set, c.is_rowguidcol, c.is_filestream, {extras}, CAST(ep.value AS nvarchar(4000)), dc.name " +
+            $"cc.is_persisted, c.is_sparse, c.is_column_set, c.is_rowguidcol, c.is_filestream, {extras}, CAST(ep.value AS nvarchar(4000)), dc.name, {mask} " +
             "FROM sys.columns c JOIN sys.objects o ON o.object_id = c.object_id JOIN sys.schemas s ON s.schema_id = o.schema_id " +
             "JOIN sys.types ty ON ty.user_type_id = c.user_type_id LEFT JOIN sys.default_constraints dc ON dc.object_id = c.default_object_id " +
             "LEFT JOIN sys.identity_columns ic ON ic.object_id = c.object_id AND ic.column_id = c.column_id " +
@@ -326,6 +331,7 @@ public sealed partial class SqlServerSession : ISchemaInspector
         SetIf(node, "encryption", r[23]);
         SetIf(node, "masked", Flag(r[24]) ? "true" : null);
         SetIf(node, "default_name", r[26]);
+        SetIf(node, "masking_function", r[27]);
         return node;
     }
 
@@ -437,7 +443,8 @@ public sealed partial class SqlServerSession : ISchemaInspector
         var first = rows[0];
         var primary = Flag(first[5]);
         var columns = rows.Where(r => Str(r[13]) is not null && !Flag(r[11])).Select(r => Str(r[13])!).ToList();
-        var clustered = Str(first[3]) == "CLUSTERED" ? "CLUSTERED" : "NONCLUSTERED";
+        // Memory-optimized tables key on hash indexes: NONCLUSTERED HASH.
+        var clustered = Str(first[3]) is "CLUSTERED" or "NONCLUSTERED HASH" ? Str(first[3])! : "NONCLUSTERED";
         var node = new DbObject(primary ? ObjectKind.PrimaryKey : ObjectKind.UniqueKey, Str(first[2])!) { Key = new KeyDetails(columns) };
         node.Properties["clustered"] = clustered == "CLUSTERED" ? "true" : "false";
         node.Source = $"{(primary ? "PRIMARY KEY" : "UNIQUE")} {clustered} ({string.Join(", ", rows.Where(r => Str(r[13]) is not null && !Flag(r[11])).Select(r => D.QuoteIfNeeded(Str(r[13])!) + (Flag(r[12]) ? " DESC" : string.Empty)))})";

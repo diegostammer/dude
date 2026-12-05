@@ -86,7 +86,8 @@ public sealed partial class SqlServerSession
                     "memory optimized data filegroup" => " CONTAINS MEMORY_OPTIMIZED_DATA",
                     _ => string.Empty,
                 };
-                return $"ALTER DATABASE CURRENT ADD FILEGROUP {D.Quote(target.Name)}{contains};\n";
+                // Every database has its PRIMARY filegroup.
+                return target.Name == "PRIMARY" ? null : $"ALTER DATABASE CURRENT ADD FILEGROUP {D.Quote(target.Name)}{contains};\n";
             default:
                 return null;
         }
@@ -204,9 +205,16 @@ public sealed partial class SqlServerSession
         }
 
         ddl.Append(";\n");
+        var name = D.Qualify(schema, table.Name);
+        foreach (var constraint in table.Children.Where(c => c.Kind is ObjectKind.ForeignKey or ObjectKind.CheckConstraint && c.Properties.ContainsKey("disabled")))
+        {
+            ddl.Append(CultureInfo.InvariantCulture, $"ALTER TABLE {name} NOCHECK CONSTRAINT {D.QuoteIfNeeded(constraint.Name)};\n");
+        }
+
         if (!memory)
         {
-            foreach (var index in indexes.Where(i => i.Source is not null))
+            // Graph tables index their internal id column themselves.
+            foreach (var index in indexes.Where(i => i.Source is not null && !i.Index!.Columns.Any(c => GraphColumn().IsMatch(c))))
             {
                 ddl.Append('\n').Append(index.Source).Append(";\n");
             }
@@ -215,6 +223,10 @@ public sealed partial class SqlServerSession
         foreach (var trigger in table.ChildrenOf(ObjectKind.Trigger).Where(t => t.Source is not null))
         {
             ddl.Append("GO\n").Append(trigger.Source!.Trim()).Append("\nGO\n");
+            if (trigger.Properties.ContainsKey("disabled"))
+            {
+                ddl.Append(CultureInfo.InvariantCulture, $"DISABLE TRIGGER {D.Qualify(schema, trigger.Name)} ON {name};\n");
+            }
         }
 
         return ddl.ToString();
@@ -245,6 +257,11 @@ public sealed partial class SqlServerSession
             text.Append(" SPARSE");
         }
 
+        if (p.GetValueOrDefault("masking_function") is { } mask)
+        {
+            text.Append(" MASKED WITH (FUNCTION = ").Append(D.StringLiteral(mask).TrimStart('N')).Append(')');
+        }
+
         if (p.ContainsKey("filestream"))
         {
             text.Append(" FILESTREAM");
@@ -262,7 +279,9 @@ public sealed partial class SqlServerSession
 
         if (p.GetValueOrDefault("generated_always") is { } generated)
         {
-            text.Append(" GENERATED ALWAYS ").Append(generated.Replace('_', ' '));
+            // AS_ROW_START, AS_TRANSACTION_ID_END, AS_SEQUENCE_NUMBER_START: the last word is START or END.
+            var last = generated.LastIndexOf('_');
+            text.Append(" GENERATED ALWAYS AS ").Append(generated[3..last]).Append(' ').Append(generated[(last + 1)..]);
         }
 
         if (p.ContainsKey("hidden"))
@@ -293,7 +312,7 @@ public sealed partial class SqlServerSession
                 var columns = await LockedAsync(() => QueryAsync(
                     "SELECT c.object_id, c.name, c.column_id, TYPE_NAME(c.user_type_id), SCHEMA_NAME(ty.schema_id), ty.is_user_defined, c.max_length, c.precision, c.scale, " +
                     "c.is_nullable, c.collation_name, dc.definition, c.is_identity, CAST(ic.seed_value AS nvarchar(40)), CAST(ic.increment_value AS nvarchar(40)), cc.definition, " +
-                    "cc.is_persisted, c.is_sparse, c.is_column_set, c.is_rowguidcol, c.is_filestream, NULL, NULL, NULL, NULL, NULL, NULL FROM sys.table_types tt " +
+                    "cc.is_persisted, c.is_sparse, c.is_column_set, c.is_rowguidcol, c.is_filestream, NULL, NULL, NULL, NULL, NULL, NULL, NULL FROM sys.table_types tt " +
                     "JOIN sys.columns c ON c.object_id = tt.type_table_object_id JOIN sys.types ty ON ty.user_type_id = c.user_type_id " +
                     "LEFT JOIN sys.default_constraints dc ON dc.object_id = c.default_object_id LEFT JOIN sys.identity_columns ic ON ic.object_id = c.object_id AND ic.column_id = c.column_id " +
                     "LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id " +

@@ -110,7 +110,10 @@ public sealed class InspectorTests(SqlServerFixture server)
         "CREATE USER inv_login_user FOR LOGIN inv_login",
     ];
 
-    private async Task EnsureSchemaAsync()
+    private Task EnsureSchemaAsync() => EnsureSchemaAsync(server);
+
+    /// <summary>Builds the test schema once per test run (the definition tests copy it).</summary>
+    internal static async Task EnsureSchemaAsync(SqlServerFixture server)
     {
         await Once.WaitAsync(Ct);
         try
