@@ -199,7 +199,9 @@ public sealed partial class MySqlSession : ISchemaInspector
         var columnType = Str(r[7]) ?? dataType;
         var extra = (Str(r[10]) ?? string.Empty).ToLowerInvariant();
         var expression = Str(r[12]) is { Length: > 0 } e ? e : null;
-        var generated = extra.Contains("generated", StringComparison.Ordinal) || extra is "virtual" or "persistent" or "stored";
+        // "VIRTUAL GENERATED" / "STORED GENERATED" (MariaDB 10.1 and before: "VIRTUAL" / "PERSISTENT"); not "DEFAULT_GENERATED".
+        var generated = extra.Contains("virtual generated", StringComparison.Ordinal) || extra.Contains("stored generated", StringComparison.Ordinal)
+            || extra is "virtual" or "persistent";
         var collation = Str(r[9]);
         var node = new DbObject(ObjectKind.Column, Str(r[2])!)
         {
@@ -370,8 +372,8 @@ public sealed partial class MySqlSession : ISchemaInspector
         return node;
     }
 
-    /// <summary>A referential action as SQL; NO ACTION (the default) is null.</summary>
-    internal static string? Rule(string? rule) => rule is null or "NO ACTION" ? null : rule;
+    /// <summary>A referential action as SQL; the default (NO ACTION, which MySQL treats as RESTRICT and MariaDB reports as such) is null.</summary>
+    internal static string? Rule(string? rule) => rule is null or "NO ACTION" or "RESTRICT" ? null : rule;
 
     private async Task LoadIndexesAsync(Dictionary<(string Schema, string Name), DbObject> relations, string[] schemas, string? onlyName, CancellationToken cancellationToken)
     {
@@ -401,7 +403,7 @@ public sealed partial class MySqlSession : ISchemaInspector
         var parts = rows.Select(r =>
         {
             var part = Str(r[5]) is { } column
-                ? D.QuoteIfNeeded(column) + (Long(r[6]) is { } prefix ? string.Create(CultureInfo.InvariantCulture, $"({prefix})") : string.Empty)
+                ? D.QuoteIfNeeded(column) + (Long(r[6]) is { } prefix && method != "SPATIAL" ? string.Create(CultureInfo.InvariantCulture, $"({prefix})") : string.Empty)
                 : Str(r[11]) is { } expression && expression.StartsWith('(') ? expression : "(" + Str(r[11]) + ")";
             return Str(r[8]) == "D" ? part + " DESC" : part;
         }).ToList();
@@ -732,6 +734,7 @@ public sealed partial class MySqlSession : ISchemaInspector
         string s => s,
         bool b => b ? "true" : "false",
         DateTime dt => dt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        MySqlDateTime date => MySqlValues.DateText(date, time: true),
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
         byte[] bytes => Encoding.UTF8.GetString(bytes),
         _ => value.ToString(),
