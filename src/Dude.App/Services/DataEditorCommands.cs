@@ -26,12 +26,30 @@ public static class DataEditorCommands
                 CanExecute = () => target() is not null,
             });
 
+        // A data model takes the same undo keys while no text box of it has the focus (text boxes undo their own typing).
+        ModelDocumentViewModel? Model() => active().Factory.ActiveDocument is ModelDocumentViewModel { IsTyping: false } model ? model : null;
+        void Either(string id, string titleKey, Action<TableEditorViewModel> grid, Action<ModelDocumentViewModel> model) =>
+            services.Commands.Register(new CommandDefinition(id, loc[titleKey], loc["Cat.Database"], () =>
+            {
+                if (Grid() is { } table)
+                {
+                    grid(table);
+                }
+                else
+                {
+                    model(Model()!);
+                }
+            })
+            {
+                CanExecute = () => Grid() is not null || Model() is not null,
+            });
+
         Add(CommandIds.AddRow, "Table.AddRow", Table, t => t.AddRow(), "insert", "new row");
         Add(CommandIds.DuplicateRows, "Table.Duplicate", Grid, t => t.DuplicateRows(), "copy row");
         Add(CommandIds.DeleteRows, "Table.Delete", Grid, t => t.DeleteRows(), "remove");
         Add(CommandIds.SetNull, "Table.SetNull", Grid, t => t.SetNull(), "clear");
-        Add(CommandIds.UndoEdit, "Table.Undo", Grid, t => t.Undo());
-        Add(CommandIds.RedoEdit, "Table.Redo", Grid, t => t.Redo());
+        Either(CommandIds.UndoEdit, "Table.Undo", t => t.Undo(), m => m.Undo());
+        Either(CommandIds.RedoEdit, "Table.Redo", t => t.Redo(), m => m.Redo());
         Add(CommandIds.CopyRows, "Table.Copy", Grid, t => _ = t.CopyToClipboardAsync(), "clipboard");
         Add(CommandIds.PasteRows, "Table.Paste", Grid, t => _ = t.PasteFromClipboardAsync(), "clipboard");
         Add(CommandIds.FindInGrid, "Table.Find", Table, t => t.OpenFind(), "search");

@@ -40,6 +40,7 @@ public static class AppCommands
         Add(CommandIds.ShowWelcome, "Cmd.ShowWelcome", "Cat.Help", m => m.ShowWelcome(), "home", "start");
         Add(CommandIds.OpenWorkspace, "Cmd.OpenWorkspace", "Cat.File", m => _ = m.RequestOpenWorkspaceAsync(), "project", "folder");
         Add(CommandIds.NewFile, "Cmd.NewFile", "Cat.File", m => m.NewFile(), "script", "untitled");
+        Add(CommandIds.NewModel, "Cmd.NewModel", "Cat.File", m => _ = m.NewModelAsync(), "diagram", "er", "schema design", "erd", "modeling");
         Add(CommandIds.SaveFile, "Cmd.SaveFile", "Cat.File", m => _ = m.SaveFileAsync(), "write");
         Add(CommandIds.SaveFileAs, "Cmd.SaveFileAs", "Cat.File", m => _ = m.SaveFileAsAsync(), "write", "copy");
         Add(CommandIds.OpenFile, "Cmd.OpenFile", "Cat.File", m => m.PromptOpenFile(), "file chooser", "browse");

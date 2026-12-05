@@ -125,6 +125,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         new("runconfigs", "Settings.Page.RunConfigurations"),
         new("terminal", "Settings.Page.Terminal"),
         new("permissions", "Settings.Page.Permissions"),
+        new("modeling", "Settings.Page.Modeling"),
     ];
 
     /// <summary>The SQL editor, execution and code style pages.</summary>
@@ -192,6 +193,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("notifications", "Settings.AutoClose"), Entry("notifications", "Settings.ShowToasts"), Entry("notifications", "Settings.MutedGroups"),
         Entry("language", "Settings.AutoSave"), Entry("language", "Settings.LargeFiles"), Entry("language", "Settings.UseEditorConfig"),
         Entry("language", "Settings.OfflineDialect"), Entry("terminal", "Settings.TerminalProfiles"), Entry("terminal", "Settings.PowerShellPath"), Entry("terminal", "Settings.EditorServicesPath"), Entry("permissions", "Settings.Page.Permissions"),
+        Entry("modeling", "Settings.ModelUndoSteps"), Entry("modeling", "Settings.ModelAutoSave"), Entry("modeling", "Settings.AlterAlgorithm"), Entry("modeling", "Settings.AlterLock"), Entry("modeling", "Settings.TableTemplates"),
         Entry("passwords", "Settings.PasswordStorage"), Entry("passwords", "Settings.ConfirmShellCommands"), Entry("passwords", "Settings.EncryptDataSources"),
         Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"), Entry("network", "Settings.SystemCertificates"),
         Entry("connections", "Settings.TemplatesFolder"), Entry("connections", "Settings.SharedFolders"), Entry("tabs", "Settings.FullDataSourceNames"),

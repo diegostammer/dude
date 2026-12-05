@@ -108,6 +108,9 @@ public interface IDriver
     /// <summary>Forms and statements that create and change objects, or null when the engine has none.</summary>
     Design.IObjectDesigner? Designer => null;
 
+    /// <summary>Forward and reverse engineering of data models, or null when the engine has none.</summary>
+    Modeling.IModelSql? ModelSql => null;
+
     /// <summary>The routine debugger, or null when the engine has none.</summary>
     Debugging.IRoutineDebugger? Debugger => null;
 

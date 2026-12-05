@@ -49,6 +49,10 @@ public sealed class MySqlDriver : IDriver
 
     public SqlDialect Dialect => MySqlDialect.Instance;
 
+    public Sdk.Design.IObjectDesigner Designer => MySqlDesigner.Instance;
+
+    public Sdk.Modeling.IModelSql ModelSql => MySqlModelSql.Instance;
+
     public Sdk.Editing.DmlBuilder CreateDmlBuilder() => new MySqlDmlBuilder();
 
     public Sdk.Backup.INativeBackupTools BackupTools => MySqlBackupTools.Instance;
