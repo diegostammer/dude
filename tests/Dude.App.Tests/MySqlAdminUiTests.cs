@@ -508,7 +508,7 @@ public class MySqlAdminUiTests(MySqlUi my)
         using var h = new Harness();
         var u = new User(h);
         var console = h.ViewModel.OpenConsole(my.Add(h));
-        u.Write(h, console, "SELECT o.total, c.name FROM shop.orders o JOIN shop.customers c FORCE INDEX (PRIMARY) ON c.id = o.customer_id WHERE o.total > 0");
+        u.Write(h, console, "SELECT o.total, c.name FROM shop.orders o IGNORE INDEX (customer_id) JOIN shop.customers c ON c.id = o.customer_id WHERE c.id = 2");
         u.Click(h.In<Button>(console, T("Console.Explain")));
         await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is not null), "the plan");
         var plan = console.Results.Single(r => r.Plan is not null).Plan!;
