@@ -17,6 +17,7 @@ public sealed partial class MainWindowViewModel
         {
             SqlAgentViewModel.KindName => new SqlAgentViewModel(_services, source, id),
             ActivityMonitorViewModel.KindName => new ActivityMonitorViewModel(_services, source, id),
+            QueryStoreViewModel.KindName => new QueryStoreViewModel(_services, source, id),
             _ => null,
         };
         return document is null ? null : WireSqlServer(document);

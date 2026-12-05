@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             xmlns:t="using:Dude.Tools.SqlServer"
+             x:Class="Dude.App.Views.QueryStoreView"
+             x:DataType="vm:QueryStoreViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <ComboBox ItemsSource="{Binding Databases}" SelectedItem="{Binding Database}" MinWidth="180" AutomationProperties.Name="{l:Tr Agent.Database}"
+                  ToolTip.Tip="{l:Tr Agent.Database}" PlaceholderText="{l:Tr Agent.Database}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </WrapPanel>
+    </Border>
+    <TabControl Padding="6">
+      <TabItem Header="{l:Tr QueryStore.Reports}" AutomationProperties.Name="{l:Tr QueryStore.Reports}">
+        <Grid RowDefinitions="Auto,*,4,Auto,Auto,200">
+          <WrapPanel ItemSpacing="6" LineSpacing="4" Margin="0,0,0,4">
+            <ComboBox ItemsSource="{x:Static vm:QueryStoreViewModel.Reports}" SelectedItem="{Binding Report}" MinWidth="220"
+                      AutomationProperties.Name="{l:Tr QueryStore.Report}" ToolTip.Tip="{l:Tr QueryStore.Report}">
+            </ComboBox>
+            <ComboBox ItemsSource="{x:Static vm:QueryStoreViewModel.Metrics}" SelectedItem="{Binding Metric}" MinWidth="160" IsVisible="{Binding HasMetric}"
+                      AutomationProperties.Name="{l:Tr QueryStore.Metric}" ToolTip.Tip="{l:Tr QueryStore.Metric}">
+            </ComboBox>
+            <ComboBox ItemsSource="{x:Static vm:QueryStoreViewModel.Periods}" SelectedItem="{Binding Period}" MinWidth="140"
+                      AutomationProperties.Name="{l:Tr QueryStore.Period}" ToolTip.Tip="{l:Tr QueryStore.Period}">
+            </ComboBox>
+            <NumericUpDown Value="{Binding TrackedId}" Minimum="1" FormatString="0" Width="150" IsVisible="{Binding IsTracked}"
+                           AutomationProperties.Name="{l:Tr QueryStore.QueryId}" PlaceholderText="{l:Tr QueryStore.QueryId}" />
+            <CheckBox Content="{l:Tr QueryStore.Utc}" IsChecked="{Binding Utc}" AutomationProperties.Name="{l:Tr QueryStore.Utc}" />
+          </WrapPanel>
+          <c:TextTableGrid Grid.Row="1" Table="{Binding Table}" SelectedRows="{Binding SelectedRows}" SelectionMode="Single"
+                           AutomationProperties.Name="{l:Tr QueryStore.Queries}" />
+          <GridSplitter Grid.Row="2" ResizeDirection="Rows" />
+          <WrapPanel Grid.Row="3" ItemSpacing="6" LineSpacing="4" Margin="0,4">
+            <TextBlock Text="{l:Tr QueryStore.Plans}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button Content="{l:Tr QueryStore.ShowPlans}" Command="{Binding ShowPlansCommand}" IsEnabled="{Binding HasQuery}" AutomationProperties.Name="{l:Tr QueryStore.ShowPlans}" />
+            <Button Content="{l:Tr QueryStore.Force}" Command="{Binding ForcePlanCommand}" IsEnabled="{Binding HasQuery}" AutomationProperties.Name="{l:Tr QueryStore.Force}" />
+            <Button Content="{l:Tr QueryStore.Unforce}" Command="{Binding UnforcePlanCommand}" IsEnabled="{Binding HasQuery}" AutomationProperties.Name="{l:Tr QueryStore.Unforce}" />
+            <Button Content="{l:Tr QueryStore.Track}" Command="{Binding TrackQueryCommand}" IsEnabled="{Binding HasQuery}" AutomationProperties.Name="{l:Tr QueryStore.Track}" />
+          </WrapPanel>
+          <WrapPanel Grid.Row="4" ItemSpacing="6" LineSpacing="4" Margin="0,0,0,4">
+            <TextBox Text="{Binding Hints}" Width="360" IsEnabled="{Binding CanSetHints}" PlaceholderText="OPTION (MAXDOP 1)"
+                     AutomationProperties.Name="{l:Tr QueryStore.Hints}" ToolTip.Tip="{l:Tr QueryStore.Hints}" />
+            <Button Content="{l:Tr QueryStore.SaveHints}" Command="{Binding SaveHintsCommand}" IsEnabled="{Binding CanSetHints}" AutomationProperties.Name="{l:Tr QueryStore.SaveHints}" />
+          </WrapPanel>
+          <c:TextTableGrid Grid.Row="5" Table="{Binding PlanTable}" SelectedRows="{Binding SelectedPlans}" AutomationProperties.Name="{l:Tr QueryStore.Plans}" />
+        </Grid>
+      </TabItem>
+      <TabItem Header="{l:Tr QueryStore.Settings}" AutomationProperties.Name="{l:Tr QueryStore.Settings}">
+        <ScrollViewer>
+          <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" Margin="4" MaxWidth="620"
+                HorizontalAlignment="Left" DataContext="{Binding Options}" x:DataType="t:QueryStoreOptions">
+            <TextBlock Text="{l:Tr QueryStore.Actual}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding Actual}" VerticalAlignment="Center" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="1" Text="{l:Tr QueryStore.Mode}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static vm:QueryStoreViewModel.Modes}" SelectedItem="{Binding Mode}" MinWidth="200" AutomationProperties.Name="{l:Tr QueryStore.Mode}" />
+            <TextBlock Grid.Row="2" Text="{l:Tr QueryStore.CaptureMode}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{x:Static vm:QueryStoreViewModel.CaptureModes}" SelectedItem="{Binding CaptureMode}" MinWidth="200" AutomationProperties.Name="{l:Tr QueryStore.CaptureMode}" />
+            <TextBlock Grid.Row="3" Text="{l:Tr QueryStore.MaxStorage}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding MaxStorageMb}" Minimum="1" FormatString="0" Width="160" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr QueryStore.MaxStorage}" />
+            <TextBlock Grid.Row="4" Text="{l:Tr QueryStore.CurrentStorage}" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding CurrentStorageMb}" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="5" Text="{l:Tr QueryStore.StaleDays}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding StaleQueryDays}" Minimum="1" FormatString="0" Width="160" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr QueryStore.StaleDays}" />
+            <TextBlock Grid.Row="6" Text="{l:Tr QueryStore.FlushSeconds}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding FlushSeconds}" Minimum="60" FormatString="0" Width="160" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr QueryStore.FlushSeconds}" />
+            <TextBlock Grid.Row="7" Text="{l:Tr QueryStore.IntervalMinutes}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{x:Static vm:QueryStoreViewModel.IntervalLengths}" SelectedItem="{Binding IntervalMinutes}" MinWidth="200" AutomationProperties.Name="{l:Tr QueryStore.IntervalMinutes}" />
+            <TextBlock Grid.Row="8" Text="{l:Tr QueryStore.MaxPlans}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="8" Grid.Column="1" Value="{Binding MaxPlansPerQuery}" Minimum="1" FormatString="0" Width="160" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr QueryStore.MaxPlans}" />
+            <TextBlock Grid.Row="9" Text="{l:Tr QueryStore.SizeCleanup}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="9" Grid.Column="1" ItemsSource="{x:Static vm:QueryStoreViewModel.CleanupModes}" SelectedItem="{Binding SizeCleanup}" MinWidth="200" AutomationProperties.Name="{l:Tr QueryStore.SizeCleanup}" />
+            <CheckBox Grid.Row="10" Grid.Column="1" Content="{l:Tr QueryStore.WaitStats}" IsChecked="{Binding WaitStats}" AutomationProperties.Name="{l:Tr QueryStore.WaitStats}" />
+            <WrapPanel Grid.Row="11" Grid.Column="1" ItemSpacing="6" LineSpacing="4">
+              <Button Content="{l:Tr QueryStore.Save}" Command="{Binding $parent[UserControl].((vm:QueryStoreViewModel)DataContext).SaveOptionsCommand}" AutomationProperties.Name="{l:Tr QueryStore.Save}" />
+              <Button Content="{l:Tr QueryStore.Clear}" Command="{Binding $parent[UserControl].((vm:QueryStoreViewModel)DataContext).ClearDataCommand}" AutomationProperties.Name="{l:Tr QueryStore.Clear}" />
+            </WrapPanel>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

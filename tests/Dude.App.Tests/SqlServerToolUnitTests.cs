@@ -22,6 +22,7 @@ public class SqlServerToolUnitTests
         h.ViewModel.CreateDocument(SqlAgentViewModel.KindName, $"{SqlAgentViewModel.KindName}:{source.Id:N}").ShouldBeOfType<SqlAgentViewModel>().Source.Id.ShouldBe(source.Id);
         h.ViewModel.CreateDocument(SqlAgentViewModel.KindName, $"{SqlAgentViewModel.KindName}:{Guid.NewGuid():N}").ShouldBeNull();
         h.ViewModel.CreateDocument(ActivityMonitorViewModel.KindName, $"{ActivityMonitorViewModel.KindName}:{source.Id:N}").ShouldBeOfType<ActivityMonitorViewModel>();
+        h.ViewModel.CreateDocument(QueryStoreViewModel.KindName, $"{QueryStoreViewModel.KindName}:{source.Id:N}").ShouldBeOfType<QueryStoreViewModel>();
         h.ViewModel.CreateDocument("no-such-tool", $"no-such-tool:{source.Id:N}").ShouldBeNull();
     }
 
@@ -145,7 +146,7 @@ public class SqlServerToolUnitTests
     [AvaloniaFact]
     public void A_tool_view_without_a_tool_shows_nothing()
     {
-        foreach (var view in new Control[] { new SqlAgentView(), new ActivityMonitorView(), new SqlPlanView() })
+        foreach (var view in new Control[] { new SqlAgentView(), new ActivityMonitorView(), new SqlPlanView(), new QueryStoreView() })
         {
             var window = new Window { Content = view };
             window.Show();
@@ -228,5 +229,33 @@ public class SqlServerToolUnitTests
         monitor.StatusIsError.ShouldBeTrue();
         monitor.SelectedQuery = new ExpensiveListRow(new ExpensiveRow("SELECT 1", "shop", 0, 0, 0, 0, 0, 0, 1, "0x01"));
         monitor.CopyQuery(); // nowhere to copy to
+    }
+
+    [AvaloniaFact]
+    public async Task Query_Store_commands_with_nothing_to_act_on_do_nothing()
+    {
+        using var h = new Harness();
+        var qs = new QueryStoreViewModel(h.Services, Source(h)) { Confirm = (_, _) => Task.FromResult(false) };
+        await qs.SaveOptions();
+        await qs.ClearData();
+        await qs.ShowPlans();
+        await qs.ForcePlan();
+        await qs.UnforcePlan();
+        await qs.SaveHints();
+        qs.TrackQuery();
+        qs.Status.ShouldBeNull();
+        (qs.HasQuery, qs.CanSetHints, qs.IsTracked, qs.HasMetric).ShouldBe((false, false, false, true));
+
+        // Without a database the settings change nothing; a purge not confirmed does not run.
+        qs.Report = QueryStoreViewModel.Reports.Single(r => r.Value == QueryStoreReport.Overall);
+        qs.HasMetric.ShouldBeFalse();
+        qs.Options = new QueryStoreOptions();
+        await qs.SaveOptions();
+        qs.Status.ShouldBeNull();
+        qs.Database = "shop"; // without a server, the reload fails
+        await Until(() => qs.StatusIsError, "the reload to fail");
+        qs.Status = null;
+        await qs.ClearData();
+        qs.Status.ShouldBeNull();
     }
 }

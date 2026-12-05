@@ -136,15 +136,21 @@ public sealed partial class SqlPlanViewModel : DudeDocument
 
         try
         {
-            var other = new PlanViewModel(SqlServerSession.ParseShowplan(await File.ReadAllTextAsync(path).ConfigureAwait(true)));
-            OtherTitle = System.IO.Path.GetFileName(path); // titled before it is shown
-            Other = other;
+            CompareWith(System.IO.Path.GetFileName(path), await File.ReadAllTextAsync(path).ConfigureAwait(true));
             Status = null;
         }
         catch (Exception e) when (e is System.Xml.XmlException or InvalidOperationException)
         {
             Status = Loc.Instance["SqlPlan.NotAPlan"];
         }
+    }
+
+    /// <summary>Shows another plan beside this one.</summary>
+    public void CompareWith(string title, string xml)
+    {
+        var other = new PlanViewModel(SqlServerSession.ParseShowplan(xml));
+        OtherTitle = title; // titled before it is shown
+        Other = other;
     }
 
     [RelayCommand]
