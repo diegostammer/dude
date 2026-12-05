@@ -69,6 +69,11 @@ public static partial class SqlInspections
             found.Add(new SqlInspection(SelectProcedure, statement.Start, statement.Text.Length, procedure.Name, "CALL " + call));
         }
 
+        if (dialect.OptionalTerminators && database is not null)
+        {
+            InspectObjects(script, dialect, database, found);
+        }
+
         return found;
     }
 

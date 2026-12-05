@@ -83,4 +83,8 @@ public static class ConsoleCommandIds
     public const string Tabify = "editor.tabify";
     public const string Untabify = "editor.untabify";
     public const string ShowTemplates = "view.templates";
+    public const string ParameterInfo = "editor.parameterInfo";
+    public const string QuickInfo = "editor.quickInfo";
+    public const string CompleteWord = "editor.completeWord";
+    public const string RefreshIntelliSense = "editor.refreshIntelliSense";
 }

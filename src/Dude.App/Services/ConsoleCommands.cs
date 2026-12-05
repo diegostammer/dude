@@ -117,6 +117,10 @@ public static class ConsoleCommands
         Editor(Ids.SelectNextOccurrence, "Console.SelectNextOccurrence", c => c.SelectNextOccurrence(), "multiple carets", "multi-cursor");
         Editor(Ids.InsertTemplate, "Console.InsertTemplate", c => c.RequestEditorAction(EditorAction.Templates), "snippet", "live template");
         Editor(Ids.SaveTemplate, "Console.SaveTemplate", c => _ = c.SaveSelectionAsTemplateAsync(), "snippet", "live template");
+        Editor(Ids.ParameterInfo, "Console.ParameterInfo", c => c.ShowParameterInfo(), "signature", "arguments", "intellisense");
+        Editor(Ids.QuickInfo, "Console.QuickInfo", c => c.ShowQuickInfo(), "type", "declaration", "hover", "intellisense");
+        Editor(Ids.CompleteWord, "Console.CompleteWord", c => c.RequestEditorAction(EditorAction.CompleteWord), "autocomplete", "intellisense");
+        Db(Ids.RefreshIntelliSense, "Console.RefreshIntelliSense", c => _ = c.RefreshIntelliSenseAsync(), "metadata", "cache", "reload", "intellisense");
         Editor(Ids.SurroundWith, "Console.SurroundWith", c => c.RequestEditorAction(EditorAction.Surround), "snippet", "wrap", "begin end", "try catch");
         Editor(Ids.SpecifyTemplateValues, "Templates.SpecifyValues", c => c.SpecifyTemplateValues(), "template", "parameters", "placeholders");
         Editor(Ids.CommentLines, "Console.CommentLines", c => c.CommentLines(), "comment out");

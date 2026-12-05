@@ -55,13 +55,13 @@ public sealed partial class TemplateExplorerToolViewModel : Tool
     public string Preview => Selected?.Template?.Body ?? string.Empty;
 
     /// <summary>Opens a script in a new console (set by the window: on the active console's data source).</summary>
-    public Action<string>? OpenScript { get; set; }
+    public Action<string> OpenScript { get; set; } = _ => { };
 
     /// <summary>The active console, to insert into and to make templates from (set by the window).</summary>
-    public Func<QueryConsoleViewModel?>? ActiveConsole { get; set; }
+    public Func<QueryConsoleViewModel?> ActiveConsole { get; set; } = () => null;
 
     /// <summary>Asks the user for a name (set by the window).</summary>
-    public Func<string, string, Task<string?>>? AskText { get; set; }
+    public Func<string, string, Task<string?>> AskText { get; set; } = (_, _) => Task.FromResult<string?>(null);
 
     partial void OnFilterChanged(string value) => Refresh();
 
@@ -96,7 +96,7 @@ public sealed partial class TemplateExplorerToolViewModel : Tool
     {
         if (Selected?.Template is { } template)
         {
-            OpenScript?.Invoke(template.Body);
+            OpenScript(template.Body);
         }
     }
 
@@ -104,7 +104,7 @@ public sealed partial class TemplateExplorerToolViewModel : Tool
     [RelayCommand]
     public void Insert()
     {
-        if (Selected?.Template is { } template && ActiveConsole?.Invoke() is { } console)
+        if (Selected?.Template is { } template && ActiveConsole() is { } console)
         {
             console.InsertText(template.Body);
         }
@@ -114,8 +114,8 @@ public sealed partial class TemplateExplorerToolViewModel : Tool
     [RelayCommand]
     public async Task NewFolderAsync()
     {
-        if (AskText is null || await AskText(Loc.Instance["Templates.FolderName"], string.Empty).ConfigureAwait(true) is not { } answer
-            || answer.Trim() is not { Length: > 0 } name || Settings.ScriptTemplateFolders.Contains(name, StringComparer.OrdinalIgnoreCase))
+        if (await AskText(Loc.Instance["Templates.FolderName"], string.Empty).ConfigureAwait(true) is not { } answer
+            || answer.Trim() is not { Length: > 0 } name || Folders.Any(f => f.Label.Equals(name, StringComparison.OrdinalIgnoreCase)))
         {
             return;
         }
@@ -129,9 +129,9 @@ public sealed partial class TemplateExplorerToolViewModel : Tool
     [RelayCommand]
     public async Task NewTemplateAsync()
     {
-        var console = ActiveConsole?.Invoke();
+        var console = ActiveConsole();
         var folder = Selected is { Template: { } t } ? t.Folder : Selected?.Label ?? Loc.Instance["Templates.MyTemplates"];
-        if (console is null || console.Text.Trim().Length == 0 || AskText is null
+        if (console is null || console.Text.Trim().Length == 0
             || await AskText(Loc.Instance["Templates.TemplateName"], string.Empty).ConfigureAwait(true) is not { } answer || answer.Trim() is not { Length: > 0 } name)
         {
             return;

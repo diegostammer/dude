@@ -532,6 +532,19 @@
               </ContextMenu>
             </ae:TextEditor.ContextMenu>
           </ae:TextEditor>
+          <!-- Quick info about the name under the pointer (or at the caret), and the parameters of the call at the caret -->
+          <Popup Name="QuickInfoPopup" PlacementTarget="{Binding #Editor}" Placement="Pointer">
+            <Border Classes="card" Padding="8,6" MaxWidth="560">
+              <SelectableTextBlock Name="QuickInfoText" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="12"
+                                   AutomationProperties.Name="{l:Tr Console.QuickInfo}" />
+            </Border>
+          </Popup>
+          <Popup Name="SignaturePopup" PlacementTarget="{Binding #Editor}" Placement="BottomEdgeAlignedLeft">
+            <Border Classes="card" Padding="8,6" MaxWidth="640">
+              <SelectableTextBlock Name="SignatureText" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="12"
+                                   AutomationProperties.Name="{l:Tr Console.ParameterInfo}" />
+            </Border>
+          </Popup>
           <!-- Sticky lines: the headers of the statement and blocks the top line is in -->
           <Border Name="StickyHeader" VerticalAlignment="Top" IsVisible="False" Background="{DynamicResource DudeSurfaceBrush}"
                   BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,18,0">

@@ -206,6 +206,10 @@ public static class KeymapPresets
         (ConsoleCommandIds.SelectFirstRows, ["Ctrl+Alt+D1"]),
         (ConsoleCommandIds.CountRows, ["Ctrl+Alt+D2"]),
         (ConsoleCommandIds.SpecifyTemplateValues, ["Ctrl+Alt+Shift+M"]),
+        (ConsoleCommandIds.ParameterInfo, ["Ctrl+Shift+Space"]),
+        (ConsoleCommandIds.QuickInfo, ["Ctrl+Alt+I"]),
+        (ConsoleCommandIds.CompleteWord, ["Ctrl+Alt+Space"]),
+        (ConsoleCommandIds.RefreshIntelliSense, ["Ctrl+Shift+R"]),
 
         (CommandIds.ToggleZenMode, ["Ctrl+Alt+Z"]),
         (CommandIds.ShowTerminal, ["Alt+F12"]),
@@ -238,7 +242,8 @@ public static class KeymapPresets
             (CommandIds.ToggleFullScreen, ["Shift+Alt+Enter"]), (ConsoleCommandIds.CommentLines, ["Ctrl+K Ctrl+C"]),
             (ConsoleCommandIds.UncommentLines, ["Ctrl+K Ctrl+U"]), (ConsoleCommandIds.InsertTemplate, ["Ctrl+K Ctrl+X"]),
             (ConsoleCommandIds.SurroundWith, ["Ctrl+K Ctrl+S"]), (ConsoleCommandIds.SpecifyTemplateValues, ["Ctrl+Shift+M"]),
-            (ConsoleCommandIds.MaximizeResults, ["Ctrl+Alt+Shift+R"]), (ConsoleCommandIds.ShowTemplates, ["Ctrl+Alt+Shift+T"])),
+            (ConsoleCommandIds.MaximizeResults, ["Ctrl+Alt+Shift+R"]), (ConsoleCommandIds.ShowTemplates, ["Ctrl+Alt+Shift+T"]),
+            (ConsoleCommandIds.QuickInfo, ["Ctrl+K Ctrl+I"]), (ConsoleCommandIds.CompleteWord, ["Ctrl+K Ctrl+W"])),
     };
 
     /// <summary>Emacs-flavoured chords for global actions.</summary>

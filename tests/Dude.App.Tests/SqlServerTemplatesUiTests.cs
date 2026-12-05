@@ -101,6 +101,11 @@ public sealed class SqlServerTemplatesUiTests(SqlServerUi ms)
             u.Click(u.Find<Button>(T("Templates.Delete")));
             h.Services.Settings.Current.ScriptTemplateFolders.ShouldBeEmpty();
 
+            // A folder is no template to open or insert.
+            u.Click(u.TreeRow("View"));
+            u.Find<Button>(T("Templates.Open")).IsEffectivelyEnabled.ShouldBeFalse();
+            u.Find<Button>(T("Templates.Insert")).IsEffectivelyEnabled.ShouldBeFalse();
+
             // A built-in template cannot be deleted.
             u.ToggleExpanded("View");
             u.Click(u.TreeRow("Create View"));

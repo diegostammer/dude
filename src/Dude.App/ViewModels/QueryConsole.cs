@@ -290,6 +290,9 @@ public enum EditorAction
 
     /// <summary>The snippets that wrap the selection.</summary>
     Surround,
+
+    /// <summary>Complete the word being typed (the list when it is ambiguous).</summary>
+    CompleteWord,
 }
 
 /// <summary>A change of the editor text: replace <c>Length</c> characters at <c>Start</c>, then select a range.</summary>
@@ -1486,6 +1489,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             _metadata = () => null;
             _schemaModel = null;
+            _refreshedModel = null;
             await SwitchSourceAsync(source).ConfigureAwait(true);
             OnPropertyChanged(nameof(SelectedDataSource));
             OnPropertyChanged(nameof(CurrentDatabase));
@@ -1513,7 +1517,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         .Select(s => new ConsoleSchemaChoice(s, ShowSchemaCounts ? CountObjects(s) : null))];
 
     private int? CountObjects(string schema) =>
-        (_metadata() ?? _schemaModel)?.Children.FirstOrDefault(c => c.Kind == ObjectKind.Schema && c.Name == schema)?.Children
+        Model?.Children.FirstOrDefault(c => c.Kind == ObjectKind.Schema && c.Name == schema)?.Children
             .Count(c => c.Kind is ObjectKind.Table or ObjectKind.View);
 
     [RelayCommand]
@@ -3220,9 +3224,6 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     [RelayCommand]
     public void RevertResult(ResultTabViewModel? result = null) => (result ?? SelectedResult)?.Buffer?.RevertAll();
-
-    /// <summary>Completion at the caret, from the explorer's metadata of this data source.</summary>
-    public CompletionResult Complete() => new CompletionEngine(Dialect).Complete(Text, Caret, _metadata() ?? _schemaModel, EffectiveSchema);
 
     /// <summary>The schema names at the caret resolve against: in Script mode the last SET search_path before it.</summary>
     public string? EffectiveSchema => ResolveMode == ResolveMode.Script ? Resolution.SchemaAt(Text, Caret, Dialect) ?? CurrentSchema : CurrentSchema;

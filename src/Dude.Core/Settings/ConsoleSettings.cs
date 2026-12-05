@@ -99,6 +99,21 @@ public sealed class EditorSettings
 
     /// <summary>The context help panel follows the caret; off, it changes only when asked (Shift+F1 or its button).</summary>
     public bool ContextHelpFollowsCaret { get; set; } = true;
+
+    /// <summary>Completion opens by itself while a name is typed (after two letters or a dot).</summary>
+    public bool CompletionOnTyping { get; set; }
+
+    /// <summary>Typing ( or , in a routine call shows its parameters.</summary>
+    public bool ParameterInfoOnTyping { get; set; } = true;
+
+    /// <summary>Syntax errors, unknown objects and the other problems are underlined in the text (they stay in the Problems list).</summary>
+    public bool UnderlineErrors { get; set; } = true;
+
+    /// <summary>Case of the keywords, functions and types completion suggests (as listed, upper or lower).</summary>
+    public Dude.Sql.Formatting.WordCase SuggestionCase { get; set; }
+
+    /// <summary>Completion, parameter info, quick info and the problems are off for texts larger than this (KB); 0 for no limit.</summary>
+    public int IntelliSenseMaxKb { get; set; } = 1024;
 }
 
 /// <summary>Defaults of how consoles run SQL; each console can change them for itself.</summary>

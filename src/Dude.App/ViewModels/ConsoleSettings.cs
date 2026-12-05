@@ -137,6 +137,56 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool EditorCompletionOnTyping
+    {
+        get => S.Editor.CompletionOnTyping;
+        set
+        {
+            S.Editor.CompletionOnTyping = value;
+            Save();
+        }
+    }
+
+    public bool EditorParameterInfoOnTyping
+    {
+        get => S.Editor.ParameterInfoOnTyping;
+        set
+        {
+            S.Editor.ParameterInfoOnTyping = value;
+            Save();
+        }
+    }
+
+    public bool EditorUnderlineErrors
+    {
+        get => S.Editor.UnderlineErrors;
+        set
+        {
+            S.Editor.UnderlineErrors = value;
+            Save();
+        }
+    }
+
+    public WordCase EditorSuggestionCase
+    {
+        get => S.Editor.SuggestionCase;
+        set
+        {
+            S.Editor.SuggestionCase = value;
+            Save();
+        }
+    }
+
+    public int EditorIntelliSenseMaxKb
+    {
+        get => S.Editor.IntelliSenseMaxKb;
+        set
+        {
+            S.Editor.IntelliSenseMaxKb = value;
+            Save();
+        }
+    }
+
     public bool EditorHighlightOccurrences
     {
         get => S.Editor.HighlightOccurrences;

@@ -14,6 +14,8 @@ using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using AvaloniaEdit;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives.PopupPositioning;
 using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
@@ -80,6 +82,8 @@ public sealed partial class QueryConsoleView : UserControl
         _editor.TextArea.LostFocus += (_, _) => SetFocused(false);
         _editor.TextArea.TextEntering += OnTextEntering;
         _editor.TextArea.TextEntered += OnTextEntered;
+        _editor.PointerHover += (_, e) => ShowQuickInfo(e.GetPosition(_editor.TextArea.TextView));
+        _editor.PointerHoverStopped += (_, _) => CloseQuickInfo();
         _editor.TextArea.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
         _editor.TextArea.AddHandler(PointerPressedEvent, OnEditorPointerPressed, RoutingStrategies.Tunnel);
         DragDrop.SetAllowDrop(_editor.TextArea, true);
@@ -211,6 +215,7 @@ public sealed partial class QueryConsoleView : UserControl
             _console.FocusResultsRequested -= OnFocusResults;
             _console.SnippetInsertRequested -= OnSnippetInsert;
             _console.ProblemsRequested -= OnProblemsRequested;
+            _console.QuickInfoRequested -= OnQuickInfoRequested;
         }
 
         _console = DataContext as QueryConsoleViewModel;
@@ -238,6 +243,7 @@ public sealed partial class QueryConsoleView : UserControl
         _console.FocusResultsRequested += OnFocusResults;
         _console.SnippetInsertRequested += OnSnippetInsert;
         _console.ProblemsRequested += OnProblemsRequested;
+        _console.QuickInfoRequested += OnQuickInfoRequested;
         ApplyEditorSettings();
         ApplyEditorView();
         ApplyLayout();
@@ -289,6 +295,9 @@ public sealed partial class QueryConsoleView : UserControl
                 or nameof(QueryConsoleViewModel.Problems):
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
+                break;
+            case nameof(QueryConsoleViewModel.Signature):
+                ShowSignature();
                 break;
             case nameof(QueryConsoleViewModel.WordWrap) or nameof(QueryConsoleViewModel.EditorZoom):
                 ApplyEditorView();
@@ -347,7 +356,87 @@ public sealed partial class QueryConsoleView : UserControl
         _console.SelectionStart = _editor.SelectionStart;
         _console.SelectionLength = _editor.SelectionLength;
         _console.Caret = _editor.CaretOffset;
+        _console.FollowParameterInfo();
+        CloseQuickInfo();
         _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+    }
+
+    // ---- Code insight: quick info and parameter info ----------------------------------------------
+
+    /// <summary>Quick info about the name at a point of the text (hovered).</summary>
+    internal void ShowQuickInfo(Point point)
+    {
+        var textView = _editor.TextArea.TextView;
+        if (textView.GetPositionFloor(point + textView.ScrollOffset) is { } position)
+        {
+            ShowQuickInfoAt(_editor.Document.GetOffset(position.Location), point);
+        }
+    }
+
+    /// <summary>Quick info goes away when the pointer moves on, a key is pressed or the caret moves.</summary>
+    private void CloseQuickInfo() => this.FindControl<Popup>("QuickInfoPopup")!.IsOpen = false;
+
+    private void OnQuickInfoRequested(object? sender, int offset)
+    {
+        var textView = _editor.TextArea.TextView;
+        var location = _editor.Document.GetLocation(offset);
+        var at = textView.GetVisualPosition(new TextViewPosition(location), VisualYPosition.LineBottom) - textView.ScrollOffset;
+        ShowQuickInfoAt(offset, at);
+    }
+
+    private void ShowQuickInfoAt(int offset, Point at)
+    {
+        var popup = this.FindControl<Popup>("QuickInfoPopup")!;
+        if (_console!.QuickInfoText(offset) is not { } text)
+        {
+            popup.IsOpen = false;
+            return;
+        }
+
+        this.FindControl<SelectableTextBlock>("QuickInfoText")!.Text = text;
+        popup.Placement = PlacementMode.AnchorAndGravity;
+        popup.PlacementAnchor = PopupAnchor.TopLeft;
+        popup.PlacementGravity = PopupGravity.BottomRight;
+        popup.PlacementRect = new Rect(at + new Vector(_editor.TextArea.LeftMargins.Sum(m => m.Bounds.Width), 0), new Size(1, 1));
+        popup.IsOpen = true;
+    }
+
+    /// <summary>Shows (or hides) the parameter info of the console: the signatures, the current parameter in bold, under the caret.</summary>
+    private void ShowSignature()
+    {
+        var popup = this.FindControl<Popup>("SignaturePopup")!;
+        if (_console!.Signature is not { } help)
+        {
+            popup.IsOpen = false;
+            return;
+        }
+
+        var block = this.FindControl<SelectableTextBlock>("SignatureText")!;
+        block.Inlines = [];
+        foreach (var (signature, n) in help.Signatures.Select((s, n) => (s, n)))
+        {
+            if (n > 0)
+            {
+                block.Inlines.Add(new LineBreak());
+            }
+
+            block.Inlines.Add(new Run(signature.Head));
+            for (var i = 0; i < signature.Parameters.Count; i++)
+            {
+                block.Inlines.Add(new Run((i > 0 ? ", " : string.Empty)));
+                block.Inlines.Add(new Run(signature.Parameters[i]) { FontWeight = i == help.Parameter ? FontWeight.Bold : FontWeight.Normal });
+            }
+
+            block.Inlines.Add(new Run(signature.Tail));
+        }
+
+        var textView = _editor.TextArea.TextView;
+        var at = textView.GetVisualPosition(new TextViewPosition(_editor.Document.GetLocation(_editor.CaretOffset)), VisualYPosition.LineBottom) - textView.ScrollOffset;
+        popup.Placement = PlacementMode.AnchorAndGravity;
+        popup.PlacementAnchor = PopupAnchor.TopLeft;
+        popup.PlacementGravity = PopupGravity.BottomRight;
+        popup.PlacementRect = new Rect(at + new Vector(_editor.TextArea.LeftMargins.Sum(m => m.Bounds.Width), 0), new Size(1, 1));
+        popup.IsOpen = true;
     }
 
     private void OnCaretRequested(object? sender, (int Start, int Length) target)
@@ -395,6 +484,14 @@ public sealed partial class QueryConsoleView : UserControl
         else if (action == EditorAction.Undo)
         {
             _editor.Undo();
+        }
+        else if (action == EditorAction.CompleteWord)
+        {
+            SyncCaret();
+            if (!_console!.CompleteWord())
+            {
+                ShowCompletion();
+            }
         }
         else
         {
@@ -492,6 +589,14 @@ public sealed partial class QueryConsoleView : UserControl
             _console.RememberCopy(_editor.SelectedText);
         }
 
+        CloseQuickInfo();
+        if (_console is { Signature: not null } shown && e.Key == Key.Escape)
+        {
+            shown.HideParameterInfo();
+            e.Handled = true;
+            return;
+        }
+
         if (_console is { VimEnabled: true } vim && VimKeyOf(e) is { } vimKey && (vim.Vim.Mode != VimMode.Insert || vimKey == "Escape") && vim.VimKey(vimKey))
         {
             e.Handled = true;
@@ -563,6 +668,23 @@ public sealed partial class QueryConsoleView : UserControl
         }
     }
 
+    /// <summary>Parameter info on ( and , in a call; completion while a name is typed (when the settings say so).</summary>
+    private void FollowTyping(QueryConsoleViewModel console, string typed)
+    {
+        var options = EditorOptions;
+        SyncCaret();
+        if (typed is "(" or "," && options.ParameterInfoOnTyping)
+        {
+            console.ShowParameterInfo();
+        }
+
+        var opens = typed == "." || (char.IsLetter(typed[0]) && SqlEditing.WordAt(_editor.Text, _editor.CaretOffset).GetValueOrDefault().Length == 2);
+        if (options.CompletionOnTyping && opens && _completion is not { IsOpen: true })
+        {
+            ShowCompletion();
+        }
+    }
+
     /// <summary>Closing brackets and quotes; on Enter, re-cased keywords and the END of an opened block.</summary>
     private void OnTextEntered(object? sender, TextInputEventArgs e)
     {
@@ -573,6 +695,10 @@ public sealed partial class QueryConsoleView : UserControl
         }
 
         var typed = e.Text;
+
+        // After the closing bracket or quote below goes in.
+        var console = _console;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => FollowTyping(console, typed));
 
         var document = _editor.Document;
         var caret = _editor.CaretOffset;
@@ -1469,10 +1595,10 @@ public sealed partial class QueryConsoleView : UserControl
                 Fill(Invisible, Bracket, offset, 1);
             }
 
-            if (SqlEditing.MatchingBracket(text, console.Caret, console.Dialect) is { } pair)
+            if (console.Pair is { } pair && pair.CloseStart + pair.CloseLength <= text.Length)
             {
-                Fill(null, Bracket, pair.Open, 1);
-                Fill(null, Bracket, pair.Close, 1);
+                Fill(null, Bracket, pair.OpenStart, pair.OpenLength);
+                Fill(null, Bracket, pair.CloseStart, pair.CloseLength);
             }
 
             // The animated caret (the editor's own is hidden while it is on).
@@ -1505,11 +1631,11 @@ public sealed partial class QueryConsoleView : UserControl
                 }
             }
 
-            foreach (var problem in console.Problems.Where(p => p.IsMarked && p.Start + p.Length <= text.Length))
+            foreach (var problem in console.Problems.Where(p => p.IsMarked && p.Start + p.Length <= text.Length && console.UnderlineErrors))
             {
                 foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, new TextSegment { StartOffset = problem.Start, Length = Math.Max(1, problem.Length) }))
                 {
-                    drawingContext.DrawLine(problem.Kind == ProblemKind.Server ? Danger : Inspection, rect.BottomLeft, rect.BottomRight);
+                    drawingContext.DrawLine(problem.Kind is ProblemKind.Server or ProblemKind.Syntax ? Danger : Inspection, rect.BottomLeft, rect.BottomRight);
                 }
             }
 
@@ -1603,7 +1729,7 @@ public sealed partial class QueryConsoleView : UserControl
                 else if (console.MarkOnLine(number) is { } problem)
                 {
                     // A failed statement (red) or an inspection (amber): a cross in a circle.
-                    context.DrawEllipse(problem == ProblemKind.Server ? Stop : Warn, null, new Point(7, y), 5, 5);
+                    context.DrawEllipse(problem is ProblemKind.Server or ProblemKind.Syntax ? Stop : Warn, null, new Point(7, y), 5, 5);
                     context.DrawLine(Cross, new Point(5, y - 2), new Point(9, y + 2));
                     context.DrawLine(Cross, new Point(9, y - 2), new Point(5, y + 2));
                 }
