@@ -34961,7 +34961,7 @@
   source_urls:
   - https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/migrating-third-party-databases.html
   variants: []
-  milestone: M3
+  milestone: M5
   acceptance: null
   tests: []
   status: planned
@@ -53127,7 +53127,7 @@
   milestone: M3
   acceptance: null
   tests: []
-  status: planned
+  status: exception-candidate
 - id: EXTN-0058
   key: extensibility|rest data service integration
   title: REST Data Services integration

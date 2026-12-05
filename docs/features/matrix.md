@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3218 distinct features** · by status: equivalent 30, exception-candidate 27, out-of-scope 11, planned 3138, plugin-post-1.0 12
+**3218 distinct features** · by status: equivalent 30, exception-candidate 28, out-of-scope 11, planned 3137, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -27,9 +27,9 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 |---|---|
 | M1 | 95 |
 | M2 | 924 |
-| M3 | 268 |
+| M3 | 267 |
 | M4 | 505 |
-| M5 | 459 |
+| M5 | 460 |
 | M6 | 202 |
 | M7 | 242 |
 | M8 | 100 |
@@ -2155,7 +2155,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | XFER-0041 | Batched and parallel bulk transfer | generic | M7 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | XFER-0042 | Transfer creation and insert rules | generic | M7 |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | XFER-0043 | Database Copy | oracle | M5 |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |
-| XFER-0044 | Third-party database migration | db2, mysql, redshift, sqlserver, sybase, teradata | M3 |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |
+| XFER-0044 | Third-party database migration | db2, mysql, redshift, sqlserver, sybase, teradata | M5 |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |
 | XFER-0045 | Copy tables to Oracle | generic | M7 |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |
 | XFER-0046 | Translation scratch editor | generic | M7 |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |
 | XFER-0047 | Migration command line | generic | M7 |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |
