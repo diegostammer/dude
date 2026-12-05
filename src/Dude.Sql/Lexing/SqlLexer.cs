@@ -29,8 +29,11 @@ public enum TokenKind
     /// <summary>Anything the lexer does not understand (kept so that text round-trips).</summary>
     Unknown,
 
-    /// <summary>A server-side variable: MySQL's @user and @@[global.|session.]system variables.</summary>
+    /// <summary>A server-side variable: MySQL's @user and @@[global.|session.]system variables, SQL Server's @local variables and @@functions.</summary>
     ServerVariable,
+
+    /// <summary>A client command line run by the tool, not the server: sqlcmd's :setvar, :r, :connect, … and !! lines.</summary>
+    ClientCommand,
 }
 
 /// <summary>One token: its kind, where it is, and its exact text.</summary>
@@ -53,8 +56,10 @@ public readonly record struct Token(TokenKind Kind, int Start, int Length, strin
 /// Splits SQL into tokens following a dialect's rules: comments (nested where allowed), standard and escape strings,
 /// dollar quoting, quoted identifiers, numbers, operators, bind parameters and ${variables}; in MySQL also executable
 /// comments, whose markers (/*!80013 and */) are comment tokens around ordinary code tokens when the server runs them,
-/// double-quoted strings, character set introducers, @ and @@ variables, := and the client's \g and \G. Every
-/// character of the input belongs to exactly one token, so joining the token texts gives the input back.
+/// double-quoted strings, character set introducers, @ and @@ variables, := and the client's \g and \G; in SQL Server
+/// [bracketed] names, money constants, @variables and @@functions, #temporary names, $(sqlcmd variables) and sqlcmd
+/// command lines. Every character of the input belongs to exactly one token, so joining the token texts gives the input
+/// back.
 /// </summary>
 public static class SqlLexer
 {
@@ -72,6 +77,12 @@ public static class SqlLexer
         "eucjpms", "euckr", "filename", "gb18030", "gb2312", "gbk", "geostd8", "greek", "hebrew", "hp8", "keybcs2", "koi8r", "koi8u",
         "latin1", "latin2", "latin5", "latin7", "macce", "macroman", "sjis", "swe7", "tis620", "ucs2", "ujis", "utf16", "utf16le",
         "utf32", "utf8", "utf8mb3", "utf8mb4",
+    };
+
+    /// <summary>The commands sqlcmd reads from a line that starts with ":".</summary>
+    private static readonly HashSet<string> SqlCmdNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "setvar", "r", "connect", "on", "out", "error", "perftrace", "exit", "quit", "reset", "ed", "list", "listvar", "serverlist", "help", "xml",
     };
 
     public static IReadOnlyList<Token> Tokenize(string sql, SqlDialect dialect)
@@ -140,6 +151,12 @@ public static class SqlLexer
             return Make(TokenKind.LineComment, s, i, end < 0 ? s.Length : end);
         }
 
+        if (dialect.SqlCmdCommands && (c == ':' || (c == '!' && At(i + 1) == '!')) && AtLineStart(s, i) && (c == '!' || (At(i + 1) == '!' && At(i + 2) == '!') || SqlCmdNames.Contains(s[(i + 1)..Scan(s, i + 1, char.IsAsciiLetter)])))
+        {
+            var end = s.IndexOf('\n', i);
+            return Make(TokenKind.ClientCommand, s, i, end < 0 ? s.Length : end);
+        }
+
         if (c == '/' && At(i + 1) == '*')
         {
             return dialect.ExecutableComments && ExecutableOpener(s, i, dialect) is { } opener ? opener : BlockComment(s, i, dialect.NestedBlockComments);
@@ -149,6 +166,27 @@ public static class SqlLexer
         {
             var close = s.IndexOf('}', i + 2);
             return close < 0 ? Make(TokenKind.Unknown, s, i, i + 1) : Make(TokenKind.Variable, s, i, close + 1);
+        }
+
+        if (c == '$' && At(i + 1) == '(' && dialect.SqlCmdCommands)
+        {
+            var close = s.IndexOf(')', i + 2);
+            return close < 0 ? Make(TokenKind.Unknown, s, i, i + 1) : Make(TokenKind.Variable, s, i, close + 1);
+        }
+
+        if (dialect.MoneyLiterals && TSqlDialect.CurrencySymbols.Contains(c, StringComparison.Ordinal))
+        {
+            // $12.50, £3: money constants; $IDENTITY, $ACTION: pseudo-columns.
+            if (char.IsAsciiDigit(At(i + 1)) || (At(i + 1) == '.' && char.IsAsciiDigit(At(i + 2))))
+            {
+                var number = Number(s, i + 1);
+                return Make(TokenKind.Number, s, i, number.End);
+            }
+
+            if (c == '$' && char.IsAsciiLetter(At(i + 1)))
+            {
+                return Make(TokenKind.Keyword, s, i, Scan(s, i + 1, ch => char.IsAsciiLetterOrDigit(ch) || ch == '_'));
+            }
         }
 
         if (c == '$' && dialect.DollarQuotedStrings && DollarTag(s, i) is { } tag)
@@ -198,9 +236,15 @@ public static class SqlLexer
             return Number(s, i);
         }
 
+        if (dialect.TempTableNames && c == '#' && (char.IsLetterOrDigit(At(i + 1)) || At(i + 1) is '_' or '#'))
+        {
+            // #local and ##global temporary tables.
+            return Make(TokenKind.Identifier, s, i, Scan(s, i + 1, TSqlName));
+        }
+
         if (char.IsLetter(c) || c == '_')
         {
-            var end = Scan(s, i, ch => char.IsLetterOrDigit(ch) || ch is '_' or '$');
+            var end = Scan(s, i, dialect.TempTableNames ? TSqlName : PlainName);
             var word = s[i..end];
             if (dialect.CharsetIntroducers && c == '_' && Charsets.Contains(word[1..]))
             {
@@ -211,6 +255,13 @@ public static class SqlLexer
             }
 
             return Make(dialect.Keywords.Contains(word) ? TokenKind.Keyword : TokenKind.Identifier, s, i, end);
+        }
+
+        if (c == '@' && dialect.LocalVariables)
+        {
+            // @local variables and parameters, @@functions.
+            var end = Scan(s, At(i + 1) == '@' ? i + 2 : i + 1, TSqlName);
+            return end == i + 1 ? Make(TokenKind.Operator, s, i, i + 1) : Make(TokenKind.ServerVariable, s, i, end);
         }
 
         if (c == '@' && dialect.ServerVariables)
@@ -256,6 +307,26 @@ public static class SqlLexer
         }
 
         return Make(TokenKind.Unknown, s, i, i + 1);
+    }
+
+    /// <summary>Characters after the first of a SQL Server name or variable: letters, digits, _, @, # and $.</summary>
+    private static readonly Func<char, bool> TSqlName = ch => char.IsLetterOrDigit(ch) || ch is '_' or '@' or '#' or '$';
+
+    /// <summary>A character of a plain identifier after its first.</summary>
+    private static readonly Func<char, bool> PlainName = ch => char.IsLetterOrDigit(ch) || ch is '_' or '$';
+
+    /// <summary>Only spaces and tabs stand between the line's start and <paramref name="i"/>.</summary>
+    private static bool AtLineStart(string s, int i)
+    {
+        for (var k = i - 1; k >= 0 && s[k] != '\n'; k--)
+        {
+            if (s[k] is not (' ' or '\t' or '\r'))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static Token Make(TokenKind kind, string s, int start, int end) => new(kind, start, end - start, s[start..end]);
