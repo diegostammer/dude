@@ -18,8 +18,8 @@ internal static class MySqlValues
             {
                 Ordinal = i,
                 Name = column.ColumnName,
-                TypeName = (column.DataTypeName ?? "unknown").ToLowerInvariant(),
-                ClrType = column.DataType ?? typeof(object),
+                TypeName = TypeName((column as MySqlDbColumn)?.ProviderType, column.DataTypeName),
+                ClrType = column.DataType == typeof(MySqlDateTime) ? typeof(DateTime) : column.DataType ?? typeof(object),
                 IsNullable = column.AllowDBNull,
                 Source = string.IsNullOrEmpty(column.BaseTableName) || string.IsNullOrEmpty(column.BaseColumnName)
                     ? null
@@ -33,6 +33,19 @@ internal static class MySqlValues
 
         return columns;
     }
+
+    /// <summary>The column's type as MySQL writes it: unsigned integers and binary strings are told apart from their signed and blob kin.</summary>
+    internal static string TypeName(MySqlDbType? providerType, string? dataTypeName) => providerType switch
+    {
+        MySqlDbType.UByte => "tinyint unsigned",
+        MySqlDbType.UInt16 => "smallint unsigned",
+        MySqlDbType.UInt24 => "mediumint unsigned",
+        MySqlDbType.UInt32 => "int unsigned",
+        MySqlDbType.UInt64 => "bigint unsigned",
+        MySqlDbType.Binary => "binary",
+        MySqlDbType.VarBinary => "varbinary",
+        _ => (dataTypeName ?? "unknown").ToLowerInvariant(),
+    };
 
     public static object?[] ReadRow(MySqlDataReader reader, IReadOnlyList<ColumnInfo> columns, int maxValueLength)
     {
@@ -62,23 +75,21 @@ internal static class MySqlValues
             return Fallback(reader, ordinal, typeName, e);
         }
 
+        // Zero and partial dates ('0000-00-00', '2024-00-00') have no DateTime: they are shown as MySQL writes them.
+        if (value is MySqlDateTime date)
+        {
+            return date.IsValidDateTime ? date.GetDateTime() : DateText(date, time: typeName != "date");
+        }
+
         return Truncate(value, maxValueLength);
     }
 
-    /// <summary>
-    /// Values .NET cannot hold: zero dates ('0000-00-00') and partial dates become their MySQL text, decimals beyond
-    /// System.Decimal their exact digits; anything else is shown unreadable with the reason.
-    /// </summary>
+    /// <summary>Values .NET cannot hold: decimals beyond System.Decimal become their exact digits; anything else is shown unreadable with the reason.</summary>
     private static object Fallback(MySqlDataReader reader, int ordinal, string typeName, Exception e)
     {
         try
         {
-            return typeName switch
-            {
-                "date" => DateText(reader.GetMySqlDateTime(ordinal), time: false),
-                "datetime" or "timestamp" => DateText(reader.GetMySqlDateTime(ordinal), time: true),
-                _ => reader.GetMySqlDecimal(ordinal).ToString(),
-            };
+            return reader.GetMySqlDecimal(ordinal).ToString();
         }
         catch (Exception again) when (again is InvalidCastException or FormatException or OverflowException)
         {

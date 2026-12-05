@@ -31,6 +31,10 @@ public sealed partial class MySqlSession : IDbSession
     private MySqlCommand? _running;
     private ChannelWriter<ExecutionEvent>? _events;
     private string _isolation = "REPEATABLE READ";
+    private bool _warned;
+    private bool _autocommitOff;
+    private bool _cancelRequested;
+    private bool _diagnosticsDirty;
     private bool _disposed;
 
     private MySqlSession(MySqlConnection connection, ConnectionSettings settings)
@@ -172,6 +176,7 @@ public sealed partial class MySqlSession : IDbSession
         var cancelled = false;
         var before = TransactionStatus;
         var userTransactionControl = MySqlText.IsTransactionControl(sql);
+        _cancelRequested = false;
         try
         {
             await OpenTransactionIfNeededAsync(sql, cancellationToken).ConfigureAwait(false);
@@ -212,10 +217,24 @@ public sealed partial class MySqlSession : IDbSession
             error = new ServerMessage(MessageSeverity.Error, e.Message);
         }
 
+        if (error is null && _cancelRequested)
+        {
+            cancelled = true;
+            error = new ServerMessage(MessageSeverity.Error, "Cancelled.") { Code = QueryInterrupted.ToString(CultureInfo.InvariantCulture) };
+        }
+
+        _diagnosticsDirty |= error is not null || _warned;
+
         try
         {
-            if (IsOpen && (userTransactionControl || TransactionMode != TransactionMode.Auto || before != TransactionStatus.Idle || error is not null
-                || sql.Contains("autocommit", StringComparison.OrdinalIgnoreCase)))
+            if (IsOpen && sql.Contains("autocommit", StringComparison.OrdinalIgnoreCase))
+            {
+                // With autocommit off every statement joins a transaction, so every request is probed.
+                await using var read = new MySqlCommand("SELECT @@SESSION.autocommit", _connection);
+                _autocommitOff = Convert.ToInt64(await read.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0;
+            }
+
+            if (IsOpen && (userTransactionControl || TransactionMode != TransactionMode.Auto || before != TransactionStatus.Idle || error is not null || _autocommitOff))
             {
                 if (sql.Contains("isolation", StringComparison.OrdinalIgnoreCase))
                 {
@@ -246,11 +265,21 @@ public sealed partial class MySqlSession : IDbSession
     private async Task StreamAsync(string sql, ExecutionOptions options, ChannelWriter<ExecutionEvent> output, CancellationToken cancellationToken)
     {
         await using var command = new MySqlCommand(sql, _connection) { CommandTimeout = 0 };
+        var results = 0;
+        _warned = false;
         foreach (var parameter in options.Parameters)
         {
             command.Parameters.Add(parameter.Name is null
                 ? new MySqlParameter { Value = parameter.Value ?? DBNull.Value }
                 : new MySqlParameter(parameter.Name, parameter.Value ?? DBNull.Value));
+        }
+
+        // Before MySQL 5.7 (and on MariaDB) a statement that reads no table keeps the previous statement's diagnostics,
+        // which SHOW WARNINGS below would report again: a statement that reads a table clears them first.
+        if (_diagnosticsDirty && !MySqlText.IsDiagnostics(sql))
+        {
+            await RunSilentAsync("SELECT 1 FROM information_schema.CHARACTER_SETS LIMIT 0", cancellationToken).ConfigureAwait(false);
+            _diagnosticsDirty = false;
         }
 
         _running = command;
@@ -303,10 +332,23 @@ public sealed partial class MySqlSession : IDbSession
             {
                 await output.WriteAsync(new RowsAffected(reader.RecordsAffected, MySqlText.CommandTag(sql, reader.RecordsAffected)), cancellationToken).ConfigureAwait(false);
             }
+
+            results = resultIndex;
         }
         finally
         {
             _running = null;
+        }
+
+        // MySqlConnector reports the warnings of statements without rows; those of a query are read here.
+        if (results > 0 && !_warned && !MySqlText.IsDiagnostics(sql))
+        {
+            await using var warnings = new MySqlCommand("SHOW WARNINGS", _connection);
+            await using var reader = await warnings.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                Publish(new ServerMessage(Severity(reader.GetString(0)), reader.GetString(2)) { Code = Text(reader.GetValue(1)) });
+            }
         }
     }
 
@@ -344,6 +386,7 @@ public sealed partial class MySqlSession : IDbSession
         catch (MySqlException e) when (e.Number == TransactionInProgress)
         {
             TransactionStatus = TransactionStatus.Active;
+            _diagnosticsDirty = true;
         }
     }
 
@@ -357,7 +400,13 @@ public sealed partial class MySqlSession : IDbSession
 
     public Task CancelAsync()
     {
-        _running?.Cancel();
+        if (_running is { } running)
+        {
+            // MySQL ends some killed statements without an error (SLEEP returns 1), so the request remembers it was stopped.
+            _cancelRequested = true;
+            running.Cancel();
+        }
+
         return Task.CompletedTask;
     }
 
@@ -484,6 +533,7 @@ public sealed partial class MySqlSession : IDbSession
 
     private void Publish(ServerMessage message)
     {
+        _warned = true;
         if (_events is { } events && events.TryWrite(new MessageEvent(message)))
         {
             return;

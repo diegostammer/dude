@@ -109,6 +109,13 @@ internal static class MySqlText
         return words.Count > 0 && (words[0] == "use" || (words[0] == "drop" && words.Count > 1 && words[1] is "database" or "schema"));
     }
 
+    /// <summary>SHOW WARNINGS, SHOW ERRORS and GET DIAGNOSTICS read the diagnostics themselves.</summary>
+    public static bool IsDiagnostics(string sql)
+    {
+        var words = LeadingWords(sql, 3);
+        return words.Count > 1 && ((words[0] == "show" && (words[1] is "warnings" or "errors" || (words.Count > 2 && words[2] is "warnings" or "errors"))) || (words[0] == "get" && words[1] is "diagnostics" or "current" or "stacked"));
+    }
+
     /// <summary>The server's summary for a statement that changed rows, e.g. "UPDATE 3".</summary>
     public static string? CommandTag(string sql, long rows)
     {

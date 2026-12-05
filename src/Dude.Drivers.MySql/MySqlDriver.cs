@@ -86,6 +86,7 @@ public sealed class MySqlDriver : IDriver
             Pooling = false,
             AllowUserVariables = true, // @variables in user SQL are the server's, not parameters
             TreatTinyAsBoolean = false, // TINYINT(1) holds numbers; show what is stored
+            AllowZeroDateTime = true, // zero dates are read as MySqlDateTime and shown as text
             GuidFormat = MySqlGuidFormat.None, // CHAR(36) and BINARY(16) stay text and bytes
             UserID = settings.User ?? string.Empty,
             Password = settings.Password ?? string.Empty,
