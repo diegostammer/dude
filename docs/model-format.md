@@ -243,3 +243,20 @@ Each diagram draws a model object at most once. Several diagrams can show the sa
   "options": { "targetVersion": "8.0" }
 }
 ```
+
+## Scripting diagrams from the command line
+
+A launch of DUDE can show a diagram of a model and save it as a PNG image. It works at start-up and against a DUDE that is already running: the second launch hands its arguments to the running window, which does the work.
+
+```
+dude shop.dudemodel --diagram "Orders"                       # open the model on the diagram named Orders
+dude shop.dudemodel --diagram "Orders" --export-png orders.png
+dude shop.dudemodel --export-png first.png --quit            # the model's first diagram, then exit
+dude --diagram "Orders" --export-png orders.png              # the model tab in front of a running DUDE
+```
+
+- `--diagram <name>` picks the diagram by name, ignoring case. Without it, `--export-png` uses the model's first diagram.
+- `--export-png <file>` writes the image the diagram's own Export › PNG writes: the figures on a white background, cropped to what they cover. A relative path is taken from the folder the command was run in.
+- When the command line names more than one `.dudemodel` file, the last one is used. Without one, the model tab in front is used.
+- A diagram the model lacks, or no model at all, is reported as a warning notification. Nothing is saved.
+- `--quit` closes DUDE once the other options are done, so a script can make images unattended.
