@@ -216,7 +216,7 @@ public sealed partial class SqlAgentViewModel : SqlServerToolDocument
     /// Makes a list of names the drop-downs offer hold <paramref name="items"/>, keeping the entries that stay: a
     /// drop-down whose entry vanished would clear the value it edits (a step's type, a job's operator) on a refresh.
     /// </summary>
-    internal static void Sync(ObservableCollection<string> list, IEnumerable<string> items)
+    internal static void Sync<T>(ObservableCollection<T> list, IEnumerable<T> items)
     {
         var wanted = items.ToList();
         for (var i = list.Count - 1; i >= 0; i--)
@@ -229,7 +229,7 @@ public sealed partial class SqlAgentViewModel : SqlServerToolDocument
 
         for (var i = 0; i < wanted.Count; i++)
         {
-            if (i >= list.Count || list[i] != wanted[i])
+            if (i >= list.Count || !EqualityComparer<T>.Default.Equals(list[i], wanted[i]))
             {
                 list.Insert(i, wanted[i]);
             }

@@ -24,6 +24,7 @@ public class SqlServerToolUnitTests
         h.ViewModel.CreateDocument(ActivityMonitorViewModel.KindName, $"{ActivityMonitorViewModel.KindName}:{source.Id:N}").ShouldBeOfType<ActivityMonitorViewModel>();
         h.ViewModel.CreateDocument(QueryStoreViewModel.KindName, $"{QueryStoreViewModel.KindName}:{source.Id:N}").ShouldBeOfType<QueryStoreViewModel>();
         h.ViewModel.CreateDocument(XEventSessionsViewModel.KindName, $"{XEventSessionsViewModel.KindName}:{source.Id:N}").ShouldBeOfType<XEventSessionsViewModel>();
+        h.ViewModel.CreateDocument(TSqltViewModel.KindName, $"{TSqltViewModel.KindName}:{source.Id:N}").ShouldBeOfType<TSqltViewModel>();
         h.ViewModel.CreateDocument("no-such-tool", $"no-such-tool:{source.Id:N}").ShouldBeNull();
     }
 
@@ -147,7 +148,7 @@ public class SqlServerToolUnitTests
     [AvaloniaFact]
     public void A_tool_view_without_a_tool_shows_nothing()
     {
-        foreach (var view in new Control[] { new SqlAgentView(), new ActivityMonitorView(), new SqlPlanView(), new QueryStoreView(), new XEventSessionsView(), new XEventViewerView() })
+        foreach (var view in new Control[] { new SqlAgentView(), new ActivityMonitorView(), new SqlPlanView(), new QueryStoreView(), new XEventSessionsView(), new XEventViewerView(), new TSqltView() })
         {
             var window = new Window { Content = view };
             window.Show();
@@ -325,5 +326,53 @@ public class SqlServerToolUnitTests
         Matches("batch_text", XeOperator.Less, "A").ShouldBeFalse();
         Matches("duration", XeOperator.Greater, "x").ShouldBeFalse();
         Should.Throw<ArgumentNullException>(() => new XeFilter("name", XeOperator.Equals, "x").Matches(null!));
+    }
+
+    [AvaloniaFact]
+    public async Task tSQLt_commands_with_nothing_to_act_on_do_nothing()
+    {
+        using var h = new Harness();
+        var tool = new TSqltViewModel(h.Services, Source(h))
+        {
+            Confirm = (_, _) => Task.FromResult(false),
+            AskText = (_, _) => Task.FromResult<string?>("x"),
+            PickFiles = (_, _) => Task.FromResult<IReadOnlyList<string>>(["release.zip"]),
+            Download = () => throw new InvalidOperationException("not asked"),
+        };
+        (tool.CanInstall, tool.IsInstalled, tool.HasClass, tool.HasTest).ShouldBe((false, false, false, false));
+        tool.VersionText.ShouldBe(T("TSqlt.NotInstalled"));
+        await tool.Install();
+        await tool.InstallFromFile();
+        await tool.Uninstall();
+        await tool.NewTestClass();
+        await tool.NewTest();
+        await tool.EditTest();
+        await tool.RunAll();
+        await tool.RunClass();
+        await tool.RunTest();
+        tool.Status.ShouldBeNull();
+
+        // With a database, an install not agreed to does not run (the database does not load without a server).
+        tool.Database = "shop";
+        await Until(() => tool.StatusIsError, "the load to fail");
+        tool.Status = null;
+        tool.CanInstall.ShouldBeTrue();
+        await tool.Install();
+        await tool.InstallFromFile();
+        tool.Status.ShouldBeNull();
+
+        // Nothing picked, nothing asked, nobody to open a console: nothing happens.
+        tool.PickFiles = (_, _) => Task.FromResult<IReadOnlyList<string>>([]);
+        await tool.InstallFromFile();
+        tool.PickFiles = null;
+        await tool.InstallFromFile();
+        tool.SelectedClass = "c";
+        tool.AskText = (_, _) => Task.FromResult<string?>(null);
+        await tool.NewTest();
+        tool.AskText = null;
+        await tool.NewTest();
+        tool.AskText = (_, _) => Task.FromResult<string?>("test x");
+        await tool.NewTest(); // no console to open
+        tool.Status.ShouldBeNull();
     }
 }

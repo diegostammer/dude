@@ -19,6 +19,7 @@ public sealed partial class MainWindowViewModel
             ActivityMonitorViewModel.KindName => new ActivityMonitorViewModel(_services, source, id),
             QueryStoreViewModel.KindName => new QueryStoreViewModel(_services, source, id),
             XEventSessionsViewModel.KindName => new XEventSessionsViewModel(_services, source, id),
+            TSqltViewModel.KindName => new TSqltViewModel(_services, source, id),
             _ => null,
         };
         return document is null ? null : WireSqlServer(document);
