@@ -533,6 +533,7 @@
   "Console.Rollback": "Geri al (rollback)",
   "Console.RolledBack": "Geri alındı.",
   "Console.Rows": "{0} satır · {1:0} ms",
+  "Console.RowsInSet": "Sonuçta {0} satır",
   "Console.RowsTruncated": "İlk {0} satır · {1:0} ms (gerisi getirilmedi)",
   "Console.Run": "İfadeyi çalıştır (Ctrl+Enter)",
   "Console.RunAndAdvance": "Çalıştır ve sonrakine geç",

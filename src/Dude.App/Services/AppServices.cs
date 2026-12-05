@@ -225,7 +225,8 @@ public sealed class AppServices : IDisposable
     public string SqlBookmarksFolder => Path.Combine(Paths.Data, "sql-bookmarks");
 
     /// <summary>The SQL dialect of files that are not attached to a data source (Settings → Editor).</summary>
-    public Sdk.Dialects.SqlDialect OfflineDialect => Settings.Current.Text.OfflineDialect == StandardSql.Name ? StandardSql.Dialect : Drivers.Get("postgresql").Dialect;
+    public Sdk.Dialects.SqlDialect OfflineDialect => Settings.Current.Text.OfflineDialect == StandardSql.Name ? StandardSql.Dialect
+        : Drivers.Get(Settings.Current.Text.OfflineDialect == "mysql" ? "mysql" : "postgresql").Dialect;
 
     /// <summary>The last console script of each data source.</summary>
     public RecentScripts RecentScripts => _recentScripts ??= new RecentScripts(Path.Combine(Paths.Data, "recent-scripts.json"));

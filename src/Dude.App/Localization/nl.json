@@ -533,6 +533,7 @@
   "Console.Rollback": "Terugdraaien (rollback)",
   "Console.RolledBack": "Teruggedraaid.",
   "Console.Rows": "{0} rijen · {1:0} ms",
+  "Console.RowsInSet": "{0} rij(en) in resultaat",
   "Console.RowsTruncated": "Eerste {0} rijen · {1:0} ms (de rest is niet opgehaald)",
   "Console.Run": "Opdracht uitvoeren (Ctrl+Enter)",
   "Console.RunAndAdvance": "Uitvoeren en naar volgende",

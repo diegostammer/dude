@@ -533,6 +533,7 @@
   "Console.Rollback": "Адкаціць (rollback)",
   "Console.RolledBack": "Адкачана.",
   "Console.Rows": "Радкоў: {0} · {1:0} мс",
+  "Console.RowsInSet": "Радкоў у выніку: {0}",
   "Console.RowsTruncated": "Першыя {0} радкоў · {1:0} мс (астатнія не загружаны)",
   "Console.Run": "Выканаць аператар (Ctrl+Enter)",
   "Console.RunAndAdvance": "Выканаць і перайсці да наступнага",

@@ -533,6 +533,7 @@
   "Console.Rollback": "Revocar (rollback)",
   "Console.RolledBack": "Revocà.",
   "Console.Rows": "{0} lingias · {1:0} ms",
+  "Console.RowsInSet": "{0} lingia(s) en il resultat",
   "Console.RowsTruncated": "Emprimas {0} lingias · {1:0} ms (il rest n'è betg vegnì chargià)",
   "Console.Run": "Exequir l'instrucziun (Ctrl+Enter)",
   "Console.RunAndAdvance": "Exequir e passar a la proxima",

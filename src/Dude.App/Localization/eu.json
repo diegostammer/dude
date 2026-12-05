@@ -533,6 +533,7 @@
   "Console.Rollback": "Desegin (rollback)",
   "Console.RolledBack": "Desegina.",
   "Console.Rows": "{0} errenkada · {1:0} ms",
+  "Console.RowsInSet": "{0} errenkada emaitzan",
   "Console.RowsTruncated": "Lehen {0} errenkadak · {1:0} ms (gainerakoak ez dira eskuratu)",
   "Console.Run": "Exekutatu instrukzioa (Ctrl+Sartu)",
   "Console.RunAndAdvance": "Exekutatu eta joan hurrengora",

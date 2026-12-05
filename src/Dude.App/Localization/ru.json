@@ -533,6 +533,7 @@
   "Console.Rollback": "Откатить (rollback)",
   "Console.RolledBack": "Откачено.",
   "Console.Rows": "Строк: {0} · {1:0} мс",
+  "Console.RowsInSet": "Строк в результате: {0}",
   "Console.RowsTruncated": "Первые {0} строк · {1:0} мс (остальные не загружены)",
   "Console.Run": "Выполнить оператор (Ctrl+Enter)",
   "Console.RunAndAdvance": "Выполнить и перейти к следующему",

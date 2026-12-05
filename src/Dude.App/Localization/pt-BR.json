@@ -533,6 +533,7 @@
   "Console.Rollback": "Desfazer (rollback)",
   "Console.RolledBack": "Desfeito.",
   "Console.Rows": "{0} linhas · {1:0} ms",
+  "Console.RowsInSet": "{0} linha(s) no resultado",
   "Console.RowsTruncated": "Primeiras {0} linhas · {1:0} ms (o restante não foi buscado)",
   "Console.Run": "Executar comando (Ctrl+Enter)",
   "Console.RunAndAdvance": "Executar e ir para a próxima",

@@ -533,6 +533,7 @@
   "Console.Rollback": "Rollback",
   "Console.RolledBack": "Di-rollback.",
   "Console.Rows": "{0} baris · {1:0} ms",
+  "Console.RowsInSet": "{0} baris dalam hasil",
   "Console.RowsTruncated": "{0} baris pertama · {1:0} ms (sisanya tidak diambil)",
   "Console.Run": "Jalankan pernyataan (Ctrl+Enter)",
   "Console.RunAndAdvance": "Jalankan lalu ke berikutnya",

@@ -533,6 +533,7 @@
   "Console.Rollback": "تراجع (rollback)",
   "Console.RolledBack": "تم التراجع.",
   "Console.Rows": "{0} صف · {1:0} مللي ثانية",
+  "Console.RowsInSet": "{0} صف(وف) في النتيجة",
   "Console.RowsTruncated": "أول {0} صف · {1:0} مللي ثانية (لم يُجلب الباقي)",
   "Console.Run": "تنفيذ العبارة (Ctrl+Enter)",
   "Console.RunAndAdvance": "تشغيل والانتقال إلى التالية",

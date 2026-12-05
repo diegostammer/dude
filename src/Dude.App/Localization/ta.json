@@ -533,6 +533,7 @@
   "Console.Rollback": "பின்வாங்கு (rollback)",
   "Console.RolledBack": "பின்வாங்கப்பட்டது.",
   "Console.Rows": "{0} வரிசைகள் · {1:0} ms",
+  "Console.RowsInSet": "முடிவில் {0} வரிசை(கள்)",
   "Console.RowsTruncated": "முதல் {0} வரிசைகள் · {1:0} ms (மீதமுள்ளவை பெறப்படவில்லை)",
   "Console.Run": "கூற்றை இயக்கு (Ctrl+Enter)",
   "Console.RunAndAdvance": "இயக்கி அடுத்ததற்குச் செல்",

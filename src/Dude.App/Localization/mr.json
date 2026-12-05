@@ -533,6 +533,7 @@
   "Console.Rollback": "रोलबॅक",
   "Console.RolledBack": "रोलबॅक झाले.",
   "Console.Rows": "{0} ओळी · {1:0} ms",
+  "Console.RowsInSet": "निकालात {0} ओळ(ी)",
   "Console.RowsTruncated": "पहिल्या {0} ओळी · {1:0} ms (उरलेल्या आणल्या नाहीत)",
   "Console.Run": "स्टेटमेंट चालवा (Ctrl+Enter)",
   "Console.RunAndAdvance": "चालवा आणि पुढे जा",

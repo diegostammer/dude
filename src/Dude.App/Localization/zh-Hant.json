@@ -533,6 +533,7 @@
   "Console.Rollback": "復原 (rollback)",
   "Console.RolledBack": "已復原。",
   "Console.Rows": "{0} 列 · {1:0} 毫秒",
+  "Console.RowsInSet": "結果集中有 {0} 列",
   "Console.RowsTruncated": "前 {0} 列 · {1:0} 毫秒（其餘未擷取）",
   "Console.Run": "執行陳述式 (Ctrl+Enter)",
   "Console.RunAndAdvance": "執行並移至下一個",

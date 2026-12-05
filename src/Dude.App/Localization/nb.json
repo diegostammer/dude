@@ -533,6 +533,7 @@
   "Console.Rollback": "Rull tilbake (rollback)",
   "Console.RolledBack": "Rullet tilbake.",
   "Console.Rows": "{0} rader · {1:0} ms",
+  "Console.RowsInSet": "{0} rad(er) i resultatet",
   "Console.RowsTruncated": "De første {0} radene · {1:0} ms (resten ble ikke hentet)",
   "Console.Run": "Kjør setning (Ctrl+Enter)",
   "Console.RunAndAdvance": "Kjør og gå til neste",

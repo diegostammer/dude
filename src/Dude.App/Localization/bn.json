@@ -533,6 +533,7 @@
   "Console.Rollback": "রোলব্যাক",
   "Console.RolledBack": "রোলব্যাক হয়েছে।",
   "Console.Rows": "{0}টি সারি · {1:0} ms",
+  "Console.RowsInSet": "ফলাফলে {0}টি সারি",
   "Console.RowsTruncated": "প্রথম {0}টি সারি · {1:0} ms (বাকিগুলো আনা হয়নি)",
   "Console.Run": "স্টেটমেন্ট চালান (Ctrl+Enter)",
   "Console.RunAndAdvance": "চালান ও পরেরটিতে যান",

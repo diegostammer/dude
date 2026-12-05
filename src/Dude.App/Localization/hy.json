@@ -533,6 +533,7 @@
   "Console.Rollback": "Հետ գլորել (rollback)",
   "Console.RolledBack": "Հետ է գլորվել։",
   "Console.Rows": "{0} տող · {1:0} մվ",
+  "Console.RowsInSet": "Արդյունքում {0} տող",
   "Console.RowsTruncated": "Առաջին {0} տողը · {1:0} մվ (մնացածը չի բեռնվել)",
   "Console.Run": "Կատարել հրամանը (Ctrl+Enter)",
   "Console.RunAndAdvance": "Կատարել և անցնել հաջորդին",

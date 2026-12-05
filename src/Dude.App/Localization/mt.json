@@ -533,6 +533,7 @@
   "Console.Rollback": "Irrevoka (rollback)",
   "Console.RolledBack": "Irrevokat.",
   "Console.Rows": "{0} ringieli · {1:0} ms",
+  "Console.RowsInSet": "{0} ringiela fir-riżultat",
   "Console.RowsTruncated": "L-ewwel {0} ringieli · {1:0} ms (il-bqija ma nġabux)",
   "Console.Run": "Ħaddem l-istruzzjoni (Ctrl+Enter)",
   "Console.RunAndAdvance": "Ħaddem u mur għal li jmiss",

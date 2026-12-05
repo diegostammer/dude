@@ -533,6 +533,7 @@
   "Console.Rollback": "Atsaukt (rollback)",
   "Console.RolledBack": "Atsaukts.",
   "Console.Rows": "Rindas: {0} · {1:0} ms",
+  "Console.RowsInSet": "{0} rinda(s) rezultātā",
   "Console.RowsTruncated": "Pirmās {0} rindas · {1:0} ms (pārējās netika iegūtas)",
   "Console.Run": "Izpildīt priekšrakstu (Ctrl+Enter)",
   "Console.RunAndAdvance": "Izpildīt un pāriet uz nākamo",

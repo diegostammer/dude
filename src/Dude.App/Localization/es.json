@@ -533,6 +533,7 @@
   "Console.Rollback": "Revertir",
   "Console.RolledBack": "Revertido.",
   "Console.Rows": "{0} filas · {1:0} ms",
+  "Console.RowsInSet": "{0} fila(s) en el resultado",
   "Console.RowsTruncated": "Primeras {0} filas · {1:0} ms (no se obtuvieron más)",
   "Console.Run": "Ejecutar sentencia (Ctrl+Enter)",
   "Console.RunAndAdvance": "Ejecutar y pasar a la siguiente",

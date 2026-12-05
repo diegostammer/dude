@@ -533,6 +533,7 @@
   "Console.Rollback": "Dadwneud (rollback)",
   "Console.RolledBack": "Wedi dadwneud.",
   "Console.Rows": "{0} rhes · {1:0} ms",
+  "Console.RowsInSet": "{0} rhes yn y canlyniad",
   "Console.RowsTruncated": "Y {0} rhes gyntaf · {1:0} ms (ni nôlwyd y gweddill)",
   "Console.Run": "Rhedeg datganiad (Ctrl+Enter)",
   "Console.RunAndAdvance": "Rhedeg a mynd i'r nesaf",

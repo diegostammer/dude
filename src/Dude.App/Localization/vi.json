@@ -533,6 +533,7 @@
   "Console.Rollback": "Hoàn tác (rollback)",
   "Console.RolledBack": "Đã hoàn tác.",
   "Console.Rows": "{0} hàng · {1:0} ms",
+  "Console.RowsInSet": "{0} hàng trong kết quả",
   "Console.RowsTruncated": "{0} hàng đầu tiên · {1:0} ms (phần còn lại chưa được tải)",
   "Console.Run": "Chạy câu lệnh (Ctrl+Enter)",
   "Console.RunAndAdvance": "Chạy rồi sang câu tiếp",

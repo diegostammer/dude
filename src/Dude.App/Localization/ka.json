@@ -533,6 +533,7 @@
   "Console.Rollback": "დაბრუნება (rollback)",
   "Console.RolledBack": "დაბრუნდა.",
   "Console.Rows": "{0} სტრიქონი · {1:0} მწმ",
+  "Console.RowsInSet": "შედეგში {0} სტრიქონი",
   "Console.RowsTruncated": "პირველი {0} სტრიქონი · {1:0} მწმ (დანარჩენი არ ჩაიტვირთა)",
   "Console.Run": "ბრძანების შესრულება (Ctrl+Enter)",
   "Console.RunAndAdvance": "გაშვება და შემდეგზე გადასვლა",

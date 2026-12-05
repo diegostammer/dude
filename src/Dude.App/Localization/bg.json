@@ -533,6 +533,7 @@
   "Console.Rollback": "Отмяна (rollback)",
   "Console.RolledBack": "Отменено.",
   "Console.Rows": "Редове: {0} · {1:0} ms",
+  "Console.RowsInSet": "{0} ред(а) в резултата",
   "Console.RowsTruncated": "Първите {0} реда · {1:0} ms (останалите не са извлечени)",
   "Console.Run": "Изпълнение на командата (Ctrl+Enter)",
   "Console.RunAndAdvance": "Изпълни и премини към следващия",

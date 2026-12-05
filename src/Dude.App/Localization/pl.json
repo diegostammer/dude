@@ -533,6 +533,7 @@
   "Console.Rollback": "Wycofaj (rollback)",
   "Console.RolledBack": "Wycofano.",
   "Console.Rows": "Wiersze: {0} · {1:0} ms",
+  "Console.RowsInSet": "{0} wiersz(y) w wyniku",
   "Console.RowsTruncated": "Pierwsze wiersze: {0} · {1:0} ms (pozostałych nie pobrano)",
   "Console.Run": "Wykonaj polecenie (Ctrl+Enter)",
   "Console.RunAndAdvance": "Uruchom i przejdź dalej",

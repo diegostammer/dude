@@ -533,6 +533,7 @@
   "Console.Rollback": "Annulla transazione (rollback)",
   "Console.RolledBack": "Transazione annullata.",
   "Console.Rows": "{0} righe · {1:0} ms",
+  "Console.RowsInSet": "{0} riga/e nel risultato",
   "Console.RowsTruncated": "Prime {0} righe · {1:0} ms (le altre non sono state lette)",
   "Console.Run": "Esegui istruzione (Ctrl+Invio)",
   "Console.RunAndAdvance": "Esegui e passa alla successiva",

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dude.App.Localization;
@@ -11,6 +12,7 @@ using Dude.Core.Settings;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Metadata;
 using Dude.Sdk.Plans;
+using Dude.Sdk.Servers;
 using Dude.Sdk.Sessions;
 using Dude.Sql.Analysis;
 using Dude.Sql.Completion;
@@ -308,7 +310,61 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     public override string ObjectKey => Id;
 
-    public Sdk.Dialects.SqlDialect Dialect => _services.Drivers.Get(Source.DriverId).Dialect;
+    /// <summary>
+    /// The console's SQL dialect: its driver's, adapted to the connected server (product, version, MySQL's sql_mode)
+    /// while a session is open.
+    /// </summary>
+    public Sdk.Dialects.SqlDialect Dialect => _sessionDialect ?? _services.Drivers.Get(Source.DriverId).Dialect;
+
+    private Sdk.Dialects.SqlDialect? _sessionDialect;
+
+    /// <summary>Adapts the dialect to the session's server (null: back to the driver's).</summary>
+    private void UseServer(ServerProfile? server)
+    {
+        _sessionDialect = server is null ? null : _services.Drivers.Get(Source.DriverId).Dialect.ForServer(server);
+        OnPropertyChanged(nameof(Dialect));
+        Analyze();
+    }
+
+    /// <summary>After SET sql_mode in a MySQL script, reads the session's new sql_mode so the editor reads text the server's way.</summary>
+    private async Task FollowSqlModeAsync(Connection connection, string script, bool lost)
+    {
+        if (lost || !Dialect.ServerVariables || !script.Contains("sql_mode", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var mode = string.Empty;
+        await foreach (var e in connection.Session.ExecuteAsync("SELECT @@SESSION.sql_mode", new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+        {
+            mode = e is RowsChunk chunk ? Convert.ToString(chunk.Rows[0][0], CultureInfo.InvariantCulture)! : mode;
+        }
+
+        var server = connection.Session.Server;
+        if (mode != server.Settings.GetValueOrDefault("sql_mode"))
+        {
+            UseServer(server with { Settings = new Dictionary<string, string>(server.Settings, StringComparer.OrdinalIgnoreCase) { ["sql_mode"] = mode } });
+        }
+    }
+
+    /// <summary>A result as the mysql client prints it after \G: one "column: value" line per column, rows numbered.</summary>
+    internal static string VerticalText(ResultTabViewModel result)
+    {
+        var width = result.Columns.Max(c => c.Name.Length);
+        var text = new StringBuilder();
+        var number = 0;
+        foreach (var row in result.Rows)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"*************************** {++number}. row ***************************\n");
+            foreach (var column in result.Columns)
+            {
+                var value = row[column.Ordinal];
+                text.Append(column.Name.PadLeft(width)).Append(": ").Append(Convert.ToString(value ?? "NULL", CultureInfo.InvariantCulture)).Append('\n');
+            }
+        }
+
+        return text.Append(Loc.Instance.Format("Console.RowsInSet", number)).ToString();
+    }
 
     /// <summary>The colour of the data source, shown on the tab and the editor border.</summary>
     public string Color => DataSourceLook.Color(_services, Source);
@@ -1210,6 +1266,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
         _connection = await _services.Connections.OpenAsync(Source, _services.DataSources).ConfigureAwait(true);
         var session = _connection.Session;
+        UseServer(session.Server);
         await session.SetTransactionModeAsync(TransactionMode).ConfigureAwait(true);
         if (Isolation != IsolationLevel.Default)
         {
@@ -1409,8 +1466,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     // ---- Running ------------------------------------------------------------------------------
 
-    /// <summary>The selection, or the statement at the caret, with its offset in the text.</summary>
-    private (string Text, int Offset)? Target()
+    /// <summary>The selection, or the statement at the caret, with its offset in the text; to run, with the \G that ends it.</summary>
+    private (string Text, int Offset)? Target(bool run = false)
     {
         if (SelectionLength > 0)
         {
@@ -1418,16 +1475,16 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             return (Text.Substring(start, Math.Min(SelectionLength, Text.Length - start)), start);
         }
 
-        return ScriptSplitter.StatementAt(Text, Caret, Dialect, CaretStatement, Split) is { } statement ? (statement.Text, statement.Start) : null;
+        return ScriptSplitter.StatementAt(Text, Caret, Dialect, CaretStatement, Split) is { } statement ? (run && statement.Vertical ? statement.Text + "\\G" : statement.Text, statement.Start) : null;
     }
 
     /// <summary>Runs the selection, or the statement at the caret.</summary>
     [RelayCommand]
-    public Task RunAsync() => Target() is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset) : Task.CompletedTask;
+    public Task RunAsync() => Target(run: true) is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset) : Task.CompletedTask;
 
     /// <summary>Runs the selection or the statement at the caret into a new result tab, keeping the previous results.</summary>
     [RelayCommand]
-    public Task RunInNewTabAsync() => Target() is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset, keepResults: true) : Task.CompletedTask;
+    public Task RunInNewTabAsync() => Target(run: true) is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset, keepResults: true) : Task.CompletedTask;
 
     /// <summary>Runs every statement of the console.</summary>
     [RelayCommand]
@@ -1560,6 +1617,13 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                             Output.Add(await ResultText(current).ConfigureAwait(true));
                         }
 
+                        if (statement?.Vertical == true)
+                        {
+                            // The mysql client's \G: the rows vertically, in the output.
+                            Output.Add(VerticalText(current));
+                            OutputRequested?.Invoke(this, EventArgs.Empty);
+                        }
+
                         if (!IsReadOnly && !Source.Restrictions.NoDataEdits && current.Magics.All(m => m is null))
                         {
                             current.MakeEditable();
@@ -1605,6 +1669,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             }
 
             SyncSession(connection);
+            await FollowSqlModeAsync(connection, script, lost).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -1896,14 +1961,22 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
     }
 
-    /// <summary>Shows a plan the user pasted (PostgreSQL's EXPLAIN … FORMAT JSON output) as a plan tab.</summary>
+    /// <summary>
+    /// Shows a plan the user pasted as a plan tab: PostgreSQL's EXPLAIN … FORMAT JSON output, or on MySQL and MariaDB
+    /// EXPLAIN FORMAT=JSON, FORMAT=TREE and EXPLAIN ANALYZE output.
+    /// </summary>
     [RelayCommand]
     public void VisualizePlan()
     {
         var text = Target()?.Text ?? Text;
         try
         {
-            var plan = Dude.Drivers.PostgreSql.PostgresSession.ParsePlan(SelectionLength > 0 ? text : Text, Text.Contains("\"Actual Total Time\"", StringComparison.Ordinal));
+            var pasted = SelectionLength > 0 ? text : Text;
+            var plan = Source.DriverId != "mysql"
+                ? Dude.Drivers.PostgreSql.PostgresSession.ParsePlan(pasted, Text.Contains("\"Actual Total Time\"", StringComparison.Ordinal))
+                : pasted.TrimStart().StartsWith('{')
+                    ? Dude.Drivers.MySql.MySqlSession.ParseJsonPlan(pasted, pasted.Contains("\"r_total_time_ms\"", StringComparison.Ordinal))
+                    : Dude.Drivers.MySql.MySqlSession.ParseTreePlan(pasted);
             var tab = new ResultTabViewModel(Loc.Instance["Plan.Pasted"], new PlanViewModel(plan), string.Empty);
             Results.Add(tab);
             SelectedResult = tab;
@@ -2974,6 +3047,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         if (_connection is { } connection)
         {
             _connection = null;
+            UseServer(null);
             connection.Session.MessageReceived -= OnServerMessage;
             await connection.DisposeAsync().ConfigureAwait(true);
         }

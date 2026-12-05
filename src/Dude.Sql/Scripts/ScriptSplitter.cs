@@ -20,6 +20,9 @@ public sealed record ScriptStatement(string Text, int Start, int End)
     /// <summary>Comments just above the statement (not a trailing comment of the previous one), without markers; used to title results.</summary>
     public string? LeadingComment { get; init; }
 
+    /// <summary>The statement ended with the mysql client's \G: its rows are shown vertically, one column per line.</summary>
+    public bool Vertical { get; init; }
+
     public bool Contains(int position) => position >= Start && position <= End;
 }
 
@@ -58,6 +61,8 @@ public sealed record SplitOptions
 /// <summary>
 /// Splits scripts into statements, respecting strings, comments, dollar quotes and procedural blocks. A line
 /// <c>-- @block</c> starts a block that is sent as one statement, delimiters and all, up to a line <c>-- @endblock</c>.
+/// Like the mysql client, <c>DELIMITER xx</c> lines change the delimiter, \g and \G end a statement whatever the
+/// delimiter, and executable comments (/*!40101 … */) that start a statement belong to it.
 /// </summary>
 public static class ScriptSplitter
 {
@@ -76,7 +81,7 @@ public static class ScriptSplitter
         var marked = false;
         var significant = new List<Token>();
 
-        void Flush(int end)
+        void Flush(int end, bool vertical = false)
         {
             if (start >= 0)
             {
@@ -87,6 +92,7 @@ public static class ScriptSplitter
                     {
                         Line = LineOf(script, start),
                         LeadingComment = LeadingComment(script, tokens, gap, start, previousEndLine),
+                        Vertical = vertical,
                     });
                     previousEndLine = LineOf(script, end);
                 }
@@ -109,9 +115,10 @@ public static class ScriptSplitter
                 var lineEnd = LineEnd(script, token.Start);
                 if (command.Name.Equals("delimiter", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (command.Arguments.Length > 0)
+                    // Like the mysql client: the first word is the new delimiter ("DELIMITER // -- note").
+                    if (command.Arguments.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries) is [var word, ..])
                     {
-                        delimiter = command.Arguments;
+                        delimiter = word;
                     }
                 }
                 else
@@ -146,15 +153,35 @@ public static class ScriptSplitter
                 continue;
             }
 
-            if (start < 0 && !token.IsTrivia)
+            // An executable comment's opener (/*!40101) starts the statement its code belongs to.
+            if (start < 0 && (!token.IsTrivia || SqlLexer.IsExecutableOpener(token)))
             {
                 start = token.Start;
+            }
+
+            if (!marked && DelimiterInWord(token, delimiter) is var cut and > 0)
+            {
+                // "END$$": MySQL names may hold "$", but the client cuts at the delimiter first.
+                significant.Add(new Token(TokenKind.Identifier, token.Start, cut, token.Text[..cut]));
+                blockDepth = BlockDepth(significant, blockDepth, dialect, delimiter);
+                if (blockDepth == 0)
+                {
+                    Flush(token.Start + cut);
+                }
+
+                continue;
             }
 
             if (!token.IsTrivia)
             {
                 significant.Add(token);
                 blockDepth = BlockDepth(significant, blockDepth, dialect, delimiter);
+            }
+
+            if (delimiter is not null && !marked && blockDepth == 0 && SqlLexer.IsClientTerminator(token))
+            {
+                Flush(token.Start, vertical: token.Text[1] == 'G');
+                continue;
             }
 
             if (delimiter is not null && !marked && blockDepth == 0 && token.Kind is not (TokenKind.String or TokenKind.QuotedIdentifier) && !token.IsTrivia && Matches(script, token.Start, delimiter))
@@ -240,7 +267,7 @@ public static class ScriptSplitter
     /// Tracks blocks whose bodies contain the delimiter: PostgreSQL's BEGIN ATOMIC … END, and BEGIN … END
     /// (with nested CASE … END) in dialects with procedural blocks.
     /// </summary>
-    private static int BlockDepth(List<Token> tokens, int depth, SqlDialect dialect, string? delimiter)
+    internal static int BlockDepth(List<Token> tokens, int depth, SqlDialect dialect, string? delimiter)
     {
         var last = tokens[^1];
         var previous = tokens.Count > 1 ? tokens[^2] : default;
@@ -278,6 +305,10 @@ public static class ScriptSplitter
 
         return depth > 0 && last.Is("end") ? depth - 1 : depth;
     }
+
+    /// <summary>Where a delimiter other than ";" starts inside a word ("END$$"), or -1.</summary>
+    internal static int DelimiterInWord(Token token, string? delimiter) =>
+        delimiter is null or ";" || token.Kind is not (TokenKind.Identifier or TokenKind.Keyword or TokenKind.Number) ? -1 : token.Text.IndexOf(delimiter, 1, StringComparison.Ordinal);
 
     private sealed record LineCommandInfo(string Name, string Arguments);
 
@@ -380,6 +411,6 @@ public static class ScriptSplitter
 
     private static string Text(string script, IReadOnlyList<Token> tokens, int start, int end, bool stripComments) =>
         stripComments
-            ? string.Concat(tokens.Where(t => t.Start >= start && t.End <= end).Select(t => t.Kind is TokenKind.LineComment or TokenKind.BlockComment ? " " : t.Text))
+            ? string.Concat(tokens.Where(t => t.Start >= start && t.End <= end).Select(t => t.Kind is TokenKind.LineComment or TokenKind.BlockComment && !SqlLexer.IsExecutableMarker(t) ? " " : t.Text))
             : script[start..end];
 }

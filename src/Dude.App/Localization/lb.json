@@ -533,6 +533,7 @@
   "Console.Rollback": "Zrécksetzen (Rollback)",
   "Console.RolledBack": "Zréckgesat.",
   "Console.Rows": "{0} Zeilen · {1:0} ms",
+  "Console.RowsInSet": "{0} Zeil(en) am Resultat",
   "Console.RowsTruncated": "Éischt {0} Zeilen · {1:0} ms (de Rescht gouf net gelueden)",
   "Console.Run": "Instruktioun ausféieren (Ctrl+Enter)",
   "Console.RunAndAdvance": "Ausféieren a weider",

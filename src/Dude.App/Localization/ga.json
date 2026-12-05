@@ -533,6 +533,7 @@
   "Console.Rollback": "Rolláil siar",
   "Console.RolledBack": "Rollaithe siar.",
   "Console.Rows": "{0} sraith · {1:0} ms",
+  "Console.RowsInSet": "{0} ró sa toradh",
   "Console.RowsTruncated": "An chéad {0} sraith · {1:0} ms (níor fuarthas an chuid eile)",
   "Console.Run": "Rith an ráiteas (Ctrl+Enter)",
   "Console.RunAndAdvance": "Rith agus téigh go dtí an chéad cheann eile",

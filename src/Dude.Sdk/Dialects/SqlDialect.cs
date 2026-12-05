@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Dude.Sdk.Servers;
 
 namespace Dude.Sdk.Dialects;
 
@@ -62,6 +63,45 @@ public class SqlDialect
     /// <summary>The select-list expression that reads <see cref="RowIdColumn"/> as text (e.g. ctid::text).</summary>
     public string? RowIdSelect { get; init; }
 
+    /// <summary>"…" is a string literal (MySQL without ANSI_QUOTES); otherwise double quotes delimit identifiers.</summary>
+    public bool DoubleQuotedStrings { get; init; }
+
+    /// <summary>"--" starts a comment only before whitespace, a control character or the end (MySQL: "1--1" is arithmetic).</summary>
+    public bool DashCommentNeedsSpace { get; init; }
+
+    /// <summary>
+    /// Executable comments hold code: /*! … */ always, /*!NNNNN … */ from that server version, /*M!NNNNNN … */ on MariaDB
+    /// only (MySQL and MariaDB). See <see cref="RunsExecutableComment"/>.
+    /// </summary>
+    public bool ExecutableComments { get; init; }
+
+    /// <summary>
+    /// @name, @'name' and @`name` are user variables and @@[global.|session.]name system variables (MySQL), not bind
+    /// parameters.
+    /// </summary>
+    public bool ServerVariables { get; init; }
+
+    /// <summary>Character set introducers before strings: _utf8mb4'…', _binary X'…' (MySQL).</summary>
+    public bool CharsetIntroducers { get; init; }
+
+    /// <summary>":=" is one assignment operator (MySQL).</summary>
+    public bool ColonAssignment { get; init; }
+
+    /// <summary>The mysql client's \g (send) and \G (send, show the rows vertically) end a statement wherever they stand.</summary>
+    public bool ClientTerminators { get; init; }
+
+    /// <summary>The product of the server the text is written for ("MySQL", "MariaDB"); null when not tied to a server.</summary>
+    public string? Product { get; init; }
+
+    /// <summary>That server's version; null when unknown (then every versioned comment counts as code).</summary>
+    public Version? ServerVersion { get; init; }
+
+    /// <summary>
+    /// Session modes that change how text reads, upper case (MySQL's sql_mode: ANSI_QUOTES, NO_BACKSLASH_ESCAPES,
+    /// PIPES_AS_CONCAT, …).
+    /// </summary>
+    public IReadOnlySet<string> Modes { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
     public IReadOnlySet<string> Keywords { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Keywords that cannot be used as identifiers without quotes.</summary>
@@ -70,6 +110,48 @@ public class SqlDialect
     public IReadOnlySet<string> DataTypes { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlySet<string> Functions { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// This dialect for a connected server: its product, version and session modes (e.g. sql_mode) where they change
+    /// the language. The default ignores the server.
+    /// </summary>
+    public virtual SqlDialect ForServer(ServerProfile server)
+    {
+        ArgumentNullException.ThrowIfNull(server);
+        return this;
+    }
+
+    /// <summary>
+    /// True when the server runs an executable comment rather than skipping it: /*! … */ always; /*!NNNNN … */ when
+    /// the server is at least version NNNNN (MMmmpp: 80013 is 8.0.13, 100301 is 10.3.1), where MariaDB skips the
+    /// five-digit versions of MySQL 5.7 and later; /*M! … */ only on MariaDB. Unknown servers run them all.
+    /// </summary>
+    /// <param name="mariaDbOnly">The comment opens with /*M!.</param>
+    /// <param name="digits">The version digits after the "!", empty when there are none.</param>
+    public bool RunsExecutableComment(bool mariaDbOnly, string digits)
+    {
+        ArgumentNullException.ThrowIfNull(digits);
+        var mariaDb = string.Equals(Product, "MariaDB", StringComparison.OrdinalIgnoreCase);
+        if (mariaDbOnly && Product is not null && !mariaDb)
+        {
+            return false;
+        }
+
+        if (digits.Length == 0 || ServerVersion is null)
+        {
+            return true;
+        }
+
+        var number = int.Parse(digits, CultureInfo.InvariantCulture);
+        if (mariaDb && !mariaDbOnly && digits.Length == 5 && number >= 50700)
+        {
+            return false;
+        }
+
+        var wanted = new Version(number / 10000, number / 100 % 100, number % 100);
+        var server = new Version(ServerVersion.Major, ServerVersion.Minor, Math.Max(0, ServerVersion.Build));
+        return server >= wanted;
+    }
 
     /// <summary>Folds an unquoted identifier the way the server stores it.</summary>
     public string Fold(string identifier)
@@ -174,6 +256,9 @@ public class SqlDialect
         ArgumentNullException.ThrowIfNull(bytes);
         return "X'" + Convert.ToHexString(bytes) + "'";
     }
+
+    /// <summary>The positional placeholder of bind parameter <paramref name="index"/> (1-based): $1, $2, … by default.</summary>
+    public virtual string ParameterPlaceholder(int index) => "$" + index.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Clause that limits a query to <paramref name="rows"/> rows, appended at the end.</summary>
     public virtual string LimitClause(long rows, long offset = 0) =>

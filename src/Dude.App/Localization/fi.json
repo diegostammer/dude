@@ -533,6 +533,7 @@
   "Console.Rollback": "Peru (rollback)",
   "Console.RolledBack": "Peruttu.",
   "Console.Rows": "{0} riviä · {1:0} ms",
+  "Console.RowsInSet": "{0} rivi(ä) tuloksessa",
   "Console.RowsTruncated": "Ensimmäiset {0} riviä · {1:0} ms (loppuja ei haettu)",
   "Console.Run": "Suorita lause (Ctrl+Enter)",
   "Console.RunAndAdvance": "Suorita ja siirry seuraavaan",
