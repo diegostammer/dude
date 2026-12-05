@@ -27,6 +27,7 @@ public sealed partial class MySqlSession : IDbSession
     internal const int Deadlock = 1213;
 
     private readonly MySqlConnection _connection;
+    private readonly IReadOnlyList<IAsyncDisposable> _owned;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private MySqlCommand? _running;
     private ChannelWriter<ExecutionEvent>? _events;
@@ -37,9 +38,10 @@ public sealed partial class MySqlSession : IDbSession
     private bool _diagnosticsDirty;
     private bool _disposed;
 
-    private MySqlSession(MySqlConnection connection, ConnectionSettings settings)
+    private MySqlSession(MySqlConnection connection, ConnectionSettings settings, IReadOnlyList<IAsyncDisposable> owned)
     {
         _connection = connection;
+        _owned = owned;
         Settings = settings;
         _connection.InfoMessage += (_, e) =>
         {
@@ -72,9 +74,10 @@ public sealed partial class MySqlSession : IDbSession
 
     internal MySqlConnection Connection => _connection;
 
-    internal static async Task<MySqlSession> CreateAsync(MySqlConnection connection, ConnectionSettings settings, CancellationToken cancellationToken)
+    /// <param name="owned">What the session closes after its connection (the connection's data source, a relay).</param>
+    internal static async Task<MySqlSession> CreateAsync(MySqlConnection connection, ConnectionSettings settings, IReadOnlyList<IAsyncDisposable> owned, CancellationToken cancellationToken)
     {
-        var session = new MySqlSession(connection, settings);
+        var session = new MySqlSession(connection, settings, owned);
         try
         {
             session.Server = await MySqlServerProbe.ReadAsync(connection, cancellationToken).ConfigureAwait(false);
@@ -611,6 +614,11 @@ public sealed partial class MySqlSession : IDbSession
 
         _disposed = true;
         await _connection.DisposeAsync().ConfigureAwait(false);
+        foreach (var owned in _owned)
+        {
+            await owned.DisposeAsync().ConfigureAwait(false);
+        }
+
         _gate.Dispose();
     }
 }

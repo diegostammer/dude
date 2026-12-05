@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Dude.Drivers.MySql</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Description>DUDE driver for MySQL, MariaDB and the products that speak their protocol (MySqlConnector).</Description>
   </PropertyGroup>
   <ItemGroup>

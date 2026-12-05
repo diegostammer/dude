@@ -36,6 +36,9 @@ public sealed record DriverProperty(string Name, DriverPropertyType Type, string
 
     /// <summary>Group shown in the driver properties editor (e.g. "Network", "Performance").</summary>
     public string Category { get; init; } = "General";
+
+    /// <summary>Choices that weaken the connection's security: the user confirms them before they are set.</summary>
+    public IReadOnlyList<string> ConfirmChoices { get; init; } = [];
 }
 
 /// <summary>Static facts about a driver, known before connecting.</summary>

@@ -11,7 +11,11 @@ namespace Dude.Drivers.MySql;
 public sealed class MySqlDriver : IDriver
 {
     /// <summary>Properties the driver applies itself after connecting (the rest go to the connection string).</summary>
-    private static readonly HashSet<string> SessionProperties = new(StringComparer.OrdinalIgnoreCase) { "sql_mode", "ansi_quotes", "time_zone", "init_command" };
+    private static readonly HashSet<string> SessionProperties = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "sql_mode", "ansi_quotes", "time_zone", "init_command", MySqlCleartext.Property, MySqlKerberos.ConfigProperty, MySqlKerberos.CacheProperty,
+        MySqlKerberos.KinitProperty, MySqlKerberos.KinitProgramProperty,
+    };
 
     public static MySqlDriver Instance { get; } = new();
 
@@ -42,7 +46,18 @@ public sealed class MySqlDriver : IDriver
             new("allow_public_key_retrieval", DriverPropertyType.Boolean, "false", "Let caching_sha2_password and sha256_password fetch the server's RSA key without TLS.") { Category = "Security" },
             new("server_rsa_public_key_file", DriverPropertyType.File, null, "The server's RSA public key (PEM), for password exchange without TLS.") { Category = "Security" },
             new("tls_cipher_list", DriverPropertyType.Text, null, "Allowed TLS cipher suites, comma-separated (IANA names, e.g. TLS_AES_256_GCM_SHA384).") { Category = "Security" },
-            new("server_spn", DriverPropertyType.Text, null, "Kerberos service principal name for MariaDB's GSSAPI authentication.") { Category = "Security" },
+            new(MySqlCleartext.Property, DriverPropertyType.Choice, "never",
+                "Send the password as typed when the account asks for it (mysql_clear_password: PAM, LDAP): never; secure = only over TLS with a verified certificate, a socket, this computer or an SSH tunnel; always = over an unencrypted connection too.")
+            {
+                Category = "Security",
+                Choices = ["never", "secure", "always"],
+                ConfirmChoices = ["always"],
+            },
+            new("server_spn", DriverPropertyType.Text, null, "Kerberos service principal of MariaDB's GSSAPI authentication, e.g. mariadb/db.example.com (empty: the one the server names).") { Category = "Kerberos" },
+            new(MySqlKerberos.ConfigProperty, DriverPropertyType.File, null, "Kerberos configuration file (krb5.conf) for the GSSAPI sign-in; empty uses KRB5_CONFIG or the system's.") { Category = "Kerberos" },
+            new(MySqlKerberos.CacheProperty, DriverPropertyType.File, null, "Kerberos ticket cache to sign in with; empty uses KRB5CCNAME or the default cache.") { Category = "Kerberos" },
+            new(MySqlKerberos.KinitProperty, DriverPropertyType.Boolean, "false", "Get a Kerberos ticket with kinit for the user and password before connecting (into the ticket cache above).") { Category = "Kerberos" },
+            new(MySqlKerberos.KinitProgramProperty, DriverPropertyType.File, "kinit", "The kinit program that gets the ticket.") { Category = "Kerberos" },
             new("allow_load_local_infile", DriverPropertyType.Boolean, "false", "Allow LOAD DATA LOCAL INFILE to read files from this computer.") { Category = "Security" },
         ],
     };
@@ -60,15 +75,26 @@ public sealed class MySqlDriver : IDriver
     public async Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default)
     {
         var builder = ConnectionString(settings);
-        var connection = new MySqlConnection(builder.ConnectionString);
+        var policy = MySqlCleartext.PolicyOf(settings);
+        var relay = policy == CleartextPolicy.Always && MySqlCleartext.NeedsRelay(settings) ? MySqlRelay.Start(builder.Server, (int)builder.Port) : null;
+        if (relay is not null)
+        {
+            builder.Server = "127.0.0.1";
+            builder.Port = (uint)relay.Port;
+        }
+
+        var source = new MySqlDataSourceBuilder(builder.ConnectionString).UseLoggerFactory(new MySqlAuthenticationGuard(policy != CleartextPolicy.Never, settings.User));
         if (MySqlTls.NeedsOwnVerification(settings.Tls))
         {
             var roots = MySqlTls.Roots(settings.Tls);
-            connection.RemoteCertificateValidationCallback = (_, certificate, _, errors) => MySqlTls.Verify(certificate, errors, settings.Tls, roots);
+            source.UseRemoteCertificateValidationCallback((_, certificate, _, errors) => MySqlTls.Verify(certificate, errors, settings.Tls, roots));
         }
 
+        var dataSource = source.Build();
+        var connection = dataSource.CreateConnection();
         try
         {
+            var kerberos = await MySqlKerberos.PrepareAsync(settings, cancellationToken).ConfigureAwait(false);
             try
             {
                 await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -80,12 +106,35 @@ public sealed class MySqlDriver : IDriver
                 throw new PasswordExpiredException(
                     $"The password of {settings.User} has expired and the server refuses to open a session to change it: ask an administrator to set a new one.", e);
             }
+            catch (MySqlException e) when (e.Message.Contains($"'{MySqlCleartext.Plugin}' requires a secure connection", StringComparison.Ordinal))
+            {
+                throw new CleartextRefusedException(MySqlCleartext.InsecureMessage(settings.User), e);
+            }
+            catch (System.Security.Authentication.AuthenticationException e)
+            {
+                // GSSAPI (Kerberos) or SSPI refused: the library's own message names no cause.
+                throw new System.Security.Authentication.AuthenticationException(
+                    $"Kerberos sign-in of {settings.User} failed ({e.InnerException?.Message ?? e.Message}): check the ticket (kinit), the Kerberos configuration and server_spn (service/host, e.g. mariadb/db.example.com).", e);
+            }
+            finally
+            {
+                if (kerberos is not null)
+                {
+                    await kerberos.DisposeAsync().ConfigureAwait(false);
+                }
+            }
 
-            return await MySqlSession.CreateAsync(connection, settings, cancellationToken).ConfigureAwait(false);
+            return await MySqlSession.CreateAsync(connection, settings, [dataSource, .. relay is null ? Array.Empty<IAsyncDisposable>() : [relay]], cancellationToken).ConfigureAwait(false);
         }
         catch
         {
             await connection.DisposeAsync().ConfigureAwait(false);
+            await dataSource.DisposeAsync().ConfigureAwait(false);
+            if (relay is not null)
+            {
+                await relay.DisposeAsync().ConfigureAwait(false);
+            }
+
             throw;
         }
     }
@@ -192,7 +241,7 @@ public sealed class MySqlDriver : IDriver
                     builder.TlsVersion = MySqlTls.VersionsFor(builder.TlsVersion, value);
                     break;
                 case "server_spn":
-                    builder.ServerSPN = value;
+                    builder.ServerSPN = MySqlKerberos.ServicePrincipal(value);
                     break;
                 case "allow_load_local_infile":
                     builder.AllowLoadLocalInfile = bool.Parse(value);
