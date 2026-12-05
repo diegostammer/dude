@@ -224,8 +224,15 @@ public sealed class InspectorUnitTests
         S.PrincipalNode(Principal(16384, "R", fixedRole: true)).IsSystem.ShouldBeTrue();
         var expected = new Dictionary<string, string>
         {
-            ["R"] = "role", ["A"] = "application-role", ["G"] = "windows-group", ["U"] = "windows-user", ["E"] = "external-user",
-            ["X"] = "external-group", ["C"] = "certificate-user", ["K"] = "key-user", ["S"] = "user",
+            ["R"] = "role",
+            ["A"] = "application-role",
+            ["G"] = "windows-group",
+            ["U"] = "windows-user",
+            ["E"] = "external-user",
+            ["X"] = "external-group",
+            ["C"] = "certificate-user",
+            ["K"] = "key-user",
+            ["S"] = "user",
         };
         foreach (var (type, subtype) in expected)
         {

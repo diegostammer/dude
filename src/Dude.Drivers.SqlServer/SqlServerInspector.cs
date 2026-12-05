@@ -107,10 +107,21 @@ public sealed partial class SqlServerSession : ISchemaInspector
 
     private static readonly Dictionary<string, ObjectKind> Kinds = new()
     {
-        ["U"] = ObjectKind.Table, ["ET"] = ObjectKind.Table, ["V"] = ObjectKind.View,
-        ["P"] = ObjectKind.Procedure, ["PC"] = ObjectKind.Procedure, ["X"] = ObjectKind.Procedure, ["RF"] = ObjectKind.Procedure,
-        ["FN"] = ObjectKind.Function, ["IF"] = ObjectKind.Function, ["TF"] = ObjectKind.Function, ["FS"] = ObjectKind.Function, ["FT"] = ObjectKind.Function,
-        ["AF"] = ObjectKind.Aggregate, ["SN"] = ObjectKind.Synonym, ["SO"] = ObjectKind.Sequence,
+        ["U"] = ObjectKind.Table,
+        ["ET"] = ObjectKind.Table,
+        ["V"] = ObjectKind.View,
+        ["P"] = ObjectKind.Procedure,
+        ["PC"] = ObjectKind.Procedure,
+        ["X"] = ObjectKind.Procedure,
+        ["RF"] = ObjectKind.Procedure,
+        ["FN"] = ObjectKind.Function,
+        ["IF"] = ObjectKind.Function,
+        ["TF"] = ObjectKind.Function,
+        ["FS"] = ObjectKind.Function,
+        ["FT"] = ObjectKind.Function,
+        ["AF"] = ObjectKind.Aggregate,
+        ["SN"] = ObjectKind.Synonym,
+        ["SO"] = ObjectKind.Sequence,
     };
 
     /// <summary>Loads the objects of <paramref name="schemas"/>; <paramref name="only"/> narrows to one object.</summary>
@@ -745,8 +756,14 @@ public sealed partial class SqlServerSession : ISchemaInspector
     /// <summary>sys.database_principals types other than SQL users ("S"), by subtype.</summary>
     private static readonly Dictionary<string, string> PrincipalSubtypes = new()
     {
-        ["R"] = "role", ["A"] = "application-role", ["G"] = "windows-group", ["U"] = "windows-user", ["E"] = "external-user",
-        ["X"] = "external-group", ["C"] = "certificate-user", ["K"] = "key-user",
+        ["R"] = "role",
+        ["A"] = "application-role",
+        ["G"] = "windows-group",
+        ["U"] = "windows-user",
+        ["E"] = "external-user",
+        ["X"] = "external-group",
+        ["C"] = "certificate-user",
+        ["K"] = "key-user",
     };
 
     /// <summary>A database principal: a user (SQL, Windows, Entra ID, certificate- or key-mapped, contained) or a role.</summary>
