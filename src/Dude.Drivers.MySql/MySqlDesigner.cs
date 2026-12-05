@@ -199,6 +199,7 @@ public sealed class MySqlDesigner : IObjectDesigner
         ArgumentNullException.ThrowIfNull(definition);
         var tokens = MySqlModelSql.Tokenize(definition);
         var sql = new StringBuilder();
+        MySqlModelSql.Token previous = default;
         for (var i = 0; i < tokens.Count; i++)
         {
             var t = tokens[i];
@@ -217,7 +218,6 @@ public sealed class MySqlDesigner : IObjectDesigner
             };
             var lower = string.Join(' ', tokens.Skip(i).Take(2).Select(x => x.Text.ToLowerInvariant()));
             var clause = t.Kind == 'w' && i > 0 && Breaks.Any(b => lower == b || lower.StartsWith(b + " ", StringComparison.Ordinal) || t.Text.Equals(b, StringComparison.OrdinalIgnoreCase));
-            var previous = i > 0 ? tokens[i - 1] : default;
             if (clause && !(previous.Kind == 'w' && previous.Text.ToLowerInvariant() is "left" or "right" or "inner" or "cross" or "group" or "order" or "union"))
             {
                 sql.Append('\n');
@@ -229,6 +229,7 @@ public sealed class MySqlDesigner : IObjectDesigner
             }
 
             sql.Append(word);
+            previous = t;
         }
 
         return sql.ToString();

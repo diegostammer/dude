@@ -415,7 +415,7 @@ public sealed partial class MySqlModelSql : IModelSql
     private static string Insert(string schema, ModelTable table, List<string?> row) =>
         $"INSERT INTO {Name(schema, table.Name)} ({string.Join(", ", table.Columns.Take(row.Count).Select(c => Q(c.Name)))}) VALUES ({string.Join(", ", row.Select(v => v ?? "NULL"))})";
 
-    private static string Account(ModelUser user) => user.IsRole ? user.Name : $"{user.Name}@{user.Host}";
+    private static string Account(ModelUser user) => user.IsRole && user.Host == "%" ? user.Name : $"{user.Name}@{user.Host}";
 
     private static string AccountSql(ModelUser user) => user.IsRole && user.Host == "%"
         ? D.StringLiteral(user.Name)

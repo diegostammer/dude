@@ -406,7 +406,8 @@ public sealed partial class MySqlModelSql
 
             if (Peek().Is("PRIMARY") || Peek().Is("UNIQUE") || Peek().Is("INDEX") || Peek().Is("KEY") || Peek().Is("FULLTEXT") || Peek().Is("SPATIAL"))
             {
-                table.Indexes.Add(Index(constraint));
+                var index = Index(constraint);
+                table.Indexes.Insert(index.Kind == IndexKind.Primary ? 0 : table.Indexes.Count, index);
             }
             else if (Accept("FOREIGN"))
             {
@@ -900,7 +901,13 @@ public sealed partial class MySqlModelSql
         /// <summary>'user'@'host' or a bare name; roles without a host get "%".</summary>
         private (string Name, string Host) Account()
         {
-            var name = Next().Text;
+            var token = Next();
+            if (token.Kind == 'w' && token.Text.IndexOf('@', StringComparison.Ordinal) is var split and > 0)
+            {
+                return (token.Text[..split], token.Text[(split + 1)..]); // user@host written without quotes
+            }
+
+            var name = token.Text;
             var host = "%";
             if (Peek().Text.StartsWith('@'))
             {
