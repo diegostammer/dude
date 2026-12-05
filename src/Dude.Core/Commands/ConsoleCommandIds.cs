@@ -7,6 +7,7 @@ public static class ConsoleCommandIds
     public const string RunAndAdvance = "db.runAndAdvance";
     public const string RunChoose = "db.runChoose";
     public const string ContextHelp = "editor.contextHelp";
+    public const string Snippets = "editor.snippets";
     public const string ServerHelp = "help.serverHelp";
     public const string Explain = "db.explain";
     public const string ExplainAnalyze = "db.explainAnalyze";

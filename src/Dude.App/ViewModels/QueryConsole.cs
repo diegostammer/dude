@@ -2402,7 +2402,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     // ---- Live templates -----------------------------------------------------------------------
 
     /// <summary>The templates of this console's dialect: the user's, then the built-in ones.</summary>
-    public IReadOnlyList<SqlTemplate> Templates => SqlTemplates.All(_services.Settings.Current.Templates, Dialect.Name);
+    public IReadOnlyList<SqlTemplate> Templates => SqlTemplates.All([.. _services.Settings.Current.Templates, .. SharedTemplates], Dialect.Name);
 
     /// <summary>Values of the automatic template variables now.</summary>
     public TemplateContext TemplateContext => new(DateTimeOffset.Now, Environment.UserName, CurrentSchema);

@@ -144,6 +144,10 @@
                       ToolTip.Tip="{l:Tr Console.SeveralTargets}" AutomationProperties.Name="{l:Tr Console.SeveralTargets}">
           <c:Icon Kind="Layers" />
         </ToggleButton>
+        <ToggleButton Classes="icon" Width="26" Height="26" Padding="4" Margin="6,0,0,0" IsChecked="{Binding ShowSnippets}"
+                      ToolTip.Tip="{l:Tr Snippets.Title}" AutomationProperties.Name="{l:Tr Snippets.Title}">
+          <c:Icon Kind="Code" />
+        </ToggleButton>
         <ToggleButton Classes="icon" Width="26" Height="26" Padding="4" Margin="6,0,0,0" IsChecked="{Binding ShowHelp}" IsVisible="{Binding HasServerHelp}"
                       ToolTip.Tip="{l:Tr Console.HelpPanel}" AutomationProperties.Name="{l:Tr Console.HelpPanel}">
           <c:Icon Kind="CircleQuestionMark" />
@@ -272,6 +276,54 @@
       <Border BorderThickness="{Binding ShowColorBorder, Converter={x:Static vm:ConsoleLook.Stripe}}" BorderBrush="{Binding Color}" Name="EditorArea">
         <Panel Background="{Binding EditorTint}">
           <DockPanel>
+          <!-- Snippets: mine, the server's shared ones and the built-in ones -->
+          <Border DockPanel.Dock="Right" Width="320" IsVisible="{Binding ShowSnippets}" Name="SnippetPanel" BorderThickness="1,0,0,0"
+                  BorderBrush="{DynamicResource DudeBorderBrush}" Background="{DynamicResource DudeSurfaceBrush}">
+            <Grid Margin="8,4" RowDefinitions="Auto,Auto,Auto,*,Auto">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="icon" Width="22" Height="22" Padding="3" Command="{Binding CloseSnippetsCommand}"
+                        ToolTip.Tip="{l:Tr Snippets.Close}" AutomationProperties.Name="{l:Tr Snippets.Close}">
+                  <c:Icon Kind="X" />
+                </Button>
+                <Button DockPanel.Dock="Right" Classes="icon" Width="22" Height="22" Padding="3" Command="{Binding RefreshSnippetsCommand}"
+                        ToolTip.Tip="{l:Tr Snippets.Refresh}" AutomationProperties.Name="{l:Tr Snippets.Refresh}">
+                  <c:Icon Kind="RefreshCw" />
+                </Button>
+                <TextBlock Text="{l:Tr Snippets.Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </DockPanel>
+              <WrapPanel Grid.Row="1" ItemSpacing="6" LineSpacing="4" Margin="0,4">
+                <Button Padding="8,2" Content="{l:Tr Snippets.Insert}" Command="{Binding InsertSnippetCommand}" AutomationProperties.Name="{l:Tr Snippets.Insert}" />
+                <Button Padding="8,2" Content="{l:Tr Snippets.Copy}" Command="{Binding CopySnippetCommand}" AutomationProperties.Name="{l:Tr Snippets.Copy}" />
+                <Button Padding="8,2" Content="{l:Tr Snippets.Add}" Command="{Binding AddSnippetCommand}" AutomationProperties.Name="{l:Tr Snippets.Add}" />
+                <Button Padding="8,2" Content="{l:Tr Snippets.Share}" Command="{Binding ShareSnippetCommand}" IsVisible="{Binding CanShareSnippet}"
+                        AutomationProperties.Name="{l:Tr Snippets.Share}" />
+                <Button Padding="8,2" Content="{l:Tr Snippets.Delete}" Command="{Binding DeleteSnippetCommand}" IsVisible="{Binding CanEditSnippet}"
+                        AutomationProperties.Name="{l:Tr Snippets.Delete}" />
+              </WrapPanel>
+              <TextBlock Grid.Row="2" Text="{Binding SnippetStatus}" Classes="muted" FontSize="11" TextWrapping="Wrap" Name="SnippetStatus"
+                         IsVisible="{Binding SnippetStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <StackPanel Grid.Row="4" Spacing="4" Margin="0,6,0,0" IsVisible="{Binding CanEditSnippet}">
+                <TextBox Text="{Binding SnippetName}" PlaceholderText="{l:Tr Settings.TemplateName}" AutomationProperties.Name="{l:Tr Settings.TemplateName}" />
+                <TextBox Text="{Binding SnippetDescription}" PlaceholderText="{l:Tr Settings.TemplateDescription}" AutomationProperties.Name="{l:Tr Settings.TemplateDescription}" />
+                <TextBox Text="{Binding SnippetBody}" AcceptsReturn="True" TextWrapping="Wrap" Height="72" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                         AutomationProperties.Name="{l:Tr Settings.TemplateBody}" />
+                <Button Padding="8,2" Content="{l:Tr Snippets.Save}" Command="{Binding SaveSnippetCommand}" AutomationProperties.Name="{l:Tr Snippets.Save}" />
+              </StackPanel>
+              <ListBox Grid.Row="3" MinHeight="80" ItemsSource="{Binding Snippets}" SelectedItem="{Binding SelectedSnippet}" AutomationProperties.Name="{l:Tr Snippets.List}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SnippetItem">
+                    <StackPanel>
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding OriginText}" Classes="muted" FontSize="10" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontFamily="{DynamicResource DudeEditorFontFamily}" />
+                      </DockPanel>
+                      <TextBlock Text="{Binding Description}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </Border>
           <!-- Context help: the server's reference for the keyword or function at the caret -->
           <Border DockPanel.Dock="Right" Width="380" IsVisible="{Binding ShowHelp}" Name="HelpPanel" BorderThickness="1,0,0,0"
                   BorderBrush="{DynamicResource DudeBorderBrush}" Background="{DynamicResource DudeSurfaceBrush}">

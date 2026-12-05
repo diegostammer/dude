@@ -372,4 +372,97 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         await Until(() => browser.Location == "contents", "the contents");
         await h.Services.Connections.DisconnectAllAsync();
     }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0147", "EDIT-0148", "EDIT-0149")]
+    public Task Mysql_snippets_are_kept_edited_inserted_copied_and_shared_on_the_server() => SnippetsAsync(MySqlConsoleServers.MySqlImage, "My shop");
+
+    [AvaloniaFact]
+    [Feature("EDIT-0147", "EDIT-0148", "EDIT-0149")]
+    public Task Mariadb_snippets_are_kept_edited_inserted_copied_and_shared_on_the_server() => SnippetsAsync(MySqlConsoleServers.MariaDbImage, "Maria shop");
+
+    private async Task SnippetsAsync(string image, string name)
+    {
+        var product = string.Empty;
+        using (var h = (await ConsoleAsync(image, name)).H)
+        {
+            var u = new User(h);
+            var console = (QueryConsoleViewModel)h.ViewModel.Factory.ActiveDocument!;
+            product = console.Dialect.Product!;
+            u.Write(h, console, "SELECT id, note FROM orders WHERE id > 10;");
+            u.Click(h.In<Avalonia.Controls.Primitives.ToggleButton>(console, T("Snippets.Title")));
+            await Until(() => console.Snippets.Any(s => s.Origin == SnippetOrigin.BuiltIn), "the snippets");
+            console.Snippets.ShouldNotContain(s => s.Origin == SnippetOrigin.Shared, "nobody has shared one yet");
+
+            // Mine: added from the editor's text, then renamed and edited.
+            u.Click(h.In<Button>(console, T("Snippets.Add")));
+            await u.AnswerPrompt(h, "late_orders");
+            console.SelectedSnippet.ShouldNotBeNull().Name.ShouldBe("late_orders");
+            console.SelectedSnippet.Origin.ShouldBe(SnippetOrigin.Mine);
+            u.TypeInto(h.In<TextBox>(console, T("Settings.TemplateName")), "big_orders");
+            u.TypeInto(h.In<TextBox>(console, T("Settings.TemplateBody")), "SELECT id, note FROM orders WHERE id > $amount$$END$;");
+            u.Click(h.In<Button>(console, T("Snippets.Save")));
+            var mine = h.Services.Settings.Current.Templates.ShouldHaveSingleItem();
+            mine.Name.ShouldBe("big_orders");
+            mine.Body.ShouldBe("SELECT id, note FROM orders WHERE id > $amount$$END$;");
+            console.Snippets.ShouldNotContain(s => s.Name == "late_orders");
+
+            // Inserted at the caret (its field ready to type over), or copied to the clipboard.
+            u.Write(h, console, "-- report\n");
+            u.CaretTo(console.Text.Length);
+            u.Click(h.In<Button>(console, T("Snippets.Insert")));
+            console.Text.ShouldBe("-- report\nSELECT id, note FROM orders WHERE id > amount;");
+            u.Click(h.In<Button>(console, T("Snippets.Copy")));
+            (await h.ClipboardText()).ShouldBe("SELECT id, note FROM orders WHERE id > amount;");
+            h.In<TextBlock>(console, "SnippetStatus").Text.ShouldBe(Loc("Snippets.Copied", "big_orders"));
+            console.Templates.ShouldContain(t => t.Name == "big_orders", "typed by name too");
+
+            // Shared on the server: everyone who uses it sees it.
+            u.Click(h.In<Button>(console, T("Snippets.Share")));
+            await Until(() => console.SelectedSnippet is { Origin: SnippetOrigin.Shared, Name: "big_orders" }, "the shared snippet");
+            h.Screenshot(product == "MariaDB" ? "mariadb-snippets" : "mysql-snippets");
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+
+        // Another user, with settings of their own, finds the shared snippet; the schema that keeps it stays out of sight.
+        using (var h = (await ConsoleAsync(image, name)).H)
+        {
+            var u = new User(h);
+            var console = (QueryConsoleViewModel)h.ViewModel.Factory.ActiveDocument!;
+            h.Services.Settings.Current.Templates.ShouldBeEmpty();
+            console.Schemas.ShouldContain("shop");
+            console.Schemas.ShouldNotContain(".dude");
+            u.RunFromPalette(T("Snippets.Title"));
+            await Until(() => console.Snippets.Any(s => s.Origin == SnippetOrigin.Shared), "the server's snippets");
+            u.ClickRow(h.In<ListBox>(console, T("Snippets.List")), "big_orders");
+            console.SelectedSnippet!.Origin.ShouldBe(SnippetOrigin.Shared);
+            u.TryFind<Button>(T("Snippets.Share")).ShouldBeNull("it is shared already");
+
+            // Edited and renamed for everyone, then removed.
+            u.TypeInto(h.In<TextBox>(console, T("Settings.TemplateName")), "orders_over");
+            u.TypeInto(h.In<TextBox>(console, T("Settings.TemplateDescription")), "Orders over an amount");
+            u.Click(h.In<Button>(console, T("Snippets.Save")));
+            await Until(() => console.SelectedSnippet is { Origin: SnippetOrigin.Shared, Name: "orders_over" }, "the renamed snippet");
+            u.Write(h, console, "SELECT name, description FROM `.dude`.snippets");
+            u.Press(PhysicalKey.Enter, Ctrl);
+            await Until(() => !console.IsRunning && console.Results.Any(r => r.Columns.Count == 2 && r.Columns[0].Name == "name"), "the snippets table");
+            console.Results.Last(r => r.Columns[0].Name == "name").Rows.ShouldHaveSingleItem()[0].ShouldBe("orders_over");
+            u.Click(h.In<Button>(console, T("Snippets.Refresh")));
+            await Until(() => console.Snippets.Any(s => s.Name == "orders_over" && s.Description == "Orders over an amount"), "the description");
+            u.ClickRow(h.In<ListBox>(console, T("Snippets.List")), "orders_over");
+            u.Click(h.In<Button>(console, T("Snippets.Delete")));
+            await Until(() => console.Snippets.All(s => s.Origin != SnippetOrigin.Shared), "the shared snippet removed");
+
+            // Mine are removed the same way; built-in ones cannot be changed.
+            u.Click(h.In<Button>(console, T("Snippets.Add")));
+            await u.AnswerPrompt(h, "scratch");
+            u.Click(h.In<Button>(console, T("Snippets.Delete")));
+            h.Services.Settings.Current.Templates.ShouldBeEmpty();
+            u.ClickRow(h.In<ListBox>(console, T("Snippets.List")), "sel");
+            console.CanEditSnippet.ShouldBeFalse();
+            u.Click(h.In<Button>(console, T("Snippets.Close")));
+            console.ShowSnippets.ShouldBeFalse();
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+    }
 }
