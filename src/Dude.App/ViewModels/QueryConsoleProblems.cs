@@ -4,6 +4,7 @@ using Dude.App.Localization;
 using Dude.Sdk.Dialects;
 using Dude.Sql.Analysis;
 using Dude.Sql.Editing;
+using Dude.Tools.SqlServer;
 
 namespace Dude.App.ViewModels;
 
@@ -12,6 +13,9 @@ public enum ProblemKind
 {
     /// <summary>The server rejected a statement of the last run.</summary>
     Server,
+
+    /// <summary>The parser finds a syntax error.</summary>
+    Syntax,
 
     /// <summary>An inspection found a mistake the server would reject or misread.</summary>
     Semantic,
@@ -76,9 +80,20 @@ public sealed partial class QueryConsoleViewModel
     private void RefreshProblems()
     {
         var problems = new List<EditorProblem>(_serverErrors);
-        foreach (var found in SqlInspections.Inspect(Text, Dialect, _metadata() ?? _schemaModel))
+        if (InsightEnabled)
         {
-            problems.Add(new EditorProblem(ProblemKind.Semantic, found.Start, found.Length, LineOf(found.Start), InspectionText(found, Dialect).Message));
+            if (Dialect is TSqlDialect tsql)
+            {
+                foreach (var error in TSqlSyntax.Check(Text, tsql))
+                {
+                    problems.Add(new EditorProblem(ProblemKind.Syntax, error.Start, error.Length, LineOf(error.Start), error.Message));
+                }
+            }
+
+            foreach (var found in SqlInspections.Inspect(Text, Dialect, Model))
+            {
+                problems.Add(new EditorProblem(ProblemKind.Semantic, found.Start, found.Length, LineOf(found.Start), InspectionText(found, Dialect).Message));
+            }
         }
 
         foreach (var word in Misspellings)
@@ -100,6 +115,7 @@ public sealed partial class QueryConsoleViewModel
         [SqlInspections.OrderByInSubquery] = (_, _) => (Loc.Instance["Inspect.OrderBySubquery"], string.Empty),
         [SqlInspections.FunctionVersion] = (p, _) => (Loc.Instance.Format("Inspect.FunctionVersion", p.Subject, p.Detail), string.Empty),
         [SqlInspections.ArgumentCount] = (p, _) => (Loc.Instance.Format("Inspect.ArgumentCount", [p.Subject, .. p.Detail!.Split('|')]), string.Empty),
+        [SqlInspections.UnknownObject] = (p, _) => (Loc.Instance.Format("Inspect.UnknownObject", p.Subject), string.Empty),
         [SqlInspections.FirstInBatch] = (p, _) => (Loc.Instance.Format("Inspect.FirstInBatch", p.Subject), Loc.Instance["Inspect.AddGo"]),
     };
 

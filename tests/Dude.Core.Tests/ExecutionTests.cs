@@ -189,6 +189,27 @@ public class QueryHistoryTests : IDisposable
     }
 
     [Fact]
+    [Feature("EXEC-0004", "EXEC-0006")]
+    public void The_history_keeps_the_newest_entries_up_to_its_size_and_lists_one_consoles_own()
+    {
+        var keep = 3;
+        using var history = new QueryHistory(_dir.Combine("capped.db")) { MaxEntries = () => keep };
+        var first = history.Add(new HistoryEntry { Sql = "SELECT 1", Origin = "console:a" });
+        foreach (var n in new[] { 2, 3, 4 })
+        {
+            history.Add(new HistoryEntry { Sql = $"SELECT {n}", Origin = n % 2 == 0 ? "console:b" : "console:a" });
+        }
+
+        history.Search().Select(e => e.Sql).ShouldBe(["SELECT 4", "SELECT 3", "SELECT 2"]);
+        history.Search(new HistoryQuery { Origin = "console:b" }).Select(e => e.Sql).ShouldBe(["SELECT 4", "SELECT 2"]);
+        history.Delete(first.Id).ShouldBeFalse("the cap took it already");
+        history.Delete(history.Search()[0].Id).ShouldBeTrue();
+        keep = 0;
+        history.Add(new HistoryEntry { Sql = "SELECT 5" });
+        history.Search().Count.ShouldBe(3);
+    }
+
+    [Fact]
     [Feature("ADMN-0034", "ADMN-0035", "ADMN-0147")]
     public void Keeps_a_tamper_evident_audit_log()
     {

@@ -56,6 +56,7 @@ public static class SqlTemplates
         new("crt", "CREATE TABLE", "CREATE TABLE $table$ (\n    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n    $END$\n);"),
         new("hdr", "Script header", "-- $title$\n-- $USER$, $DATE$ $TIME$\nSET search_path = $SCHEMA$;\n$END$"),
         new("do", "Anonymous code block", "DO $$$$\nBEGIN\n    $END$\nEND\n$$$$;") { Dialect = "postgresql" },
+        .. ScriptTemplates.Snippets,
     ];
 
     /// <summary>The templates to offer: the user's (which replace built-ins of the same name), then the built-in ones.</summary>

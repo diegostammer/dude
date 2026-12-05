@@ -107,6 +107,36 @@ public class TSqlFormatterTests
         F("if 1 = 1 select 1", new FormatOptions { UseTabs = true }).ShouldBe("IF 1 = 1\n\tSELECT 1\n");
         SqlFormatter.Minify("SELECT  [a] -- x\n FROM #t", TSqlDialects.Any).ShouldBe("SELECT [a] FROM #t");
     }
+
+    [Fact]
+    public void Joins_aliases_alignment_and_brackets_follow_the_formatter_options()
+    {
+        const string sql = "select [o].[id] oid, sum(i.price) as total, [order date] d from [sales].[orders] o join items i on i.order_id = o.id";
+        F(sql, new FormatOptions { BreakBeforeOn = false }).ShouldBe(
+            "SELECT [o].[id] oid,\n    sum(i.price) AS total,\n    [order date] d\nFROM [sales].[orders] o\nJOIN items i ON i.order_id = o.id\n");
+        F(sql, new FormatOptions { AliasStyle = AliasStyle.WithAs, Brackets = BracketStyle.Remove, AlignAliases = true }).ShouldBe(
+            "SELECT o.id      AS oid,\n    sum(i.price) AS total,\n    [order date] AS d\nFROM sales.orders AS o\nJOIN items AS i\n    ON i.order_id = o.id\n");
+        F(sql, new FormatOptions { AliasStyle = AliasStyle.WithoutAs, KeywordCase = WordCase.Lower }).ShouldBe(
+            "select [o].[id] oid,\n    sum(i.price) total,\n    [order date] d\nfrom [sales].[orders] o\njoin items i\n    on i.order_id = o.id\n");
+
+        // Not aliases: TOP's count, names after a dot, values in brackets or CASE, AS of CAST.
+        F("select top 5 a, top (5) b from t", new FormatOptions { AliasStyle = AliasStyle.WithAs, OneItemPerLine = false }).ShouldBe("SELECT TOP 5 a, TOP (5) b\nFROM t\n");
+        F("select cast(a as int) x, (select 1) y, case when a = 1 then b end c from t", new FormatOptions { AliasStyle = AliasStyle.WithoutAs, OneItemPerLine = false })
+            .ShouldBe("SELECT cast(a AS INT) x, (\n    SELECT 1\n) y, CASE\n    WHEN a = 1 THEN b\nEND c\nFROM t\n");
+        F("select 1 as [x y], 'a' b from t", new FormatOptions { AliasStyle = AliasStyle.WithAs, OneItemPerLine = false }).ShouldBe("SELECT 1 AS [x y], 'a' AS b\nFROM t\n");
+        F("select x from (select a b from t) s", new FormatOptions { AliasStyle = AliasStyle.WithAs, OneItemPerLine = false })
+            .ShouldBe("SELECT x\nFROM (\n    SELECT a AS b\n    FROM t\n) AS s\n");
+        F("select 1 as [x], 2 as 'y' from t", new FormatOptions { AliasStyle = AliasStyle.WithoutAs, OneItemPerLine = false }).ShouldBe("SELECT 1 [x], 2 AS 'y'\nFROM t\n");
+        F("select case a as b end from t", new FormatOptions { AliasStyle = AliasStyle.WithoutAs }).ShouldContain("a AS b", Case.Sensitive, "not an alias inside CASE");
+        F("select a from t order by a b", new FormatOptions { AliasStyle = AliasStyle.WithAs }).ShouldEndWith("ORDER BY a b\n", Case.Sensitive, "no aliases in ORDER BY");
+        F("select a) b from t", new FormatOptions { AliasStyle = AliasStyle.WithAs }).ShouldBe("SELECT a) AS b\nFROM t\n", "an unopened bracket");
+        F("select [select], [a], [1a], [] from t", new FormatOptions { Brackets = BracketStyle.Remove, OneItemPerLine = false }).ShouldBe("SELECT [select], a, [1a], []\nFROM t\n");
+
+        // Alignment needs two aliased items in a row and leaves comments alone.
+        F("select a as x, b from t", new FormatOptions { AlignAliases = true }).ShouldBe("SELECT a AS x,\n    b\nFROM t\n");
+        F("select a as x, bb as y, c from t", new FormatOptions { AlignAliases = true }).ShouldBe("SELECT a AS x,\n    bb   AS y,\n    c\nFROM t\n");
+        F("select a -- as z\n as x, b as y from t", new FormatOptions { AlignAliases = true }).ShouldBe("SELECT a -- as z\n    AS x,\n    b AS y\nFROM t\n");
+    }
 }
 
 public class TSqlCompletionTests

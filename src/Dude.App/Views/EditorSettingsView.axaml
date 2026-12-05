@@ -23,6 +23,27 @@
     <TextBlock Text="{l:Tr Settings.ConsoleTitle}" />
     <TextBox Text="{Binding EditorConsoleTitle}" Width="320" HorizontalAlignment="Left" PlaceholderText="{}{datasource} ({n})" AutomationProperties.Name="{l:Tr Settings.ConsoleTitle}" />
     <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.ConsoleTitleHelp}" />
+    <TextBlock Classes="h2" Text="{l:Tr Settings.IntelliSense}" Margin="0,8,0,0" />
+    <CheckBox IsChecked="{Binding EditorCompletionOnTyping}" Content="{l:Tr Settings.CompletionOnTyping}" />
+    <CheckBox IsChecked="{Binding EditorParameterInfoOnTyping}" Content="{l:Tr Settings.ParameterInfoOnTyping}" />
+    <CheckBox IsChecked="{Binding EditorUnderlineErrors}" Content="{l:Tr Settings.UnderlineErrors}" />
+    <TextBlock Text="{l:Tr Settings.SuggestionCase}" />
+    <ComboBox ItemsSource="{Binding WordCases}" SelectedItem="{Binding EditorSuggestionCase}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.SuggestionCase}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <TextBlock Text="{l:Tr Settings.IntelliSenseMaxKb}" />
+    <NumericUpDown Value="{Binding EditorIntelliSenseMaxKb}" Minimum="0" Maximum="1048576" Increment="256" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Settings.IntelliSenseMaxKb}" />
+    <CheckBox IsChecked="{Binding EditorShowLineNumbers}" Content="{l:Tr Settings.ShowLineNumbers}" AutomationProperties.Name="{l:Tr Settings.ShowLineNumbers}" />
+    <CheckBox IsChecked="{Binding EditorVirtualSpace}" Content="{l:Tr Settings.VirtualSpace}" AutomationProperties.Name="{l:Tr Settings.VirtualSpace}" />
+    <TextBlock Text="{l:Tr Settings.FastScrollMultiplier}" />
+    <NumericUpDown Value="{Binding EditorFastScrollMultiplier}" Minimum="1" Maximum="50" Increment="1" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Settings.FastScrollMultiplier}" />
+    <CheckBox IsChecked="{Binding EditorAskToSaveOnClose}" Content="{l:Tr Settings.AskToSaveOnClose}" AutomationProperties.Name="{l:Tr Settings.AskToSaveOnClose}" />
     <CheckBox IsChecked="{Binding EditorVimMode}" Content="{l:Tr Settings.VimMode}" />
     <CheckBox IsChecked="{Binding EditorStickyLines}" Content="{l:Tr Settings.StickyLines}" />
     <CheckBox IsChecked="{Binding EditorScrollbarLens}" Content="{l:Tr Settings.ScrollbarLens}" />
@@ -50,5 +71,6 @@
     <CheckBox IsChecked="{Binding ColorAreasToolbar}" Content="{l:Tr Settings.ColorToolbar}" />
     <CheckBox IsChecked="{Binding ColorAreasResults}" Content="{l:Tr Settings.ColorResults}" />
     <CheckBox IsChecked="{Binding ColorAreasTabs}" Content="{l:Tr Settings.ColorTabs}" />
+    <CheckBox IsChecked="{Binding ColorAreasStatusBar}" Content="{l:Tr Settings.ColorStatusBar}" />
   </StackPanel>
 </UserControl>

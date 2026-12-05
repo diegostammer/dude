@@ -326,6 +326,7 @@
             <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Cmd.ConnectionCatalog}" Command="{Binding OpenCatalogCommand}" />
             <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Explorer.NewFolder}" Command="{Binding NewFolderCommand}" />
             <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Explorer.RunInDocker}" Command="{Binding RunInDockerCommand}" />
+            <MenuItem Header="{l:Tr Explorer.QueryGroup}" Command="{Binding QueryGroupCommand}" IsVisible="{Binding IsFolderSelected}" />
             <MenuItem Header="{l:Tr Explorer.RenameFolder}" Command="{Binding RenameFolderCommand}" IsVisible="{Binding IsFolderSelected}" />
             <MenuItem Header="{l:Tr Explorer.Appearance}" Command="{Binding ChangeAppearanceCommand}" IsVisible="{Binding CanChangeAppearance}" />
             <MenuItem Header="{l:Tr Explorer.MoveTo}" Command="{Binding MoveToFolderCommand}" IsVisible="{Binding CanMove}" />

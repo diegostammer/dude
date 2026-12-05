@@ -124,6 +124,7 @@
           <MenuItem Header="{l:Tr Cmd.RenameTab}" Command="{Binding RunCommandCommand}" CommandParameter="tab.rename" />
           <MenuItem Header="{l:Tr Cmd.MoveTabLeft}" Command="{Binding RunCommandCommand}" CommandParameter="tab.moveLeft" />
           <MenuItem Header="{l:Tr Cmd.MoveTabRight}" Command="{Binding RunCommandCommand}" CommandParameter="tab.moveRight" />
+          <MenuItem Header="{l:Tr Cmd.SortTabs}" Command="{Binding RunCommandCommand}" CommandParameter="tab.sort" />
           <Separator />
           <MenuItem Header="{l:Tr Cmd.SplitRight}" Command="{Binding RunCommandCommand}" CommandParameter="tab.splitRight" />
           <MenuItem Header="{l:Tr Cmd.SplitDown}" Command="{Binding RunCommandCommand}" CommandParameter="tab.splitDown" />

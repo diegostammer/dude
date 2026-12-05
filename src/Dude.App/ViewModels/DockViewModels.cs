@@ -276,6 +276,10 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public NotificationsToolViewModel NotificationsTool { get; } = new(services.Notifications);
 
+    public TemplateExplorerToolViewModel TemplateExplorer { get; } = new(services);
+
+    public BookmarksToolViewModel Bookmarks { get; } = new();
+
     public LogToolViewModel LogTool { get; } = new(services.Logs);
 
     public TasksToolViewModel TasksTool { get; } = new(services.Tasks);
@@ -323,6 +327,8 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         SqlProjects.Title = Loc.Instance["SqlProj.Title"];
         Properties.Title = Loc.Instance["Properties.Title"];
         NotificationsTool.Title = Loc.Instance["Notifications.Title"];
+        TemplateExplorer.Title = Loc.Instance["Templates.Title"];
+        Bookmarks.Title = Loc.Instance["Bookmarks.Title"];
         LogTool.Title = Loc.Instance["Log.Title"];
         TasksTool.Title = Loc.Instance["Tasks.Title"];
         HistoryTool.Title = Loc.Instance["History.Title"];
@@ -336,7 +342,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     {
         Documents = NewDocumentDock("documents", Welcome);
         LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer, Files, SqlProjects);
-        RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool);
+        RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool, TemplateExplorer, Bookmarks);
         BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool);
         var center = new ProportionalDock
         {
@@ -436,6 +442,19 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     // ---- Activation and history --------------------------------------------------------------
 
+    /// <summary>The Bookmarks window follows the bookmarks of every console added (once per console, wherever it moves).</summary>
+    public override void OnDockableAdded(IDockable? dockable)
+    {
+        base.OnDockableAdded(dockable);
+        if (dockable is QueryConsoleViewModel console)
+        {
+            console.BookmarksChanged -= RefreshBookmarks;
+            console.BookmarksChanged += RefreshBookmarks;
+        }
+    }
+
+    private void RefreshBookmarks(object? sender, EventArgs e) => Bookmarks.Refresh();
+
     public override void OnActiveDockableChanged(IDockable? dockable)
     {
         base.OnActiveDockableChanged(dockable);
@@ -464,6 +483,34 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         }
 
         ActiveChanged?.Invoke(this, dockable);
+    }
+
+    /// <summary>Whether a tab must ask before it closes (an open transaction, unsaved changes); set by the window.</summary>
+    public Func<DudeDocument, bool> NeedsConfirmClose { get; set; } = _ => false;
+
+    /// <summary>Asks before a tab closes and settles what it holds; true lets it close. Set by the window.</summary>
+    public Func<DudeDocument, Task<bool>> ConfirmClose { get; set; } = _ => Task.FromResult(true);
+
+    private readonly HashSet<IDockable> _confirmedClose = [];
+
+    public override bool OnDockableClosing(IDockable? dockable)
+    {
+        if (dockable is DudeDocument document && !_confirmedClose.Remove(document) && NeedsConfirmClose(document))
+        {
+            _ = ConfirmThenCloseAsync(document);
+            return false;
+        }
+
+        return base.OnDockableClosing(dockable);
+    }
+
+    private async Task ConfirmThenCloseAsync(DudeDocument document)
+    {
+        if (await ConfirmClose(document).ConfigureAwait(true))
+        {
+            _confirmedClose.Add(document);
+            CloseDockable(document);
+        }
     }
 
     public override void OnDockableClosed(IDockable? dockable)
@@ -555,7 +602,26 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         }
 
         Show(document);
+        LimitTabs(document);
         return document;
+    }
+
+    /// <summary>With a tab limit set, closes the least recently used tabs beyond it that are neither pinned nor hold unsaved work (never the one just opened).</summary>
+    private void LimitTabs(DudeDocument opened)
+    {
+        var open = OpenDocuments;
+        var limit = services.Settings.Current.Tabs.MaxOpenTabs;
+        if (limit <= 0 || open.Count <= limit)
+        {
+            return;
+        }
+
+        // Pinned tabs cannot close; a tab never activated counts as the oldest ((uint)-1 is the largest index).
+        var spare = open.Where(d => d != opened && d.CanClose && !NeedsConfirmClose(d)).OrderByDescending(d => (uint)_recent.IndexOf(d));
+        foreach (var old in spare.Take(open.Count - limit).ToList())
+        {
+            CloseDockable(old);
+        }
     }
 
     // ---- Tab operations ----------------------------------------------------------------------
@@ -677,6 +743,29 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         }
     }
 
+    /// <summary>Sorts the tabs of the active tab's group by title; pinned tabs stay first, in their order.</summary>
+    public void SortTabs()
+    {
+        if (ActiveDocument is not { Owner: IDock owner } active)
+        {
+            return;
+        }
+
+        var tabs = owner.VisibleDockables!;
+        var documents = tabs.OfType<DudeDocument>().ToList();
+        var sorted = documents.Where(d => d.IsPinned)
+            .Concat(documents.Where(d => !d.IsPinned).OrderBy(d => d.Title, StringComparer.CurrentCultureIgnoreCase)).ToList();
+        for (var i = 0; i < sorted.Count; i++)
+        {
+            if (tabs.IndexOf(sorted[i]) != i)
+            {
+                MoveDockable(owner, sorted[i], tabs[i]);
+            }
+        }
+
+        SetActiveDockable(active);
+    }
+
     /// <summary>Moves the active tab into a new group beside the current one (side-by-side editing).</summary>
     public void Split(DockOperation operation, DudeDocument? document = null)
     {
@@ -730,7 +819,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     public IReadOnlyList<IDockable> ToolsOf(string side) => side switch
     {
         "left" => [Explorer, Files, SqlProjects],
-        "right" => [Properties, NotificationsTool],
+        "right" => [Properties, NotificationsTool, TemplateExplorer, Bookmarks],
         _ => [LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool],
     };
 
@@ -897,5 +986,5 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     }
 
     /// <summary>Every tool window, whether shown or hidden.</summary>
-    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, SqlProjects, Properties, NotificationsTool, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool];
+    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, SqlProjects, Properties, NotificationsTool, TemplateExplorer, Bookmarks, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool];
 }

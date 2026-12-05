@@ -96,6 +96,9 @@ public class TSqlDialectTests
         var plain = off.WithSqlCmdMode(false);
         (plain.SqlCmdCommands, plain.QuotedIdentifier, plain.CompatibilityLevel, plain.ServerVersion).ShouldBe((false, false, 130, new Version(15, 0)));
         plain.WithQuotedIdentifier(true).SqlCmdCommands.ShouldBeFalse();
+        var batches = plain.WithBatchSeparator("RUN");
+        (batches.BatchSeparator, batches.SqlCmdCommands, batches.QuotedIdentifier, batches.CompatibilityLevel).ShouldBe(("RUN", false, false, 130));
+        (batches.WithSqlCmdMode(true).BatchSeparator, batches.WithQuotedIdentifier(true).BatchSeparator).ShouldBe(("RUN", "RUN"));
         T.LimitNeedsOrderBy.ShouldBeTrue();
     }
 

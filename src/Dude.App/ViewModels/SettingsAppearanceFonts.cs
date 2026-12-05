@@ -16,6 +16,22 @@ public sealed record SyntaxSchemeChoice(SyntaxScheme Value)
 /// <summary>A sample of SQL in one syntax colour, to preview a scheme.</summary>
 public sealed record SyntaxSample(string Text, IBrush Brush);
 
+/// <summary>The user's own colour of one SQL element (keyword, string …); an empty one keeps the scheme's.</summary>
+public sealed class SyntaxColorRow(string label, string color, Action<string> changed)
+{
+    public string Label { get; } = label;
+
+    public string Color
+    {
+        get => color;
+        set
+        {
+            color = value;
+            changed(value);
+        }
+    }
+}
+
 /// <summary>Settings › Appearance: the shell's font and the colours of SQL.</summary>
 public sealed partial class SettingsDocumentViewModel
 {
@@ -49,5 +65,24 @@ public sealed partial class SettingsDocumentViewModel
 
     /// <summary>A keyword, a string, a number, a comment and a variable in the chosen scheme's colours.</summary>
     public IReadOnlyList<SyntaxSample> SyntaxPreview =>
-        [.. ThemeService.SyntaxColors[S.Appearance.SyntaxScheme].Select((color, i) => new SyntaxSample(SampleTexts[i], new SolidColorBrush(Color.Parse(color))))];
+        [.. ThemeService.EffectiveSyntaxColors(S.Appearance).Select((color, i) => new SyntaxSample(SampleTexts[i], new SolidColorBrush(Color.Parse(color))))];
+
+    private static readonly string[] SyntaxElements = ["Keyword", "String", "Number", "Comment", "Special"];
+
+    /// <summary>The user's own colour of each SQL element ("" keeps the scheme's).</summary>
+    public IReadOnlyList<SyntaxColorRow> SyntaxColorRows => [.. SyntaxElements.Select((element, i) => new SyntaxColorRow(
+        Loc.Instance["Settings.SyntaxColor." + element],
+        i < S.Appearance.SyntaxColorOverrides.Count ? S.Appearance.SyntaxColorOverrides[i] : string.Empty,
+        color =>
+        {
+            var overrides = S.Appearance.SyntaxColorOverrides;
+            while (overrides.Count <= i)
+            {
+                overrides.Add(string.Empty);
+            }
+
+            overrides[i] = color.Trim();
+            Save(appearance: true);
+            OnPropertyChanged(nameof(SyntaxPreview));
+        }))];
 }

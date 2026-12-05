@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.BookmarksToolView"
+             x:DataType="vm:BookmarksToolViewModel">
+  <DockPanel>
+    <WrapPanel DockPanel.Dock="Top" Margin="6,4">
+      <TextBox Text="{Binding Filter}" Width="180" Margin="0,0,6,4" PlaceholderText="{l:Tr Bookmarks.Filter}" AutomationProperties.Name="{l:Tr Bookmarks.Filter}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr Bookmarks.GoTo}" Command="{Binding GoToCommand}" IsEnabled="{Binding HasSelection}" AutomationProperties.Name="{l:Tr Bookmarks.GoTo}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr Bookmarks.Rename}" Command="{Binding RenameCommand}" IsEnabled="{Binding HasSelection}" AutomationProperties.Name="{l:Tr Bookmarks.Rename}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr Bookmarks.Folder}" Command="{Binding MoveToFolderCommand}" IsEnabled="{Binding HasSelection}" AutomationProperties.Name="{l:Tr Bookmarks.Folder}" />
+      <Button Padding="8,3" Margin="0,0,6,4" Content="{l:Tr Bookmarks.Remove}" Command="{Binding RemoveCommand}" IsEnabled="{Binding HasSelection}" AutomationProperties.Name="{l:Tr Bookmarks.Remove}" />
+    </WrapPanel>
+    <ListBox Name="BookmarkList" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Bookmarks.Title}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:BookmarkRow">
+          <StackPanel>
+            <TextBlock Text="{Binding Name}" />
+            <TextBlock Text="{Binding Where}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

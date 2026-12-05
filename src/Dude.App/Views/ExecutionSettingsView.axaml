@@ -27,6 +27,20 @@
     <NumericUpDown Value="{Binding MaxShownValueLength}" Minimum="0" Maximum="1000000" Increment="10" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.MaxShownValueLength}" />
     <TextBlock Text="{l:Tr Settings.MaxHistoryLength}" />
     <NumericUpDown Value="{Binding MaxHistoryLength}" Minimum="0" Maximum="100000000" Increment="100" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.MaxHistoryLength}" />
+    <TextBlock Text="{l:Tr Settings.MaxHistoryEntries}" />
+    <NumericUpDown Value="{Binding MaxHistoryEntries}" Minimum="0" Maximum="100000000" Increment="100" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.MaxHistoryEntries}" />
+    <TextBlock Text="{l:Tr Settings.HistoryDoubleClick}" />
+    <ComboBox ItemsSource="{Binding HistoryActions}" SelectedItem="{Binding HistoryDoubleClick}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.HistoryDoubleClick}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <TextBlock Text="{l:Tr Settings.NotifyAfterSeconds}" />
+    <NumericUpDown Value="{Binding NotifyAfterSeconds}" Minimum="0" Maximum="86400" Increment="5" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.NotifyAfterSeconds}" />
+    <TextBlock Text="{l:Tr Settings.KillAfterCancelSeconds}" />
+    <NumericUpDown Value="{Binding KillAfterCancelSeconds}" Minimum="0" Maximum="3600" Increment="5" FormatString="0" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Settings.KillAfterCancelSeconds}" />
     <TextBlock Text="{l:Tr Console.ResultLayout}" />
     <ComboBox ItemsSource="{Binding ResultLayouts}" SelectedItem="{Binding ResultLayout}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.ResultLayout}">
       <ComboBox.ItemTemplate>

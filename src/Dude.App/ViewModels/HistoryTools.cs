@@ -65,6 +65,14 @@ public sealed partial class HistoryToolViewModel : Tool
     /// <summary>Opens the audit log (set by the window).</summary>
     public Action? ShowAudit { get; set; }
 
+    /// <summary>The console the user works in (set by the window); its own entries can be listed and pasted back into it.</summary>
+    public Func<QueryConsoleViewModel?> ActiveConsole { get; set; } = () => null;
+
+    /// <summary>Lists only the entries of the active console.</summary>
+    [ObservableProperty] public partial bool ThisConsoleOnly { get; set; }
+
+    partial void OnThisConsoleOnlyChanged(bool value) => Refresh();
+
     [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
 
     public ObservableCollection<FilterChoice<Guid?>> Sources { get; } = [];
@@ -124,6 +132,7 @@ public sealed partial class HistoryToolViewModel : Tool
             DataSourceId = Source?.Value,
             Status = Status.Value,
             From = from,
+            Origin = ThisConsoleOnly ? ActiveConsole()?.HistoryOrigin ?? string.Empty : null,
         });
         Entries.Clear();
         foreach (var entry in found)
@@ -147,6 +156,30 @@ public sealed partial class HistoryToolViewModel : Tool
         if (Selected is { } row && SourceOf(row) is { } source)
         {
             OpenConsole?.Invoke(source, row.Entry.Sql, run);
+        }
+    }
+
+    /// <summary>Double-clicking an entry opens it, or runs it when the settings say so.</summary>
+    public void Activate() => Open(run: _services.Settings.Current.Execution.HistoryDoubleClick == Core.Settings.HistoryAction.Run);
+
+    /// <summary>Puts the selected statement into the active console at its caret.</summary>
+    [RelayCommand]
+    public void InsertIntoConsole()
+    {
+        if (Selected is { } row && ActiveConsole() is { } console)
+        {
+            console.InsertText(row.Entry.Sql);
+        }
+    }
+
+    /// <summary>Deletes the selected entry.</summary>
+    [RelayCommand]
+    public void DeleteEntry()
+    {
+        if (Selected is { } row)
+        {
+            _services.History.Delete(row.Entry.Id);
+            Refresh();
         }
     }
 

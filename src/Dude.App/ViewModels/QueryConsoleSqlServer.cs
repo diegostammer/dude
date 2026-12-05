@@ -100,7 +100,24 @@ public sealed partial class QueryConsoleViewModel
     partial void OnSqlCmdModeChanged(bool value) => OnPropertyChanged(nameof(Dialect));
 
     /// <summary>The T-SQL dialect with sqlcmd mode as the console has it; other dialects as they are.</summary>
-    private SqlDialect WithSqlCmdMode(SqlDialect dialect) => dialect is TSqlDialect tsql && tsql.SqlCmdCommands != SqlCmdMode ? tsql.WithSqlCmdMode(SqlCmdMode) : dialect;
+    partial void OnBatchSeparatorChanged(string value)
+    {
+        OnPropertyChanged(nameof(Dialect));
+        Analyze();
+    }
+
+    private SqlDialect WithSqlCmdMode(SqlDialect dialect)
+    {
+        if (dialect is not TSqlDialect tsql)
+        {
+            return dialect;
+        }
+
+        // The console's own batch separator (instead of GO) bounds the batches completion and analysis read.
+        var separator = BatchSeparator.Trim();
+        tsql = separator.Length > 0 && !separator.Equals(tsql.BatchSeparator, StringComparison.OrdinalIgnoreCase) ? tsql.WithBatchSeparator(separator) : tsql;
+        return tsql.SqlCmdCommands != SqlCmdMode ? tsql.WithSqlCmdMode(SqlCmdMode) : tsql;
+    }
 
     /// <summary>The SET statements that put a session in the console's options, one per option in the order of <see cref="DefaultSqlServerSets"/>.</summary>
     internal string[] SqlServerSets()

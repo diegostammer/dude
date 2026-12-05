@@ -168,6 +168,7 @@ public sealed class TSqlDialect : SqlDialect
         CompatibilityLevel = CompatibilityLevel,
         DoubleQuotedStrings = !on,
         SqlCmdCommands = SqlCmdCommands,
+        BatchSeparator = BatchSeparator,
     };
 
     /// <summary>This dialect with sqlcmd mode on (":" command lines and $(variables) are the tool's) or off (plain T-SQL).</summary>
@@ -179,6 +180,19 @@ public sealed class TSqlDialect : SqlDialect
         CompatibilityLevel = CompatibilityLevel,
         DoubleQuotedStrings = DoubleQuotedStrings,
         SqlCmdCommands = on,
+        BatchSeparator = BatchSeparator,
+    };
+
+    /// <summary>This dialect with another word ending batches instead of GO (a console's own batch separator).</summary>
+    public TSqlDialect WithBatchSeparator(string separator) => new()
+    {
+        Product = Product,
+        ServerVersion = ServerVersion,
+        EngineEdition = EngineEdition,
+        CompatibilityLevel = CompatibilityLevel,
+        DoubleQuotedStrings = DoubleQuotedStrings,
+        SqlCmdCommands = SqlCmdCommands,
+        BatchSeparator = separator,
     };
 
     private static int? Number(string? text) => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;

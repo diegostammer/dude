@@ -61,6 +61,10 @@ public sealed partial class MainWindowViewModel
         {
             Prompt.Open(Loc.Instance["Cmd.GoToLine"], $"{file.CaretLine}:{file.CaretColumn}", text => file.GoTo(text));
         }
+        else if (Factory.ActiveDocument is QueryConsoleViewModel console)
+        {
+            Prompt.Open(Loc.Instance["Cmd.GoToLine"], console.CaretPosition, text => console.GoTo(text));
+        }
     }
 
     // ---- Tab labels and clicks ---------------------------------------------------------------------

@@ -136,6 +136,9 @@ public sealed class AppearanceSettings
     /// <summary>The colours of SQL in editors (a custom theme can still set each one).</summary>
     public SyntaxScheme SyntaxScheme { get; set; } = SyntaxScheme.Default;
 
+    /// <summary>Colours of the SQL elements chosen by the user (keyword, string, number, comment, special); "" keeps the scheme's.</summary>
+    public List<string> SyntaxColorOverrides { get; set; } = [];
+
     /// <summary>Fonts tried, in order, for characters the main fonts lack (CJK, Arabic, emoji...).</summary>
     public string FallbackFontFamilies { get; set; } = "Noto Sans CJK SC, Microsoft YaHei, PingFang SC, Noto Sans, Segoe UI Emoji, Noto Color Emoji";
 
@@ -162,6 +165,9 @@ public sealed class TabSettings
 
     /// <summary>How many closed tabs "Reopen closed tab" remembers.</summary>
     public int ClosedTabHistory { get; set; } = 20;
+
+    /// <summary>Most tabs open at once (0 for no limit): opening one more closes the least recently used tab that is neither pinned nor holding unsaved work.</summary>
+    public int MaxOpenTabs { get; set; }
 
     /// <summary>Show data source names in full in tab titles (otherwise long names are shortened).</summary>
     public bool FullDataSourceNames { get; set; }
@@ -509,6 +515,12 @@ public sealed class AppSettings
 
     /// <summary>The user's live templates (they replace built-in ones of the same name).</summary>
     public List<Dude.Sql.Editing.SqlTemplate> Templates { get; set; } = [];
+
+    /// <summary>The user's own script templates of the template explorer (in folders of their own or the built-in ones).</summary>
+    public List<Dude.Sql.Editing.ScriptTemplate> ScriptTemplates { get; set; } = [];
+
+    /// <summary>Template explorer folders the user made (they show even while empty).</summary>
+    public List<string> ScriptTemplateFolders { get; set; } = [];
 
     /// <summary>Saved run configurations (Settings, Run configurations).</summary>
     public List<Dude.Core.Execution.RunConfiguration> RunConfigurations { get; set; } = [];

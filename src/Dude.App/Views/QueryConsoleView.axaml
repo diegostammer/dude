@@ -90,6 +90,23 @@
                 ToolTip.Tip="{l:Tr Console.CopyOneLine}" AutomationProperties.Name="{l:Tr Console.CopyOneLine}">
           <c:Icon Kind="Copy" />
         </Button>
+        <!-- Line commands: comment, uncomment, indent, outdent the selected lines -->
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="CommentLinesButton" Tag="editor.commentLines"
+                ToolTip.Tip="{l:Tr Console.CommentLines}" AutomationProperties.Name="{l:Tr Console.CommentLines}">
+          <c:Icon Kind="MessageSquarePlus" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="UncommentLinesButton" Tag="editor.uncommentLines"
+                ToolTip.Tip="{l:Tr Console.UncommentLines}" AutomationProperties.Name="{l:Tr Console.UncommentLines}">
+          <c:Icon Kind="MessageSquareX" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="IndentLinesButton" Tag="editor.indentLines"
+                ToolTip.Tip="{l:Tr Console.IndentLines}" AutomationProperties.Name="{l:Tr Console.IndentLines}">
+          <c:Icon Kind="ListIndentIncrease" />
+        </Button>
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Name="OutdentLinesButton" Tag="editor.outdentLines"
+                ToolTip.Tip="{l:Tr Console.OutdentLines}" AutomationProperties.Name="{l:Tr Console.OutdentLines}">
+          <c:Icon Kind="ListIndentDecrease" />
+        </Button>
         <!-- Data source, database and schema: the console can move anywhere -->
         <ComboBox ItemsSource="{Binding DataSourceChoices}" SelectedItem="{Binding SelectedDataSource}" MinWidth="110" Height="26" Margin="6,0,0,0"
                   ToolTip.Tip="{l:Tr Console.DataSource}" AutomationProperties.Name="{l:Tr Console.DataSource}">
@@ -305,6 +322,29 @@
       </WrapPanel>
     </Border>
 
+    <!-- Status bar: state, server, login, database, session, last run's time and rows, problems -->
+    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DudeBorderBrush}" Background="{Binding StatusBarBrush}"
+            Name="ConsoleStatusBar" Padding="8,1">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="flat" Padding="6,0" FontSize="11" Command="{Binding ShowProblemsCommand}"
+                Content="{Binding IssueText}" AutomationProperties.Name="{l:Tr Console.HealthMarker}" ToolTip.Tip="{l:Tr Console.HealthMarker}" />
+        <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+          <StackPanel.Styles>
+            <Style Selector="TextBlock">
+              <Setter Property="FontSize" Value="11" />
+            </Style>
+          </StackPanel.Styles>
+          <TextBlock Text="{Binding StatusState}" Name="StatusState" />
+          <TextBlock Text="{Binding StatusServer}" Name="StatusServer" />
+          <TextBlock Text="{Binding StatusLogin}" Name="StatusLogin" />
+          <TextBlock Text="{Binding StatusSession}" Name="StatusSession" />
+          <TextBlock Text="{Binding StatusDatabase}" Name="StatusDatabase" />
+          <TextBlock Text="{Binding StatusElapsed}" Name="StatusElapsed" />
+          <TextBlock Text="{Binding StatusRows}" Name="StatusRows" />
+          <TextBlock Text="{Binding GroupStatus}" Name="GroupStatus" IsVisible="{Binding IsGroupConsole}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
     <Grid RowDefinitions="*,4,Auto,Auto,*" Name="ConsoleGrid">
       <Border BorderThickness="{Binding ShowColorBorder, Converter={x:Static vm:ConsoleLook.Stripe}}" BorderBrush="{Binding Color}" Name="EditorArea">
         <Panel Background="{Binding EditorTint}">
@@ -426,6 +466,7 @@
                 <MenuItem Header="{l:Tr Console.PreviewChanges}" Tag="db.previewChanges" />
                 <MenuItem Header="{l:Tr Console.Evaluate}" InputGesture="Ctrl+Alt+E" Tag="db.evaluate" />
                 <MenuItem Header="{l:Tr Console.Find}" InputGesture="Ctrl+F" Tag="editor.find" />
+                <MenuItem Header="{l:Tr Console.FindInSelection}" Tag="editor.findInSelection" />
                 <MenuItem Header="{l:Tr Console.LookUp}" InputGesture="F12" Tag="editor.lookUpObject" />
                 <MenuItem Header="{l:Tr Console.VisualizePlan}" Tag="db.visualizePlan" />
                 <MenuItem Header="{l:Tr Console.PrintScript}" Tag="db.printScript" />
@@ -441,6 +482,12 @@
                 <Separator />
                 <MenuItem Header="{l:Tr Console.MenuEdit}">
                   <MenuItem Header="{l:Tr Console.ToggleComment}" InputGesture="Ctrl+OemQuestion" Tag="editor.toggleComment" />
+                  <MenuItem Header="{l:Tr Console.CommentLines}" Tag="editor.commentLines" />
+                  <MenuItem Header="{l:Tr Console.UncommentLines}" Tag="editor.uncommentLines" />
+                  <MenuItem Header="{l:Tr Console.IndentLines}" Tag="editor.indentLines" />
+                  <MenuItem Header="{l:Tr Console.OutdentLines}" Tag="editor.outdentLines" />
+                  <MenuItem Header="{l:Tr Console.Tabify}" Tag="editor.tabify" />
+                  <MenuItem Header="{l:Tr Console.Untabify}" Tag="editor.untabify" />
                   <MenuItem Header="{l:Tr Console.UpperCase}" InputGesture="Ctrl+Shift+U" Tag="editor.upperCase" />
                   <MenuItem Header="{l:Tr Console.LowerCase}" Tag="editor.lowerCase" />
                   <MenuItem Header="{l:Tr Console.TrimLines}" Tag="editor.trimLines" />
@@ -472,6 +519,9 @@
                   <MenuItem Header="{l:Tr Console.NextBookmark}" InputGesture="F2" Tag="editor.nextBookmark" />
                   <MenuItem Header="{l:Tr Console.HistoryPrevious}" InputGesture="Alt+PageUp" Tag="db.historyPrevious" />
                   <MenuItem Header="{l:Tr Console.HistoryNext}" InputGesture="Alt+PageDown" Tag="db.historyNext" />
+                  <MenuItem Header="{l:Tr Console.MatchingBracket}" InputGesture="Ctrl+Alt+M" Tag="editor.matchingBracket" />
+                  <MenuItem Header="{l:Tr Console.NavigateBack}" Tag="editor.navigateBack" />
+                  <MenuItem Header="{l:Tr Console.NavigateForward}" Tag="editor.navigateForward" />
                 </MenuItem>
                 <MenuItem Header="{l:Tr Console.MenuCarets}">
                   <MenuItem Header="{l:Tr Console.AddCaretAbove}" InputGesture="Ctrl+Alt+Up" Tag="editor.addCaretAbove" />
@@ -481,10 +531,25 @@
                 <MenuItem Header="{l:Tr Console.MenuTemplates}">
                   <MenuItem Header="{l:Tr Console.InsertTemplate}" InputGesture="Ctrl+Alt+J" Tag="editor.insertTemplate" />
                   <MenuItem Header="{l:Tr Console.SaveTemplate}" Tag="editor.saveTemplate" />
+                  <MenuItem Header="{l:Tr Console.SurroundWith}" Tag="editor.surroundWith" />
+                  <MenuItem Header="{l:Tr Templates.SpecifyValues}" InputGesture="Ctrl+Alt+Shift+M" Tag="editor.specifyTemplateValues" />
                 </MenuItem>
               </ContextMenu>
             </ae:TextEditor.ContextMenu>
           </ae:TextEditor>
+          <!-- Quick info about the name under the pointer (or at the caret), and the parameters of the call at the caret -->
+          <Popup Name="QuickInfoPopup" PlacementTarget="{Binding #Editor}" Placement="Pointer">
+            <Border Classes="card" Padding="8,6" MaxWidth="560">
+              <SelectableTextBlock Name="QuickInfoText" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="12"
+                                   AutomationProperties.Name="{l:Tr Console.QuickInfo}" />
+            </Border>
+          </Popup>
+          <Popup Name="SignaturePopup" PlacementTarget="{Binding #Editor}" Placement="BottomEdgeAlignedLeft">
+            <Border Classes="card" Padding="8,6" MaxWidth="640">
+              <SelectableTextBlock Name="SignatureText" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="12"
+                                   AutomationProperties.Name="{l:Tr Console.ParameterInfo}" />
+            </Border>
+          </Popup>
           <!-- Sticky lines: the headers of the statement and blocks the top line is in -->
           <Border Name="StickyHeader" VerticalAlignment="Top" IsVisible="False" Background="{DynamicResource DudeSurfaceBrush}"
                   BorderBrush="{DynamicResource DudeBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,18,0">
@@ -574,6 +639,23 @@
           <ContentControl Name="InsertGridHost" MaxHeight="240" />
         </DockPanel>
       </Border>
+      <!-- Find and replace in the selection -->
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowSelectionFind}" Name="SelectionFindPanel">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
+            <Button Content="{l:Tr Console.FindNextInSelection}" Command="{Binding FindNextInSelectionCommand}" AutomationProperties.Name="{l:Tr Console.FindNextInSelection}" />
+            <Button Content="{l:Tr Console.ReplaceAllInSelection}" Command="{Binding ReplaceAllInSelectionCommand}" AutomationProperties.Name="{l:Tr Console.ReplaceAllInSelection}" />
+            <Button Content="{l:Tr Common.Close}" Command="{Binding CloseSelectionFindCommand}" AutomationProperties.Name="{l:Tr Console.CloseSelectionFind}" />
+          </StackPanel>
+          <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="4">
+            <TextBox Text="{Binding SelectionFindText}" Width="180" PlaceholderText="{l:Tr Console.SelectionFindText}" AutomationProperties.Name="{l:Tr Console.SelectionFindText}" />
+            <TextBox Text="{Binding SelectionReplaceText}" Width="180" PlaceholderText="{l:Tr Console.SelectionReplaceText}" AutomationProperties.Name="{l:Tr Console.SelectionReplaceText}" />
+            <CheckBox IsChecked="{Binding SelectionFindCase}" Content="{l:Tr Console.SelectionFindCase}" AutomationProperties.Name="{l:Tr Console.SelectionFindCase}" />
+            <CheckBox IsChecked="{Binding SelectionFindRegex}" Content="{l:Tr Console.SelectionFindRegex}" AutomationProperties.Name="{l:Tr Console.SelectionFindRegex}" />
+          </WrapPanel>
+          <TextBlock Text="{Binding SelectionMatches}" Name="SelectionMatches" Margin="0,6,0,0" />
+        </DockPanel>
+      </Border>
       <!-- Morph selection: the selection as a quoted, delimited list -->
       <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowMorph}" Name="MorphPanel">
         <DockPanel>
@@ -594,6 +676,34 @@
                                AutomationProperties.Name="{l:Tr Console.MorphPreview}" />
         </DockPanel>
       </Border>
+      <!-- Specify Values: the <name, type, value> parameters of a template, filled in all at once -->
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowTemplateValues}" Name="TemplateValuesPanel">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
+            <Button Content="{l:Tr Common.Ok}" Command="{Binding ApplyTemplateValuesCommand}" AutomationProperties.Name="{l:Tr Templates.ApplyValues}" />
+            <Button Content="{l:Tr Common.Cancel}" Command="{Binding CloseTemplateValuesCommand}" AutomationProperties.Name="{l:Tr Templates.CloseValues}" />
+          </StackPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="h2" Text="{l:Tr Templates.SpecifyValues}" Margin="0,0,0,6" />
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="180,140,*" Margin="0,0,0,2">
+            <TextBlock Text="{l:Tr Templates.Parameter}" Classes="muted" />
+            <TextBlock Grid.Column="1" Text="{l:Tr Templates.Type}" Classes="muted" />
+            <TextBlock Grid.Column="2" Text="{l:Tr Templates.Value}" Classes="muted" />
+          </Grid>
+          <ScrollViewer MaxHeight="180">
+            <ItemsControl ItemsSource="{Binding TemplateValues}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TemplateValueRow">
+                  <Grid ColumnDefinitions="180,140,*" Margin="0,1">
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Type}" VerticalAlignment="Center" Classes="muted" />
+                    <TextBox Grid.Column="2" Text="{Binding Value}" AutomationProperties.Name="{Binding Name}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
       <!-- The SQL behind a result -->
       <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShownQuery, Converter={x:Static ObjectConverters.IsNotNull}}">
         <DockPanel>
@@ -610,7 +720,7 @@
             <DockPanel>
               <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="4,2" Padding="8,2" Content="{l:Tr Console.ClearOutput}"
                       Command="{Binding ClearOutputCommand}" AutomationProperties.Name="{l:Tr Console.ClearOutput}" />
-              <ListBox ItemsSource="{Binding Output}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Output}" />
+              <ListBox Name="OutputList" ItemsSource="{Binding Output}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.Output}" />
             </DockPanel>
           </TabItem>
           <TabItem Header="{l:Tr Console.Log}" Name="LogTab">

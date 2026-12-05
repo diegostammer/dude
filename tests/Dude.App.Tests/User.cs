@@ -121,6 +121,17 @@ public sealed class User
         Harness.Pump();
     });
 
+    /// <summary>Turns the mouse wheel over the control's centre (positive Y scrolls up), with keys held down.</summary>
+    public void Wheel(Control control, Vector delta, RawInputModifiers modifiers = RawInputModifiers.None) => Operate(() =>
+    {
+        Harness.Pump();
+        var (surface, point) = Centre(control);
+        UiCoverage.RecordControl(control);
+        surface.MouseMove(point, modifiers);
+        surface.MouseWheel(point, delta, modifiers);
+        Harness.Pump();
+    });
+
     /// <summary>Moves the mouse onto <paramref name="control"/> at <paramref name="at"/> and leaves it there (hover help appears).</summary>
     public void Hover(Control control, Point at) => Operate(() =>
     {
