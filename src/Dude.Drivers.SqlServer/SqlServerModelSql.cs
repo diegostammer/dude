@@ -59,6 +59,8 @@ public sealed partial class SqlServerModelSql : IModelSql
 
     public IReadOnlyList<string> DefaultValues => ["NULL", "0", "''", "GETDATE()", "SYSUTCDATETIME()", "NEWID()"];
 
+    public string NewProcedure(string name) => $"CREATE PROCEDURE {name}\nAS\nBEGIN\n    SET NOCOUNT ON;\nEND";
+
     public void ApplyDefaults(ModelOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);

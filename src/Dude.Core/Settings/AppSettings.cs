@@ -277,6 +277,12 @@ public sealed class ModelingSettings
     /// <summary>The LOCK clause the table designer's ALTER TABLE uses by default (DEFAULT leaves it out).</summary>
     public string AlterLock { get; set; } = "DEFAULT";
 
+    /// <summary>
+    /// The table designer may make a change the engine cannot make in place by rebuilding the table (its rows copied aside
+    /// and back); off, such changes are refused.
+    /// </summary>
+    public bool AllowRebuild { get; set; } = true;
+
     /// <summary>Table templates: new tables can start from one (one column per line: name TYPE [PK NN UQ AI UN ZF B DEFAULT x]).</summary>
     public List<TableTemplate> TableTemplates { get; set; } = [new() { Name = "audit", Columns = "id BIGINT PK AI UN\ncreated_at TIMESTAMP NN DEFAULT CURRENT_TIMESTAMP\nupdated_at TIMESTAMP" }];
 }

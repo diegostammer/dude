@@ -15,6 +15,9 @@ public abstract class DesignRow(TableDesignViewModel owner) : ObservableObject
 {
     protected TableDesignViewModel Owner { get; } = owner;
 
+    /// <summary>The designer the row belongs to (what its engine offers).</summary>
+    public TableDesignViewModel Designer => Owner;
+
     protected void Set<T>(T current, T value, Action<T> apply, string label)
     {
         if (!EqualityComparer<T>.Default.Equals(current, value))
@@ -25,6 +28,9 @@ public abstract class DesignRow(TableDesignViewModel owner) : ObservableObject
     }
 
     protected static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// <summary>Shows the row again (the designer's settings it depends on changed).</summary>
+    public void Refresh() => OnPropertyChanged(string.Empty);
 }
 
 /// <summary>A column: name, type and its flags (PK, NN, UQ, B, UN, ZF, AI, G), default, comment and more.</summary>
@@ -96,7 +102,9 @@ public sealed class ColumnRow(TableDesignViewModel owner, ModelColumn column) : 
         {
             if (v)
             {
-                Table.Indexes.Add(new ModelIndex { Name = column.Name + "_UNIQUE", Kind = IndexKind.Unique, Columns = [new() { Column = column.Name }] });
+                // SQL Server names keys per schema: the table's name keeps them apart.
+                var name = Owner.HasClustered ? $"UQ_{Table.Name}_{column.Name}" : column.Name + "_UNIQUE";
+                Table.Indexes.Add(new ModelIndex { Name = name, Kind = IndexKind.Unique, Columns = [new() { Column = column.Name }] });
             }
             else
             {
@@ -133,6 +141,22 @@ public sealed class ColumnRow(TableDesignViewModel owner, ModelColumn column) : 
 
     public string Comment { get => column.Comment ?? string.Empty; set => Set(column.Comment, Blank(value), v => column.Comment = v, Loc.Instance["Design.Field.comment"]); }
 
+    public string IdentitySeed { get => column.IdentitySeed ?? string.Empty; set => Set(column.IdentitySeed, Blank(value), v => column.IdentitySeed = v, Loc.Instance["Properties.Identity"]); }
+
+    public string IdentityIncrement { get => column.IdentityIncrement ?? string.Empty; set => Set(column.IdentityIncrement, Blank(value), v => column.IdentityIncrement = v, Loc.Instance["Properties.Identity"]); }
+
+    public bool Sparse { get => column.Sparse; set => Set(column.Sparse, value, v => column.Sparse = v, Loc.Instance["Model.Sparse"]); }
+
+    /// <summary>"", "ROW START" or "ROW END": the column is a system-time period column.</summary>
+    public static IReadOnlyList<string> Periods { get; } = ["", "ROW START", "ROW END"];
+
+    public string Period { get => column.GeneratedAlways ?? string.Empty; set => Set(column.GeneratedAlways, Blank(value), v => column.GeneratedAlways = v, Loc.Instance["Model.Period"]); }
+
+    public bool Hidden { get => column.Hidden; set => Set(column.Hidden, value, v => column.Hidden = v, Loc.Instance["Model.Hidden"]); }
+
+    /// <summary>The column's name holds the text of the column search (case ignored).</summary>
+    public bool Matches => Owner.ColumnFilter.Length == 0 || column.Name.Contains(Owner.ColumnFilter, StringComparison.OrdinalIgnoreCase);
+
     // Accessible names of the row's check boxes: the flag and the column.
     public string PrimaryKeyName => $"{Loc.Instance["Model.Flag.PK"]} {column.Name}";
 
@@ -156,7 +180,34 @@ public sealed class IndexRow(TableDesignViewModel owner, ModelIndex index) : Des
 {
     public ModelIndex Index => index;
 
-    public static IReadOnlyList<string> Kinds { get; } = [.. Enum.GetNames<IndexKind>()];
+    /// <summary>The kinds of index the engine offers.</summary>
+    public IReadOnlyList<string> Kinds => Owner.IndexKinds;
+
+    /// <summary>"", CLUSTERED or NONCLUSTERED (SQL Server).</summary>
+    public static IReadOnlyList<string> Clusterings { get; } = ["", "CLUSTERED", "NONCLUSTERED"];
+
+    public string Clustering
+    {
+        get => index.Clustered switch { true => "CLUSTERED", false => "NONCLUSTERED", _ => string.Empty };
+        set => Set(index.Clustered, value switch { "CLUSTERED" => true, "NONCLUSTERED" => false, _ => (bool?)null }, v => index.Clustered = v, Loc.Instance["Model.Clustered"]);
+    }
+
+    /// <summary>INCLUDE columns, separated by commas.</summary>
+    public string Included
+    {
+        get => string.Join(", ", index.Included);
+        set => Set(Included, value, v => index.Included = [.. v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)], Loc.Instance["Design.Field.include"]);
+    }
+
+    public string Filter { get => index.Filter ?? string.Empty; set => Set(index.Filter, Blank(value), v => index.Filter = v, Loc.Instance["Model.IndexFilter"]); }
+
+    public string BucketCount
+    {
+        get => index.BucketCount?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        set => Set(index.BucketCount, int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : (int?)null, v => index.BucketCount = v, Loc.Instance["Model.BucketCount"]);
+    }
+
+    public string Options { get => index.Options ?? string.Empty; set => Set(index.Options, Blank(value), v => index.Options = v, Loc.Instance["Model.IndexOptions"]); }
 
     public static IReadOnlyList<string> Methods { get; } = ["", "BTREE", "HASH"];
 
@@ -191,7 +242,8 @@ public sealed class ForeignKeyRow(TableDesignViewModel owner, ModelForeignKey ke
 
     public IReadOnlyList<string> TableNames => Owner.TableNames;
 
-    public static IReadOnlyList<string> Rules { get; } = ["", "RESTRICT", "CASCADE", "SET NULL", "NO ACTION", "SET DEFAULT"];
+    /// <summary>ON DELETE and ON UPDATE rules of the engine ("" for its default).</summary>
+    public IReadOnlyList<string> Rules => Owner.ReferentialActions;
 
     public string Name { get => key.Name; set => Set(key.Name, value.Trim(), v => key.Name = v, Loc.Instance["Explorer.Rename"]); }
 
@@ -248,9 +300,9 @@ public sealed class TriggerRow(TableDesignViewModel owner, ModelTrigger trigger)
 {
     public ModelTrigger Trigger => trigger;
 
-    public static IReadOnlyList<string> Timings { get; } = ["BEFORE", "AFTER"];
+    public IReadOnlyList<string> Timings => Owner.TriggerTimings;
 
-    public static IReadOnlyList<string> Events { get; } = ["INSERT", "UPDATE", "DELETE"];
+    public IReadOnlyList<string> Events => Owner.TriggerEvents;
 
     public string Name { get => trigger.Name; set => Set(trigger.Name, value.Trim(), v => trigger.Name = v, Loc.Instance["Explorer.Rename"]); }
 
@@ -296,12 +348,26 @@ public sealed partial class TableDesignViewModel : ObservableObject
     private readonly Action _changed;
     private readonly Func<IReadOnlyList<string>> _tables;
 
-    public TableDesignViewModel(ModelTable table, IModelSql sql, Func<IReadOnlyList<string>> tables, Action<string> changing, Action changed)
+    public TableDesignViewModel(ModelTable table, IModelSql sql, Func<IReadOnlyList<string>> tables, Action<string> changing, Action changed, string? version = null)
     {
         ArgumentNullException.ThrowIfNull(sql);
         Table = table;
-        DataTypes = sql.DataTypes;
+        Sql = sql;
+        DataTypes = sql.DataTypesFor(version);
         Engines = sql.StorageEngines;
+        IndexKinds = [.. Enum.GetValues<IndexKind>().Where(k => k switch
+        {
+            IndexKind.FullText or IndexKind.Spatial => Has(ModelFeatures.FullTextSpatial),
+            IndexKind.Columnstore => Has(ModelFeatures.Columnstore),
+            IndexKind.Json or IndexKind.Vector => Has(ModelFeatures.JsonVectorIndexes),
+            _ => true,
+        }).Select(k => k.ToString())];
+        // The lists are read once: a list made anew on each read would make the drop-downs lose their choice.
+        ReferentialActions = ["", .. sql.ReferentialActions];
+        TriggerTimings = sql.TriggerTimings;
+        PartitionMethods = sql.PartitionMethods;
+        DefaultValues = sql.DefaultValues;
+        TriggerEvents = Has(ModelFeatures.TriggerOrder) ? ["INSERT", "UPDATE", "DELETE"] : ["INSERT", "UPDATE", "DELETE", "INSERT, UPDATE", "INSERT, DELETE", "UPDATE, DELETE", "INSERT, UPDATE, DELETE"];
         _tables = tables;
         _changing = changing;
         _changed = changed;
@@ -322,6 +388,82 @@ public sealed partial class TableDesignViewModel : ObservableObject
     public IReadOnlyList<string> DataTypes { get; }
 
     public IReadOnlyList<string> Engines { get; }
+
+    /// <summary>The engine's model SQL: what it offers decides what the designer shows.</summary>
+    public IModelSql Sql { get; }
+
+    private bool Has(ModelFeatures feature) => Sql.Features.HasFlag(feature);
+
+    public IReadOnlyList<string> IndexKinds { get; }
+
+    public IReadOnlyList<string> ReferentialActions { get; }
+
+    public IReadOnlyList<string> TriggerTimings { get; }
+
+    public IReadOnlyList<string> TriggerEvents { get; }
+
+    public IReadOnlyList<string> PartitionMethods { get; }
+
+    public IReadOnlyList<string> DefaultValues { get; }
+
+    /// <summary>The default menu offers CURRENT_TIMESTAMP (MySQL, MariaDB).</summary>
+    public bool OffersCurrentTimestamp => DefaultValues.Contains("CURRENT_TIMESTAMP");
+
+    /// <summary>The default menu offers GETDATE(), SYSUTCDATETIME() and NEWID() (SQL Server).</summary>
+    public bool OffersServerFunctions => DefaultValues.Contains("NEWID()");
+
+    // What the engine offers (the view shows only these).
+    public bool HasNumericFlags => Has(ModelFeatures.NumericFlags);
+
+    public bool HasCharsets => Has(ModelFeatures.Charsets);
+
+    public bool HasOnUpdate => Has(ModelFeatures.OnUpdate);
+
+    public bool HasIdentityOptions => Has(ModelFeatures.IdentityOptions);
+
+    public bool HasSparse => Has(ModelFeatures.Sparse);
+
+    public bool HasIndexOptions => Has(ModelFeatures.IndexOptions);
+
+    public bool HasIndexMethods => Has(ModelFeatures.IndexMethods) || Table.MemoryOptimized;
+
+    public bool HasClustered => Has(ModelFeatures.Clustered);
+
+    public bool HasIncludedColumns => Has(ModelFeatures.IncludedColumns);
+
+    public bool HasFilteredIndexes => Has(ModelFeatures.FilteredIndexes);
+
+    public bool HasIndexExtras => Has(ModelFeatures.JsonVectorIndexes) || Has(ModelFeatures.FullTextSpatial) && HasClustered;
+
+    public bool HasStorageEngines => Has(ModelFeatures.StorageEngines);
+
+    public bool HasMemoryOptimized => Has(ModelFeatures.MemoryOptimized);
+
+    public bool HasTemporal => Has(ModelFeatures.Temporal);
+
+    public bool HasGraph => Has(ModelFeatures.Graph);
+
+    public bool HasFilegroups => Has(ModelFeatures.Filegroups);
+
+    public bool HasSubpartitions => Has(ModelFeatures.Partitioning);
+
+    public bool HasPartitionSchemes => Has(ModelFeatures.PartitionSchemes);
+
+    public bool HasUnenforcedChecks => Has(ModelFeatures.UnenforcedChecks);
+
+    public bool HasTriggerOrder => Has(ModelFeatures.TriggerOrder);
+
+    /// <summary>Columns shown: those whose name holds this text.</summary>
+    [ObservableProperty]
+    public partial string ColumnFilter { get; set; } = string.Empty;
+
+    partial void OnColumnFilterChanged(string value)
+    {
+        foreach (var row in Columns)
+        {
+            row.Refresh();
+        }
+    }
 
     /// <summary>Tables a foreign key can reference.</summary>
     public IReadOnlyList<string> TableNames => _tables();
@@ -491,7 +633,7 @@ public sealed partial class TableDesignViewModel : ObservableObject
         SelectedColumn = Columns[to];
     }
 
-    /// <summary>Sets the selected column's default: NULL, 0, '' or CURRENT_TIMESTAMP, or none (an empty value).</summary>
+    /// <summary>Sets the selected column's default: one the engine offers (NULL, 0, '', the current time…), or none (an empty value).</summary>
     [RelayCommand]
     public void SetDefault(string? value)
     {
@@ -678,7 +820,6 @@ public sealed partial class TableDesignViewModel : ObservableObject
 
     // ---- Partitioning ------------------------------------------------------------------------------
 
-    public static IReadOnlyList<string> PartitionMethods { get; } = ["", "HASH", "LINEAR HASH", "KEY", "LINEAR KEY", "RANGE", "LIST", "RANGE COLUMNS", "LIST COLUMNS"];
 
     public static IReadOnlyList<string> SubMethods { get; } = ["", "HASH", "LINEAR HASH", "KEY", "LINEAR KEY"];
 
@@ -756,7 +897,12 @@ public sealed partial class TableDesignViewModel : ObservableObject
         var partition = new ModelPartition
         {
             Name = ModelNames.Unique("p{n}", partitioning.Partitions.Select(p => p.Name)),
-            Values = partitioning.Method.StartsWith("LIST", StringComparison.Ordinal) ? "IN (0)" : "LESS THAN (MAXVALUE)",
+            Values = partitioning.Method switch
+            {
+                "RANGE LEFT" or "RANGE RIGHT" => "0", // a boundary of a partition function
+                var method when method.StartsWith("LIST", StringComparison.Ordinal) => "IN (0)",
+                _ => "LESS THAN (MAXVALUE)",
+            },
         };
         Edit(Loc.Instance["Model.Partitioning"], () => partitioning.Partitions.Add(partition));
         Refresh();
@@ -808,6 +954,53 @@ public sealed partial class TableDesignViewModel : ObservableObject
 
     public string Comment { get => Table.Comment ?? string.Empty; set => SetOption(Table.Comment, Blank(value), v => Table.Comment = v, Loc.Instance["Design.Field.comment"]); }
 
+    public bool MemoryOptimized { get => Table.MemoryOptimized; set => SetOption(Table.MemoryOptimized, value, v => Table.MemoryOptimized = v, Loc.Instance["Model.MemoryOptimized"]); }
+
+    public static IReadOnlyList<string> Durabilities { get; } = ["", "SCHEMA_AND_DATA", "SCHEMA_ONLY"];
+
+    public string Durability { get => Table.Durability ?? string.Empty; set => SetOption(Table.Durability, Blank(value), v => Table.Durability = v, Loc.Instance["Model.Durability"]); }
+
+    /// <summary>System versioning: turned on, the table gets its two period columns (hidden, filled by the server) when it has none.</summary>
+    public bool SystemVersioned
+    {
+        get => Table.SystemVersioned;
+        set
+        {
+            SetOption(Table.SystemVersioned, value, v =>
+        {
+            Table.SystemVersioned = v;
+            if (v && !Table.Columns.Any(c => c.GeneratedAlways is not null))
+            {
+                Table.Columns.Add(new ModelColumn { Name = ModelNames.Unique("valid_from{n}", Table.Columns.Select(c => c.Name)), Type = "DATETIME2", NotNull = true, GeneratedAlways = "ROW START", Hidden = true, Default = "SYSUTCDATETIME()" });
+                Table.Columns.Add(new ModelColumn
+                {
+                    Name = ModelNames.Unique("valid_to{n}", Table.Columns.Select(c => c.Name)),
+                    Type = "DATETIME2",
+                    NotNull = true,
+                    GeneratedAlways = "ROW END",
+                    Hidden = true,
+                    Default = "CONVERT(DATETIME2, '9999-12-31 23:59:59.9999999')",
+                });
+            }
+        }, Loc.Instance["Model.SystemVersioned"]);
+            Refresh();
+        }
+    }
+
+    public string HistoryTable { get => Table.HistoryTable ?? string.Empty; set => SetOption(Table.HistoryTable, Blank(value), v => Table.HistoryTable = v, Loc.Instance["Model.HistoryTable"]); }
+
+    public static IReadOnlyList<string> GraphKinds { get; } = ["", "node", "edge"];
+
+    public string Graph { get => Table.Graph ?? string.Empty; set => SetOption(Table.Graph, Blank(value), v => Table.Graph = v, Loc.Instance["Model.GraphTable"]); }
+
+    public string Filegroup { get => Table.Filegroup ?? string.Empty; set => SetOption(Table.Filegroup, Blank(value), v => Table.Filegroup = v, Loc.Instance["Model.Filegroup"]); }
+
+    public static IReadOnlyList<string> Compressions { get; } = ["", "NONE", "ROW", "PAGE"];
+
+    public string Compression { get => Table.Compression ?? string.Empty; set => SetOption(Table.Compression, Blank(value), v => Table.Compression = v, Loc.Instance["Model.Compression"]); }
+
+    public string PartitionScheme { get => Table.Partitioning?.Scheme ?? string.Empty; set => SetPartitioning(Table.Partitioning?.Scheme, value.Trim().Length == 0 ? null : value.Trim(), (p, v) => p.Scheme = v); }
+
     /// <summary>Rows to insert when the model is forward engineered: one per line, values separated by commas (NULL for none).</summary>
     public string Inserts
     {
@@ -821,8 +1014,10 @@ public sealed partial class TableDesignViewModel : ObservableObject
 }
 
 /// <summary>
-/// The table designer on a live MySQL/MariaDB table (or a new one): the table as SHOW CREATE TABLE reads, edited in the
-/// table designer, the ALTER TABLE (or CREATE TABLE) script it makes for review with its ALGORITHM and LOCK, and Apply.
+/// The table designer on a live table (or a new one) of an engine with model SQL (MySQL, MariaDB, SQL Server): the table
+/// as the server describes it, edited in the table designer; the script that makes the change (ALTER TABLE with MySQL's
+/// ALGORITHM and LOCK, or a rebuild where SQL Server cannot change the table in place) with its risks, for review; Apply,
+/// open the script in a console, or save it as a change script.
 /// </summary>
 public sealed partial class TableDesignDocumentViewModel : SourceDocument
 {
@@ -839,9 +1034,12 @@ public sealed partial class TableDesignDocumentViewModel : SourceDocument
         var settings = services.Settings.Current.Modeling;
         Algorithm = settings.AlterAlgorithm;
         Lock = settings.AlterLock;
+        AllowRebuild = settings.AllowRebuild;
         Templates = [.. settings.TableTemplates.Select(t => t.Name)];
         var start = ModelEditing.FromTemplate("new_table", "id INT PK AI NN");
-        Designer = new TableDesignViewModel(start, Sql, () => [], _ => { }, Changed) { SchemaName = schema };
+        var naming = new ModelOptions();
+        Sql.ApplyDefaults(naming);
+        Designer = new TableDesignViewModel(start, Sql, () => [], _ => { }, Changed) { SchemaName = schema, Naming = naming };
         Update();
     }
 
@@ -878,6 +1076,28 @@ public sealed partial class TableDesignDocumentViewModel : SourceDocument
     partial void OnAlgorithmChanged(string value) => Update();
 
     partial void OnLockChanged(string value) => Update();
+
+    /// <summary>The engine has ALGORITHM and LOCK clauses (MySQL, MariaDB).</summary>
+    public bool HasOnlineAlter => Sql.Features.HasFlag(ModelFeatures.OnlineAlter);
+
+    /// <summary>Changes the engine cannot make in place may rebuild the table (Settings › Modeling remembers the choice).</summary>
+    [ObservableProperty]
+    public partial bool AllowRebuild { get; set; }
+
+    partial void OnAllowRebuildChanged(bool value)
+    {
+        Services.Settings.Current.Modeling.AllowRebuild = value;
+        Services.Settings.Save();
+        Update();
+    }
+
+    /// <summary>What may go wrong when the script runs, worded for the user.</summary>
+    public ObservableCollection<string> Risks { get; } = [];
+
+    public bool HasRisks => Risks.Count > 0;
+
+    /// <summary>Asks for a file path (saving the change script); set by the window.</summary>
+    public Func<string, string?, Task<string?>> AskPath { get; set; } = (_, _) => Task.FromResult<string?>(null);
 
     /// <summary>Table templates of Settings › Modeling a new table can start from.</summary>
     public IReadOnlyList<string> Templates { get; }
@@ -924,7 +1144,23 @@ public sealed partial class TableDesignDocumentViewModel : SourceDocument
         Update();
     }
 
-    private void Update() => Script = Designer is null ? string.Empty : Sql.AlterScript(Schema, _before, Designer.Table, new AlterOptions(Algorithm, Lock));
+    private void Update()
+    {
+        if (Designer is null)
+        {
+            return;
+        }
+
+        var options = HasOnlineAlter ? new AlterOptions(Algorithm, Lock, AllowRebuild) : new AlterOptions(AllowRebuild: AllowRebuild);
+        Script = Sql.AlterScript(Schema, _before, Designer.Table, options);
+        Risks.Clear();
+        foreach (var risk in Sql.Risks(_before, Designer.Table, options))
+        {
+            Risks.Add(Loc.Instance.Format("Model.Risk." + risk.Code, risk.Subject));
+        }
+
+        OnPropertyChanged(nameof(HasRisks));
+    }
 
     /// <summary>Reads the table from the server (nothing for a new table).</summary>
     [RelayCommand]
@@ -939,20 +1175,8 @@ public sealed partial class TableDesignDocumentViewModel : SourceDocument
         try
         {
             await using var connection = await Services.Connections.OpenAsync(Source, Services.DataSources).ConfigureAwait(true);
-            string? ddl = null;
-            await foreach (var e in connection.Session.ExecuteAsync(Sql.ShowCreateTable(Schema, table), new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
-            {
-                switch (e)
-                {
-                    case RowsChunk { Rows: [var row, ..] }:
-                        ddl = row[1]?.ToString();
-                        break;
-                    case RequestCompleted { Error: { } error }:
-                        throw new InvalidOperationException(error.Text);
-                }
-            }
-
-            _before = Sql.ImportScript(ddl ?? string.Empty, Schema).AllTables().First().Table;
+            _before = await Sql.ReadTableAsync(connection.Session, Schema, table).ConfigureAwait(true)
+                ?? throw new InvalidOperationException(Loc.Instance.Format("Model.TableMissing", $"{Schema}.{table}"));
             var after = ModelFile.Copy(_before);
             after.Columns.ForEach(c => c.OldName = c.Name);
             Designer.Show(after);
@@ -988,11 +1212,14 @@ public sealed partial class TableDesignDocumentViewModel : SourceDocument
             await using (var connection = await Services.Connections.OpenAsync(Source, Services.DataSources).ConfigureAwait(true))
             {
                 await connection.Session.SetTransactionModeAsync(TransactionMode.Auto).ConfigureAwait(true);
-                await foreach (var e in connection.Session.ExecuteAsync(Script, new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+                foreach (var batch in DesignDocumentViewModel.Batches(Script, Services.Drivers.Get(Source.DriverId).Dialect))
                 {
-                    if (e is RequestCompleted { Error: { } error })
+                    await foreach (var e in connection.Session.ExecuteAsync(batch, new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
                     {
-                        throw new InvalidOperationException(error.Text);
+                        if (e is RequestCompleted { Error: { } error })
+                        {
+                            throw new InvalidOperationException(error.Text);
+                        }
                     }
                 }
             }
@@ -1036,4 +1263,17 @@ public sealed partial class TableDesignDocumentViewModel : SourceDocument
     }
 
     public event EventHandler<string>? ConsoleRequested;
+
+    /// <summary>Saves the script as a change script to run later, instead of applying it (DSGN-0114).</summary>
+    [RelayCommand]
+    public async Task SaveScript()
+    {
+        if (Script.Length > 0 && await AskPath(Loc.Instance["Model.SaveScript"], (TableName ?? Designer.Table.Name) + ".sql").ConfigureAwait(true) is { } path)
+        {
+            var full = ModelPaths.Expand(path);
+            await File.WriteAllTextAsync(full, Script).ConfigureAwait(true);
+            Status = Loc.Instance.Format("Model.Exported", full);
+            StatusIsError = false;
+        }
+    }
 }

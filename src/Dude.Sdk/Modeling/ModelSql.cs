@@ -230,6 +230,9 @@ public interface IModelSql
     /// <summary>Defaults offered for columns besides a typed one.</summary>
     IReadOnlyList<string> DefaultValues => ["NULL", "0", "''", "CURRENT_TIMESTAMP"];
 
+    /// <summary>The CREATE statement a new, empty stored procedure of the model starts with.</summary>
+    string NewProcedure(string name) => $"CREATE PROCEDURE {name}()\nBEGIN\nEND";
+
     /// <summary>Sets the engine's naming defaults and target version on a new model's options.</summary>
     void ApplyDefaults(ModelOptions options)
     {

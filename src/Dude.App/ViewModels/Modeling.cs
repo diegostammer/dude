@@ -23,13 +23,13 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
     private readonly AppServices _services;
     private readonly DispatcherTimer _autoSave;
 
-    public ModelDocumentViewModel(AppServices services, string path, string? id = null)
+    public ModelDocumentViewModel(AppServices services, string path, string? id = null, string? engine = null)
         : base(KindName, id ?? IdFor(path), System.IO.Path.GetFileNameWithoutExtension(path))
     {
         ArgumentNullException.ThrowIfNull(services);
         _services = services;
         Path = System.IO.Path.GetFullPath(path);
-        Model = File.Exists(Path) ? ModelFile.Load(Path) : NewModel(System.IO.Path.GetFileNameWithoutExtension(Path));
+        Model = File.Exists(Path) ? ModelFile.Load(Path) : NewModel(System.IO.Path.GetFileNameWithoutExtension(Path), engine ?? "mysql", services.Drivers.Get(engine ?? "mysql").ModelSql!);
         History = new ModelHistory(services.Settings.Current.Modeling.UndoSteps);
         Options = new ModelOptionsViewModel(this);
         if (!File.Exists(Path))
@@ -44,13 +44,47 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
         SelectedPage = Pages[0];
     }
 
-    /// <summary>A model with one schema and one diagram, as File › New model makes it.</summary>
-    public static DataModel NewModel(string name) => new()
+    /// <summary>A MySQL model with one schema and one diagram, as File › New model makes it.</summary>
+    public static DataModel NewModel(string name) => NewModel(name, "mysql", Drivers.MySql.MySqlModelSql.Instance);
+
+    /// <summary>A model of an engine with its default schema, naming defaults and target version, and one diagram.</summary>
+    public static DataModel NewModel(string name, string engine, IModelSql sql)
     {
-        Name = name,
-        Schemas = [new ModelSchema { Name = "mydb", Charset = "utf8mb4" }],
-        Diagrams = [new ModelDiagram { Name = Loc.Instance["Model.MainDiagram"] }],
-    };
+        ArgumentNullException.ThrowIfNull(sql);
+        var model = new DataModel
+        {
+            Name = name,
+            Engine = engine,
+            Schemas = [new ModelSchema { Name = sql.DefaultSchema, Charset = sql.Features.HasFlag(ModelFeatures.Charsets) ? "utf8mb4" : null }],
+            Diagrams = [new ModelDiagram { Name = Loc.Instance["Model.MainDiagram"] }],
+        };
+        sql.ApplyDefaults(model.Options);
+        return model;
+    }
+
+    /// <summary>The model has no tables, views, routines, sequences or synonyms yet.</summary>
+    public bool HasNoObjects => Model.Schemas.All(s => s.Tables.Count + s.Views.Count + s.Routines.Count + s.Sequences.Count + s.Synonyms.Count == 0);
+
+    /// <summary>
+    /// Makes an empty model one of another engine (a model made from a database takes the database's): its empty schemas
+    /// give way to the engine's default one, and its options take the engine's defaults.
+    /// </summary>
+    public void UseEngine(string engine)
+    {
+        var sql = _services.Drivers.Get(engine).ModelSql!;
+        Change(Loc.Instance["Model.Options"], () =>
+        {
+            Model.Engine = engine;
+            Model.Schemas.RemoveAll(s => s.Tables.Count + s.Views.Count + s.Routines.Count + s.RoutineGroups.Count + s.Sequences.Count + s.Synonyms.Count == 0);
+            if (!Model.Schemas.Any(s => s.Name.Equals(sql.DefaultSchema, StringComparison.OrdinalIgnoreCase)))
+            {
+                Model.Schemas.Add(new ModelSchema { Name = sql.DefaultSchema, Charset = sql.Features.HasFlag(ModelFeatures.Charsets) ? "utf8mb4" : null });
+            }
+
+            sql.ApplyDefaults(Model.Options);
+        });
+        Options.Reload();
+    }
 
     public static string IdFor(string path) => $"{KindName}:{Uri.EscapeDataString(System.IO.Path.GetFullPath(path))}:{Guid.NewGuid():N}";
 
@@ -163,7 +197,7 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
         var schema = Model.SchemaOf(id);
         return found switch
         {
-            ModelTable table => new TableDesignViewModel(table, Sql, () => [.. Model.AllTables().Select(t => t.Schema.Name + "." + t.Table.Name)], Changing, Changed)
+            ModelTable table => new TableDesignViewModel(table, Sql, () => [.. Model.AllTables().Select(t => t.Schema.Name + "." + t.Table.Name)], Changing, Changed, Model.Options.TargetVersion)
             {
                 Naming = Model.Options,
                 Resolve = name => Resolve(schema!, name),
@@ -173,6 +207,8 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
             ModelRoutine routine => new RoutineEditorViewModel(this, routine),
             ModelRoutineGroup group => new RoutineGroupEditorViewModel(this, group, schema!),
             ModelDataType type => new DataTypeEditorViewModel(this, type),
+            ModelSequence sequence => new SequenceEditorViewModel(this, sequence),
+            ModelSynonym synonym => new SynonymEditorViewModel(this, synonym),
             _ => Model.Users.FirstOrDefault(u => u.Id == id) is { } user ? new AccountEditorViewModel(this, user)
                 : Model.Scripts.FirstOrDefault(s => s.Id == id) is { } script ? new TextItemEditorViewModel(this, script.Name, script.Text, (n, t) => (script.Name, script.Text) = (n, t), true)
                 : Model.Notes.FirstOrDefault(n => n.Id == id) is { } note ? new TextItemEditorViewModel(this, note.Name, note.Text, (n, t) => (note.Name, note.Text) = (n, t), false)
@@ -327,6 +363,8 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
                 .. schema.Views.Select(v => new CatalogNode(v.Name, v.Id, [])),
                 .. schema.RoutineGroups.Select(g => new CatalogNode(g.Name, g.Id, [])),
                 .. schema.Routines.Select(r => new CatalogNode(r.Name, r.Id, [])),
+                .. schema.Sequences.Select(q => new CatalogNode(q.Name, q.Id, [])),
+                .. schema.Synonyms.Select(y => new CatalogNode(y.Name, y.Id, [])),
             ]));
         }
 

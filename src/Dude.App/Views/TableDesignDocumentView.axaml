@@ -14,14 +14,32 @@
                 AutomationProperties.Name="{l:Tr Design.Field.template}" />
     </StackPanel>
     <v:TableDesignView Grid.Row="1" DataContext="{Binding Designer}" />
-    <Grid Grid.Row="2" ColumnDefinitions="Auto,140,Auto,140,*" Margin="0,8,0,4">
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,140,Auto,140,*" Margin="0,8,0,4" IsVisible="{Binding HasOnlineAlter}">
       <TextBlock Text="{l:Tr Design.Field.algorithm}" VerticalAlignment="Center" Margin="0,0,8,0" />
       <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:TableDesignDocumentViewModel.Algorithms}" SelectedItem="{Binding Algorithm}" AutomationProperties.Name="{l:Tr Design.Field.algorithm}" HorizontalAlignment="Stretch" />
       <TextBlock Grid.Column="2" Text="{l:Tr Design.Field.lock}" VerticalAlignment="Center" Margin="12,0,8,0" />
       <ComboBox Grid.Column="3" ItemsSource="{x:Static vm:TableDesignDocumentViewModel.Locks}" SelectedItem="{Binding Lock}" AutomationProperties.Name="{l:Tr Design.Field.lock}" HorizontalAlignment="Stretch" />
     </Grid>
     <StackPanel Grid.Row="3" Spacing="6">
-      <TextBlock Classes="section" Text="{l:Tr Model.ReviewScript}" />
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <TextBlock Classes="section" Text="{l:Tr Model.ReviewScript}" VerticalAlignment="Center" />
+        <CheckBox IsChecked="{Binding AllowRebuild}" Content="{l:Tr Model.AllowRebuild}" IsVisible="{Binding !HasOnlineAlter}" />
+      </StackPanel>
+      <Border Classes="card" Padding="8" IsVisible="{Binding HasRisks}">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{l:Tr Model.Risks}" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{Binding Risks}" AutomationProperties.Name="{l:Tr Model.Risks}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:Icon Kind="TriangleAlert" Width="14" Height="14" />
+                  <SelectableTextBlock Text="{Binding}" TextWrapping="Wrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
       <Border Classes="card" Padding="8" MaxHeight="200">
         <ScrollViewer>
           <SelectableTextBlock Text="{Binding Script}" FontFamily="{DynamicResource DudeEditorFontFamily}" MinHeight="30" AutomationProperties.Name="{l:Tr Model.ReviewScript}" />
@@ -36,6 +54,7 @@
             <TextBlock Text="{l:Tr Ddl.OpenInConsole}" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
+        <Button Content="{l:Tr Model.SaveScript}" Command="{Binding SaveScriptCommand}" IsEnabled="{Binding CanApply}" />
         <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520" />
       </StackPanel>
     </StackPanel>
