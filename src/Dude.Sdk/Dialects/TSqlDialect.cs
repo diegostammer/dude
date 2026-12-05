@@ -99,6 +99,7 @@ public sealed class TSqlDialect : SqlDialect
         LocalVariables = true;
         SqlCmdCommands = true;
         OptionalTerminators = true;
+        LimitNeedsOrderBy = true;
         ReservedWords = Words(Reserved);
         Keywords = Words(Reserved + " " + NonReserved + " " + Types);
         DataTypes = Words(Types);
@@ -166,6 +167,18 @@ public sealed class TSqlDialect : SqlDialect
         EngineEdition = EngineEdition,
         CompatibilityLevel = CompatibilityLevel,
         DoubleQuotedStrings = !on,
+        SqlCmdCommands = SqlCmdCommands,
+    };
+
+    /// <summary>This dialect with sqlcmd mode on (":" command lines and $(variables) are the tool's) or off (plain T-SQL).</summary>
+    public TSqlDialect WithSqlCmdMode(bool on) => new()
+    {
+        Product = Product,
+        ServerVersion = ServerVersion,
+        EngineEdition = EngineEdition,
+        CompatibilityLevel = CompatibilityLevel,
+        DoubleQuotedStrings = DoubleQuotedStrings,
+        SqlCmdCommands = on,
     };
 
     private static int? Number(string? text) => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;

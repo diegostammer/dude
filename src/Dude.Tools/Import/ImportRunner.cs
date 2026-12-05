@@ -154,7 +154,7 @@ public static class TypeInference
     public static string TypeName(InferredType type, SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(dialect);
-        return dialect.Name != "MySQL" ? PostgresName(type) : type switch
+        return dialect.Name == TSqlDialect.DialectName ? SqlServerName(type) : dialect.Name != "MySQL" ? PostgresName(type) : type switch
         {
             InferredType.Decimal => "decimal(38,10)",
             InferredType.Timestamp => "datetime(6)",
@@ -163,6 +163,19 @@ public static class TypeInference
             _ => PostgresName(type),
         };
     }
+
+    /// <summary>SQL Server's names: bit, datetime2, uniqueidentifier, Unicode text for text and JSON.</summary>
+    private static string SqlServerName(InferredType type) => type switch
+    {
+        InferredType.Boolean => "bit",
+        InferredType.Integer => "int",
+        InferredType.BigInt => "bigint",
+        InferredType.Decimal => "decimal(38,10)",
+        InferredType.Date => "date",
+        InferredType.Timestamp => "datetime2",
+        InferredType.Uuid => "uniqueidentifier",
+        _ => "nvarchar(max)",
+    };
 
     /// <summary>CREATE TABLE for imported data.</summary>
     public static string CreateTable(TableRef table, IReadOnlyList<string> columns, IReadOnlyList<string> typeNames, SqlDialect dialect)
@@ -233,12 +246,14 @@ public sealed record ImportPlan
         return dialect.Name != "MySQL";
     }
 
-    /// <summary>A plan that disables user triggers during a PostgreSQL load and enables them afterwards.</summary>
+    /// <summary>A plan that disables the table's triggers during a PostgreSQL or SQL Server load and enables them afterwards.</summary>
     public ImportPlan WithoutTriggers(SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(dialect);
         var table = Target.ToSql(dialect);
-        return this with { Before = [.. Before, $"ALTER TABLE {table} DISABLE TRIGGER USER"], After = [$"ALTER TABLE {table} ENABLE TRIGGER USER", .. After] };
+        return dialect.Name == TSqlDialect.DialectName
+            ? this with { Before = [.. Before, $"DISABLE TRIGGER ALL ON {table}"], After = [$"ENABLE TRIGGER ALL ON {table}", .. After] }
+            : this with { Before = [.. Before, $"ALTER TABLE {table} DISABLE TRIGGER USER"], After = [$"ALTER TABLE {table} ENABLE TRIGGER USER", .. After] };
     }
 }
 
@@ -268,15 +283,22 @@ public static class ImportRunner
             throw new ArgumentException($"The file has no column {string.Join(", ", missing)}.", nameof(plan));
         }
 
+        // An untyped NULL goes to SQL Server as nvarchar, which it does not convert to binary: a column of bytes sends a binary NULL.
+        var binary = sources.Select(s => dialect.Name == TSqlDialect.DialectName && data.Rows.Any(row => row[s] is byte[])).ToArray();
         var clock = Stopwatch.StartNew();
         var errors = new List<ImportError>();
         long imported = 0;
         var completed = true;
         var table = plan.Target.ToSql(dialect);
+        var sqlServer = dialect.Name == TSqlDialect.DialectName;
         if (plan.SingleTransaction)
         {
-            await RunAsync(session, "BEGIN", [], cancellationToken).ConfigureAwait(false);
+            await RunAsync(session, sqlServer ? "BEGIN TRANSACTION" : "BEGIN", [], cancellationToken).ConfigureAwait(false);
         }
+
+        // SQL Server takes at most 2100 parameters and 1000 rows of VALUES in a request.
+        var batchSize = Math.Max(1, plan.BatchSize);
+        batchSize = sqlServer ? Math.Clamp(Math.Min(batchSize, 2000 / Math.Max(1, plan.Columns.Count)), 1, 1000) : batchSize;
 
         try
         {
@@ -285,11 +307,11 @@ public static class ImportRunner
                 await Required(session, sql, cancellationToken).ConfigureAwait(false);
             }
 
-            for (var start = 0; start < data.Rows.Count; start += Math.Max(1, plan.BatchSize))
+            for (var start = 0; start < data.Rows.Count; start += batchSize)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var batch = data.Rows.Skip(start).Take(Math.Max(1, plan.BatchSize)).ToList();
-                var error = await InsertAsync(session, dialect, table, plan, sources, batch, cancellationToken).ConfigureAwait(false);
+                var batch = data.Rows.Skip(start).Take(batchSize).ToList();
+                var error = await InsertAsync(session, dialect, table, plan, sources, binary, batch, cancellationToken).ConfigureAwait(false);
                 if (error is null)
                 {
                     imported += batch.Count;
@@ -300,7 +322,7 @@ public static class ImportRunner
                     var row = start;
                     foreach (var single in batch)
                     {
-                        if (await InsertAsync(session, dialect, table, plan, sources, [single], cancellationToken).ConfigureAwait(false) is { } rowError)
+                        if (await InsertAsync(session, dialect, table, plan, sources, binary, [single], cancellationToken).ConfigureAwait(false) is { } rowError)
                         {
                             errors.Add(new ImportError(row + 1, rowError));
                             break;
@@ -316,7 +338,7 @@ public static class ImportRunner
                 {
                     for (var k = 0; k < batch.Count; k++)
                     {
-                        if (await InsertAsync(session, dialect, table, plan, sources, [batch[k]], cancellationToken).ConfigureAwait(false) is { } rowError)
+                        if (await InsertAsync(session, dialect, table, plan, sources, binary, [batch[k]], cancellationToken).ConfigureAwait(false) is { } rowError)
                         {
                             errors.Add(new ImportError(start + k + 1, rowError));
                         }
@@ -371,16 +393,17 @@ public static class ImportRunner
         }
     }
 
-    private static async Task<string?> InsertAsync(IDbSession session, SqlDialect dialect, string table, ImportPlan plan, int[] sources, List<object?[]> rows, CancellationToken cancellationToken)
+    private static async Task<string?> InsertAsync(IDbSession session, SqlDialect dialect, string table, ImportPlan plan, int[] sources, bool[] binary, List<object?[]> rows, CancellationToken cancellationToken)
     {
         var parameters = new List<QueryParameter>();
+
         var sql = new StringBuilder($"INSERT INTO {table} ({dialect.ColumnList(plan.Columns.Select(c => c.Target))}) VALUES ");
         for (var r = 0; r < rows.Count; r++)
         {
             sql.Append(r == 0 ? "(" : ", (");
             for (var c = 0; c < sources.Length; c++)
             {
-                var value = Portable(rows[r][sources[c]], dialect);
+                var value = Portable(rows[r][sources[c]], dialect) ?? (binary[c] ? System.Data.SqlTypes.SqlBinary.Null : (object?)null);
 
                 // Text from files is sent untyped, so the server converts it to the column type as it would a literal.
                 parameters.Add(new QueryParameter(null, value, value is string ? "unknown" : null));
@@ -388,6 +411,11 @@ public static class ImportRunner
             }
 
             sql.Append(')');
+        }
+
+        if (plan.Mode is ImportMode.Upsert or ImportMode.SkipDuplicates && dialect.Name == TSqlDialect.DialectName)
+        {
+            return await RunAsync(session, Merge(dialect, table, plan, sql.ToString()), parameters, cancellationToken).ConfigureAwait(false);
         }
 
         if (plan.Mode is ImportMode.Upsert or ImportMode.SkipDuplicates && dialect.Name == "MySQL")
@@ -411,15 +439,34 @@ public static class ImportRunner
     }
 
     /// <summary>
+    /// SQL Server's upsert: MERGE the rows (the VALUES of <paramref name="insert"/>) on the key columns, updating or
+    /// skipping the rows that exist, with HOLDLOCK so that no other session inserts the same key in between.
+    /// </summary>
+    internal static string Merge(SqlDialect dialect, string table, ImportPlan plan, string insert)
+    {
+        var columns = plan.Columns.Select(c => dialect.QuoteIfNeeded(c.Target)).ToList();
+        var values = insert[(insert.IndexOf(") VALUES ", StringComparison.Ordinal) + ") VALUES ".Length)..];
+        var on = string.Join(" AND ", plan.KeyColumns.Select(k => $"t.{dialect.QuoteIfNeeded(k)} = s.{dialect.QuoteIfNeeded(k)}"));
+        var updates = plan.Columns.Select(c => c.Target).Where(t => !plan.KeyColumns.Contains(t, StringComparer.OrdinalIgnoreCase)).Select(dialect.QuoteIfNeeded).ToList();
+        var matched = plan.Mode == ImportMode.Upsert && updates.Count > 0
+            ? $" WHEN MATCHED THEN UPDATE SET {string.Join(", ", updates.Select(u => $"t.{u} = s.{u}"))}"
+            : string.Empty;
+        return $"MERGE INTO {table} WITH (HOLDLOCK) AS t USING (VALUES {values}) AS s ({string.Join(", ", columns)}) ON {on}{matched} " +
+            $"WHEN NOT MATCHED THEN INSERT ({string.Join(", ", columns)}) VALUES ({string.Join(", ", columns.Select(c => "s." + c))});";
+    }
+
+    /// <summary>
     /// A value any driver binds: MySQL's unsigned and byte integers as signed types that hold them, and (into MySQL,
-    /// which has no arrays) PostgreSQL arrays as JSON.
+    /// and SQL Server, which have no arrays) PostgreSQL arrays as JSON; times with an offset in UTC except into SQL Server,
+    /// which keeps the offset (PostgreSQL takes only UTC ones).
     /// </summary>
     internal static object? Portable(object? value, SqlDialect dialect) => value switch
     {
         sbyte or byte or ushort => Convert.ToInt32(value, CultureInfo.InvariantCulture),
         uint number => (long)number,
         ulong number => (decimal)number,
-        Array array when array is not byte[] && dialect.Name == "MySQL" => System.Text.Json.JsonSerializer.Serialize(array),
+        Array array when array is not byte[] && dialect.Name is "MySQL" or TSqlDialect.DialectName => System.Text.Json.JsonSerializer.Serialize(array),
+        DateTimeOffset moment when dialect.Name != TSqlDialect.DialectName => moment.ToUniversalTime(),
         _ => value,
     };
 

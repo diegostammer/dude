@@ -4,9 +4,14 @@
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
     <NoWarn>$(NoWarn);CA1707;CA2007</NoWarn>
-    <!-- SqlClient (the SQL Server tools) refuses invariant globalization: the tests carry their own ICU. -->
+    <!-- SqlClient refuses globalization invariant mode (SQL Server collations need culture data): machines without ICU
+         (DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1) run the SQL Server tests with the ICU that ships with them. -->
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ICU.ICU4C.Runtime" />
+    <RuntimeHostConfigurationOption Include="System.Globalization.AppLocalIcu" Value="72.1.0.3" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3.mtp-v2" />
     <PackageReference Include="Shouldly" />
@@ -14,14 +19,11 @@
     <PackageReference Include="Avalonia.Skia" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
-    <PackageReference Include="Microsoft.ICU.ICU4C.Runtime" />
     <!-- DUDE downloads DacFx on first use; the tests have it next to them (it counts as installed). -->
     <PackageReference Include="Microsoft.SqlServer.DacFx" />
-  </ItemGroup>
-  <ItemGroup>
-    <RuntimeHostConfigurationOption Include="System.Globalization.AppLocalIcu" Value="72.1.0.3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Dude.App/Dude.App.csproj" />

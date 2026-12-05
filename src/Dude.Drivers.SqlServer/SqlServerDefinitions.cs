@@ -32,11 +32,7 @@ public sealed partial class SqlServerSession
                     return null;
                 }
 
-                var buckets = table.Properties.ContainsKey("memory_optimized")
-                    ? (await LockedAsync(() => QueryAsync("SELECT name, bucket_count FROM sys.hash_indexes WHERE object_id = OBJECT_ID(@p0)", cancellationToken, true, QualifiedName(target))).ConfigureAwait(false))
-                        .ToDictionary(r => Str(r[0])!, r => Long(r[1]), StringComparer.Ordinal)
-                    : [];
-                return TableDdl(table, target.Ancestor(ObjectKind.Schema)?.Name, buckets);
+                return TableDdl(table, target.Ancestor(ObjectKind.Schema)?.Name, await BucketsAsync(table, cancellationToken).ConfigureAwait(false));
             case ObjectKind.Type:
                 return await TypeDdlAsync(target, cancellationToken).ConfigureAwait(false);
             case ObjectKind.Database:
@@ -52,7 +48,14 @@ public sealed partial class SqlServerSession
         }
     }
 
-    /// <summary>DDL the node itself describes: schemas, sequences, synonyms, partition functions and schemes, filegroups.</summary>
+    /// <summary>The bucket count of each hash index of a memory-optimized table (none for other tables).</summary>
+    internal async Task<IReadOnlyDictionary<string, long?>> BucketsAsync(DbObject table, CancellationToken cancellationToken) =>
+        table.Properties.ContainsKey("memory_optimized")
+            ? (await LockedAsync(() => QueryAsync("SELECT name, bucket_count FROM sys.hash_indexes WHERE object_id = OBJECT_ID(@p0)", cancellationToken, true, QualifiedName(table))).ConfigureAwait(false))
+                .ToDictionary(r => Str(r[0])!, r => Long(r[1]), StringComparer.Ordinal)
+            : new Dictionary<string, long?>();
+
+    /// <summary>DDL the node itself describes: schemas, sequences, synonyms, partition functions and schemes, filegroups, full-text catalogs, certificates and keys.</summary>
     internal static string? ObjectDdl(DbObject target)
     {
         var p = target.Properties;
@@ -79,6 +82,19 @@ public sealed partial class SqlServerSession
             case ObjectKind.Other when target.Subtype == "partition-scheme":
                 var filegroups = (p.GetValueOrDefault("filegroups") ?? "PRIMARY").Split(", ").Select(D.Quote);
                 return $"CREATE PARTITION SCHEME {D.Quote(target.Name)} AS PARTITION {D.Quote(p.GetValueOrDefault("function")!)} TO ({string.Join(", ", filegroups)});\n";
+            case ObjectKind.Other when target.Subtype == "fulltext-catalog":
+                return $"CREATE FULLTEXT CATALOG {D.Quote(target.Name)}{(p.ContainsKey("accent_sensitive") ? " WITH ACCENT_SENSITIVITY = ON" : string.Empty)}" +
+                    $"{(p.ContainsKey("default") ? " AS DEFAULT" : string.Empty)};\n";
+
+            // Keys and certificates come back as new ones with the same names and options (their secrets never leave the server).
+            case ObjectKind.Other when target.Subtype == "certificate":
+                var expiry = p.GetValueOrDefault("expiry") is { } date ? $", EXPIRY_DATE = '{date[..10]}'" : string.Empty;
+                return $"CREATE CERTIFICATE {D.Quote(target.Name)} WITH SUBJECT = {D.StringLiteral(p.GetValueOrDefault("subject") ?? target.Name)}{expiry};\n";
+            case ObjectKind.Other when target.Subtype == "symmetric-key":
+                return $"CREATE SYMMETRIC KEY {D.Quote(target.Name)} WITH ALGORITHM = {p.GetValueOrDefault("algorithm")} " +
+                    $"ENCRYPTION BY {p.GetValueOrDefault("encrypted_by") ?? "PASSWORD = N'<password>'"};\n";
+            case ObjectKind.Other when target.Subtype == "asymmetric-key":
+                return $"CREATE ASYMMETRIC KEY {D.Quote(target.Name)} WITH ALGORITHM = {p.GetValueOrDefault("algorithm")};\n";
             case ObjectKind.Tablespace:
                 var contains = target.Subtype switch
                 {
@@ -111,9 +127,10 @@ public sealed partial class SqlServerSession
     /// <summary>
     /// CREATE TABLE from a loaded table: columns (identity, computed, defaults, collation, sparse, GENERATED ALWAYS,
     /// hidden), keys, checks and foreign keys inline, the system-time period, graph, memory-optimized, temporal and
-    /// ledger options, the filegroup or partition scheme; then its other indexes and its triggers.
+    /// ledger options, the filegroup or partition scheme; then its other indexes and its triggers. Without
+    /// <paramref name="withDependents"/> (a dump, which loads the rows first), the foreign keys and triggers are left out.
     /// </summary>
-    internal static string TableDdl(DbObject table, string? schema, IReadOnlyDictionary<string, long?> buckets)
+    internal static string TableDdl(DbObject table, string? schema, IReadOnlyDictionary<string, long?> buckets, bool withDependents = true)
     {
         var p = table.Properties;
         var memory = p.ContainsKey("memory_optimized");
@@ -139,7 +156,7 @@ public sealed partial class SqlServerSession
             lines.Add($"CONSTRAINT {D.QuoteIfNeeded(check.Name)} {check.Source}");
         }
 
-        foreach (var foreignKey in table.ChildrenOf(ObjectKind.ForeignKey))
+        foreach (var foreignKey in table.ChildrenOf(ObjectKind.ForeignKey).Where(_ => withDependents))
         {
             lines.Add($"CONSTRAINT {D.QuoteIfNeeded(foreignKey.Name)} {foreignKey.Source}");
         }
@@ -206,7 +223,7 @@ public sealed partial class SqlServerSession
 
         ddl.Append(";\n");
         var name = D.Qualify(schema, table.Name);
-        foreach (var constraint in table.Children.Where(c => c.Kind is ObjectKind.ForeignKey or ObjectKind.CheckConstraint && c.Properties.ContainsKey("disabled")))
+        foreach (var constraint in table.Children.Where(c => (c.Kind == ObjectKind.CheckConstraint || (withDependents && c.Kind == ObjectKind.ForeignKey)) && c.Properties.ContainsKey("disabled")))
         {
             ddl.Append(CultureInfo.InvariantCulture, $"ALTER TABLE {name} NOCHECK CONSTRAINT {D.QuoteIfNeeded(constraint.Name)};\n");
         }
@@ -220,7 +237,7 @@ public sealed partial class SqlServerSession
             }
         }
 
-        foreach (var trigger in table.ChildrenOf(ObjectKind.Trigger).Where(t => t.Source is not null))
+        foreach (var trigger in table.ChildrenOf(ObjectKind.Trigger).Where(t => withDependents && t.Source is not null))
         {
             ddl.Append("GO\n").Append(trigger.Source!.Trim()).Append("\nGO\n");
             if (trigger.Properties.ContainsKey("disabled"))

@@ -79,6 +79,13 @@ public sealed partial class DefinitionTests(SqlServerFixture server)
             await RunAsync(original[key]!, Copy);
         }
 
+        // Keys and certificates under a master key of the copy's own.
+        await server.AdminAsync("CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Dude-key-2026!'", Copy);
+        foreach (var key in new[] { "Other inv_ftc", "Other inv_cert", "Other inv_sym", "Other inv_asym" })
+        {
+            await RunAsync(original[key]!, Copy);
+        }
+
         var copy = await DefinitionsAsync(Copy);
         copy.Keys.Order().ShouldBe(original.Keys.Order());
         foreach (var (key, definition) in original)

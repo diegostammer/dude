@@ -37,6 +37,22 @@ public sealed class DefinitionUnitTests
         S.ObjectDdl(Node(ObjectKind.Column, "c")).ShouldBeNull();
     }
 
+    [Fact]
+    public void Full_text_catalogs_certificates_and_keys()
+    {
+        S.ObjectDdl(Node(ObjectKind.Other, "docs", "fulltext-catalog")).ShouldBe("CREATE FULLTEXT CATALOG [docs];\n");
+        S.ObjectDdl(Node(ObjectKind.Other, "docs", "fulltext-catalog", ("default", "true"), ("accent_sensitive", "true")))
+            .ShouldBe("CREATE FULLTEXT CATALOG [docs] WITH ACCENT_SENSITIVITY = ON AS DEFAULT;\n");
+        S.ObjectDdl(Node(ObjectKind.Other, "signer", "certificate")).ShouldBe("CREATE CERTIFICATE [signer] WITH SUBJECT = N'signer';\n");
+        S.ObjectDdl(Node(ObjectKind.Other, "signer", "certificate", ("subject", "Sign it"), ("expiry", "2040-01-01T00:00:00")))
+            .ShouldBe("CREATE CERTIFICATE [signer] WITH SUBJECT = N'Sign it', EXPIRY_DATE = '2040-01-01';\n");
+        S.ObjectDdl(Node(ObjectKind.Other, "k", "symmetric-key", ("algorithm", "AES_128")))
+            .ShouldBe("CREATE SYMMETRIC KEY [k] WITH ALGORITHM = AES_128 ENCRYPTION BY PASSWORD = N'<password>';\n");
+        S.ObjectDdl(Node(ObjectKind.Other, "k", "symmetric-key", ("algorithm", "AES_256"), ("encrypted_by", "CERTIFICATE [signer]")))
+            .ShouldBe("CREATE SYMMETRIC KEY [k] WITH ALGORITHM = AES_256 ENCRYPTION BY CERTIFICATE [signer];\n");
+        S.ObjectDdl(Node(ObjectKind.Other, "a", "asymmetric-key", ("algorithm", "RSA_2048"))).ShouldBe("CREATE ASYMMETRIC KEY [a] WITH ALGORITHM = RSA_2048;\n");
+    }
+
     [Theory]
     [InlineData("int", "5", "5")]
     [InlineData("bigint", "5", "5")]

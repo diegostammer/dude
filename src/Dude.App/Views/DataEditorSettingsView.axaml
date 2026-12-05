@@ -13,6 +13,18 @@
     <TextBlock Text="{l:Tr Settings.DataEditorMaxValue}" />
     <NumericUpDown Value="{Binding MaxValueLength}" Minimum="100" Maximum="100000000" Increment="1000" FormatString="0" Width="180" HorizontalAlignment="Left"
                    AutomationProperties.Name="{l:Tr Settings.DataEditorMaxValue}" />
+    <StackPanel Orientation="Horizontal" Spacing="16">
+      <StackPanel Spacing="4">
+        <TextBlock Text="{l:Tr Settings.SelectTopRows}" />
+        <NumericUpDown Value="{Binding SelectTopRows}" Minimum="1" Maximum="1000000" Increment="100" FormatString="0" Width="180"
+                       AutomationProperties.Name="{l:Tr Settings.SelectTopRows}" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <TextBlock Text="{l:Tr Settings.EditTopRows}" />
+        <NumericUpDown Value="{Binding EditTopRows}" Minimum="1" Maximum="1000000" Increment="100" FormatString="0" Width="180"
+                       AutomationProperties.Name="{l:Tr Settings.EditTopRows}" />
+      </StackPanel>
+    </StackPanel>
     <CheckBox IsChecked="{Binding CountOnOpen}" Content="{l:Tr Settings.DataEditorCount}" AutomationProperties.Name="{l:Tr Settings.DataEditorCount}" />
     <TextBlock Classes="h3" Text="{l:Tr Settings.GridLook}" />
     <TextBlock Text="{l:Tr Settings.GridFont}" />

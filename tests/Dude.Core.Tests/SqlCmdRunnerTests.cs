@@ -68,6 +68,13 @@ public class SqlCmdRunnerTests : IDisposable
         noName.OfType<ScriptFinished>().Single().Stopped.ShouldBeTrue();
         var ignored = await Run(new ScriptRunner(new FakeSession(), TSqlDialect.Instance), ":setvar\nSELECT 1", options: new RunOptions { OnError = ErrorPolicy.Continue });
         ignored.OfType<ScriptFinished>().Single().Executed.ShouldBe(1);
+
+        // With sqlcmd mode off the runner leaves the lines to the server.
+        var plain = new FakeSession();
+        var off = new ScriptRunner(plain, TSqlDialect.Instance) { Dialect = TSqlDialect.Instance.WithSqlCmdMode(false) };
+        off.Dialect.SqlCmdCommands.ShouldBeFalse();
+        await Run(off, "SELECT '$(Who)'");
+        plain.Executed.Select(e => e.Sql).ShouldBe(["SELECT '$(Who)'"]);
     }
 
     [Fact]

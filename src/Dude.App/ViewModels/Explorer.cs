@@ -283,7 +283,7 @@ public sealed partial class ExplorerToolViewModel : Tool
             nameof(HasObjectFilters), nameof(CanEditPrivileges), nameof(IsColumnSelected), nameof(CanListObjects),
             nameof(IsFileSelected), nameof(HasDatabaseFile), nameof(CanOpenCli), nameof(CanOpenMySqlCli), nameof(CanAddVirtual), nameof(HasVirtualMenu), nameof(CanAddVirtualView), nameof(IsVirtualSelected), nameof(HasVirtualColumns), nameof(CanGoToReferenced),
             nameof(CanFilterHere), nameof(CanInspect), nameof(CanCompareSchemas), nameof(CanImportShapefile), nameof(HasLabel), nameof(CanGroup), nameof(IsVirtualFolderSelected),
-            nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment), nameof(HasChangeMenu),
+            nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsTableLikeSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment), nameof(HasChangeMenu),
         })
         {
             OnPropertyChanged(name);
@@ -566,6 +566,30 @@ public sealed partial class ExplorerToolViewModel : Tool
         {
             await DisconnectAsync(node).ConfigureAwait(true);
             Services.DataSources.Remove(node.Source.Id, Services.Secrets);
+        }
+    }
+
+    /// <summary>Raised to query a table's or view's first rows in a new console (SELECT TOP on SQL Server).</summary>
+    public event EventHandler<ObjectNode>? SelectTopRequested;
+
+    /// <summary>Raised to open a table's first rows in the data editor.</summary>
+    public event EventHandler<ObjectNode>? EditTopRequested;
+
+    [RelayCommand]
+    public void SelectTopRows()
+    {
+        if (Selected is ObjectNode node)
+        {
+            SelectTopRequested?.Invoke(this, node);
+        }
+    }
+
+    [RelayCommand]
+    public void EditTopRows()
+    {
+        if (Selected is ObjectNode node)
+        {
+            EditTopRequested?.Invoke(this, node);
         }
     }
 

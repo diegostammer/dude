@@ -117,6 +117,12 @@ public class SqlDialect
     /// </summary>
     public bool OptionalTerminators { get; init; }
 
+    /// <summary>
+    /// The <see cref="LimitClause"/> is only valid after an ORDER BY (SQL Server's OFFSET … FETCH): queries without an
+    /// order of their own add "ORDER BY (SELECT NULL)" before it.
+    /// </summary>
+    public bool LimitNeedsOrderBy { get; init; }
+
     /// <summary>The product of the server the text is written for ("MySQL", "MariaDB"); null when not tied to a server.</summary>
     public string? Product { get; init; }
 

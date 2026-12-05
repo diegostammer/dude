@@ -13,7 +13,7 @@ using static Dude.App.Tests.ExplorerUserExtensions;
 namespace Dude.App.Tests;
 
 [CollectionDefinition(Name)]
-public sealed class SqlServerUiCollection : ICollectionFixture<SqlServerTestServer>
+public sealed class SqlServerToolsCollection : ICollectionFixture<SqlServerTestServer>
 {
     public const string Name = "SQL Server tools UI";
 }
@@ -78,7 +78,7 @@ public abstract class SqlServerUiTests(SqlServerTestServer server)
 /// options, variables and profiles, tables edited in the table designer, and DacFx downloaded after the licence is
 /// accepted.
 /// </summary>
-[Collection(SqlServerUiCollection.Name)]
+[Collection(SqlServerToolsCollection.Name)]
 public sealed class SqlServerProjectsUiTests(SqlServerTestServer server) : SqlServerUiTests(server)
 {
     [AvaloniaFact]

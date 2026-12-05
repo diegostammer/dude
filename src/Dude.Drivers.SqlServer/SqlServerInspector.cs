@@ -751,6 +751,31 @@ public sealed partial class SqlServerSession : ISchemaInspector
             SetIf(filegroup, "default", Flag(r[3]) ? "true" : null);
             SetIf(filegroup, "read_only", Flag(r[4]) ? "true" : null);
         }
+
+        // Full-text catalogs, certificates and keys: storage and security objects of the database (tolerated where a variant lacks the views).
+        foreach (var r in await QueryAsync(
+            "SELECT c.fulltext_catalog_id, c.name, c.is_default, c.is_accent_sensitivity_on FROM sys.fulltext_catalogs c ORDER BY c.name", cancellationToken, true).ConfigureAwait(false))
+        {
+            var catalog = database.Add(new DbObject(ObjectKind.Other, Str(r[1])!) { Id = Text(r[0]), Subtype = "fulltext-catalog" });
+            SetIf(catalog, "default", Flag(r[2]) ? "true" : null);
+            SetIf(catalog, "accent_sensitive", Flag(r[3]) ? "true" : null);
+        }
+
+        // A symmetric key's protector, when it is a certificate or an asymmetric key (passwords cannot be read back).
+        const string Protector = "(SELECT TOP (1) COALESCE('CERTIFICATE ' + QUOTENAME(c2.name), 'ASYMMETRIC KEY ' + QUOTENAME(a2.name)) FROM sys.key_encryptions e " +
+            "LEFT JOIN sys.certificates c2 ON c2.thumbprint = e.thumbprint LEFT JOIN sys.asymmetric_keys a2 ON a2.thumbprint = e.thumbprint " +
+            "WHERE e.key_id = k.symmetric_key_id AND (c2.name IS NOT NULL OR a2.name IS NOT NULL))";
+        foreach (var r in await QueryAsync(
+            "SELECT 'certificate', c.certificate_id, c.name, c.subject, CONVERT(varchar(30), c.expiry_date, 126), c.pvt_key_encryption_type_desc, NULL FROM sys.certificates c " +
+            $"UNION ALL SELECT 'symmetric-key', k.symmetric_key_id, k.name, NULL, NULL, k.algorithm_desc, {Protector} FROM sys.symmetric_keys k " +
+            "UNION ALL SELECT 'asymmetric-key', k.asymmetric_key_id, k.name, NULL, NULL, k.algorithm_desc, NULL FROM sys.asymmetric_keys k ORDER BY 1, 3", cancellationToken, true).ConfigureAwait(false))
+        {
+            var key = database.Add(new DbObject(ObjectKind.Other, Str(r[2])!) { Id = Text(r[1]), Subtype = Str(r[0]), IsSystem = Str(r[2])!.StartsWith("##", StringComparison.Ordinal) });
+            SetIf(key, "subject", r[3]);
+            SetIf(key, "expiry", r[4]);
+            SetIf(key, Str(r[0]) == "certificate" ? "private_key" : "algorithm", r[5]);
+            SetIf(key, "encrypted_by", r[6]);
+        }
     }
 
     /// <summary>sys.database_principals types other than SQL users ("S"), by subtype.</summary>

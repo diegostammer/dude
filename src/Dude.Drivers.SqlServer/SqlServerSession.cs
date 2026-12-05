@@ -373,7 +373,11 @@ public sealed partial class SqlServerSession : IDbSession
     {
         await using var command = new SqlCommand("SELECT @@TRANCOUNT, XACT_STATE(), @@OPTIONS & 2", _connection);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return; // SET PARSEONLY or NOEXEC is on: nothing runs, this query neither, and nothing changed
+        }
+
         TransactionStatus = Status(reader.GetInt32(0), reader.GetInt16(1));
         _implicitTransactions = reader.GetInt32(2) != 0;
     }

@@ -14,7 +14,7 @@ namespace Dude.App.Tests;
 /// and reopened (.scmp); dacpacs extracted and deployed, databases registered as data-tier applications, BACPAC export
 /// and import, a database copied with its logins, and the upgrade assessment.
 /// </summary>
-[Collection(SqlServerUiCollection.Name)]
+[Collection(SqlServerToolsCollection.Name)]
 public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlServerUiTests(server)
 {
     [AvaloniaFact]

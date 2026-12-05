@@ -219,8 +219,8 @@ public sealed class SessionTests(SqlServerFixture server)
         Value("x").ShouldBe("<a>1</a>");
         Value("v").ShouldBe(5);
         Value("n").ShouldBeNull();
-        Value("geo").ShouldBeOfType<byte[]>().Length.ShouldBeGreaterThan(10);
-        Value("h").ShouldBeOfType<byte[]>();
+        Value("geo").ShouldBe("POINT (-122.3 47.6)");
+        Value("h").ShouldBe("/1/2/");
         columns.Single(c => c.Name == "geo").TypeName.ShouldBe("geography");
         columns.Single(c => c.Name == "h").TypeName.ShouldBe("hierarchyid");
         Value("huge").ShouldBe("12345678901234567890123456789.123456789");
@@ -349,6 +349,21 @@ public sealed class SessionTests(SqlServerFixture server)
         done.Cancelled.ShouldBeFalse();
         done.Error!.Code.ShouldBe("timeout");
         done.Error.Text.ShouldContain("1 s");
+        (await RowsAsync(session, "SELECT 7"))[0][0].ShouldBe(7);
+    }
+
+    [Fact]
+    public async Task Parse_only_and_no_exec_batches_leave_the_transaction_state_as_it_was()
+    {
+        await using var session = await server.OpenAsync();
+        await OkAsync(session, "SET PARSEONLY ON");
+        (await RunAsync(session, "SELECT FROM WHERE")).OfType<RequestCompleted>().Single().Error.ShouldNotBeNull();
+        await OkAsync(session, "SELECT 1");
+        await OkAsync(session, "SET PARSEONLY OFF");
+        await OkAsync(session, "SET NOEXEC ON");
+        await OkAsync(session, "SELECT 1");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        await OkAsync(session, "SET NOEXEC OFF");
         (await RowsAsync(session, "SELECT 7"))[0][0].ShouldBe(7);
     }
 

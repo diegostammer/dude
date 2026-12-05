@@ -50,6 +50,16 @@
     <TextBlock Text="{l:Tr Console.CommandPrefix}" />
     <TextBox Text="{Binding CommandPrefix}" Width="80" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Console.CommandPrefix}" />
     <CheckBox IsChecked="{Binding PsqlCommands}" Content="{l:Tr Console.PsqlCommands}" />
+    <TextBlock Classes="label" Text="{l:Tr Console.SqlServerOptions}" Margin="0,8,0,0" />
+    <CheckBox IsChecked="{Binding SqlCmdMode}" Content="{l:Tr Console.SqlCmdMode}" />
+    <CheckBox IsChecked="{Binding IncludeActualPlan}" Content="{l:Tr Console.IncludeActualPlan}" />
+    <CheckBox IsChecked="{Binding ClientStatistics}" Content="{l:Tr Console.ClientStatistics}" />
+    <TextBlock Text="{l:Tr Console.RowCountLimit}" />
+    <NumericUpDown Value="{Binding SqlServerRowCount}" Minimum="0" Maximum="2147483647" Increment="100" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Console.RowCountLimit}" />
+    <TextBlock Text="{l:Tr Console.TextSize}" />
+    <NumericUpDown Value="{Binding SqlServerTextSize}" Minimum="0" Maximum="2147483647" Increment="1024" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Console.TextSize}" />
     <CheckBox IsChecked="{Binding StripComments}" Content="{l:Tr Console.StripComments}" />
     <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" />
     <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" />

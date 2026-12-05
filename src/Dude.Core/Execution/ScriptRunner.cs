@@ -206,6 +206,9 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
 
     public ScriptVariables Variables { get; } = variables ?? new ScriptVariables();
 
+    /// <summary>The dialect scripts are split and expanded in (a console changes it with sqlcmd mode or the session's SQL mode).</summary>
+    public SqlDialect Dialect { get; set; } = dialect;
+
     /// <summary>Parameter values given earlier in this runner's life, offered again on the next prompt.</summary>
     public Dictionary<string, object?> RememberedParameters { get; } = new(StringComparer.Ordinal);
 
@@ -228,7 +231,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         var clock = Stopwatch.StartNew();
         var queue = new Queue<ScriptStatement>(options.SingleBatch
             ? [new ScriptStatement(script.Trim(), script.Length - script.TrimStart().Length, script.TrimEnd().Length)]
-            : Repeated(ScriptSplitter.Split(script, dialect, options.Split)));
+            : Repeated(ScriptSplitter.Split(script, Dialect, options.Split)));
         _directory = options.BaseDirectory ?? Environment.CurrentDirectory;
         _onError = options.OnError;
         (_out, _errorFile) = (null, null);
@@ -257,8 +260,8 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 continue;
             }
 
-            var sql = Variables.Expand(statement.Text, dialect);
-            var info = StatementAnalyzer.Analyze(sql, dialect);
+            var sql = Variables.Expand(statement.Text, Dialect);
+            var info = StatementAnalyzer.Analyze(sql, Dialect);
             var refusal = await GuardAsync(statement with { Text = sql }, info, options, host, cancellationToken).ConfigureAwait(false);
             if (refusal is not null)
             {
@@ -269,7 +272,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 continue;
             }
 
-            var markers = Parameters.Find(sql, dialect, options.Parameters);
+            var markers = Parameters.Find(sql, Dialect, options.Parameters);
             var execution = options.Execution;
             if (markers.Count > 0)
             {
@@ -286,7 +289,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                     RememberedParameters[name] = value;
                 }
 
-                var (bound, parameters) = Parameters.Bind(sql, markers, values, dialect.ParameterPlaceholder);
+                var (bound, parameters) = Parameters.Bind(sql, markers, values, Dialect.ParameterPlaceholder);
                 sql = bound;
                 execution = execution with { Parameters = parameters };
             }
@@ -477,10 +480,10 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
 
                 return new CommandOutcome(null, false);
             case "echo":
-                return new CommandOutcome(Variables.Expand(statement.Arguments, dialect), false);
+                return new CommandOutcome(Variables.Expand(statement.Arguments, Dialect), false);
             case "include" or "i":
                 return await IncludeAsync("@" + statement.ClientCommand, statement.Arguments.Trim('\'', '"'), options, queue, cancellationToken).ConfigureAwait(false);
-            case "r" or "setvar" or "on error" or "out" or "error" or "connect" or "exit" or "quit" or "listvar" or "!!" when dialect.SqlCmdCommands:
+            case "r" or "setvar" or "on error" or "out" or "error" or "connect" or "exit" or "quit" or "listvar" or "!!" when Dialect.SqlCmdCommands:
                 return await SqlCmdAsync(statement, options, host, queue, cancellationToken).ConfigureAwait(false);
             case "run":
                 // @run file [name=value …]: the values become variables, then the file runs like @include.
@@ -518,7 +521,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 Variables[parts[0]] = answer;
                 return new CommandOutcome(null, false);
             case { } command when options.Commands is { } commands && commands.Handles(command):
-                var result = await commands.RunAsync(command, Variables.Expand(statement.Arguments, dialect), new ClientCommandContext(session, dialect, _directory, source), cancellationToken).ConfigureAwait(false);
+                var result = await commands.RunAsync(command, Variables.Expand(statement.Arguments, Dialect), new ClientCommandContext(session, Dialect, _directory, source), cancellationToken).ConfigureAwait(false);
                 return new CommandOutcome(result.Message, result.Failed && _onError != ErrorPolicy.Continue);
             default:
                 return new CommandOutcome($"Unknown client command {(statement.Text.StartsWith(':') ? ":" : "@")}{statement.ClientCommand}; skipped.", false);
@@ -533,7 +536,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
     /// </summary>
     private async Task<CommandOutcome> SqlCmdAsync(ScriptStatement statement, RunOptions options, IScriptHost host, Queue<ScriptStatement> queue, CancellationToken cancellationToken)
     {
-        var arguments = Variables.Expand(statement.Arguments, dialect);
+        var arguments = Variables.Expand(statement.Arguments, Dialect);
         var words = Words(arguments);
         switch (statement.ClientCommand)
         {
@@ -619,7 +622,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             return new CommandOutcome($"{command}: {path} not found.", _onError != ErrorPolicy.Continue);
         }
 
-        var included = Repeated(ScriptSplitter.Split(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false), dialect, options.Split)).ToList();
+        var included = Repeated(ScriptSplitter.Split(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false), Dialect, options.Split)).ToList();
         var rest = queue.ToList();
         queue.Clear();
         foreach (var item in included.Concat(rest))

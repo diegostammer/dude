@@ -1,0 +1,60 @@
+@keys Console.LockTimeout,Console.DeadlockPriority,Console.SetNoExec,Console.SetAnsiNulls,Console.SetAnsiWarnings
+en	Lock timeout in ms (SET LOCK_TIMEOUT)	Deadlock priority	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+de	Sperrzeitlimit in ms (SET LOCK_TIMEOUT)	Deadlock-Priorität	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+fr	Délai de verrouillage en ms (SET LOCK_TIMEOUT)	Priorité en cas d’interblocage	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+es	Tiempo de espera de bloqueo en ms (SET LOCK_TIMEOUT)	Prioridad de interbloqueo	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+it	Timeout dei blocchi in ms (SET LOCK_TIMEOUT)	Priorità di deadlock	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+pt-BR	Tempo limite de bloqueio em ms (SET LOCK_TIMEOUT)	Prioridade de deadlock	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+pt-PT	Tempo limite de bloqueio em ms (SET LOCK_TIMEOUT)	Prioridade de impasse	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+nl	Vergrendelingstime-out in ms (SET LOCK_TIMEOUT)	Deadlockprioriteit	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+sv	Tidsgräns för lås i ms (SET LOCK_TIMEOUT)	Prioritet vid dödläge	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+da	Timeout for låse i ms (SET LOCK_TIMEOUT)	Deadlock-prioritet	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+nb	Tidsavbrudd for lås i ms (SET LOCK_TIMEOUT)	Vranglåsprioritet	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+fi	Lukituksen aikakatkaisu ms (SET LOCK_TIMEOUT)	Lukkiutumisen prioriteetti	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+is	Tímamörk læsingar í ms (SET LOCK_TIMEOUT)	Forgangur við sjálfheldu	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+fo	Tíðarmark fyri lásing í ms (SET LOCK_TIMEOUT)	Raðfesting við fastlásing	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+pl	Limit czasu blokady w ms (SET LOCK_TIMEOUT)	Priorytet zakleszczenia	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+cs	Časový limit zámku v ms (SET LOCK_TIMEOUT)	Priorita při zablokování	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+sk	Časový limit zámku v ms (SET LOCK_TIMEOUT)	Priorita pri zablokovaní	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+sl	Časovna omejitev zaklepa v ms (SET LOCK_TIMEOUT)	Prednost pri smrtnem objemu	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+hr	Vremensko ograničenje zaključavanja u ms (SET LOCK_TIMEOUT)	Prioritet kod zastoja	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+bs	Vremensko ograničenje zaključavanja u ms (SET LOCK_TIMEOUT)	Prioritet kod zastoja	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+sr-Cyrl	Временско ограничење закључавања у ms (SET LOCK_TIMEOUT)	Приоритет код застоја	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+mk	Временско ограничување на заклучувањето во ms (SET LOCK_TIMEOUT)	Приоритет при застој	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+bg	Време за изчакване на заключване в ms (SET LOCK_TIMEOUT)	Приоритет при взаимно блокиране	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+ru	Тайм-аут блокировки в мс (SET LOCK_TIMEOUT)	Приоритет взаимоблокировки	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+uk	Тайм-аут блокування в мс (SET LOCK_TIMEOUT)	Пріоритет взаємоблокування	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+be	Тайм-аўт блакіроўкі ў мс (SET LOCK_TIMEOUT)	Прыярытэт узаемаблакіроўкі	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+et	Luku ajalõpp ms (SET LOCK_TIMEOUT)	Ummikseisu prioriteet	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+lv	Bloķēšanas taimauts ms (SET LOCK_TIMEOUT)	Strupceļa prioritāte	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+lt	Užrakto skirtasis laikas ms (SET LOCK_TIMEOUT)	Aklavietės prioritetas	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+hu	Zárolási időkorlát ms-ban (SET LOCK_TIMEOUT)	Holtpont-prioritás	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+ro	Timp limită de blocare în ms (SET LOCK_TIMEOUT)	Prioritate la interblocare	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+sq	Afati i kyçjes në ms (SET LOCK_TIMEOUT)	Përparësia në bllokim të ndërsjellë	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+el	Χρονικό όριο κλειδώματος σε ms (SET LOCK_TIMEOUT)	Προτεραιότητα αδιεξόδου	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+tr	Kilit zaman aşımı, ms (SET LOCK_TIMEOUT)	Kilitlenme önceliği	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+az	Kilid vaxt limiti, ms (SET LOCK_TIMEOUT)	Qarşılıqlı kilidlənmə prioriteti	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+hy	Կողպման ժամկետ, մվ (SET LOCK_TIMEOUT)	Փակուղու առաջնահերթություն	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+ka	ჩაკეტვის ვადა, მწ (SET LOCK_TIMEOUT)	ჩიხის პრიორიტეტი	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+ar	مهلة القفل بالمللي ثانية (SET LOCK_TIMEOUT)	أولوية حالة الجمود	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+ur	لاک ٹائم آؤٹ ms میں (SET LOCK_TIMEOUT)	ڈیڈلاک ترجیح	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+hi	लॉक टाइमआउट ms में (SET LOCK_TIMEOUT)	डेडलॉक प्राथमिकता	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+mr	लॉक टाइमआउट ms मध्ये (SET LOCK_TIMEOUT)	डेडलॉक प्राधान्य	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+bn	লক টাইমআউট ms-এ (SET LOCK_TIMEOUT)	ডেডলক অগ্রাধিকার	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+ta	பூட்டு நேர வரம்பு ms (SET LOCK_TIMEOUT)	முட்டுக்கட்டை முன்னுரிமை	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+te	లాక్ సమయ పరిమితి ms (SET LOCK_TIMEOUT)	డెడ్‌లాక్ ప్రాధాన్యత	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+vi	Thời gian chờ khóa tính bằng ms (SET LOCK_TIMEOUT)	Mức ưu tiên khi bế tắc	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+id	Batas waktu kunci dalam md (SET LOCK_TIMEOUT)	Prioritas deadlock	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+ja	ロックのタイムアウト (ms、SET LOCK_TIMEOUT)	デッドロックの優先度	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+ko	잠금 제한 시간(ms, SET LOCK_TIMEOUT)	교착 상태 우선 순위	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+zh-Hans	锁超时，毫秒 (SET LOCK_TIMEOUT)	死锁优先级	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+zh-Hant	鎖定逾時，毫秒 (SET LOCK_TIMEOUT)	死結優先順序	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+ca	Temps d’espera de bloqueig en ms (SET LOCK_TIMEOUT)	Prioritat d’interbloqueig	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+eu	Blokeoaren denbora-muga ms-tan (SET LOCK_TIMEOUT)	Elkarblokeoaren lehentasuna	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+gl	Tempo de espera do bloqueo en ms (SET LOCK_TIMEOUT)	Prioridade de interbloqueo	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+cy	Terfyn amser cloi mewn ms (SET LOCK_TIMEOUT)	Blaenoriaeth stalemate	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+ga	Teorainn ama glasála in ms (SET LOCK_TIMEOUT)	Tosaíocht sáinnithe	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+mt	Limitu ta' żmien tas-serratura f'ms (SET LOCK_TIMEOUT)	Prijorità tal-imblokk	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+lb	Spär-Timeout a ms (SET LOCK_TIMEOUT)	Deadlock-Prioritéit	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+rm	Temp da spetga per bloccadas en ms (SET LOCK_TIMEOUT)	Prioritad da deadlock	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS
+pcm	Lock timeout for ms (SET LOCK_TIMEOUT)	Deadlock priority	SET NOEXEC	SET ANSI_NULLS	SET ANSI_WARNINGS

@@ -108,6 +108,11 @@ public sealed class InspectorTests(SqlServerFixture server)
         "ALTER ROLE inv_readers ADD MEMBER inv_user",
         "IF SUSER_ID('inv_login') IS NULL CREATE LOGIN inv_login WITH PASSWORD = 'Dude-login-2026', CHECK_POLICY = OFF",
         "CREATE USER inv_login_user FOR LOGIN inv_login",
+        "CREATE FULLTEXT CATALOG inv_ftc WITH ACCENT_SENSITIVITY = ON AS DEFAULT",
+        "CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Dude-key-2026!'",
+        "CREATE CERTIFICATE inv_cert WITH SUBJECT = 'inventory signing', EXPIRY_DATE = '2040-01-01'",
+        "CREATE SYMMETRIC KEY inv_sym WITH ALGORITHM = AES_256 ENCRYPTION BY CERTIFICATE inv_cert",
+        "CREATE ASYMMETRIC KEY inv_asym WITH ALGORITHM = RSA_2048",
     ];
 
     private Task EnsureSchemaAsync() => EnsureSchemaAsync(server);
@@ -343,6 +348,17 @@ public sealed class InspectorTests(SqlServerFixture server)
         database.Children.Single(c => c.Kind == ObjectKind.Tablespace && c.Name == "PRIMARY").Properties["default"].ShouldBe("true");
         database.Children.Single(c => c.Kind == ObjectKind.Tablespace && c.Name == "inv_mem").Subtype.ShouldBe("memory optimized data filegroup");
         database.Children.Single(c => c.Subtype == "assembly" && c.Name == "Microsoft.SqlServer.Types").IsSystem.ShouldBeTrue();
+        var catalog = database.Children.Single(c => c.Subtype == "fulltext-catalog" && c.Name == "inv_ftc");
+        catalog.Properties["default"].ShouldBe("true");
+        catalog.Properties["accent_sensitive"].ShouldBe("true");
+        var certificate = database.Children.Single(c => c.Subtype == "certificate" && c.Name == "inv_cert");
+        certificate.Properties["subject"].ShouldBe("inventory signing");
+        certificate.Properties["expiry"].ShouldStartWith("2040-01-01");
+        certificate.Properties["private_key"].ShouldBe("ENCRYPTED_BY_MASTER_KEY");
+        database.Children.Single(c => c.Subtype == "symmetric-key" && c.Name == "inv_sym").Properties["algorithm"].ShouldBe("AES_256");
+        database.Children.Single(c => c.Subtype == "symmetric-key" && c.Name == "inv_sym").Properties["encrypted_by"].ShouldBe("CERTIFICATE [inv_cert]");
+        database.Children.Single(c => c.Subtype == "symmetric-key" && c.Name == "##MS_DatabaseMasterKey##").IsSystem.ShouldBeTrue();
+        database.Children.Single(c => c.Subtype == "asymmetric-key" && c.Name == "inv_asym").Properties["algorithm"].ShouldBe("RSA_2048");
     }
 
     [Fact]

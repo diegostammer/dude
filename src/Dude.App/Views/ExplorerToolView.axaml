@@ -187,6 +187,8 @@
             <MenuItem Header="{l:Tr Explorer.Open}" Command="{Binding OpenCommand}" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Files.Open}" Command="{Binding OpenFileCommand}" IsVisible="{Binding IsFileSelected}" />
             <MenuItem Header="{l:Tr Explorer.QueryInConsole}" Command="{Binding QueryInConsoleCommand}" IsVisible="{Binding IsObjectSelected}" />
+            <MenuItem Header="{l:Tr Explorer.SelectTopRows}" Command="{Binding SelectTopRowsCommand}" IsVisible="{Binding IsTableLikeSelected}" />
+            <MenuItem Header="{l:Tr Explorer.EditTopRows}" Command="{Binding EditTopRowsCommand}" IsVisible="{Binding IsTableLikeSelected}" />
             <MenuItem Header="{l:Tr Explorer.ExportData}" Click="OnExportData" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.ImportData}" Click="OnImportData" IsVisible="{Binding IsObjectSelected}" />
             <MenuItem Header="{l:Tr Explorer.RunRoutine}" Command="{Binding RunRoutineCommand}" IsVisible="{Binding IsRoutineSelected}" />
