@@ -1,6 +1,8 @@
 using System.Data;
+using System.Globalization;
 using Dude.Sdk.Sessions;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlTypes;
 
 namespace Dude.Drivers.SqlServer;
 
@@ -39,13 +41,16 @@ internal static class SqlServerValues
         var baseColumn = Get<string>(column, "BaseColumnName");
         var size = Get<int>(column, "ColumnSize");
         var precision = Get<short>(column, "NumericPrecision");
+        var typeName = TypeName(Get<string>(column, "DataTypeName"));
         var scale = Get<short>(column, "NumericScale");
         return new ColumnInfo
         {
             Ordinal = ordinal,
             Name = Get<string>(column, "ColumnName") ?? string.Empty,
-            TypeName = TypeName(Get<string>(column, "DataTypeName")),
-            ClrType = Get<Type>(column, "DataType") ?? typeof(object),
+            TypeName = typeName,
+
+            // Vectors are shown and edited as the JSON array text the server converts to and from.
+            ClrType = typeName == "vector" ? typeof(string) : Get<Type>(column, "DataType") ?? typeof(object),
             IsNullable = Get<bool>(column, "AllowDBNull"),
             Source = string.IsNullOrEmpty(table) || string.IsNullOrEmpty(baseColumn) ? null : new ColumnSource(Get<string>(column, "BaseSchemaName"), table, baseColumn),
             IsKey = Get<bool>(column, "IsKey"),
@@ -98,8 +103,13 @@ internal static class SqlServerValues
             return Fallback(reader, ordinal, typeName, e);
         }
 
-        return Truncate(value, maxValueLength);
+        return Truncate(Plain(value), maxValueLength);
     }
+
+    /// <summary>A value as the grid shows and edits it: a vector becomes the JSON array of its numbers, which the server takes back.</summary>
+    internal static object Plain(object value) => value is SqlVector<float> vector
+        ? "[" + string.Join(",", vector.Memory.ToArray().Select(v => v.ToString("R", CultureInfo.InvariantCulture))) + "]"
+        : value;
 
     /// <summary>
     /// Values .NET cannot hold: decimals beyond System.Decimal become their exact digits; CLR types (geography, geometry,
