@@ -230,6 +230,9 @@ public interface IModelSql
     /// <summary>Defaults offered for columns besides a typed one.</summary>
     IReadOnlyList<string> DefaultValues => ["NULL", "0", "''", "CURRENT_TIMESTAMP"];
 
+    /// <summary>The body a new trigger starts with.</summary>
+    string NewTriggerBody => "BEGIN\n    SET NEW.id = NEW.id;\nEND";
+
     /// <summary>The CREATE statement a new, empty stored procedure of the model starts with.</summary>
     string NewProcedure(string name) => $"CREATE PROCEDURE {name}()\nBEGIN\nEND";
 
@@ -264,6 +267,12 @@ public interface IModelSql
 
         return ddl is null ? null : ImportScript(ddl, schema).AllTables().Select(t => t.Table).FirstOrDefault();
     }
+
+    /// <summary>
+    /// Whether reverse engineering offers an object the explorer found (a SQL Server history table comes with its
+    /// system-versioned table, and is not offered on its own).
+    /// </summary>
+    bool Importable(DbObject item) => true;
 
     /// <summary>
     /// Reads objects of a live database (tables, views, routines, sequences, synonyms the explorer found) into a model

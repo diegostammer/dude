@@ -75,7 +75,7 @@ public abstract partial class ModelTaskViewModel(ModelDocumentViewModel document
     /// </summary>
     protected IEnumerable<DbObject> Importable(DbObject root) => CatalogImport.Importable(root).Concat(Document.Sql.Features.HasFlag(ModelFeatures.Sequences)
         ? root.Descendants().Where(o => o.Kind is ObjectKind.Sequence or ObjectKind.Synonym or ObjectKind.Type && !o.IsSystem && o.Ancestor(ObjectKind.Schema) is { IsSystem: false })
-        : []);
+        : []).Where(Document.Sql.Importable);
 
     /// <summary>
     /// Reads <paramref name="items"/> of a data source into a model of their own: from their definitions when the engine

@@ -342,6 +342,9 @@ public sealed class ModelIndex
 
     /// <summary>Further options as SQL: a JSON index's FOR ('$.path', …) or a vector index's WITH (METRIC = 'cosine').</summary>
     public string? Options { get; set; }
+
+    /// <summary>A shallow copy (its column lists are shared).</summary>
+    public ModelIndex Clone() => (ModelIndex)MemberwiseClone();
 }
 
 public sealed class ModelIndexColumn

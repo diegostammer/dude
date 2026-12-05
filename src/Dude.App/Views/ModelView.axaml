@@ -696,7 +696,7 @@
       <!-- Palettes: catalog, properties, navigator -->
       <TabControl Name="Palettes" Margin="4" Padding="2" IsVisible="{Binding ShowPalettes}">
         <TabItem Header="{l:Tr Model.Catalog}">
-          <TreeView Name="Catalog" ItemsSource="{Binding Catalog}" AutomationProperties.Name="{l:Tr Model.Catalog}" DoubleTapped="OnCatalogDoubleTapped">
+          <TreeView Name="Catalog" ItemsSource="{Binding Catalog}" AutomationProperties.Name="{l:Tr Model.Catalog}">
             <TreeView.ItemTemplate>
               <TreeDataTemplate x:DataType="vm:CatalogNode" ItemsSource="{Binding Children}">
                 <TextBlock Text="{Binding Name}" />

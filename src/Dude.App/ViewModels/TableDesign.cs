@@ -141,6 +141,9 @@ public sealed class ColumnRow(TableDesignViewModel owner, ModelColumn column) : 
 
     public string Comment { get => column.Comment ?? string.Empty; set => Set(column.Comment, Blank(value), v => column.Comment = v, Loc.Instance["Design.Field.comment"]); }
 
+    /// <summary>Whether the identity's start and step show: the engine has them and the column is an identity.</summary>
+    public bool ShowsIdentity => Owner.HasIdentityOptions && column.AutoIncrement;
+
     public string IdentitySeed { get => column.IdentitySeed ?? string.Empty; set => Set(column.IdentitySeed, Blank(value), v => column.IdentitySeed = v, Loc.Instance["Properties.Identity"]); }
 
     public string IdentityIncrement { get => column.IdentityIncrement ?? string.Empty; set => Set(column.IdentityIncrement, Blank(value), v => column.IdentityIncrement = v, Loc.Instance["Properties.Identity"]); }
@@ -334,7 +337,12 @@ public sealed class PartitionRow(TableDesignViewModel owner, ModelPartition part
 }
 
 /// <summary>A node of the structure tree: a group (columns, indexes…) or one of its items.</summary>
-public sealed record StructureNode(string Name, int Tab, object? Item, IReadOnlyList<StructureNode> Children);
+public sealed record StructureNode(string Name, int Tab, object? Item, IReadOnlyList<StructureNode> Children)
+{
+    /// <summary>Whether two trees show the same names and items.</summary>
+    public static bool Same(IReadOnlyList<StructureNode> a, IReadOnlyList<StructureNode> b) =>
+        a.Count == b.Count && a.Zip(b).All(p => p.First.Name == p.Second.Name && ReferenceEquals(p.First.Item, p.Second.Item) && Same(p.First.Children, p.Second.Children));
+}
 
 /// <summary>
 /// The table designer, for model tables and live ones: columns as a grid with their flags, indexes, foreign keys,
@@ -495,12 +503,12 @@ public sealed partial class TableDesignViewModel : ObservableObject
         var check = SelectedCheck?.Check;
         var trigger = SelectedTrigger?.Trigger;
         var partition = SelectedPartition?.Partition;
-        Sync(Columns, Table.Columns.Select(c => new ColumnRow(this, c)));
-        Sync(Indexes, Table.Indexes.Select(i => new IndexRow(this, i)));
-        Sync(ForeignKeys, Table.ForeignKeys.Select(k => new ForeignKeyRow(this, k)));
-        Sync(Checks, Table.Checks.Select(c => new CheckRow(this, c)));
-        Sync(Triggers, Table.Triggers.Select(t => new TriggerRow(this, t)));
-        Sync(Partitions, (Table.Partitioning?.Partitions ?? []).Select(p => new PartitionRow(this, p)));
+        Sync(Columns, Table.Columns, r => r.Column, c => new ColumnRow(this, c));
+        Sync(Indexes, Table.Indexes, r => r.Index, i => new IndexRow(this, i));
+        Sync(ForeignKeys, Table.ForeignKeys, r => r.Key, k => new ForeignKeyRow(this, k));
+        Sync(Checks, Table.Checks, r => r.Check, c => new CheckRow(this, c));
+        Sync(Triggers, Table.Triggers, r => r.Trigger, t => new TriggerRow(this, t));
+        Sync(Partitions, Table.Partitioning?.Partitions ?? [], r => r.Partition, p => new PartitionRow(this, p));
         SelectedColumn = Columns.FirstOrDefault(c => c.Column.Name == column);
         SelectedIndex = Indexes.FirstOrDefault(i => i.Index == index);
         SelectedForeignKey = ForeignKeys.FirstOrDefault(k => k.Key == key);
@@ -511,12 +519,39 @@ public sealed partial class TableDesignViewModel : ObservableObject
         OnPropertyChanged(string.Empty);
     }
 
-    private static void Sync<T>(ObservableCollection<T> list, IEnumerable<T> items)
+    /// <summary>
+    /// Makes the rows follow the table's objects. A row whose object is still there is kept and shown again: a click
+    /// that commits a field (which refreshes the rows) as it presses another row still selects that row.
+    /// </summary>
+    private static void Sync<TRow, TItem>(ObservableCollection<TRow> list, IReadOnlyList<TItem> items, Func<TRow, TItem> itemOf, Func<TItem, TRow> make)
+        where TRow : DesignRow
+        where TItem : class
     {
-        list.Clear();
-        foreach (var item in items)
+        for (var i = 0; i < items.Count; i++)
         {
-            list.Add(item);
+            var at = -1;
+            for (var j = i; j < list.Count && at < 0; j++)
+            {
+                at = ReferenceEquals(itemOf(list[j]), items[i]) ? j : -1;
+            }
+
+            if (at < 0)
+            {
+                list.Insert(i, make(items[i]));
+                continue;
+            }
+
+            if (at != i)
+            {
+                list.Move(at, i);
+            }
+
+            list[i].Refresh();
+        }
+
+        while (list.Count > items.Count)
+        {
+            list.RemoveAt(list.Count - 1);
         }
     }
 
@@ -561,12 +596,24 @@ public sealed partial class TableDesignViewModel : ObservableObject
 
     private void RefreshStructure()
     {
-        Structure.Clear();
-        Structure.Add(new StructureNode(Loc.Instance["Explorer.Columns"], 0, null, [.. Columns.Select(c => new StructureNode(c.Name, 0, c, []))]));
-        Structure.Add(new StructureNode(Loc.Instance["Explorer.Indexes"], 1, null, [.. Indexes.Select(i => new StructureNode(i.Name, 1, i, []))]));
-        Structure.Add(new StructureNode(Loc.Instance["Explorer.ForeignKeys"], 2, null, [.. ForeignKeys.Select(k => new StructureNode(k.Name, 2, k, []))]));
-        Structure.Add(new StructureNode(Loc.Instance["Explorer.Checks"], 3, null, [.. Checks.Select(c => new StructureNode(c.Name, 3, c, []))]));
-        Structure.Add(new StructureNode(Loc.Instance["Explorer.Triggers"], 4, null, [.. Triggers.Select(t => new StructureNode(t.Name, 4, t, []))]));
+        StructureNode[] structure =
+        [
+            new(Loc.Instance["Explorer.Columns"], 0, null, [.. Columns.Select(c => new StructureNode(c.Name, 0, c, []))]),
+            new(Loc.Instance["Explorer.Indexes"], 1, null, [.. Indexes.Select(i => new StructureNode(i.Name, 1, i, []))]),
+            new(Loc.Instance["Explorer.ForeignKeys"], 2, null, [.. ForeignKeys.Select(k => new StructureNode(k.Name, 2, k, []))]),
+            new(Loc.Instance["Explorer.Checks"], 3, null, [.. Checks.Select(c => new StructureNode(c.Name, 3, c, []))]),
+            new(Loc.Instance["Explorer.Triggers"], 4, null, [.. Triggers.Select(t => new StructureNode(t.Name, 4, t, []))]),
+        ];
+
+        // The tree is made again only when it changed: its open branches stay open while the table is edited.
+        if (!StructureNode.Same(Structure, structure))
+        {
+            Structure.Clear();
+            foreach (var node in structure)
+            {
+                Structure.Add(node);
+            }
+        }
     }
 
     // ---- Columns -------------------------------------------------------------------------------------
@@ -802,7 +849,13 @@ public sealed partial class TableDesignViewModel : ObservableObject
     [RelayCommand]
     public void AddTrigger()
     {
-        var trigger = new ModelTrigger { Name = ModelNames.Unique(Table.Name + "_BEFORE_INSERT{n}", Table.Triggers.Select(t => t.Name)), Body = "BEGIN\n    SET NEW.id = NEW.id;\nEND" };
+        var timing = TriggerTimings[0]; // BEFORE on MySQL, AFTER on SQL Server
+        var trigger = new ModelTrigger
+        {
+            Name = ModelNames.Unique($"{Table.Name}_{timing.Replace(' ', '_')}_INSERT{{n}}", Table.Triggers.Select(t => t.Name)),
+            Timing = timing,
+            Body = Sql.NewTriggerBody,
+        };
         Edit(Loc.Instance["Model.AddTrigger"], () => Table.Triggers.Add(trigger));
         Refresh();
         SelectedTrigger = Triggers.First(t => t.Trigger == trigger);

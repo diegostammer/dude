@@ -34,10 +34,21 @@ public sealed class DesignerUnitTests
         var (database, schema, table) = Tree();
         Designer.CreatableIn(null).ShouldBe(["database", "schema"]);
         Designer.CreatableIn(database).ShouldBe(["database", "schema"]);
-        Designer.CreatableIn(schema).ShouldBe(["view", "procedure", "function", "sequence", "synonym"]);
+        Designer.CreatableIn(schema).ShouldBe(["table", "view", "procedure", "function", "sequence", "synonym"]);
         Designer.CreatableIn(table).ShouldBe(["trigger", "index"]);
         Designer.CreatableIn(table.Children[0]).ShouldBeEmpty();
         Should.Throw<ArgumentException>(() => Designer.NewForm("event", schema)).Message.ShouldStartWith("SQL Server cannot design a event.");
+    }
+
+    [Fact]
+    public void Tables_have_a_name_form_the_app_replaces_with_its_table_designer()
+    {
+        var (_, schema, table) = Tree();
+        Build(Designer.NewForm("table", schema), ("name", "lines")).ShouldBe("CREATE TABLE sales.lines (id int NOT NULL PRIMARY KEY);");
+        var edit = Designer.EditForm(table)!;
+        (edit.Kind, edit.Target, edit.Context).ShouldBe(("table", table, schema));
+        Build(edit).ShouldBeEmpty();
+        Build(edit, ("name", "order's")).ShouldBe("EXEC sp_rename N'sales.orders', N'order''s';");
     }
 
     [Fact]
@@ -127,7 +138,7 @@ public sealed class DesignerUnitTests
         Designer.EditForm(existing)!.Kind.ShouldBe("trigger");
         Designer.EditForm(new DbObject(ObjectKind.View, "v") { Source = string.Empty }).ShouldBeNull();
         Designer.EditForm(new DbObject(ObjectKind.Procedure, "p")).ShouldBeNull();
-        Designer.EditForm(table).ShouldBeNull();
+        Designer.EditForm(table)!.Kind.ShouldBe("table");
     }
 
     [Fact]

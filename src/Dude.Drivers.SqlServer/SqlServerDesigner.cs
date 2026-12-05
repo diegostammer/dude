@@ -16,6 +16,7 @@ public sealed partial class SqlServerDesigner : IObjectDesigner
 {
     public const string Database = "database";
     public const string Schema = "schema";
+    public const string Table = "table";
     public const string View = "view";
     public const string Procedure = "procedure";
     public const string Function = "function";
@@ -35,7 +36,7 @@ public sealed partial class SqlServerDesigner : IObjectDesigner
     public IReadOnlyList<string> CreatableIn(DbObject? context) => context?.Kind switch
     {
         null or ObjectKind.Database => [Database, Schema],
-        ObjectKind.Schema => [View, Procedure, Function, Sequence, Synonym],
+        ObjectKind.Schema => [Table, View, Procedure, Function, Sequence, Synonym],
         ObjectKind.Table => [Trigger, Index],
         _ => [],
     };
@@ -57,6 +58,7 @@ public sealed partial class SqlServerDesigner : IObjectDesigner
     {
         [Database] = _ => [Name(), Text("collation")],
         [Schema] = _ => [Name(), Text("owner")],
+        [Table] = _ => [Name()], // the app opens tables in its table designer
         [View] = _ => [Name(), Check("schemaBinding"), Check("checkOption"), Multiline("query", "SELECT 1 AS id")],
         [Procedure] = _ => [Name(), Text("arguments"), Choice("security", "CALLER", ExecuteAs), Multiline("body", "BEGIN\n    SET NOCOUNT ON;\nEND")],
         [Function] = _ =>
@@ -118,6 +120,11 @@ public sealed partial class SqlServerDesigner : IObjectDesigner
             return new DesignForm(Schema, [Name(target.Name), Text("owner", target.Owner ?? string.Empty)]) { Target = target, Context = target.Parent };
         }
 
+        if (target.Kind == ObjectKind.Table)
+        {
+            return new DesignForm(Table, [Name(target.Name)]) { Target = target, Context = target.Parent };
+        }
+
         if (ModuleForms.TryGetValue(target.Kind, out var module))
         {
             return target.Source is { Length: > 0 } source
@@ -161,6 +168,12 @@ public sealed partial class SqlServerDesigner : IObjectDesigner
                 break;
             case Schema:
                 SchemaSql(sql, form.Target, name, V("owner"));
+                break;
+            case Table when form.Target is { } existing:
+                sql.Append(existing.Name == name ? string.Empty : $"EXEC sp_rename N'{Qualified(existing.Name).Replace("'", "''", StringComparison.Ordinal)}', N'{name.Replace("'", "''", StringComparison.Ordinal)}';");
+                break;
+            case Table:
+                sql.Append("CREATE TABLE ").Append(Qualified(name)).Append(" (id int NOT NULL PRIMARY KEY);");
                 break;
             case View:
                 sql.Append("CREATE VIEW ").Append(Qualified(name)).Append(On("schemaBinding") ? " WITH SCHEMABINDING" : string.Empty).Append(" AS\n")

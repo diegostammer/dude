@@ -176,8 +176,26 @@ public sealed partial class SqlServerModelSql
     }
 
     /// <summary>The text an index or key is compared by (a change drops and creates it again).</summary>
-    private static string IndexText(string schema, string table, ModelIndex index, bool memory) => Normal(
-        IsConstraint(index) ? ConstraintSql(index, table, memory) : memory && !IsSeparate(index, memory) ? InlineIndexSql(index) : CreateIndex(schema, table, index));
+    /// <summary>
+    /// An index as the server makes it, to compare: one that does not say whether it is clustered is as the server makes it
+    /// (a primary key clustered unless another index is, a disk table's other indexes nonclustered).
+    /// </summary>
+    private static string IndexText(string schema, string table, ModelTable owner, ModelIndex index, bool memory)
+    {
+        var clustered = index.Clustered ?? (memory ? null : index.Kind switch
+        {
+            IndexKind.Primary => !owner.Indexes.Any(i => i != index && i.Clustered == true),
+            IndexKind.Unique or IndexKind.Index => false,
+            _ => (bool?)null,
+        });
+        if (clustered != index.Clustered)
+        {
+            index = index.Clone();
+            index.Clustered = clustered;
+        }
+
+        return Normal(IsConstraint(index) ? ConstraintSql(index, table, memory) : memory && !IsSeparate(index, memory) ? InlineIndexSql(index) : CreateIndex(schema, table, index));
+    }
 
     private static bool Mentions(string text, string column) =>
         Regex.IsMatch(text, @"(?<![\w$#@])\[?" + Regex.Escape(column) + @"\]?(?![\w$#@])", RegexOptions.IgnoreCase);
@@ -233,8 +251,8 @@ public sealed partial class SqlServerModelSql
         var newChecks = after.Checks.Select(c => Normal(CheckSql(c))).ToList();
         var droppedChecks = before.Checks.Where(c => !newChecks.Contains(checkText[c]) || Touches(c.Expression)).ToList();
         statements.AddRange(droppedChecks.Select(c => $"ALTER TABLE {table} DROP CONSTRAINT {Q(c.Name)};"));
-        var indexText = before.Indexes.ToDictionary(i => i, i => IndexText(schema, before.Name, i, memory));
-        var newIndexes = after.Indexes.Select(i => IndexText(schema, before.Name, i, memory)).ToList();
+        var indexText = before.Indexes.ToDictionary(i => i, i => IndexText(schema, before.Name, before, i, memory));
+        var newIndexes = after.Indexes.Select(i => IndexText(schema, before.Name, after, i, memory)).ToList();
         var droppedIndexes = before.Indexes.Where(i => !newIndexes.Contains(indexText[i])
             || i.Columns.Any(c => touched.Contains(c.Column, StringComparer.OrdinalIgnoreCase)) || i.Included.Any(c => touched.Contains(c, StringComparer.OrdinalIgnoreCase))
             || (i.Filter is { } filter && Touches(filter))).ToList();
@@ -308,7 +326,8 @@ public sealed partial class SqlServerModelSql
             statements.Add($"ALTER TABLE {table} SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = {History(schema, after)}));");
         }
 
-        foreach (var index in after.Indexes.Where(i => !indexText.ContainsValue(IndexText(schema, before.Name, i, memory)) || droppedIndexes.Any(d => indexText[d] == IndexText(schema, before.Name, i, memory))).OrderBy(i => i.Kind != IndexKind.Primary))
+        foreach (var index in after.Indexes.Where(i => !indexText.ContainsValue(IndexText(schema, before.Name, after, i, memory)) || droppedIndexes.Any(d => indexText[d] == IndexText(schema, before.Name, after, i, memory)))
+            .OrderBy(i => i.Kind != IndexKind.Primary))
         {
             statements.Add(AddIndex(schema, after.Name, index, memory));
         }

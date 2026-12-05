@@ -6,21 +6,22 @@
              xmlns:c="using:Dude.App.Controls"
              x:Class="Dude.App.Views.TableDesignDocumentView"
              x:DataType="vm:TableDesignDocumentViewModel">
-  <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="12,8">
+  <!-- The designer takes most of the height, the script to review the rest (it scrolls); the buttons stay in view. -->
+  <Grid RowDefinitions="Auto,3*,Auto,Auto,*,Auto" Margin="12,8">
     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
       <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
       <TextBlock Text="{l:Tr Design.Field.template}" VerticalAlignment="Center" Margin="16,0,0,0" IsVisible="{Binding HasTemplates}" />
       <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}" IsVisible="{Binding HasTemplates}" MinWidth="140"
                 AutomationProperties.Name="{l:Tr Design.Field.template}" />
     </StackPanel>
-    <v:TableDesignView Grid.Row="1" DataContext="{Binding Designer}" />
+    <v:TableDesignView Grid.Row="1" DataContext="{Binding Designer}" MinHeight="470" />
     <Grid Grid.Row="2" ColumnDefinitions="Auto,140,Auto,140,*" Margin="0,8,0,4" IsVisible="{Binding HasOnlineAlter}">
       <TextBlock Text="{l:Tr Design.Field.algorithm}" VerticalAlignment="Center" Margin="0,0,8,0" />
       <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:TableDesignDocumentViewModel.Algorithms}" SelectedItem="{Binding Algorithm}" AutomationProperties.Name="{l:Tr Design.Field.algorithm}" HorizontalAlignment="Stretch" />
       <TextBlock Grid.Column="2" Text="{l:Tr Design.Field.lock}" VerticalAlignment="Center" Margin="12,0,8,0" />
       <ComboBox Grid.Column="3" ItemsSource="{x:Static vm:TableDesignDocumentViewModel.Locks}" SelectedItem="{Binding Lock}" AutomationProperties.Name="{l:Tr Design.Field.lock}" HorizontalAlignment="Stretch" />
     </Grid>
-    <StackPanel Grid.Row="3" Spacing="6">
+    <StackPanel Grid.Row="3" Spacing="6" Margin="0,0,0,6">
       <StackPanel Orientation="Horizontal" Spacing="16">
         <TextBlock Classes="section" Text="{l:Tr Model.ReviewScript}" VerticalAlignment="Center" />
         <CheckBox IsChecked="{Binding AllowRebuild}" Content="{l:Tr Model.AllowRebuild}" IsVisible="{Binding !HasOnlineAlter}" />
@@ -40,11 +41,13 @@
           </ItemsControl>
         </StackPanel>
       </Border>
-      <Border Classes="card" Padding="8" MaxHeight="200">
-        <ScrollViewer>
-          <SelectableTextBlock Text="{Binding Script}" FontFamily="{DynamicResource DudeEditorFontFamily}" MinHeight="30" AutomationProperties.Name="{l:Tr Model.ReviewScript}" />
-        </ScrollViewer>
-      </Border>
+    </StackPanel>
+    <Border Grid.Row="4" Classes="card" Padding="8" MinHeight="56">
+      <ScrollViewer>
+        <SelectableTextBlock Text="{Binding Script}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Model.ReviewScript}" />
+      </ScrollViewer>
+    </Border>
+    <StackPanel Grid.Row="5" Spacing="6" Margin="0,6,0,0">
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Classes="accent" Content="{l:Tr Model.ApplyChanges}" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" />
         <Button Content="{l:Tr File.Revert}" Command="{Binding RevertCommand}" IsEnabled="{Binding !IsNew}" />

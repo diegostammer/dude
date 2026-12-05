@@ -212,11 +212,7 @@ public sealed partial class SqlServerSession
                 break;
         }
 
-        if (options.Count > 0)
-        {
-            ddl.Append(" WITH (").AppendJoin(", ", options).Append(')');
-        }
-
+        // Where the table goes comes before its options (CREATE TABLE … ON … WITH (…)).
         if (p.GetValueOrDefault("partition_scheme") is { } scheme && p.GetValueOrDefault("partition_column") is { } partitionColumn)
         {
             ddl.Append($" ON {D.Quote(scheme)} ({D.QuoteIfNeeded(partitionColumn)})");
@@ -224,6 +220,11 @@ public sealed partial class SqlServerSession
         else if (!memory && p.GetValueOrDefault("filegroup") is { } filegroup && filegroup != "PRIMARY")
         {
             ddl.Append($" ON {D.Quote(filegroup)}");
+        }
+
+        if (options.Count > 0)
+        {
+            ddl.Append(" WITH (").AppendJoin(", ", options).Append(')');
         }
 
         ddl.Append(";\n");

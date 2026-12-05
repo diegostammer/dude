@@ -43,7 +43,7 @@
           <ContentControl DockPanel.Dock="Bottom" Content="{Binding SelectedColumn}" Margin="0,6,0,0">
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="vm:ColumnRow">
-                <Grid Classes="form" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <Grid Classes="form" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                   <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
                   <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
                   <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Properties.DataType}" Margin="12,0,8,0" />
@@ -64,20 +64,21 @@
                   <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Charset, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.charset}" IsVisible="{Binding Designer.HasCharsets}" />
                   <TextBlock Grid.Row="3" Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.collation}" Margin="12,0,8,0" />
                   <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding Collation, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.collation}" />
-                  <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Properties.Identity}" IsVisible="{Binding Designer.HasIdentityOptions}" />
-                  <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding Designer.HasIdentityOptions}">
+                  <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Properties.Identity}" IsVisible="{Binding ShowsIdentity}" />
+                  <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowsIdentity}">
                     <TextBlock Text="{l:Tr Design.Field.start}" VerticalAlignment="Center" />
                     <TextBox Width="90" Text="{Binding IdentitySeed, UpdateSourceTrigger=LostFocus}" PlaceholderText="1" AutomationProperties.Name="{l:Tr Design.Field.start}" />
                     <TextBlock Text="{l:Tr Design.Field.increment}" VerticalAlignment="Center" Margin="6,0,0,0" />
                     <TextBox Width="90" Text="{Binding IdentityIncrement, UpdateSourceTrigger=LostFocus}" PlaceholderText="1" AutomationProperties.Name="{l:Tr Design.Field.increment}" />
                   </StackPanel>
-                  <StackPanel Grid.Row="4" Grid.Column="3" Orientation="Horizontal" Spacing="12" IsVisible="{Binding Designer.HasSparse}">
+                  <!-- Engines with these have no ON UPDATE or column charsets: they take those places (the form stays five rows high). -->
+                  <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="{l:Tr Model.Period}" Margin="12,0,8,0" IsVisible="{Binding Designer.HasTemporal}" />
+                  <ComboBox Grid.Row="1" Grid.Column="3" ItemsSource="{x:Static vm:ColumnRow.Periods}" SelectedItem="{Binding Period}" AutomationProperties.Name="{l:Tr Model.Period}"
+                            HorizontalAlignment="Stretch" IsVisible="{Binding Designer.HasTemporal}" />
+                  <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="12" IsVisible="{Binding Designer.HasSparse}">
                     <CheckBox IsChecked="{Binding Sparse}" Content="{l:Tr Model.Sparse}" />
                     <CheckBox IsChecked="{Binding Hidden}" Content="{l:Tr Model.Hidden}" IsVisible="{Binding Designer.HasTemporal}" />
                   </StackPanel>
-                  <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr Model.Period}" IsVisible="{Binding Designer.HasTemporal}" />
-                  <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{x:Static vm:ColumnRow.Periods}" SelectedItem="{Binding Period}" AutomationProperties.Name="{l:Tr Model.Period}"
-                            HorizontalAlignment="Stretch" IsVisible="{Binding Designer.HasTemporal}" />
                 </Grid>
               </DataTemplate>
             </ContentControl.ContentTemplate>

@@ -41,14 +41,20 @@ public sealed partial class SqlServerModelSql
         return ddl is null ? null : ImportScript(ddl, schema).AllTables().Select(t => t.Table).FirstOrDefault();
     }
 
+    /// <summary>A history table comes with its system-versioned table; a ledger's view and history belong to the ledger, which the model does not keep.</summary>
+    public bool Importable(DbObject item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Properties.GetValueOrDefault("temporal_type") != "HISTORY_TABLE" && item.Subtype is not ("ledger-view" or "ledger-history");
+    }
+
     /// <summary>Reads each object's definition and imports it into one model (each under its own schema).</summary>
     public async Task<DataModel?> ReadObjectsAsync(IDbSession session, IReadOnlyList<DbObject> objects, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(objects);
         var inspector = (ISchemaInspector)session;
         var model = new DataModel { Engine = SqlServerUrl.DriverId, Name = "database", Schemas = [] };
-        // A system-versioned table's history table comes with the table; a ledger's view and history belong to the ledger, which the model does not keep.
-        foreach (var item in objects.Where(o => o.Properties.GetValueOrDefault("temporal_type") != "HISTORY_TABLE" && o.Subtype is not ("ledger-view" or "ledger-history")))
+        foreach (var item in objects.Where(Importable))
         {
             var schemaName = item.Ancestor(ObjectKind.Schema)?.Name ?? DefaultSchema;
             var ddl = await inspector.GetDefinitionAsync(item, cancellationToken).ConfigureAwait(false);

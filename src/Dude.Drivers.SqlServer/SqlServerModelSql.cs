@@ -59,6 +59,8 @@ public sealed partial class SqlServerModelSql : IModelSql
 
     public IReadOnlyList<string> DefaultValues => ["NULL", "0", "''", "GETDATE()", "SYSUTCDATETIME()", "NEWID()"];
 
+    public string NewTriggerBody => "BEGIN\n    SET NOCOUNT ON;\nEND";
+
     public string NewProcedure(string name) => $"CREATE PROCEDURE {name}\nAS\nBEGIN\n    SET NOCOUNT ON;\nEND";
 
     public void ApplyDefaults(ModelOptions options)
@@ -136,7 +138,11 @@ public sealed partial class SqlServerModelSql : IModelSql
             sql.Append("CREATE TYPE ").Append(TypeName(type.Name)).Append(" AS TABLE (").AppendJoin(", ", type.Fields.Select(f => Q(f.Name) + " " + f.Type)).Append(");\n");
         }
 
-        sql.Append(Go);
+        // Schemas and types end a batch of their own (tables use them); with none, there is no empty batch.
+        if (!sql.ToString().EndsWith(Go, StringComparison.Ordinal))
+        {
+            sql.Append(Go);
+        }
         foreach (var (schema, sequence) in sequences)
         {
             sql.Append('\n').Append(CreateSequence(schema.Name, sequence)).Append(";\n");
@@ -582,11 +588,7 @@ public sealed partial class SqlServerModelSql : IModelSql
             options.Add("DATA_COMPRESSION = " + compression);
         }
 
-        if (options.Count > 0)
-        {
-            sql.Append(" WITH (").AppendJoin(", ", options).Append(')');
-        }
-
+        // Where the table goes comes before its options.
         if (storage && !memory)
         {
             if (table.Partitioning is { } partitioning && (partitioning.Method == "SCHEME" ? partitioning.Scheme : OwnScheme(table)) is { Length: > 0 } on)
@@ -597,6 +599,11 @@ public sealed partial class SqlServerModelSql : IModelSql
             {
                 sql.Append(" ON ").Append(Q(filegroup));
             }
+        }
+
+        if (options.Count > 0)
+        {
+            sql.Append(" WITH (").AppendJoin(", ", options).Append(')');
         }
 
         sql.Append(";\n");

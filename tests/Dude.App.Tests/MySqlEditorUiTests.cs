@@ -784,6 +784,7 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         u.Tap(T("Model.LoadObjects"));
         await Until(() => reverse.IsIdle && reverse.HasObjects, "the database's objects");
         u.Tap(T("Model.Import"));
+        await Until(() => reverse.IsIdle && model.Model.Schemas.Any(s => s.Name == "shop"), "the objects to be imported");
         var orders = model.Model.Schemas.Single(s => s.Name == "shop").Tables.Single(t => t.Name == "orders");
         u.ToggleExpanded(name); // the explorer's own "shop" out of the way
         u.HeaderTab(h, T("Model.Catalog"));

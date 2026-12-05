@@ -343,7 +343,7 @@ public sealed partial class DiagramViewModel : ObservableObject
     {
         if (Model.Schemas.Count == 0)
         {
-            Model.Schemas.Add(new ModelSchema { Name = "mydb" });
+            Model.Schemas.Add(new ModelSchema { Name = _document.Sql.DefaultSchema });
         }
 
         // New objects go to the schema of the selected table, or the first schema.

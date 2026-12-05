@@ -354,10 +354,10 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
         Sync(Scripts, Model.Scripts.Select(s => new ModelItem(s.Id, s.Name, string.Empty)));
         Sync(Notes, Model.Notes.Select(n => new ModelItem(n.Id, n.Name, string.Empty)));
         Sync(DataTypes, Model.DataTypes.Select(t => new ModelItem(t.Id, t.Name, Loc.Instance["Model.TypeKind." + t.Kind])));
-        Catalog.Clear();
+        var catalog = new List<CatalogNode>();
         foreach (var schema in Model.Schemas)
         {
-            Catalog.Add(new CatalogNode(schema.Name, schema.Id,
+            catalog.Add(new CatalogNode(schema.Name, schema.Id,
             [
                 .. schema.Tables.Select(t => new CatalogNode(t.Name, t.Id, [])),
                 .. schema.Views.Select(v => new CatalogNode(v.Name, v.Id, [])),
@@ -370,7 +370,17 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
 
         if (Model.DataTypes.Count > 0)
         {
-            Catalog.Add(new CatalogNode(Loc.Instance["Model.DataTypes"], null, [.. Model.DataTypes.Select(t => new CatalogNode(t.Name, t.Id, []))]));
+            catalog.Add(new CatalogNode(Loc.Instance["Model.DataTypes"], null, [.. Model.DataTypes.Select(t => new CatalogNode(t.Name, t.Id, []))]));
+        }
+
+        // The tree is made again only when it changed: an edit committed by a click on the tree leaves its rows in place.
+        if (!CatalogNode.Same(Catalog, catalog))
+        {
+            Catalog.Clear();
+            foreach (var node in catalog)
+            {
+                Catalog.Add(node);
+            }
         }
 
         foreach (var page in Pages.OfType<DiagramViewModel>().ToList())
@@ -634,7 +644,12 @@ public sealed class ModelOverviewPage(ModelDocumentViewModel document)
 }
 
 /// <summary>A row of the catalog palette: a schema, or an object that can be dragged onto a diagram.</summary>
-public sealed record CatalogNode(string Name, string? Id, IReadOnlyList<CatalogNode> Children);
+public sealed record CatalogNode(string Name, string? Id, IReadOnlyList<CatalogNode> Children)
+{
+    /// <summary>Whether two trees show the same names and objects.</summary>
+    public static bool Same(IReadOnlyList<CatalogNode> a, IReadOnlyList<CatalogNode> b) =>
+        a.Count == b.Count && a.Zip(b).All(p => p.First.Name == p.Second.Name && p.First.Id == p.Second.Id && Same(p.First.Children, p.Second.Children));
+}
 
 /// <summary>Names for new objects that the model does not use yet.</summary>
 public static class ModelNames
