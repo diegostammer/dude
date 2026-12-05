@@ -99,22 +99,25 @@ public sealed partial class MySqlSession : IPlanProvider
     }
 
     /// <summary>Words for MySQL's access types, used as the operation of a table read.</summary>
-    internal static string AccessName(string? type) => type?.ToLowerInvariant() switch
+    private static readonly Dictionary<string, string> AccessNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        "all" => "Full table scan",
-        "index" => "Full index scan",
-        "range" => "Index range scan",
-        "ref" => "Index lookup",
-        "eq_ref" => "Unique index lookup",
-        "ref_or_null" => "Index lookup with nulls",
-        "const" or "system" => "Single row",
-        "fulltext" => "Full-text search",
-        "index_merge" => "Index merge",
-        "unique_subquery" or "index_subquery" => "Subquery index lookup",
-        "hash" => "Hash lookup",
-        null => "Table",
-        _ => type,
+        ["all"] = "Full table scan",
+        ["index"] = "Full index scan",
+        ["range"] = "Index range scan",
+        ["ref"] = "Index lookup",
+        ["eq_ref"] = "Unique index lookup",
+        ["ref_or_null"] = "Index lookup with nulls",
+        ["const"] = "Single row",
+        ["system"] = "Single row",
+        ["fulltext"] = "Full-text search",
+        ["index_merge"] = "Index merge",
+        ["unique_subquery"] = "Subquery index lookup",
+        ["index_subquery"] = "Subquery index lookup",
+        ["hash"] = "Hash lookup",
     };
+
+    /// <summary>The words for an access type; unknown types as they are, none as "Table".</summary>
+    internal static string AccessName(string? type) => type is null ? "Table" : AccessNames.GetValueOrDefault(type) ?? type;
 
     /// <summary>The traditional EXPLAIN table: one node per row under a root, the row's columns as details.</summary>
     internal static QueryPlan ParseTablePlan(IReadOnlyList<string> columns, IReadOnlyList<object?[]> rows)
@@ -347,13 +350,10 @@ public sealed partial class MySqlSession : IPlanProvider
                 actualRows = Measure(body, " rows");
                 loops = Measure(body, "loops");
             }
-            else if (body == "never executed")
-            {
-                never = true;
-            }
             else
             {
-                continue;
+                // The pattern matches nothing else.
+                never = true;
             }
 
             description = description.Replace(match.Value, string.Empty, StringComparison.Ordinal);

@@ -369,6 +369,8 @@ public static class MySqlUrl
                 case "tls-version":
                 case "tlsversion":
                 case "enabledsslprotocolsuites":
+                case "enabledtlsprotocols":
+                case "tlsversions":
                     tls = tls with { MinimumProtocol = MinimumProtocol(value) };
                     break;
                 case "ssl-cipher":

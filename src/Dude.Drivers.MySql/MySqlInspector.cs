@@ -197,7 +197,8 @@ public sealed partial class MySqlSession : ISchemaInspector
     {
         var dataType = (Str(r[6]) ?? string.Empty).ToLowerInvariant();
         var columnType = Str(r[7]) ?? dataType;
-        var extra = (Str(r[10]) ?? string.Empty).ToLowerInvariant();
+        var rawExtra = Str(r[10]) ?? string.Empty;
+        var extra = rawExtra.ToLowerInvariant();
         var expression = Str(r[12]) is { Length: > 0 } e ? e : null;
         // "VIRTUAL GENERATED" / "STORED GENERATED" (MariaDB 10.1 and before: "VIRTUAL" / "PERSISTENT"); not "DEFAULT_GENERATED".
         var generated = extra.Contains("virtual generated", StringComparison.Ordinal) || extra.Contains("stored generated", StringComparison.Ordinal)
@@ -227,7 +228,7 @@ public sealed partial class MySqlSession : ISchemaInspector
         var onUpdate = extra.IndexOf("on update ", StringComparison.Ordinal);
         if (onUpdate >= 0)
         {
-            node.Properties["on_update"] = (Str(r[10]) ?? string.Empty)[(onUpdate + "on update ".Length)..].Trim();
+            node.Properties["on_update"] = rawExtra[(onUpdate + "on update ".Length)..].Trim();
         }
 
         var lower = columnType.ToLowerInvariant();
@@ -599,7 +600,7 @@ public sealed partial class MySqlSession : ISchemaInspector
 
         // "IN a int, OUT b text" for procedures, "a int" for functions.
         var arguments = string.Join(", ", parameters.Select(p =>
-            (kind == ObjectKind.Procedure && Str(p[4]) is { } mode ? mode + " " : string.Empty) + D.QuoteIfNeeded(Str(p[5]) ?? string.Empty) + " " + Str(p[6])));
+            (kind == ObjectKind.Procedure && Str(p[4]) is { } mode ? mode + " " : string.Empty) + (Str(p[5]) is { } name ? D.QuoteIfNeeded(name) + " " : string.Empty) + Str(p[6])));
         var node = new DbObject(kind, Str(r[1])!)
         {
             Owner = Str(r[8]),

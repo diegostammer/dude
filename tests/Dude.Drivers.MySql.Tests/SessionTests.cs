@@ -154,6 +154,45 @@ public abstract class SessionTests(ServerFixture server)
     }
 
     [Fact]
+    public async Task Values_net_cannot_hold_are_shown_as_text_or_unreadable()
+    {
+        await using var session = await server.OpenAsync();
+        await using var command = new MySqlCommand("SELECT CAST('12345678901234567890123456789012345.5' AS DECIMAL(65,30)), NULL", session.Connection);
+        await using var reader = await command.ExecuteReaderAsync(Ct);
+        (await reader.ReadAsync(Ct)).ShouldBeTrue();
+        MySqlValues.Read(reader, 0, "decimal", 0).ShouldBe("12345678901234567890123456789012345.500000000000000000000000000000");
+        var unreadable = MySqlValues.Read(reader, 0, "mystery", 0).ShouldBeOfType<UnreadableValue>();
+        unreadable.TypeName.ShouldBe("mystery");
+        unreadable.Reason.ShouldNotBeNullOrEmpty();
+        MySqlValues.Read(reader, 1, "null", 0).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Reads_valid_dates_as_date_times()
+    {
+        await using var session = await server.OpenAsync();
+        var events = await OkAsync(session, "SELECT CAST('2024-02-03' AS DATE) AS d, CAST('2024-02-03 04:05:06' AS DATETIME) AS dt");
+        events.OfType<ResultSetStarted>().Single().Columns[0].ClrType.ShouldBe(typeof(DateTime));
+        var row = events.OfType<RowsChunk>().Single().Rows[0];
+        row[0].ShouldBe(new DateTime(2024, 2, 3));
+        row[1].ShouldBe(new DateTime(2024, 2, 3, 4, 5, 6));
+    }
+
+    [Fact]
+    public async Task Messages_outside_a_request_go_to_the_event()
+    {
+        await using var session = await server.OpenAsync();
+        var received = new List<ServerMessage>();
+        session.MessageReceived += (_, m) => received.Add(m);
+        await using (var command = new MySqlCommand("DO CAST('q' AS SIGNED)", session.Connection))
+        {
+            await command.ExecuteNonQueryAsync(Ct);
+        }
+
+        received.Single().Code.ShouldBe("1292");
+    }
+
+    [Fact]
     public async Task Warnings_and_notes_arrive_as_server_messages()
     {
         await using var session = await server.OpenAsync();

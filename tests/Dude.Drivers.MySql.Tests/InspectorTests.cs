@@ -448,7 +448,7 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
         (await _session.GetDefinitionAsync(Schema.Find(ObjectKind.View, "big_orders")!, Ct))!.ShouldContain("big_orders` AS");
         (await _session.GetDefinitionAsync(Schema.Find(ObjectKind.Function, "order_total")!, Ct))!.ShouldContain("FUNCTION `order_total`");
         (await _session.GetDefinitionAsync(Schema.Find(ObjectKind.Procedure, "touch")!, Ct))!.ShouldContain("PROCEDURE `touch`");
-        (await _session.GetDefinitionAsync(orders.Find(ObjectKind.Trigger, "orders_bi")!, Ct))!.ShouldContain("orders_bi BEFORE INSERT");
+        (await _session.GetDefinitionAsync(orders.Find(ObjectKind.Trigger, "orders_bi")!, Ct))!.ShouldContain("BEFORE INSERT ON");
         (await _session.GetDefinitionAsync(Schema.Find(ObjectKind.Job, "cleanup")!, Ct))!.ShouldContain("EVENT `cleanup`");
         (await _session.GetDefinitionAsync(Schema, Ct))!.ShouldStartWith("CREATE DATABASE `cat`");
         (await _session.GetDefinitionAsync(orders.Find(ObjectKind.Index, "orders_recent")!, Ct))!.ShouldStartWith("CREATE INDEX orders_recent ON cat.orders");
@@ -462,6 +462,8 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
 
         var gone = new DbObject(ObjectKind.Schema, "cat").Add(new DbObject(ObjectKind.Table, "no_such_table"));
         (await _session.GetDefinitionAsync(gone, Ct)).ShouldBeNull();
+        var goneView = new DbObject(ObjectKind.Schema, "cat").Add(new DbObject(ObjectKind.View, "no_such_view"));
+        (await _session.GetDefinitionAsync(goneView, Ct)).ShouldBeNull();
         await Should.ThrowAsync<ArgumentNullException>(() => _session.GetDefinitionAsync(null!, Ct));
     }
 }

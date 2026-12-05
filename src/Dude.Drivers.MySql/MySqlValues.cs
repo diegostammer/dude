@@ -85,17 +85,10 @@ internal static class MySqlValues
     }
 
     /// <summary>Values .NET cannot hold: decimals beyond System.Decimal become their exact digits; anything else is shown unreadable with the reason.</summary>
-    private static object Fallback(MySqlDataReader reader, int ordinal, string typeName, Exception e)
-    {
-        try
-        {
-            return reader.GetMySqlDecimal(ordinal).ToString();
-        }
-        catch (Exception again) when (again is InvalidCastException or FormatException or OverflowException)
-        {
-            return new UnreadableValue(typeName, string.Empty, e.Message);
-        }
-    }
+    private static object Fallback(MySqlDataReader reader, int ordinal, string typeName, Exception e) =>
+        typeName is "decimal" or "numeric"
+            ? reader.GetMySqlDecimal(ordinal).ToString()
+            : new UnreadableValue(typeName, string.Empty, e.Message);
 
     internal static string DateText(MySqlDateTime value, bool time) =>
         time

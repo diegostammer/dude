@@ -113,7 +113,8 @@ internal static class MySqlText
     public static bool IsDiagnostics(string sql)
     {
         var words = LeadingWords(sql, 3);
-        return words.Count > 1 && ((words[0] == "show" && (words[1] is "warnings" or "errors" || (words.Count > 2 && words[2] is "warnings" or "errors"))) || (words[0] == "get" && words[1] is "diagnostics" or "current" or "stacked"));
+        // SHOW COUNT(*) WARNINGS stops at the parenthesis: COUNT is only ever followed by WARNINGS or ERRORS.
+        return words.Count > 1 && ((words[0] == "show" && words[1] is "warnings" or "errors" or "count") || (words[0] == "get" && words[1] is "diagnostics" or "current" or "stacked"));
     }
 
     /// <summary>The server's summary for a statement that changed rows, e.g. "UPDATE 3".</summary>
@@ -125,14 +126,15 @@ internal static class MySqlText
             : null;
     }
 
+    /// <summary>Whether <paramref name="word"/> occurs as a whole word in <paramref name="lowerText"/>.</summary>
     private static bool ContainsWord(string lowerText, string word)
     {
+        // Spaces around the text give every occurrence a character before and after it.
+        var text = " " + lowerText + " ";
         var index = 0;
-        while ((index = lowerText.IndexOf(word, index, StringComparison.Ordinal)) >= 0)
+        while ((index = text.IndexOf(word, index, StringComparison.Ordinal)) >= 0)
         {
-            var before = index == 0 || !IsWordChar(lowerText[index - 1]);
-            var after = index + word.Length >= lowerText.Length || !IsWordChar(lowerText[index + word.Length]);
-            if (before && after)
+            if (!IsWordChar(text[index - 1]) && !IsWordChar(text[index + word.Length]))
             {
                 return true;
             }

@@ -295,6 +295,13 @@ public sealed class PlanParserTests
         tables[2].ActualTotalMs.ShouldBe(1, "no loops: the time as it is");
         tables[2].EstimatedRows.ShouldBeNull();
         Should.Throw<ArgumentNullException>(() => MySqlSession.ParseJsonPlan(null!, false));
+        MySqlSession.ParseJsonPlan("""{"query_block": {}}""", false).Root.Operation.ShouldBe("Query block #");
+        var sorted = MySqlSession.ParseJsonPlan("""{"query_block": {"select_id": 1, "ordering_operation": {"cost_info": {"sort_cost": "2.5"}, "r_total_time_ms": 4}}}""", true);
+        sorted.Root.Children.Single().TotalCost.ShouldBe(2.5);
+        sorted.Root.Children.Single().ActualTotalMs.ShouldBe(4, "no loops counted: the time as it is");
+        var pair = MySqlSession.ParseJsonPlan("""{"query_block": {"select_id": 1, "steps": [{"a": {"x": 1}, "b": {"y": 2}}, {}]}}""", false);
+        pair.Root.Children.Select(c => c.Operation).ShouldBe(["Steps", "Steps"], "items with several operations, or none, are operations themselves");
+        pair.Root.Children[0].Children.Select(c => c.Operation).ShouldBe(["A", "B"]);
         var noTime = MySqlSession.ParseJsonPlan("""{"query_block": {"select_id": 1, "r_total_time_ms": "x"}}""", true);
         noTime.ExecutionMs.ShouldBeNull();
     }

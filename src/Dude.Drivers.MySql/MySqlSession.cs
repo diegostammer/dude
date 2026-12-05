@@ -594,8 +594,9 @@ public sealed partial class MySqlSession : IDbSession
             return sql.TrimEnd().Length + 1; // "near ''": the statement ended too early
         }
 
-        var found = sql.IndexOf(near[..Math.Min(near.Length, 20)], start, StringComparison.Ordinal);
-        return found < 0 ? null : found + 1;
+        // The near text is the rest of the statement from the error on (cut at 80 characters), so its last occurrence is the one.
+        var found = sql.LastIndexOf(near, StringComparison.Ordinal);
+        return found < start ? null : found + 1;
     }
 
     [GeneratedRegex(@"near '(.*)' at line (\d+)\s*$", RegexOptions.Singleline)]
