@@ -23,7 +23,8 @@ public static partial class ErrorPositions
             return Word(statement, at - 1);
         }
 
-        if (Near().Match(message) is { Success: true } near)
+        var near = Near().Match(message);
+        if (near.Success)
         {
             var lineStart = LineStart(statement, int.Parse(near.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
             var quoted = near.Groups[1].Value;

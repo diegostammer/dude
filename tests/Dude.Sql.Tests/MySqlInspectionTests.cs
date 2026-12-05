@@ -19,6 +19,8 @@ public class MySqlInspectionTests
         Inspect("LOAD DATA INFILE '/var/lib/mysql-files/a.csv' INTO TABLE t").ShouldBeEmpty();
         Inspect(@"LOAD DATA INFILE '\\\\server\\share\\a.csv' INTO TABLE t").ShouldBeEmpty();
         Inspect("LOAD DATA INFILE 'D:/a.csv' INTO TABLE t").ShouldBeEmpty();
+        Inspect("LOAD DATA INFILE 'a' INTO TABLE t").ShouldBe([(SqlInspections.LoadRelative, "'a'", null)], "too short for a drive");
+        Inspect("LOAD DATA INFILE '1:/a.csv' INTO TABLE t").ShouldBe([(SqlInspections.LoadRelative, "'1:/a.csv'", null)], "no drive letter");
         Inspect(@"LOAD DATA INFILE 'C:\a.csv' INTO TABLE t", MySqlDialects.MySql(sqlMode: "NO_BACKSLASH_ESCAPES")).ShouldBeEmpty();
         Inspect("LOAD DATA INFILE @path INTO TABLE t").ShouldBeEmpty();
         Inspect("LOAD INDEX INTO CACHE t1, t2").ShouldBeEmpty();

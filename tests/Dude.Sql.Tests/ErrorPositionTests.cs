@@ -19,6 +19,8 @@ public class ErrorPositionTests
         At("SELECT a,\n  b FORM orders\nWHERE x", Syntax + "'FORM orders\nWHERE x' at line 2").ShouldBe("FORM");
         At("SELECT 1 FROM t WHERE (a = 1", Syntax + "'' at line 1").ShouldBe("1");
         At("SELECT 1 FROM t WHERE (a = (", Syntax + "'' at line 1").ShouldBe("(");
+        At("SELECT", Syntax + "'' at line 1").ShouldBe("SELECT");
+        At("SELECT * FROM", Syntax + "'' at line 1").ShouldBe("FROM", "the last word, read back to its start");
         At("SELECT FORM, FORM\nx FORM y", Syntax + "'FORM y' at line 2").ShouldBe("FORM");
         At("SELECT x FORM y", Syntax + "'FORM y' at line 9").ShouldBe("FORM", "a line past the end: searched from the start");
         At("SELECT 1\nFROM nowhere", Syntax + "'gone' at line 1").ShouldBe("SELECT 1");

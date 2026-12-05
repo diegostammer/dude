@@ -24,6 +24,8 @@ public class HelpTopicTests
         At("SELECT a FROM ord|ers").ShouldBeEmpty("a table name");
         At("SELECT 'SEL|ECT'").ShouldBeEmpty("a string");
         At("SELECT 1 |").ShouldBeEmpty();
+        At("SELECT 4|2").ShouldBeEmpty("a number");
+        At("| SELECT").ShouldBeEmpty("before the first word");
         At("|").ShouldBeEmpty();
         At("SEL|ECT").ShouldBe(["SELECT"]);
         Should.Throw<ArgumentNullException>(() => HelpTopics.At(null!, 0, MySqlDialects.Any));
