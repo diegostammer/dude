@@ -8,7 +8,7 @@ DUDE is delivered in milestones. Each milestone is one pull request that passes 
 | **M1** | Desktop skeleton:<br>- Avalonia shell, docking, themes, keymaps (default/Vim/Emacs), command palette, search everywhere<br>- settings, secret storage, i18n (en, pt-BR)<br>- packaging for every platform, CI |
 | **M2** | Core + **PostgreSQL**:<br>- connections (SSH/TLS), explorer, query console, streaming grid with transactional editing<br>- import/export, history, production safe mode<br>- first SQL language services, PostgreSQL administration |
 | **M3** | **MySQL / MariaDB**: driver, language services, administration (build order: [milestones/m3.md](milestones/m3.md)) |
-| **M4** | **SQL Server**: driver, language services, administration (Agent, XEvents, Query Store, …) |
+| **M4** | **SQL Server**: driver, language services, administration (Agent, XEvents, Query Store, …); plan in [milestones/m4.md](milestones/m4.md) |
 | **M5** | **Oracle**: driver, language services, administration, PL/SQL debugging and profiling |
 | **M6** | Deep code intelligence: inspections and quick-fixes, intentions, refactorings, navigation, live templates, local history, Git, diff |
 | **M7** | Designers and modelling:<br>- table/object designers, ER and data modelling<br>- schema/data compare and sync, transfer, dump/restore, visual query builder, visual plans |
