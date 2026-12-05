@@ -59,7 +59,7 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
 
     public override string ObjectKey => $"{KindName}:{Path}";
 
-    public override string? TabIcon => "diagram";
+    public override string? TabIcon => "Network"; // boxes joined by lines, as on a diagram
 
     public string Path { get; }
 

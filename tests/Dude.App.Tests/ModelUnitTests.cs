@@ -35,6 +35,7 @@ public class ModelUnitTests
     {
         using var h = new Harness();
         var first = Open(h);
+        Icon.GeometryFor(first.TabIcon).ShouldNotBeNull("the tab shows an icon");
         var schema = first.Model.Schemas[0];
         var customers = Table("customers", "id");
         customers.Indexes.Add(new ModelIndex { Name = "PRIMARY", Kind = IndexKind.Primary, Columns = [new() { Column = "id" }] });
