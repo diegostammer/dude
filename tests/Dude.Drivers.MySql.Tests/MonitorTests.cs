@@ -35,7 +35,9 @@ public abstract class MonitorTests(ServerFixture server)
         await OkAsync(idle, "START TRANSACTION");
         await OkAsync(idle, "INSERT INTO mon VALUES (1)");
         var sleeping = RunAsync(busy, "SELECT SLEEP(3) AS dude_sleep");
-        var sessions = await EventuallyAsync(() => monitor.ListSessionsAsync(Ct), s => s.Any(x => x.Id == busy.SessionId && x.State == "active"));
+        // InnoDB's transaction table is a cache refreshed at most every 0.1 s, so the open transaction can take a moment to show.
+        var sessions = await EventuallyAsync(() => monitor.ListSessionsAsync(Ct), s => s.Any(x => x.Id == busy.SessionId && x.State == "active")
+            && s.Any(x => x.Id == idle.SessionId && x.State == "idle in transaction"));
         var self = sessions.Single(s => s.IsCurrent);
         self.Id.ShouldBe(monitor.SessionId);
         self.User.ShouldBe("root");
