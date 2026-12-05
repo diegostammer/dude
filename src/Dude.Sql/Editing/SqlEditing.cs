@@ -171,6 +171,45 @@ public static class SqlEditing
         return "/* " + text + " */";
     }
 
+    /// <summary>Whether <paramref name="c"/> is invisible in text: a zero-width character, a control character (other than tab and line ends) or a special space.</summary>
+    public static bool IsInvisible(char c) =>
+        c is '\u200B' or '\u200C' or '\u200D' or '\u2060' or '\uFEFF' or '\u00AD' || IsSpecialSpace(c) || (char.IsControl(c) && c is not ('\t' or '\n' or '\r'));
+
+    private static bool IsSpecialSpace(char c) => c is '\u00A0' or '\u202F' or '\u205F' or '\u3000' or (>= '\u2000' and <= '\u200A');
+
+    /// <summary>The offsets of the invisible characters in <paramref name="text"/> (see <see cref="IsInvisible"/>).</summary>
+    public static IEnumerable<int> InvisibleCharacters(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (IsInvisible(text[i]))
+            {
+                yield return i;
+            }
+        }
+    }
+
+    /// <summary>The text without its invisible characters; special spaces become plain spaces.</summary>
+    public static string RemoveInvisible(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var builder = new StringBuilder(text.Length);
+        foreach (var c in text)
+        {
+            if (IsSpecialSpace(c))
+            {
+                builder.Append(' ');
+            }
+            else if (!IsInvisible(c))
+            {
+                builder.Append(c);
+            }
+        }
+
+        return builder.ToString();
+    }
+
     /// <summary>Removes the spaces and tabs around every line.</summary>
     public static string TrimLines(string text)
     {

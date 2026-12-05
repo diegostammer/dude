@@ -82,6 +82,13 @@ public static class ConsoleCommands
         Editor(Ids.UpperCase, "Console.UpperCase", c => c.ChangeCase(upper: true), "case");
         Editor(Ids.LowerCase, "Console.LowerCase", c => c.ChangeCase(upper: false), "case");
         Editor(Ids.TrimLines, "Console.TrimLines", c => c.TrimLines(), "whitespace");
+        Editor(Ids.KeywordsUpper, "Console.KeywordsUpper", c => c.RecaseKeywords(upper: true), "case", "capitalize");
+        Editor(Ids.KeywordsLower, "Console.KeywordsLower", c => c.RecaseKeywords(upper: false), "case");
+        Editor(Ids.RemoveInvisible, "Console.RemoveInvisible", c => c.RemoveInvisible(), "zero-width", "control characters", "whitespace");
+        Editor(Ids.WordWrap, "Console.WordWrap", c => c.WordWrap = !c.WordWrap, "wrap lines");
+        Editor(Ids.EditorZoomIn, "Console.ZoomIn", c => c.ZoomEditor(+1), "font size", "bigger");
+        Editor(Ids.EditorZoomOut, "Console.ZoomOut", c => c.ZoomEditor(-1), "font size", "smaller");
+        Editor(Ids.EditorZoomReset, "Console.ZoomReset", c => c.ZoomEditor(0), "font size");
         Editor(Ids.InList, "Console.InList", c => c.ToInList(), "values");
         Editor(Ids.RemoveComments, "Console.RemoveComments", c => c.RemoveComments(), "strip");
         Editor(Ids.Compact, "Console.Compact", c => c.Compact(), "minify", "one line");

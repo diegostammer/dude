@@ -2525,6 +2525,32 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     public void TrimLines() => EditLines(SqlEditing.TrimLines);
 
+    /// <summary>The keywords of the selection, or of the whole text, in upper or lower case (names and strings stay as they are).</summary>
+    public void RecaseKeywords(bool upper)
+    {
+        var (start, length) = SelectionLength > 0 ? (SelectionStart, SelectionLength) : (0, Text.Length);
+        var text = SqlEditing.Recase(Text.Substring(start, length), Dialect, upper ? WordCase.Upper : WordCase.Lower);
+        Edit(start, length, text, start, text.Length);
+    }
+
+    /// <summary>Removes zero-width and control characters from the selection, or the whole text; special spaces become plain ones.</summary>
+    public void RemoveInvisible()
+    {
+        var (start, length) = SelectionLength > 0 ? (SelectionStart, SelectionLength) : (0, Text.Length);
+        Edit(start, length, SqlEditing.RemoveInvisible(Text.Substring(start, length)));
+    }
+
+    /// <summary>Long lines wrap at the editor's edge (this console only).</summary>
+    [ObservableProperty]
+    public partial bool WordWrap { get; set; }
+
+    /// <summary>The font size of this console's editor relative to the editor font of Settings (other editors keep theirs).</summary>
+    [ObservableProperty]
+    public partial double EditorZoom { get; set; } = 1.0;
+
+    /// <summary>One step bigger (+1), smaller (-1), or back to the settings' size (0); between half and three times the size.</summary>
+    public void ZoomEditor(int step) => EditorZoom = step == 0 ? 1.0 : Math.Clamp(Math.Round(EditorZoom + (step * 0.1), 1), 0.5, 3.0);
+
     /// <summary>The selected values as an IN list.</summary>
     public void ToInList()
     {

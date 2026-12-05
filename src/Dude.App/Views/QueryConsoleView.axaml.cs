@@ -214,9 +214,19 @@ public sealed partial class QueryConsoleView : UserControl
         _console.DetachRequested += OnDetachRequested;
         _console.FocusResultsRequested += OnFocusResults;
         ApplyEditorSettings();
+        ApplyEditorView();
         ApplyLayout();
         RebuildResultTabs();
         UpdateFoldings();
+    }
+
+    /// <summary>Word wrap and zoom of this console's editor: its font size follows Settings times its own zoom.</summary>
+    private void ApplyEditorView()
+    {
+        var console = _console!;
+        _editor.WordWrap = console.WordWrap;
+        var zoom = console.EditorZoom;
+        _editor.Bind(TextEditor.FontSizeProperty, _editor.GetResourceObservable("DudeEditorFontSize", size => size is double points ? points * zoom : 13 * zoom));
     }
 
     private void OnSettingsChanged(object? sender, AppSettings settings) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -252,6 +262,9 @@ public sealed partial class QueryConsoleView : UserControl
             case nameof(QueryConsoleViewModel.Dangers) or nameof(QueryConsoleViewModel.Misspellings) or nameof(QueryConsoleViewModel.Timings) or nameof(QueryConsoleViewModel.CurrentStatement):
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
+                break;
+            case nameof(QueryConsoleViewModel.WordWrap) or nameof(QueryConsoleViewModel.EditorZoom):
+                ApplyEditorView();
                 break;
             case nameof(QueryConsoleViewModel.Dialect):
                 // Connected (or disconnected): the server's version and sql_mode change how the text reads.
@@ -1338,6 +1351,7 @@ public sealed partial class QueryConsoleView : UserControl
         private static readonly IPen Danger = new Pen(new SolidColorBrush(Color.Parse("#E5534B")), 1.5);
         private static readonly IBrush Timing = new SolidColorBrush(Color.Parse("#8A8A8A"));
         private static readonly IPen Spelling = new Pen(new SolidColorBrush(Color.Parse("#2F81F7")), 1.2, new DashStyle([2, 2], 0));
+        private static readonly IBrush Invisible = new SolidColorBrush(Color.Parse("#40E5534B"));
         private static readonly IPen CaretPen = new Pen(new SolidColorBrush(Color.Parse("#0969DA")), 1.5);
 
         public KnownLayer Layer => KnownLayer.Background;
@@ -1371,6 +1385,11 @@ public sealed partial class QueryConsoleView : UserControl
                 {
                     Fill(Occurrence, null, start, length);
                 }
+            }
+
+            foreach (var offset in SqlEditing.InvisibleCharacters(text))
+            {
+                Fill(Invisible, Bracket, offset, 1);
             }
 
             if (SqlEditing.MatchingBracket(text, console.Caret, console.Dialect) is { } pair)

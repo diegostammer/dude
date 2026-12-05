@@ -308,6 +308,13 @@
                   <MenuItem Header="{l:Tr Console.UpperCase}" InputGesture="Ctrl+Shift+U" Tag="editor.upperCase" />
                   <MenuItem Header="{l:Tr Console.LowerCase}" Tag="editor.lowerCase" />
                   <MenuItem Header="{l:Tr Console.TrimLines}" Tag="editor.trimLines" />
+                  <MenuItem Header="{l:Tr Console.KeywordsUpper}" Tag="editor.keywordsUpper" />
+                  <MenuItem Header="{l:Tr Console.KeywordsLower}" Tag="editor.keywordsLower" />
+                  <MenuItem Header="{l:Tr Console.RemoveInvisible}" Tag="editor.removeInvisible" />
+                  <MenuItem Header="{l:Tr Console.WordWrap}" Tag="editor.wordWrap" />
+                  <MenuItem Header="{l:Tr Console.ZoomIn}" Tag="editor.zoomIn" />
+                  <MenuItem Header="{l:Tr Console.ZoomOut}" Tag="editor.zoomOut" />
+                  <MenuItem Header="{l:Tr Console.ZoomReset}" Tag="editor.zoomReset" />
                   <MenuItem Header="{l:Tr Console.InList}" Tag="editor.inList" />
                   <MenuItem Header="{l:Tr Console.RemoveComments}" Tag="editor.removeComments" />
                   <MenuItem Header="{l:Tr Console.Compact}" Tag="editor.compact" />
