@@ -395,7 +395,7 @@ public sealed partial class PowerShellScriptViewModel : ObservableObject
         DebugAdapterClient client;
         try
         {
-            client = _services.PowerShell.StartDebugger(setup, folder);
+            client = _services.PowerShell.StartDebugging(setup, folder);
         }
         catch (System.ComponentModel.Win32Exception e)
         {

@@ -59,6 +59,39 @@ public class PowerShellEditorUnitTests
 
     [AvaloniaFact]
     [Feature("EDIT-0014")]
+    public async Task A_debugging_session_ends_with_the_application()
+    {
+        var h = new Harness(PowerShellUserExtensions.UsePowerShell);
+        var disposed = false;
+        try
+        {
+            var language = h.Services.PowerShell;
+            var start = language.StartDebugger;
+            DebugAdapterClient? adapter = null;
+            language.StartDebugger = (setup, folder) => adapter = start(setup, folder);
+            var u = new User(h);
+            var script = h.OpenScript("left.ps1", "'one'\n'two'\n").PowerShell!;
+            var view = h.ScriptView();
+            u.Click(view.Editor);
+            u.Press(PhysicalKey.Home, RawInputModifiers.Control);
+            u.Press(PhysicalKey.F9);
+            u.Press(PhysicalKey.F5);
+            await Until(() => script.IsPaused, "the breakpoint", 120);
+            h.Dispose();
+            disposed = true;
+            adapter!.IsClosed.ShouldBeTrue("the debug adapter ended with DUDE");
+        }
+        finally
+        {
+            if (!disposed)
+            {
+                h.Dispose();
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0014")]
     public void The_terminal_keeps_a_profile_of_the_same_name_and_adds_one_named_by_path()
     {
         using var h = new Harness();

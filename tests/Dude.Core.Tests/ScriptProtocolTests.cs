@@ -280,6 +280,7 @@ public class ScriptProtocolTests
         await server.SendRaw("Content-Length: 3\r\n\r\n{x}");
         await Until(() => closed);
         await client.DisposeAsync();
+        await client.DisposeAsync(); // a second time does nothing
 
         // Writing to a server that went away fails as the protocol's own error.
         await using var broken = new LanguageClient(new FakeScriptServer().ClientInput, new BrokenStream());

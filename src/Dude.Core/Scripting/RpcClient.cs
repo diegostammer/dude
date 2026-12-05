@@ -109,6 +109,7 @@ public abstract class RpcClient : IAsyncDisposable
 {
     private readonly ConcurrentDictionary<string, TaskCompletionSource<JsonNode?>> _pending = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _stop = new();
+    private int _disposed;
     private readonly IDisposable? _owner;
     private Task? _reader;
     private int _nextId;
@@ -220,6 +221,11 @@ public abstract class RpcClient : IAsyncDisposable
     /// <summary>Stops reading and ends the server's process.</summary>
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) == 1)
+        {
+            return; // disposed already (a session's end and the application's end can both get here)
+        }
+
         await _stop.CancelAsync().ConfigureAwait(false);
         _owner?.Dispose();
         try

@@ -14,6 +14,7 @@ public sealed class PowerShellLanguage : IDisposable
     private readonly AppServices _services;
     private Task<LanguageClient?>? _server;
     private (string, string) _configured;
+    private readonly HashSet<DebugAdapterClient> _debuggers = [];
 
     public PowerShellLanguage(AppServices services)
     {
@@ -41,6 +42,27 @@ public sealed class PowerShellLanguage : IDisposable
 
     /// <summary>Starts a debug adapter in a folder (tests put a fake in its place).</summary>
     public Func<PowerShellSetup, string, DebugAdapterClient> StartDebugger { get; set; }
+
+    /// <summary>
+    /// Starts a debug adapter for a session; the ones still running when the application ends are ended with it.
+    /// </summary>
+    public DebugAdapterClient StartDebugging(PowerShellSetup setup, string folder)
+    {
+        var client = StartDebugger(setup, folder);
+        lock (_debuggers)
+        {
+            _debuggers.Add(client);
+        }
+
+        client.Closed += (_, _) =>
+        {
+            lock (_debuggers)
+            {
+                _debuggers.Remove(client);
+            }
+        };
+        return client;
+    }
 
     /// <summary>The language server published problems of a script (raised on a background thread).</summary>
     public event EventHandler<PublishedDiagnostics>? Diagnostics;
@@ -136,6 +158,15 @@ public sealed class PowerShellLanguage : IDisposable
         }
     }
 
-    /// <summary>Ends the language server before the application ends.</summary>
-    public void Dispose() => Stop().Wait(TimeSpan.FromSeconds(10));
+    /// <summary>Ends the language server and the debug adapters before the application ends.</summary>
+    public void Dispose()
+    {
+        DebugAdapterClient[] running;
+        lock (_debuggers)
+        {
+            running = [.. _debuggers];
+        }
+
+        Task.WhenAll(running.Select(d => d.DisposeAsync().AsTask()).Append(Stop())).Wait(TimeSpan.FromSeconds(10));
+    }
 }
