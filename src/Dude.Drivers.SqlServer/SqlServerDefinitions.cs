@@ -195,9 +195,9 @@ public sealed partial class SqlServerSession
             ddl.Append(" WITH (").AppendJoin(", ", options).Append(')');
         }
 
-        if (p.GetValueOrDefault("partition_scheme") is { } scheme)
+        if (p.GetValueOrDefault("partition_scheme") is { } scheme && p.GetValueOrDefault("partition_column") is { } partitionColumn)
         {
-            ddl.Append($" ON {D.Quote(scheme)} ({D.QuoteIfNeeded(p.GetValueOrDefault("partition_column") ?? string.Empty)})");
+            ddl.Append($" ON {D.Quote(scheme)} ({D.QuoteIfNeeded(partitionColumn)})");
         }
         else if (!memory && p.GetValueOrDefault("filegroup") is { } filegroup && filegroup != "PRIMARY")
         {
