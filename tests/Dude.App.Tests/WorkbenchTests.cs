@@ -688,7 +688,7 @@ public class SettingsPagesTests
     {
         using var h = new Harness();
         h.ViewModel.Settings.Pages.Select(p => p.Id).ShouldBe(["appearance", "language", "keymap", "tabs", "accessibility", "notifications",
-            "passwords", "network", "connections", "startup", "presentation", "advanced", "privacy", "diagnostics", "editor", "execution", "codestyle", "templates", "runconfigs", "terminal", "permissions"]);
+            "passwords", "network", "connections", "startup", "presentation", "advanced", "privacy", "diagnostics", "editor", "execution", "codestyle", "templates", "runconfigs", "terminal", "permissions", "modeling"]);
         h.ViewModel.Settings.Filter = "encoding";
         h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldBe(["language"]);
         h.ViewModel.Settings.RestoreState(new Dictionary<string, string> { ["page"] = "nope" });

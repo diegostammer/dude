@@ -489,7 +489,7 @@ public class SettingsUiTests
         u.Fill(T("Settings.Filter"), "proxy");
         u.Find<ListBox>(T("Settings.Tab")).Items.Cast<SettingsPage>().Select(p => p.Id).ShouldBe(["network"]);
         u.Fill(T("Settings.Filter"), string.Empty);
-        u.Find<ListBox>(T("Settings.Tab")).Items.Count.ShouldBe(21);
+        u.Find<ListBox>(T("Settings.Tab")).Items.Count.ShouldBe(22);
     }
 
     [AvaloniaFact]
