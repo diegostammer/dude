@@ -459,6 +459,8 @@
           <TextBox AutomationProperties.Name="{l:Tr Settings.SharedFolders}" c:SettingLock.Path="connectivity.sharedFolders" Text="{Binding SharedFolders}" AcceptsReturn="True" Height="80" Width="520" HorizontalAlignment="Left" PlaceholderText="/mnt/team/databases" />
           <Button Content="{l:Tr Settings.AddSharedFolder}" Command="{Binding AddSharedFolderCommand}" AutomationProperties.Name="{l:Tr Settings.AddSharedFolder}" HorizontalAlignment="Left" />
           <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.SharedFoldersHelp}" />
+          <CheckBox IsChecked="{Binding ConfirmCommandLineConnections}" Content="{l:Tr Settings.ConfirmCommandLineConnections}" c:SettingLock.Path="connectivity.confirmCommandLineConnections"
+                    AutomationProperties.Name="{l:Tr Settings.ConfirmCommandLineConnections}" />
         </StackPanel>
 
         <!-- Startup -->

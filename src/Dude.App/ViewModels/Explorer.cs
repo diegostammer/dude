@@ -50,6 +50,9 @@ public abstract partial class ExplorerNode : ObservableObject
 
     private bool _loaded;
 
+    /// <summary>The children that load on demand have been read.</summary>
+    public bool IsLoaded => _loaded;
+
     partial void OnIsExpandedChanged(bool value)
     {
         if (value && HasLazyChildren && !_loaded)
@@ -75,7 +78,8 @@ public abstract partial class ExplorerNode : ObservableObject
         Error = null;
         try
         {
-            var children = await LoadChildrenAsync().ConfigureAwait(true);
+            var load = LoadChildrenAsync();
+            var children = ExpandTimeout is { } limit ? await load.WaitAsync(limit).ConfigureAwait(true) : await load.ConfigureAwait(true);
             Children.Clear();
             foreach (var child in children)
             {
@@ -86,8 +90,8 @@ public abstract partial class ExplorerNode : ObservableObject
         {
             _loaded = false; // opening the node again tries again
             Children.Clear();
-            Error = e.Message;
-            Children.Add(new MessageNode(e.Message, "CircleX"));
+            Error = e is TimeoutException ? Loc.Instance.Format("Explorer.ExpandTimedOut", (int)ExpandTimeout!.Value.TotalSeconds) : e.Message;
+            Children.Add(new MessageNode(Error, "CircleX"));
         }
         finally
         {
@@ -107,6 +111,9 @@ public abstract partial class ExplorerNode : ObservableObject
     }
 
     protected virtual Task<IReadOnlyList<ExplorerNode>> LoadChildrenAsync() => Task.FromResult<IReadOnlyList<ExplorerNode>>([]);
+
+    /// <summary>How long loading the children may take before the node gives up (the explorer's setting); null waits.</summary>
+    protected virtual TimeSpan? ExpandTimeout => null;
 
     /// <summary>This node and every node below it, depth first.</summary>
     public IEnumerable<ExplorerNode> SelfAndDescendants() => Children.SelectMany(c => c.SelfAndDescendants()).Prepend(this);
@@ -298,7 +305,7 @@ public sealed partial class ExplorerToolViewModel : Tool
     {
         foreach (var name in new[]
         {
-            nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(ShowsTreeCommands), nameof(IsSourceSelected), nameof(IsMySqlSource), nameof(IsNotMySqlSource), nameof(IsSqlServerSource), nameof(IsObjectSelected), nameof(CanTag),
+            nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(ShowsTreeCommands), nameof(IsSourceSelected), nameof(IsMySqlSource), nameof(IsNotMySqlSource), nameof(IsSqlServerSource), nameof(CanViewDependencies), nameof(IsObjectSelected), nameof(CanTag),
             nameof(CanChangeAppearance), nameof(CanMove), nameof(IsSingleDataSourceSelected), nameof(HasDefinition), nameof(IsStarredSelected),
             nameof(SelectedSourceNodes), nameof(CanCopyName), nameof(CanStar),
             nameof(IsPinnedSelected), nameof(CanPinObject), nameof(CanLocate), nameof(IsHiddenSelected), nameof(CanHide),

@@ -172,6 +172,20 @@ public sealed partial class ExplorerToolViewModel
         DdlGeneratorRequested?.Invoke(this, new DdlGeneratorViewModel(Services, source, title, objects, DdlOf, withData));
     }
 
+    /// <summary>The DDL generator for objects chosen elsewhere (the details pane).</summary>
+    internal void ScriptObjects(IReadOnlyList<ObjectNode> objects) => OpenDdlGenerator("DdlGen.TitleFor", [.. objects.SelectMany(Expanded)], withData: false);
+
+    /// <summary>Drops several objects after one confirmation that shows every statement.</summary>
+    internal Task DropObjectsAsync(IReadOnlyList<ObjectNode> objects) =>
+        ChangeAsync(objects[0], "Explorer.Drop", string.Join(Environment.NewLine, objects.Select(o => ObjectSql.Drop(o.Model, DialectOf(o)))), ask: true);
+
+    /// <summary>Asks for the details pane.</summary>
+    public event EventHandler? DetailsRequested;
+
+    /// <summary>Opens the details pane on the selection.</summary>
+    [RelayCommand]
+    public void ShowDetails() => DetailsRequested?.Invoke(this, EventArgs.Empty);
+
     /// <summary>The DDL generator for the selected objects (a schema stands for its objects).</summary>
     [RelayCommand]
     public void GenerateDdl() => OpenDdlGenerator("DdlGen.TitleFor", [.. SelectedObjects.SelectMany(Expanded)], withData: false);
@@ -379,11 +393,38 @@ public sealed partial class ExplorerToolViewModel
     public async Task RenameObject()
     {
         if (SelectedObjectNode is { } node && CanRenameObject
-            && await Ask(Loc.Instance["Explorer.Rename"], node.Model.Name).ConfigureAwait(true) is { Length: > 0 } name && name != node.Model.Name)
+            && await Ask(Loc.Instance["Explorer.Rename"], node.Model.Name).ConfigureAwait(true) is { Length: > 0 } name)
         {
-            var sql = await ColumnChangeAsync(node, newName: name.Trim()).ConfigureAwait(true) ?? ObjectSql.Rename(node.Model, name.Trim(), DialectOf(node));
+            await RenameAsync(node, name).ConfigureAwait(true);
+        }
+    }
+
+    private async Task RenameAsync(ObjectNode node, string name)
+    {
+        if (name.Trim() is { Length: > 0 } trimmed && trimmed != node.Model.Name)
+        {
+            var sql = await ColumnChangeAsync(node, newName: trimmed).ConfigureAwait(true) ?? ObjectSql.Rename(node.Model, trimmed, DialectOf(node));
             await ChangeAsync(node, "Explorer.Rename", sql, ask: false).ConfigureAwait(true);
         }
+    }
+
+    /// <summary>F2: the selected object's name becomes editable in its row.</summary>
+    [RelayCommand]
+    public void BeginRename()
+    {
+        if (SelectedObjectNode is { } node && CanRenameObject)
+        {
+            node.RenameText = node.Model.Name;
+            node.IsRenaming = true;
+        }
+    }
+
+    /// <summary>Enter in the row's name box: renames the object to what was typed (nothing changes when it is the same).</summary>
+    public Task CommitRenameAsync(ObjectNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        node.IsRenaming = false;
+        return RenameAsync(node, node.RenameText);
     }
 
     [RelayCommand]
@@ -391,7 +432,7 @@ public sealed partial class ExplorerToolViewModel
     {
         if (SelectedObjectNode is { } node && CanDropObject)
         {
-            await ChangeAsync(node, "Explorer.Drop", ObjectSql.Drop(node.Model, DialectOf(node)), ask: true).ConfigureAwait(true);
+            await ChangeAsync(node, "Explorer.Drop", ObjectSql.Drop(node.Model, DialectOf(node)), ask: true, await DependentsNoteAsync(node).ConfigureAwait(true)).ConfigureAwait(true);
         }
     }
 
@@ -481,10 +522,10 @@ public sealed partial class ExplorerToolViewModel
     }
 
     /// <summary>Runs a statement that changes an object (after showing it when <paramref name="ask"/>), then reloads the object's database.</summary>
-    private async Task ChangeAsync(ObjectNode node, string titleKey, string sql, bool ask)
+    private async Task ChangeAsync(ObjectNode node, string titleKey, string sql, bool ask, string note = "")
     {
         var title = Loc.Instance[titleKey];
-        if (ask && Confirm is { } confirm && !await confirm(title, Loc.Instance.Format("Explorer.RunConfirm", sql)).ConfigureAwait(true))
+        if (ask && Confirm is { } confirm && !await confirm(title, Loc.Instance.Format("Explorer.RunConfirm", sql) + note).ConfigureAwait(true))
         {
             return;
         }

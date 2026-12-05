@@ -10,6 +10,28 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>The selection is in a SQL Server data source.</summary>
     public bool IsSqlServerSource => SelectedSource?.Source.DriverId == SqlServerTools.DriverId;
 
+    /// <summary>The selection is a SQL Server object that others can depend on (tables, views, routines, types, synonyms, sequences).</summary>
+    public bool CanViewDependencies => Selected is ObjectNode { IsVirtual: false, Source.IsSqlServer: true } node
+        && node.Model.Kind is ObjectKind.Table or ObjectKind.View or ObjectKind.Procedure or ObjectKind.Function or ObjectKind.Synonym or ObjectKind.Sequence or ObjectKind.Type;
+
+    /// <summary>Opens the dependency tree of the selected SQL Server object.</summary>
+    [RelayCommand]
+    public void ViewDependencies() => OpenSqlServerTool(MsDependenciesViewModel.KindName);
+
+    /// <summary>Before dropping a SQL Server object: the objects that depend on it, for the confirmation ("" when none or not SQL Server).</summary>
+    private async Task<string> DependentsNoteAsync(ObjectNode node)
+    {
+        if (!node.Source.IsSqlServer || node.Model.Ancestor(ObjectKind.Schema) is not { } schema)
+        {
+            return string.Empty;
+        }
+
+        var connection = await MetadataConnectionAsync(node.Source.Source, node.Database).ConfigureAwait(true);
+        var found = await MsDependencies.ReadAsync(connection.Session, schema.Name, node.Model.Name, dependents: true).ConfigureAwait(true);
+        return found.Count == 0 ? string.Empty
+            : Environment.NewLine + Environment.NewLine + Localization.Loc.Instance.Format("Explorer.DropDependents", string.Join(", ", found.Select(f => $"{f.Label} ({f.Kind})")));
+    }
+
     /// <summary>Opens a SQL Server tool (its kind) for the selected data source.</summary>
     [RelayCommand]
     public void OpenSqlServerTool(string kind)
@@ -23,6 +45,17 @@ public sealed partial class ExplorerToolViewModel
     /// <summary>Opens the administration tab: logins for a server, users for a database.</summary>
     [RelayCommand]
     public void OpenSqlServerAdmin() => OpenSqlServerTool(MsAdminViewModel.KindName);
+
+    /// <summary>Closes the idle pooled connections of the SQL Server driver (sessions with the pooling property on).</summary>
+    [RelayCommand]
+    public void ClearConnectionPools()
+    {
+        if (IsSqlServerSource)
+        {
+            Services.Drivers.Get(SqlServerTools.DriverId).ClearPools();
+            Services.Notifications.Post(Localization.Loc.Instance["Explorer.ClearPools"], Localization.Loc.Instance["Explorer.PoolsCleared"], Core.Notifications.NotificationSeverity.Info, "connections");
+        }
+    }
 
     [RelayCommand]
     public void OpenSqlServerLogs() => OpenSqlServerTool(MsLogViewModel.KindName);

@@ -14,6 +14,8 @@ public sealed partial class DataSourceNode : ExplorerNode
 {
     private IReadOnlyList<DbObject> _databases = [];
 
+    protected override TimeSpan? ExpandTimeout => Owner.ExpandTimeout;
+
     public DataSourceNode(ExplorerToolViewModel owner, DataSource source)
     {
         Owner = owner;
@@ -81,7 +83,7 @@ public sealed partial class DataSourceNode : ExplorerNode
     public IReadOnlyList<TagChip> TagChips => Owner.Chips(Source.Tags);
 
     /// <summary>The data source's own icon, else its connection type's, else a database.</summary>
-    public override string Icon => Source.Icon ?? Type.Icon ?? "Database";
+    public override string Icon => Source.Icon ?? Type.Icon ?? CloudHosts.DefaultIcon(Source);
 
     /// <summary>Where it connects; nothing in privacy mode.</summary>
     public override string? Detail => Owner.Options.HideHosts ? null : Source.WithActiveVariant() is var shown && shown.Database is null ? shown.Host : $"{shown.Database}@{shown.Host}";
@@ -302,6 +304,8 @@ public sealed class DatabaseNode : ExplorerNode
 
     public override bool HasLazyChildren => Model is null;
 
+    protected override TimeSpan? ExpandTimeout => Source.Owner.ExpandTimeout;
+
     protected override async Task<IReadOnlyList<ExplorerNode>> LoadChildrenAsync()
     {
         var connection = await Source.Owner.MetadataConnectionAsync(Source.Source, Info.Name).ConfigureAwait(true);
@@ -343,6 +347,12 @@ public sealed class GroupNode(string label, string icon, IEnumerable<ExplorerNod
 /// <summary>A database object (schema, table, column, …).</summary>
 public sealed partial class ObjectNode : ExplorerNode
 {
+    /// <summary>The name is being edited in the row (F2).</summary>
+    [ObservableProperty] public partial bool IsRenaming { get; set; }
+
+    /// <summary>The name typed in the row while renaming.</summary>
+    [ObservableProperty] public partial string RenameText { get; set; } = string.Empty;
+
     /// <summary>Objects of the whole server, shown once beside the databases.</summary>
     private static readonly HashSet<ObjectKind> ServerKinds = [ObjectKind.Role, ObjectKind.Tablespace];
 
@@ -590,6 +600,7 @@ public sealed partial class ObjectNode : ExplorerNode
     private static readonly Dictionary<string, string> SqlServerSectionOf = new(StringComparer.Ordinal)
     {
         ["server-trigger"] = "Explorer.ServerObjects",
+        ["other:linked-server"] = "Explorer.ServerObjects",
         ["database-trigger"] = "Explorer.Programmability",
         ["other:assembly"] = "Explorer.Programmability",
         [nameof(ObjectKind.Tablespace)] = "Explorer.Storage",
@@ -609,6 +620,7 @@ public sealed partial class ObjectNode : ExplorerNode
         ["user"] = ("Explorer.Users", "Users"),
         [nameof(ObjectKind.Tablespace)] = ("Explorer.Filegroups", "HardDrive"),
         ["server-trigger"] = ("Explorer.ServerTriggers", "Zap"),
+        ["other:linked-server"] = ("Explorer.LinkedServers", "Link"),
         ["database-trigger"] = ("Explorer.DatabaseTriggers", "Zap"),
         ["other:assembly"] = ("Explorer.Assemblies", "Package"),
         ["other:partition-function"] = ("Explorer.PartitionFunctions", "SquareFunction"),
@@ -627,7 +639,7 @@ public sealed partial class ObjectNode : ExplorerNode
     /// PostgreSQL and MySQL; on SQL Server, whose principals and filegroups belong to each database, only the server triggers.
     /// </summary>
     private static bool IsServerObject(DataSourceNode source, DbObject child) =>
-        source.IsSqlServer ? child is { Kind: ObjectKind.EventTrigger, Subtype: "server" } : ServerKinds.Contains(child.Kind);
+        source.IsSqlServer ? child is { Kind: ObjectKind.EventTrigger, Subtype: "server" } or { Kind: ObjectKind.Other, Subtype: "linked-server" } : ServerKinds.Contains(child.Kind);
 
     private static bool Shown(ObjectKind kind, ExplorerSettings options) => options.ViewMode switch
     {

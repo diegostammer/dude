@@ -88,12 +88,43 @@ public sealed partial class MainWindowViewModel
         FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(title, false).ConfigureAwait(true) is [var file, ..] ? file : null;
 
     /// <summary>Opens a SQL project in the Projects tool, a comparison or a publish profile in its tool; false for other files.</summary>
+    /// <summary>Opens the SQL projects of a Visual Studio solution in the Projects tool (a solution without any says so).</summary>
+    private void OpenSolution(string path)
+    {
+        try
+        {
+            var projects = SqlSolution.Projects(path);
+            foreach (var project in projects)
+            {
+                Factory.SqlProjects.Open(project);
+            }
+
+            if (projects.Count == 0)
+            {
+                _services.Notifications.Post(Path.GetFileName(path), Loc.Instance["SqlProj.NoProjectsInSolution"], Dude.Core.Notifications.NotificationSeverity.Warning, "files");
+                return;
+            }
+
+            ShowTool(SqlProjectsToolViewModel.ToolId);
+        }
+        catch (Exception e) when (e is IOException or System.Xml.XmlException)
+        {
+            _services.Notifications.Post(Path.GetFileName(path), e.Message, Dude.Core.Notifications.NotificationSeverity.Error, "files");
+        }
+    }
+
     private bool OpenSqlServerFile(string path)
     {
         if (path.EndsWith(SqlProject.Extension, StringComparison.OrdinalIgnoreCase))
         {
             Factory.SqlProjects.Open(path);
             ShowTool(SqlProjectsToolViewModel.ToolId);
+            return true;
+        }
+
+        if (SqlSolution.Handles(path))
+        {
+            OpenSolution(path);
             return true;
         }
 

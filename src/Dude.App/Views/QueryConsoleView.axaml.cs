@@ -884,6 +884,7 @@ public sealed partial class QueryConsoleView : UserControl
             {
                 var tab = new TabItem { Header = Header(result), Tag = result, Content = ResultContent(result), ContextMenu = TabMenu(result) };
                 AutomationProperties.SetName(tab, result.Title);
+                ToolTip.SetTip(tab, result.Sql + "\n" + result.Summary); // what ran and how long it took
                 _tabs.Items.Add(tab);
             }
         }

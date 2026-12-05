@@ -57,6 +57,12 @@ public sealed class DataEditorSettings
     /// <summary>What double-clicking a cell does.</summary>
     public GridDoubleClick DoubleClick { get; set; }
 
+    /// <summary>The colour of the lines between cells ("#RRGGBB"; empty for the theme's).</summary>
+    public string BorderColor { get; set; } = string.Empty;
+
+    /// <summary>Text that parses as JSON opens as JSON in the value panel; off, only json columns do.</summary>
+    public bool DetectJsonInText { get; set; } = true;
+
     /// <summary>Decimal separator of numbers in cells ("" = ".").</summary>
     public string DecimalSeparator { get; set; } = string.Empty;
 
@@ -123,4 +129,7 @@ public enum GridDoubleClick
 
     /// <summary>Copies the cell's value.</summary>
     Copy,
+
+    /// <summary>Selects every cell of the row.</summary>
+    SelectRow,
 }

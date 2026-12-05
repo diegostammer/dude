@@ -1,0 +1,60 @@
+@keys Console.ServerColumn,Console.LoginColumn,Console.MergedResult,Console.TargetResult,Console.MergeTargetResults,Console.AddServerColumns
+en	Server	Login	All data sources {0}	{0} · result {1}	One grid for all data sources	Add server and login columns
+de	Server	Anmeldung	Alle Datenquellen {0}	{0} · Ergebnis {1}	Ein Raster für alle Datenquellen	Spalten für Server und Anmeldung hinzufügen
+fr	Serveur	Connexion	Toutes les sources {0}	{0} · résultat {1}	Une seule grille pour toutes les sources	Ajouter les colonnes serveur et connexion
+es	Servidor	Inicio de sesión	Todos los orígenes {0}	{0} · resultado {1}	Una cuadrícula para todos los orígenes	Añadir columnas de servidor e inicio de sesión
+it	Server	Accesso	Tutte le origini {0}	{0} · risultato {1}	Una griglia per tutte le origini	Aggiungi le colonne server e accesso
+pt-BR	Servidor	Logon	Todas as fontes {0}	{0} · resultado {1}	Uma grade para todas as fontes	Adicionar colunas de servidor e logon
+pt-PT	Servidor	Início de sessão	Todas as origens {0}	{0} · resultado {1}	Uma grelha para todas as origens	Adicionar colunas de servidor e início de sessão
+nl	Server	Aanmelding	Alle gegevensbronnen {0}	{0} · resultaat {1}	Eén raster voor alle gegevensbronnen	Kolommen voor server en aanmelding toevoegen
+sv	Server	Inloggning	Alla datakällor {0}	{0} · resultat {1}	Ett rutnät för alla datakällor	Lägg till kolumner för server och inloggning
+da	Server	Login	Alle datakilder {0}	{0} · resultat {1}	Ét gitter for alle datakilder	Tilføj kolonner for server og login
+nb	Server	Pålogging	Alle datakilder {0}	{0} · resultat {1}	Ett rutenett for alle datakilder	Legg til kolonner for server og pålogging
+fi	Palvelin	Kirjautuminen	Kaikki tietolähteet {0}	{0} · tulos {1}	Yksi ruudukko kaikille tietolähteille	Lisää palvelin- ja kirjautumissarakkeet
+is	Þjónn	Innskráning	Allir gagnagjafar {0}	{0} · niðurstaða {1}	Ein tafla fyrir alla gagnagjafa	Bæta við dálkum fyrir þjón og innskráningu
+fo	Ambætari	Innritan	Allar dátukeldur {0}	{0} · úrslit {1}	Eitt net fyri allar dátukeldur	Legg teigar fyri ambætara og innritan afturat
+pl	Serwer	Logowanie	Wszystkie źródła {0}	{0} · wynik {1}	Jedna siatka dla wszystkich źródeł	Dodaj kolumny serwera i logowania
+cs	Server	Přihlášení	Všechny zdroje {0}	{0} · výsledek {1}	Jedna mřížka pro všechny zdroje	Přidat sloupce serveru a přihlášení
+sk	Server	Prihlásenie	Všetky zdroje {0}	{0} · výsledok {1}	Jedna mriežka pre všetky zdroje	Pridať stĺpce servera a prihlásenia
+sl	Strežnik	Prijava	Vsi viri podatkov {0}	{0} · rezultat {1}	Ena mreža za vse vire podatkov	Dodaj stolpca strežnika in prijave
+hr	Poslužitelj	Prijava	Svi izvori podataka {0}	{0} · rezultat {1}	Jedna rešetka za sve izvore podataka	Dodaj stupce poslužitelja i prijave
+bs	Server	Prijava	Svi izvori podataka {0}	{0} · rezultat {1}	Jedna mreža za sve izvore podataka	Dodaj kolone servera i prijave
+sr-Cyrl	Сервер	Пријава	Сви извори података {0}	{0} · резултат {1}	Једна мрежа за све изворе података	Додај колоне сервера и пријаве
+mk	Сервер	Најава	Сите извори на податоци {0}	{0} · резултат {1}	Една мрежа за сите извори на податоци	Додај колони за сервер и најава
+bg	Сървър	Вход	Всички източници на данни {0}	{0} · резултат {1}	Една мрежа за всички източници	Добавяне на колони за сървър и вход
+ru	Сервер	Имя входа	Все источники данных {0}	{0} · результат {1}	Одна таблица для всех источников	Добавить столбцы сервера и имени входа
+uk	Сервер	Вхід	Усі джерела даних {0}	{0} · результат {1}	Одна таблиця для всіх джерел	Додати стовпці сервера та входу
+be	Сервер	Уваход	Усе крыніцы даных {0}	{0} · вынік {1}	Адна табліца для ўсіх крыніц	Дадаць слупкі сервера і ўваходу
+et	Server	Sisselogimine	Kõik andmeallikad {0}	{0} · tulemus {1}	Üks ruudustik kõigile andmeallikatele	Lisa serveri ja sisselogimise veerud
+lv	Serveris	Pieteikšanās	Visi datu avoti {0}	{0} · rezultāts {1}	Viens režģis visiem datu avotiem	Pievienot servera un pieteikšanās kolonnas
+lt	Serveris	Prisijungimas	Visi duomenų šaltiniai {0}	{0} · rezultatas {1}	Vienas tinklelis visiems šaltiniams	Pridėti serverio ir prisijungimo stulpelius
+hu	Kiszolgáló	Bejelentkezés	Minden adatforrás {0}	{0} · {1}. eredmény	Egy rács minden adatforráshoz	Kiszolgáló- és bejelentkezésoszlop hozzáadása
+ro	Server	Autentificare	Toate sursele de date {0}	{0} · rezultatul {1}	O singură grilă pentru toate sursele	Adăugați coloanele server și autentificare
+sq	Serveri	Hyrja	Të gjitha burimet e të dhënave {0}	{0} · rezultati {1}	Një rrjetë për të gjitha burimet	Shto kolonat e serverit dhe të hyrjes
+el	Διακομιστής	Σύνδεση	Όλες οι προελεύσεις δεδομένων {0}	{0} · αποτέλεσμα {1}	Ένα πλέγμα για όλες τις προελεύσεις	Προσθήκη στηλών διακομιστή και σύνδεσης
+tr	Sunucu	Oturum açma	Tüm veri kaynakları {0}	{0} · sonuç {1}	Tüm veri kaynakları için tek ızgara	Sunucu ve oturum açma sütunlarını ekle
+az	Server	Giriş	Bütün məlumat mənbələri {0}	{0} · nəticə {1}	Bütün mənbələr üçün bir cədvəl	Server və giriş sütunlarını əlavə et
+hy	Սերվեր	Մուտք	Բոլոր տվյալների աղբյուրները {0}	{0} · արդյունք {1}	Մեկ ցանց բոլոր աղբյուրների համար	Ավելացնել սերվերի և մուտքի սյունակներ
+ka	სერვერი	შესვლა	ყველა მონაცემთა წყარო {0}	{0} · შედეგი {1}	ერთი ბადე ყველა წყაროსთვის	სერვერისა და შესვლის სვეტების დამატება
+ar	الخادم	تسجيل الدخول	كل مصادر البيانات {0}	{0} · النتيجة {1}	شبكة واحدة لكل مصادر البيانات	إضافة عمودي الخادم وتسجيل الدخول
+ur	سرور	لاگ اِن	تمام ڈیٹا سورسز {0}	{0} · نتیجہ {1}	تمام ڈیٹا سورسز کے لیے ایک گرڈ	سرور اور لاگ اِن کالم شامل کریں
+hi	सर्वर	लॉगिन	सभी डेटा स्रोत {0}	{0} · परिणाम {1}	सभी डेटा स्रोतों के लिए एक ग्रिड	सर्वर और लॉगिन कॉलम जोड़ें
+mr	सर्व्हर	लॉगिन	सर्व डेटा स्रोत {0}	{0} · निकाल {1}	सर्व डेटा स्रोतांसाठी एक ग्रिड	सर्व्हर आणि लॉगिन स्तंभ जोडा
+bn	সার্ভার	লগইন	সব ডেটা উৎস {0}	{0} · ফলাফল {1}	সব ডেটা উৎসের জন্য একটি গ্রিড	সার্ভার ও লগইন কলাম যোগ করুন
+ta	சேவையகம்	உள்நுழைவு	அனைத்துத் தரவு மூலங்கள் {0}	{0} · முடிவு {1}	அனைத்துத் தரவு மூலங்களுக்கும் ஒரு கட்டம்	சேவையகம், உள்நுழைவு நெடுவரிசைகளைச் சேர்
+te	సర్వర్	లాగిన్	అన్ని డేటా మూలాలు {0}	{0} · ఫలితం {1}	అన్ని డేటా మూలాలకు ఒకే గ్రిడ్	సర్వర్, లాగిన్ నిలువు వరుసలను జోడించు
+vi	Máy chủ	Đăng nhập	Mọi nguồn dữ liệu {0}	{0} · kết quả {1}	Một lưới cho mọi nguồn dữ liệu	Thêm cột máy chủ và đăng nhập
+id	Server	Login	Semua sumber data {0}	{0} · hasil {1}	Satu kisi untuk semua sumber data	Tambahkan kolom server dan login
+ja	サーバー	ログイン	すべてのデータ ソース {0}	{0} · 結果 {1}	すべてのデータ ソースを 1 つのグリッドに	サーバーとログインの列を追加
+ko	서버	로그인	모든 데이터 원본 {0}	{0} · 결과 {1}	모든 데이터 원본을 하나의 그리드로	서버 및 로그인 열 추가
+zh-Hans	服务器	登录名	所有数据源 {0}	{0} · 结果 {1}	所有数据源使用一个网格	添加服务器和登录名列
+zh-Hant	伺服器	登入	所有資料來源 {0}	{0} · 結果 {1}	所有資料來源使用一個方格	新增伺服器與登入欄
+ca	Servidor	Inici de sessió	Totes les fonts {0}	{0} · resultat {1}	Una graella per a totes les fonts	Afegeix les columnes de servidor i inici de sessió
+eu	Zerbitzaria	Saio-hasiera	Datu-iturburu guztiak {0}	{0} · {1}. emaitza	Sareta bat iturburu guztientzat	Gehitu zerbitzari eta saio-hasiera zutabeak
+gl	Servidor	Inicio de sesión	Todas as orixes {0}	{0} · resultado {1}	Unha grella para todas as orixes	Engadir columnas de servidor e inicio de sesión
+cy	Gweinydd	Mewngofnodi	Pob ffynhonnell ddata {0}	{0} · canlyniad {1}	Un grid ar gyfer pob ffynhonnell ddata	Ychwanegu colofnau gweinydd a mewngofnodi
+ga	Freastalaí	Logáil isteach	Gach foinse sonraí {0}	{0} · toradh {1}	Greille amháin do gach foinse sonraí	Cuir colúin freastalaí agus logála isteach leis
+mt	Server	Login	Is-sorsi kollha tad-data {0}	{0} · riżultat {1}	Grilja waħda għas-sorsi kollha	Żid kolonni tas-server u tal-login
+lb	Server	Umeldung	All Datequellen {0}	{0} · Resultat {1}	Ee Gitter fir all Datequellen	Kolonne fir Server an Umeldung derbäisetzen
+rm	Server	Annunzia	Tut las funtaunas da datas {0}	{0} · resultat {1}	Ina grilla per tut las funtaunas	Agiuntar colonnas da server e d'annunzia
+pcm	Server	Login	All data sources {0}	{0} · result {1}	One grid for all data sources	Add server and login columns

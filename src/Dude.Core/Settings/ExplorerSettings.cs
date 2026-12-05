@@ -23,6 +23,9 @@ public enum ExplorerDoubleClick
 
     /// <summary>Inserts the name of a table, view, routine or column at the caret of the data source's console.</summary>
     InsertName,
+
+    /// <summary>Opens the object's designer (tables, users, logins and every other object with a form).</summary>
+    OpenDesigner,
 }
 
 /// <summary>How much the explorer shows.</summary>
@@ -156,6 +159,9 @@ public sealed class ExplorerSettings
 
     /// <summary>Reload connected data sources every so many minutes (0 = never).</summary>
     public int RefreshMinutes { get; set; }
+
+    /// <summary>Seconds a node may take to load its children before the explorer gives up and says so (0 = no limit).</summary>
+    public int ExpandTimeoutSeconds { get; set; }
 
     /// <summary>Reload a data source after a console changes its structure (CREATE, ALTER, DROP…).</summary>
     public bool SyncAfterDdl { get; set; } = true;

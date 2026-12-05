@@ -119,4 +119,9 @@ public interface IDriver
 
     /// <summary>Builds the statements that run functions and procedures with arguments, or null when the engine has none.</summary>
     Routines.IRoutineCaller? RoutineCaller => null;
+
+    /// <summary>Closes the idle server connections the driver keeps pooled for reuse (nothing for drivers without a pool).</summary>
+    void ClearPools()
+    {
+    }
 }

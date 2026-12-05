@@ -299,6 +299,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [GeoMapViewModel.KindName] = id => null, // a map is a snapshot of the rows chosen; it is not reopened
         [CsvTableViewModel.KindName] = id => CsvTableViewModel.PathOf(id) is { } csv && File.Exists(csv) ? new CsvTableViewModel(csv, id) : null,
         [FindObjectsViewModel.KindName] = id => FindObjects(id),
+        [ExplorerDetailsViewModel.KindName] = id => Details(id),
         [FindInDataViewModel.KindName] = id => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
         [SchemaScopeViewModel.KindName] = id => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
         [ServerStatusViewModel.KindName] = id => DataSourceFor(id) is { } source ? new ServerStatusViewModel(_services, source, id) : null,
@@ -313,6 +314,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [MySqlUsersViewModel.KindName] = id => DataSourceFor(id) is { } source ? Accounts(source, id) : null,
         [MsAdminViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsAdmin(source, null, null, id) : null,
         [MsLogViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsLog(source, id: id) : null,
+        [MsDependenciesViewModel.KindName] = id => DataSourceFor(id) is { } source && MsDependenciesViewModel.TargetOf(id) is var (database, schema, name)
+            ? Admin(new MsDependenciesViewModel(_services, source with { Database = database }, schema, name, id)) : null,
         [MsBackupViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsBackup(source, null, id) : null,
         [MsRestoreViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsRestore(source, null, id) : null,
         [MsPermissionsViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsPermissions(source, null, null, null, id) : null,

@@ -39,6 +39,12 @@ public sealed partial class SettingsDocumentViewModel
 
     // ---- Connections --------------------------------------------------------------------------------
 
+    public bool ConfirmCommandLineConnections
+    {
+        get => S.Connectivity.ConfirmCommandLineConnections;
+        set { S.Connectivity.ConfirmCommandLineConnections = value; Save(); OnPropertyChanged(); }
+    }
+
     public string TemplatesFolder
     {
         get => S.Connectivity.TemplatesFolder ?? string.Empty;

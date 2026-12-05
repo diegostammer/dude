@@ -461,9 +461,10 @@ public sealed class ConnectionManager(
         foreach (var connection in Open)
         {
             var source = connection.Source;
-            if (source.IdleDisconnectMinutes > 0 && now - connection.LastUsed >= TimeSpan.FromMinutes(source.IdleDisconnectMinutes))
+            var idleLimit = ConnectionTypes.IdleDisconnectMinutesOf(source, customTypes);
+            if (idleLimit > 0 && now - connection.LastUsed >= TimeSpan.FromMinutes(idleLimit))
             {
-                Background?.Invoke(this, new ConnectionEvent(connection, ConnectionEvent.IdleDisconnect, $"{source.Name} was idle for {source.IdleDisconnectMinutes} minutes and was disconnected."));
+                Background?.Invoke(this, new ConnectionEvent(connection, ConnectionEvent.IdleDisconnect, $"{source.Name} was idle for {idleLimit} minutes and was disconnected."));
                 await CloseAsync(connection, force: true).ConfigureAwait(false);
                 continue;
             }

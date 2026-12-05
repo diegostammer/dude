@@ -200,4 +200,14 @@ public sealed class ConnectionStringTests
         driver.Dialect.ShouldBeSameAs(SqlServerDialect.Instance);
         driver.CreateDmlBuilder().ShouldBeOfType<SqlServerDmlBuilder>();
     }
+
+    [Fact]
+    [Feature("CONN-0014")]
+    public void The_pooling_property_keeps_server_connections_for_reuse_and_the_pool_can_be_cleared()
+    {
+        Build(Base with { Properties = new Dictionary<string, string> { ["pooling"] = "true" } }).Pooling.ShouldBeTrue();
+        Build(Base with { Properties = new Dictionary<string, string> { ["pooling"] = "false" } }).Pooling.ShouldBeFalse();
+        SqlServerDriver.Instance.Info.Properties.ShouldContain(p => p.Name == SqlServerDriver.Pooling && p.DefaultValue == "false");
+        Should.NotThrow(SqlServerDriver.Instance.ClearPools);
+    }
 }
