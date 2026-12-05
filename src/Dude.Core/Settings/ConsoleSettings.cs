@@ -39,6 +39,9 @@ public sealed class EditorSettings
     /// <summary>Hovering the scrollbar shows the lines at that position.</summary>
     public bool ScrollbarLens { get; set; } = true;
 
+    /// <summary>The vertical scrollbar is a small map of the script with its changed lines and problems marked.</summary>
+    public bool ScrollbarMap { get; set; }
+
     public CaretAnimation CaretAnimation { get; set; }
 
     /// <summary>New consoles show results under their statements in the editor.</summary>

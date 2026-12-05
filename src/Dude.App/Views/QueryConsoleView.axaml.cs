@@ -59,6 +59,7 @@ public sealed partial class QueryConsoleView : UserControl
         _decorations = new ConsoleDecorations(this);
         _editor.TextArea.TextView.BackgroundRenderers.Add(_decorations);
         InstallEditorExtras();
+        InstallTextTools();
         _tabs.SelectionChanged += (_, _) =>
         {
             if (_console is not null && _tabs.SelectedItem is TabItem { Tag: ResultTabViewModel result })
@@ -220,6 +221,7 @@ public sealed partial class QueryConsoleView : UserControl
             _console.SnippetInsertRequested -= OnSnippetInsert;
             _console.ProblemsRequested -= OnProblemsRequested;
             _console.QuickInfoRequested -= OnQuickInfoRequested;
+            UnregisterTextTools(_console.Id);
         }
 
         _console = DataContext as QueryConsoleViewModel;
@@ -231,6 +233,7 @@ public sealed partial class QueryConsoleView : UserControl
         _syncing = true;
         _editor.Text = _console.Text;
         _syncing = false;
+        RegisterTextTools(_console.Id);
         _editor.TextArea.TextView.LineTransformers.Clear();
         _editor.TextArea.TextView.LineTransformers.Add(new SqlColorizer(_console.Dialect));
         _console.PropertyChanged += OnConsoleChanged;
@@ -301,6 +304,7 @@ public sealed partial class QueryConsoleView : UserControl
         }
 
         _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+        ApplyScrollMap();
     }
 
     private void OnConsoleChanged(object? sender, PropertyChangedEventArgs e)
@@ -317,6 +321,7 @@ public sealed partial class QueryConsoleView : UserControl
                 or nameof(QueryConsoleViewModel.Problems):
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
+                UpdateMap();
                 break;
             case nameof(QueryConsoleViewModel.Signature):
                 ShowSignature();
@@ -555,7 +560,7 @@ public sealed partial class QueryConsoleView : UserControl
             _menuOffset = view.GetPosition(e.GetPosition(view) + view.ScrollOffset) is { } at ? _editor.Document.GetOffset(at.Location) : null;
         }
 
-        if (_console is null || !e.GetCurrentPoint(_editor.TextArea).Properties.IsLeftButtonPressed)
+        if (_console is null || !e.GetCurrentPoint(_editor.TextArea).Properties.IsLeftButtonPressed || StartTextDrag(e))
         {
             return;
         }
@@ -581,6 +586,11 @@ public sealed partial class QueryConsoleView : UserControl
             e.DragEffects = DragDropEffects.Copy;
             e.Handled = true;
         }
+        else if (IsTextDrag(e))
+        {
+            e.DragEffects = e.DataTransfer.Contains(TextDragFormat) && !e.KeyModifiers.HasFlag(KeyModifiers.Control) ? DragDropEffects.Move : DragDropEffects.Copy;
+            e.Handled = true;
+        }
     }
 
     /// <summary>
@@ -589,6 +599,11 @@ public sealed partial class QueryConsoleView : UserControl
     /// </summary>
     private void OnDrop(object? sender, DragEventArgs e)
     {
+        if (DropText(e))
+        {
+            return;
+        }
+
         if (e.DataTransfer.TryGetValue(ExplorerToolView.NodeFormat) is not { } key || key.Split(':', 3) is not ["object", _, var name])
         {
             return;

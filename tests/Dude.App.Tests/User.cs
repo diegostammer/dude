@@ -107,17 +107,39 @@ public sealed class User
         Harness.Pump();
     });
 
-    /// <summary>Clicks <paramref name="control"/> at <paramref name="at"/> (in the control's own coordinates), such as a line of a gutter.</summary>
-    public void ClickAt(Control control, Point at) => Operate(() =>
+    /// <summary>
+    /// Clicks <paramref name="control"/> at <paramref name="at"/> (in the control's own coordinates), such as a line of a
+    /// gutter, with keys held down; <paramref name="clicks"/> 2 is a double click.
+    /// </summary>
+    public void ClickAt(Control control, Point at, MouseButton button = MouseButton.Left, RawInputModifiers modifiers = RawInputModifiers.None, int clicks = 1) => Operate(() =>
     {
         Harness.Pump();
         var surface = TopLevel.GetTopLevel(control) ?? throw new InvalidOperationException("The control is not on screen.");
         Shown(control).ShouldBeTrue($"{control.GetType().Name} is not visible or not enabled");
         var point = control.TranslatePoint(at, surface) ?? throw new InvalidOperationException("The control has no position on screen.");
         UiCoverage.RecordControl(control);
-        surface.MouseMove(point);
-        surface.MouseDown(point, MouseButton.Left);
-        surface.MouseUp(point, MouseButton.Left);
+        surface.MouseMove(point, modifiers);
+        for (var i = 0; i < clicks; i++)
+        {
+            surface.MouseDown(point, button, modifiers);
+            surface.MouseUp(point, button, modifiers);
+        }
+
+        Harness.Pump();
+    });
+
+    /// <summary>Presses the left button on <paramref name="control"/> at <paramref name="from"/>, moves to <paramref name="to"/> (both in the control's own coordinates) and lets go, as a slider or thumb is dragged.</summary>
+    public void Slide(Control control, Point from, Point to) => Operate(() =>
+    {
+        Harness.Pump();
+        var surface = TopLevel.GetTopLevel(control) ?? throw new InvalidOperationException("The control is not on screen.");
+        var start = control.TranslatePoint(from, surface) ?? throw new InvalidOperationException("The control has no position on screen.");
+        var end = control.TranslatePoint(to, surface)!.Value;
+        UiCoverage.RecordControl(control);
+        surface.MouseMove(start);
+        surface.MouseDown(start, MouseButton.Left);
+        surface.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        surface.MouseUp(end, MouseButton.Left);
         Harness.Pump();
     });
 
@@ -281,12 +303,15 @@ public sealed class User
 
     /// <summary>
     /// Presses on <paramref name="from"/>, drags past the threshold, and drops <paramref name="data"/> on
-    /// <paramref name="to"/> (or at <paramref name="at"/>), as the platform reports a drag and drop.
+    /// <paramref name="to"/> (or at <paramref name="at"/>, window coordinates), as the platform reports a drag and drop;
+    /// <paramref name="modifiers"/> are the keys held at the drop (Ctrl to copy); <paramref name="grab"/> is where the
+    /// press is (window coordinates) instead of the middle of <paramref name="from"/>.
     /// </summary>
-    public void Drag(Control from, IDataTransfer data, Control? to = null, Point? at = null) => Operate(() =>
+    public void Drag(Control from, IDataTransfer data, Control? to = null, Point? at = null, RawInputModifiers modifiers = RawInputModifiers.None, Point? grab = null) => Operate(() =>
     {
         UiCoverage.Record("drag:" + UiCoverage.ViewOf(from));
         var (surface, start) = Centre(from);
+        start = grab ?? start;
         surface.MouseMove(start);
         surface.MouseDown(start, MouseButton.Left);
         surface.MouseMove(start + new Point(12, 12));
@@ -294,7 +319,7 @@ public sealed class User
         var target = to is null ? at ?? new Point(10, Window.Bounds.Height - 60) : Centre(to).Point;
         foreach (var step in new[] { RawDragEventType.DragEnter, RawDragEventType.DragOver, RawDragEventType.Drop })
         {
-            Window.DragDrop(target, step, data, DragDropEffects.Move, RawInputModifiers.None);
+            Window.DragDrop(target, step, data, DragDropEffects.Move | DragDropEffects.Copy, modifiers);
             Harness.Pump();
         }
 

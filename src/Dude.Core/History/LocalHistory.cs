@@ -55,6 +55,50 @@ public sealed class LocalHistory(string folder, Func<int> keep)
         return versions;
     }
 
+    /// <summary>
+    /// The 0-based lines of <paramref name="after"/> that are new or changed since <paramref name="before"/>; where lines
+    /// were only removed, the line that follows the gap. Empty when either text has more than <paramref name="maxLines"/> lines.
+    /// </summary>
+    public static IReadOnlySet<int> ChangedLines(string before, string after, int maxLines = 5000)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+        var changed = new HashSet<int>();
+        if (before.Count(c => c == '\n') >= maxLines || after.Count(c => c == '\n') >= maxLines)
+        {
+            return changed;
+        }
+
+        var line = 0;
+        var afterCount = after.Split('\n').Length;
+        var removed = false; // a run of removed lines with nothing added: the line after the gap is marked
+        var added = false;
+        foreach (var entry in Compare(before, after).Split('\n').Append("  "))
+        {
+            if (entry[0] == '+')
+            {
+                changed.Add(line++);
+                added = true;
+            }
+            else if (entry[0] == '-')
+            {
+                removed = true;
+            }
+            else
+            {
+                if (removed && !added)
+                {
+                    changed.Add(Math.Min(line, afterCount - 1));
+                }
+
+                (removed, added) = (false, false);
+                line++;
+            }
+        }
+
+        return changed;
+    }
+
     /// <summary>A line-by-line comparison: unchanged lines start with two spaces, removed ones with "- ", added ones with "+ ".</summary>
     public static string Compare(string before, string after)
     {

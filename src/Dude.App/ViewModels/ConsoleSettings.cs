@@ -1120,6 +1120,16 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool EditorScrollbarMap
+    {
+        get => S.Editor.ScrollbarMap;
+        set
+        {
+            S.Editor.ScrollbarMap = value;
+            Save();
+        }
+    }
+
     public bool EditorInlineResults
     {
         get => S.Editor.InlineResults;
