@@ -156,6 +156,7 @@ public static class AppCommands
         ConsoleCommands.Register(services, active);
         RegisterQuickLists(services, active);
         RunConfigurationRunner.RegisterCommands(services, active);
+        SqlProjectCommands.Register(services, active);
     }
 
     /// <summary>(Re)registers one command per quick list so each can be found and bound to a shortcut.</summary>

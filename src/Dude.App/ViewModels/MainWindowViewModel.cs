@@ -75,12 +75,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Factory.CloseDockable(Factory.Welcome);
         }
 
-        foreach (var tool in Factory.ToolsOf("right").Concat(Factory.ToolsOf("bottom")).Append(Factory.Files))
+        foreach (var tool in Factory.ToolsOf("right").Concat(Factory.ToolsOf("bottom")).Append(Factory.Files).Append(Factory.SqlProjects))
         {
             Factory.HideTool(tool);
         }
 
-        LeftStripe = [Stripe(Factory.Explorer, "Database", CommandIds.ToggleLeftSidebar), Stripe(Factory.Files, "FolderTree", CommandIds.ShowFiles)];
+        LeftStripe = [Stripe(Factory.Explorer, "Database", CommandIds.ToggleLeftSidebar), Stripe(Factory.Files, "FolderTree", CommandIds.ShowFiles),
+            Stripe(Factory.SqlProjects, "Package", SqlProjectCommands.Show)];
+        WireSqlProjects();
         LeftBottomStripe = [Stripe(Factory.LogTool, "ScrollText", CommandIds.ShowLog), Stripe(Factory.TasksTool, "ListChecks", CommandIds.ShowTasks),
             Stripe(Factory.HistoryTool, "FileClock", ConsoleCommandIds.ShowHistory),
             Stripe(Factory.ServicesTool, "Server", ConsoleCommandIds.ShowServices),
@@ -885,6 +887,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             else if (File.Exists(path) && path.EndsWith(Dude.Tools.Modeling.ModelFile.Extension, StringComparison.OrdinalIgnoreCase))
             {
                 OpenModel(path);
+            }
+            else if (File.Exists(path) && OpenSqlServerFile(path))
+            {
+                // a SQL project, a comparison or a publish profile opened in its tool
             }
             else if (File.Exists(path) && CsvTableViewModel.Handles(path))
             {

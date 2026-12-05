@@ -38,6 +38,12 @@
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="8.0.0" />
   </ItemGroup>
+  <ItemGroup Label="SQL Server tools">
+    <!-- DacFx is Microsoft-licensed (not open source): DUDE compiles against it but does not ship it; it is downloaded
+         on first use after the user accepts Microsoft's licence (src/Dude.Tools/SqlServer/DacFxLibrary.cs). -->
+    <PackageVersion Include="Microsoft.SqlServer.DacFx" Version="170.6.60" />
+    <PackageVersion Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="180.154.0" />
+  </ItemGroup>
   <ItemGroup Label="Tests">
     <PackageVersion Include="xunit.v3.mtp-v2" Version="3.2.2" />
     <PackageVersion Include="xunit.v3.extensibility.core" Version="3.2.2" />

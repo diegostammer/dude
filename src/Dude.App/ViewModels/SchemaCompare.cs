@@ -21,17 +21,24 @@ public enum SchemaSideKind
 
     /// <summary>A DUDE model file.</summary>
     Model,
+
+    /// <summary>A SQL Server .dacpac (SQL Server comparisons).</summary>
+    Dacpac,
+
+    /// <summary>A SQL project (.sqlproj; SQL Server comparisons).</summary>
+    Project,
 }
 
 /// <summary>One side of a schema comparison: a live schema, a script or a model file, and the schema in it.</summary>
 public sealed partial class SchemaSide : ObservableObject
 {
-    public SchemaSide(string label, IReadOnlyList<DataSource> sources, DataSource? source, string schema)
+    public SchemaSide(string label, IReadOnlyList<DataSource> sources, DataSource? source, string schema, bool sqlServer = false)
     {
         Label = label;
         Sources = sources;
-        Kinds = [new(SchemaSideKind.Live, Loc.Instance["SchemaCompare.Live"]), new(SchemaSideKind.Script, Loc.Instance["SchemaCompare.Script"]),
-            new(SchemaSideKind.Model, Loc.Instance["SchemaCompare.Model"])];
+        Kinds = sqlServer
+            ? [new(SchemaSideKind.Live, Loc.Instance["SchemaCompare.Live"]), new(SchemaSideKind.Dacpac, Loc.Instance["Dac.DacpacFile"]), new(SchemaSideKind.Project, Loc.Instance["SqlCmp.Project"])]
+            : [new(SchemaSideKind.Live, Loc.Instance["SchemaCompare.Live"]), new(SchemaSideKind.Script, Loc.Instance["SchemaCompare.Script"]), new(SchemaSideKind.Model, Loc.Instance["SchemaCompare.Model"])];
         Kind = Kinds[0];
         Source = source ?? sources.FirstOrDefault();
         Schema = schema;
@@ -112,10 +119,11 @@ public sealed partial class SchemaCompareViewModel : DudeDocument
         ArgumentNullException.ThrowIfNull(source);
         _services = services;
         DataSource = source;
-        Sql = services.Drivers.Get(source.DriverId).ModelSql ?? throw new ArgumentException("The engine has no model SQL.", nameof(source));
+        IsSqlServer = source.DriverId == SqlServerTools.DriverId;
+        Sql = IsSqlServer ? null : services.Drivers.Get(source.DriverId).ModelSql ?? throw new ArgumentException("The engine has no model SQL.", nameof(source));
         IReadOnlyList<DataSource> sources = [.. services.DataSources.All.Where(s => s.DriverId == source.DriverId)];
-        Left = new SchemaSide(Loc.Instance["SchemaCompare.Source"], sources, sources.FirstOrDefault(s => s.Id == source.Id), schema);
-        Right = new SchemaSide(Loc.Instance["SchemaCompare.Target"], sources, sources.FirstOrDefault(s => s.Id == source.Id), string.Empty);
+        Left = new SchemaSide(Loc.Instance["SchemaCompare.Source"], sources, sources.FirstOrDefault(s => s.Id == source.Id), schema, IsSqlServer);
+        Right = new SchemaSide(Loc.Instance["SchemaCompare.Target"], sources, sources.FirstOrDefault(s => s.Id == source.Id), string.Empty, IsSqlServer);
         Modes = [new(SyncMode.Alter, Loc.Instance["SchemaCompare.ModeAlter"]), new(SyncMode.Recreate, Loc.Instance["SchemaCompare.ModeRecreate"])];
         Mode = Modes[0];
     }
@@ -126,7 +134,7 @@ public sealed partial class SchemaCompareViewModel : DudeDocument
     /// <summary>The data source the comparison started from (its engine writes the scripts).</summary>
     public DataSource DataSource { get; }
 
-    private IModelSql Sql { get; }
+    private IModelSql? Sql { get; }
 
     public SchemaSide Left { get; }
 
@@ -212,7 +220,7 @@ public sealed partial class SchemaCompareViewModel : DudeDocument
         }
 
         var text = await File.ReadAllTextAsync(side.File.Trim()).ConfigureAwait(true);
-        var read = side.Kind.Value == SchemaSideKind.Model ? ModelFile.Deserialize(text) : Sql.ImportScript(text, side.Schema.Trim() is { Length: > 0 } s ? s : "schema");
+        var read = side.Kind.Value == SchemaSideKind.Model ? ModelFile.Deserialize(text) : Sql!.ImportScript(text, side.Schema.Trim() is { Length: > 0 } s ? s : "schema");
         var found = read.Schemas.FirstOrDefault(x => string.Equals(x.Name, side.Schema.Trim(), StringComparison.OrdinalIgnoreCase)) ?? read.Schemas.FirstOrDefault()
             ?? throw new InvalidOperationException(Loc.Instance.Format("SchemaCompare.NoSchema", Path.GetFileName(side.File)));
         return (found, side.Describe(found.Name));
@@ -222,6 +230,12 @@ public sealed partial class SchemaCompareViewModel : DudeDocument
     [RelayCommand]
     public async Task CompareAsync()
     {
+        if (IsSqlServer)
+        {
+            await CompareSqlServerAsync().ConfigureAwait(true);
+            return;
+        }
+
         IsBusy = true;
         Differences.Clear();
         Status = Loc.Instance["SchemaCompare.Running"];
@@ -256,7 +270,7 @@ public sealed partial class SchemaCompareViewModel : DudeDocument
     {
         if (_schemas is var (source, target))
         {
-            Script = SchemaCompare.SyncScript(source, target, Sql, _services.Drivers.Get(DataSource.DriverId).Dialect, new SyncOptions(Mode.Value, DropExtra, CopyData));
+            Script = SchemaCompare.SyncScript(source, target, Sql!, _services.Drivers.Get(DataSource.DriverId).Dialect, new SyncOptions(Mode.Value, DropExtra, CopyData));
         }
     }
 

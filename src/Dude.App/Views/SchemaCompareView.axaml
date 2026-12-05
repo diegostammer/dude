@@ -36,16 +36,45 @@
       </Grid>
       <WrapPanel ItemSpacing="8" LineSpacing="6">
         <Button Classes="accent" Content="{l:Tr SchemaCompare.Run}" Command="{Binding CompareCommand}" AutomationProperties.Name="{l:Tr SchemaCompare.Run}" />
-        <TextBlock Text="{l:Tr SchemaCompare.Mode}" VerticalAlignment="Center" />
-        <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" MinWidth="220" AutomationProperties.Name="{l:Tr SchemaCompare.Mode}" />
-        <CheckBox IsChecked="{Binding CopyData}" Content="{l:Tr SchemaCompare.CopyData}" AutomationProperties.Name="{l:Tr SchemaCompare.CopyData}" />
-        <CheckBox IsChecked="{Binding DropExtra}" Content="{l:Tr SchemaCompare.DropExtra}" AutomationProperties.Name="{l:Tr SchemaCompare.DropExtra}" />
+        <TextBlock Text="{l:Tr SchemaCompare.Mode}" VerticalAlignment="Center" IsVisible="{Binding IsModelCompare}" />
+        <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" MinWidth="220" IsVisible="{Binding IsModelCompare}" AutomationProperties.Name="{l:Tr SchemaCompare.Mode}" />
+        <CheckBox IsChecked="{Binding CopyData}" Content="{l:Tr SchemaCompare.CopyData}" IsVisible="{Binding IsModelCompare}" AutomationProperties.Name="{l:Tr SchemaCompare.CopyData}" />
+        <CheckBox IsChecked="{Binding DropExtra}" Content="{l:Tr SchemaCompare.DropExtra}" IsVisible="{Binding IsModelCompare}" AutomationProperties.Name="{l:Tr SchemaCompare.DropExtra}" />
+        <Button Content="{l:Tr SqlPub.GenerateScript}" Command="{Binding GenerateSqlScriptCommand}" IsVisible="{Binding IsSqlServer}" AutomationProperties.Name="{l:Tr SqlPub.GenerateScript}" />
+        <Button Content="{l:Tr SqlCmp.Apply}" Command="{Binding ApplyCommand}" IsVisible="{Binding IsSqlServer}" AutomationProperties.Name="{l:Tr SqlCmp.Apply}" />
+        <Button Content="{l:Tr SqlCmp.Open}" Command="{Binding OpenComparisonFileCommand}" IsVisible="{Binding IsSqlServer}" AutomationProperties.Name="{l:Tr SqlCmp.Open}" />
+        <Button Content="{l:Tr SqlCmp.Save}" Command="{Binding SaveComparisonCommand}" IsVisible="{Binding IsSqlServer}" AutomationProperties.Name="{l:Tr SqlCmp.Save}" />
+        <TextBlock Text="{l:Tr Table.GroupBy}" VerticalAlignment="Center" IsVisible="{Binding IsSqlServer}" />
+        <ComboBox ItemsSource="{Binding Groupings}" SelectedItem="{Binding Grouping}" MinWidth="140" IsVisible="{Binding IsSqlServer}" AutomationProperties.Name="{l:Tr Table.GroupBy}" />
       </WrapPanel>
       <SelectableTextBlock Text="{Binding Status}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" />
     </StackPanel>
     <TabControl Margin="0,8,0,0">
       <TabItem Header="{l:Tr SchemaCompare.Differences}" AutomationProperties.Name="{l:Tr SchemaCompare.Differences}">
-        <DataGrid ItemsSource="{Binding Differences}" IsReadOnly="True" GridLinesVisibility="All" HeadersVisibility="Column" AutomationProperties.Name="{l:Tr SchemaCompare.DifferencesGrid}">
+        <Grid>
+        <Grid RowDefinitions="*,Auto,160" IsVisible="{Binding IsSqlServer}">
+          <DataGrid ItemsSource="{Binding SqlDifferenceView}" SelectedItem="{Binding SelectedSqlDifference}" GridLinesVisibility="All" HeadersVisibility="Column" AutomationProperties.Name="{l:Tr SqlCmp.Grid}">
+            <DataGrid.Columns>
+              <DataGridTemplateColumn x:DataType="vm:SqlDifferenceRow" Header="{l:Tr SqlCmp.Include}" Width="80">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="vm:SqlDifferenceRow">
+                    <CheckBox IsChecked="{Binding Included}" HorizontalAlignment="Center" AutomationProperties.Name="{Binding IncludeName}" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn x:DataType="vm:SqlDifferenceRow" Header="{l:Tr SqlCmp.ActionHeader}" Binding="{Binding Action}" IsReadOnly="True" Width="110" />
+              <DataGridTextColumn x:DataType="vm:SqlDifferenceRow" Header="{l:Tr SchemaCompare.Kind}" Binding="{Binding Type}" IsReadOnly="True" Width="150" />
+              <DataGridTextColumn x:DataType="vm:SqlDifferenceRow" Header="{l:Tr Design.Template.schema}" Binding="{Binding Schema}" IsReadOnly="True" Width="110" />
+              <DataGridTextColumn x:DataType="vm:SqlDifferenceRow" Header="{l:Tr SchemaCompare.Name}" Binding="{Binding Name}" IsReadOnly="True" Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+          <TextBlock Grid.Row="1" Classes="section" Text="{l:Tr SqlCmp.Definitions}" Margin="0,6,0,2" />
+          <Grid Grid.Row="2" ColumnDefinitions="*,8,*">
+            <TextBox Text="{Binding SourceDefinition, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr SqlCmp.SourceDefinition}" />
+            <TextBox Grid.Column="2" Text="{Binding TargetDefinition, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr SqlCmp.TargetDefinition}" />
+          </Grid>
+        </Grid>
+        <DataGrid ItemsSource="{Binding Differences}" IsReadOnly="True" GridLinesVisibility="All" HeadersVisibility="Column" IsVisible="{Binding IsModelCompare}" AutomationProperties.Name="{l:Tr SchemaCompare.DifferencesGrid}">
           <DataGrid.Columns>
             <DataGridTextColumn Header="{l:Tr SchemaCompare.Change}" Binding="{Binding Change}" Width="150" />
             <DataGridTextColumn Header="{l:Tr SchemaCompare.Kind}" Binding="{Binding Kind}" Width="110" />
@@ -53,6 +82,31 @@
             <DataGridTextColumn Header="{l:Tr SchemaCompare.Details}" Binding="{Binding Details}" Width="*" />
           </DataGrid.Columns>
         </DataGrid>
+        </Grid>
+      </TabItem>
+      <TabItem Header="{l:Tr DataSource.Options}" IsVisible="{Binding IsSqlServer}" AutomationProperties.Name="{l:Tr DataSource.Options}">
+        <Grid ColumnDefinitions="*,12,*" Margin="0,6">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr DataSource.Options}" />
+            <ListBox ItemsSource="{Binding OptionRows}" AutomationProperties.Name="{l:Tr SqlCmp.OptionsList}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SqlOptionRow">
+                  <CheckBox IsChecked="{Binding Value}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+          <DockPanel Grid.Column="2">
+            <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr SqlCmp.ExcludedTypes}" />
+            <ListBox ItemsSource="{Binding TypeRows}" AutomationProperties.Name="{l:Tr SqlCmp.ExcludedTypes}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SqlObjectTypeRow">
+                  <CheckBox IsChecked="{Binding Excluded}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Grid>
       </TabItem>
       <TabItem Header="{l:Tr SchemaCompare.ReportTab}" AutomationProperties.Name="{l:Tr SchemaCompare.ReportTab}">
         <DockPanel>
@@ -68,7 +122,7 @@
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,6">
             <Button Content="{l:Tr SchemaCompare.CopyScript}" Command="{Binding CopyScriptCommand}" AutomationProperties.Name="{l:Tr SchemaCompare.CopyScript}" />
             <Button Content="{l:Tr SchemaCompare.SaveScript}" Command="{Binding SaveScriptCommand}" AutomationProperties.Name="{l:Tr SchemaCompare.SaveScript}" />
-            <Button Content="{l:Tr SchemaCompare.OpenScript}" Command="{Binding OpenScriptCommand}" AutomationProperties.Name="{l:Tr SchemaCompare.OpenScript}" />
+            <Button Content="{l:Tr SchemaCompare.OpenScript}" Command="{Binding OpenScriptCommand}" IsVisible="{Binding IsModelCompare}" AutomationProperties.Name="{l:Tr SchemaCompare.OpenScript}" />
           </StackPanel>
           <TextBox Text="{Binding Script, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr SchemaCompare.ScriptText}" />
         </DockPanel>

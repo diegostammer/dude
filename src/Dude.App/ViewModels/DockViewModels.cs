@@ -272,6 +272,8 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public FilesToolViewModel Files { get; } = new(services);
 
+    public SqlProjectsToolViewModel SqlProjects { get; } = new(services);
+
     public NotificationsToolViewModel NotificationsTool { get; } = new(services.Notifications);
 
     public LogToolViewModel LogTool { get; } = new(services.Logs);
@@ -318,6 +320,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     {
         Explorer.Title = Loc.Instance["Explorer.Title"];
         Files.Title = Loc.Instance["Files.Title"];
+        SqlProjects.Title = Loc.Instance["SqlProj.Title"];
         Properties.Title = Loc.Instance["Properties.Title"];
         NotificationsTool.Title = Loc.Instance["Notifications.Title"];
         LogTool.Title = Loc.Instance["Log.Title"];
@@ -332,7 +335,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     public override IRootDock CreateLayout()
     {
         Documents = NewDocumentDock("documents", Welcome);
-        LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer, Files);
+        LeftDock = NewToolDock("left", Alignment.Left, 0.22, Explorer, Files, SqlProjects);
         RightDock = NewToolDock("right", Alignment.Right, 0.24, Properties, NotificationsTool);
         BottomDock = NewToolDock("bottom", Alignment.Bottom, 0.28, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool);
         var center = new ProportionalDock
@@ -726,7 +729,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     /// <summary>The tool windows of a side, visible or hidden, in their stripe order.</summary>
     public IReadOnlyList<IDockable> ToolsOf(string side) => side switch
     {
-        "left" => [Explorer, Files],
+        "left" => [Explorer, Files, SqlProjects],
         "right" => [Properties, NotificationsTool],
         _ => [LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool],
     };
@@ -894,5 +897,5 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     }
 
     /// <summary>Every tool window, whether shown or hidden.</summary>
-    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, Properties, NotificationsTool, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool];
+    public IReadOnlyList<IDockable> AllToolWindows => [Explorer, Files, SqlProjects, Properties, NotificationsTool, LogTool, TasksTool, HistoryTool, ServicesTool, TodoTool, Terminal, DatabaseOutputTool];
 }

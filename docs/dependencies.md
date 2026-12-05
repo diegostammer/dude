@@ -38,6 +38,24 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | Konscious.Security.Cryptography.Argon2 | 1.3.1 | MIT | master-password key derivation |
 | Microsoft.Testing.Extensions.CodeCoverage, TrxReport | 18.12.0, 2.5.0 | MIT | coverage and test reports |
 | dotnet-reportgenerator-globaltool | 5.5.11 | Apache-2.0 | coverage reports (build tool) |
+| Microsoft.Data.SqlClient | 8.0.0 | MIT | SQL Server connections of the SQL Server tools (projects, compare, data-tier tasks) |
+| Microsoft.SqlServer.TransactSql.ScriptDom | 180.154.0 | MIT | T-SQL parsing: project table files, problem locations, upgrade assessment |
+| Microsoft.ICU.ICU4C.Runtime | 72.1.0.3 | Unicode/ICU (permissive) | app-local ICU for the SQL Server tests on machines with invariant globalization (tests only) |
+
+## Downloaded on first use (Microsoft licence, not shipped)
+
+DacFx is not open source. DUDE compiles against it (`ExcludeAssets="runtime"`, so the build output does not contain it) and
+`src/Dude.Tools/SqlServer/DacFxLibrary.cs` downloads it from nuget.org the first time a SQL project, schema comparison or
+data-tier task needs it, after the user accepts Microsoft's licence. Every package is pinned to a version and checked
+against its SHA-512 before it is loaded. The test projects reference DacFx directly.
+
+| Package | Version | Licence | Use |
+|---|---|---|---|
+| Microsoft.SqlServer.DacFx | 170.6.60 | Microsoft (proprietary; [licence](https://www.nuget.org/packages/Microsoft.SqlServer.DacFx/170.6.60/License)) | building .sqlproj projects to .dacpac, schema compare, DACPAC/BACPAC extract, deploy, export, import, registration |
+| Microsoft.SqlServer.Types | 170.1000.7 | Microsoft (proprietary) | spatial and hierarchy types DacFx loads |
+| Microsoft.Build, Microsoft.Build.Framework, Microsoft.Build.Utilities.Core | 15.9.20 | MIT | DacFx's dependencies, downloaded with it |
+| Azure.Core, Azure.Storage.Blobs, Azure.Storage.Common, Microsoft.ApplicationInsights | as pinned in DacFxLibrary.cs | MIT | DacFx's dependencies, downloaded with it |
+| Microsoft.SqlServer.Dacpacs.Master / Msdb / Azure.Master | as pinned in SqlPlatform.cs | Microsoft (proprietary) | system database references of SQL projects, downloaded when such a reference is added |
 
 ## Considered and not used
 
