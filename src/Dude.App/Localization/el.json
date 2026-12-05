@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Μετά",
   "Settings.PreviewBefore": "Πριν",
   "Settings.PreviewDialect": "Διάλεκτος προεπισκόπησης",
+  "Settings.PreviewTabs": "Ένα απλό κλικ ανοίγει πίνακες και προβολές σε καρτέλα προεπισκόπησης",
   "Settings.PrimaryKeyName": "Πρωτεύον κλειδί",
   "Settings.Privacy": "Δεδομένα χρήσης",
   "Settings.PrivacyNetwork": "Το DUDE χρησιμοποιεί το δίκτυο μόνο για τις συνδέσεις βάσεων δεδομένων, τους διακομιστές μεσολάβησης και τις σήραγγες SSH που ρυθμίζετε.",

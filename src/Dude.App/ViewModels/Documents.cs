@@ -61,6 +61,10 @@ public abstract partial class DudeDocument : Document
     [ObservableProperty]
     public partial bool IsPinned { get; set; }
 
+    /// <summary>A preview tab (its title in italics): the next object previewed replaces it.</summary>
+    [ObservableProperty]
+    public partial bool IsPreview { get; set; }
+
     /// <summary>True while the tab runs something (a query, an import); the tab shows a marker.</summary>
     [ObservableProperty]
     public partial bool IsBusy { get; set; }

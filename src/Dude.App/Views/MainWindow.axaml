@@ -41,6 +41,10 @@
     <Style Selector="dock|DocumentTabStripItem /template/ ContentPresenter#PART_ModifiedPresenter TextBlock">
       <Setter Property="IsVisible" Value="False" />
     </Style>
+    <!-- A preview tab's title is in italics. -->
+    <Style Selector="dock|DocumentTabStripItem">
+      <Setter Property="FontStyle" Value="{ReflectionBinding IsPreview, Converter={x:Static c:DataConverters.ItalicWhen}, FallbackValue=Normal}" />
+    </Style>
     <!-- Accessibility: the buttons of tab and tool window frames say which tab or tool window they act on. -->
     <Style Selector="dock|DocumentTabStripItem /template/ ContentPresenter#PART_ClosePresenter Button">
       <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding Title, Converter={x:Static c:NameWith.Title}, ConverterParameter=Cmd.CloseTab}" />

@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Ondoren",
   "Settings.PreviewBefore": "Aurretik",
   "Settings.PreviewDialect": "Aurrebistaren dialektoa",
+  "Settings.PreviewTabs": "Klik bakar batek taulak eta ikuspegiak aurrebista-fitxa batean irekitzen ditu",
   "Settings.PrimaryKeyName": "Gako nagusia",
   "Settings.Privacy": "Erabilera-datuak",
   "Settings.PrivacyNetwork": "DUDEk konfiguratzen dituzun datu-base konexioetarako, proxyetarako eta SSH tuneletarako soilik erabiltzen du sarea.",

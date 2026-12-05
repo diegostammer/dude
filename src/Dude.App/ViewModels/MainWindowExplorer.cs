@@ -79,6 +79,7 @@ public sealed partial class MainWindowViewModel
         explorer.NewWindowRequested += (_, source) => OpenInNewWindow(source);
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
         explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);
+        explorer.SelectedNodeChanged += (_, node) => PreviewObject(node);
         Factory.ActiveChanged += (_, _) =>
         {
             MarkOpenObjects();

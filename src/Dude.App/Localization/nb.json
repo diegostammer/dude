@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Etter",
   "Settings.PreviewBefore": "Før",
   "Settings.PreviewDialect": "Dialekt for forhåndsvisning",
+  "Settings.PreviewTabs": "Et enkeltklikk åpner tabeller og visninger i en forhåndsvisningsfane",
   "Settings.PrimaryKeyName": "Primærnøkkel",
   "Settings.Privacy": "Bruksdata",
   "Settings.PrivacyNetwork": "DUDE bruker nettverket bare til databasetilkoblingene, proxyene og SSH-tunnelene du setter opp.",

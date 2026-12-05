@@ -325,6 +325,7 @@
           <CheckBox IsChecked="{Binding AllowMultipleTabsPerObject}" Content="{l:Tr Settings.MultipleTabs}" c:SettingLock.Path="tabs.allowMultipleTabsPerObject" />
           <TextBlock Text="{l:Tr Settings.ClosedTabHistory}" />
           <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ClosedTabHistory}" c:SettingLock.Path="tabs.closedTabHistory" Value="{Binding ClosedTabHistory}" Minimum="0" Maximum="200" Width="160" HorizontalAlignment="Left" />
+          <CheckBox IsChecked="{Binding PreviewTabs}" Content="{l:Tr Settings.PreviewTabs}" c:SettingLock.Path="tabs.previewTabs" AutomationProperties.Name="{l:Tr Settings.PreviewTabs}" />
           <TextBlock Text="{l:Tr Settings.MaxOpenTabs}" />
           <NumericUpDown AutomationProperties.Name="{l:Tr Settings.MaxOpenTabs}" c:SettingLock.Path="tabs.maxOpenTabs" Value="{Binding MaxOpenTabs}" Minimum="0" Maximum="500" Width="160" HorizontalAlignment="Left" />
           <CheckBox IsChecked="{Binding FullDataSourceNames}" Content="{l:Tr Settings.FullDataSourceNames}" c:SettingLock.Path="tabs.fullDataSourceNames" AutomationProperties.Name="{l:Tr Settings.FullDataSourceNames}" />

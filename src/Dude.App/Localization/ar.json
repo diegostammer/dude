@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "بعد",
   "Settings.PreviewBefore": "قبل",
   "Settings.PreviewDialect": "لهجة المعاينة",
+  "Settings.PreviewTabs": "نقرة واحدة تفتح الجداول وطرق العرض في علامة تبويب معاينة",
   "Settings.PrimaryKeyName": "مفتاح أساسي",
   "Settings.Privacy": "بيانات الاستخدام",
   "Settings.PrivacyNetwork": "لا يستخدم DUDE الشبكة إلا لاتصالات قواعد البيانات والوكلاء وأنفاق SSH التي تُعدّها.",

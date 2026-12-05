@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Aftaná",
   "Settings.PreviewBefore": "Áðrenn",
   "Settings.PreviewDialect": "Málføri í forsýning",
+  "Settings.PreviewTabs": "Eitt einstakt klikk letur talvur og sýnir upp í einum undanvísingarteigi",
   "Settings.PrimaryKeyName": "Høvuðslykil",
   "Settings.Privacy": "Nýtsludátur",
   "Settings.PrivacyNetwork": "DUDE brúkar bert netið til dátugrunnssambond, proxy-ambætarar og SSH-tunlar, sum tú setir upp.",

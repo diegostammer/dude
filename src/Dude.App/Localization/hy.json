@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Հետո",
   "Settings.PreviewBefore": "Առաջ",
   "Settings.PreviewDialect": "Նախադիտման բարբառ",
+  "Settings.PreviewTabs": "Մեկ սեղմումը աղյուսակներն ու տեսքերը բացում է նախադիտման ներդիրում",
   "Settings.PrimaryKeyName": "Հիմնական բանալի",
   "Settings.Privacy": "Օգտագործման տվյալներ",
   "Settings.PrivacyNetwork": "DUDE-ն ցանցն օգտագործում է միայն ձեր կազմաձևած տվյալների բազաների կապերի, պրոքսիների և SSH թունելների համար։",

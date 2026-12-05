@@ -675,6 +675,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return (TableEditorViewModel)target.Factory.OpenDocument(target.TableEditor(source, table));
     }
 
+    /// <summary>With preview tabs on (Settings › Tabs), a table or view the explorer selects opens in the preview tab.</summary>
+    public void PreviewObject(ExplorerNode? node)
+    {
+        if (_services.Settings.Current.Tabs.PreviewTabs && node is ObjectNode { IsVirtual: false } table && IsTableLike(table))
+        {
+            var target = TargetFor(table.EffectiveSource);
+            target.Factory.OpenPreview(target.TableEditor(table.EffectiveSource, new Sdk.Editing.TableRef(table.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, table.Model.Name)));
+        }
+    }
+
     /// <summary>Opens an explorer object: tables and views open in the data editor.</summary>
     public void OpenObject(ObjectNode node)
     {

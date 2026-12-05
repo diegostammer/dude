@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Jälkeen",
   "Settings.PreviewBefore": "Ennen",
   "Settings.PreviewDialect": "Esikatselun murre",
+  "Settings.PreviewTabs": "Yksi napsautus avaa taulut ja näkymät esikatseluvälilehteen",
   "Settings.PrimaryKeyName": "Perusavain",
   "Settings.Privacy": "Käyttötiedot",
   "Settings.PrivacyNetwork": "DUDE käyttää verkkoa vain määrittämiisi tietokantayhteyksiin, välityspalvelimiin ja SSH-tunneleihin.",

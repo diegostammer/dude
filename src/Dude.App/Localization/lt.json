@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Po",
   "Settings.PreviewBefore": "Prieš",
   "Settings.PreviewDialect": "Peržiūros dialektas",
+  "Settings.PreviewTabs": "Vienas spustelėjimas atveria lenteles ir rodinius peržiūros kortelėje",
   "Settings.PrimaryKeyName": "Pirminis raktas",
   "Settings.Privacy": "Naudojimo duomenys",
   "Settings.PrivacyNetwork": "DUDE naudoja tinklą tik jūsų sukonfigūruotiems duomenų bazių ryšiams, tarpiniams serveriams ir SSH tuneliams.",

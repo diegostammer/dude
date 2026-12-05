@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Depois",
   "Settings.PreviewBefore": "Antes",
   "Settings.PreviewDialect": "Dialeto da visualização",
+  "Settings.PreviewTabs": "Um único clique abre tabelas e visões em uma aba de pré-visualização",
   "Settings.PrimaryKeyName": "Chave primária",
   "Settings.Privacy": "Dados de uso",
   "Settings.PrivacyNetwork": "O DUDE só usa a rede para as conexões de banco, proxies e túneis SSH que você configurar.",

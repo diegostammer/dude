@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Sesudah",
   "Settings.PreviewBefore": "Sebelum",
   "Settings.PreviewDialect": "Dialek pratinjau",
+  "Settings.PreviewTabs": "Satu klik membuka tabel dan view di tab pratinjau",
   "Settings.PrimaryKeyName": "Kunci primer",
   "Settings.Privacy": "Data penggunaan",
   "Settings.PrivacyNetwork": "DUDE hanya menggunakan jaringan untuk koneksi basis data, proksi, dan terowongan SSH yang Anda atur.",

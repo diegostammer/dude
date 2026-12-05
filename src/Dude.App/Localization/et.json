@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Pärast",
   "Settings.PreviewBefore": "Enne",
   "Settings.PreviewDialect": "Eelvaate dialekt",
+  "Settings.PreviewTabs": "Üks klõps avab tabelid ja vaated eelvaate vahekaardil",
   "Settings.PrimaryKeyName": "Primaarvõti",
   "Settings.Privacy": "Kasutusandmed",
   "Settings.PrivacyNetwork": "DUDE kasutab võrku ainult sinu seadistatud andmebaasiühenduste, puhverserverite ja SSH-tunnelite jaoks.",

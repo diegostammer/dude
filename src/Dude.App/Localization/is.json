@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Eftir",
   "Settings.PreviewBefore": "Fyrir",
   "Settings.PreviewDialect": "Mállýska forskoðunar",
+  "Settings.PreviewTabs": "Einn smellur opnar töflur og sýnir í forskoðunarflipa",
   "Settings.PrimaryKeyName": "Aðallykill",
   "Settings.Privacy": "Notkunargögn",
   "Settings.PrivacyNetwork": "DUDE notar netið aðeins fyrir gagnagrunnstengingar, milliþjóna og SSH-göng sem þú stillir.",

@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Na",
   "Settings.PreviewBefore": "Voor",
   "Settings.PreviewDialect": "Dialect van de voorbeeldweergave",
+  "Settings.PreviewTabs": "Eén klik opent tabellen en views in een voorbeeldtabblad",
   "Settings.PrimaryKeyName": "Primaire sleutel",
   "Settings.Privacy": "Gebruiksgegevens",
   "Settings.PrivacyNetwork": "DUDE gebruikt het netwerk alleen voor de databaseverbindingen, proxy's en SSH-tunnels die jij instelt.",

@@ -589,6 +589,14 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
     public DudeDocument OpenDocument(DudeDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
+        if (OpenDocuments.FirstOrDefault(d => d.IsPreview && d.ObjectKey == document.ObjectKey && d != document) is { } previewed)
+        {
+            // Opened for good: the preview tab stays.
+            previewed.IsPreview = false;
+            Show(previewed);
+            return previewed;
+        }
+
         if (!services.Settings.Current.Tabs.AllowMultipleTabsPerObject
             && OpenDocuments.FirstOrDefault(d => d.ObjectKey == document.ObjectKey && d != document) is { } existing)
         {
@@ -604,6 +612,28 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
         Show(document);
         LimitTabs(document);
         return document;
+    }
+
+    /// <summary>
+    /// Opens a document in the preview tab: a tab already showing the object comes forward; otherwise the previous
+    /// preview tab closes and this one takes its place.
+    /// </summary>
+    public DudeDocument OpenPreview(DudeDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (OpenDocuments.FirstOrDefault(d => d.ObjectKey == document.ObjectKey && d != document) is { } existing)
+        {
+            Show(existing);
+            return existing;
+        }
+
+        foreach (var old in OpenDocuments.Where(d => d.IsPreview).ToList())
+        {
+            CloseDockable(old);
+        }
+
+        document.IsPreview = true;
+        return OpenDocument(document);
     }
 
     /// <summary>With a tab limit set, closes the least recently used tabs beyond it that are neither pinned nor hold unsaved work (never the one just opened).</summary>

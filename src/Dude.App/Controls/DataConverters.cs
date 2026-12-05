@@ -36,6 +36,9 @@ public static class DataConverters
         }
     });
 
+    /// <summary>Italics for true (a preview tab's title).</summary>
+    public static readonly IValueConverter ItalicWhen = new FuncValueConverter<bool, Avalonia.Media.FontStyle>(v => v ? Avalonia.Media.FontStyle.Italic : Avalonia.Media.FontStyle.Normal);
+
     /// <summary>True only for true (a nullable flag as a style class).</summary>
     public static readonly IValueConverter IsTrue = new FuncValueConverter<bool?, bool>(v => v == true);
 

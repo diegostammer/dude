@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "之後",
   "Settings.PreviewBefore": "之前",
   "Settings.PreviewDialect": "預覽方言",
+  "Settings.PreviewTabs": "按一下即在預覽索引標籤中開啟資料表和檢視",
   "Settings.PrimaryKeyName": "主索引鍵",
   "Settings.Privacy": "使用資料",
   "Settings.PrivacyNetwork": "DUDE 只會為你設定的資料庫連線、Proxy 與 SSH 通道使用網路。",

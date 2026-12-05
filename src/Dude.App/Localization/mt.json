@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Wara",
   "Settings.PreviewBefore": "Qabel",
   "Settings.PreviewDialect": "Djalett tal-previżjoni",
+  "Settings.PreviewTabs": "Klikk wieħed jiftaħ it-tabelli u l-views f'tab ta' preview",
   "Settings.PrimaryKeyName": "Ċavetta primarja",
   "Settings.Privacy": "Data dwar l-użu",
   "Settings.PrivacyNetwork": "DUDE juża n-netwerk biss għall-konnessjonijiet tad-databases, il-proxies u t-tuneli SSH li tikkonfigura int.",

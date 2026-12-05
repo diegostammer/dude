@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "След",
   "Settings.PreviewBefore": "Преди",
   "Settings.PreviewDialect": "Диалект за прегледа",
+  "Settings.PreviewTabs": "Едно щракване отваря таблици и изгледи в раздел за преглед",
   "Settings.PrimaryKeyName": "Първичен ключ",
   "Settings.Privacy": "Данни за използване",
   "Settings.PrivacyNetwork": "DUDE използва мрежата само за връзките с бази данни, прокситата и SSH тунелите, които настроите.",

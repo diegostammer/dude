@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "შემდეგ",
   "Settings.PreviewBefore": "მანამდე",
   "Settings.PreviewDialect": "გადახედვის დიალექტი",
+  "Settings.PreviewTabs": "ერთი დაწკაპუნება ცხრილებსა და ხედებს გადახედვის ჩანართში ხსნის",
   "Settings.PrimaryKeyName": "პირველადი გასაღები",
   "Settings.Privacy": "გამოყენების მონაცემები",
   "Settings.PrivacyNetwork": "DUDE ქსელს იყენებს მხოლოდ თქვენ მიერ დაყენებული მონაცემთა ბაზების კავშირების, პროქსებისა და SSH გვირაბებისთვის.",

@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Utána",
   "Settings.PreviewBefore": "Előtte",
   "Settings.PreviewDialect": "Előnézet dialektusa",
+  "Settings.PreviewTabs": "Egy kattintás előnézeti lapon nyitja meg a táblákat és nézeteket",
   "Settings.PrimaryKeyName": "Elsődleges kulcs",
   "Settings.Privacy": "Használati adatok",
   "Settings.PrivacyNetwork": "A DUDE csak az Ön által beállított adatbázis-kapcsolatokhoz, proxykhoz és SSH-alagutakhoz használja a hálózatot.",

@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Sau",
   "Settings.PreviewBefore": "Trước",
   "Settings.PreviewDialect": "Phương ngữ xem trước",
+  "Settings.PreviewTabs": "Một lần nhấp mở bảng và view trong thẻ xem trước",
   "Settings.PrimaryKeyName": "Khóa chính",
   "Settings.Privacy": "Dữ liệu sử dụng",
   "Settings.PrivacyNetwork": "DUDE chỉ dùng mạng cho các kết nối cơ sở dữ liệu, proxy và đường hầm SSH mà bạn cấu hình.",

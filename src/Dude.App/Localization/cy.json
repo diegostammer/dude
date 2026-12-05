@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Ar ôl",
   "Settings.PreviewBefore": "Cyn",
   "Settings.PreviewDialect": "Tafodiaith y rhagolwg",
+  "Settings.PreviewTabs": "Mae un clic yn agor tablau a golygon mewn tab rhagolwg",
   "Settings.PrimaryKeyName": "Prif allwedd",
   "Settings.Privacy": "Data defnydd",
   "Settings.PrivacyNetwork": "Dim ond ar gyfer y cysylltiadau cronfa ddata, y dirprwyon a'r twneli SSH rydych yn eu ffurfweddu y mae DUDE yn defnyddio'r rhwydwaith.",

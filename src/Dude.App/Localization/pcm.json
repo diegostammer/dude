@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "After",
   "Settings.PreviewBefore": "Before",
   "Settings.PreviewDialect": "Preview dialect",
+  "Settings.PreviewTabs": "One click go open tables and views for preview tab",
   "Settings.PrimaryKeyName": "Primary key",
   "Settings.Privacy": "Usage data",
   "Settings.PrivacyNetwork": "DUDE dey use network only for di database connections, proxies and SSH tunnels wey you set.",

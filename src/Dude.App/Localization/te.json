@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "తర్వాత",
   "Settings.PreviewBefore": "ముందు",
   "Settings.PreviewDialect": "ప్రివ్యూ మాండలికం",
+  "Settings.PreviewTabs": "ఒక్క క్లిక్ పట్టికలు, వ్యూలను ప్రివ్యూ ట్యాబ్‌లో తెరుస్తుంది",
   "Settings.PrimaryKeyName": "ప్రాథమిక కీ",
   "Settings.Privacy": "వినియోగ డేటా",
   "Settings.PrivacyNetwork": "మీరు కాన్ఫిగర్ చేసే డేటాబేస్ కనెక్షన్‌లు, ప్రాక్సీలు, SSH టన్నెల్‌ల కోసం మాత్రమే DUDE నెట్‌వర్క్‌ను ఉపయోగిస్తుంది.",

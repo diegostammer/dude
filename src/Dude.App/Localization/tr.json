@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Sonra",
   "Settings.PreviewBefore": "Önce",
   "Settings.PreviewDialect": "Önizleme lehçesi",
+  "Settings.PreviewTabs": "Tek tıklama tabloları ve görünümleri önizleme sekmesinde açar",
   "Settings.PrimaryKeyName": "Birincil anahtar",
   "Settings.Privacy": "Kullanım verileri",
   "Settings.PrivacyNetwork": "DUDE ağı yalnızca yapılandırdığınız veritabanı bağlantıları, proxy'ler ve SSH tünelleri için kullanır.",

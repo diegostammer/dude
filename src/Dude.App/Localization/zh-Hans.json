@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "之后",
   "Settings.PreviewBefore": "之前",
   "Settings.PreviewDialect": "预览方言",
+  "Settings.PreviewTabs": "单击即在预览标签页中打开表和视图",
   "Settings.PrimaryKeyName": "主键",
   "Settings.Privacy": "使用数据",
   "Settings.PrivacyNetwork": "DUDE 只会为你配置的数据库连接、代理和 SSH 隧道使用网络。",

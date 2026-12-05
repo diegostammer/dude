@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Pēc",
   "Settings.PreviewBefore": "Pirms",
   "Settings.PreviewDialect": "Priekšskatījuma dialekts",
+  "Settings.PreviewTabs": "Viens klikšķis atver tabulas un skatus priekšskatījuma cilnē",
   "Settings.PrimaryKeyName": "Primārā atslēga",
   "Settings.Privacy": "Lietojuma dati",
   "Settings.PrivacyNetwork": "DUDE izmanto tīklu tikai jūsu konfigurētajiem datubāzu savienojumiem, starpniekserveriem un SSH tuneļiem.",

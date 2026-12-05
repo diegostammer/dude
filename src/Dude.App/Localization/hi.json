@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "बाद में",
   "Settings.PreviewBefore": "पहले",
   "Settings.PreviewDialect": "पूर्वावलोकन बोली",
+  "Settings.PreviewTabs": "एक क्लिक तालिकाओं और व्यू को पूर्वावलोकन टैब में खोलता है",
   "Settings.PrimaryKeyName": "प्राथमिक कुंजी",
   "Settings.Privacy": "उपयोग डेटा",
   "Settings.PrivacyNetwork": "DUDE नेटवर्क का उपयोग केवल आपके द्वारा सेट किए गए डेटाबेस कनेक्शन, प्रॉक्सी और SSH टनल के लिए करता है।",

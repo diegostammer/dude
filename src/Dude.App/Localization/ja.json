@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "変更後",
   "Settings.PreviewBefore": "変更前",
   "Settings.PreviewDialect": "プレビューの言語",
+  "Settings.PreviewTabs": "シングルクリックでテーブルとビューをプレビュー タブで開く",
   "Settings.PrimaryKeyName": "主キー",
   "Settings.Privacy": "使用状況データ",
   "Settings.PrivacyNetwork": "DUDE がネットワークを使うのは、設定したデータベース接続、プロキシ、SSH トンネルだけです。",

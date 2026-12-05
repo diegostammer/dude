@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "After",
   "Settings.PreviewBefore": "Before",
   "Settings.PreviewDialect": "Preview dialect",
+  "Settings.PreviewTabs": "A single click opens tables and views in a preview tab",
   "Settings.PrimaryKeyName": "Primary key",
   "Settings.Privacy": "Usage data",
   "Settings.PrivacyNetwork": "DUDE only uses the network for the database connections, proxies and SSH tunnels you configure.",

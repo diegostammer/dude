@@ -185,7 +185,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("language", "Settings.Language"), Entry("language", "Settings.Encoding"), Entry("language", "Settings.FallbackEncoding"),
         Entry("tabs", "Settings.TabPlacement"), Entry("tabs", "Settings.LabelPattern"), Entry("tabs", "Settings.MiddleClickCloses"),
         Entry("tabs", "Settings.DoubleClick"), Entry("tabs", "Settings.OpenIn"), Entry("tabs", "Settings.Favorites"),
-        Entry("startup", "Settings.StartupTabs"), Entry("language", "Settings.Recovery"), Entry("tabs", "Settings.MultipleTabs"), Entry("tabs", "Settings.ClosedTabHistory"), Entry("tabs", "Settings.MaxOpenTabs"),
+        Entry("startup", "Settings.StartupTabs"), Entry("language", "Settings.Recovery"), Entry("tabs", "Settings.MultipleTabs"), Entry("tabs", "Settings.ClosedTabHistory"), Entry("tabs", "Settings.MaxOpenTabs"), Entry("tabs", "Settings.PreviewTabs"),
         Entry("accessibility", "Settings.AlwaysShowFocus"), Entry("accessibility", "Settings.KeyboardOnly"),
         Entry("advanced", "Settings.Runtime"),
         Entry("privacy", "Settings.Privacy"),
@@ -840,6 +840,12 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         get => S.Tabs.ClosedTabHistory;
         set { S.Tabs.ClosedTabHistory = Math.Clamp(value, 0, 200); Save(); OnPropertyChanged(); }
+    }
+
+    public bool PreviewTabs
+    {
+        get => S.Tabs.PreviewTabs;
+        set { S.Tabs.PreviewTabs = value; Save(); OnPropertyChanged(); }
     }
 
     public int MaxOpenTabs

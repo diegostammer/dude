@@ -3717,6 +3717,7 @@
   "Settings.PreviewAfter": "Després",
   "Settings.PreviewBefore": "Abans",
   "Settings.PreviewDialect": "Dialecte de la previsualització",
+  "Settings.PreviewTabs": "Un sol clic obre taules i vistes en una pestanya de previsualització",
   "Settings.PrimaryKeyName": "Clau primària",
   "Settings.Privacy": "Dades d'ús",
   "Settings.PrivacyNetwork": "DUDE només utilitza la xarxa per a les connexions a bases de dades, els servidors intermediaris i els túnels SSH que configureu.",

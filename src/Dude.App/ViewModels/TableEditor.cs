@@ -567,6 +567,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
 
     private void NotifyEditState()
     {
+        IsPreview = IsPreview && !HasChanges; // a preview tab with edits stays
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(HasChanges));
         OnPropertyChanged(nameof(CanUndo));
