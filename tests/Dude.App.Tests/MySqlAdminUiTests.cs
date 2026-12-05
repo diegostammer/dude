@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
+using static Dude.App.Tests.BackupUserExtensions;
 using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
@@ -347,5 +348,150 @@ public class MySqlAdminUiTests(MySqlUi my)
                 await my.ExecuteAsync(my.IsMariaDb ? $"DROP ROLE IF EXISTS {role}" : $"DROP ROLE IF EXISTS '{role}'@'%'");
             }
         }
+    }
+
+    [AvaloniaFact]
+    [Feature("MONI-0044", "MONI-0045", "MONI-0046", "MONI-0047", "MONI-0049", "ADMN-0051")]
+    public async Task Reports_and_logs_are_shown_paged_copied_and_exported_and_a_sys_installer_runs()
+    {
+        var folder = DumpFolder();
+        var csv = Path.Combine(folder, "report.csv");
+        var installer = Path.Combine(folder, "sys-install.sql");
+        await File.WriteAllTextAsync(installer, """
+            -- an installer script as the mysql client reads it
+            CREATE OR REPLACE VIEW sys.dude_probe AS SELECT 1 AS one;
+
+            DELIMITER $$
+            CREATE PROCEDURE sys.dude_probe_proc()
+            BEGIN
+              SELECT 1;
+              SELECT 2;
+            END$$
+            DELIMITER ;
+            """, TestContext.Current.CancellationToken);
+        await my.ExecuteAsync("SET GLOBAL general_log = 1");
+        try
+        {
+            for (var i = 0; i < 110; i++)
+            {
+                await my.ExecuteAsync($"SELECT id FROM shop.customers WHERE name <> 'x{i}'");
+            }
+
+            using var h = new Harness();
+            var u = new User(h);
+            var dialogs = new FakeFileDialogs();
+            h.ViewModel.FileDialogs = dialogs;
+            var reports = await Open<MySqlReportsViewModel>(h, u, "Explorer.Reports");
+            await Until(() => reports.Reports.Count > 0 && !reports.IsBusy && reports.Table.Columns.Count > 0, "the first report");
+            reports.SysMissing.ShouldBeFalse();
+
+            // Unused indexes and full table scans.
+            reports.Report!.Title.ShouldBe(T("Reports.UnusedIndexes"));
+            reports.Table.Columns.ShouldContain("index_name");
+            u.PickScrolling(T("Reports.Report"), T("Reports.FullScanStatements"));
+            await Until(() => reports.Table.Columns.Contains("no_index_used_count"), "the full scan statements");
+            reports.Table.Rows.ShouldContain(r => r[1] == "shop"); // the statements read the whole table
+            u.PickScrolling(T("Reports.Report"), T("Reports.FullScanTables"));
+            await Until(() => reports.Table.Columns.Contains("rows_full_scanned"), "the full scan tables");
+
+            // A sys report: copy rows (the selected ones, then all), copy the query, export.
+            u.PickScrolling(T("Reports.Report"), "sys.schema_table_statistics");
+            await Until(() => reports.Table.Columns.Contains("table_name"), "the table statistics");
+            var grid = u.Find<DataGrid>(T("Reports.Grid"));
+            u.ClickCell(grid, 0, "table_schema");
+            u.Click(u.Find<Button>(T("Reports.CopyRows")));
+            var copied = (await h.ClipboardText()).ShouldNotBeNull().Split('\n');
+            copied.Length.ShouldBe(2);
+            copied[0].ShouldStartWith("table_schema\ttable_name");
+            u.Click(u.Find<Button>(T("Reports.CopyQuery")));
+            (await h.ClipboardText()).ShouldBe("SELECT * FROM sys.schema_table_statistics LIMIT 1000");
+            dialogs.SaveAs.Enqueue(csv);
+            u.Click(u.Find<Button>(T("Reports.Export")));
+            await Until(() => File.Exists(csv), "the exported file");
+            (await File.ReadAllLinesAsync(csv, TestContext.Current.CancellationToken)).Length.ShouldBe(reports.Table.Rows.Count + 1);
+            dialogs.Asked.ShouldContain(T("Reports.Export") + ": sys.schema_table_statistics.csv");
+
+            // The slow log, a page at a time; the general log; the error log where the server keeps it in a table.
+            u.PickScrolling(T("Reports.Report"), T("Reports.SlowLog"));
+            await Until(() => reports.IsLog && reports.Table.Rows.Count == MySqlReportsViewModel.PageSize, "the first page of the slow log");
+            reports.CanGoForward.ShouldBeTrue();
+            u.Find<TextBlock>(string.Format(System.Globalization.CultureInfo.InvariantCulture, T("Reports.Page"), 1)).ShouldNotBeNull();
+            u.Click(u.Find<Button>(T("Reports.Next")));
+            await Until(() => reports.Page == 1 && !reports.IsBusy, "the second page");
+            u.Click(u.Find<Button>(T("Reports.Previous")));
+            await Until(() => reports.Page == 0 && !reports.IsBusy, "the first page again");
+            u.PickScrolling(T("Reports.Report"), T("Reports.GeneralLog"));
+            await Until(() => reports.Table.Columns.Contains("command_type") && reports.Table.Rows.Count > 0, "the general log");
+            if (!my.IsMariaDb && my.Version >= new Version(8, 0, 22))
+            {
+                u.PickScrolling(T("Reports.Report"), T("Reports.ErrorLog"));
+                await Until(() => reports.Table.Columns.Contains("SUBSYSTEM") && reports.Table.Rows.Count > 0, "the error log");
+            }
+            else
+            {
+                reports.Reports.Select(r => r.Title).ShouldNotContain(T("Reports.ErrorLog"));
+            }
+
+            // An installer script for the sys schema, DELIMITER changes and all.
+            dialogs.Files.Enqueue([installer]);
+            u.Click(u.Find<Button>(T("Reports.InstallSys")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => reports.Status == string.Format(System.Globalization.CultureInfo.InvariantCulture, T("Admin.Done"), 2) || reports.StatusIsError, "the installer");
+            reports.StatusIsError.ShouldBeFalse(reports.Status);
+            (await my.ScalarAsync("SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'sys' AND ROUTINE_NAME = 'dude_probe_proc'")).ShouldBe(1L);
+            h.Screenshot("mysql-reports");
+        }
+        finally
+        {
+            await my.ExecuteAsync("SET GLOBAL general_log = 0");
+            await my.ExecuteAsync("DROP VIEW IF EXISTS sys.dude_probe");
+            await my.ExecuteAsync("DROP PROCEDURE IF EXISTS sys.dude_probe_proc");
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("ADMN-0046")]
+    public async Task Tables_are_optimized_checked_analyzed_repaired_and_checksummed()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var maintenance = await Open<MySqlMaintenanceViewModel>(h, u, "Explorer.TableMaintenance");
+        await Until(() => maintenance.Databases.Count > 0 && !maintenance.IsBusy, "the databases");
+        u.Pick(T("DataSource.Database"), "shop");
+        await Until(() => maintenance.Tables.Any(t => t.Name == "customers"), "the tables of shop");
+
+        // Nothing ticked says so; all and none tick every table.
+        u.Click(u.Find<Button>("OPTIMIZE"));
+        maintenance.Status.ShouldBe(T("Maintenance.NoTables"));
+        u.Click(u.Find<Button>(T("Maintenance.All")));
+        maintenance.Tables.ShouldAllBe(t => t.IsChecked);
+        u.Click(u.Find<Button>(T("Maintenance.None")));
+        maintenance.Tables.ShouldAllBe(t => !t.IsChecked);
+        u.Check("customers");
+        u.Check("orders");
+
+        async Task Run(string button, string statement)
+        {
+            u.Click(u.Find<Button>(button));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => maintenance.Status == statement || maintenance.StatusIsError, button);
+            maintenance.StatusIsError.ShouldBeFalse(maintenance.Status);
+            maintenance.Results.Rows.Select(r => r[0]).ShouldContain("shop.customers");
+        }
+
+        u.Check(T("Maintenance.Local"));
+        await Run("OPTIMIZE", "OPTIMIZE NO_WRITE_TO_BINLOG TABLE `shop`.`customers`, `shop`.`orders`");
+        maintenance.Results.Columns.ShouldContain("Msg_text");
+        await Run("ANALYZE", "ANALYZE NO_WRITE_TO_BINLOG TABLE `shop`.`customers`, `shop`.`orders`");
+        u.Check(T("Maintenance.Local"), false);
+        u.Pick(T("Maintenance.CheckMode"), "QUICK");
+        await Run("CHECK", "CHECK TABLE `shop`.`customers`, `shop`.`orders` QUICK");
+        maintenance.Results.Rows.ShouldContain(r => r[1] == "check" && r[3] == "OK");
+        u.Check(T("Maintenance.Extended"));
+        await Run("REPAIR", "REPAIR TABLE `shop`.`customers`, `shop`.`orders` EXTENDED");
+        await Run("CHECKSUM", "CHECKSUM TABLE `shop`.`customers`, `shop`.`orders`");
+        maintenance.Results.Columns.ShouldBe(["Table", "Checksum"]);
+        u.Find<DataGrid>(T("Maintenance.Results")).ShouldNotBeNull();
+        h.Screenshot("mysql-maintenance");
     }
 }

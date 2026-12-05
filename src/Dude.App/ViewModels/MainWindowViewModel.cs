@@ -267,6 +267,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [ServerStatusViewModel.KindName] = id => DataSourceFor(id) is { } source ? new ServerStatusViewModel(_services, source, id) : null,
         [ServerVariablesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Variables(source, id) : null,
         [PerformanceDashboardViewModel.KindName] = id => DataSourceFor(id) is { } source ? new PerformanceDashboardViewModel(_services, source, id) : null,
+        [MySqlReportsViewModel.KindName] = id => DataSourceFor(id) is { } source ? Reports(source, id) : null,
+        [MySqlMaintenanceViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlMaintenanceViewModel(_services, source, null, id)) : null,
         [MySqlUsersViewModel.KindName] = id => DataSourceFor(id) is { } source ? Accounts(source, id) : null,
         [RolesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Roles(source, id) : null,
         [HealthViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,

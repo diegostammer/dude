@@ -30,4 +30,10 @@ public sealed partial class ExplorerToolViewModel
 
     [RelayCommand]
     public void OpenPerformance() => RequestMySqlAdmin(PerformanceDashboardViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenReports() => RequestMySqlAdmin(MySqlReportsViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenTableMaintenance() => RequestMySqlAdmin(MySqlMaintenanceViewModel.KindName);
 }

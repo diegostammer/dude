@@ -274,6 +274,8 @@
               <MenuItem Header="{l:Tr Explorer.ServerVariables}" Command="{Binding OpenServerVariablesCommand}" IsVisible="{Binding IsMySqlSource}" />
               <MenuItem Header="{l:Tr Explorer.Accounts}" Command="{Binding OpenAccountsCommand}" IsVisible="{Binding IsMySqlSource}" />
               <MenuItem Header="{l:Tr Explorer.Performance}" Command="{Binding OpenPerformanceCommand}" IsVisible="{Binding IsMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.Reports}" Command="{Binding OpenReportsCommand}" IsVisible="{Binding IsMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.TableMaintenance}" Command="{Binding OpenTableMaintenanceCommand}" IsVisible="{Binding IsMySqlSource}" />
               <MenuItem Header="{l:Tr Explorer.Sessions}" Command="{Binding OpenSessionsCommand}" />
               <MenuItem Header="{l:Tr Explorer.Dashboard}" Command="{Binding OpenDashboardCommand}" />
               <MenuItem Header="{l:Tr Explorer.ChangePassword}" Command="{Binding ChangePasswordCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
