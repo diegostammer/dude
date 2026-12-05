@@ -1557,6 +1557,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         _timings.Clear();
         _serverErrors.Clear();
         RefreshProblems();
+        StartProgress(script);
         _services.RecentScripts.Remember(Source.Id, Text);
         Snapshot();
         var started = DateTimeOffset.Now;
@@ -1575,6 +1576,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 {
                     case StatementStarted s:
                         statement = s.Statement;
+                        ProgressStatement(s.Index);
                         RunningLine = LineOf(_runOffset + s.Statement.Start);
                         if (ShowSentSql)
                         {
@@ -1608,6 +1610,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         CapResults(current);
                         break;
                     case StatementOutput { Event: RowsChunk chunk } when current is not null:
+                        _progressRows += chunk.Rows.Count;
                         foreach (var row in chunk.Rows)
                         {
                             current.Rows.Add(row);
@@ -1691,6 +1694,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             IsRunning = false;
             IsBusy = false;
             RunningLine = null;
+            StopProgress();
             _running.Dispose();
             _running = null;
             OnPropertyChanged(nameof(Timings));

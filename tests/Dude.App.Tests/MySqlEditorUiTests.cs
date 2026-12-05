@@ -209,4 +209,51 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0].Columns[0].Name == "average", "the subquery again");
         await h.Services.Connections.DisconnectAllAsync();
     }
+
+    [AvaloniaFact]
+    [Feature("EXEC-0133")]
+    public Task Mysql_progress_updates_at_the_chosen_interval() => ProgressAsync(MySqlConsoleServers.MySqlImage, "My shop");
+
+    [AvaloniaFact]
+    [Feature("EXEC-0133")]
+    public Task Mariadb_progress_updates_at_the_chosen_interval() => ProgressAsync(MySqlConsoleServers.MariaDbImage, "Maria shop");
+
+    private async Task ProgressAsync(string image, string name)
+    {
+        var (h, u, console) = await ConsoleAsync(image, name);
+        using var _ = h;
+        var updates = new List<string>();
+        console.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(QueryConsoleViewModel.Progress) && console.Progress is { } progress)
+            {
+                updates.Add(progress);
+            }
+        };
+
+        // Every 200 ms: the statement running, the time so far and the rows read show beside the toolbar.
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.SetNumber(T("Settings.ProgressInterval"), 200);
+        h.Services.Settings.Current.Execution.ProgressIntervalMs.ShouldBe(200);
+        u.Click(u.TabHeader(h, console));
+        u.Write(h, console, "SELECT id FROM orders;\nSELECT SLEEP(1.5) AS slept;");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => console.Progress?.StartsWith(Loc("Console.Progress", 2, 2, "§", 3).Split('§')[0], StringComparison.Ordinal) == true, "the second statement's progress");
+        h.In<TextBlock>(console, "RunProgress").Text.ShouldBe(console.Progress);
+        console.Progress.ShouldEndWith(Loc("Console.Progress", 2, 2, "§", 3).Split('§')[1], Case.Sensitive, "three rows read so far");
+        h.Screenshot(console.Dialect.Product == "MariaDB" ? "mariadb-run-progress" : "mysql-run-progress");
+        await Until(() => !console.IsRunning, "the end of the run", seconds: 30);
+        console.Progress.ShouldBeNull();
+        updates.Count.ShouldBeGreaterThanOrEqualTo(4, "about seven updates in 1.5 s");
+
+        // 0: no progress while running.
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.SetNumber(T("Settings.ProgressInterval"), 0);
+        u.Click(u.TabHeader(h, console));
+        updates.Clear();
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 2, "the quiet run", seconds: 30);
+        updates.ShouldBeEmpty();
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }

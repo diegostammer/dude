@@ -49,6 +49,9 @@
     <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" />
     <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" />
     <CheckBox IsChecked="{Binding ChooseStatement}" Content="{l:Tr Settings.ChooseStatement}" />
+    <TextBlock Text="{l:Tr Settings.ProgressInterval}" />
+    <NumericUpDown Value="{Binding ProgressIntervalMs}" Minimum="0" Maximum="60000" Increment="100" FormatString="0" Width="180" HorizontalAlignment="Left"
+                   AutomationProperties.Name="{l:Tr Settings.ProgressInterval}" />
     <CheckBox IsChecked="{Binding ClearOutput}" Content="{l:Tr Settings.ClearOutput}" />
     <CheckBox IsChecked="{Binding NewResultTab}" Content="{l:Tr Settings.NewResultTab}" />
     <TextBlock Text="{l:Tr Console.ParameterMarkers}" />

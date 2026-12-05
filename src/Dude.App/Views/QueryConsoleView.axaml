@@ -70,6 +70,9 @@
         </Button>
         <ComboBox ItemsSource="{Binding IsolationLevels}" SelectedItem="{Binding Isolation}" MinWidth="96" Height="26" Margin="4,0,0,0"
                   ToolTip.Tip="{l:Tr Console.Isolation}" AutomationProperties.Name="{l:Tr Console.Isolation}" />
+        <Border Classes="chip" Margin="4,0" IsVisible="{Binding Progress, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Progress}" FontSize="11" Name="RunProgress" />
+        </Border>
         <Border Classes="chip" Margin="4,0" IsVisible="{Binding InTransaction}" VerticalAlignment="Center">
           <TextBlock Text="{l:Tr Console.InTransaction}" FontSize="11" />
         </Border>

@@ -191,6 +191,9 @@ public sealed class ExecutionSettings
 
     /// <summary>Running at the caret asks which to run when there is a choice: a subquery, the statement or all statements.</summary>
     public bool ChooseStatement { get; set; }
+
+    /// <summary>Milliseconds between updates of a running console's progress (statement, time, rows); 0 shows none.</summary>
+    public int ProgressIntervalMs { get; set; } = 500;
 }
 
 /// <summary>Where a data source's colour shows in its consoles.</summary>
