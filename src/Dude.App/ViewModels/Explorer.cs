@@ -276,7 +276,7 @@ public sealed partial class ExplorerToolViewModel : Tool
     {
         foreach (var name in new[]
         {
-            nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(ShowsTreeCommands), nameof(IsSourceSelected), nameof(IsMySqlSource), nameof(IsNotMySqlSource), nameof(IsObjectSelected), nameof(CanTag),
+            nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(ShowsTreeCommands), nameof(IsSourceSelected), nameof(IsMySqlSource), nameof(IsNotMySqlSource), nameof(IsSqlServerSource), nameof(IsObjectSelected), nameof(CanTag),
             nameof(CanChangeAppearance), nameof(CanMove), nameof(IsSingleDataSourceSelected), nameof(HasDefinition), nameof(IsStarredSelected),
             nameof(SelectedSourceNodes), nameof(CanCopyName), nameof(CanStar),
             nameof(IsPinnedSelected), nameof(CanPinObject), nameof(CanLocate), nameof(IsHiddenSelected), nameof(CanHide),

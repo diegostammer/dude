@@ -1,0 +1,436 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:t="using:Dude.Tools.SqlServer"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.SqlAgentView"
+             x:DataType="vm:SqlAgentViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="Foreground" Value="{DynamicResource DudeMutedBrush}" />
+    </Style>
+    <Style Selector="Grid.form > :is(Control)">
+      <Setter Property="Margin" Value="0,2" />
+    </Style>
+    <Style Selector="Button.bar">
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <StackPanel Orientation="Horizontal" Spacing="4" Margin="6,3">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </Border>
+    <TabControl SelectedIndex="{Binding Tab}" Padding="6">
+      <TabItem Header="{l:Tr Agent.Jobs}" AutomationProperties.Name="{l:Tr Agent.Jobs}">
+        <Grid ColumnDefinitions="*,4,460">
+          <DockPanel>
+            <WrapPanel DockPanel.Dock="Top" ItemSpacing="4" LineSpacing="4" Margin="0,0,0,4">
+              <TextBox Text="{Binding JobFilter}" Width="180" PlaceholderText="{l:Tr Agent.Filter}" AutomationProperties.Name="{l:Tr Agent.Filter}" />
+              <Button Classes="bar" Content="{l:Tr Agent.NewJob}" Command="{Binding NewJobCommand}" AutomationProperties.Name="{l:Tr Agent.NewJob}" />
+              <Button Classes="bar" Content="{l:Tr Agent.Start}" Command="{Binding StartJobCommand}" CommandParameter="{x:False}" IsEnabled="{Binding HasJob}" AutomationProperties.Name="{l:Tr Agent.Start}" />
+              <Button Classes="bar" Content="{l:Tr Agent.StartAtStep}" Command="{Binding StartJobCommand}" CommandParameter="{x:True}" IsEnabled="{Binding HasStep}" AutomationProperties.Name="{l:Tr Agent.StartAtStep}" />
+              <Button Classes="bar" Content="{l:Tr Agent.Stop}" Command="{Binding StopJobCommand}" IsEnabled="{Binding HasJob}" AutomationProperties.Name="{l:Tr Agent.Stop}" />
+              <Button Classes="bar" Content="{l:Tr Agent.Toggle}" Command="{Binding ToggleJobCommand}" IsEnabled="{Binding HasJob}" AutomationProperties.Name="{l:Tr Agent.Toggle}" />
+              <Button Classes="bar" Content="{l:Tr Agent.DeleteJob}" Command="{Binding DeleteJobCommand}" IsEnabled="{Binding HasJob}" AutomationProperties.Name="{l:Tr Agent.DeleteJob}" />
+            </WrapPanel>
+            <DataGrid ItemsSource="{Binding Jobs}" SelectedItem="{Binding SelectedJob}" IsReadOnly="True" GridLinesVisibility="Horizontal" CanUserSortColumns="True"
+                      AutomationProperties.Name="{l:Tr Agent.Jobs}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="{l:Tr Agent.JobName}" Binding="{Binding Name}" x:DataType="vm:JobListRow" Width="200" />
+                <DataGridTextColumn Header="{l:Tr Agent.Enabled}" Binding="{Binding Enabled}" x:DataType="vm:JobListRow" />
+                <DataGridTextColumn Header="{l:Tr Agent.Status}" Binding="{Binding Status}" x:DataType="vm:JobListRow" />
+                <DataGridTextColumn Header="{l:Tr Agent.LastRun}" Binding="{Binding LastRun}" x:DataType="vm:JobListRow" />
+                <DataGridTextColumn Header="{l:Tr Agent.Outcome}" Binding="{Binding Outcome}" x:DataType="vm:JobListRow" />
+                <DataGridTextColumn Header="{l:Tr Agent.NextRun}" Binding="{Binding NextRun}" x:DataType="vm:JobListRow" />
+                <DataGridTextColumn Header="{l:Tr Agent.Category}" Binding="{Binding Category}" x:DataType="vm:JobListRow" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </DockPanel>
+          <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="{DynamicResource DudeBorderBrush}" />
+          <ScrollViewer Grid.Column="2" IsVisible="{Binding IsEditing}" Padding="6,0,0,0">
+            <StackPanel DataContext="{Binding Job}" x:DataType="t:JobDefinition" Spacing="6">
+              <Grid Classes="form" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Classes="label" Text="{l:Tr Agent.JobName}" />
+                <TextBox Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Name}" AutomationProperties.Name="{l:Tr Agent.JobName}" />
+                <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Agent.Owner}" />
+                <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Owner}" AutomationProperties.Name="{l:Tr Agent.Owner}" />
+                <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Agent.Category}" />
+                <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).Categories}"
+                          SelectedItem="{Binding Category}" AutomationProperties.Name="{l:Tr Agent.Category}" />
+                <Button Grid.Row="2" Grid.Column="2" Classes="bar" Margin="4,2,0,2" Content="{l:Tr Agent.NewCategory}"
+                        Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).NewCategoryCommand}" AutomationProperties.Name="{l:Tr Agent.NewCategory}" />
+                <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Agent.Description}" />
+                <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Description}" AcceptsReturn="True" Height="48" TextWrapping="Wrap"
+                         AutomationProperties.Name="{l:Tr Agent.Description}" />
+                <CheckBox Grid.Row="4" Grid.Column="1" IsChecked="{Binding Enabled}" Content="{l:Tr Agent.Enabled}" AutomationProperties.Name="{l:Tr Agent.JobEnabled}" />
+              </Grid>
+
+              <TextBlock Text="{l:Tr Agent.Steps}" FontWeight="SemiBold" />
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Classes="bar" Content="{l:Tr Agent.AddStep}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).AddStepCommand}" AutomationProperties.Name="{l:Tr Agent.AddStep}" />
+                <Button Classes="bar" Content="{l:Tr Agent.RemoveStep}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).RemoveStepCommand}" AutomationProperties.Name="{l:Tr Agent.RemoveStep}" />
+                <Button Classes="bar" Content="{l:Tr Agent.MoveUp}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).MoveStepUpCommand}" AutomationProperties.Name="{l:Tr Agent.MoveUp}" />
+              </StackPanel>
+              <ListBox ItemsSource="{Binding Steps}" SelectedItem="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).SelectedStep}" MaxHeight="110"
+                       AutomationProperties.Name="{l:Tr Agent.Steps}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="t:JobStep">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                    DataContext="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).SelectedStep}" x:DataType="t:JobStep"
+                    IsVisible="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).HasStep}">
+                <TextBlock Classes="label" Text="{l:Tr Agent.StepName}" />
+                <TextBox Grid.Column="1" Text="{Binding Name}" AutomationProperties.Name="{l:Tr Agent.StepName}" />
+                <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Agent.StepType}" />
+                <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).Subsystems}"
+                          SelectedItem="{Binding Subsystem}" AutomationProperties.Name="{l:Tr Agent.StepType}" />
+                <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Agent.Database}" />
+                <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).Databases}"
+                          SelectedItem="{Binding Database}" AutomationProperties.Name="{l:Tr Agent.Database}" />
+                <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Agent.Command}" VerticalAlignment="Top" />
+                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Command}" AcceptsReturn="True" Height="70" TextWrapping="NoWrap"
+                         FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Agent.Command}" />
+                <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Agent.InsertToken}" />
+                <ComboBox Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static t:SqlAgent.Tokens}"
+                          SelectedItem="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).Token}"
+                          AutomationProperties.Name="{l:Tr Agent.InsertToken}" />
+                <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr Agent.OnSuccess}" />
+                <WrapPanel Grid.Row="5" Grid.Column="1" ItemSpacing="4" LineSpacing="2">
+                  <ComboBox ItemsSource="{x:Static vm:SqlAgentViewModel.StepActions}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding OnSuccess}"
+                            MinWidth="200" AutomationProperties.Name="{l:Tr Agent.OnSuccess}" />
+                  <NumericUpDown Value="{Binding OnSuccessStep}" Minimum="0" Maximum="999" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Agent.OnSuccessStep}" />
+                </WrapPanel>
+                <TextBlock Grid.Row="6" Classes="label" Text="{l:Tr Agent.OnFailure}" />
+                <WrapPanel Grid.Row="6" Grid.Column="1" ItemSpacing="4" LineSpacing="2">
+                  <ComboBox ItemsSource="{x:Static vm:SqlAgentViewModel.StepActions}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding OnFailure}"
+                            MinWidth="200" AutomationProperties.Name="{l:Tr Agent.OnFailure}" />
+                  <NumericUpDown Value="{Binding OnFailureStep}" Minimum="0" Maximum="999" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Agent.OnFailureStep}" />
+                </WrapPanel>
+                <TextBlock Grid.Row="7" Classes="label" Text="{l:Tr Agent.Retries}" />
+                <WrapPanel Grid.Row="7" Grid.Column="1" ItemSpacing="4" LineSpacing="2">
+                  <NumericUpDown Value="{Binding RetryAttempts}" Minimum="0" Maximum="9999" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Agent.Retries}" />
+                  <TextBlock Classes="label" Text="{l:Tr Agent.RetryInterval}" />
+                  <NumericUpDown Value="{Binding RetryInterval}" Minimum="0" Maximum="9999" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Agent.RetryInterval}" />
+                </WrapPanel>
+                <TextBlock Grid.Row="8" Classes="label" Text="{l:Tr Agent.OutputFile}" />
+                <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding OutputFile}" AutomationProperties.Name="{l:Tr Agent.OutputFile}" />
+                <CheckBox Grid.Row="9" Grid.Column="1" IsChecked="{Binding AppendOutput}" Content="{l:Tr Agent.AppendOutput}" AutomationProperties.Name="{l:Tr Agent.AppendOutput}" />
+                <CheckBox Grid.Row="10" Grid.Column="1" IsChecked="{Binding LogToTable}" Content="{l:Tr Agent.LogToTable}" AutomationProperties.Name="{l:Tr Agent.LogToTable}" />
+                <CheckBox Grid.Row="11" Grid.Column="1" IsChecked="{Binding OutputToHistory}" Content="{l:Tr Agent.OutputToHistory}" AutomationProperties.Name="{l:Tr Agent.OutputToHistory}" />
+                <TextBlock Grid.Row="12" Classes="label" Text="{l:Tr Agent.RunAs}" />
+                <ComboBox Grid.Row="12" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).ProxyNames}"
+                          SelectedItem="{Binding Proxy}" AutomationProperties.Name="{l:Tr Agent.RunAs}" />
+              </Grid>
+              <Grid Classes="form" ColumnDefinitions="Auto,*">
+                <TextBlock Classes="label" Text="{l:Tr Agent.StartStep}" />
+                <NumericUpDown Grid.Column="1" Value="{Binding StartStep}" Minimum="1" Maximum="999" FormatString="0" Width="130" HorizontalAlignment="Left"
+                               AutomationProperties.Name="{l:Tr Agent.StartStep}" />
+              </Grid>
+
+              <TextBlock Text="{l:Tr Agent.Schedules}" FontWeight="SemiBold" />
+              <WrapPanel ItemSpacing="4" LineSpacing="4">
+                <Button Classes="bar" Content="{l:Tr Agent.AddSchedule}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).AddScheduleCommand}" AutomationProperties.Name="{l:Tr Agent.AddSchedule}" />
+                <Button Classes="bar" Content="{l:Tr Agent.RemoveSchedule}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).RemoveScheduleCommand}" AutomationProperties.Name="{l:Tr Agent.RemoveSchedule}" />
+                <ComboBox ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).AllSchedules}" MinWidth="150"
+                          SelectedItem="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).SharedSchedule}" AutomationProperties.Name="{l:Tr Agent.SharedSchedule}"
+                          PlaceholderText="{l:Tr Agent.SharedSchedule}" />
+                <Button Classes="bar" Content="{l:Tr Agent.Attach}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).AttachScheduleCommand}" AutomationProperties.Name="{l:Tr Agent.Attach}" />
+              </WrapPanel>
+              <ListBox ItemsSource="{Binding Schedules}" SelectedItem="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).SelectedSchedule}" MaxHeight="90"
+                       AutomationProperties.Name="{l:Tr Agent.Schedules}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="t:JobSchedule">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                    DataContext="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).SelectedSchedule}" x:DataType="t:JobSchedule"
+                    IsVisible="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).HasSchedule}">
+                <TextBlock Classes="label" Text="{l:Tr Agent.ScheduleName}" />
+                <TextBox Grid.Column="1" Text="{Binding Name}" AutomationProperties.Name="{l:Tr Agent.ScheduleName}" />
+                <CheckBox Grid.Row="1" Grid.Column="1" IsChecked="{Binding Enabled}" Content="{l:Tr Agent.Enabled}" AutomationProperties.Name="{l:Tr Agent.ScheduleEnabled}" />
+                <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Agent.Frequency}" />
+                <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:SqlAgentViewModel.Frequencies}"
+                          SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Frequency}" AutomationProperties.Name="{l:Tr Agent.Frequency}" />
+                <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Agent.Interval}" />
+                <WrapPanel Grid.Row="3" Grid.Column="1" ItemSpacing="4" LineSpacing="2">
+                  <NumericUpDown Value="{Binding Interval}" Minimum="1" Maximum="100" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Agent.Interval}" />
+                  <ComboBox ItemsSource="{x:Static vm:SqlAgentViewModel.Occurrences}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Relative}"
+                            MinWidth="100" AutomationProperties.Name="{l:Tr Agent.Occurrence}" />
+                  <TextBlock Classes="label" Text="{l:Tr Agent.Recurrence}" />
+                  <NumericUpDown Value="{Binding Recurrence}" Minimum="1" Maximum="100" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Agent.Recurrence}" />
+                </WrapPanel>
+                <WrapPanel Grid.Row="4" Grid.Column="1" ItemSpacing="6">
+                  <CheckBox IsChecked="{Binding Sunday}" Content="{l:Tr Agent.Day.Sunday}" AutomationProperties.Name="{l:Tr Agent.Day.Sunday}" />
+                  <CheckBox IsChecked="{Binding Monday}" Content="{l:Tr Agent.Day.Monday}" AutomationProperties.Name="{l:Tr Agent.Day.Monday}" />
+                  <CheckBox IsChecked="{Binding Tuesday}" Content="{l:Tr Agent.Day.Tuesday}" AutomationProperties.Name="{l:Tr Agent.Day.Tuesday}" />
+                  <CheckBox IsChecked="{Binding Wednesday}" Content="{l:Tr Agent.Day.Wednesday}" AutomationProperties.Name="{l:Tr Agent.Day.Wednesday}" />
+                  <CheckBox IsChecked="{Binding Thursday}" Content="{l:Tr Agent.Day.Thursday}" AutomationProperties.Name="{l:Tr Agent.Day.Thursday}" />
+                  <CheckBox IsChecked="{Binding Friday}" Content="{l:Tr Agent.Day.Friday}" AutomationProperties.Name="{l:Tr Agent.Day.Friday}" />
+                  <CheckBox IsChecked="{Binding Saturday}" Content="{l:Tr Agent.Day.Saturday}" AutomationProperties.Name="{l:Tr Agent.Day.Saturday}" />
+                </WrapPanel>
+                <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr Agent.Repeat}" />
+                <WrapPanel Grid.Row="5" Grid.Column="1" ItemSpacing="4" LineSpacing="2">
+                  <ComboBox ItemsSource="{x:Static vm:SqlAgentViewModel.SubdayUnits}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding SubdayUnit}"
+                            MinWidth="160" AutomationProperties.Name="{l:Tr Agent.Repeat}" />
+                  <NumericUpDown Value="{Binding SubdayInterval}" Minimum="0" Maximum="1000" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Agent.RepeatEvery}" />
+                </WrapPanel>
+                <TextBlock Grid.Row="6" Classes="label" Text="{l:Tr Agent.StartDate}" />
+                <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).ScheduleStart}" Width="120" HorizontalAlignment="Left"
+                         AutomationProperties.Name="{l:Tr Agent.StartDate}" />
+                <TextBlock Grid.Row="7" Classes="label" Text="{l:Tr Agent.StartTime}" />
+                <WrapPanel Grid.Row="7" Grid.Column="1" ItemSpacing="4" LineSpacing="2">
+                  <TextBox Text="{Binding StartTime}" Width="100" AutomationProperties.Name="{l:Tr Agent.StartTime}" />
+                  <TextBlock Classes="label" Text="{l:Tr Agent.EndTime}" />
+                  <TextBox Text="{Binding EndTime}" Width="100" AutomationProperties.Name="{l:Tr Agent.EndTime}" />
+                </WrapPanel>
+              </Grid>
+
+              <TextBlock Text="{l:Tr Agent.Notifications}" FontWeight="SemiBold" />
+              <Grid Classes="form" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Classes="label" Text="{l:Tr Agent.Email}" />
+                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).OperatorNames}"
+                          SelectedItem="{Binding EmailOperator}" AutomationProperties.Name="{l:Tr Agent.EmailOperator}" />
+                <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:SqlAgentViewModel.NotifyLevels}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding EmailLevel}"
+                          MinWidth="130" Margin="4,2,0,2" AutomationProperties.Name="{l:Tr Agent.EmailWhen}" />
+                <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Agent.Page}" />
+                <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).OperatorNames}"
+                          SelectedItem="{Binding PageOperator}" AutomationProperties.Name="{l:Tr Agent.PageOperator}" />
+                <ComboBox Grid.Row="1" Grid.Column="2" ItemsSource="{x:Static vm:SqlAgentViewModel.NotifyLevels}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding PageLevel}"
+                          MinWidth="130" Margin="4,2,0,2" AutomationProperties.Name="{l:Tr Agent.PageWhen}" />
+                <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Agent.EventLog}" />
+                <ComboBox Grid.Row="2" Grid.Column="2" ItemsSource="{x:Static vm:SqlAgentViewModel.NotifyLevels}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding EventLogLevel}"
+                          MinWidth="130" Margin="4,2,0,2" AutomationProperties.Name="{l:Tr Agent.EventLog}" />
+                <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Agent.AutoDelete}" />
+                <ComboBox Grid.Row="3" Grid.Column="2" ItemsSource="{x:Static vm:SqlAgentViewModel.NotifyLevels}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding DeleteLevel}"
+                          MinWidth="130" Margin="4,2,0,2" AutomationProperties.Name="{l:Tr Agent.AutoDelete}" />
+              </Grid>
+              <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,8">
+                <Button Classes="bar" Content="{l:Tr Agent.SaveJob}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).SaveJobCommand}" AutomationProperties.Name="{l:Tr Agent.SaveJob}" />
+                <Button Classes="bar" Content="{l:Tr Agent.ScriptJob}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).ScriptJobCommand}" AutomationProperties.Name="{l:Tr Agent.ScriptJob}" />
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="{l:Tr Agent.History}" AutomationProperties.Name="{l:Tr Agent.History}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,4">
+            <CheckBox IsChecked="{Binding AllHistory}" Content="{l:Tr Agent.AllJobs}" AutomationProperties.Name="{l:Tr Agent.AllJobs}" VerticalAlignment="Center" />
+            <Button Classes="bar" Content="{l:Tr Agent.ClearHistory}" Command="{Binding ClearHistoryCommand}" AutomationProperties.Name="{l:Tr Agent.ClearHistory}" />
+          </StackPanel>
+          <DataGrid ItemsSource="{Binding History}" IsReadOnly="True" GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Agent.History}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{l:Tr Agent.Date}" Binding="{Binding Date}" x:DataType="vm:JobHistoryListRow" />
+              <DataGridTextColumn Header="{l:Tr Agent.JobName}" Binding="{Binding Job}" x:DataType="vm:JobHistoryListRow" />
+              <DataGridTextColumn Header="{l:Tr Agent.Step}" Binding="{Binding Step}" x:DataType="vm:JobHistoryListRow" />
+              <DataGridTextColumn Header="{l:Tr Agent.Outcome}" Binding="{Binding Status}" x:DataType="vm:JobHistoryListRow" />
+              <DataGridTextColumn Header="{l:Tr Agent.Duration}" Binding="{Binding Duration}" x:DataType="vm:JobHistoryListRow" />
+              <DataGridTextColumn Header="{l:Tr Agent.Message}" Binding="{Binding Message}" x:DataType="vm:JobHistoryListRow" Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem Header="{l:Tr Agent.Alerts}" AutomationProperties.Name="{l:Tr Agent.Alerts}">
+        <Grid ColumnDefinitions="220,8,*">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+              <Button Classes="bar" Content="{l:Tr Agent.NewAlert}" Command="{Binding NewAlertCommand}" AutomationProperties.Name="{l:Tr Agent.NewAlert}" />
+              <Button Classes="bar" Content="{l:Tr Agent.Delete}" Command="{Binding DeleteAlertCommand}" IsEnabled="{Binding HasAlert}" AutomationProperties.Name="{l:Tr Agent.Delete}" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Alerts}" SelectedItem="{Binding SelectedAlert}" AutomationProperties.Name="{l:Tr Agent.Alerts}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="t:AgentAlert">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+          <ScrollViewer Grid.Column="2" IsVisible="{Binding HasAlert}">
+            <StackPanel DataContext="{Binding SelectedAlert}" x:DataType="t:AgentAlert" Spacing="4">
+              <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Classes="label" Text="{l:Tr Agent.Name}" />
+                <TextBox Grid.Column="1" Text="{Binding Name}" AutomationProperties.Name="{l:Tr Agent.Name}" />
+                <CheckBox Grid.Row="1" Grid.Column="1" IsChecked="{Binding Enabled}" Content="{l:Tr Agent.Enabled}" AutomationProperties.Name="{l:Tr Agent.Enabled}" />
+                <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Agent.AlertType}" />
+                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{x:Static vm:SqlAgentViewModel.AlertKinds}" SelectedValueBinding="{ReflectionBinding Value}"
+                          SelectedValue="{Binding Kind}" MinWidth="220" AutomationProperties.Name="{l:Tr Agent.AlertType}" />
+                <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Agent.ErrorNumber}" />
+                <WrapPanel Grid.Row="3" Grid.Column="1" ItemSpacing="4" LineSpacing="2">
+                  <NumericUpDown Value="{Binding MessageId}" Minimum="0" Maximum="2147483647" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Agent.ErrorNumber}" />
+                  <TextBlock Classes="label" Text="{l:Tr Agent.Severity}" />
+                  <NumericUpDown Value="{Binding Severity}" Minimum="0" Maximum="25" FormatString="0" Width="130" AutomationProperties.Name="{l:Tr Agent.Severity}" />
+                </WrapPanel>
+                <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Agent.Database}" />
+                <ComboBox Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).Databases}"
+                          SelectedItem="{Binding Database}" AutomationProperties.Name="{l:Tr Agent.Database}" />
+                <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr Agent.Keyword}" />
+                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Keyword}" AutomationProperties.Name="{l:Tr Agent.Keyword}" />
+                <TextBlock Grid.Row="6" Classes="label" Text="{l:Tr Agent.Counter}" />
+                <WrapPanel Grid.Row="6" Grid.Column="1" ItemSpacing="4" LineSpacing="2">
+                  <TextBox Text="{Binding CounterObject}" Width="190" PlaceholderText="{l:Tr Agent.CounterObject}" AutomationProperties.Name="{l:Tr Agent.CounterObject}" />
+                  <TextBox Text="{Binding Counter}" Width="150" PlaceholderText="{l:Tr Agent.Counter}" AutomationProperties.Name="{l:Tr Agent.Counter}" />
+                  <TextBox Text="{Binding Instance}" Width="90" PlaceholderText="{l:Tr Agent.Instance}" AutomationProperties.Name="{l:Tr Agent.Instance}" />
+                  <ComboBox ItemsSource="{x:Static vm:SqlAgentViewModel.Comparators}" SelectedItem="{Binding Comparator}" AutomationProperties.Name="{l:Tr Agent.Comparator}" />
+                  <TextBox Text="{Binding Value}" Width="70" AutomationProperties.Name="{l:Tr Agent.Threshold}" />
+                </WrapPanel>
+                <TextBlock Grid.Row="7" Classes="label" Text="{l:Tr Agent.RunJob}" />
+                <ComboBox Grid.Row="7" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).JobNames}"
+                          SelectedItem="{Binding Job}" AutomationProperties.Name="{l:Tr Agent.RunJob}" />
+                <TextBlock Grid.Row="8" Classes="label" Text="{l:Tr Agent.Delay}" />
+                <NumericUpDown Grid.Row="8" Grid.Column="1" Value="{Binding Delay}" Minimum="0" Maximum="86400" FormatString="0" Width="130" HorizontalAlignment="Left"
+                               AutomationProperties.Name="{l:Tr Agent.Delay}" />
+                <WrapPanel Grid.Row="9" Grid.Column="1" ItemSpacing="8" LineSpacing="2">
+                  <CheckBox IsChecked="{Binding DescribeByEmail}" Content="{l:Tr Agent.DescribeByEmail}" AutomationProperties.Name="{l:Tr Agent.DescribeByEmail}" />
+                  <CheckBox IsChecked="{Binding DescribeByPager}" Content="{l:Tr Agent.DescribeByPager}" AutomationProperties.Name="{l:Tr Agent.DescribeByPager}" />
+                </WrapPanel>
+                <TextBlock Grid.Row="10" Classes="label" Text="{l:Tr Agent.AlertMessage}" />
+                <TextBox Grid.Row="10" Grid.Column="1" Text="{Binding Message}" AutomationProperties.Name="{l:Tr Agent.AlertMessage}" />
+              </Grid>
+              <TextBlock Text="{l:Tr Agent.Notified}" FontWeight="SemiBold" />
+              <ItemsControl ItemsSource="{Binding Notifications}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="t:AlertNotification">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Operator}" Width="160" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <CheckBox IsChecked="{Binding Email}" Content="{l:Tr Agent.Email}" />
+                      <CheckBox IsChecked="{Binding Pager}" Content="{l:Tr Agent.Page}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="bar" HorizontalAlignment="Left" Content="{l:Tr Agent.Save}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).SaveAlertCommand}"
+                      AutomationProperties.Name="{l:Tr Agent.Save}" />
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="{l:Tr Agent.Operators}" AutomationProperties.Name="{l:Tr Agent.Operators}">
+        <Grid ColumnDefinitions="220,8,*">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+              <Button Classes="bar" Content="{l:Tr Agent.NewOperator}" Command="{Binding NewOperatorCommand}" AutomationProperties.Name="{l:Tr Agent.NewOperator}" />
+              <Button Classes="bar" Content="{l:Tr Agent.Delete}" Command="{Binding DeleteOperatorCommand}" IsEnabled="{Binding HasOperator}" AutomationProperties.Name="{l:Tr Agent.Delete}" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Operators}" SelectedItem="{Binding SelectedOperator}" AutomationProperties.Name="{l:Tr Agent.Operators}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="t:AgentOperator">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+          <StackPanel Grid.Column="2" IsVisible="{Binding HasOperator}" Spacing="4">
+            <Grid Classes="form" DataContext="{Binding SelectedOperator}" x:DataType="t:AgentOperator" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+              <TextBlock Classes="label" Text="{l:Tr Agent.Name}" />
+              <TextBox Grid.Column="1" Text="{Binding Name}" AutomationProperties.Name="{l:Tr Agent.Name}" />
+              <CheckBox Grid.Row="1" Grid.Column="1" IsChecked="{Binding Enabled}" Content="{l:Tr Agent.Enabled}" AutomationProperties.Name="{l:Tr Agent.Enabled}" />
+              <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Agent.EmailAddress}" />
+              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Email}" AutomationProperties.Name="{l:Tr Agent.EmailAddress}" />
+              <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Agent.PagerAddress}" />
+              <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Pager}" AutomationProperties.Name="{l:Tr Agent.PagerAddress}" />
+              <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Agent.OnDuty}" />
+              <WrapPanel Grid.Row="4" Grid.Column="1" ItemSpacing="6">
+                <CheckBox IsChecked="{Binding Sunday}" Content="{l:Tr Agent.Day.Sunday}" AutomationProperties.Name="{l:Tr Agent.Day.Sunday}" />
+                <CheckBox IsChecked="{Binding Monday}" Content="{l:Tr Agent.Day.Monday}" AutomationProperties.Name="{l:Tr Agent.Day.Monday}" />
+                <CheckBox IsChecked="{Binding Tuesday}" Content="{l:Tr Agent.Day.Tuesday}" AutomationProperties.Name="{l:Tr Agent.Day.Tuesday}" />
+                <CheckBox IsChecked="{Binding Wednesday}" Content="{l:Tr Agent.Day.Wednesday}" AutomationProperties.Name="{l:Tr Agent.Day.Wednesday}" />
+                <CheckBox IsChecked="{Binding Thursday}" Content="{l:Tr Agent.Day.Thursday}" AutomationProperties.Name="{l:Tr Agent.Day.Thursday}" />
+                <CheckBox IsChecked="{Binding Friday}" Content="{l:Tr Agent.Day.Friday}" AutomationProperties.Name="{l:Tr Agent.Day.Friday}" />
+                <CheckBox IsChecked="{Binding Saturday}" Content="{l:Tr Agent.Day.Saturday}" AutomationProperties.Name="{l:Tr Agent.Day.Saturday}" />
+              </WrapPanel>
+              <WrapPanel Grid.Row="5" Grid.Column="1" ItemSpacing="4" LineSpacing="2">
+                <TextBox Text="{Binding DutyStart}" Width="100" AutomationProperties.Name="{l:Tr Agent.StartTime}" />
+                <TextBlock Classes="label" Text="–" />
+                <TextBox Text="{Binding DutyEnd}" Width="100" AutomationProperties.Name="{l:Tr Agent.EndTime}" />
+              </WrapPanel>
+            </Grid>
+            <Button Classes="bar" HorizontalAlignment="Left" Content="{l:Tr Agent.Save}" Command="{Binding SaveOperatorCommand}" AutomationProperties.Name="{l:Tr Agent.Save}" />
+          </StackPanel>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="{l:Tr Agent.Proxies}" AutomationProperties.Name="{l:Tr Agent.Proxies}">
+        <Grid ColumnDefinitions="220,8,*">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+              <Button Classes="bar" Content="{l:Tr Agent.NewProxy}" Command="{Binding NewProxyCommand}" AutomationProperties.Name="{l:Tr Agent.NewProxy}" />
+              <Button Classes="bar" Content="{l:Tr Agent.Delete}" Command="{Binding DeleteProxyCommand}" IsEnabled="{Binding HasProxy}" AutomationProperties.Name="{l:Tr Agent.Delete}" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Proxies}" SelectedItem="{Binding SelectedProxy}" AutomationProperties.Name="{l:Tr Agent.Proxies}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="t:AgentProxy">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+          <StackPanel Grid.Column="2" Spacing="4">
+            <StackPanel IsVisible="{Binding HasProxy}" Spacing="4">
+              <Grid Classes="form" DataContext="{Binding SelectedProxy}" x:DataType="t:AgentProxy" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Classes="label" Text="{l:Tr Agent.Name}" />
+                <TextBox Grid.Column="1" Text="{Binding Name}" AutomationProperties.Name="{l:Tr Agent.Name}" />
+                <CheckBox Grid.Row="1" Grid.Column="1" IsChecked="{Binding Enabled}" Content="{l:Tr Agent.Enabled}" AutomationProperties.Name="{l:Tr Agent.Enabled}" />
+                <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Agent.Credential}" />
+                <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).CredentialNames}"
+                          SelectedItem="{Binding Credential}" AutomationProperties.Name="{l:Tr Agent.Credential}" />
+                <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Agent.Description}" />
+                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Description}" AutomationProperties.Name="{l:Tr Agent.Description}" />
+                <ItemsControl Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Subsystems}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="t:SubsystemGrant">
+                      <CheckBox IsChecked="{Binding Granted}" Content="{Binding Subsystem}" AutomationProperties.Name="{Binding Subsystem}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+              <Button Classes="bar" HorizontalAlignment="Left" Content="{l:Tr Agent.Save}" Command="{Binding SaveProxyCommand}" AutomationProperties.Name="{l:Tr Agent.Save}" />
+            </StackPanel>
+            <TextBlock Text="{l:Tr Agent.Credentials}" FontWeight="SemiBold" Margin="0,8,0,0" />
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <ComboBox ItemsSource="{Binding CredentialNames}" SelectedItem="{Binding SelectedCredential}" MinWidth="200" AutomationProperties.Name="{l:Tr Agent.Credentials}" />
+              <Button Classes="bar" Content="{l:Tr Agent.NewCredential}" Command="{Binding NewCredentialCommand}" AutomationProperties.Name="{l:Tr Agent.NewCredential}" />
+              <Button Classes="bar" Content="{l:Tr Agent.DropCredential}" Command="{Binding DropCredentialCommand}" AutomationProperties.Name="{l:Tr Agent.DropCredential}" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="{l:Tr Agent.Logs}" AutomationProperties.Name="{l:Tr Agent.Logs}">
+        <DockPanel>
+          <WrapPanel DockPanel.Dock="Top" ItemSpacing="4" LineSpacing="4" Margin="0,0,0,4">
+            <ComboBox ItemsSource="{Binding LogChoices}" SelectedItem="{Binding SelectedLog}" MinWidth="240" AutomationProperties.Name="{l:Tr Agent.Log}"
+                      PlaceholderText="{l:Tr Agent.Log}" />
+            <TextBox Text="{Binding LogFilter}" Width="200" PlaceholderText="{l:Tr Agent.Filter}" AutomationProperties.Name="{l:Tr Agent.Filter}" />
+            <Button Classes="bar" Content="{l:Tr Agent.CycleLog}" Command="{Binding CycleLogCommand}" AutomationProperties.Name="{l:Tr Agent.CycleLog}" />
+            <Button Classes="bar" Content="{l:Tr Reports.Export}" Command="{Binding ExportLogCommand}" AutomationProperties.Name="{l:Tr Reports.Export}" />
+          </WrapPanel>
+          <DataGrid ItemsSource="{Binding LogEntries}" IsReadOnly="True" GridLinesVisibility="Horizontal" AutomationProperties.Name="{l:Tr Agent.Logs}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{l:Tr Agent.Date}" Binding="{Binding Time}" x:DataType="t:LogEntry" />
+              <DataGridTextColumn Header="{l:Tr Agent.Detail}" Binding="{Binding Detail}" x:DataType="t:LogEntry" />
+              <DataGridTextColumn Header="{l:Tr Agent.Message}" Binding="{Binding Text}" x:DataType="t:LogEntry" Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

@@ -366,4 +366,36 @@ public sealed class SqlAgentTests(SqlServerTestServer server)
         empty.LoadedName = null;
         SqlAgent.SaveJob(empty).ShouldNotContain("@new_name");
     }
+
+    [Fact]
+    public void Disabled_and_partly_set_jobs_alerts_and_rows_are_written_and_read()
+    {
+        var job = new JobDefinition { Name = "j", Enabled = false, Category = null, EmailOperator = "a", PageOperator = "b", NetSendOperator = "c" };
+        var script = SqlAgent.SaveJob(job);
+        script.ShouldContain("@enabled=0");
+        script.ShouldContain("@category_name=N'[Uncategorized (Local)]'");
+        script.ShouldContain("@notify_netsend_operator_name=N'c'");
+        SqlAgent.EnableJob(Guid.Empty, false).ShouldEndWith("@enabled=0");
+        SqlAgent.EnableJob(Guid.Empty, true).ShouldEndWith("@enabled=1");
+        new JobSchedule { Name = "off", Enabled = false }.Arguments("@n").ShouldContain("@enabled=0");
+
+        var alert = new AgentAlert { Name = "a", Enabled = false, DescribeByEmail = true, DescribeByPager = true };
+        var text = SqlAgent.SaveAlert(alert);
+        text.ShouldContain("@enabled=0");
+        text.ShouldContain("@include_event_description_in=3");
+        text.ShouldContain("@job_name=NULL");
+
+        var row = SqlAgent.JobRow([Guid.Empty, "r", 1, null, null, null, 1, 2, null, null, null, null]);
+        (row.Running, row.CurrentStep, row.LastOutcome, row.LastRun, row.NextRun).ShouldBe((true, (int?)2, (int?)null, (DateTime?)null, (DateTime?)null));
+
+        var days = new JobSchedule { Tuesday = true, Wednesday = true, Thursday = true };
+        (days.Tuesday, days.Wednesday, days.Thursday).ShouldBe((true, true, true));
+        TSql.Text(new object()).ShouldBe("System.Object");
+        TSql.Text(null).ShouldBeNull();
+        var changes = 0;
+        days.PropertyChanged += (_, _) => changes++;
+        days.Friday = true;
+        days.Name = "renamed";
+        changes.ShouldBe(2);
+    }
 }

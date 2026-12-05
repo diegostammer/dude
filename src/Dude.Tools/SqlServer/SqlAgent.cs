@@ -601,18 +601,32 @@ public static class SqlAgent
 
     // ---- Reading -----------------------------------------------------------------------------------------------
 
-    /// <summary>Every job with its status, last outcome and next run.</summary>
+    /// <summary>
+    /// Every job with its status, last outcome and next run. The step a running job is at comes from the Agent
+    /// (xp_sqlagent_enum_jobs; a login that may not ask sees no step).
+    /// </summary>
     public const string JobsQuery = """
+        DROP TABLE IF EXISTS #dude_jobs;
+        CREATE TABLE #dude_jobs (job_id uniqueidentifier, last_run_date int, last_run_time int, next_run_date int, next_run_time int,
+          next_run_schedule_id int, requested_to_run int, request_source int, request_source_id sysname NULL, running int,
+          current_step int, current_retry_attempt int, job_state int);
+        BEGIN TRY
+          INSERT #dude_jobs EXEC master.dbo.xp_sqlagent_enum_jobs 1, N'';
+        END TRY
+        BEGIN CATCH
+        END CATCH;
         SELECT j.job_id, j.name, j.enabled, c.name, SUSER_SNAME(j.owner_sid), j.description,
-          CASE WHEN a.start_execution_date IS NOT NULL AND a.stop_execution_date IS NULL THEN 1 ELSE 0 END,
-          COALESCE(a.last_executed_step_id, 0), h.run_status, h.run_date, h.run_time, a.next_scheduled_run_date
+          CASE WHEN x.running = 1 OR (a.start_execution_date IS NOT NULL AND a.stop_execution_date IS NULL) THEN 1 ELSE 0 END,
+          CASE WHEN x.running = 1 THEN x.current_step ELSE 0 END, h.run_status, h.run_date, h.run_time, a.next_scheduled_run_date
         FROM msdb.dbo.sysjobs j
+        LEFT JOIN #dude_jobs x ON x.job_id = j.job_id
         LEFT JOIN msdb.dbo.syscategories c ON c.category_id = j.category_id
         OUTER APPLY (SELECT TOP (1) ja.start_execution_date, ja.stop_execution_date, ja.last_executed_step_id, ja.next_scheduled_run_date FROM msdb.dbo.sysjobactivity ja
           WHERE ja.job_id = j.job_id AND ja.session_id = (SELECT MAX(session_id) FROM msdb.dbo.syssessions) ORDER BY ja.start_execution_date DESC) a
         OUTER APPLY (SELECT TOP (1) jh.run_status, jh.run_date, jh.run_time FROM msdb.dbo.sysjobhistory jh
           WHERE jh.job_id = j.job_id AND jh.step_id = 0 ORDER BY jh.instance_id DESC) h
-        ORDER BY j.name
+        ORDER BY j.name;
+        DROP TABLE #dude_jobs;
         """;
 
     public static AgentJobRow JobRow(object?[] r)
