@@ -57,6 +57,15 @@ public abstract partial class ExplorerNode : ObservableObject
             _loaded = true;
             _ = LoadAsync();
         }
+
+        for (var node = Parent; node is not null; node = node.Parent)
+        {
+            if (node is DataSourceNode source)
+            {
+                source.RememberExpanded(); // the data source keeps its open nodes for the next session
+                return;
+            }
+        }
     }
 
     /// <summary>Loads (or reloads) the children.</summary>
@@ -273,7 +282,7 @@ public sealed partial class ExplorerToolViewModel : Tool
             nameof(IsPinnedSelected), nameof(CanPinObject), nameof(CanLocate), nameof(IsHiddenSelected), nameof(CanHide),
             nameof(HasObjectFilters), nameof(CanEditPrivileges), nameof(IsColumnSelected), nameof(CanListObjects),
             nameof(IsFileSelected), nameof(HasDatabaseFile), nameof(CanOpenCli), nameof(CanAddVirtual), nameof(HasVirtualMenu), nameof(CanAddVirtualView), nameof(IsVirtualSelected), nameof(HasVirtualColumns), nameof(CanGoToReferenced),
-            nameof(CanFilterHere), nameof(HasLabel), nameof(CanGroup), nameof(IsVirtualFolderSelected),
+            nameof(CanFilterHere), nameof(CanInspect), nameof(HasLabel), nameof(CanGroup), nameof(IsVirtualFolderSelected),
             nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment), nameof(HasChangeMenu),
         })
         {

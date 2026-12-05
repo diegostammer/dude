@@ -213,6 +213,17 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
+    private MySqlInspectorViewModel Inspector(DataSource source, string schema, string? table, string? id = null)
+    {
+        var document = Admin(new MySqlInspectorViewModel(_services, source, schema, table, id)
+        {
+            FindTable = (s, t) => DataSourceNodeOf(source)?.Model?.Descendants().FirstOrDefault(o => o.Kind == Sdk.Metadata.ObjectKind.Table && o.Name == t && o.SchemaName == s),
+        });
+        document.DesignRequested += (_, request) => Factory.OpenDocument(DesignDocument(request));
+        document.TableRequested += (_, table) => Factory.OpenDocument(Inspector(source, schema, table));
+        return document;
+    }
+
     /// <summary>Opens the administration tab the explorer asked for.</summary>
     public DudeDocument OpenAdmin(string kind, ExplorerNode node)
     {
@@ -238,6 +249,8 @@ public sealed partial class MainWindowViewModel
             PerformanceDashboardViewModel.KindName => new PerformanceDashboardViewModel(_services, source),
             MySqlUsersViewModel.KindName => Accounts(source),
             MySqlReportsViewModel.KindName => Reports(source),
+            MySqlInspectorViewModel.KindName => Inspector(source, ((ObjectNode)node).Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name ?? ((ObjectNode)node).Model.Name,
+                ((ObjectNode)node).Model.Kind == Sdk.Metadata.ObjectKind.Schema ? null : ((ObjectNode)node).Model.Name),
             MySqlServerControlViewModel.KindName => ServerControl(source),
             MySqlPerformanceSetupViewModel.KindName => Admin(new MySqlPerformanceSetupViewModel(_services, source)),
             MySqlMaintenanceViewModel.KindName => Admin(new MySqlMaintenanceViewModel(_services, source, node switch

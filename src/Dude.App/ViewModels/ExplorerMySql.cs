@@ -42,4 +42,11 @@ public sealed partial class ExplorerToolViewModel
 
     [RelayCommand]
     public void OpenServerControl() => RequestMySqlAdmin(MySqlServerControlViewModel.KindName);
+
+    /// <summary>A MySQL database or table is selected: its inspector can open.</summary>
+    public bool CanInspect => IsMySqlSource && Selected is ObjectNode { Model.Kind: Sdk.Metadata.ObjectKind.Schema or Sdk.Metadata.ObjectKind.Table };
+
+    /// <summary>Opens the schema inspector of the selected database, or the table inspector of the selected table.</summary>
+    [RelayCommand]
+    public void OpenInspector() => RequestMySqlAdmin(MySqlInspectorViewModel.KindName);
 }

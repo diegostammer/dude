@@ -254,6 +254,7 @@
             </MenuItem>
             <MenuItem Header="{l:Tr Explorer.DefaultSchema}" Command="{Binding UseAsDefaultSchemaCommand}" IsVisible="{Binding IsSchemaSelected}" />
             <MenuItem Header="{l:Tr Explorer.ListObjects}" Command="{Binding ListObjectsCommand}" IsVisible="{Binding CanListObjects}" />
+            <MenuItem Header="{l:Tr Inspector.Open}" Command="{Binding OpenInspectorCommand}" IsVisible="{Binding CanInspect}" />
             <MenuItem Header="{l:Tr Search.FindData}" Command="{Binding FindInDataCommand}" IsVisible="{Binding CanFindInData}" />
             <Separator IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />

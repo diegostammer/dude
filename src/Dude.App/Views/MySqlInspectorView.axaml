@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.MySqlInspectorView"
+             x:DataType="vm:MySqlInspectorViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="4" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <Button Height="26" Padding="8,0" Command="{Binding AnalyzeCommand}" Content="{l:Tr Inspector.Analyze}" AutomationProperties.Name="{l:Tr Inspector.Analyze}" />
+        <Button Height="26" Padding="8,0" Command="{Binding CreateIndexCommand}" IsVisible="{Binding IsTableInspector}"
+                Content="{l:Tr Inspector.CreateIndex}" AutomationProperties.Name="{l:Tr Inspector.CreateIndex}" />
+        <Button Height="26" Padding="8,0" Command="{Binding InspectTableCommand}" IsVisible="{Binding IsSchemaInspector}"
+                Content="{l:Tr Inspector.InspectTable}" AutomationProperties.Name="{l:Tr Inspector.InspectTable}" />
+        <SelectableTextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextWrapping="Wrap" />
+      </WrapPanel>
+    </Border>
+    <TabControl ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}" Margin="6,0" AutomationProperties.Name="{l:Tr Inspector.Pages}">
+      <TabControl.Styles>
+        <Style Selector="TabItem" x:DataType="vm:InspectorTab">
+          <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+        </Style>
+      </TabControl.Styles>
+      <TabControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:InspectorTab">
+          <TextBlock Text="{Binding Title}" />
+        </DataTemplate>
+      </TabControl.ItemTemplate>
+      <TabControl.ContentTemplate>
+        <DataTemplate x:DataType="vm:InspectorTab">
+          <Panel>
+            <c:TextTableGrid Table="{Binding Table}" IsVisible="{Binding IsTable}" Margin="0,6"
+                             SelectedRows="{Binding $parent[UserControl].((vm:MySqlInspectorViewModel)DataContext).SelectedRows}"
+                             AutomationProperties.Name="{Binding Title}" />
+            <TextBox Text="{Binding Text, Mode=OneWay}" IsVisible="{Binding IsText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" Margin="0,6"
+                     FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{Binding Title}" />
+          </Panel>
+        </DataTemplate>
+      </TabControl.ContentTemplate>
+    </TabControl>
+  </DockPanel>
+</UserControl>
