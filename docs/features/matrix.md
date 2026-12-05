@@ -31,12 +31,12 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M4 | 487 |
 | M5 | 460 |
 | M6 | 202 |
-| M7 | 249 |
 | M8 | 100 |
 | M9 | 252 |
 | M10 | 105 |
 | M11 | 17 |
 | M12 | 12 |
+| M7 | 249 |
 | M13 | 20 |
 | M14 | 6 |
 | M15 | 5 |
