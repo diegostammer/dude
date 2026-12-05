@@ -27,6 +27,14 @@ public sealed record ServerControlSettings
     /// <summary>Private key file, or empty for the ssh agent and default keys.</summary>
     public string SshKey { get; init; } = string.Empty;
 
+    /// <summary>The known-hosts file ssh checks (and records new keys in); empty leaves ssh's own setting.</summary>
+    public string SshKnownHosts { get; init; } = DefaultKnownHosts;
+
+    /// <summary>Accept a host key ssh has not seen and record it in <see cref="SshKnownHosts"/> (a changed key is still refused).</summary>
+    public bool SshAcceptNewHostKeys { get; init; }
+
+    public const string DefaultKnownHosts = "~/.ssh/known_hosts";
+
     public string Start { get; init; } = string.Empty;
 
     public string Stop { get; init; } = string.Empty;
@@ -61,6 +69,8 @@ public sealed record ServerControlSettings
         ["sshPort"] = SshPort.ToString(CultureInfo.InvariantCulture),
         ["sshUser"] = SshUser,
         ["sshKey"] = SshKey,
+        ["sshKnownHosts"] = SshKnownHosts,
+        ["sshAcceptNew"] = SshAcceptNewHostKeys ? "true" : "false",
         ["start"] = Start,
         ["stop"] = Stop,
         ["status"] = Status,
@@ -80,6 +90,8 @@ public sealed record ServerControlSettings
             SshPort = int.TryParse(Text("sshPort", string.Empty), NumberStyles.None, CultureInfo.InvariantCulture, out var port) ? port : defaults.SshPort,
             SshUser = Text("sshUser", defaults.SshUser),
             SshKey = Text("sshKey", defaults.SshKey),
+            SshKnownHosts = Text("sshKnownHosts", defaults.SshKnownHosts),
+            SshAcceptNewHostKeys = bool.TryParse(Text("sshAcceptNew", string.Empty), out var accept) ? accept : defaults.SshAcceptNewHostKeys,
             Start = Text("start", defaults.Start),
             Stop = Text("stop", defaults.Stop),
             Status = Text("status", defaults.Status),
@@ -127,6 +139,18 @@ public static class ServerControl
         if (settings.SshKey.Trim().Length > 0)
         {
             arguments.AddRange(["-i", settings.SshKey.Trim()]);
+        }
+
+        var knownHosts = settings.SshKnownHosts.Trim();
+        if (knownHosts.Length > 0)
+        {
+            // ssh splits the option's value at spaces (it takes several files): a path with spaces is quoted.
+            arguments.AddRange(["-o", "UserKnownHostsFile=" + (knownHosts.Contains(' ', StringComparison.Ordinal) ? $"\"{knownHosts}\"" : knownHosts)]);
+        }
+
+        if (settings.SshAcceptNewHostKeys)
+        {
+            arguments.AddRange(["-o", "StrictHostKeyChecking=accept-new"]);
         }
 
         arguments.Add(settings.SshUser.Trim().Length > 0 ? $"{settings.SshUser.Trim()}@{settings.SshHost.Trim()}" : settings.SshHost.Trim());

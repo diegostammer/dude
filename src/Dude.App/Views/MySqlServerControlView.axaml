@@ -45,6 +45,10 @@
               <TextBox Grid.Column="4" Text="{Binding SshUser}" PlaceholderText="{l:Tr Control.SshUser}" AutomationProperties.Name="{l:Tr Control.SshUser}" />
             </Grid>
             <TextBox Text="{Binding SshKey}" IsVisible="{Binding IsSsh}" PlaceholderText="{l:Tr Control.SshKey}" AutomationProperties.Name="{l:Tr Control.SshKey}" />
+            <TextBlock Classes="label" Text="{l:Tr Control.SshKnownHosts}" IsVisible="{Binding IsSsh}" />
+            <TextBox Text="{Binding SshKnownHosts}" IsVisible="{Binding IsSsh}" PlaceholderText="{l:Tr Control.SshKnownHosts}" ToolTip.Tip="{l:Tr Control.SshKnownHosts}"
+                     AutomationProperties.Name="{l:Tr Control.SshKnownHosts}" />
+            <CheckBox IsChecked="{Binding SshAcceptNewHostKeys}" IsVisible="{Binding IsSsh}" Content="{l:Tr Control.SshAcceptNew}" AutomationProperties.Name="{l:Tr Control.SshAcceptNew}" />
             <TextBlock Classes="label" Text="{l:Tr Control.StartCommand}" />
             <TextBox Text="{Binding StartLine}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Control.StartCommand}" />
             <TextBlock Classes="label" Text="{l:Tr Control.StopCommand}" />

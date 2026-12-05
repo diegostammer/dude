@@ -22,6 +22,10 @@
     <ProjectReference Include="../Dude.Testing/Dude.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The MariaDB server with PAM and Kerberos accounts and its KDC, shared with the driver tests. -->
+    <Compile Include="../Dude.Drivers.MySql.Tests/AuthServers.cs" Link="AuthServers.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="Shouldly" />
     <Using Include="Dude.Testing" />

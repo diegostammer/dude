@@ -31,6 +31,22 @@
       </StackPanel>
     </Border>
 
+    <!-- Connection variants: which connection settings the form shows (its own or a named variant's), and which new connections use. -->
+    <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8" MaxWidth="820" HorizontalAlignment="Left">
+      <StackPanel Spacing="4">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Classes="label" Text="{l:Tr Variants.Title}" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding VariantChoices}" SelectedItem="{Binding EditedVariant}" MinWidth="200" AutomationProperties.Name="{l:Tr Variants.Title}" />
+          <Button Command="{Binding AddVariantCommand}" Content="{l:Tr Variants.Add}" AutomationProperties.Name="{l:Tr Variants.Add}" />
+          <Button Command="{Binding RenameVariantCommand}" Content="{l:Tr Variants.Rename}" IsVisible="{Binding IsEditingVariant}" AutomationProperties.Name="{l:Tr Variants.Rename}" />
+          <Button Command="{Binding DeleteVariantCommand}" Content="{l:Tr Variants.Delete}" IsVisible="{Binding IsEditingVariant}" AutomationProperties.Name="{l:Tr Variants.Delete}" />
+          <Button Command="{Binding UseVariantCommand}" Content="{l:Tr Variants.Use}" IsEnabled="{Binding !IsEditingActive}" AutomationProperties.Name="{l:Tr Variants.Use}" />
+        </StackPanel>
+        <TextBlock Text="{Binding ActiveVariantText}" FontWeight="SemiBold" />
+        <TextBlock Text="{l:Tr Variants.Hint}" Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
     <!-- Always at hand: save, test, copy URL, and what happened. -->
     <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,10,0,0" MaxWidth="820" HorizontalAlignment="Left">
       <StackPanel Orientation="Horizontal" Spacing="8">
@@ -226,6 +242,35 @@
             </Grid>
             <CheckBox IsChecked="{Binding UseSystemTrustStore}" Content="{l:Tr DataSource.SystemTrust}" AutomationProperties.Name="{l:Tr DataSource.SystemTrust}" />
             <TextBlock Text="{l:Tr DataSource.TlsHint}" Classes="muted" TextWrapping="Wrap" />
+
+            <!-- SSL certificate wizard (MySQL and MariaDB) -->
+            <Button Content="{l:Tr Certificates.Open}" Command="{Binding OpenCertificateWizardCommand}" IsVisible="{Binding IsMySql}" HorizontalAlignment="Left"
+                    Margin="0,6,0,0" AutomationProperties.Name="{l:Tr Certificates.Open}" />
+            <StackPanel Spacing="6" IsVisible="{Binding ShowCertificateWizard}">
+              <TextBlock Classes="section" Text="{l:Tr Certificates.Title}" Margin="0,6,0,0" />
+              <TextBlock Text="{l:Tr Certificates.Hint}" Classes="muted" TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="190,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                <TextBlock Classes="label" Text="{l:Tr Certificates.Folder}" />
+                <TextBox Grid.Column="1" Text="{Binding CertificateFolder}" AutomationProperties.Name="{l:Tr Certificates.Folder}" />
+                <Button Grid.Column="2" Margin="8,0,0,0" Content="{l:Tr Common.Browse}" Command="{Binding BrowseCertificateFolderCommand}"
+                        AutomationProperties.Name="{l:Tr Certificates.BrowseFolder}" />
+                <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Certificates.ServerNames}" />
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CertificateServerNames}" PlaceholderText="{l:Tr Certificates.ServerNamesHint}"
+                         AutomationProperties.Name="{l:Tr Certificates.ServerNames}" />
+                <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Certificates.ClientName}" />
+                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding CertificateClientName}" AutomationProperties.Name="{l:Tr Certificates.ClientName}" />
+                <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Certificates.Days}" />
+                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding CertificateDays}" AutomationProperties.Name="{l:Tr Certificates.Days}" />
+              </Grid>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="accent" Content="{l:Tr Certificates.Generate}" Command="{Binding GenerateCertificatesCommand}" AutomationProperties.Name="{l:Tr Certificates.Generate}" />
+                <Button Content="{l:Tr Certificates.Use}" Command="{Binding UseCertificatesCommand}" IsVisible="{Binding HasCertificates}" AutomationProperties.Name="{l:Tr Certificates.Use}" />
+              </StackPanel>
+              <TextBlock Text="{Binding CertificateStatus}" TextWrapping="Wrap" Classes.error="{Binding CertificateStatusIsError}" IsVisible="{Binding CertificateStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <TextBlock Classes="label" Text="{l:Tr Certificates.Sample}" IsVisible="{Binding HasCertificates}" />
+              <TextBox Text="{Binding CertificateSample}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="120" IsVisible="{Binding HasCertificates}"
+                       FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Certificates.Sample}" />
+            </StackPanel>
           </StackPanel>
           </Grid>
         </ScrollViewer>

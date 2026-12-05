@@ -1,0 +1,60 @@
+@keys Control.SshKnownHosts,Control.SshAcceptNew
+en	Known hosts file	Accept and record host keys not seen before
+de	Datei mit bekannten Hosts	Bisher unbekannte Hostschlüssel annehmen und speichern
+fr	Fichier des hôtes connus	Accepter et enregistrer les clés d'hôte encore inconnues
+es	Archivo de hosts conocidos	Aceptar y guardar las claves de host no vistas antes
+it	File degli host noti	Accetta e registra le chiavi host mai viste prima
+pt-BR	Arquivo de hosts conhecidos	Aceitar e registrar chaves de host ainda não vistas
+pt-PT	Ficheiro de anfitriões conhecidos	Aceitar e registar chaves de anfitrião ainda não vistas
+nl	Bestand met bekende hosts	Nog niet geziene hostsleutels accepteren en vastleggen
+sv	Fil med kända värdar	Godta och spara värdnycklar som inte setts tidigare
+da	Fil med kendte værter	Accepter og gem værtsnøgler, der ikke er set før
+nb	Fil med kjente verter	Godta og lagre vertsnøkler som ikke er sett før
+fi	Tunnettujen isäntien tiedosto	Hyväksy ja tallenna aiemmin näkemättömät isäntäavaimet
+is	Skrá yfir þekkta hýsla	Samþykkja og skrá hýsillykla sem ekki hafa sést áður
+fo	Fíla við kendum hýsingum	Góðtak og goym hýsingarlyklar, ið ikki eru sæddir áður
+pl	Plik znanych hostów	Akceptuj i zapisuj nieznane wcześniej klucze hosta
+cs	Soubor známých hostitelů	Přijmout a uložit dosud neviděné klíče hostitele
+sk	Súbor známych hostiteľov	Prijať a uložiť doteraz nevidené kľúče hostiteľa
+sl	Datoteka znanih gostiteljev	Sprejmi in zapiši še nevidene ključe gostiteljev
+hr	Datoteka poznatih hostova	Prihvati i zapiši još neviđene ključeve hosta
+bs	Datoteka poznatih hostova	Prihvati i zapiši još neviđene ključeve hosta
+sr-Cyrl	Датотека познатих хостова	Прихвати и запиши још невиђене кључеве хоста
+mk	Датотека со познати хостови	Прифати и запиши клучеви на хост што не се видени досега
+bg	Файл с известни хостове	Приемане и запис на невиждани досега ключове на хостове
+ru	Файл известных узлов	Принимать и записывать ключи узлов, которых ещё не было
+uk	Файл відомих вузлів	Приймати й записувати ключі вузлів, яких ще не було
+be	Файл вядомых вузлоў	Прымаць і запісваць ключы вузлоў, якіх яшчэ не было
+et	Tuntud hostide fail	Nõustu varem nägemata hostivõtmetega ja salvesta need
+lv	Zināmo resursdatoru fails	Pieņemt un saglabāt iepriekš neredzētas resursdatoru atslēgas
+lt	Žinomų pagrindinių kompiuterių failas	Priimti ir įrašyti anksčiau nematytus pagrindinio kompiuterio raktus
+hu	Ismert gazdagépek fájlja	Korábban nem látott gazdagépkulcsok elfogadása és rögzítése
+ro	Fișierul gazdelor cunoscute	Acceptă și înregistrează cheile de gazdă nevăzute anterior
+sq	Skedari i hosteve të njohur	Prano dhe regjistro çelësat e hosteve të paparë më parë
+el	Αρχείο γνωστών κεντρικών υπολογιστών	Αποδοχή και καταγραφή κλειδιών κεντρικού υπολογιστή που δεν έχουν ξαναφανεί
+tr	Bilinen ana bilgisayarlar dosyası	Daha önce görülmemiş ana bilgisayar anahtarlarını kabul et ve kaydet
+az	Tanınmış hostlar faylı	Əvvəllər görülməmiş host açarlarını qəbul et və yadda saxla
+hy	Հայտնի հոսթերի ֆայլ	Ընդունել և գրանցել նախկինում չտեսնված հոսթի բանալիները
+ka	ცნობილი ჰოსტების ფაილი	ადრე უნახავი ჰოსტის გასაღებების მიღება და ჩაწერა
+ar	ملف المضيفين المعروفين	قبول مفاتيح المضيف غير المرئية من قبل وتسجيلها
+ur	معلوم ہوسٹس کی فائل	پہلے نہ دیکھی گئی ہوسٹ کیز قبول کریں اور محفوظ کریں
+hi	ज्ञात होस्ट फ़ाइल	पहले न देखी गई होस्ट कुंजियाँ स्वीकार करें और दर्ज करें
+mr	ज्ञात होस्ट फाइल	यापूर्वी न पाहिलेल्या होस्ट की स्वीकारा आणि नोंदवा
+bn	পরিচিত হোস্ট ফাইল	আগে না দেখা হোস্ট কী গ্রহণ ও লিপিবদ্ধ করুন
+ta	அறியப்பட்ட ஹோஸ்ட்கள் கோப்பு	முன்பு பார்க்காத ஹோஸ்ட் விசைகளை ஏற்றுப் பதிவுசெய்
+te	తెలిసిన హోస్ట్‌ల ఫైల్	ఇంతకు ముందు చూడని హోస్ట్ కీలను అంగీకరించి నమోదు చేయి
+vi	Tệp máy chủ đã biết	Chấp nhận và ghi lại khóa máy chủ chưa từng thấy
+id	Berkas host yang dikenal	Terima dan catat kunci host yang belum pernah terlihat
+ja	既知のホストファイル	未知のホスト鍵を受け入れて記録する
+ko	알려진 호스트 파일	처음 보는 호스트 키를 수락하고 기록
+zh-Hans	已知主机文件	接受并记录以前未见过的主机密钥
+zh-Hant	已知主機檔案	接受並記錄先前未見過的主機金鑰
+ca	Fitxer d'amfitrions coneguts	Accepta i desa les claus d'amfitrió no vistes abans
+eu	Ostalari ezagunen fitxategia	Onartu eta erregistratu aurretik ikusi gabeko ostalari-gakoak
+gl	Ficheiro de hosts coñecidos	Aceptar e rexistrar as claves de host non vistas antes
+cy	Ffeil gwesteiwyr hysbys	Derbyn a chofnodi allweddi gwesteiwr nas gwelwyd o'r blaen
+ga	Comhad óstach aitheanta	Glac le heochracha óstaigh nach bhfacthas roimhe agus taifead iad
+mt	Fajl tal-hosts magħrufa	Aċċetta u irreġistra ċwievet tal-host li ma dehrux qabel
+lb	Fichier vu bekannten Hosten	Net bekannte Host-Schlësselen akzeptéieren a späicheren
+rm	Datoteca dals hosts enconuschents	Acceptar e registrar clavs da host betg vesidas fin ussa
+pcm	Known hosts file	Accept and keep host keys wey we never see before

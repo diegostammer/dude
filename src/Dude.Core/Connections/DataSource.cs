@@ -139,6 +139,90 @@ public sealed record SessionTemplate
     }
 }
 
+/// <summary>
+/// A named variant of one data source's connection settings: another user, another network route (SSH, proxy, tunnel
+/// command or shared network profile), another TLS setup. The data source's active variant (<see cref="DataSource.ActiveVariant"/>)
+/// is what new connections use. Unlike shared connection profiles (<see cref="NetworkProfile"/>, <see cref="CredentialProfile"/>),
+/// a variant belongs to its data source only and covers the whole route; unlike a session template it is not chosen per
+/// console but switched for the data source.
+/// </summary>
+public sealed record ConnectionVariant
+{
+    public string Name { get; init; } = string.Empty;
+
+    public Transport Transport { get; init; } = Transport.Tcp;
+
+    public string Host { get; init; } = "localhost";
+
+    public int? Port { get; init; }
+
+    public string? SocketPath { get; init; }
+
+    public string? User { get; init; }
+
+    public Guid? CredentialProfileId { get; init; }
+
+    public PasswordSource PasswordSource { get; init; } = PasswordSource.Saved;
+
+    public string? PasswordCommand { get; init; }
+
+    public TlsSettings Tls { get; init; } = new();
+
+    public SshSettings Ssh { get; init; } = new();
+
+    public ProxySettings Proxy { get; init; } = new();
+
+    public TunnelCommand Tunnel { get; init; } = new();
+
+    public Guid? NetworkProfileId { get; init; }
+
+    /// <summary>The connection settings of <paramref name="source"/> under <paramref name="name"/>.</summary>
+    public static ConnectionVariant From(string name, DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return new()
+        {
+            Name = name,
+            Transport = source.Transport,
+            Host = source.Host,
+            Port = source.Port,
+            SocketPath = source.SocketPath,
+            User = source.User,
+            CredentialProfileId = source.CredentialProfileId,
+            PasswordSource = source.PasswordSource,
+            PasswordCommand = source.PasswordCommand,
+            Tls = source.Tls,
+            Ssh = source.Ssh,
+            Proxy = source.Proxy,
+            Tunnel = source.Tunnel,
+            NetworkProfileId = source.NetworkProfileId,
+        };
+    }
+
+    /// <summary>The data source with this variant's connection settings (its secrets are the variant's own).</summary>
+    public DataSource ApplyTo(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return source with
+        {
+            Transport = Transport,
+            Host = Host,
+            Port = Port,
+            SocketPath = SocketPath,
+            User = User,
+            CredentialProfileId = CredentialProfileId,
+            PasswordSource = PasswordSource,
+            PasswordCommand = PasswordCommand,
+            Tls = Tls,
+            Ssh = Ssh,
+            Proxy = Proxy,
+            Tunnel = Tunnel,
+            NetworkProfileId = NetworkProfileId,
+            VariantName = Name,
+        };
+    }
+}
+
 /// <summary>When generated SQL qualifies names with their schema.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SchemaQualification>))]
 public enum SchemaQualification
@@ -414,6 +498,23 @@ public sealed record DataSource
     /// <summary>Named overrides for new sessions (another user, read-only, startup script, driver).</summary>
     public IReadOnlyList<SessionTemplate> SessionTemplates { get; init; } = [];
 
+    /// <summary>Named variants of the connection settings (another user, route or TLS setup).</summary>
+    public IReadOnlyList<ConnectionVariant> Variants { get; init; } = [];
+
+    /// <summary>The variant new connections use; null uses the data source's own settings.</summary>
+    public string? ActiveVariant { get; init; }
+
+    /// <summary>The variant applied to this copy of the data source (not saved).</summary>
+    [JsonIgnore]
+    public string? VariantName { get; init; }
+
+    /// <summary>The settings new connections use: the active variant applied, or the data source as it is.</summary>
+    public DataSource WithActiveVariant() =>
+        VariantName is null && ActiveVariant is { } name && Variants.FirstOrDefault(v => v.Name == name) is { } variant ? variant.ApplyTo(this) : this;
+
+    /// <summary>The data source and each of its variants applied (each has its own secrets).</summary>
+    public IReadOnlyList<DataSource> SelfAndVariants() => [this, .. Variants.Select(v => v.ApplyTo(this))];
+
     /// <summary>The session template applied to this copy of the data source (not saved).</summary>
     [JsonIgnore]
     public string? SessionTemplateName { get; init; }
@@ -523,7 +624,11 @@ public sealed record DataSource
 
     /// <summary>Key of the saved password in the secret store (each session template has its own).</summary>
     [JsonIgnore]
-    public string SecretKey => SessionTemplateName is null ? $"datasource:{Id:N}:password" : $"datasource:{Id:N}:template:{SessionTemplateName}:password";
+    public string SecretKey => SessionTemplateName is null ? $"{SecretPrefix}:password" : $"{SecretPrefix}:template:{SessionTemplateName}:password";
+
+    /// <summary>Where the data source's secrets are kept: its own, or those of the variant applied.</summary>
+    [JsonIgnore]
+    public string SecretPrefix => VariantName is null ? $"datasource:{Id:N}" : $"datasource:{Id:N}:variant:{VariantName}";
 
     /// <summary>Key of the AWS secret access key in the secret store.</summary>
     [JsonIgnore]
@@ -544,7 +649,7 @@ public sealed record DataSource
         : Name;
 
     /// <summary>Key of the SSH password or key passphrase of hop <paramref name="index"/>.</summary>
-    public string SshSecretKey(int index) => $"datasource:{Id:N}:ssh:{index}";
+    public string SshSecretKey(int index) => $"{SecretPrefix}:ssh:{index}";
 
     /// <summary>The full folder path plus name, e.g. "Production/EU/orders".</summary>
     [JsonIgnore]

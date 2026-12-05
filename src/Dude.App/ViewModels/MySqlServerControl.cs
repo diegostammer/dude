@@ -101,6 +101,8 @@ public sealed partial class MySqlServerControlViewModel : SourceDocument
         SshPort = settings.SshPort;
         SshUser = settings.SshUser;
         SshKey = settings.SshKey;
+        SshKnownHosts = settings.SshKnownHosts;
+        SshAcceptNewHostKeys = settings.SshAcceptNewHostKeys;
         StartLine = settings.Start;
         StopLine = settings.Stop;
         StatusLine = settings.Status;
@@ -142,6 +144,13 @@ public sealed partial class MySqlServerControlViewModel : SourceDocument
 
     [ObservableProperty]
     public partial string SshKey { get; set; }
+
+    /// <summary>The known-hosts file ssh checks the host's key against (~/.ssh/known_hosts by default).</summary>
+    [ObservableProperty]
+    public partial string SshKnownHosts { get; set; }
+
+    [ObservableProperty]
+    public partial bool SshAcceptNewHostKeys { get; set; }
 
     [ObservableProperty]
     public partial string StartLine { get; set; }
@@ -193,6 +202,8 @@ public sealed partial class MySqlServerControlViewModel : SourceDocument
         SshPort = SshPort,
         SshUser = SshUser,
         SshKey = SshKey,
+        SshKnownHosts = SshKnownHosts,
+        SshAcceptNewHostKeys = SshAcceptNewHostKeys,
         Start = StartLine,
         Stop = StopLine,
         Status = StatusLine,

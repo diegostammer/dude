@@ -41,7 +41,7 @@ public sealed partial class MainWindowViewModel
             Factory.OpenDocument(document);
         };
         explorer.CliRequested += (_, source) =>
-            ((CliConsoleViewModel)Factory.OpenDocument(new CliConsoleViewModel(_services, source) { AskText = (title, text) => Prompt.AskAsync(title, text) })).Start();
+            ((CliConsoleViewModel)Factory.OpenDocument(new CliConsoleViewModel(_services, source.WithActiveVariant()) { AskText = (title, text) => Prompt.AskAsync(title, text) })).Start();
         Factory.DocumentClosed += (_, document) => (document as CliConsoleViewModel)?.Dispose();
         explorer.VirtualRulesRequested += (_, node) => Factory.OpenDocument(new VirtualRulesViewModel(_services, explorer, node));
         explorer.Choose = Choice.AskAsync;

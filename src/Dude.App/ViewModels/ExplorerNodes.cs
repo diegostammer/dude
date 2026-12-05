@@ -37,13 +37,19 @@ public sealed partial class DataSourceNode : ExplorerNode
     public override string Icon => Source.Icon ?? Type.Icon ?? "Database";
 
     /// <summary>Where it connects; nothing in privacy mode.</summary>
-    public override string? Detail => Owner.Options.HideHosts ? null : Source.Database is null ? Source.Host : $"{Source.Database}@{Source.Host}";
+    public override string? Detail => Owner.Options.HideHosts ? null : Source.WithActiveVariant() is var shown && shown.Database is null ? shown.Host : $"{shown.Database}@{shown.Host}";
+
+    /// <summary>The connection variant new connections use, or null for the data source's own settings.</summary>
+    public string? Variant => Source.ActiveVariant;
+
+    public bool HasVariant => Variant is not null;
 
     /// <summary>The connection type (Development, Production, a custom one…).</summary>
     public ConnectionType Type => ConnectionTypes.Find(Source.ConnectionType, Owner.Services.DataSources.ConnectionTypes);
 
     /// <summary>Tooltip: where it connects and its connection type.</summary>
-    public string ToolTip => (Detail is null ? string.Empty : Detail + "\n") + $"{Loc.Instance["DataSource.Type"]}: {Type.Name}";
+    public string ToolTip => (Detail is null ? string.Empty : Detail + "\n") + $"{Loc.Instance["DataSource.Type"]}: {Type.Name}"
+        + (Variant is null ? string.Empty : "\n" + Loc.Instance.Format("Variants.Active", Variant));
 
     /// <summary>Accent colour of the data source (its own or its connection type's).</summary>
     public string Color => ConnectionTypes.ColorOf(Source, Owner.Services.DataSources.ConnectionTypes);
@@ -83,6 +89,8 @@ public sealed partial class DataSourceNode : ExplorerNode
         OnPropertyChanged(nameof(Label));
         OnPropertyChanged(nameof(TagChips));
         OnPropertyChanged(nameof(Detail));
+        OnPropertyChanged(nameof(Variant));
+        OnPropertyChanged(nameof(HasVariant));
         OnPropertyChanged(nameof(Color));
         OnPropertyChanged(nameof(Icon));
         OnPropertyChanged(nameof(Type));

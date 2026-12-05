@@ -257,6 +257,7 @@
             <Separator IsVisible="{Binding HasDefinition}" />
             <MenuItem Header="{l:Tr Explorer.Console}" Command="{Binding OpenConsoleCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.ConsoleWithTemplate}" Command="{Binding OpenConsoleWithTemplateCommand}" IsVisible="{Binding IsSourceSelected}" />
+            <MenuItem Header="{l:Tr Explorer.SwitchVariant}" Command="{Binding SwitchVariantCommand}" IsVisible="{Binding IsSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.More}" IsVisible="{Binding IsDataSourceNodeSelected}">
               <MenuItem Header="{l:Tr Cli.Open}" Command="{Binding OpenCliCommand}" IsVisible="{Binding CanOpenCli}" />
@@ -364,6 +365,12 @@
               </ItemsControl>
               <c:Icon Kind="Star" Width="12" Height="12" Foreground="#D29922" IsVisible="{Binding IsStarred}"
                       ToolTip.Tip="{l:Tr Properties.Starred}" />
+              <Border Classes="card" Padding="5,0" CornerRadius="6" IsVisible="{Binding HasVariant}" ToolTip.Tip="{l:Tr Variants.Title}">
+                <StackPanel Orientation="Horizontal" Spacing="3">
+                  <c:Icon Kind="ArrowRightLeft" Width="10" Height="10" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Variant}" FontSize="10" VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
               <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
               <Ellipse Width="6" Height="6" Fill="#3FB950" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
             </StackPanel>
