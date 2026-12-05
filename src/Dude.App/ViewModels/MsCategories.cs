@@ -631,7 +631,8 @@ public static partial class MsCategories
             Text("function", "CLASSIFIER_FUNCTION", "dbo.dude_classifier"),
             Choice("match", "Ms.F.ClassifyBy", ["SUSER_SNAME()", "APP_NAME()"]),
             Lines("rules", "Ms.F.ClassifierRules", row.Name is "internal" or "default" ? string.Empty : $"name = {row.Name}"),
-        ]) { Hint = string.Join(", ", groups) };
+        ])
+        { Hint = string.Join(", ", groups) };
     }
 
     // ---- Database Mail ---------------------------------------------------------------------------------------------
