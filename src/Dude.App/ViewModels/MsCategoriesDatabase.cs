@@ -168,7 +168,7 @@ public static partial class MsCategories
             SELECT CONCAT(OBJECT_SCHEMA_NAME(i.object_id), '.', OBJECT_NAME(i.object_id), '.', i.name) AS name, i.type_desc AS type,
               CONCAT(CAST(ROUND(ISNULL(MAX(s.avg_fragmentation_in_percent), 0), 1) AS decimal(5, 1)), '%') AS fragmentation, ISNULL(SUM(s.page_count), 0) AS pages,
               CASE i.is_disabled WHEN 1 THEN 'DISABLED' ELSE '' END AS state
-            FROM sys.indexes i OUTER APPLY sys.dm_db_index_physical_stats(DB_ID(), i.object_id, i.index_id, NULL, 'LIMITED') s
+            FROM sys.indexes i OUTER APPLY (SELECT avg_fragmentation_in_percent, page_count FROM sys.dm_db_index_physical_stats(DB_ID(), i.object_id, i.index_id, NULL, 'LIMITED') WHERE i.is_disabled = 0) s
             WHERE i.index_id > 0 AND OBJECTPROPERTY(i.object_id, 'IsUserTable') = 1 AND i.type IN (1, 2, 5, 6)
             GROUP BY i.object_id, i.name, i.type_desc, i.is_disabled ORDER BY 1
             """)

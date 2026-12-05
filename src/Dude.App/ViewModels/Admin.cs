@@ -109,7 +109,11 @@ public abstract partial class AdminDocument : SourceDocument
         }
 
         await RefreshAsync().ConfigureAwait(true);
-        Status = Loc.Instance.Format("Admin.Done", statements.Count);
+        if (!StatusIsError)
+        {
+            Status = Loc.Instance.Format("Admin.Done", statements.Count); // a failed reload keeps its message
+        }
+
         return true;
     }
 
