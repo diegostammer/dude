@@ -114,6 +114,8 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         ToolTip.GetTip(margin).ShouldBe(Loc("Inspect.FunctionSpace", "COUNT"));
         u.Hover(margin, new Avalonia.Point(7, Middle(1)));
         ToolTip.GetTip(margin).ShouldBeNull("spelling is listed, not marked");
+        u.Hover(margin, new Avalonia.Point(7, margin.Bounds.Height - 2));
+        ToolTip.GetTip(margin).ShouldBeNull("below the text");
         h.Screenshot(console.Dialect.Product == "MariaDB" ? "mariadb-problems" : "mysql-problems");
 
         // The Problems tab lists them; picking one selects the offending text.
@@ -452,6 +454,19 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
             u.ClickRow(h.In<ListBox>(console, T("Snippets.List")), "orders_over");
             u.Click(h.In<Button>(console, T("Snippets.Delete")));
             await Until(() => console.Snippets.All(s => s.Origin != SnippetOrigin.Shared), "the shared snippet removed");
+
+            // One of mine for every dialect (made on the settings page) is shared for every dialect.
+            h.Services.Settings.Current.Templates.Add(new Dude.Sql.Editing.SqlTemplate("any_db", string.Empty, "SELECT 1"));
+            u.Click(h.In<Button>(console, T("Snippets.Refresh")));
+            await Until(() => console.Snippets.Any(s => s.Name == "any_db"), "the snippet of mine");
+            u.ClickRow(h.In<ListBox>(console, T("Snippets.List")), "any_db");
+            u.Click(h.In<Button>(console, T("Snippets.Share")));
+            await Until(() => console.SelectedSnippet is { Origin: SnippetOrigin.Shared, Name: "any_db" }, "the shared snippet");
+            console.SelectedSnippet!.Template.Dialect.ShouldBeNull();
+            u.Click(h.In<Button>(console, T("Snippets.Delete")));
+            await Until(() => console.Snippets.All(s => s.Origin != SnippetOrigin.Shared), "the shared snippet removed");
+            u.ClickRow(h.In<ListBox>(console, T("Snippets.List")), "any_db");
+            u.Click(h.In<Button>(console, T("Snippets.Delete")));
 
             // Mine are removed the same way; built-in ones cannot be changed.
             u.Click(h.In<Button>(console, T("Snippets.Add")));

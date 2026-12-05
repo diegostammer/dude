@@ -59,7 +59,7 @@ public sealed partial class QueryConsoleViewModel
         Problems.Where(p => p.IsMarked && p.Line == line).Select(p => (ProblemKind?)p.Kind).Min();
 
     /// <summary>Records a server error of a statement that starts at <paramref name="statementStart"/> in the text.</summary>
-    private void AddServerError(string statement, int statementStart, Sdk.Sessions.ServerMessage error)
+    internal void AddServerError(string statement, int statementStart, Sdk.Sessions.ServerMessage error)
     {
         if (statementStart < 0 || statementStart + statement.Length > Text.Length)
         {

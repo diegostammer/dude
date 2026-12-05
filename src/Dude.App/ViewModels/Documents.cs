@@ -304,7 +304,7 @@ public sealed partial class FileDocumentViewModel : DudeDocument
             IsModified = false;
             FrontMatter = Core.Files.FrontMatter.Parse(Text);
             Rules = TextSettings.UseEditorConfig ? Core.Files.EditorConfig.Resolve(Path!) : Core.Files.EditorConfigRules.None;
-            LineBreak = Rules.EndOfLine?.ToUpperInvariant() ?? LineBreakOf(Text);
+            LineBreak = Rules.EndOfLine is { } endOfLine ? endOfLine.ToUpperInvariant() : LineBreakOf(Text);
             SetDefaultTitle(FrontMatter.Title ?? System.IO.Path.GetFileName(Path!));
             OnPropertyChanged(nameof(TruncatedNotice));
         }
