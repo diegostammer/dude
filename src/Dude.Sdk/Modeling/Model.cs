@@ -437,6 +437,8 @@ public sealed class ModelNote
 /// <summary>A user (name@host) or a role, its roles and its privileges.</summary>
 public sealed class ModelUser
 {
+    public string Id { get; set; } = DataModel.NewId();
+
     public string Name { get; set; } = string.Empty;
 
     public string Host { get; set; } = "%";

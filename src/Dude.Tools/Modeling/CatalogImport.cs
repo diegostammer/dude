@@ -139,7 +139,7 @@ public static class CatalogImport
     }
 
     /// <summary>"`name`(10) DESC" → name, 10, descending; an expression "(lower(x))" stays as it is.</summary>
-    internal static ModelIndexColumn Part(string part)
+    public static ModelIndexColumn Part(string part)
     {
         var text = part.Trim();
         var descending = text.EndsWith(" DESC", StringComparison.OrdinalIgnoreCase);

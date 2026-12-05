@@ -219,6 +219,33 @@ public sealed class PowerShellSettings
     public string EditorServices { get; set; } = string.Empty;
 }
 
+/// <summary>Data modelling and the table designer.</summary>
+public sealed class ModelingSettings
+{
+    /// <summary>How many model changes undo keeps.</summary>
+    public int UndoSteps { get; set; } = 100;
+
+    /// <summary>Seconds between automatic saves of a changed model; 0 turns auto-save off.</summary>
+    public int AutoSaveSeconds { get; set; } = 60;
+
+    /// <summary>The ALGORITHM clause the table designer's ALTER TABLE uses by default (DEFAULT leaves it out).</summary>
+    public string AlterAlgorithm { get; set; } = "DEFAULT";
+
+    /// <summary>The LOCK clause the table designer's ALTER TABLE uses by default (DEFAULT leaves it out).</summary>
+    public string AlterLock { get; set; } = "DEFAULT";
+
+    /// <summary>Table templates: new tables can start from one (one column per line: name TYPE [PK NN UQ AI UN ZF B DEFAULT x]).</summary>
+    public List<TableTemplate> TableTemplates { get; set; } = [new() { Name = "audit", Columns = "id BIGINT PK AI UN\ncreated_at TIMESTAMP NN DEFAULT CURRENT_TIMESTAMP\nupdated_at TIMESTAMP" }];
+}
+
+/// <summary>A reusable set of columns for new tables.</summary>
+public sealed class TableTemplate
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string Columns { get; set; } = string.Empty;
+}
+
 /// <summary>.NET runtime options applied at launch (DUDE's counterpart of JVM options).</summary>
 public sealed class RuntimeSettings
 {
@@ -375,6 +402,9 @@ public sealed class AppSettings
     public TerminalSettings Terminal { get; set; } = new();
 
     public PowerShellSettings PowerShell { get; set; } = new();
+
+    /// <summary>Data modelling and the table designer.</summary>
+    public ModelingSettings Modeling { get; set; } = new();
 
     public RuntimeSettings Runtime { get; set; } = new();
 
