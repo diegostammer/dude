@@ -141,6 +141,7 @@ public class MySqlToolsUnitTests
         copied.ShouldBeEmpty();
 
         var row = new ServerVariableRow(new ServerVariable("sql_mode", "STRICT", "session") { Category = "General" }, false);
+        row.Scope.ShouldBe("session");
         (row.Category, row.PersistedText, new ServerVariableRow(new ServerVariable("x", "1"), true).Category).ShouldBe(("General", string.Empty, string.Empty));
         variables.Selected = row;
         variables.RemoveFromGroup(); // not one of the user's groups
@@ -226,7 +227,7 @@ public class MySqlToolsUnitTests
     }
 
     [AvaloniaFact]
-    public void Backups_fall_back_to_a_format_the_product_has_and_offer_a_consistency_only_where_the_tools_do()
+    public async Task Backups_fall_back_to_a_format_the_product_has_and_offer_a_consistency_only_where_the_tools_do()
     {
         using var h = new Harness();
         var source = MySql(h);
@@ -259,6 +260,11 @@ public class MySqlToolsUnitTests
         h.ViewModel.CreateDocument(BackupDocumentViewModel.KindName, $"{BackupDocumentViewModel.KindName}:{source.Id:N}").ShouldBeOfType<BackupDocumentViewModel>().ServerProduct.ShouldBeNull();
         h.ViewModel.Factory.Explorer.Rebuild();
         h.ViewModel.CreateDocument(RestoreDocumentViewModel.KindName, $"{RestoreDocumentViewModel.KindName}:{source.Id:N}").ShouldBeOfType<RestoreDocumentViewModel>().ServerProduct.ShouldBeNull();
+
+        var outside = new DataSource { Name = "Outside", DriverId = "mysql", Host = "localhost", Port = 1 };
+        var dump = Path.Combine(h.Root, "outside.sql");
+        File.WriteAllText(dump, "SELECT 1;");
+        (await h.ViewModel.ImportDumpAsync(dump, outside)).ShouldNotBeNull().ServerProduct.ShouldBeNull("a data source the explorer does not show");
 
         var pg = h.Services.DataSources.Save(new DataSource { Name = "Pg", Host = "localhost", Port = 5432, Database = "shop" });
         new RestoreDocumentViewModel(h.Services, pg).Format.Value.ShouldBe(DumpFormat.Custom);
@@ -431,7 +437,7 @@ public class MySqlAccountStatementTests(MySqlUi my)
             using var h = new Harness();
             var accounts = new MySqlUsersViewModel(h.Services, my.Add(h));
             accounts.EnsureStarted();
-            await Until(() => accounts.Accounts.Any(a => a.User == open), "the accounts");
+            await Until(() => !accounts.IsBusy && accounts.GlobalPrivileges.Count > 0 && accounts.Accounts.Any(a => a.User == open), "the accounts");
             accounts.Selected = accounts.Accounts.Single(a => a.User == locked);
             await Until(() => accounts.Roles.Any(r => r.WasGranted), "the account");
             accounts.Statements().ShouldBeEmpty();
@@ -492,6 +498,11 @@ public class MySqlAccountStatementTests(MySqlUi my)
             await Until(() => accounts.TlsRequirement == "SSL" && accounts.Expiry.Value == ExpiryPolicy.Never && accounts.Statements().Count == 0, "the other account");
             accounts.Expiry = accounts.ExpiryPolicies[0];
             accounts.Statements().ShouldBe([$"ALTER USER '{open}'@'%' PASSWORD EXPIRE DEFAULT"]);
+
+            // A random password, copied with nobody listening.
+            await accounts.RandomPassword();
+            accounts.GeneratedPassword.ShouldNotBeEmpty(accounts.Status);
+            accounts.CopyGenerated();
         }
         finally
         {
@@ -515,5 +526,10 @@ public class MySqlReportsEdgeTests(MySqlUi my)
         reports.CopyRows();
         reports.CopyQuery();
         reports.PageSql().ShouldNotBeNull();
+        reports.SelectedRows.Clear();
+        var copied = new List<string>();
+        reports.CopyRequested += (_, text) => copied.Add(text);
+        reports.CopyRows();
+        copied.ShouldHaveSingleItem().ShouldStartWith(string.Join('\t', reports.Table.Columns));
     }
 }
