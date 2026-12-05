@@ -189,3 +189,4 @@ CONN-0215: {status: exception-candidate, reason: "Proposed equivalent: DUDE ship
 CONN-0343: {milestone: M13, reason: "A catalogue of native connections to every engine family (Oracle, SQL Server, Db2, SAP, Teradata, Snowflake, Databricks, ODBC): complete only when all engines exist (M3-M12)."}
 XFER-0044: {milestone: M5, reason: "Migration wizard that converts third-party databases to Oracle: needs the Oracle driver (M5)."}
 EXTN-0057: {status: exception-candidate, reason: "Proposed equivalent: MySQL Utilities reached end of life (replaced by MySQL Shell); DUDE opens MySQL Shell with the session instead."}
+EDIT-0104: {milestone: M7, reason: "Clause tabs belong to the visual query builder, which is built in M7 (EDIT-0101/0102, DSGN-0052..0054)."}

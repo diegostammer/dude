@@ -11751,7 +11751,7 @@
   - Query tabs
   - Query versus file tabs
   - SQL query tabs
-  milestone: M3
+  milestone: M7
   acceptance: null
   tests: []
   status: planned

@@ -27,11 +27,11 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 |---|---|
 | M1 | 95 |
 | M2 | 924 |
-| M3 | 267 |
+| M3 | 266 |
 | M4 | 505 |
 | M5 | 460 |
 | M6 | 202 |
-| M7 | 242 |
+| M7 | 243 |
 | M8 | 100 |
 | M9 | 240 |
 | M10 | 105 |
@@ -733,7 +733,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EDIT-0101 | Query builder column, aggregate and grouping settings | generic | M7 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0102 | Query builder joins, conditions and sorting | generic | M7 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  | ✔ |
 | EDIT-0103 | Insert generated UUID | generic | M2 |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |
-| EDIT-0104 | Query builder clause tabs | mysql | M3 |  | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |  | ✔ |  |
+| EDIT-0104 | Query builder clause tabs | mysql | M7 |  | ✔ | ✔ |  |  |  |  |  | ✔ |  |  |  |  |  | ✔ |  |
 | EDIT-0105 | SQL formatting | generic | M2 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
 | EDIT-0106 | SQL front matter metadata in scripts | generic | M2 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
 | EDIT-0107 | Filter saved scripts by connection and database | generic | M2 |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |
