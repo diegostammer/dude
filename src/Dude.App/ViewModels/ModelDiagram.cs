@@ -612,7 +612,10 @@ public sealed partial class DiagramViewModel : ObservableObject
     public Task ExportPostScript() => ExportAsync(".eps", path => File.WriteAllText(path, DiagramExport.PostScript(PlainScene, Bounds, Diagram.Name)));
 
     [RelayCommand]
-    public Task ExportPng() => ExportAsync(".png", path => Controls.SceneDrawing.Png(PlainScene, Bounds, path));
+    public Task ExportPng() => ExportAsync(".png", SavePng);
+
+    /// <summary>Writes the diagram as a PNG image (the command line's --export-png).</summary>
+    public void SavePng(string path) => Controls.SceneDrawing.Png(PlainScene, Bounds, path);
 
     /// <summary>Prints the diagram to a PDF that fits it on A4 pages (as DUDE prints scripts).</summary>
     [RelayCommand]

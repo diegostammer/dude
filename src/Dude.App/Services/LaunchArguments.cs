@@ -17,7 +17,7 @@ public static class LaunchArguments
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
-            var isPath = !arg.StartsWith('-') && (i == 0 || args[i - 1] is not ("--config-dir" or "--lang" or "--log-level" or "--screenshot"));
+            var isPath = !arg.StartsWith('-') && (i == 0 || args[i - 1] is not ("--config-dir" or "--lang" or "--log-level" or "--screenshot" or "--diagram"));
             result.Add(isPath ? Path.GetFullPath(arg, workingDirectory) : arg);
         }
 
