@@ -129,6 +129,27 @@ public sealed class PlanUnitTests
     }
 
     [Fact]
+    public void Cached_and_live_plans_without_statement_text_are_read_and_their_kind_told_apart()
+    {
+        const string cached = """<StmtSimple StatementType="SELECT"><QueryPlan><RelOp NodeId="0" PhysicalOp="Table Scan" LogicalOp="Table Scan" EstimateRows="1" /></QueryPlan></StmtSimple>""";
+        const string empty = """<StmtSimple StatementType="SET" />""";
+        var plan = SqlServerSession.ParseShowplan(Document(empty + cached));
+        plan.Analyzed.ShouldBeFalse();
+        plan.Root.Operation.ShouldBe("SELECT");
+        plan.Root.Children.Single().Operation.ShouldBe("Table Scan");
+        const string live = """
+            <StmtSimple StatementType="SELECT"><QueryPlan><RelOp NodeId="0" PhysicalOp="Table Scan" LogicalOp="Table Scan" EstimateRows="1">
+              <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="3" ActualExecutions="1" /></RunTimeInformation>
+            </RelOp></QueryPlan></StmtSimple>
+            """;
+        var actual = SqlServerSession.ParseShowplan(Document(live));
+        actual.Analyzed.ShouldBeTrue();
+        actual.Root.Children.Single().ActualRows.ShouldBe(3);
+        Should.Throw<ArgumentNullException>(() => SqlServerSession.ParseShowplan(null!));
+        Should.Throw<System.Xml.XmlException>(() => SqlServerSession.ParseShowplan("not xml"));
+    }
+
+    [Fact]
     public void A_batch_without_plans_is_an_error() =>
         Should.Throw<InvalidOperationException>(() => SqlServerSession.ParsePlans([Document(string.Empty)], analyzed: false));
 
@@ -175,10 +196,10 @@ public sealed class PlanUnitTests
     [Fact]
     public void A_saved_plan_is_actual_when_it_carries_run_time_counters()
     {
-        SqlServerSession.ParsePlan("  " + Document(ParallelStatement) + "\n").Analyzed.ShouldBeTrue();
-        var estimated = SqlServerSession.ParsePlan(Document(ParallelStatement.Replace("RunTimeInformation", "Ignored", StringComparison.Ordinal)));
+        SqlServerSession.ParseShowplan("  " + Document(ParallelStatement) + "\n").Analyzed.ShouldBeTrue();
+        var estimated = SqlServerSession.ParseShowplan(Document(ParallelStatement.Replace("RunTimeInformation", "Ignored", StringComparison.Ordinal)));
         estimated.Analyzed.ShouldBeFalse();
         estimated.Root.Operation.ShouldBe("SELECT");
-        Should.Throw<ArgumentNullException>(() => SqlServerSession.ParsePlan(null!));
+        Should.Throw<ArgumentNullException>(() => SqlServerSession.ParseShowplan(null!));
     }
 }

@@ -1,0 +1,60 @@
+@keys SqlPlan.Live,SqlPlan.Finished,SqlPlan.NotAPlan
+en	Live: read again every second	The query has ended; the plan shows its last counts.	The text is not a SQL Server showplan (XML).
+de	Live: wird jede Sekunde neu gelesen	Die Abfrage ist beendet; der Plan zeigt ihre letzten Zählwerte.	Der Text ist kein SQL Server-Showplan (XML).
+fr	En direct : relu chaque seconde	La requête est terminée ; le plan affiche ses derniers compteurs.	Le texte n’est pas un plan d’exécution SQL Server (XML).
+es	En vivo: se lee de nuevo cada segundo	La consulta ha terminado; el plan muestra sus últimos recuentos.	El texto no es un plan de presentación de SQL Server (XML).
+it	In tempo reale: riletto ogni secondo	La query è terminata; il piano mostra i suoi ultimi conteggi.	Il testo non è uno showplan di SQL Server (XML).
+pt-BR	Ao vivo: lido novamente a cada segundo	A consulta terminou; o plano mostra suas últimas contagens.	O texto não é um plano de execução do SQL Server (XML).
+pt-PT	Em direto: lido novamente a cada segundo	A consulta terminou; o plano mostra as suas últimas contagens.	O texto não é um plano de execução do SQL Server (XML).
+nl	Live: elke seconde opnieuw gelezen	De query is beëindigd; het plan toont de laatste tellingen.	De tekst is geen SQL Server-showplan (XML).
+sv	Live: läses om varje sekund	Frågan har avslutats; planen visar de senaste värdena.	Texten är ingen SQL Server-showplan (XML).
+da	Live: læses igen hvert sekund	Forespørgslen er afsluttet; planen viser de seneste tal.	Teksten er ikke en SQL Server-showplan (XML).
+nb	Live: leses på nytt hvert sekund	Spørringen er avsluttet; planen viser de siste tallene.	Teksten er ikke en SQL Server-showplan (XML).
+fi	Reaaliaikainen: luetaan uudelleen joka sekunti	Kysely on päättynyt; suunnitelma näyttää viimeisimmät laskurit.	Teksti ei ole SQL Server -suoritussuunnitelma (XML).
+is	Lifandi: lesið aftur á hverri sekúndu	Fyrirspurninni er lokið; áætlunin sýnir síðustu tölur hennar.	Textinn er ekki SQL Server-keyrsluáætlun (XML).
+fo	Beinleiðis: lisið aftur hvønn sekund	Fyrispurningurin er liðugur; ætlanin vísir seinastu tølini.	Teksturin er ikki ein SQL Server-showplan (XML).
+pl	Na żywo: odczytywany co sekundę	Zapytanie się zakończyło; plan pokazuje ostatnie liczniki.	Tekst nie jest planem wykonania SQL Server (XML).
+cs	Živě: znovu načítáno každou sekundu	Dotaz skončil; plán ukazuje jeho poslední hodnoty.	Text není plán provádění SQL Serveru (XML).
+sk	Naživo: znova načítané každú sekundu	Dotaz skončil; plán ukazuje jeho posledné hodnoty.	Text nie je plán vykonania SQL Servera (XML).
+sl	V živo: znova prebrano vsako sekundo	Poizvedba se je končala; načrt prikazuje zadnje vrednosti.	Besedilo ni načrt izvajanja SQL Server (XML).
+hr	Uživo: ponovno se čita svake sekunde	Upit je završio; plan prikazuje posljednje brojače.	Tekst nije plan izvršavanja SQL Servera (XML).
+bs	Uživo: ponovo se čita svake sekunde	Upit je završen; plan prikazuje posljednje brojače.	Tekst nije plan izvršavanja SQL Servera (XML).
+sr-Cyrl	Уживо: поново се чита сваке секунде	Упит је завршен; план приказује последње бројаче.	Текст није план извршавања SQL Server-а (XML).
+mk	Во живо: повторно се чита секоја секунда	Прашалникот заврши; планот ги прикажува последните бројачи.	Текстот не е план на извршување на SQL Server (XML).
+bg	На живо: чете се отново всяка секунда	Заявката приключи; планът показва последните ѝ броячи.	Текстът не е план за изпълнение на SQL Server (XML).
+ru	В реальном времени: перечитывается каждую секунду	Запрос завершён; план показывает последние значения счётчиков.	Текст не является планом выполнения SQL Server (XML).
+uk	Наживо: перечитується щосекунди	Запит завершено; план показує останні значення лічильників.	Текст не є планом виконання SQL Server (XML).
+be	Ужывую: перачытваецца кожную секунду	Запыт завершаны; план паказвае апошнія значэнні лічыльнікаў.	Тэкст не з’яўляецца планам выканання SQL Server (XML).
+et	Reaalajas: loetakse uuesti iga sekund	Päring on lõppenud; plaan näitab viimaseid loendureid.	Tekst pole SQL Serveri täitmisplaan (XML).
+lv	Tiešsaistē: tiek nolasīts ik sekundi	Vaicājums ir beidzies; plāns rāda pēdējos skaitītājus.	Teksts nav SQL Server izpildes plāns (XML).
+lt	Tiesiogiai: skaitoma kas sekundę	Užklausa baigėsi; planas rodo paskutinius skaitiklius.	Tekstas nėra SQL Server vykdymo planas (XML).
+hu	Élő: másodpercenként újraolvasva	A lekérdezés véget ért; a terv a legutolsó számlálóit mutatja.	A szöveg nem SQL Server végrehajtási terv (XML).
+ro	În timp real: recitit în fiecare secundă	Interogarea s-a încheiat; planul arată ultimele contoare.	Textul nu este un plan de execuție SQL Server (XML).
+sq	Drejtpërdrejt: lexohet sërish çdo sekondë	Pyetja përfundoi; plani tregon numëruesit e fundit.	Teksti nuk është plan ekzekutimi i SQL Server (XML).
+el	Ζωντανά: διαβάζεται ξανά κάθε δευτερόλεπτο	Το ερώτημα ολοκληρώθηκε· το σχέδιο δείχνει τις τελευταίες μετρήσεις του.	Το κείμενο δεν είναι σχέδιο εκτέλεσης SQL Server (XML).
+tr	Canlı: her saniye yeniden okunur	Sorgu bitti; plan son sayaçlarını gösteriyor.	Metin bir SQL Server yürütme planı (XML) değil.
+az	Canlı: hər saniyə yenidən oxunur	Sorğu bitdi; plan son sayğaclarını göstərir.	Mətn SQL Server icra planı (XML) deyil.
+hy	Կենդանի՝ վերընթերցվում է ամեն վայրկյան	Հարցումն ավարտվել է. պլանը ցույց է տալիս վերջին հաշվիչները։	Տեքստը SQL Server-ի կատարման պլան (XML) չէ։
+ka	ცოცხალი: ყოველ წამს ხელახლა იკითხება	მოთხოვნა დასრულდა; გეგმა აჩვენებს ბოლო მთვლელებს.	ტექსტი არ არის SQL Server-ის შესრულების გეგმა (XML).
+ar	مباشر: يُقرأ مجددًا كل ثانية	انتهى الاستعلام؛ تعرض الخطة آخر عداداته.	النص ليس خطة تنفيذ SQL Server ‏(XML).
+ur	لائیو: ہر سیکنڈ دوبارہ پڑھا جاتا ہے	کوئری ختم ہو گئی؛ پلان اس کی آخری گنتیاں دکھاتا ہے۔	یہ متن SQL Server کا ایگزیکیوشن پلان (XML) نہیں ہے۔
+hi	लाइव: हर सेकंड फिर से पढ़ा जाता है	क्वेरी समाप्त हो गई; प्लान उसकी अंतिम गणनाएँ दिखाता है।	यह टेक्स्ट SQL Server निष्पादन प्लान (XML) नहीं है।
+mr	लाइव्ह: दर सेकंदाला पुन्हा वाचले जाते	क्वेरी संपली; प्लॅन तिची शेवटची गणना दाखवतो.	हा मजकूर SQL Server अंमलबजावणी प्लॅन (XML) नाही.
+bn	লাইভ: প্রতি সেকেন্ডে আবার পড়া হয়	কোয়েরি শেষ হয়েছে; প্ল্যানটি তার শেষ গণনা দেখায়।	টেক্সটটি SQL Server এক্সিকিউশন প্ল্যান (XML) নয়।
+ta	நேரடி: ஒவ்வொரு விநாடியும் மீண்டும் படிக்கப்படும்	வினவல் முடிந்தது; திட்டம் அதன் கடைசி எண்ணிக்கைகளைக் காட்டுகிறது.	உரை SQL Server இயக்கத் திட்டம் (XML) அல்ல.
+te	లైవ్: ప్రతి సెకనుకు మళ్లీ చదవబడుతుంది	క్వెరీ ముగిసింది; ప్లాన్ దాని చివరి గణనలను చూపుతుంది.	టెక్స్ట్ SQL Server అమలు ప్లాన్ (XML) కాదు.
+vi	Trực tiếp: đọc lại mỗi giây	Truy vấn đã kết thúc; kế hoạch hiển thị các bộ đếm cuối cùng.	Văn bản không phải là kế hoạch thực thi SQL Server (XML).
+id	Langsung: dibaca ulang setiap detik	Kueri telah selesai; rencana menampilkan hitungan terakhirnya.	Teks bukan rencana eksekusi SQL Server (XML).
+ja	ライブ: 毎秒読み直します	クエリは終了しました。プランには最後のカウントが表示されています。	このテキストは SQL Server のプラン表示 (XML) ではありません。
+ko	라이브: 매초 다시 읽음	쿼리가 끝났습니다. 계획에 마지막 수치가 표시됩니다.	텍스트가 SQL Server 실행 계획(XML)이 아닙니다.
+zh-Hans	实时: 每秒重新读取	查询已结束；计划显示其最后的计数。	该文本不是 SQL Server 显示计划 (XML)。
+zh-Hant	即時: 每秒重新讀取	查詢已結束；計畫顯示其最後的計數。	該文字不是 SQL Server 顯示計畫 (XML)。
+ca	En directe: es torna a llegir cada segon	La consulta ha acabat; el pla mostra els darrers recomptes.	El text no és un pla d’execució de SQL Server (XML).
+eu	Zuzenean: segundoro irakurtzen da berriro	Kontsulta amaitu da; planak azken zenbaketak erakusten ditu.	Testua ez da SQL Server-en exekuzio-plan bat (XML).
+gl	En directo: lese de novo cada segundo	A consulta rematou; o plan amosa as súas últimas contas.	O texto non é un plan de execución de SQL Server (XML).
+cy	Byw: yn cael ei ddarllen eto bob eiliad	Mae’r ymholiad wedi gorffen; mae’r cynllun yn dangos ei gyfrifon olaf.	Nid yw’r testun yn gynllun gweithredu SQL Server (XML).
+ga	Beo: léite arís gach soicind	Tá an t-iarratas críochnaithe; taispeánann an plean na comhairimh dheireanacha.	Ní plean forghníomhaithe SQL Server (XML) é an téacs.
+mt	Dirett: jinqara mill-ġdid kull sekonda	Il-mistoqsija spiċċat; il-pjan juri l-aħħar għadd tagħha.	It-test mhuwiex pjan ta’ eżekuzzjoni ta’ SQL Server (XML).
+lb	Live: all Sekonn nei gelies	D’Ufro ass fäerdeg; de Plang weist hir lescht Zieler.	Den Text ass kee SQL Server-Showplan (XML).
+rm	Live: vegn legì danovamain mintga secunda	La dumonda è terminada; il plan mussa ses ultims dumbraders.	Il text n’è nagin plan d’execuziun da SQL Server (XML).
+pcm	Live: e dey read am again every second	The query don finish; the plan dey show im last counts.	This text no be SQL Server showplan (XML).

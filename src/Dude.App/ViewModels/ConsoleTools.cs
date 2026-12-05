@@ -138,6 +138,17 @@ public sealed partial class PlanRowViewModel : ObservableObject
         {
             yield return loc.Format("Plan.Issue.Filtered", Detail("Rows Removed by Filter"));
         }
+
+        // SQL Server's own: the warnings and missing index hints of its showplans.
+        if (Node.Details.TryGetValue("Warnings", out var warnings))
+        {
+            yield return loc.Format("Plan.Issue.Warnings", warnings);
+        }
+
+        if (Node.Details.TryGetValue("Missing indexes", out var missing))
+        {
+            yield return loc.Format("Plan.Issue.MissingIndex", missing);
+        }
     }
 }
 

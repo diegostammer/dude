@@ -103,6 +103,20 @@ public sealed partial class MainWindowViewModel
             return true;
         }
 
+        if (path.EndsWith(SqlPlanViewModel.Extension, StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                Factory.OpenDocument(WirePlan(SqlPlanViewModel.Open(path)));
+            }
+            catch (Exception e) when (e is System.Xml.XmlException or InvalidOperationException)
+            {
+                _services.Notifications.Post(Path.GetFileName(path), Loc.Instance["SqlPlan.NotAPlan"], Dude.Core.Notifications.NotificationSeverity.Error, "files");
+            }
+
+            return true;
+        }
+
         if (path.EndsWith(PublishProfile.Extension, StringComparison.OrdinalIgnoreCase) && Factory.SqlProjects.Current is { } project)
         {
             Factory.OpenDocument(Dialogged(new SqlPublishViewModel(_services, project, path)));

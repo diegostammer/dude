@@ -317,7 +317,7 @@ public sealed partial class QueryConsoleViewModel
 
         try
         {
-            var plan = Dude.Drivers.SqlServer.SqlServerSession.ParsePlan(xml);
+            var plan = Dude.Drivers.SqlServer.SqlServerSession.ParseShowplan(xml);
             return new ResultTabViewModel(Loc.Instance["Plan.AnalyzeTitle"], new PlanViewModel(plan), showplan.Sql);
         }
         catch (Exception e) when (e is System.Xml.XmlException or InvalidOperationException)

@@ -8,7 +8,7 @@ namespace Dude.Testing;
 /// One SQL Server for the database project, DACPAC and schema compare tests: a container of
 /// mcr.microsoft.com/mssql/server:2022-latest (or DUDE_TEST_MSSQL_IMAGE) held to 1.5 GB, or an already running server
 /// named by DUDE_TEST_MSSQL_SERVER ("host,port", sa's password in DUDE_TEST_MSSQL_PASSWORD). Each test makes its own
-/// databases and drops them. Shared by the tools tests and the app tests (linked into both).
+/// databases and drops them. SQL Server Agent runs in it. Shared by the tools tests and the app tests (linked into both).
 /// </summary>
 public sealed class SqlServerTestServer : IAsyncLifetime
 {
@@ -51,6 +51,7 @@ public sealed class SqlServerTestServer : IAsyncLifetime
                 .WithEnvironment("MSSQL_SA_PASSWORD", Password)
                 .WithEnvironment("MSSQL_PID", "Developer")
                 .WithEnvironment("MSSQL_MEMORY_LIMIT_MB", "1536")
+                .WithEnvironment("MSSQL_AGENT_ENABLED", "true")
                 .WithPortBinding(1433, true)
                 .Build();
             await _container.StartAsync();
@@ -104,6 +105,25 @@ public sealed class SqlServerTestServer : IAsyncLifetime
         command.CommandText = sql;
         var value = await command.ExecuteScalarAsync();
         return value is DBNull ? null : value;
+    }
+
+    /// <summary>The rows of the first result set of a query (NULL as null).</summary>
+    public async Task<List<object?[]>> RowsAsync(string sql, string database = "master")
+    {
+        await using var connection = new SqlConnection(ConnectionString(database));
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await using var reader = await command.ExecuteReaderAsync();
+        var rows = new List<object?[]>();
+        while (await reader.ReadAsync())
+        {
+            var row = new object?[reader.FieldCount];
+            reader.GetValues(row!);
+            rows.Add([.. row.Select(v => v is DBNull ? null : v)]);
+        }
+
+        return rows;
     }
 
     /// <summary>Creates a database with a unique name (prefix plus a number) and runs <paramref name="script"/> in it.</summary>

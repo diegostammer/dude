@@ -358,6 +358,6 @@ public sealed partial class MainWindowViewModel
     };
 
     /// <summary>Recreates a tool tab from the session.</summary>
-    private DudeDocument? CreateToolDocument(string kind, string id) => ToolDocuments.TryGetValue(kind, out var create) ? create(this, DataSourceFor(id), id) : null;
+    private DudeDocument? CreateToolDocument(string kind, string id) => ToolDocuments.TryGetValue(kind, out var create) ? create(this, DataSourceFor(id), id) : SqlServerDocument(kind, DataSourceFor(id), id);
 
 }

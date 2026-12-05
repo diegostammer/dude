@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:t="using:Dude.Tools.SqlServer"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.TSqltView"
+             x:DataType="vm:TSqltViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <ComboBox ItemsSource="{Binding Databases}" SelectedItem="{Binding Database}" MinWidth="180" AutomationProperties.Name="{l:Tr Agent.Database}"
+                  ToolTip.Tip="{l:Tr Agent.Database}" PlaceholderText="{l:Tr Agent.Database}" />
+        <TextBlock Text="{Binding VersionText}" VerticalAlignment="Center" />
+        <Button Content="{l:Tr TSqlt.Install}" Command="{Binding InstallCommand}" IsEnabled="{Binding CanInstall}" AutomationProperties.Name="{l:Tr TSqlt.Install}" />
+        <Button Content="{l:Tr TSqlt.InstallFromFile}" Command="{Binding InstallFromFileCommand}" IsEnabled="{Binding CanInstall}" AutomationProperties.Name="{l:Tr TSqlt.InstallFromFile}" />
+        <Button Content="{l:Tr TSqlt.Uninstall}" Command="{Binding UninstallCommand}" IsEnabled="{Binding IsInstalled}" AutomationProperties.Name="{l:Tr TSqlt.Uninstall}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </WrapPanel>
+    </Border>
+    <Grid ColumnDefinitions="220,4,*" IsEnabled="{Binding IsInstalled}">
+      <DockPanel Margin="6">
+        <TextBlock DockPanel.Dock="Top" Text="{l:Tr TSqlt.Classes}" FontWeight="SemiBold" Margin="0,0,0,4" />
+        <WrapPanel DockPanel.Dock="Top" ItemSpacing="4" LineSpacing="4" Margin="0,0,0,4">
+          <Button Content="{l:Tr TSqlt.NewClass}" Command="{Binding NewTestClassCommand}" AutomationProperties.Name="{l:Tr TSqlt.NewClass}" />
+          <Button Content="{l:Tr TSqlt.RunClass}" Command="{Binding RunClassCommand}" IsEnabled="{Binding HasClass}" AutomationProperties.Name="{l:Tr TSqlt.RunClass}" />
+        </WrapPanel>
+        <ListBox ItemsSource="{Binding Classes}" SelectedItem="{Binding SelectedClass}" AutomationProperties.Name="{l:Tr TSqlt.Classes}" />
+      </DockPanel>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+      <Grid Grid.Column="2" RowDefinitions="*,4,*" Margin="6">
+        <DockPanel>
+          <WrapPanel DockPanel.Dock="Top" ItemSpacing="4" LineSpacing="4" Margin="0,0,0,4">
+            <Button Content="{l:Tr TSqlt.RunAll}" Command="{Binding RunAllCommand}" AutomationProperties.Name="{l:Tr TSqlt.RunAll}" />
+            <Button Content="{l:Tr TSqlt.RunTest}" Command="{Binding RunTestCommand}" IsEnabled="{Binding HasTest}" AutomationProperties.Name="{l:Tr TSqlt.RunTest}" />
+            <Button Content="{l:Tr TSqlt.NewTest}" Command="{Binding NewTestCommand}" IsEnabled="{Binding HasClass}" AutomationProperties.Name="{l:Tr TSqlt.NewTest}" />
+            <Button Content="{l:Tr TSqlt.EditTest}" Command="{Binding EditTestCommand}" IsEnabled="{Binding HasTest}" AutomationProperties.Name="{l:Tr TSqlt.EditTest}" />
+          </WrapPanel>
+          <DataGrid ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest}" IsReadOnly="True" GridLinesVisibility="Horizontal" CanUserSortColumns="True"
+                    AutomationProperties.Name="{l:Tr TSqlt.Tests}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{l:Tr TSqlt.Class}" Binding="{Binding Class}" x:DataType="t:TSqltTest" />
+              <DataGridTextColumn Header="{l:Tr TSqlt.Test}" Binding="{Binding Name}" x:DataType="t:TSqltTest" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+        <DockPanel Grid.Row="2">
+          <WrapPanel DockPanel.Dock="Top" ItemSpacing="6" Margin="0,4">
+            <TextBlock Text="{l:Tr TSqlt.Results}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <CheckBox Content="{l:Tr TSqlt.FailuresOnly}" IsChecked="{Binding FailuresOnly}" AutomationProperties.Name="{l:Tr TSqlt.FailuresOnly}" />
+          </WrapPanel>
+          <c:TextTableGrid Table="{Binding Results}" AutomationProperties.Name="{l:Tr TSqlt.Results}" />
+        </DockPanel>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</UserControl>

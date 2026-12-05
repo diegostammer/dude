@@ -199,7 +199,7 @@ public sealed class SqlServerConsoleUiTests(SqlServerUi ms)
             console.Results[^1].Plan!.Roots.ShouldNotBeEmpty();
             u.Write(h, console, "<ShowPlanXML");
             u.ChooseFromMenu(h.EditorOf(console), T("Console.VisualizePlan"));
-            console.Output[^1].ShouldBe(T("Plan.NotAPlan"));
+            console.Output[^1].ShouldBe(T("SqlPlan.NotAPlan")); // a SQL Server console names its own plan format
             await h.Services.Connections.DisconnectAllAsync();
         }
         finally

@@ -298,6 +298,14 @@
                 <MenuItem Header="REINDEX" Command="{Binding MaintainCommand}" CommandParameter="REINDEX" />
               </MenuItem>
             </MenuItem>
+            <MenuItem Header="{l:Tr Explorer.SqlServerTools}" IsVisible="{Binding IsSqlServerSource}">
+              <MenuItem Header="{l:Tr Agent.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sql-agent" />
+              <MenuItem Header="{l:Tr Activity.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="activity-monitor" />
+              <MenuItem Header="{l:Tr QueryStore.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="query-store" />
+              <MenuItem Header="{l:Tr XEvents.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="xevents" />
+              <MenuItem Header="{l:Tr TSqlt.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="tsqlt" />
+              <MenuItem Header="{l:Tr MsReports.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sqlserver-reports" />
+            </MenuItem>
             <MenuItem Header="{l:Tr Explorer.BackUp}" Command="{Binding BackUpCommand}" IsVisible="{Binding CanBackUp}" />
             <MenuItem Header="{l:Tr Explorer.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" />
             <MenuItem Header="{l:Tr Explorer.CopyRows}" Command="{Binding CopyRowsCommand}" IsVisible="{Binding CanCopyRows}" />
