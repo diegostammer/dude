@@ -97,14 +97,24 @@ public abstract class DumpTests(ServerFixture server)
         // Rows as REPLACE or INSERT IGNORE, every name quoted, no table locks.
         var replace = await DumpAsync(session, new DumpOptions
         {
-            File = "x.sql", Objects = [new DumpObject("dump_a")], Content = DumpContent.DataOnly, Consistency = DumpConsistency.None,
-            InsertMode = DumpInsertMode.Replace, Quoting = DumpQuoting.All, AddLocks = false,
+            File = "x.sql",
+            Objects = [new DumpObject("dump_a")],
+            Content = DumpContent.DataOnly,
+            Consistency = DumpConsistency.None,
+            InsertMode = DumpInsertMode.Replace,
+            Quoting = DumpQuoting.All,
+            AddLocks = false,
         });
         replace.ShouldContain("REPLACE INTO `t` (`");
         replace.ShouldNotContain("LOCK TABLES");
         var ignore = await DumpAsync(session, new DumpOptions
         {
-            File = "x.sql", Objects = [new DumpObject("dump_a")], Content = DumpContent.DataOnly, Consistency = DumpConsistency.None, InsertMode = DumpInsertMode.Ignore, Quoting = DumpQuoting.Minimal,
+            File = "x.sql",
+            Objects = [new DumpObject("dump_a")],
+            Content = DumpContent.DataOnly,
+            Consistency = DumpConsistency.None,
+            InsertMode = DumpInsertMode.Ignore,
+            Quoting = DumpQuoting.Minimal,
         });
         ignore.ShouldContain("INSERT IGNORE INTO t (");
         await OkAsync(session, "DROP DATABASE dump_a");
