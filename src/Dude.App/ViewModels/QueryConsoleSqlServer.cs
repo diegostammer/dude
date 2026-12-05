@@ -65,6 +65,16 @@ public sealed partial class QueryConsoleViewModel
     /// <summary>Each run's client statistics are kept and shown beside the earlier runs'.</summary>
     [ObservableProperty] public partial bool ClientStatistics { get; set; }
 
+    /// <summary>Live query statistics: while a run lasts, the rows each operator of its plan has made so far (sys.dm_exec_query_profiles).</summary>
+    [ObservableProperty] public partial bool LiveStatistics { get; set; }
+
+    /// <summary>How often live statistics are read while a statement runs.</summary>
+    internal static TimeSpan LiveStatisticsInterval { get; set; } = TimeSpan.FromMilliseconds(400);
+
+    private CancellationTokenSource? _liveCancel;
+
+    private Task _livePoll = Task.CompletedTask;
+
     /// <summary>SET ROWCOUNT: statements stop after this many rows (0: no limit).</summary>
     [ObservableProperty] public partial int RowCountLimit { get; set; }
 
@@ -122,7 +132,7 @@ public sealed partial class QueryConsoleViewModel
     /// <summary>The SET statements of this run only: plans, parse only and no execution (switched off again after it).</summary>
     internal string SqlServerRunSets() =>
         string.Concat(
-            IncludeActualPlan && !_parseOnly ? "SET STATISTICS XML ON;" : string.Empty,
+            (IncludeActualPlan || LiveStatistics) && !_parseOnly ? "SET STATISTICS XML ON;" : string.Empty,
             SetNoExec && !_parseOnly ? "SET NOEXEC ON;" : string.Empty,
             _parseOnly ? "SET PARSEONLY ON;" : string.Empty);
 
@@ -146,11 +156,95 @@ public sealed partial class QueryConsoleViewModel
         {
             await RunQuietlyAsync(session, run).ConfigureAwait(true);
         }
+
+        if (LiveStatistics && !_parseOnly && await SessionIdAsync(session).ConfigureAwait(true) is { } id)
+        {
+            _liveCancel = new CancellationTokenSource();
+            // The poll ends with the run, or earlier when its connection fails: either way its error is only observed.
+            _livePoll = PollLiveStatisticsAsync(id, _liveCancel.Token).ContinueWith(t => t.Exception, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        }
+    }
+
+    /// <summary>Ends the reading of live statistics (when a run ends, however it ends).</summary>
+    private void StopLiveStatistics()
+    {
+        _liveCancel?.Cancel();
+        _liveCancel?.Dispose();
+        _liveCancel = null;
+    }
+
+    /// <summary>The server's id of the console's session (@@SPID), or null when it cannot be read.</summary>
+    private static async Task<int?> SessionIdAsync(IDbSession session)
+    {
+        int? id = null;
+        await foreach (var e in session.ExecuteAsync("SELECT @@SPID", new ExecutionOptions { SavepointOnError = false, MaxRows = 1 }).ConfigureAwait(true))
+        {
+            if (e is RowsChunk { Rows: [[var value, ..], ..] })
+            {
+                id = Convert.ToInt32(value, CultureInfo.InvariantCulture);
+            }
+        }
+
+        return id;
+    }
+
+    /// <summary>The operators of the session's running statement: rows so far, rows estimated, elapsed time (summed over threads).</summary>
+    internal static string LiveStatisticsQuery(int session) => string.Create(CultureInfo.InvariantCulture,
+        $"SELECT node_id, MAX(physical_operator_name), SUM(row_count), SUM(estimate_row_count), MAX(elapsed_time_ms) FROM sys.dm_exec_query_profiles WHERE session_id = {session} GROUP BY node_id ORDER BY node_id");
+
+    /// <summary>Reads the running statement's live statistics from a connection of its own until the run ends, keeping the last ones in a tab.</summary>
+    private async Task PollLiveStatisticsAsync(int session, CancellationToken token)
+    {
+        await using var monitor = await Services.Connections.OpenAsync(Source, Services.DataSources, cancellationToken: token).ConfigureAwait(true);
+        while (!token.IsCancellationRequested)
+        {
+            var rows = new List<object?[]>();
+            await foreach (var e in monitor.Session.ExecuteAsync(LiveStatisticsQuery(session), new ExecutionOptions { SavepointOnError = false }, token).ConfigureAwait(true))
+            {
+                if (e is RowsChunk chunk)
+                {
+                    rows.AddRange(chunk.Rows);
+                }
+            }
+
+            if (rows.Count > 0)
+            {
+                ShowLiveStatistics(rows);
+            }
+
+            await Task.Delay(LiveStatisticsInterval, token).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Shows one reading of live statistics: per operator its rows so far against the estimate.</summary>
+    internal void ShowLiveStatistics(IReadOnlyList<object?[]> rows)
+    {
+        ColumnInfo Column(int ordinal, string key, string type) => new() { Ordinal = ordinal, Name = Loc.Instance[key], TypeName = type };
+        var tab = new ResultTabViewModel(Loc.Instance["Console.LiveStatistics"],
+        [
+            Column(0, "Console.LiveNode", "int"), Column(1, "Console.LiveOperator", "text"), Column(2, "Console.LiveRows", "bigint"),
+            Column(3, "Console.LiveEstimate", "bigint"), Column(4, "Console.LiveProgress", "numeric"), Column(5, "Console.LiveElapsed", "bigint"),
+        ], string.Empty);
+        foreach (var r in rows)
+        {
+            var (made, estimate) = (Convert.ToDouble(r[2], CultureInfo.InvariantCulture), Convert.ToDouble(r[3], CultureInfo.InvariantCulture));
+            tab.Rows.Add([r[0], r[1], r[2], r[3], estimate > 0 ? Math.Round(Math.Min(100, made * 100 / estimate), 1) : null, r[4]]);
+        }
+
+        foreach (var old in Results.Where(t => t.Title == tab.Title).ToList())
+        {
+            Results.Remove(old);
+        }
+
+        Results.Add(tab);
+        tab.Refresh();
     }
 
     /// <summary>After a run: parse-only and plans off again (they would hide the next housekeeping query's rows).</summary>
     private async Task ResetSqlServerOptionsAsync(IDbSession session)
     {
+        StopLiveStatistics();
+        await _livePoll.ConfigureAwait(true);
         if (!IsSqlServerConsole || !session.IsOpen)
         {
             return;
@@ -167,7 +261,7 @@ public sealed partial class QueryConsoleViewModel
             await RunQuietlyAsync(session, "SET NOEXEC OFF;").ConfigureAwait(true);
         }
 
-        if (IncludeActualPlan)
+        if (IncludeActualPlan || LiveStatistics)
         {
             await RunQuietlyAsync(session, "SET STATISTICS XML OFF;").ConfigureAwait(true);
         }

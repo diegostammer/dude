@@ -1817,6 +1817,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
         finally
         {
+            StopLiveStatistics();
             Question = null;
             IsRunning = false;
             IsBusy = false;

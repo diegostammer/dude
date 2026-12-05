@@ -248,4 +248,36 @@ public sealed class SqlServerConsoleUiTests(SqlServerUi ms)
             await ms.DropDatabaseAsync(db);
         }
     }
+
+    [AvaloniaFact]
+    [Feature("MONI-0080")]
+    public async Task Live_query_statistics_follow_a_running_statement()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(ms.Add(h, database: "master"));
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Check(T("Console.LiveStatistics"));
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+
+        // A statement that runs until it is stopped: its operators' rows grow in the live tab.
+        u.Write(h, console, "SELECT COUNT_BIG(*) FROM sys.all_columns a CROSS JOIN sys.all_columns b CROSS JOIN sys.all_columns c OPTION (MAXDOP 1);");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => console.Results.Any(r => r.Title == T("Console.LiveStatistics") && r.Rows.Any(row => row[2] is long and > 0)), "live statistics", 60);
+        var live = console.Results.Single(r => r.Title == T("Console.LiveStatistics"));
+        live.Columns.Select(c => c.Name).ShouldBe([T("Console.LiveNode"), T("Console.LiveOperator"), T("Console.LiveRows"), T("Console.LiveEstimate"), T("Console.LiveProgress"), T("Console.LiveElapsed")]);
+        live.Rows.Select(row => row[1] as string).ShouldContain("Nested Loops");
+        h.Screenshot("mssql-live-statistics");
+        console.IsRunning.ShouldBeTrue(string.Join(" | ", console.Output));
+        u.Click(h.In<Button>(console, T("Console.Cancel")));
+        await Settled(console, () => true, "the cancel");
+
+        // Switched off: a run shows none.
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        u.Check(T("Console.LiveStatistics"), false);
+        u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+        await Run(u, h, console, "SELECT 1 AS one;");
+        console.Results.ShouldNotContain(r => r.Title == T("Console.LiveStatistics"));
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }

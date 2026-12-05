@@ -277,6 +277,14 @@ public sealed class SqlServerAppUnitTests
 
         Should.NotThrow(h.ViewModel.OpenConsole(pg, "[{\"Plan\": {\"Node Type\": \"Result\", \"Actual Total Time\": 0.1}}]").VisualizePlan);
 
+        // Live statistics without an estimate have no progress.
+        var live = h.ViewModel.OpenConsole(ms, "SELECT 1");
+        live.ShowLiveStatistics([[1, "Table Scan", 5L, 0L, 3L], [2, "Sort", 5L, 10L, 3L]]);
+        live.Results.Single().Rows.Select(r => r[4]).ShouldBe([null, 50.0]);
+        live.ShowLiveStatistics([[1, "Table Scan", 9L, 0L, 4L]]);
+        live.Results.Single().Rows.Single()[2].ShouldBe(9L);
+        QueryConsoleViewModel.LiveStatisticsQuery(52).ShouldContain("WHERE session_id = 52 GROUP BY node_id");
+
         // GO splits the designer's statements on SQL Server only.
         DesignDocumentViewModel.Batches("SELECT 1\nGO\nSELECT 2", h.Services.Drivers.DialectOf("sqlserver")).ShouldBe(["SELECT 1", "SELECT 2"]);
         DesignDocumentViewModel.Batches("SELECT 1;\nSELECT 2;", h.Services.Drivers.DialectOf("postgresql")).ShouldBe(["SELECT 1;\nSELECT 2;"]);

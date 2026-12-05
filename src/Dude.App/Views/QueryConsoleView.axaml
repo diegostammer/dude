@@ -283,6 +283,7 @@
             <CheckBox IsChecked="{Binding StatisticsTime}" Content="STATISTICS TIME" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.StatisticsTime}" />
             <CheckBox IsChecked="{Binding IncludeActualPlan}" Content="{l:Tr Console.IncludeActualPlan}" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.IncludeActualPlan}" />
             <CheckBox IsChecked="{Binding ClientStatistics}" Content="{l:Tr Console.ClientStatistics}" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.ClientStatistics}" />
+            <CheckBox IsChecked="{Binding LiveStatistics}" Content="{l:Tr Console.LiveStatistics}" Margin="0,0,10,0" AutomationProperties.Name="{l:Tr Console.LiveStatistics}" />
           </WrapPanel>
           <StackPanel Orientation="Horizontal" Spacing="6">
             <TextBlock Text="{l:Tr Console.RowCountLimit}" VerticalAlignment="Center" />
