@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Pokrenuti ovu naredbu?  {0}",
   "Explorer.RunInDocker": "Pokreni PostgreSQL u Docker-u…",
   "Explorer.RunRoutine": "Pokreni",
+  "Explorer.SchemaTools": "Uporedi i uvezi",
   "Explorer.Schemas": "Šeme",
   "Explorer.Sequences": "Sekvence",
   "Explorer.ServerControl": "Upravljanje serverom i datoteka opcija",

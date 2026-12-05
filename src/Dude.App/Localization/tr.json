@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Bu deyim çalıştırılsın mı?  {0}",
   "Explorer.RunInDocker": "PostgreSQL'i Docker'da çalıştır…",
   "Explorer.RunRoutine": "Çalıştır",
+  "Explorer.SchemaTools": "Karşılaştır ve içe aktar",
   "Explorer.Schemas": "Şemalar",
   "Explorer.Sequences": "Diziler",
   "Explorer.ServerControl": "Sunucu denetimi ve seçenek dosyası",

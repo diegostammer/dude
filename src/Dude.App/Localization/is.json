@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Keyra þessa skipun?  {0}",
   "Explorer.RunInDocker": "Keyra PostgreSQL í Docker…",
   "Explorer.RunRoutine": "Keyra",
+  "Explorer.SchemaTools": "Bera saman og flytja inn",
   "Explorer.Schemas": "Skemu",
   "Explorer.Sequences": "Runur",
   "Explorer.ServerControl": "Stjórn þjóns og valkostaskrá",

@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Jalankan pernyataan ini?  {0}",
   "Explorer.RunInDocker": "Jalankan PostgreSQL di Docker…",
   "Explorer.RunRoutine": "Jalankan",
+  "Explorer.SchemaTools": "Bandingkan dan impor",
   "Explorer.Schemas": "Skema",
   "Explorer.Sequences": "Sekuens",
   "Explorer.ServerControl": "Kontrol server dan berkas opsi",

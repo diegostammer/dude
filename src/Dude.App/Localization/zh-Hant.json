@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "執行此陳述式？  {0}",
   "Explorer.RunInDocker": "在 Docker 中執行 PostgreSQL…",
   "Explorer.RunRoutine": "執行",
+  "Explorer.SchemaTools": "比較與匯入",
   "Explorer.Schemas": "結構描述",
   "Explorer.Sequences": "序列",
   "Explorer.ServerControl": "伺服器控制與選項檔",

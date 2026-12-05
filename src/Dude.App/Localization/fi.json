@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Suoritetaanko tämä lause?  {0}",
   "Explorer.RunInDocker": "Suorita PostgreSQL Dockerissa…",
   "Explorer.RunRoutine": "Suorita",
+  "Explorer.SchemaTools": "Vertaa ja tuo",
   "Explorer.Schemas": "Skeemat",
   "Explorer.Sequences": "Sekvenssit",
   "Explorer.ServerControl": "Palvelimen hallinta ja asetustiedosto",

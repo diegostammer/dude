@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Želite zagnati ta stavek?  {0}",
   "Explorer.RunInDocker": "Zaženi PostgreSQL v Dockerju…",
   "Explorer.RunRoutine": "Zaženi",
+  "Explorer.SchemaTools": "Primerjaj in uvozi",
   "Explorer.Schemas": "Sheme",
   "Explorer.Sequences": "Zaporedja",
   "Explorer.ServerControl": "Upravljanje strežnika in datoteka z možnostmi",

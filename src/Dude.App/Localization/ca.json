@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Voleu executar aquesta sentència?  {0}",
   "Explorer.RunInDocker": "Executa PostgreSQL a Docker…",
   "Explorer.RunRoutine": "Executa",
+  "Explorer.SchemaTools": "Compara i importa",
   "Explorer.Schemas": "Esquemes",
   "Explorer.Sequences": "Seqüències",
   "Explorer.ServerControl": "Control del servidor i fitxer d'opcions",

@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "ఈ స్టేట్‌మెంట్‌ను అమలు చేయాలా?  {0}",
   "Explorer.RunInDocker": "Docker లో PostgreSQL నడుపు…",
   "Explorer.RunRoutine": "అమలు చేయండి",
+  "Explorer.SchemaTools": "పోల్చు మరియు దిగుమతి",
   "Explorer.Schemas": "స్కీమాలు",
   "Explorer.Sequences": "క్రమాలు",
   "Explorer.ServerControl": "సర్వర్ నియంత్రణ మరియు ఎంపికల ఫైల్",

@@ -616,7 +616,7 @@ public abstract partial class BackupToolDocument : SourceDocument
     {
         _ready = true;
         Apply(Services.SavedTasks.Defaults(ToolsKey));
-        if (Source.DriverId == "mysql" && Services.Settings.Current.DatabaseTools.MySqlFolder.Trim() is { Length: > 0 } folder)
+        if ((Source.DriverId == "mysql" ? Services.Settings.Current.DatabaseTools.MySqlFolder.Trim() : string.Empty) is var folder && folder.Length > 0)
         {
             ToolsFolder = folder; // the folder set in the settings wins over the one used last
         }

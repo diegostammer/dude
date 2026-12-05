@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Rhedeg y datganiad hwn?  {0}",
   "Explorer.RunInDocker": "Rhedeg PostgreSQL yn Docker…",
   "Explorer.RunRoutine": "Rhedeg",
+  "Explorer.SchemaTools": "Cymharu a mewnforio",
   "Explorer.Schemas": "Sgemâu",
   "Explorer.Sequences": "Dilyniannau",
   "Explorer.ServerControl": "Rheoli'r gweinydd a ffeil opsiynau",

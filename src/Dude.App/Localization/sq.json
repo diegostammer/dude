@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Ta ekzekutoj këtë deklaratë?  {0}",
   "Explorer.RunInDocker": "Ekzekuto PostgreSQL në Docker…",
   "Explorer.RunRoutine": "Ekzekuto",
+  "Explorer.SchemaTools": "Krahaso dhe importo",
   "Explorer.Schemas": "Skemat",
   "Explorer.Sequences": "Sekuencat",
   "Explorer.ServerControl": "Kontrolli i serverit dhe skedari i opsioneve",

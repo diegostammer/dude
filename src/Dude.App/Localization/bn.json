@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "এই বিবৃতিটি চালাবেন?  {0}",
   "Explorer.RunInDocker": "Docker-এ PostgreSQL চালান…",
   "Explorer.RunRoutine": "চালান",
+  "Explorer.SchemaTools": "তুলনা ও আমদানি",
   "Explorer.Schemas": "স্কিমা",
   "Explorer.Sequences": "সিকোয়েন্স",
   "Explorer.ServerControl": "সার্ভার নিয়ন্ত্রণ ও অপশন ফাইল",

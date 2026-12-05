@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Vykdyti šį sakinį?  {0}",
   "Explorer.RunInDocker": "Paleisti PostgreSQL Docker…",
   "Explorer.RunRoutine": "Vykdyti",
+  "Explorer.SchemaTools": "Palyginti ir importuoti",
   "Explorer.Schemas": "Schemos",
   "Explorer.Sequences": "Sekos",
   "Explorer.ServerControl": "Serverio valdymas ir parinkčių failas",

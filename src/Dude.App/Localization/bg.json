@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Да се изпълни ли тази инструкция?  {0}",
   "Explorer.RunInDocker": "Стартиране на PostgreSQL в Docker…",
   "Explorer.RunRoutine": "Изпълни",
+  "Explorer.SchemaTools": "Сравняване и импортиране",
   "Explorer.Schemas": "Схеми",
   "Explorer.Sequences": "Последователности",
   "Explorer.ServerControl": "Управление на сървъра и файл с опции",

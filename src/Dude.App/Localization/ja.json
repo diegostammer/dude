@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "この文を実行しますか？  {0}",
   "Explorer.RunInDocker": "Docker で PostgreSQL を実行…",
   "Explorer.RunRoutine": "実行",
+  "Explorer.SchemaTools": "比較とインポート",
   "Explorer.Schemas": "スキーマ",
   "Explorer.Sequences": "シーケンス",
   "Explorer.ServerControl": "サーバーの制御とオプションファイル",

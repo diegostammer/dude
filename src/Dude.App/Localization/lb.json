@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Dës Uweisung ausféieren?  {0}",
   "Explorer.RunInDocker": "PostgreSQL am Docker lafen…",
   "Explorer.RunRoutine": "Ausféieren",
+  "Explorer.SchemaTools": "Vergläichen an importéieren",
   "Explorer.Schemas": "Schemaen",
   "Explorer.Sequences": "Sequenzen",
   "Explorer.ServerControl": "Serversteierung an Optiounsdatei",

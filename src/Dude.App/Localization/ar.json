@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "تشغيل هذه العبارة؟  {0}",
   "Explorer.RunInDocker": "تشغيل PostgreSQL في Docker…",
   "Explorer.RunRoutine": "تشغيل",
+  "Explorer.SchemaTools": "مقارنة واستيراد",
   "Explorer.Schemas": "المخططات",
   "Explorer.Sequences": "التسلسلات",
   "Explorer.ServerControl": "التحكم في الخادم وملف الخيارات",

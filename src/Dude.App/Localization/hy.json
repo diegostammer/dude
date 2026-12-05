@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Կատարե՞լ այս հրահանգը։  {0}",
   "Explorer.RunInDocker": "Գործարկել PostgreSQL-ը Docker-ում…",
   "Explorer.RunRoutine": "Կատարել",
+  "Explorer.SchemaTools": "Համեմատել և ներմուծել",
   "Explorer.Schemas": "Սխեմաներ",
   "Explorer.Sequences": "Հաջորդականություններ",
   "Explorer.ServerControl": "Սերվերի կառավարում և ընտրանքների ֆայլ",

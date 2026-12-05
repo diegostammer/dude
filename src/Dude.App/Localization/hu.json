@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Futtatja ezt az utasítást?  {0}",
   "Explorer.RunInDocker": "PostgreSQL futtatása Dockerben…",
   "Explorer.RunRoutine": "Futtatás",
+  "Explorer.SchemaTools": "Összehasonlítás és importálás",
   "Explorer.Schemas": "Sémák",
   "Explorer.Sequences": "Szekvenciák",
   "Explorer.ServerControl": "Kiszolgáló vezérlése és beállításfájl",

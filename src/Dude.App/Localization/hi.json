@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "यह कथन चलाएँ?  {0}",
   "Explorer.RunInDocker": "Docker में PostgreSQL चलाएँ…",
   "Explorer.RunRoutine": "चलाएँ",
+  "Explorer.SchemaTools": "तुलना और आयात",
   "Explorer.Schemas": "स्कीमा",
   "Explorer.Sequences": "अनुक्रम",
   "Explorer.ServerControl": "सर्वर नियंत्रण और विकल्प फ़ाइल",

@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "இந்தக் கூற்றை இயக்கவா?  {0}",
   "Explorer.RunInDocker": "Docker இல் PostgreSQL ஐ இயக்கு…",
   "Explorer.RunRoutine": "இயக்கு",
+  "Explorer.SchemaTools": "ஒப்பிட்டு இறக்கு",
   "Explorer.Schemas": "திட்டவரைவுகள்",
   "Explorer.Sequences": "வரிசைமுறைகள்",
   "Explorer.ServerControl": "சேவையகக் கட்டுப்பாடு மற்றும் விருப்பக் கோப்பு",

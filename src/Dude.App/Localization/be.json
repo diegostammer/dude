@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Выканаць гэтую інструкцыю?  {0}",
   "Explorer.RunInDocker": "Запусціць PostgreSQL у Docker…",
   "Explorer.RunRoutine": "Выканаць",
+  "Explorer.SchemaTools": "Параўнанне і імпарт",
   "Explorer.Schemas": "Схемы",
   "Explorer.Sequences": "Паслядоўнасці",
   "Explorer.ServerControl": "Кіраванне серверам і файл параметраў",

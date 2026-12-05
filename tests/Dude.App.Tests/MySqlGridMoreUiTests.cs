@@ -53,7 +53,10 @@ public abstract class MySqlGridMoreUiTestsBase(MySqlServerUi my, bool mariaDb) :
             await Until(() => !editor.HasChanges && !editor.IsBusy, "the submit");
             (await My.ScalarAsync("SELECT GROUP_CONCAT(name ORDER BY id SEPARATOR '|') FROM customers", db)).ShouldBe("Ada Lovelace|Grace Hopper|linus");
 
-            // A bulk update: a column, a value and a condition; the rows it changes are counted first.
+            // A bulk update: a column, a value and a condition; the rows it changes are counted first. Without a filter the condition starts empty.
+            u.Toggle(T("Table.BulkUpdate"));
+            editor.BulkWhere.ShouldBeEmpty();
+            u.Toggle(T("Table.BulkUpdate"));
             u.TypeInto(T("Table.Where"), "id > 1");
             u.Press(PhysicalKey.Enter);
             await editor.Loaded();

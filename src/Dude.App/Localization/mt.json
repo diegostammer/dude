@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Tħaddem din l-istqarrija?  {0}",
   "Explorer.RunInDocker": "Ħaddem PostgreSQL f'Docker…",
   "Explorer.RunRoutine": "Ħaddem",
+  "Explorer.SchemaTools": "Qabbel u importa",
   "Explorer.Schemas": "Skemi",
   "Explorer.Sequences": "Sekwenzi",
   "Explorer.ServerControl": "Kontroll tas-server u fajl tal-għażliet",

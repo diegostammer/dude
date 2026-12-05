@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Kas käivitada see lause?  {0}",
   "Explorer.RunInDocker": "Käivita PostgreSQL Dockeris…",
   "Explorer.RunRoutine": "Käivita",
+  "Explorer.SchemaTools": "Võrdle ja impordi",
   "Explorer.Schemas": "Skeemid",
   "Explorer.Sequences": "Jadad",
   "Explorer.ServerControl": "Serveri juhtimine ja suvandite fail",

@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Покренути ову наредбу?  {0}",
   "Explorer.RunInDocker": "Покрени PostgreSQL у Docker-у…",
   "Explorer.RunRoutine": "Покрени",
+  "Explorer.SchemaTools": "Упореди и увези",
   "Explorer.Schemas": "Шеме",
   "Explorer.Sequences": "Секвенце",
   "Explorer.ServerControl": "Управљање сервером и датотека опција",

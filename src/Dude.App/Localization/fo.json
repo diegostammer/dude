@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Koyra hesa boðanina?  {0}",
   "Explorer.RunInDocker": "Koyr PostgreSQL í Docker…",
   "Explorer.RunRoutine": "Koyr",
+  "Explorer.SchemaTools": "Samanber og innflyt",
   "Explorer.Schemas": "Skemu",
   "Explorer.Sequences": "Røðir (sequences)",
   "Explorer.ServerControl": "Stýring av ambætara og valmøguleikafíla",

@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Izpildīt šo priekšrakstu?  {0}",
   "Explorer.RunInDocker": "Palaist PostgreSQL Docker…",
   "Explorer.RunRoutine": "Izpildīt",
+  "Explorer.SchemaTools": "Salīdzināt un importēt",
   "Explorer.Schemas": "Shēmas",
   "Explorer.Sequences": "Secības",
   "Explorer.ServerControl": "Servera vadība un opciju fails",

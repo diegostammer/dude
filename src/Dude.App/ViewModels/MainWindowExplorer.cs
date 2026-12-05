@@ -261,10 +261,9 @@ public sealed partial class MainWindowViewModel
             PerformanceDashboardViewModel.KindName => new PerformanceDashboardViewModel(_services, source),
             MySqlUsersViewModel.KindName => Accounts(source),
             MySqlReportsViewModel.KindName => Reports(source),
-            MySqlInspectorViewModel.KindName => Inspector(source, ((ObjectNode)node).Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name ?? ((ObjectNode)node).Model.Name,
+            MySqlInspectorViewModel.KindName => Inspector(source, ((ObjectNode)node).Model.SchemaName!, // a database or a table in one
                 ((ObjectNode)node).Model.Kind == Sdk.Metadata.ObjectKind.Schema ? null : ((ObjectNode)node).Model.Name),
-            ShapefileImportViewModel.KindName => Admin(new ShapefileImportViewModel(_services, source,
-                ((ObjectNode)node).Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name ?? ((ObjectNode)node).Model.Name,
+            ShapefileImportViewModel.KindName => Admin(new ShapefileImportViewModel(_services, source, ((ObjectNode)node).Model.SchemaName!,
                 ((ObjectNode)node).Model.Kind == Sdk.Metadata.ObjectKind.Schema ? null : ((ObjectNode)node).Model.Name)
             {
                 PickFile = async title => FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(title, false).ConfigureAwait(true) is [var file, ..] ? file : null,

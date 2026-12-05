@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Εκτέλεση αυτής της εντολής;  {0}",
   "Explorer.RunInDocker": "Εκτέλεση PostgreSQL σε Docker…",
   "Explorer.RunRoutine": "Εκτέλεση",
+  "Explorer.SchemaTools": "Σύγκριση και εισαγωγή",
   "Explorer.Schemas": "Σχήματα",
   "Explorer.Sequences": "Ακολουθίες",
   "Explorer.ServerControl": "Έλεγχος διακομιστή και αρχείο επιλογών",

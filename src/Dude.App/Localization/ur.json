@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "یہ بیان چلائیں؟  {0}",
   "Explorer.RunInDocker": "Docker میں PostgreSQL چلائیں…",
   "Explorer.RunRoutine": "چلائیں",
+  "Explorer.SchemaTools": "موازنہ اور درآمد",
   "Explorer.Schemas": "اسکیماز",
   "Explorer.Sequences": "سیکوینسز",
   "Explorer.ServerControl": "سرور کنٹرول اور آپشنز فائل",

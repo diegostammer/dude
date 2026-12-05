@@ -317,7 +317,7 @@ public abstract class MySqlExplorerMoreUiTestsBase(MySqlServerUi my, bool mariaD
                 ShapefileWriter.Wgs84, "UTF-8", System.Text.Encoding.UTF8);
 
             await u.ExpandSource(h, "Shop");
-            u.ChooseFromMenu(u.TreeRow(db), T("Shapefile.Open"));
+            u.ChooseFromSubmenu(u.TreeRow(db), T("Explorer.SchemaTools"), T("Shapefile.Open"));
             var import = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ShapefileImportViewModel>();
             await Until(() => !import.IsBusy && import.Tables.Count == 1, "the tables");
 
@@ -382,6 +382,15 @@ public abstract class MySqlExplorerMoreUiTestsBase(MySqlServerUi my, bool mariaD
             u.Fill(T("Shapefile.NewTableName"), "zones");
             u.Click(u.Find<Button>(T("Shapefile.Import")));
             await Until(() => !import.IsBusy && import.StatusIsError, "the error");
+
+            // Opened from a table: that table is the one loaded into.
+            u.Open(db);
+            u.Open(T("Explorer.Tables"));
+            u.ChooseFromSubmenu(u.TreeRow("zones"), T("Explorer.SchemaTools"), T("Shapefile.Open"));
+            var intoZones = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ShapefileImportViewModel>();
+            intoZones.ShouldNotBe(import);
+            await Until(() => !intoZones.IsBusy && intoZones.Tables.Count == 2, "the tables of the second import tab");
+            (intoZones.Target.Value, intoZones.ExistingTable).ShouldBe((true, "zones"));
         }
         finally
         {

@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Spustiť tento príkaz?  {0}",
   "Explorer.RunInDocker": "Spustiť PostgreSQL v Dockeri…",
   "Explorer.RunRoutine": "Spustiť",
+  "Explorer.SchemaTools": "Porovnať a importovať",
   "Explorer.Schemas": "Schémy",
   "Explorer.Sequences": "Sekvencie",
   "Explorer.ServerControl": "Riadenie servera a súbor volieb",

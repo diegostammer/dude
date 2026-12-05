@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Rith an ráiteas seo?  {0}",
   "Explorer.RunInDocker": "Rith PostgreSQL i Docker…",
   "Explorer.RunRoutine": "Rith",
+  "Explorer.SchemaTools": "Comparáid agus iompórtáil",
   "Explorer.Schemas": "Scéimrí",
   "Explorer.Sequences": "Seichimh",
   "Explorer.ServerControl": "Rialú freastalaí agus comhad roghanna",

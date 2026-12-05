@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Instrukzio hau exekutatu?  {0}",
   "Explorer.RunInDocker": "Exekutatu PostgreSQL Docker-en…",
   "Explorer.RunRoutine": "Exekutatu",
+  "Explorer.SchemaTools": "Konparatu eta inportatu",
   "Explorer.Schemas": "Eskemak",
   "Explorer.Sequences": "Sekuentziak",
   "Explorer.ServerControl": "Zerbitzariaren kontrola eta aukeren fitxategia",

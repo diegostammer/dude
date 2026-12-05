@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Executați această instrucțiune?  {0}",
   "Explorer.RunInDocker": "Rulează PostgreSQL în Docker…",
   "Explorer.RunRoutine": "Execută",
+  "Explorer.SchemaTools": "Compară și importă",
   "Explorer.Schemas": "Scheme",
   "Explorer.Sequences": "Secvențe",
   "Explorer.ServerControl": "Controlul serverului și fișierul de opțiuni",

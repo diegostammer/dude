@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Chạy câu lệnh này?  {0}",
   "Explorer.RunInDocker": "Chạy PostgreSQL trong Docker…",
   "Explorer.RunRoutine": "Chạy",
+  "Explorer.SchemaTools": "So sánh và nhập",
   "Explorer.Schemas": "Lược đồ",
   "Explorer.Sequences": "Dãy số",
   "Explorer.ServerControl": "Điều khiển máy chủ và tệp tùy chọn",

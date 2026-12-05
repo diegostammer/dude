@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Köra den här satsen?  {0}",
   "Explorer.RunInDocker": "Kör PostgreSQL i Docker…",
   "Explorer.RunRoutine": "Kör",
+  "Explorer.SchemaTools": "Jämför och importera",
   "Explorer.Schemas": "Scheman",
   "Explorer.Sequences": "Sekvenser",
   "Explorer.ServerControl": "Serverstyrning och alternativfil",

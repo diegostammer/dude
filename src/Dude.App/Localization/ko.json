@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "이 문을 실행할까요?  {0}",
   "Explorer.RunInDocker": "Docker에서 PostgreSQL 실행…",
   "Explorer.RunRoutine": "실행",
+  "Explorer.SchemaTools": "비교 및 가져오기",
   "Explorer.Schemas": "스키마",
   "Explorer.Sequences": "시퀀스",
   "Explorer.ServerControl": "서버 제어 및 옵션 파일",

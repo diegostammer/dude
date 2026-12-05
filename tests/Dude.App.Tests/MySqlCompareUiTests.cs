@@ -50,7 +50,7 @@ public abstract class MySqlCompareUiTestsBase(MySqlServerUi my, bool mariaDb) : 
             u.Open(a);
 
             // Two live schemas: what the target lacks, what only it has, what differs.
-            u.ChooseFromMenu(u.TreeRow(a), T("SchemaCompare.Open"));
+            u.ChooseFromSubmenu(u.TreeRow(a), T("Explorer.SchemaTools"), T("SchemaCompare.Open"));
             var compare = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SchemaCompareViewModel>();
             compare.Left.Schema.ShouldBe(a);
             u.Fill(Format("SchemaCompare.SideSchema", T("SchemaCompare.Target")), b);

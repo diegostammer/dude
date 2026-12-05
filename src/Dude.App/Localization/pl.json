@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "Wykonać tę instrukcję?  {0}",
   "Explorer.RunInDocker": "Uruchom PostgreSQL w Dockerze…",
   "Explorer.RunRoutine": "Wykonaj",
+  "Explorer.SchemaTools": "Porównaj i importuj",
   "Explorer.Schemas": "Schematy",
   "Explorer.Sequences": "Sekwencje",
   "Explorer.ServerControl": "Sterowanie serwerem i plik opcji",

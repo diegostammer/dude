@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "हे विधान चालवायचे?  {0}",
   "Explorer.RunInDocker": "Docker मध्ये PostgreSQL चालवा…",
   "Explorer.RunRoutine": "चालवा",
+  "Explorer.SchemaTools": "तुलना आणि आयात",
   "Explorer.Schemas": "स्कीमा",
   "Explorer.Sequences": "अनुक्रम",
   "Explorer.ServerControl": "सर्व्हर नियंत्रण आणि पर्याय फाइल",

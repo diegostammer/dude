@@ -1292,6 +1292,7 @@
   "Explorer.RunConfirm": "შესრულდეს ეს ინსტრუქცია?  {0}",
   "Explorer.RunInDocker": "PostgreSQL-ის გაშვება Docker-ში…",
   "Explorer.RunRoutine": "შესრულება",
+  "Explorer.SchemaTools": "შედარება და იმპორტი",
   "Explorer.Schemas": "სქემები",
   "Explorer.Sequences": "მიმდევრობები",
   "Explorer.ServerControl": "სერვერის მართვა და პარამეტრების ფაილი",
