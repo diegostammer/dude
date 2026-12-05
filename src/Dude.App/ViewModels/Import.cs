@@ -155,7 +155,7 @@ public sealed partial class ImportViewModel : DudeDocument
     [RelayCommand]
     public async Task BrowseAsync()
     {
-        if (PickFile is not null && await PickFile(new FileChoice(Title ?? string.Empty, false, string.Empty, ["*.csv", "*.tsv", "*.txt", "*.json", "*.xlsx"])).ConfigureAwait(true) is { } path)
+        if (PickFile is not null && await PickFile(new FileChoice(Title ?? string.Empty, false, string.Empty, ["*.csv", "*.tsv", "*.txt", "*.json", "*.xlsx", "*.sql", "*" + Dude.Tools.Export.TableDataFile.Extension, "*.zip"])).ConfigureAwait(true) is { } path)
         {
             FilePath = path;
             await LoadAsync().ConfigureAwait(true);
@@ -164,7 +164,25 @@ public sealed partial class ImportViewModel : DudeDocument
 
     private bool IsExcel => FilePath.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Reads the file: CSV (delimiter detected unless given), JSON (an array of objects) or an Excel sheet.</summary>
+    /// <summary>The text of a file, or of the first file of a .zip archive; with the name whose extension says the format.</summary>
+    private static async Task<(string Name, string Text)> ReadTextAsync(string path)
+    {
+        if (!path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            return (path, await File.ReadAllTextAsync(path).ConfigureAwait(true));
+        }
+
+        using var archive = await System.IO.Compression.ZipFile.OpenReadAsync(path).ConfigureAwait(true);
+        var entry = archive.Entries.FirstOrDefault(e => e.Name.Length > 0) ?? throw new InvalidOperationException(Loc.Instance["Import.EmptyArchive"]);
+        await using var stream = await entry.OpenAsync().ConfigureAwait(true);
+        using var reader = new StreamReader(stream);
+        return (entry.Name, await reader.ReadToEndAsync().ConfigureAwait(true));
+    }
+
+    /// <summary>
+    /// Reads the file: CSV (delimiter detected unless given), JSON (an array of objects), an Excel sheet, INSERT statements,
+    /// DUDE table data, or a .zip archive holding one of these (its first such file).
+    /// </summary>
     [RelayCommand]
     public async Task LoadAsync()
     {
@@ -195,10 +213,14 @@ public sealed partial class ImportViewModel : DudeDocument
             else
             {
                 Sheets.Clear();
-                var text = await File.ReadAllTextAsync(FilePath).ConfigureAwait(true);
-                _data = FilePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-                    ? TabularReaders.ReadJson(text)
-                    : TabularReaders.ReadCsv(text, new CsvReadOptions { Delimiter = Delimiter.Length == 0 ? null : Delimiter == "\\t" ? '\t' : Delimiter[0], Header = Header });
+                var (name, text) = await ReadTextAsync(FilePath).ConfigureAwait(true);
+                _data = Path.GetExtension(name).ToLowerInvariant() switch
+                {
+                    ".json" => TabularReaders.ReadJson(text),
+                    ".sql" => SqlInsertReader.Read(text, Dialect.BackslashEscapes),
+                    Dude.Tools.Export.TableDataFile.Extension => Dude.Tools.Export.TableDataFile.Read(text),
+                    _ => TabularReaders.ReadCsv(text, new CsvReadOptions { Delimiter = Delimiter.Length == 0 ? null : Delimiter == "\\t" ? '\t' : Delimiter[0], Header = Header }),
+                };
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or FormatException or InvalidOperationException or System.Text.Json.JsonException or NotSupportedException)

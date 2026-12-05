@@ -26,6 +26,9 @@ public enum ExportFormat
     /// <summary>Plain text in aligned columns.</summary>
     Text,
     Xlsx,
+
+    /// <summary>DUDE's own table data file: typed values, read back by the import (see <see cref="TableDataFile"/>).</summary>
+    Dude,
 }
 
 /// <summary>When to quote a delimited field.</summary>
