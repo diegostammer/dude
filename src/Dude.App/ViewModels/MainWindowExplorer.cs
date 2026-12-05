@@ -149,7 +149,7 @@ public sealed partial class MainWindowViewModel
 
     private FindInDataViewModel FindInData(DataSource source, string? schema = null, string? table = null, string? id = null)
     {
-        var document = new FindInDataViewModel(_services, source, () => DataSourceNodeOf(source)?.Model, schema, table, id);
+        var document = new FindInDataViewModel(_services, source, () => DataSourceNodeOf(source)?.Model, schema, table, id) { Server = () => DataSourceNodeOf(source)?.Server };
         document.OpenRequested += async (_, match) =>
         {
             var editor = OpenTable(document.Source, new Sdk.Editing.TableRef(match.Schema, match.Table));
