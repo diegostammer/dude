@@ -39,6 +39,10 @@
           <Button Classes="icon" Command="{Binding RenameCommand}" ToolTip.Tip="{l:Tr File.Rename}" AutomationProperties.Name="{l:Tr File.Rename}">
             <c:Icon Kind="Pencil" />
           </Button>
+          <Button Classes="icon" Command="{Binding ExportToFolderCommand}" IsEnabled="{Binding Path, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="{l:Tr File.ExportToFolder}" AutomationProperties.Name="{l:Tr File.ExportToFolder}">
+            <c:Icon Kind="FolderOutput" />
+          </Button>
           <ToggleButton Classes="icon" IsChecked="{Binding ShowPreview}" IsVisible="{Binding IsMarkdown}" ToolTip.Tip="{l:Tr File.Preview}" AutomationProperties.Name="{l:Tr File.Preview}">
             <c:Icon Kind="Eye" />
           </ToggleButton>

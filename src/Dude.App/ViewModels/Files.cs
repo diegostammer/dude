@@ -88,7 +88,10 @@ public sealed class FileNode : ExplorerNode
         _ => Path.GetExtension(FullPath).Equals(".sql", StringComparison.OrdinalIgnoreCase) ? "FileCode" : "File",
     };
 
-    /// <summary>Size and time of a file (when details are shown); the folder of a top-level row.</summary>
+    /// <summary>
+    /// Where a SQL bookmark runs (data source · database · schema), then size and time of a file (when details are
+    /// shown); the folder of a top-level row.
+    /// </summary>
     public override string? Detail
     {
         get
@@ -98,13 +101,20 @@ public sealed class FileNode : ExplorerNode
                 return Kind == FileRootKind.Bookmarks ? null : FullPath;
             }
 
-            if (IsDirectory || !_owner.ShowDetails || !File.Exists(FullPath))
+            if (IsDirectory)
             {
                 return null;
             }
 
+            var bookmark = _owner.BookmarkLocation(this);
+            if (!_owner.ShowDetails || !File.Exists(FullPath))
+            {
+                return bookmark;
+            }
+
             var info = new FileInfo(FullPath);
-            return $"{FilesToolViewModel.Size(info.Length)} · {info.LastWriteTime.ToString("g", CultureInfo.CurrentCulture)}";
+            var details = $"{FilesToolViewModel.Size(info.Length)} · {info.LastWriteTime.ToString("g", CultureInfo.CurrentCulture)}";
+            return bookmark is null ? details : $"{bookmark} · {details}";
         }
     }
 
@@ -159,7 +169,7 @@ public sealed partial class FilesToolViewModel : Tool
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsFileSelected), nameof(IsQueryFolderSelected), nameof(IsFolderSelected), nameof(IsMountSelected), nameof(CanChange), nameof(IsBookmarkedSelected), nameof(CanBookmark),
-        nameof(IsExcludedSelected), nameof(CanExclude), nameof(IsImageSelected), nameof(IsSqlFileSelected))]
+        nameof(IsExcludedSelected), nameof(CanExclude), nameof(IsImageSelected), nameof(IsSqlFileSelected), nameof(SelectedFiles), nameof(CanExport))]
     public partial FileNode? Selected { get; set; }
 
     /// <summary>Quick filter: only files whose names contain this text are listed.</summary>
@@ -217,6 +227,10 @@ public sealed partial class FilesToolViewModel : Tool
 
     /// <summary>Where a data source's query files are kept: its files folder (set on the data source, or DUDE's default).</summary>
     public string QueryFolderOf(DataSource source) => Services.FilesFolderOf(source);
+
+    /// <summary>Where a file of the SQL bookmarks folder runs ("data source · database · schema"); null for other files.</summary>
+    internal string? BookmarkLocation(FileNode node) =>
+        node.RootFolder == Services.SqlBookmarksFolder && File.Exists(node.FullPath) ? Core.Files.FrontMatter.Parse(File.ReadAllText(node.FullPath)).Location : null;
 
     internal static string Size(long bytes) => bytes switch
     {
@@ -763,6 +777,39 @@ public sealed partial class FilesToolViewModel : Tool
         _refresh.Stop();
         _refresh.Start();
     });
+
+    // ---- Exporting scripts to a folder ---------------------------------------------------------------
+
+    private IReadOnlyList<FileNode> _selection = [];
+
+    /// <summary>The rows selected in the tree (several with Ctrl or Shift); set by the view.</summary>
+    public void SetSelection(IEnumerable<object> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        _selection = [.. rows.OfType<FileNode>()];
+        OnPropertyChanged(nameof(SelectedFiles));
+        OnPropertyChanged(nameof(CanExport));
+    }
+
+    /// <summary>The selected files (not folders): every selected row, else the one selected.</summary>
+    public IReadOnlyList<string> SelectedFiles
+    {
+        get
+        {
+            IEnumerable<FileNode> rows = _selection.Count > 0 ? _selection : Selected is { } one ? [one] : [];
+            return [.. rows.Where(n => n is { IsDirectory: false, IsRoot: false }).Select(n => n.FullPath).Distinct(StringComparer.Ordinal)];
+        }
+    }
+
+    /// <summary>One or more files are selected: they can be exported to a folder.</summary>
+    public bool CanExport => SelectedFiles.Count > 0;
+
+    /// <summary>Exports files to a folder the user picks; set by the window.</summary>
+    public Func<IReadOnlyList<string>, Task>? ExportFiles { get; set; }
+
+    /// <summary>Copies the selected files to a folder (asking about names already taken there).</summary>
+    [RelayCommand]
+    public Task ExportToFolder() => ExportFiles is { } export && SelectedFiles is { Count: > 0 } files ? export(files) : Task.CompletedTask;
 
     // ---- Importing SQL files into a data source's folder --------------------------------------------
 

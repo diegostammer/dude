@@ -943,7 +943,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         file.Target.Attach(() => _services.DataSources.All, (source, text, run, folder) =>
         {
+            var (database, schema) = BookmarkLocation(file, source);
             var console = OpenConsole(source);
+            if (database is not null)
+            {
+                console.SourceChanged(source with { Database = database }); // new, not connected yet: it connects to the header's database
+            }
+
+            console.StartSchema = schema;
             console.BaseDirectory = folder ?? string.Empty;
             console.Text = text;
             if (run)

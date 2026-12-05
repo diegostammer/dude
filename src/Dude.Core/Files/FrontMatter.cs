@@ -25,6 +25,9 @@ public sealed record FrontMatter
 
     public string? Schema => Get("schema");
 
+    /// <summary>Where the file runs, as a bookmark list shows it: "data source · database · schema" (the parts given); null without any.</summary>
+    public string? Location => string.Join(" · ", new[] { DataSource, Database, Schema }.Where(p => !string.IsNullOrWhiteSpace(p))) is { Length: > 0 } location ? location : null;
+
     /// <summary>Run the file when it opens (on the attached data source).</summary>
     public bool Run => Get("run") is { } run && (run.Equals("true", StringComparison.OrdinalIgnoreCase) || run == "yes");
 

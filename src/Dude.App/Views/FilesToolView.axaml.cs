@@ -17,7 +17,11 @@ public sealed partial class FilesToolView : UserControl
         tree.AddHandler(DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
 
         // Like the explorer: the selected row scrolls into view up or down only, so a double-click stays on its row.
-        tree.SelectionChanged += (_, _) => Dispatcher.UIThread.Post(() => ExplorerToolView.ShowSelected(tree), DispatcherPriority.Loaded);
+        tree.SelectionChanged += (_, _) =>
+        {
+            (DataContext as FilesToolViewModel)?.SetSelection(tree.SelectedItems?.OfType<object>() ?? []);
+            Dispatcher.UIThread.Post(() => ExplorerToolView.ShowSelected(tree), DispatcherPriority.Loaded);
+        };
     }
 
     private void OnDoubleTapped(object? sender, TappedEventArgs e)

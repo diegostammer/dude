@@ -494,6 +494,13 @@ public sealed partial class FileDocumentViewModel : DudeDocument
         Renamed?.Invoke(this, (from, target));
     }
 
+    /// <summary>Exports files to a folder the user picks; set by the window.</summary>
+    public Func<IReadOnlyList<string>, Task>? ExportFiles { get; set; }
+
+    /// <summary>Exports the file (with the changes not saved yet) to a folder the user picks.</summary>
+    [RelayCommand]
+    public Task ExportToFolder() => Path is { } path && ExportFiles is { } export ? export([path]) : Task.CompletedTask;
+
     // ---- Markdown and reader mode -----------------------------------------------------------------
 
     /// <summary>A Markdown file: it shows a live preview beside the text.</summary>
