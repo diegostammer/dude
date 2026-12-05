@@ -722,7 +722,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         }
 
         // The settings shown are tested: the data source's own, or a variant's (with that variant's secrets).
-        var candidate = built with { ActiveVariant = null, VariantName = EditedVariant?.Value };
+        var candidate = built with { ActiveVariant = null, VariantName = IsEditingVariant ? _edited : null };
         StoreSecrets(candidate);
         IsBusy = true;
         Status = Loc.Instance["DataSource.Testing"];

@@ -22,6 +22,9 @@ public sealed partial class DataSourceEditorViewModel
 
     private bool _switching;
 
+    /// <summary>The variant the form shows ("" for the data source's own settings).</summary>
+    private string _edited = string.Empty;
+
     /// <summary>"Default settings" and the variants, in their order.</summary>
     public ObservableCollection<Option<string?>> VariantChoices { get; } = [];
 
@@ -35,10 +38,10 @@ public sealed partial class DataSourceEditorViewModel
     [NotifyPropertyChangedFor(nameof(ActiveVariantText), nameof(IsEditingActive))]
     public partial string? ActiveVariant { get; set; }
 
-    public bool IsEditingVariant => EditedVariant?.Value is not null;
+    public bool IsEditingVariant => _edited.Length > 0;
 
     /// <summary>The form shows the settings new connections use.</summary>
-    public bool IsEditingActive => EditedVariant?.Value == ActiveVariant;
+    public bool IsEditingActive => _edited == (ActiveVariant ?? string.Empty);
 
     public string ActiveVariantText => Loc.Instance.Format("Variants.Active", ActiveVariant ?? Loc.Instance["Variants.Default"]);
 
@@ -54,10 +57,8 @@ public sealed partial class DataSourceEditorViewModel
             VariantChoices.Add(new(variant.Name, variant.Name));
         }
 
-        ActiveVariant = source.ActiveVariant is { } active && _drafts.ContainsKey(active) && active.Length > 0 ? active : null;
-        _switching = true;
-        EditedVariant = VariantChoices[0];
-        _switching = false;
+        ActiveVariant = source.ActiveVariant is { Length: > 0 } active && _drafts.ContainsKey(active) ? active : null;
+        Select(VariantChoices[0]);
     }
 
     /// <summary>The saved connection settings and secrets of the data source itself or of one variant.</summary>
@@ -74,7 +75,14 @@ public sealed partial class DataSourceEditorViewModel
     private VariantDraft Capture(string name, DataSource built) => new(ConnectionVariant.From(name, built), Password, ClientKeyPassword,
         [.. Network.Hops.Where(h => h.Host.Trim().Length > 0).Select(h => h.Secret)], Network.ProxyPassword);
 
-    private static string KeyOf(Option<string?>? choice) => choice?.Value ?? string.Empty;
+    /// <summary>Shows <paramref name="choice"/> in the selector without taking the form's values anywhere.</summary>
+    private void Select(Option<string?> choice)
+    {
+        _edited = choice.Value ?? string.Empty;
+        _switching = true;
+        EditedVariant = choice;
+        _switching = false;
+    }
 
     partial void OnEditedVariantChanged(Option<string?>? oldValue, Option<string?>? newValue)
     {
@@ -83,17 +91,16 @@ public sealed partial class DataSourceEditorViewModel
             return;
         }
 
-        if (newValue is null || Capture(KeyOf(oldValue)) is not { } current)
+        if (newValue is null || Capture(_edited) is not { } current)
         {
             // Nothing chosen, or the form does not build (its problem is in the status): it keeps showing what it showed.
-            _switching = true;
-            EditedVariant = oldValue;
-            _switching = false;
+            Select(oldValue!);
             return;
         }
 
-        _drafts[KeyOf(oldValue)] = current;
-        Show(_drafts[KeyOf(newValue)]);
+        _drafts[_edited] = current;
+        _edited = newValue.Value ?? string.Empty;
+        Show(_drafts[_edited]);
     }
 
     /// <summary>Puts a draft's connection settings and secrets into the form.</summary>
@@ -123,18 +130,16 @@ public sealed partial class DataSourceEditorViewModel
     public async Task AddVariant()
     {
         if (AskText is null || await AskText(Loc.Instance["Variants.Add"], string.Empty).ConfigureAwait(true) is not { } typed
-            || VariantName(typed) is not { } name || Capture(KeyOf(EditedVariant)) is not { } current)
+            || VariantName(typed) is not { } name || Capture(_edited) is not { } current)
         {
             return;
         }
 
-        _drafts[KeyOf(EditedVariant)] = current;
+        _drafts[_edited] = current;
         _drafts[name] = current with { Settings = current.Settings with { Name = name } };
         var choice = new Option<string?>(name, name);
         VariantChoices.Add(choice);
-        _switching = true;
-        EditedVariant = choice;
-        _switching = false;
+        Select(choice);
         Status = Loc.Instance.Format("Variants.Added", name);
         StatusIsError = false;
     }
@@ -143,7 +148,8 @@ public sealed partial class DataSourceEditorViewModel
     [RelayCommand]
     public async Task RenameVariant()
     {
-        if (EditedVariant?.Value is not { } old || AskText is null
+        var old = _edited;
+        if (old.Length == 0 || AskText is null
             || await AskText(Loc.Instance["Variants.Rename"], old).ConfigureAwait(true) is not { } typed || typed.Trim() == old
             || VariantName(typed) is not { } name)
         {
@@ -153,10 +159,11 @@ public sealed partial class DataSourceEditorViewModel
         _drafts[name] = _drafts[old] with { Settings = _drafts[old].Settings with { Name = name } };
         _drafts.Remove(old);
         var choice = new Option<string?>(name, name);
+        var index = VariantChoices.IndexOf(VariantChoices.First(c => c.Value == old));
         _switching = true;
-        VariantChoices[VariantChoices.IndexOf(EditedVariant)] = choice;
-        EditedVariant = choice;
+        VariantChoices[index] = choice; // the selector lets go of the old item first
         _switching = false;
+        Select(choice);
         if (ActiveVariant == old)
         {
             ActiveVariant = name;
@@ -167,16 +174,17 @@ public sealed partial class DataSourceEditorViewModel
     [RelayCommand]
     public async Task DeleteVariant()
     {
-        if (EditedVariant is not { Value: { } name } choice
+        var name = _edited;
+        if (name.Length == 0
             || (Confirm is { } confirm && !await confirm(Loc.Instance["Variants.Delete"], Loc.Instance.Format("Variants.DeleteQuestion", name)).ConfigureAwait(true)))
         {
             return;
         }
 
         _drafts.Remove(name);
+        Select(VariantChoices[0]);
         _switching = true;
-        EditedVariant = VariantChoices[0];
-        VariantChoices.Remove(choice);
+        VariantChoices.Remove(VariantChoices.First(c => c.Value == name));
         _switching = false;
         Show(_drafts[string.Empty]);
         if (ActiveVariant == name)
@@ -187,7 +195,7 @@ public sealed partial class DataSourceEditorViewModel
 
     /// <summary>New connections (after saving) use the settings shown.</summary>
     [RelayCommand]
-    public void UseVariant() => ActiveVariant = EditedVariant?.Value;
+    public void UseVariant() => ActiveVariant = _edited.Length > 0 ? _edited : null;
 
     /// <summary>A trimmed name no other variant (nor "Default settings") has; null, with the reason in the status, otherwise.</summary>
     private string? VariantName(string typed)
@@ -210,7 +218,7 @@ public sealed partial class DataSourceEditorViewModel
             return null;
         }
 
-        _drafts[KeyOf(EditedVariant)] = Capture(KeyOf(EditedVariant), built);
+        _drafts[_edited] = Capture(_edited, built);
         return _drafts[string.Empty].Settings.ApplyTo(built) with
         {
             VariantName = null,

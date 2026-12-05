@@ -92,8 +92,10 @@ public class MySqlCertificateWizardUiTests
         u.TextOf(T("Certificates.ClientName")).ShouldBe(Account);
         u.TextOf(T("Certificates.Folder")).ShouldNotBeNull().ShouldContain("certificates");
         u.Click(T("Certificates.BrowseFolder"));
-        u.AnswerPrompt(folder);
-        u.TextOf(T("Certificates.Folder")).ShouldBe(folder);
+        u.AnswerPrompt(folder + "-browsed");
+        u.TextOf(T("Certificates.Folder")).ShouldBe(folder + "-browsed");
+        u.FillField(T("Certificates.Folder"), folder);
+        u.FillField(T("Certificates.ClientName"), Account);
 
         // What it cannot make is said, and nothing is written.
         u.FillField(T("Certificates.Days"), "0");

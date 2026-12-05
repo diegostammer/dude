@@ -141,7 +141,8 @@ public static class ServerControl
             arguments.AddRange(["-i", settings.SshKey.Trim()]);
         }
 
-        if (settings.SshKnownHosts.Trim() is { Length: > 0 } knownHosts)
+        var knownHosts = settings.SshKnownHosts.Trim();
+        if (knownHosts.Length > 0)
         {
             // ssh splits the option's value at spaces (it takes several files): a path with spaces is quoted.
             arguments.AddRange(["-o", "UserKnownHostsFile=" + (knownHosts.Contains(' ', StringComparison.Ordinal) ? $"\"{knownHosts}\"" : knownHosts)]);

@@ -755,13 +755,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             info.ArgumentList.Add(argument);
         }
 
+        var client = Source.WithActiveVariant(); // the active connection variant's server and user
         // Connection details go in the environment, as psql reads them there.
-        info.Environment["PGHOST"] = Source.Transport == Dude.Sdk.Connections.Transport.Socket && Source.SocketPath is { Length: > 0 } socket ? socket : Source.Host;
-        info.Environment["PGPORT"] = (Source.Port ?? 5432).ToString(CultureInfo.InvariantCulture);
-        info.Environment["PGUSER"] = Source.User ?? string.Empty;
-        info.Environment["PGDATABASE"] = Source.Database ?? string.Empty;
+        info.Environment["PGHOST"] = client.Transport == Dude.Sdk.Connections.Transport.Socket && client.SocketPath is { Length: > 0 } socket ? socket : client.Host;
+        info.Environment["PGPORT"] = (client.Port ?? 5432).ToString(CultureInfo.InvariantCulture);
+        info.Environment["PGUSER"] = client.User ?? string.Empty;
+        info.Environment["PGDATABASE"] = client.Database ?? string.Empty;
         info.Environment["PGAPPNAME"] = "DUDE psql";
-        if ((_services.Secrets.Get(Source.SecretKey) ?? _services.SessionSecrets.Get(Source.SecretKey)) is { } password)
+        if ((_services.Secrets.Get(client.SecretKey) ?? _services.SessionSecrets.Get(client.SecretKey)) is { } password)
         {
             info.Environment["PGPASSWORD"] = password;
         }

@@ -122,7 +122,11 @@ public sealed class ConnectionVariantTests : IDisposable
         await using var manager = new ConnectionManager(new DriverRegistry().Register(driver), new CredentialResolver(secrets, new SessionSecretStore(), platform, runner), runner, platform, secrets);
         var source = new DataSource
         {
-            Name = "s", DriverId = "rec", Host = "primary", User = "app", SessionMode = SessionMode.Shared,
+            Name = "s",
+            DriverId = "rec",
+            Host = "primary",
+            User = "app",
+            SessionMode = SessionMode.Shared,
             Variants = [new ConnectionVariant { Name = "reader", Host = "replica", User = "reader" }],
         };
         secrets.Set(source.SecretKey, "app-pw");
