@@ -61,6 +61,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(TSqltViewModel)] = () => new TSqltView(),
         [typeof(ReportsViewModel)] = () => new ReportsView(),
         [typeof(InsightsViewModel)] = () => new InsightsView(),
+        [typeof(TuningAdvisorViewModel)] = () => new TuningAdvisorView(),
         [typeof(MySqlInspectorViewModel)] = () => new MySqlInspectorView(),
         [typeof(SchemaCompareViewModel)] = () => new SchemaCompareView(),
         [typeof(SqlProjectsToolViewModel)] = () => new SqlProjectsToolView(),

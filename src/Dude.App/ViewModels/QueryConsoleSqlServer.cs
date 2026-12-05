@@ -32,6 +32,18 @@ public sealed partial class QueryConsoleViewModel
     /// <summary>The console talks to SQL Server or Azure SQL.</summary>
     public bool IsSqlServerConsole => Source.DriverId == "sqlserver";
 
+    /// <summary>Opens the tuning advisor with a workload (set by the window).</summary>
+    public Action<string>? OpenTuningAdvisor { get; set; }
+
+    /// <summary>Sends the selection, or the statement at the caret, to the tuning advisor.</summary>
+    public void AnalyzeInTuningAdvisor()
+    {
+        if (IsSqlServerConsole && (Target()?.Text ?? Text) is { Length: > 0 } sql && sql.Trim().Length > 0)
+        {
+            OpenTuningAdvisor?.Invoke(sql.Trim());
+        }
+    }
+
     /// <summary>sqlcmd commands (:setvar, :r, $(name), !!) are run by the console; off, the text goes to the server as it is.</summary>
     [ObservableProperty] public partial bool SqlCmdMode { get; set; }
 

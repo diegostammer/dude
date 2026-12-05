@@ -145,6 +145,7 @@ public static class ConsoleCommands
         Db(Ids.SelectFirstRows, "Console.SelectFirstRows", c => c.SelectFirstRowsCommand.Execute(null), "quick action", "top");
         Db(Ids.CountRows, "Console.CountRows", c => c.CountRowsCommand.Execute(null), "quick action", "count");
         Db(Ids.VisualizePlan, "Console.VisualizePlan", c => c.VisualizePlan(), "explain", "paste", "json");
+        Register(Ids.AnalyzeInTuningAdvisor, "Tuning.AnalyzeMenu", c => c.IsSqlServerConsole, c => c.AnalyzeInTuningAdvisor(), ["dta", "index", "tune", "hint"]);
 
         // The last script of the data source selected in the explorer (or of the active tab).
         Dude.Core.Connections.DataSource? SourceOf() =>

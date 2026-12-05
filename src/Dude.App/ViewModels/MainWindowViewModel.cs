@@ -568,6 +568,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }).OfType<CompareChoice>(),
         };
         console.HelpBrowserRequested += (_, _) => OpenServerHelp(console.Source);
+        console.OpenTuningAdvisor = sql => OpenTuningAdvisor(console.Source, sql, console.CurrentDatabase);
         return console;
     }
 

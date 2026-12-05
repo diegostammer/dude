@@ -24,6 +24,7 @@ public sealed partial class MainWindowViewModel
             XEventSessionsViewModel.KindName => new XEventSessionsViewModel(_services, source, id),
             TSqltViewModel.KindName => new TSqltViewModel(_services, source, id),
             ReportsViewModel.KindName => new ReportsViewModel(_services, source, id),
+            TuningAdvisorViewModel.KindName => new TuningAdvisorViewModel(_services, source, id),
             InsightsViewModel.KindName => new InsightsViewModel(_services, source, id) { OpenAdmin = (kind, database) => OpenFromAdmin(source, kind, null, database ?? string.Empty) },
             _ => null,
         };
@@ -98,6 +99,15 @@ public sealed partial class MainWindowViewModel
         var document = Admin(new MsPermissionsViewModel(_services, source, database, principal, securable, id));
         document.CopyRequested += (_, text) => CopyToClipboard(text);
         return document;
+    }
+
+    /// <summary>Opens the tuning advisor of the server with a statement of a console as its workload.</summary>
+    private void OpenTuningAdvisor(DataSource source, string sql, string? database)
+    {
+        if (Factory.OpenDocument(WireSqlServer(new TuningAdvisorViewModel(_services, source))) is TuningAdvisorViewModel advisor)
+        {
+            advisor.Analyze(sql, database);
+        }
     }
 
     /// <summary>Opens the Agent tab of the server with a new job that runs a script, ready to be saved.</summary>
