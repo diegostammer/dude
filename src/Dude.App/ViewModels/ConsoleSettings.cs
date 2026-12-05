@@ -317,6 +317,56 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool SqlCmdMode
+    {
+        get => S.Execution.SqlCmdMode;
+        set
+        {
+            S.Execution.SqlCmdMode = value;
+            Save();
+        }
+    }
+
+    public bool IncludeActualPlan
+    {
+        get => S.Execution.IncludeActualPlan;
+        set
+        {
+            S.Execution.IncludeActualPlan = value;
+            Save();
+        }
+    }
+
+    public bool ClientStatistics
+    {
+        get => S.Execution.ClientStatistics;
+        set
+        {
+            S.Execution.ClientStatistics = value;
+            Save();
+        }
+    }
+
+    public int SqlServerRowCount
+    {
+        get => S.Execution.SqlServerRowCount;
+        set
+        {
+            S.Execution.SqlServerRowCount = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public int SqlServerTextSize
+    {
+        get => S.Execution.SqlServerTextSize;
+        set
+        {
+            S.Execution.SqlServerTextSize = Math.Max(0, value);
+            Save();
+        }
+    }
+
     public bool PsqlCommands
     {
         get => S.Execution.PsqlCommands;

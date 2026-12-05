@@ -69,6 +69,7 @@ public sealed class SqlServerDialect : SqlDialect
         BatchSeparator = "GO";
         ProceduralBlocks = true;
         ServerVariables = true;
+        LimitNeedsOrderBy = true;
         ReservedWords = Words(Reserved);
         Keywords = Words(Reserved + " " + NonReserved);
         DataTypes = Words(Types);

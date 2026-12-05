@@ -1097,7 +1097,8 @@ public sealed partial class TableEditorViewModel
             ? TableDataSql.Contains(keyColumn, filter.Trim(), Dialect)
             : $"({TableDataSql.Contains(keyColumn, filter.Trim(), Dialect)} OR {TableDataSql.Contains(label, filter.Trim(), Dialect)})";
         where = keys is null ? where : TableDataSql.In(keyColumn, keys, Dialect);
-        var sql = $"SELECT {columns} FROM {target.ToSql(Dialect)}{(where is null ? string.Empty : " WHERE " + where)} ORDER BY 1{(keys is null ? " LIMIT 200" : string.Empty)}";
+        var top = keys is null && ObjectSql.IsSqlServer(Dialect) ? "TOP (200) " : string.Empty;
+        var sql = $"SELECT {top}{columns} FROM {target.ToSql(Dialect)}{(where is null ? string.Empty : " WHERE " + where)} ORDER BY 1{(keys is null && top.Length == 0 ? " LIMIT 200" : string.Empty)}";
         var items = new List<LookupItem>();
         await foreach (var e in connection.Session.ExecuteAsync(sql).ConfigureAwait(true))
         {

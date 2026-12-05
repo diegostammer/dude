@@ -117,6 +117,21 @@ public enum ResultLayout
 
 public sealed class ExecutionSettings
 {
+    /// <summary>New SQL Server consoles run sqlcmd commands (:setvar, :r, $(name), …); off, those lines go to the server as T-SQL.</summary>
+    public bool SqlCmdMode { get; set; } = true;
+
+    /// <summary>New SQL Server consoles include each statement's actual execution plan with its results.</summary>
+    public bool IncludeActualPlan { get; set; }
+
+    /// <summary>New SQL Server consoles collect client statistics of each run (compared with the runs before).</summary>
+    public bool ClientStatistics { get; set; }
+
+    /// <summary>SET ROWCOUNT of new SQL Server consoles (0: every row).</summary>
+    public int SqlServerRowCount { get; set; }
+
+    /// <summary>SET TEXTSIZE of new SQL Server consoles, in bytes (0: the server's default).</summary>
+    public int SqlServerTextSize { get; set; }
+
     /// <summary>How new consoles show several results.</summary>
     public ResultLayout ResultLayout { get; set; }
 

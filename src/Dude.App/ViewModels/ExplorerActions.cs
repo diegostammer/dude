@@ -324,6 +324,9 @@ public sealed partial class ExplorerToolViewModel
 
     public bool IsTableSelected => SelectedObjectNode?.Model.Kind == ObjectKind.Table;
 
+    /// <summary>A table, view, materialized view or foreign table is selected (its rows can be read).</summary>
+    public bool IsTableLikeSelected => SelectedObjectNode?.Model.Kind is ObjectKind.Table or ObjectKind.View or ObjectKind.MaterializedView or ObjectKind.ForeignTable;
+
     public bool IsSchemaSelected => SelectedObjectNode?.Model.Kind == ObjectKind.Schema;
 
     public bool CanRenameObject => SelectedObjectNode is { IsVirtual: false } node && ObjectSql.CanRename(node.Model, DialectOf(node));

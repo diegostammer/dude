@@ -107,6 +107,16 @@ public sealed class SqlServerUi : IAsyncLifetime
         return value is DBNull ? null : value;
     }
 
+    /// <summary>The first value of a query run outside DUDE, synchronously (for polling from the UI thread, where waiting on a task would deadlock).</summary>
+    public object? Scalar(string sql, string database = "shop")
+    {
+        using var connection = new SqlConnection(ConnectionString(database));
+        connection.Open();
+        using var command = new SqlCommand(sql, connection) { CommandTimeout = 120 };
+        var value = command.ExecuteScalar();
+        return value is DBNull ? null : value;
+    }
+
     /// <summary>A new database with a unique name starting with <paramref name="prefix"/>, with <paramref name="sql"/> run in it.</summary>
     public async Task<string> NewDatabaseAsync(string prefix, string? sql = null)
     {

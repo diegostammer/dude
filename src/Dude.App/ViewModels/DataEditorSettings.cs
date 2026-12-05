@@ -18,6 +18,26 @@ public sealed partial class DataEditorSettingsViewModel(AppServices services) : 
         }
     }
 
+    public decimal SelectTopRows
+    {
+        get => S.SelectTopRows;
+        set
+        {
+            S.SelectTopRows = (int)Math.Max(1, value);
+            services.Settings.Save();
+        }
+    }
+
+    public decimal EditTopRows
+    {
+        get => S.EditTopRows;
+        set
+        {
+            S.EditTopRows = (int)Math.Max(1, value);
+            services.Settings.Save();
+        }
+    }
+
     public bool CountOnOpen
     {
         get => S.CountOnOpen;

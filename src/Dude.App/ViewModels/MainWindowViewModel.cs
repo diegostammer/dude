@@ -37,6 +37,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.ConsoleRequested += (_, source) => OpenConsole(source);
         Factory.Explorer.OpenRequested += (_, node) => OpenObject(node);
         Factory.Explorer.QueryRequested += (_, node) => QueryObject(node);
+        Factory.Explorer.SelectTopRequested += (_, node) => SelectTop(node);
+        Factory.Explorer.EditTopRequested += (_, node) => EditTop(node);
         services.PasswordPrompt ??= AskPasswordAsync;
         services.PinPrompt ??= AskPinAsync;
         services.ConfirmCommand ??= ConfirmCommandAsync;
@@ -646,6 +648,30 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (IsTableLike(node))
         {
             OpenTable(node.EffectiveSource, new Sdk.Editing.TableRef(node.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, node.Model.Name));
+        }
+    }
+
+    /// <summary>"Select first rows": a new console with the first rows of the table or view by name (TOP on SQL Server, LIMIT elsewhere), run at once.</summary>
+    public void SelectTop(ObjectNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (IsTableLike(node))
+        {
+            var dialect = _services.Drivers.Get(node.Source.Source.DriverId).Dialect;
+            var name = SqlNames.For(node.Source.Source, dialect, node.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, node.Model.Name);
+            var columns = node.Model.ChildrenOf(Sdk.Metadata.ObjectKind.Column).Select(c => dialect.QuoteIfNeeded(c.Name)).ToList();
+            OpenConsole(node.EffectiveSource, ObjectSql.FirstRows(name, _services.Settings.Current.DataEditor.SelectTopRows, dialect, columns.Count == 0 ? "*" : string.Join(", ", columns)) + ";", run: true);
+        }
+    }
+
+    /// <summary>"Edit first rows": the table in the data editor, one page of the configured number of rows.</summary>
+    public void EditTop(ObjectNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (IsTableLike(node))
+        {
+            var editor = OpenTable(node.EffectiveSource, new Sdk.Editing.TableRef(node.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, node.Model.Name));
+            editor.PageSize = _services.Settings.Current.DataEditor.EditTopRows;
         }
     }
 

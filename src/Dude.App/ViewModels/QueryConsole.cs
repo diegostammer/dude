@@ -29,6 +29,9 @@ public sealed record FieldTypeRow(string Name, string Type, string Size, string 
 /// <summary>One result set of a console run.</summary>
 public sealed partial class ResultTabViewModel : ObservableObject
 {
+    /// <summary>A result set of SET STATISTICS XML, kept out of the grids and shown as a plan instead.</summary>
+    internal bool IsShowplan { get; set; }
+
     public ResultTabViewModel(string title, IReadOnlyList<ColumnInfo> columns, string sql)
     {
         Title = title;
@@ -348,6 +351,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         SingleBatch = execution.SingleBatch;
         ShowSentSql = execution.ShowSentSql;
         (ExplainBuffers, ExplainVerbose, ExplainSettings) = (source.Explain.Buffers, source.Explain.Verbose, source.Explain.Settings);
+        (SqlCmdMode, IncludeActualPlan, ClientStatistics, RowCountLimit, TextSize) =
+            (execution.SqlCmdMode, execution.IncludeActualPlan, execution.ClientStatistics, execution.SqlServerRowCount, execution.SqlServerTextSize);
         _variables.Changed += (_, _) => RefreshVariables();
         services.Unlocks.Changed += OnUnlocksChanged;
     }
@@ -389,7 +394,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// The console's SQL dialect: its driver's, adapted to the connected server (product, version, MySQL's sql_mode)
     /// while a session is open.
     /// </summary>
-    public Sdk.Dialects.SqlDialect Dialect => _sessionDialect ?? _services.Drivers.DialectOf(Source.DriverId);
+    public Sdk.Dialects.SqlDialect Dialect => WithSqlCmdMode(_sessionDialect ?? _services.Drivers.DialectOf(Source.DriverId));
 
     private Sdk.Dialects.SqlDialect? _sessionDialect;
 
@@ -704,7 +709,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     /// <summary>Quick action: the first rows of the table or view named at the caret.</summary>
     [RelayCommand]
-    public Task SelectFirstRowsAsync() => QuickActionAsync(name => $"SELECT * FROM {name} LIMIT 100");
+    public Task SelectFirstRowsAsync() => QuickActionAsync(name => ObjectSql.FirstRows(name, 100, Dialect) + ";");
 
     /// <summary>Quick action: how many rows the table or view named at the caret has.</summary>
     [RelayCommand]
@@ -1596,7 +1601,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         BlockScripts = Source.Restrictions.NoScripts,
         BaseDirectory = BaseDirectory.Trim().Length == 0 ? null : BaseDirectory.Trim(),
         Commands = _commands,
-        Execution = new ExecutionOptions { MaxRows = _sink is null ? Math.Max(0, MaxRows) : 0, TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = 100_000 },
+        Execution = new ExecutionOptions { MaxRows = _sink is null ? Math.Max(0, MaxRows) : 0, TimeoutSeconds = Math.Max(0, TimeoutSeconds), MaxValueLength = IncludeActualPlan && IsSqlServerConsole ? 0 : 100_000 },
     };
 
     public Task ExecuteAsync(string script, int offset = 0, bool keepResults = false) => ExecuteAsync(script, offset, keepResults, retried: false);
@@ -1654,8 +1659,15 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             var connection = await ConnectionAsync().ConfigureAwait(true);
             var statistics = QueryStatistics && IsMySqlConsole ? await MySqlQueryStatistics.BeginAsync(connection.Session).ConfigureAwait(true) : null;
+            await ApplySqlServerOptionsAsync(connection.Session).ConfigureAwait(true);
+            var (resultSets, rowsReturned, rowsAffected) = (0, 0L, 0L);
             ResultTabViewModel? current = null;
             ScriptStatement? statement = null;
+            if (IsSqlServerConsole)
+            {
+                _runner!.Dialect = Dialect; // sqlcmd mode may have changed since the runner was made
+            }
+
             await foreach (var e in _runner!.RunAsync(script, Options(), this, _running.Token).ConfigureAwait(true))
             {
                 switch (e)
@@ -1698,17 +1710,32 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                             current.Filter = kept;
                         }
 
+                        if (IsSqlServerConsole && IsShowplan(set.Columns))
+                        {
+                            // SET STATISTICS XML's plan: shown as a plan tab once its row has come.
+                            current.IsShowplan = true;
+                            break;
+                        }
+
+                        resultSets++;
                         Results.Add(current);
                         SelectedResult ??= current;
                         CapResults(current);
                         break;
                     case StatementOutput { Event: RowsChunk chunk } when current is not null:
                         _progressRows += chunk.Rows.Count;
+                        rowsReturned += current.IsShowplan ? 0 : chunk.Rows.Count;
                         foreach (var row in chunk.Rows)
                         {
                             current.Rows.Add(row);
                         }
 
+                        break;
+                    case StatementOutput { Event: ResultSetCompleted } when current is { IsShowplan: true }:
+                        // A plan too long for the value limit shows as its grid instead.
+                        Results.Add(PlanTab(current) ?? current);
+
+                        current = null;
                         break;
                     case StatementOutput { Event: ResultSetCompleted done } when current is not null:
                         current.Truncated = done.Truncated;
@@ -1731,6 +1758,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
                         break;
                     case StatementOutput { Event: RowsAffected affected }:
+                        rowsAffected += Math.Max(0, affected.Count);
                         Output.Add(affected.CommandTag ?? string.Format(CultureInfo.CurrentCulture, Loc.Instance["Console.Affected"], affected.Count));
                         break;
                     case StatementOutput { Event: MessageEvent message }:
@@ -1754,6 +1782,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         break;
                     case ScriptFinished done:
                         Output.Add(Loc.Instance.Format(done.Stopped ? "Console.SummaryStopped" : "Console.Summary", done.Executed, done.Failed, done.Blocked, done.Elapsed.TotalMilliseconds));
+                        if (IsSqlServerConsole && ClientStatistics && !_parseOnly)
+                        {
+                            RecordClientStatistics(new ClientRunStatistics(started, done.Executed, resultSets, rowsReturned, rowsAffected, done.Failed, done.Elapsed.TotalMilliseconds));
+                        }
+
                         SettleChanges(connection, done.Failed == 0 && done.Blocked == 0 && !done.Stopped);
                         break;
                 }
@@ -1768,6 +1801,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 }
             }
 
+            await ResetSqlServerOptionsAsync(connection.Session).ConfigureAwait(true);
             SyncSession(connection);
             await FollowSqlModeAsync(connection, script, lost).ConfigureAwait(true);
         }
@@ -2075,7 +2109,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         try
         {
             var pasted = SelectionLength > 0 ? text : Text;
-            var plan = Source.DriverId != "mysql"
+            var plan = Source.DriverId == "sqlserver" ? Dude.Drivers.SqlServer.SqlServerSession.ParsePlan(pasted)
+                : Source.DriverId != "mysql"
                 ? Dude.Drivers.PostgreSql.PostgresSession.ParsePlan(pasted, Text.Contains("\"Actual Total Time\"", StringComparison.Ordinal))
                 : pasted.TrimStart().StartsWith('{')
                     ? Dude.Drivers.MySql.MySqlSession.ParseJsonPlan(pasted, pasted.Contains("\"r_total_time_ms\"", StringComparison.Ordinal))
@@ -2084,7 +2119,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             Results.Add(tab);
             SelectedResult = tab;
         }
-        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or IndexOutOfRangeException)
+        catch (Exception e) when (e is System.Text.Json.JsonException or System.Xml.XmlException or InvalidOperationException or KeyNotFoundException or IndexOutOfRangeException)
         {
             Output.Add(Loc.Instance["Plan.NotAPlan"]);
             OutputRequested?.Invoke(this, EventArgs.Empty);
