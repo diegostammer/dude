@@ -8,8 +8,6 @@ public sealed record ScriptTemplate(string Folder, string Name, string Body)
 {
     /// <summary>The dialect it is written for (e.g. "SQL Server"); null for every dialect.</summary>
     public string? Dialect { get; init; }
-
-    public bool AppliesTo(string dialect) => Dialect is null || string.Equals(Dialect, dialect, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>A template parameter, written &lt;name, type, value&gt; in a script.</summary>
@@ -497,8 +495,12 @@ public static partial class ScriptTemplates
         var found = new List<SqlTemplate>();
         foreach (var snippet in document.Descendants(SnippetNs + "CodeSnippet"))
         {
-            var header = snippet.Element(SnippetNs + "Header");
-            var name = header?.Element(SnippetNs + "Shortcut")?.Value is { Length: > 0 } shortcut ? shortcut : header?.Element(SnippetNs + "Title")?.Value;
+            if (snippet.Element(SnippetNs + "Header") is not { } header)
+            {
+                continue;
+            }
+
+            var name = header.Element(SnippetNs + "Shortcut")?.Value is { Length: > 0 } shortcut ? shortcut : header.Element(SnippetNs + "Title")?.Value;
             var code = snippet.Element(SnippetNs + "Snippet")?.Element(SnippetNs + "Code");
             if (string.IsNullOrWhiteSpace(name) || code is null)
             {
@@ -515,7 +517,7 @@ public static partial class ScriptTemplates
             }
 
             var language = (string?)code.Attribute("Language");
-            found.Add(new SqlTemplate(name.Trim(), header?.Element(SnippetNs + "Description")?.Value.Trim() ?? string.Empty, body.Trim('\r', '\n').ReplaceLineEndings("\n"))
+            found.Add(new SqlTemplate(name.Trim(), header.Element(SnippetNs + "Description")?.Value.Trim() ?? string.Empty, body.Trim('\r', '\n').ReplaceLineEndings("\n"))
             {
                 Dialect = string.Equals(language, "SQL", StringComparison.OrdinalIgnoreCase) ? Sql : null,
             });
