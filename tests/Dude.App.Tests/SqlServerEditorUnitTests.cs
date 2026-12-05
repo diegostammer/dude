@@ -213,7 +213,6 @@ public class SqlServerEditorUnitTests
     }
 
     [AvaloniaFact]
-    [Feature("EDIT-0050")]
     public void Sorting_tabs_without_a_tab_does_nothing()
     {
         using var h = new Harness();

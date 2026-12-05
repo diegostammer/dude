@@ -109,7 +109,6 @@ public sealed class SqlServerEditorFilesUiTests(SqlServerUi ms)
     }
 
     [AvaloniaFact]
-    [Feature("EDIT-0050")]
     public async Task Tabs_sort_by_name_with_pinned_ones_first_and_the_oldest_close_beyond_the_limit()
     {
         using var h = new Harness();
