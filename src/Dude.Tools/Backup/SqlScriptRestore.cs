@@ -41,7 +41,7 @@ public static partial class SqlScriptRestore
         var errors = 0;
         if (options.SingleTransaction)
         {
-            await RunAsync(session, "BEGIN", cancellationToken).ConfigureAwait(false);
+            await RunAsync(session, dialect.Name == TSqlDialect.DialectName ? "BEGIN TRANSACTION" : "BEGIN", cancellationToken).ConfigureAwait(false);
         }
 
         try
