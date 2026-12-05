@@ -746,9 +746,10 @@ public sealed partial class QueryConsoleView : UserControl
 
         result.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title) or nameof(ResultTabViewModel.ShowFieldTypes))
+            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title) or nameof(ResultTabViewModel.ShowFieldTypes)
+                or nameof(ResultTabViewModel.WrapText) or nameof(ResultTabViewModel.WrappedColumns))
             {
-                Refresh(result, content: e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.ShowFieldTypes));
+                Refresh(result, content: e.PropertyName is not (nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title)));
             }
         };
         result.MaskChanged += (_, _) => Refresh(result, content: true);
@@ -964,7 +965,11 @@ public sealed partial class QueryConsoleView : UserControl
             var types = new ToggleButton { Content = Loc.Instance["Console.FieldTypes"], Padding = new Thickness(8, 1), FontSize = 12 };
             types.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(ResultTabViewModel.ShowFieldTypes)) { Source = result, Mode = BindingMode.TwoWay });
             AutomationProperties.SetName(types, Loc.Instance["Console.FieldTypes"]);
+            var wrap = new ToggleButton { Content = Loc.Instance["Console.WrapText"], Padding = new Thickness(8, 1), FontSize = 12 };
+            wrap.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(ResultTabViewModel.WrapText)) { Source = result, Mode = BindingMode.TwoWay });
+            AutomationProperties.SetName(wrap, Loc.Instance["Console.WrapText"]);
             bar.Children.Insert(1, filter);
+            bar.Children.Insert(2, wrap);
             bar.Children.Insert(2, types);
             bar.Children.Insert(2, BarButton("Console.Export", console.ExportResultTabCommand, result));
             bar.Children.Insert(3, BarButton("Console.PrintResult", console.PrintResultCommand, result));
@@ -1001,10 +1006,21 @@ public sealed partial class QueryConsoleView : UserControl
             return item;
         }
 
+        var wrap = new MenuItem { Header = Loc.Instance["Console.WrapColumn"] };
+        AutomationProperties.SetName(wrap, Loc.Instance["Console.WrapColumn"]);
+        wrap.Click += (_, _) =>
+        {
+            if (grid.CurrentColumn is { } column && grid.Columns.IndexOf(column) is var index and >= 0)
+            {
+                result.ToggleWrap(result.Buffer is { } buffer ? buffer.Columns[index].Ordinal : index);
+            }
+        };
+
         return new ContextMenu
         {
             Items =
             {
+                wrap,
                 Value("Console.CopyValue", quoted: false),
                 Value("Console.CopyValueQuoted", quoted: true),
                 Item("Table.Copy", ExportFormat.Tsv),
@@ -1035,14 +1051,15 @@ public sealed partial class QueryConsoleView : UserControl
             SelectionMode = DataGridSelectionMode.Extended,
             GridLinesVisibility = DataGridGridLinesVisibility.All,
             HeadersVisibility = DataGridHeadersVisibility.All,
-            RowHeight = 24,
+            RowHeight = EditableGrid.RowHeight(result.WrapsAny),
         };
         ShowFiltered(grid, result, result.GridRows, r => ((GridRow)r).Row.Values);
         grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeEditorFontFamily"));
         grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         foreach (var column in buffer.Columns)
         {
-            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name, maxLength: _console!.MaxShownValueLength);
+            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name, maxLength: _console!.MaxShownValueLength,
+                wrap: result.Wraps(column.Ordinal));
             if (result.Masked.Contains(column.Ordinal))
             {
                 // A sensitive column shows a mask (editing still shows the real value).
@@ -1160,7 +1177,7 @@ public sealed partial class QueryConsoleView : UserControl
             SelectionMode = DataGridSelectionMode.Extended,
             GridLinesVisibility = DataGridGridLinesVisibility.All,
             HeadersVisibility = DataGridHeadersVisibility.All,
-            RowHeight = 24,
+            RowHeight = EditableGrid.RowHeight(result.WrapsAny),
         };
         ShowFiltered(grid, result, result.Rows, r => (object?[])r);
         grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeEditorFontFamily"));
@@ -1182,13 +1199,28 @@ public sealed partial class QueryConsoleView : UserControl
                 continue;
             }
 
-            grid.Columns.Add(new DataGridTextColumn
+            var binding = result.Masked.Contains(i)
+                ? new Binding(".") { Converter = new FuncValueConverter<object?[], string>(r => r is not null && !result.IsHidden(r, ordinal) ? CellText.Text(r[ordinal]) : Dude.Core.Connections.ColumnMasking.Mask), Mode = BindingMode.OneWay }
+                : new Binding($"[{i}]") { Converter = maxLength > 0 ? new CellText { MaxLength = maxLength } : CellText.Instance, Mode = BindingMode.OneWay };
+            if (result.Wraps(i))
             {
-                Header = column.Name,
-                Binding = result.Masked.Contains(i)
-                    ? new Binding(".") { Converter = new FuncValueConverter<object?[], string>(r => r is not null && !result.IsHidden(r, ordinal) ? CellText.Text(r[ordinal]) : Dude.Core.Connections.ColumnMasking.Mask), Mode = BindingMode.OneWay }
-                    : new Binding($"[{i}]") { Converter = maxLength > 0 ? new CellText { MaxLength = maxLength } : CellText.Instance, Mode = BindingMode.OneWay },
-            });
+                // Wrapped text: the column stops growing at a readable width and the row grows instead.
+                grid.Columns.Add(new DataGridTemplateColumn
+                {
+                    Header = column.Name,
+                    MaxWidth = 400,
+                    CellTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<object?[]>((_, _) => new TextBlock
+                    {
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(6, 2),
+                        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                        [!TextBlock.TextProperty] = binding,
+                    }),
+                });
+                continue;
+            }
+
+            grid.Columns.Add(new DataGridTextColumn { Header = column.Name, Binding = binding });
         }
 
         return grid;

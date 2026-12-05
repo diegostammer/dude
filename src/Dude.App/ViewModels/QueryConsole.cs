@@ -69,6 +69,30 @@ public sealed partial class ResultTabViewModel : ObservableObject
     [ObservableProperty]
     public partial bool ShowFieldTypes { get; set; }
 
+    /// <summary>Cell text wraps in every column and rows grow to fit (Settings › Data editor sets it for new results).</summary>
+    [ObservableProperty]
+    public partial bool WrapText { get; set; }
+
+    /// <summary>Columns whose text wraps on their own.</summary>
+    public HashSet<int> WrappedColumns { get; } = [];
+
+    /// <summary>The column's text wraps (all do, or this one does).</summary>
+    public bool Wraps(int ordinal) => WrapText || WrappedColumns.Contains(ordinal);
+
+    /// <summary>Some column wraps: rows size to their content.</summary>
+    public bool WrapsAny => WrapText || WrappedColumns.Count > 0;
+
+    /// <summary>Wraps a column's text, or stops wrapping it.</summary>
+    public void ToggleWrap(int ordinal)
+    {
+        if (!WrappedColumns.Remove(ordinal))
+        {
+            WrappedColumns.Add(ordinal);
+        }
+
+        OnPropertyChanged(nameof(WrappedColumns));
+    }
+
     /// <summary>Whether <paramref name="row"/> passes <see cref="Filter"/> (masked values that are not revealed never match).</summary>
     public bool Matches(object?[] row)
     {
@@ -1652,6 +1676,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                             StatementEnd = statement is null ? null : _runOffset + statement.End,
                             Enums = Enums(),
                             Follow = FollowMagic,
+                            WrapText = _services.Settings.Current.DataEditor.WrapCellText,
                         };
                         if (execution.MaskSensitiveColumns)
                         {

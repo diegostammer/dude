@@ -68,6 +68,16 @@ public sealed partial class DataEditorSettingsViewModel(AppServices services) : 
         }
     }
 
+    public bool WrapCellText
+    {
+        get => S.WrapCellText;
+        set
+        {
+            S.WrapCellText = value;
+            services.Settings.Save();
+        }
+    }
+
     public bool ColorByType
     {
         get => S.ColorByType;

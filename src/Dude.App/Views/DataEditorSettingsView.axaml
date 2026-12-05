@@ -21,6 +21,7 @@
       <NumericUpDown Value="{Binding FontSize}" Minimum="0" Maximum="72" Increment="1" FormatString="0" Width="120" AutomationProperties.Name="{l:Tr Settings.GridFontSize}" />
     </StackPanel>
     <CheckBox IsChecked="{Binding StripedRows}" Content="{l:Tr Settings.GridStriped}" AutomationProperties.Name="{l:Tr Settings.GridStriped}" />
+    <CheckBox IsChecked="{Binding WrapCellText}" Content="{l:Tr Settings.GridWrap}" AutomationProperties.Name="{l:Tr Settings.GridWrap}" />
     <CheckBox IsChecked="{Binding ColorByType}" Content="{l:Tr Settings.GridTypeColors}" AutomationProperties.Name="{l:Tr Settings.GridTypeColors}" />
     <CheckBox IsChecked="{Binding RightAlignNumbers}" Content="{l:Tr Settings.GridRightNumbers}" AutomationProperties.Name="{l:Tr Settings.GridRightNumbers}" />
     <CheckBox IsChecked="{Binding ShowColumnTypes}" Content="{l:Tr Settings.GridHeaderTypes}" AutomationProperties.Name="{l:Tr Settings.GridHeaderTypes}" />
