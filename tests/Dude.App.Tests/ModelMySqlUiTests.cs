@@ -152,19 +152,19 @@ public class ModelMySqlUiTests(ModelServer server)
         u.ModelMenu("Model.Menu.Engineering", T("Model.ReverseEngineer"));
         var reverse = model.ActiveTask.ShouldBeOfType<ReverseEngineerViewModel>();
         u.Pick(T("Console.DataSource"), "Shop");
-        u.Click(T("Model.LoadObjects"));
+        u.Tap(T("Model.LoadObjects"));
         await Until(() => reverse.IsIdle && reverse.HasObjects, "the database's objects");
         reverse.StatusIsError.ShouldBeFalse(reverse.Status);
         reverse.Objects.Select(o => o.Label).ShouldContain("shop.customers (" + T("Model.ObjectKind.Table") + ")");
-        u.Click(T("Model.SelectNone"));
+        u.Tap(T("Model.SelectNone"));
         reverse.Objects.ShouldAllBe(o => !o.IsChosen);
-        u.Click(T("Model.SelectAll"));
+        u.Tap(T("Model.SelectAll"));
         u.Check("shop.big_orders (" + T("Model.ObjectKind.View") + ")", false);
         u.Pick(T("Model.ConflictRule"), T("Model.Rule.Overwrite"));
         u.Check(T("Model.PlaceOnDiagram"), false);
         u.Check(T("Model.PlaceOnDiagram"));
         h.Screenshot("model-reverse-engineer");
-        u.Click(T("Model.Import"));
+        u.Tap(T("Model.Import"));
         var shop = model.Model.Schemas.Single(s => s.Name == "shop");
         shop.Tables.Select(t => t.Name).Order().ShouldBe(["customers", "orders"]);
         shop.Views.ShouldBeEmpty("the view was left out");
@@ -186,7 +186,7 @@ public class ModelMySqlUiTests(ModelServer server)
         u.ModelMenu("Model.Menu.Engineering", T("Model.ImportScript"));
         u.Field(T("Model.ScriptToImport"), "CREATE TABLE things (id INT NOT NULL PRIMARY KEY, label VARCHAR(30));");
         u.Field(T("DataSource.DefaultSchema"), schema);
-        u.Click(T("Model.Import"));
+        u.Tap(T("Model.Import"));
         u.ModelMenu("Model.Menu.Engineering", T("Model.ForwardToServer"));
         var forward = model.ActiveTask.ShouldBeOfType<ForwardEngineerViewModel>();
         forward.ToServer.ShouldBeTrue();
@@ -195,7 +195,7 @@ public class ModelMySqlUiTests(ModelServer server)
         forward.Script.ShouldContain($"`{schema}`");
         forward.Script.ShouldContain("`things`");
         h.Screenshot("model-forward-server");
-        u.Click(T("Model.RunOnServer"));
+        u.Tap(T("Model.RunOnServer"));
         await Until(() => forward.IsIdle && forward.Status.Length > 0, "the script to run");
         forward.StatusIsError.ShouldBeFalse(forward.Status);
         forward.Status.ShouldBe(Localization.Loc.Instance.Format("Model.ForwardDone", "Shop"));
@@ -224,7 +224,7 @@ public class ModelMySqlUiTests(ModelServer server)
         design.Script.ShouldBeEmpty();
 
         // A change shows its ALTER TABLE with the algorithm and lock; Apply runs it.
-        u.Click(T("Model.AddColumn"));
+        u.Tap(T("Model.AddColumn"));
         u.Field(T("Design.Field.name"), "email");
         u.Pick(T("Design.Field.algorithm"), "INPLACE");
         u.Pick(T("Design.Field.lock"), "NONE");
@@ -232,19 +232,19 @@ public class ModelMySqlUiTests(ModelServer server)
         design.Script.ShouldContain("ALGORITHM = INPLACE");
         design.Script.ShouldContain("LOCK = NONE");
         h.Screenshot("model-live-table-designer");
-        u.Click(T("Model.ApplyChanges"));
+        u.Tap(T("Model.ApplyChanges"));
         await Until(() => !design.IsWorking && design.Status.Length > 0, "the ALTER to run");
         design.StatusIsError.ShouldBeFalse(design.Status);
         (await server.Scalar($"SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'shop' AND table_name = '{table}' AND column_name = 'email'")).ShouldBe(1L);
 
         // Revert drops unsaved edits; the console button opens the script instead of running it.
-        u.Click(T("Model.AddColumn"));
+        u.Tap(T("Model.AddColumn"));
         design.Script.ShouldNotBeEmpty();
-        u.Click(T("File.Revert"));
+        u.Tap(T("File.Revert"));
         await Until(() => !design.IsWorking && design.Script.Length == 0, "the table to load again");
-        u.Click(T("Model.AddColumn"));
+        u.Tap(T("Model.AddColumn"));
         var script = design.Script;
-        u.Click(T("Ddl.OpenInConsole"));
+        u.Tap(T("Ddl.OpenInConsole"));
         await Until(() => h.ViewModel.Factory.ActiveDocument is QueryConsoleViewModel, "the console");
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Text.ShouldBe(script);
 
@@ -258,7 +258,7 @@ public class ModelMySqlUiTests(ModelServer server)
         u.HeaderTab(h, T("DataSource.TabOptions"));
         u.Field(T("Design.Field.name"), created);
         fresh.Script.ShouldStartWith($"CREATE TABLE IF NOT EXISTS `shop`.`{created}`");
-        u.Click(T("Model.ApplyChanges"));
+        u.Tap(T("Model.ApplyChanges"));
         await Until(() => !fresh.IsWorking && fresh.Status.Length > 0, "the CREATE to run");
         fresh.StatusIsError.ShouldBeFalse(fresh.Status);
         fresh.IsNew.ShouldBeFalse();

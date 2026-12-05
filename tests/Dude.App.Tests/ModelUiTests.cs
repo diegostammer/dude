@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using Dude.App.Controls;
 using Dude.App.Localization;
 using Dude.App.ViewModels;
+using Dude.Core.Settings;
 using Dude.Sdk.Modeling;
 using Dude.Tools.Modeling;
 
@@ -43,6 +44,30 @@ internal static class ModelUserExtensions
             h.Window.MouseUp(away, MouseButton.Left);
             Harness.Pump();
         }
+    }
+
+    /// <summary>
+    /// Clicks the visible control named <paramref name="name"/> once the scroll viewer around it has brought it fully into
+    /// view (a panel that just opened can still be moving it).
+    /// </summary>
+    public static void Tap(this User u, string name)
+    {
+        var control = u.Find<Control>(name);
+        for (var i = 0; i < 40; i++)
+        {
+            control.BringIntoView();
+            Harness.Pump();
+            var surface = TopLevel.GetTopLevel(control)!;
+            if (control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), surface) is { } point
+                && surface.InputHitTest(point) is Visual hit && (hit == control || hit.GetVisualAncestors().Contains(control)))
+            {
+                break;
+            }
+
+            Thread.Sleep(25);
+        }
+
+        u.Click(control);
     }
 
     /// <summary>Clicks the page tab (overview or a diagram) whose page is <paramref name="page"/>.</summary>
@@ -235,24 +260,24 @@ public class ModelUiTests
         h.Screenshot("model-overview");
 
         // Diagrams: add one (it opens), back to the overview, rename, open and delete it.
-        u.Click(T("Model.AddDiagram"));
+        u.Tap(T("Model.AddDiagram"));
         model.Model.Diagrams.Count.ShouldBe(2);
         model.Diagram.ShouldNotBeNull().Name.ShouldBe(model.Model.Diagrams[1].Name);
         u.Page(h, model.Pages[0]);
         u.Row(T("Model.Diagrams"), model.Model.Diagrams[1].Name);
-        u.Click(T("Model.RenameDiagram"));
+        u.Tap(T("Model.RenameDiagram"));
         await u.Reply(h, "Orders");
         model.Model.Diagrams[1].Name.ShouldBe("Orders");
         u.Row(T("Model.Diagrams"), "Orders");
-        u.Click(T("Model.OpenDiagram"));
+        u.Tap(T("Model.OpenDiagram"));
         model.Diagram.ShouldNotBeNull().Name.ShouldBe("Orders");
         u.Page(h, model.Pages[0]);
         u.Row(T("Model.Diagrams"), "Orders");
-        u.Click(T("Model.DeleteDiagram"));
+        u.Tap(T("Model.DeleteDiagram"));
         model.Model.Diagrams.ShouldHaveSingleItem();
 
         // A schema: its editor opens; a routine is added to it and edited.
-        u.Click(T("Model.AddSchema"));
+        u.Tap(T("Model.AddSchema"));
         var schema = model.Model.Schemas[1];
         model.Editor.ShouldBeOfType<SchemaEditorViewModel>();
         u.Field(T("Design.Field.name"), "sales");
@@ -262,7 +287,7 @@ public class ModelUiTests
         schema.Name.ShouldBe("sales");
         schema.Comment.ShouldBe("Orders and invoices");
         schema.Collation.ShouldBe("utf8mb4_0900_ai_ci");
-        u.Click(T("Model.AddRoutine"));
+        u.Tap(T("Model.AddRoutine"));
         var routine = schema.Routines.ShouldHaveSingleItem();
         model.Editor.ShouldBeOfType<RoutineEditorViewModel>();
         u.Field(T("Design.Field.name"), "total");
@@ -272,22 +297,22 @@ public class ModelUiTests
         routine.Kind.ShouldBe("function");
         routine.Definition.ShouldStartWith("CREATE FUNCTION total()");
         h.Screenshot("model-routine-editor");
-        u.Click(T("Model.CloseEditor"));
+        u.Tap(T("Model.CloseEditor"));
         model.IsEditing.ShouldBeFalse();
         u.Row(T("Explorer.Schemas"), "sales");
         model.Editor.ShouldBeOfType<SchemaEditorViewModel>();
 
         // Users and roles with privileges.
-        u.Click(T("Model.AddRole"));
+        u.Tap(T("Model.AddRole"));
         var role = model.Model.Users.ShouldHaveSingleItem();
         role.IsRole.ShouldBeTrue();
         u.Field(T("Design.Field.name"), "reader");
-        u.Click(T("Model.AddUser"));
+        u.Tap(T("Model.AddUser"));
         var user = model.Model.Users[1];
         u.Field(T("Design.Field.name"), "app");
         u.Field(T("Design.Field.host"), "10.0.0.%");
         u.Field(T("Model.GrantedRoles"), "reader");
-        u.Click(T("Model.AddPrivilege"));
+        u.Tap(T("Model.AddPrivilege"));
         u.Field(T("Design.Kind.schema"), "sales");
         u.Field(T("Model.PrivilegeObject"), "orders");
         u.Field(T("Model.PrivilegeList"), "select, insert");
@@ -296,39 +321,39 @@ public class ModelUiTests
         (user.Name, user.Host, string.Join(",", user.Roles)).ShouldBe(("app", "10.0.0.%", "reader"));
         (privilege.Schema, privilege.Object, string.Join(",", privilege.Privileges), privilege.GrantOption).ShouldBe(("sales", "orders", "SELECT,INSERT", true));
         h.Screenshot("model-account-editor");
-        u.Click(T("Model.AddPrivilege"));
+        u.Tap(T("Model.AddPrivilege"));
         user.Privileges.Count.ShouldBe(2);
-        u.Click(T("Model.RemovePrivilege"));
+        u.Tap(T("Model.RemovePrivilege"));
         user.Privileges.ShouldHaveSingleItem();
         u.Row(T("Model.Privileges"), "SELECT, INSERT ON sales.orders");
-        u.Click(T("Model.RemovePrivilege"));
+        u.Tap(T("Model.RemovePrivilege"));
         user.Privileges.ShouldBeEmpty();
         u.Row(T("Model.Accounts"), "reader");
         model.Editor.ShouldBeOfType<AccountEditorViewModel>().IsRole.ShouldBeTrue();
 
         // A script: written in the model, opened in a new tab.
-        u.Click(T("Model.AddScript"));
+        u.Tap(T("Model.AddScript"));
         u.Field(T("Design.Field.name"), "seed");
         u.Field(T("Model.ItemText"), "INSERT INTO t VALUES (1);");
         model.Model.Scripts.ShouldHaveSingleItem().Text.ShouldBe("INSERT INTO t VALUES (1);");
-        u.Click(T("Model.OpenScript"));
+        u.Tap(T("Model.OpenScript"));
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().Text.ShouldBe("INSERT INTO t VALUES (1);");
         u.Click(u.TabHeader(h, model));
         u.Row(T("Model.Scripts"), "seed");
         model.Editor.ShouldBeOfType<TextItemEditorViewModel>().IsScript.ShouldBeTrue();
 
         // A note, then deleted with the editor's Delete.
-        u.Click(T("Model.AddNote"));
+        u.Tap(T("Model.AddNote"));
         u.Field(T("Design.Field.name"), "todo");
         u.Field(T("Model.ItemText"), "Ask about invoices");
         model.Model.Notes.ShouldHaveSingleItem().Text.ShouldBe("Ask about invoices");
         u.Row(T("DataSource.Notes"), "todo");
-        u.Click(T("Explorer.Delete"));
+        u.Tap(T("Explorer.Delete"));
         model.Model.Notes.ShouldBeEmpty();
         model.IsEditing.ShouldBeFalse();
 
         // Data types, and the diagram that shows them.
-        u.Click(T("Model.AddDataType"));
+        u.Tap(T("Model.AddDataType"));
         var type = model.Model.DataTypes.ShouldHaveSingleItem();
         u.Field(T("Design.Field.name"), "address");
         u.Pick(T("Properties.Kind"), T("Model.TypeKind.Structured"));
@@ -338,11 +363,11 @@ public class ModelUiTests
         (type.Name, type.Kind, type.BaseType, type.Comment).ShouldBe(("address", DataTypeKind.Structured, "JSON", "A postal address"));
         type.Fields.ShouldHaveSingleItem().Type.ShouldBe("VARCHAR(80)");
         h.Screenshot("model-data-type-editor");
-        u.Click(T("Model.CloseEditor"));
+        u.Tap(T("Model.CloseEditor"));
         u.Row(T("Model.DataTypes"), "address");
         model.Editor.ShouldBeOfType<DataTypeEditorViewModel>();
-        u.Click(T("Model.CloseEditor"));
-        u.Click(T("Model.DataTypesDiagram"));
+        u.Tap(T("Model.CloseEditor"));
+        u.Tap(T("Model.DataTypesDiagram"));
         model.Diagram.ShouldNotBeNull().Diagram.Figures.ShouldHaveSingleItem().Kind.ShouldBe(FigureKind.DataType);
         h.Screenshot("model-data-types-diagram");
     }
@@ -395,13 +420,13 @@ public class ModelUiTests
         h.Screenshot("model-options");
 
         // Undo and redo: the tool bar, the Model menu and the keys.
-        u.Click(T("Model.UndoButton"));
+        u.Tap(T("Model.UndoButton"));
         model.Model.Options.GridSize.ShouldBe(10);
         u.ModelMenu("Model.Menu.Model", model.UndoTitle);
         model.Model.Options.SnapToGrid.ShouldBeTrue();
         u.ModelMenu("Model.Menu.Model", model.RedoTitle);
         model.Model.Options.SnapToGrid.ShouldBeFalse();
-        u.Click(T("Model.RedoButton"));
+        u.Tap(T("Model.RedoButton"));
         model.Model.Options.GridSize.ShouldBe(25);
         u.Row(T("Model.Diagrams"), T("Model.MainDiagram")); // out of the text boxes, which undo their own typing
         u.Press(PhysicalKey.Z, RawInputModifiers.Control);
@@ -411,7 +436,7 @@ public class ModelUiTests
 
         // Saving: the button, the menu, Ctrl+S; then auto-save after a change.
         var file = Path.Combine(h.Root, "shop.dudemodel");
-        u.Click(T("Model.SaveModel"));
+        u.Tap(T("Model.SaveModel"));
         model.IsModified.ShouldBeFalse();
         Dude.Tools.Modeling.ModelFile.Load(file).Options.GridSize.ShouldBe(25);
         u.Expand(h, T("Model.Options"));
@@ -474,6 +499,34 @@ public class ModelUiTests
         shape.Group.ShouldBeNull();
         layer.Contains(shape.X + 5, shape.Y + 5).ShouldBeTrue();
 
+        // The view's editor: name, algorithm, security, check option and query.
+        u.DoubleClickCanvas(h, diagram, Inside(view));
+        model.Editor.ShouldBeOfType<ViewEditorViewModel>();
+        u.Field(T("Design.Field.name"), "big_orders");
+        u.Pick(T("Design.Field.algorithm"), "MERGE");
+        u.Pick(T("Design.Field.security"), "INVOKER");
+        u.Pick(T("Design.Field.checkOption"), "CASCADED");
+        u.Field(T("Design.Field.query"), "SELECT 1 AS one");
+        var modelView = schema.Views.Single();
+        (modelView.Name, modelView.Algorithm, modelView.Security, modelView.CheckOption, modelView.Definition)
+            .ShouldBe(("big_orders", "MERGE", "INVOKER", "CASCADED", "SELECT 1 AS one"));
+        u.Tap(T("Model.CloseEditor"));
+
+        // A routine group shows the routines chosen in its editor.
+        u.Page(h, model.Pages[0]);
+        u.Row(T("Explorer.Schemas"), "mydb");
+        u.Tap(T("Model.AddRoutine"));
+        u.Tap(T("Model.CloseEditor"));
+        u.Page(h, diagram);
+        u.DoubleClickCanvas(h, diagram, Inside(group));
+        model.Editor.ShouldBeOfType<RoutineGroupEditorViewModel>();
+        u.Field(T("Design.Field.name"), "reports");
+        u.Check("routine");
+        schema.RoutineGroups.Single().Routines.ShouldBe(["routine"]);
+        schema.RoutineGroups.Single().Name.ShouldBe("reports");
+        h.Screenshot("model-routine-group");
+        u.Tap(T("Model.CloseEditor"));
+
         // The image tool asks for a picture; no file, no figure.
         var count = diagram.Diagram.Figures.Count;
         u.Tool("Model.Figure.Image");
@@ -524,7 +577,7 @@ public class ModelUiTests
         diagram.Scene.ShouldNotBeSameAs(before);
         u.ClickCanvas(diagram, middle.Item1, middle.Item2);
         model.Editor.ShouldBeOfType<TableDesignViewModel>().Table.ShouldBe(child);
-        u.Click(T("Model.CloseEditor"));
+        u.Tap(T("Model.CloseEditor"));
 
         // Select drags figures; the eraser takes one off; the hand pans the canvas.
         var x = orders.X;
@@ -543,7 +596,7 @@ public class ModelUiTests
 
         // Every diagram shares the model's objects: a second diagram shows the same table.
         u.Page(h, model.Pages[0]);
-        u.Click(T("Model.AddDiagram"));
+        u.Tap(T("Model.AddDiagram"));
         var second = model.Diagram.ShouldNotBeNull();
         second.ShouldNotBe(diagram);
         u.Place(second, "Model.Figure.Table", 40, 40);
@@ -586,7 +639,7 @@ public class ModelUiTests
         // The canvas menu: edit, order, lock, group, remove and delete.
         u.CanvasMenu(h, diagram, Inside(a), T("Model.EditObject"));
         model.Editor.ShouldBeOfType<TableDesignViewModel>().Table.Id.ShouldBe(a.ObjectId);
-        u.Click(T("Model.CloseEditor"));
+        u.Tap(T("Model.CloseEditor"));
         u.CanvasMenu(h, diagram, Inside(a), T("Model.BringToFront"));
         diagram.Diagram.Figures[^1].ShouldBe(a);
         u.CanvasMenu(h, diagram, Inside(a), T("Model.SendToBack"));
@@ -615,7 +668,7 @@ public class ModelUiTests
         var tableB = (ModelTable)model.Model.Find(b.ObjectId!)!;
         u.DoubleClick(u.TreeRow(tableB.Name));
         model.Editor.ShouldBeOfType<TableDesignViewModel>().Table.ShouldBe(tableB);
-        u.Click(T("Model.CloseEditor"));
+        u.Tap(T("Model.CloseEditor"));
         var item = new DataTransferItem();
         item.Set(DiagramCanvas.ObjectFormat, tableB.Id);
         var data = new DataTransfer();
@@ -624,21 +677,21 @@ public class ModelUiTests
         diagram.Diagram.Figures.ShouldContain(f => f.ObjectId == tableB.Id);
         u.DoubleClickCanvas(h, diagram, Inside(a));
         model.Editor.ShouldBeOfType<TableDesignViewModel>().Table.Id.ShouldBe(a.ObjectId);
-        u.Click(T("Model.CloseEditor"));
+        u.Tap(T("Model.CloseEditor"));
 
         // The navigator: zoom and the viewport.
         u.HeaderTab(h, T("Model.Navigator"));
-        u.Click(T("Model.ZoomIn"));
+        u.Tap(T("Model.ZoomIn"));
         diagram.Zoom.ShouldBe(1.25);
-        u.Click(T("Model.ZoomOut"));
-        u.Click(T("Model.ZoomOut"));
+        u.Tap(T("Model.ZoomOut"));
+        u.Tap(T("Model.ZoomOut"));
         diagram.Zoom.ShouldBe(0.75);
-        u.Click(T("Model.ZoomReset"));
+        u.Tap(T("Model.ZoomReset"));
         diagram.Zoom.ShouldBe(1);
         var slider = u.Find<Slider>(T("Plan.Zoom"));
         u.ClickAt(slider, new Point(slider.Bounds.Width - 4, slider.Bounds.Height / 2));
         diagram.Zoom.ShouldBeGreaterThan(1);
-        u.Click(T("Model.ZoomReset"));
+        u.Tap(T("Model.ZoomReset"));
         h.Screenshot("model-navigator");
 
         // Markers: Ctrl+Shift+digit remembers the place, the digit goes back to it.
@@ -721,8 +774,8 @@ public class ModelUiTests
         var table = designer.Table;
 
         // Columns: add, name, type, details and flags.
-        u.Click(T("Model.AddColumn"));
-        u.Click(T("Model.AddColumn"));
+        u.Tap(T("Model.AddColumn"));
+        u.Tap(T("Model.AddColumn"));
         table.Columns.Count.ShouldBe(3);
         u.Field(T("Design.Field.name"), "email");
         u.Suggest(T("Properties.DataType"), "varchar(120)");
@@ -752,9 +805,9 @@ public class ModelUiTests
         h.Screenshot("model-table-designer");
 
         // Moving, the column menu (defaults, move, copy, paste, remove) and the buttons.
-        u.Click(T("Model.MoveUp"));
+        u.Tap(T("Model.MoveUp"));
         table.Columns[1].ShouldBe(email);
-        u.Click(T("Model.MoveDown"));
+        u.Tap(T("Model.MoveDown"));
         table.Columns[2].ShouldBe(email);
         var grid = T("Model.ColumnGrid");
         foreach (var (entry, value) in new[] { ("NULL", "NULL"), ("0", "0"), ("''", "''"), ("CURRENT_TIMESTAMP", "CURRENT_TIMESTAMP"), (T("Model.NoDefault"), null) })
@@ -773,7 +826,7 @@ public class ModelUiTests
         u.ChooseFromMenu(u.ListRow(grid, "email2"), T("Model.RemoveColumn"));
         table.Column("email2").ShouldBeNull();
         u.Click(u.ListRow(grid, "column"));
-        u.Click(T("Model.RemoveColumn"));
+        u.Tap(T("Model.RemoveColumn"));
         table.Columns.Select(c => c.Name).ShouldBe(["id", "email"]);
 
         // The structure tree shows a column on its tab.
@@ -783,7 +836,7 @@ public class ModelUiTests
 
         // Indexes with prefix lengths, descending parts, method, block size, parser, comment and visibility.
         u.HeaderTab(h, T("Explorer.Indexes"));
-        u.Click(T("Model.AddIndex"));
+        u.Tap(T("Model.AddIndex"));
         u.Field(T("Design.Field.name"), "ix_email");
         u.Pick(T("Properties.Kind"), "Unique");
         u.Field(T("Explorer.Columns"), "email(10) DESC, id");
@@ -795,43 +848,49 @@ public class ModelUiTests
         var index = table.Indexes.Single(i => i.Name == "ix_email");
         (index.Kind, index.Columns[0].Length, index.Columns[0].Descending, index.Using, index.KeyBlockSize, index.Parser, index.Comment, index.Visible)
             .ShouldBe((IndexKind.Unique, (int?)10, true, "BTREE", "8", "ngram", "lookup", false));
-        u.Click(T("Model.AddIndex"));
+        u.Tap(T("Model.AddIndex"));
         table.Indexes.Count.ShouldBe(3);
-        u.Click(T("Model.RemoveIndex"));
+        u.Tap(T("Model.RemoveIndex"));
         table.Indexes.Count.ShouldBe(2);
+        u.Click(u.ListRow(T("Explorer.Indexes"), "ix_email (email(10) DESC, id)"));
+        designer.SelectedIndex!.Index.ShouldBe(index);
 
         // Foreign keys: referenced table and columns, rules, and the missing local columns.
         u.HeaderTab(h, T("Explorer.ForeignKeys"));
-        u.Click(T("Model.AddForeignKey"));
+        u.Tap(T("Model.AddForeignKey"));
         u.Field(T("Design.Field.name"), "fk_parent");
         u.Suggest(T("Properties.References"), "mydb." + parent.Name);
         u.Pick(T("Properties.OnDelete"), "CASCADE");
         u.Pick(T("Properties.OnUpdate"), "SET NULL");
         var key = table.ForeignKeys.Single();
         (key.Name, key.ReferencedTable, string.Join(",", key.ReferencedColumns), key.OnDelete, key.OnUpdate).ShouldBe(("fk_parent", parent.Name, "id", "CASCADE", "SET NULL"));
-        u.Click(T("Model.AddKeyColumns"));
+        u.Tap(T("Model.AddKeyColumns"));
         key.Columns.ShouldBe([parent.Name + "_id"]);
         table.Column(parent.Name + "_id").ShouldNotBeNull();
         u.Field(T("Explorer.Columns"), "email");
         u.Field(T("Model.ReferencedColumns"), "id");
         key.Columns.ShouldBe(["email"]);
-        u.Click(T("Model.AddForeignKey"));
-        u.Click(T("Model.RemoveForeignKey"));
+        u.Tap(T("Model.AddForeignKey"));
+        u.Tap(T("Model.RemoveForeignKey"));
         table.ForeignKeys.ShouldHaveSingleItem();
+        u.Click(u.ListRow(T("Explorer.ForeignKeys"), designer.ForeignKeys[0].Summary));
+        designer.SelectedForeignKey!.Key.ShouldBe(key);
 
         // Checks and triggers.
         u.HeaderTab(h, T("Explorer.Checks"));
-        u.Click(T("Model.AddCheck"));
+        u.Tap(T("Model.AddCheck"));
         u.Field(T("Design.Field.name"), "chk_email");
         u.Field(T("Properties.Expression"), "email <> ''");
         u.Check(T("Model.Enforced"), false);
         var check = table.Checks.ShouldHaveSingleItem();
         (check.Name, check.Expression, check.Enforced).ShouldBe(("chk_email", "email <> ''", false));
-        u.Click(T("Model.AddCheck"));
-        u.Click(T("Model.RemoveCheck"));
+        u.Tap(T("Model.AddCheck"));
+        u.Tap(T("Model.RemoveCheck"));
         table.Checks.ShouldHaveSingleItem();
+        u.Click(u.ListRow(T("Explorer.Checks"), "chk_email: email <> ''"));
+        designer.SelectedCheck!.Check.ShouldBe(check);
         u.HeaderTab(h, T("Explorer.Triggers"));
-        u.Click(T("Model.AddTrigger"));
+        u.Tap(T("Model.AddTrigger"));
         u.Field(T("Design.Field.name"), "trg_email");
         u.Field(T("Design.Field.order"), "FOLLOWS other");
         u.Pick(T("Design.Field.timing"), "AFTER");
@@ -839,9 +898,11 @@ public class ModelUiTests
         u.Field(T("Design.Field.body"), "BEGIN END");
         var trigger = table.Triggers.ShouldHaveSingleItem();
         (trigger.Name, trigger.Order, trigger.Timing, trigger.Event, trigger.Body).ShouldBe(("trg_email", "FOLLOWS other", "AFTER", "UPDATE", "BEGIN END"));
-        u.Click(T("Model.AddTrigger"));
-        u.Click(T("Model.RemoveTrigger"));
+        u.Tap(T("Model.AddTrigger"));
+        u.Tap(T("Model.RemoveTrigger"));
         table.Triggers.ShouldHaveSingleItem();
+        u.Click(u.ListRow(T("Explorer.Triggers"), "trg_email (AFTER UPDATE)"));
+        designer.SelectedTrigger!.Trigger.ShouldBe(trigger);
 
         // Partitioning and subpartitioning.
         u.HeaderTab(h, T("Model.Partitioning"));
@@ -851,7 +912,7 @@ public class ModelUiTests
         u.Pick(T("Model.SubMethod"), "HASH");
         u.Field(T("Model.SubExpression"), "id");
         u.Field(T("Model.SubCount"), "2");
-        u.Click(T("Model.AddPartition"));
+        u.Tap(T("Model.AddPartition"));
         u.Field(T("Design.Field.name"), "p_low");
         u.Field(T("Design.Field.values"), "LESS THAN (100)");
         u.Field(T("Design.Field.comment"), "small ids");
@@ -860,9 +921,11 @@ public class ModelUiTests
             .ShouldBe(("RANGE", "id", (int?)4, "HASH", "id", (int?)2));
         var partition = partitioning.Partitions.ShouldHaveSingleItem();
         (partition.Name, partition.Values, partition.Comment).ShouldBe(("p_low", "LESS THAN (100)", "small ids"));
-        u.Click(T("Model.AddPartition"));
-        u.Click(T("Model.RemovePartition"));
+        u.Tap(T("Model.AddPartition"));
+        u.Tap(T("Model.RemovePartition"));
         partitioning.Partitions.ShouldHaveSingleItem();
+        u.Click(u.ListRow(T("Model.Partitions"), "p_low LESS THAN (100)"));
+        designer.SelectedPartition!.Partition.ShouldBe(partition);
         h.Screenshot("model-table-partitions");
 
         // Options and rows to insert.
@@ -905,36 +968,36 @@ public class ModelUiTests
         // Import an SQL script into the model.
         u.ModelMenu("Model.Menu.Engineering", T("Model.ImportScript"));
         var import = model.ActiveTask.ShouldBeOfType<ImportScriptViewModel>();
-        u.Click(T("Model.OpenScriptFile"));
+        u.Tap(T("Model.OpenScriptFile"));
         await u.Reply(h, Path.Combine(h.Root, "missing.sql"));
         import.StatusIsError.ShouldBeTrue();
-        u.Click(T("Model.OpenScriptFile"));
+        u.Tap(T("Model.OpenScriptFile"));
         await u.Reply(h, sql);
         u.Find<TextBox>(T("Model.ScriptToImport")).Text.ShouldBe(ShopScript);
         u.Field(T("DataSource.DefaultSchema"), "shop");
         u.Pick(T("Model.ConflictRule"), T("Model.Rule.Duplicate"));
         u.Check(T("Model.PlaceOnDiagram"), false);
         u.Check(T("Model.PlaceOnDiagram"));
-        u.Click(T("Model.Import"));
+        u.Tap(T("Model.Import"));
         import.Status.ShouldBe(Loc.Instance.Format("Model.Imported", 4, 0, 0));
         var shop = model.Model.Schemas.Single(s => s.Name == "shop");
         shop.Tables.Select(t => t.Name).ShouldBe(["customers", "orders", "odd"]);
         model.Model.Diagrams.Count.ShouldBe(2, "the imported tables get a diagram of their own");
         u.Pick(T("Model.ConflictRule"), T("Model.Rule.Skip"));
-        u.Click(T("Model.Import"));
+        u.Tap(T("Model.Import"));
         import.Status.ShouldBe(Loc.Instance.Format("Model.Imported", 0, 0, 4));
         h.Screenshot("model-import-script");
-        u.Click(T("Model.CloseTask"));
+        u.Tap(T("Model.CloseTask"));
         model.HasTask.ShouldBeFalse();
 
         // Validation lists the problems; a click opens the object.
         u.ModelMenu("Model.Menu.Model", T("Model.Validate"));
         var validation = model.ActiveTask.ShouldBeOfType<ValidationViewModel>();
         validation.Issues.ShouldContain(i => i.Message.Contains("odd", StringComparison.Ordinal));
-        u.Click(T("Model.ValidateAgain"));
+        u.Tap(T("Model.ValidateAgain"));
         u.Click(u.ListRow(T("Plan.Issues"), validation.Issues.First(i => i.Message.Contains("odd", StringComparison.Ordinal)).Message));
         model.Editor.ShouldBeOfType<TableDesignViewModel>().Table.Name.ShouldBe("odd");
-        u.Click(T("Model.CloseEditor"));
+        u.Tap(T("Model.CloseEditor"));
         h.Screenshot("model-validation");
 
         // Reports: the HTML and text templates, and a custom one.
@@ -948,22 +1011,22 @@ public class ModelUiTests
 
         u.Check(T("Explorer.Triggers"), false);
         report.Triggers.ShouldBeFalse();
-        u.Click(T("Model.SaveReport"));
+        u.Tap(T("Model.SaveReport"));
         await u.Reply(h, Path.Combine(h.Root, "shop.html"));
         File.ReadAllText(Path.Combine(h.Root, "shop.html")).ShouldContain("customers");
         u.Pick(T("Design.Field.template"), T("Plan.Text"));
-        u.Click(T("Model.SaveReport"));
+        u.Tap(T("Model.SaveReport"));
         await u.Reply(h, Path.Combine(h.Root, "shop.txt"));
         File.ReadAllText(Path.Combine(h.Root, "shop.txt")).ShouldContain("orders");
         u.Pick(T("Design.Field.template"), T("Model.CustomTemplate"));
         u.Field(T("Model.TemplateFile"), Path.Combine(h.Root, "none.md"));
-        u.Click(T("Model.SaveReport"));
+        u.Tap(T("Model.SaveReport"));
         report.StatusIsError.ShouldBeTrue();
         var template = Path.Combine(h.Root, "tables.md");
         File.WriteAllText(template, "# {{MODEL_NAME}}\n{{#SCHEMAS}}{{#TABLES}}- {{TABLE_NAME}}\n{{/TABLES}}{{/SCHEMAS}}");
-        u.Click(T("Common.Browse"));
+        u.Tap(T("Common.Browse"));
         await u.Reply(h, template);
-        u.Click(T("Model.SaveReport"));
+        u.Tap(T("Model.SaveReport"));
         await u.Reply(h, Path.Combine(h.Root, "tables-out.md"));
         File.ReadAllText(Path.Combine(h.Root, "tables-out.md")).ShouldContain("- customers");
         h.Screenshot("model-report");
@@ -993,18 +1056,54 @@ public class ModelUiTests
         u.Check(T("Explorer.Views"), false);
         forward.Script.ShouldNotContain("big_orders");
         u.Check(T("Explorer.Views"));
-        u.Click(T("Model.SelectNone"));
+        u.Tap(T("Model.SelectNone"));
         forward.Script.ShouldNotContain("CREATE TABLE");
-        u.Click(T("Model.SelectAll"));
+        u.Tap(T("Model.SelectAll"));
         u.Check("shop.odd", false);
         forward.Script.ShouldNotContain("`odd`");
+        u.Click(u.Find<TextBox>(T("Model.ReviewScript"))); // the user reads the script
         h.Screenshot("model-forward-script");
-        u.Click(T("Model.SaveScript"));
+        u.Tap(T("Model.SaveScript"));
         await u.Reply(h, Path.Combine(h.Root, "create.sql"));
         File.ReadAllText(Path.Combine(h.Root, "create.sql")).ShouldBe(forward.Script);
-        u.Click(T("Model.CopyScript"));
+        u.Tap(T("Model.CopyScript"));
         (await h.ClipboardText()).ShouldBe(forward.Script);
-        u.Click(T("Model.OpenScript"));
+        u.Tap(T("Model.OpenScript"));
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().Text.ShouldBe(forward.Script);
+    }
+
+    [AvaloniaFact]
+    [Feature("DSGN-0072", "DSGN-0075", "MODL-0051", "MODL-0052")]
+    public async Task Settings_set_undo_depth_auto_save_alter_defaults_and_table_templates()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        ModelingSettings M() => h.Services.Settings.Current.Modeling;
+        u.OpenSettingsPage(T("Settings.Page.Modeling"));
+        u.SetNumber(T("Settings.ModelUndoSteps"), 2);
+        u.SetNumber(T("Settings.ModelAutoSave"), 0);
+        u.Pick(T("Settings.AlterAlgorithm"), "INPLACE");
+        u.Pick(T("Settings.AlterLock"), "SHARED");
+        (M().UndoSteps, M().AutoSaveSeconds, M().AlterAlgorithm, M().AlterLock).ShouldBe((2, 0, "INPLACE", "SHARED"));
+        u.Tap(T("Settings.AddTableTemplate"));
+        u.Field(T("Settings.TemplateName"), "keyed");
+        u.Field(T("Settings.TemplateColumns"), "id INT PK NN");
+        M().TableTemplates.Select(t => t.Name).ShouldBe(["audit", "keyed"]);
+        M().TableTemplates[1].Columns.ShouldBe("id INT PK NN");
+        u.Pick(T("Settings.TableTemplates"), "audit");
+        u.Find<TextBox>(T("Settings.TemplateColumns")).Text.ShouldStartWith("id BIGINT PK AI UN");
+        u.Tap(T("Settings.RemoveTableTemplate"));
+        M().TableTemplates.ShouldHaveSingleItem().Name.ShouldBe("keyed");
+        h.Screenshot("settings-modeling");
+
+        // The model keeps two undo steps and does not save by itself.
+        var model = await u.NewModel(h);
+        u.Tap(T("Model.AddSchema"));
+        u.Tap(T("Model.AddSchema"));
+        u.Tap(T("Model.AddSchema"));
+        model.History.Count.ShouldBe(2);
+        await Task.Delay(1200);
+        Harness.Pump();
+        model.IsModified.ShouldBeTrue("auto-save is off");
     }
 }
