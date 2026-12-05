@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Verklengeren",
   "Cmd.ZoomReset": "Zoom zrécksetzen",
   "CommandLine.NoDiagram": "D'Modell {1} huet keen Diagramm mam Numm „{0}“.",
+  "CommandLine.NoDiagrams": "De Modell {0} huet keng Diagrammer.",
   "CommandLine.NoModel": "Kee Modell op: gitt mat --diagram oder --export-png e .dudemodel-Fichier un.",
   "CommandLine.Title": "Kommandozeil",
   "Common.Browse": "Duerchsichen…",

@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "زوم آؤٹ",
   "Cmd.ZoomReset": "زوم ری سیٹ کریں",
   "CommandLine.NoDiagram": "ماڈل {1} میں \"{0}\" نام کا کوئی خاکہ نہیں۔",
+  "CommandLine.NoDiagrams": "ماڈل {0} میں کوئی خاکہ نہیں ہے۔",
   "CommandLine.NoModel": "کوئی ماڈل کھلا نہیں: ‎--diagram یا ‎--export-png کے ساتھ ‎.dudemodel فائل دیں۔",
   "CommandLine.Title": "کمانڈ لائن",
   "Common.Browse": "براؤز کریں…",

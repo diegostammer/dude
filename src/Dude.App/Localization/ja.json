@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "縮小",
   "Cmd.ZoomReset": "ズームをリセット",
   "CommandLine.NoDiagram": "モデル {1} に \"{0}\" という名前の図はありません。",
+  "CommandLine.NoDiagrams": "モデル {0} には図がありません。",
   "CommandLine.NoModel": "モデルが開かれていません: --diagram または --export-png と一緒に .dudemodel ファイルを指定してください。",
   "CommandLine.Title": "コマンドライン",
   "Common.Browse": "参照…",

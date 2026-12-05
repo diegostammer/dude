@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Mažinti",
   "Cmd.ZoomReset": "Atkurti mastelį",
   "CommandLine.NoDiagram": "Modelyje {1} nėra diagramos „{0}“.",
+  "CommandLine.NoDiagrams": "Modelis {0} neturi diagramų.",
   "CommandLine.NoModel": "Neatvertas joks modelis: nurodykite .dudemodel failą su --diagram arba --export-png.",
   "CommandLine.Title": "Komandų eilutė",
   "Common.Browse": "Naršyti…",

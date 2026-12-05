@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Zúmáil amach",
   "Cmd.ZoomReset": "Athshocraigh an zúmáil",
   "CommandLine.NoDiagram": "Níl léaráid darb ainm \"{0}\" sa tsamhail {1}.",
+  "CommandLine.NoDiagrams": "Níl aon léaráidí sa mhúnla {0}.",
   "CommandLine.NoModel": "Níl samhail ar bith oscailte: tabhair comhad .dudemodel le --diagram nó --export-png.",
   "CommandLine.Title": "Líne na n-orduithe",
   "Common.Browse": "Brabhsáil…",

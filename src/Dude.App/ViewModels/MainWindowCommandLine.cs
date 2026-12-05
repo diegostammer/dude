@@ -142,7 +142,8 @@ public sealed partial class MainWindowViewModel
         var page = options.Diagram is { } name ? diagrams.Find(d => d.Diagram.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) : diagrams.FirstOrDefault();
         if (page is null)
         {
-            _services.Notifications.Post(title, Loc.Instance.Format("CommandLine.NoDiagram", options.Diagram ?? string.Empty, model.Title), NotificationSeverity.Warning, "command-line");
+            var message = options.Diagram is { } missing ? Loc.Instance.Format("CommandLine.NoDiagram", missing, model.Title) : Loc.Instance.Format("CommandLine.NoDiagrams", model.Title);
+            _services.Notifications.Post(title, message, NotificationSeverity.Warning, "command-line");
             return;
         }
 

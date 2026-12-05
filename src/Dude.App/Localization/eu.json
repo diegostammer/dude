@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Txikitu",
   "Cmd.ZoomReset": "Berrezarri zooma",
   "CommandLine.NoDiagram": "{1} ereduak ez du \"{0}\" izeneko diagramarik.",
+  "CommandLine.NoDiagrams": "{0} ereduak ez du diagramarik.",
   "CommandLine.NoModel": "Ez dago eredurik irekita: adierazi .dudemodel fitxategi bat --diagram edo --export-png aukerarekin.",
   "CommandLine.Title": "Komando-lerroa",
   "Common.Browse": "Arakatu…",

@@ -106,4 +106,18 @@ public class ModelLayoutUiTests
         model.HasTask.ShouldBeFalse();
         body.ColumnDefinitions[4].ActualWidth.ShouldBe(0);
     }
+
+    [AvaloniaFact]
+    [Feature("MODL-0048")]
+    public void A_model_view_without_a_model_lays_out_without_arranging_panels()
+    {
+        var view = new ModelView();
+        var window = new Window { Width = 600, Height = 400, Content = view };
+        window.Show();
+        Harness.Pump();
+        window.Width = 500;
+        Harness.Pump();
+        view.FindControl<Grid>("Body")!.ColumnDefinitions[0].Width.ShouldBe(new GridLength(230));
+        window.Close();
+    }
 }

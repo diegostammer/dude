@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "జూమ్ అవుట్",
   "Cmd.ZoomReset": "జూమ్ రీసెట్ చేయి",
   "CommandLine.NoDiagram": "మోడల్ {1} లో \"{0}\" అనే రేఖాచిత్రం లేదు.",
+  "CommandLine.NoDiagrams": "{0} మోడల్‌లో రేఖాచిత్రాలు లేవు.",
   "CommandLine.NoModel": "ఏ మోడల్ తెరవబడలేదు: --diagram లేదా --export-png తో .dudemodel ఫైల్ ఇవ్వండి.",
   "CommandLine.Title": "కమాండ్ లైన్",
   "Common.Browse": "బ్రౌజ్ చేయి…",

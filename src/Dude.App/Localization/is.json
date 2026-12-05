@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Minnka aðdrátt",
   "Cmd.ZoomReset": "Endurstilla aðdrátt",
   "CommandLine.NoDiagram": "Líkanið {1} hefur ekkert skýringarmynd sem heitir „{0}“.",
+  "CommandLine.NoDiagrams": "Líkanið {0} hefur engar skýringarmyndir.",
   "CommandLine.NoModel": "Ekkert líkan er opið: tilgreindu .dudemodel-skrá með --diagram eða --export-png.",
   "CommandLine.Title": "Skipanalína",
   "Common.Browse": "Fletta…",

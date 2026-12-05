@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Намали",
   "Cmd.ZoomReset": "Ресетирај зумирање",
   "CommandLine.NoDiagram": "Моделот {1} нема дијаграм со име „{0}“.",
+  "CommandLine.NoDiagrams": "Моделот {0} нема дијаграми.",
   "CommandLine.NoModel": "Нема отворен модел: наведете .dudemodel датотека со --diagram или --export-png.",
   "CommandLine.Title": "Командна линија",
   "Common.Browse": "Прелистај…",

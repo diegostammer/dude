@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Riduci",
   "Cmd.ZoomReset": "Ripristina lo zoom",
   "CommandLine.NoDiagram": "Il modello {1} non ha un diagramma chiamato «{0}».",
+  "CommandLine.NoDiagrams": "Il modello {0} non ha diagrammi.",
   "CommandLine.NoModel": "Nessun modello aperto: indica un file .dudemodel con --diagram o --export-png.",
   "CommandLine.Title": "Riga di comando",
   "Common.Browse": "Sfoglia…",

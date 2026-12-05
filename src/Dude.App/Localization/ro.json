@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Micșorează",
   "Cmd.ZoomReset": "Resetează zoomul",
   "CommandLine.NoDiagram": "Modelul {1} nu are o diagramă numită „{0}”.",
+  "CommandLine.NoDiagrams": "Modelul {0} nu are diagrame.",
   "CommandLine.NoModel": "Niciun model deschis: indicați un fișier .dudemodel cu --diagram sau --export-png.",
   "CommandLine.Title": "Linie de comandă",
   "Common.Browse": "Răsfoiește…",

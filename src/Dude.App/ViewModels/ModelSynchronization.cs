@@ -169,15 +169,11 @@ public sealed partial class ModelSyncViewModel : ModelTaskViewModel
         }
     }
 
-    /// <summary>Makes the model like the database for the objects set to update the model (one undo step).</summary>
+    /// <summary>Makes the model like the database for the objects set to update the model (one undo step); offered once compared.</summary>
     [RelayCommand]
     public void ApplyToModel()
     {
-        if (_database is not { } database)
-        {
-            return;
-        }
-
+        var database = _database!;
         var count = 0;
         Document.Change(Loc.Instance["Model.Sync.Title"], () => count = ModelSync.ApplyToModel(Document.Model, database, _differences));
         Recompute();

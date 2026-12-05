@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Minka",
   "Cmd.ZoomReset": "Nullstilla forstørring",
   "CommandLine.NoDiagram": "Myndilin {1} hevur einki diagramm við navninum \"{0}\".",
+  "CommandLine.NoDiagrams": "Myndilin {0} hevur ongar diagrammir.",
   "CommandLine.NoModel": "Eingin myndil er opin: gev eina .dudemodel-fílu við --diagram ella --export-png.",
   "CommandLine.Title": "Boðlinja",
   "Common.Browse": "Kanna…",

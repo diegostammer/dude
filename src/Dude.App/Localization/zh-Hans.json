@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "缩小",
   "Cmd.ZoomReset": "重置缩放",
   "CommandLine.NoDiagram": "模型 {1} 中没有名为“{0}”的图。",
+  "CommandLine.NoDiagrams": "模型 {0} 没有图表。",
   "CommandLine.NoModel": "没有打开的模型：请随 --diagram 或 --export-png 指定一个 .dudemodel 文件。",
   "CommandLine.Title": "命令行",
   "Common.Browse": "浏览…",

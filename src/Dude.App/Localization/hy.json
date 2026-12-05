@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Փոքրացնել",
   "Cmd.ZoomReset": "Վերակայել մասշտաբը",
   "CommandLine.NoDiagram": "{1} մոդելում «{0}» անունով դիագրամ չկա։",
+  "CommandLine.NoDiagrams": "{0} մոդելը դիագրամներ չունի։",
   "CommandLine.NoModel": "Մոդել բացված չէ. նշեք .dudemodel ֆայլ --diagram կամ --export-png տարբերակով։",
   "CommandLine.Title": "Հրամանի տող",
   "Common.Browse": "Դիտել…",

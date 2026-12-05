@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Паменшыць",
   "Cmd.ZoomReset": "Скінуць маштаб",
   "CommandLine.NoDiagram": "У мадэлі {1} няма дыяграмы «{0}».",
+  "CommandLine.NoDiagrams": "У мадэлі {0} няма дыяграм.",
   "CommandLine.NoModel": "Мадэль не адкрыта: укажыце файл .dudemodel з --diagram або --export-png.",
   "CommandLine.Title": "Камандны радок",
   "Common.Browse": "Агляд…",

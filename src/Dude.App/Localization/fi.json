@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Loitonna",
   "Cmd.ZoomReset": "Palauta zoomaus",
   "CommandLine.NoDiagram": "Mallissa {1} ei ole kaaviota nimeltä ”{0}”.",
+  "CommandLine.NoDiagrams": "Mallissa {0} ei ole kaavioita.",
   "CommandLine.NoModel": "Mitään mallia ei ole auki: anna .dudemodel-tiedosto valitsimen --diagram tai --export-png kanssa.",
   "CommandLine.Title": "Komentorivi",
   "Common.Browse": "Selaa…",

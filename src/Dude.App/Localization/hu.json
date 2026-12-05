@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Kicsinyítés",
   "Cmd.ZoomReset": "Nagyítás visszaállítása",
   "CommandLine.NoDiagram": "A(z) {1} modellnek nincs „{0}” nevű diagramja.",
+  "CommandLine.NoDiagrams": "A(z) {0} modellnek nincsenek diagramjai.",
   "CommandLine.NoModel": "Nincs megnyitott modell: adjon meg egy .dudemodel fájlt a --diagram vagy --export-png kapcsolóval.",
   "CommandLine.Title": "Parancssor",
   "Common.Browse": "Tallózás…",

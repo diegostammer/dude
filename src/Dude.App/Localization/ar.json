@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "تصغير",
   "Cmd.ZoomReset": "إعادة ضبط التكبير",
   "CommandLine.NoDiagram": "لا يحتوي النموذج {1} على مخطط باسم \"{0}\".",
+  "CommandLine.NoDiagrams": "لا يحتوي النموذج {0} على أي مخططات.",
   "CommandLine.NoModel": "لا يوجد نموذج مفتوح: حدد ملف ‎.dudemodel مع ‎--diagram أو ‎--export-png.",
   "CommandLine.Title": "سطر الأوامر",
   "Common.Browse": "استعراض…",

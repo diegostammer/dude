@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "축소",
   "Cmd.ZoomReset": "확대/축소 초기화",
   "CommandLine.NoDiagram": "모델 {1}에 \"{0}\" 다이어그램이 없습니다.",
+  "CommandLine.NoDiagrams": "모델 {0}에 다이어그램이 없습니다.",
   "CommandLine.NoModel": "열린 모델이 없습니다: --diagram 또는 --export-png와 함께 .dudemodel 파일을 지정하세요.",
   "CommandLine.Title": "명령줄",
   "Common.Browse": "찾아보기…",

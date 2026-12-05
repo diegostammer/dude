@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Oddialiť",
   "Cmd.ZoomReset": "Obnoviť lupu",
   "CommandLine.NoDiagram": "Model {1} nemá diagram s názvom „{0}“.",
+  "CommandLine.NoDiagrams": "Model {0} nemá žiadne diagramy.",
   "CommandLine.NoModel": "Nie je otvorený žiadny model: uveďte súbor .dudemodel s --diagram alebo --export-png.",
   "CommandLine.Title": "Príkazový riadok",
   "Common.Browse": "Prehľadávať…",

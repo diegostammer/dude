@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Uitzoomen",
   "Cmd.ZoomReset": "Zoom herstellen",
   "CommandLine.NoDiagram": "Het model {1} heeft geen diagram met de naam ‘{0}’.",
+  "CommandLine.NoDiagrams": "Het model {0} heeft geen diagrammen.",
   "CommandLine.NoModel": "Geen model geopend: geef een .dudemodel-bestand op met --diagram of --export-png.",
   "CommandLine.Title": "Opdrachtregel",
   "Common.Browse": "Bladeren…",

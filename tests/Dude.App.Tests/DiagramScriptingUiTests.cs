@@ -82,9 +82,14 @@ public class DiagramScriptingUiTests
         height.ShouldBeGreaterThanOrEqualTo(60);
         File.Copy(orders, Path.Combine(Harness.RepoRoot, "artifacts", "screenshots", "diagram-scripting-orders.png"), true);
 
-        // Mistakes are reported: a diagram the model lacks, no model at all.
+        // Mistakes are reported: a diagram the model lacks, a model without diagrams, no model at all.
         Launch(folder, file, "--diagram", "Nowhere");
         await Until(() => Said(h, Localization.Loc.Instance.Format("CommandLine.NoDiagram", "Nowhere", "shop")), "the missing diagram");
+        var bare = Path.Combine(h.Root, "bare" + ModelFile.Extension);
+        ModelFile.Save(new DataModel { Name = "bare", Diagrams = [] }, bare);
+        Launch(folder, bare, "--export-png", Path.Combine(h.Root, "bare.png"));
+        await Until(() => Said(h, Localization.Loc.Instance.Format("CommandLine.NoDiagrams", "bare")), "a model without diagrams");
+        File.Exists(Path.Combine(h.Root, "bare.png")).ShouldBeFalse();
         Launch(folder, "--close-tabs");
         await Until(() => h.ViewModel.Factory.OpenDocuments.Count == 0, "every tab to close");
         Launch(folder, "--diagram", "Orders");

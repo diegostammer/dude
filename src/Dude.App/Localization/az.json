@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Kiçilt",
   "Cmd.ZoomReset": "Miqyası sıfırla",
   "CommandLine.NoDiagram": "{1} modelində \"{0}\" adlı diaqram yoxdur.",
+  "CommandLine.NoDiagrams": "{0} modelində diaqram yoxdur.",
   "CommandLine.NoModel": "Açıq model yoxdur: --diagram və ya --export-png ilə .dudemodel faylı göstərin.",
   "CommandLine.Title": "Əmr sətri",
   "Common.Browse": "Gözdən keçir…",

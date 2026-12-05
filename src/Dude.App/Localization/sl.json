@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Pomanjšaj",
   "Cmd.ZoomReset": "Ponastavi povečavo",
   "CommandLine.NoDiagram": "Model {1} nima diagrama z imenom »{0}«.",
+  "CommandLine.NoDiagrams": "Model {0} nima diagramov.",
   "CommandLine.NoModel": "Noben model ni odprt: navedite datoteko .dudemodel z --diagram ali --export-png.",
   "CommandLine.Title": "Ukazna vrstica",
   "Common.Browse": "Prebrskaj…",

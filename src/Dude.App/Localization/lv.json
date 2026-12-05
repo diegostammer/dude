@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Tālināt",
   "Cmd.ZoomReset": "Atiestatīt tālummaiņu",
   "CommandLine.NoDiagram": "Modelim {1} nav diagrammas ar nosaukumu “{0}”.",
+  "CommandLine.NoDiagrams": "Modelim {0} nav diagrammu.",
   "CommandLine.NoModel": "Neviens modelis nav atvērts: norādiet .dudemodel failu ar --diagram vai --export-png.",
   "CommandLine.Title": "Komandrinda",
   "Common.Browse": "Pārlūkot…",

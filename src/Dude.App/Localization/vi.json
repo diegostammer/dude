@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Thu nhỏ",
   "Cmd.ZoomReset": "Đặt lại thu phóng",
   "CommandLine.NoDiagram": "Mô hình {1} không có sơ đồ tên \"{0}\".",
+  "CommandLine.NoDiagrams": "Mô hình {0} không có sơ đồ nào.",
   "CommandLine.NoModel": "Chưa mở mô hình nào: chỉ định tệp .dudemodel cùng --diagram hoặc --export-png.",
   "CommandLine.Title": "Dòng lệnh",
   "Common.Browse": "Duyệt…",

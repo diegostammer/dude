@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "ছোট করুন",
   "Cmd.ZoomReset": "জুম রিসেট করুন",
   "CommandLine.NoDiagram": "{1} মডেলে \"{0}\" নামে কোনো ডায়াগ্রাম নেই।",
+  "CommandLine.NoDiagrams": "{0} মডেলে কোনো ডায়াগ্রাম নেই।",
   "CommandLine.NoModel": "কোনো মডেল খোলা নেই: --diagram বা --export-png-এর সাথে একটি .dudemodel ফাইল দিন।",
   "CommandLine.Title": "কমান্ড লাইন",
   "Common.Browse": "ব্রাউজ করুন…",

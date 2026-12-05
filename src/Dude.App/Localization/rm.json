@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Empitschnir",
   "Cmd.ZoomReset": "Reinizialisar il zoom",
   "CommandLine.NoDiagram": "Il model {1} n'ha nagin diagram cun il num «{0}».",
+  "CommandLine.NoDiagrams": "Il model {0} n’ha nagins diagrams.",
   "CommandLine.NoModel": "Nagin model avert: inditgai ina datoteca .dudemodel cun --diagram u --export-png.",
   "CommandLine.Title": "Lingia da cumonds",
   "Common.Browse": "Tschertgar…",

@@ -99,4 +99,18 @@ public class RecentModelsUiTests
         u.Press(PhysicalKey.Escape);
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<WelcomeDocumentViewModel>();
     }
+
+    [AvaloniaFact]
+    [Feature("UIUX-0084")]
+    public void Recent_models_are_kept_with_no_window_listening()
+    {
+        using var h = new Harness();
+        var root = Directory.CreateDirectory(Path.Combine(h.Root, "headless")).FullName;
+        using var services = new Services.AppServices(Dude.Core.Platform.AppPaths.Resolve(new Dude.Core.Platform.HostPlatform(), root), new Dude.Core.Platform.HostPlatform(), "0.1.0-test");
+        var path = Path.Combine(root, "a.dudemodel");
+        services.RememberModel(path, "Shop");
+        services.Settings.Current.RecentModels.ShouldHaveSingleItem().DataSource.ShouldBe("Shop");
+        services.ForgetModel(path);
+        services.Settings.Current.RecentModels.ShouldBeEmpty();
+    }
 }

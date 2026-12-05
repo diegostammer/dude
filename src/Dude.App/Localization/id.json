@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Perkecil",
   "Cmd.ZoomReset": "Atur ulang zoom",
   "CommandLine.NoDiagram": "Model {1} tidak memiliki diagram bernama \"{0}\".",
+  "CommandLine.NoDiagrams": "Model {0} tidak memiliki diagram.",
   "CommandLine.NoModel": "Tidak ada model yang terbuka: sebutkan file .dudemodel dengan --diagram atau --export-png.",
   "CommandLine.Title": "Baris perintah",
   "Common.Browse": "Telusuri…",

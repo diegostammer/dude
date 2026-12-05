@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Zvogëlo",
   "Cmd.ZoomReset": "Rivendos zmadhimin",
   "CommandLine.NoDiagram": "Modeli {1} nuk ka diagram me emrin \"{0}\".",
+  "CommandLine.NoDiagrams": "Modeli {0} nuk ka diagrame.",
   "CommandLine.NoModel": "Asnjë model i hapur: jepni një skedar .dudemodel me --diagram ose --export-png.",
   "CommandLine.Title": "Rreshti i komandës",
   "Common.Browse": "Shfleto…",

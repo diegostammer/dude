@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Chwyddo allan",
   "Cmd.ZoomReset": "Ailosod y chwyddo",
   "CommandLine.NoDiagram": "Does gan y model {1} ddim diagram o'r enw \"{0}\".",
+  "CommandLine.NoDiagrams": "Does gan y model {0} ddim diagramau.",
   "CommandLine.NoModel": "Does dim model ar agor: enwch ffeil .dudemodel gyda --diagram neu --export-png.",
   "CommandLine.Title": "Llinell orchymyn",
   "Common.Browse": "Pori…",

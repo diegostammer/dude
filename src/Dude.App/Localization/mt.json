@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Ċekken",
   "Cmd.ZoomReset": "Irrisettja ż-zoom",
   "CommandLine.NoDiagram": "Il-mudell {1} m'għandux dijagramma bl-isem \"{0}\".",
+  "CommandLine.NoDiagrams": "Il-mudell {0} m’għandux dijagrammi.",
   "CommandLine.NoModel": "L-ebda mudell miftuħ: semmi fajl .dudemodel ma' --diagram jew --export-png.",
   "CommandLine.Title": "Linja tal-kmand",
   "Common.Browse": "Fittex…",

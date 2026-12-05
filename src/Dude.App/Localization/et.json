@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Vähenda",
   "Cmd.ZoomReset": "Lähtesta suum",
   "CommandLine.NoDiagram": "Mudelil {1} pole diagrammi nimega „{0}“.",
+  "CommandLine.NoDiagrams": "Mudelil {0} pole diagramme.",
   "CommandLine.NoModel": "Ükski mudel pole avatud: andke .dudemodel-fail koos --diagram või --export-png valikuga.",
   "CommandLine.Title": "Käsurida",
   "Common.Browse": "Sirvi…",

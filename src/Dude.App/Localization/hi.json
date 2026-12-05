@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "ज़ूम आउट",
   "Cmd.ZoomReset": "ज़ूम रीसेट करें",
   "CommandLine.NoDiagram": "मॉडल {1} में \"{0}\" नाम का कोई आरेख नहीं है।",
+  "CommandLine.NoDiagrams": "मॉडल {0} में कोई आरेख नहीं है।",
   "CommandLine.NoModel": "कोई मॉडल खुला नहीं है: --diagram या --export-png के साथ एक .dudemodel फ़ाइल दें।",
   "CommandLine.Title": "कमांड लाइन",
   "Common.Browse": "ब्राउज़ करें…",

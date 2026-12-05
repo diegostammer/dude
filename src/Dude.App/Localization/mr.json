@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "झूम आउट",
   "Cmd.ZoomReset": "झूम रीसेट करा",
   "CommandLine.NoDiagram": "मॉडेल {1} मध्ये \"{0}\" नावाचा आकृतीबंध नाही.",
+  "CommandLine.NoDiagrams": "मॉडेल {0} मध्ये कोणतेही आकृतीबंध नाहीत.",
   "CommandLine.NoModel": "कोणतेही मॉडेल उघडे नाही: --diagram किंवा --export-png सह .dudemodel फाइल द्या.",
   "CommandLine.Title": "कमांड लाइन",
   "Common.Browse": "ब्राउझ करा…",

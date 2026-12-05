@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "დაპატარავება",
   "Cmd.ZoomReset": "მასშტაბის აღდგენა",
   "CommandLine.NoDiagram": "მოდელს {1} არ აქვს დიაგრამა სახელით „{0}“.",
+  "CommandLine.NoDiagrams": "მოდელს {0} დიაგრამები არ აქვს.",
   "CommandLine.NoModel": "მოდელი არ არის გახსნილი: მიუთითეთ .dudemodel ფაილი --diagram ან --export-png პარამეტრით.",
   "CommandLine.Title": "ბრძანების სტრიქონი",
   "Common.Browse": "დათვალიერება…",

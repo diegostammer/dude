@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Σμίκρυνση",
   "Cmd.ZoomReset": "Επαναφορά ζουμ",
   "CommandLine.NoDiagram": "Το μοντέλο {1} δεν έχει διάγραμμα με όνομα «{0}».",
+  "CommandLine.NoDiagrams": "Το μοντέλο {0} δεν έχει διαγράμματα.",
   "CommandLine.NoModel": "Δεν υπάρχει ανοιχτό μοντέλο: δώστε ένα αρχείο .dudemodel με --diagram ή --export-png.",
   "CommandLine.Title": "Γραμμή εντολών",
   "Common.Browse": "Αναζήτηση…",

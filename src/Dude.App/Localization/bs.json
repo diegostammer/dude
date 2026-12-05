@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Umanji",
   "Cmd.ZoomReset": "Vrati uvećanje",
   "CommandLine.NoDiagram": "Model {1} nema dijagram „{0}”.",
+  "CommandLine.NoDiagrams": "Model {0} nema dijagrama.",
   "CommandLine.NoModel": "Nijedan model nije otvoren: navedite .dudemodel datoteku uz --diagram ili --export-png.",
   "CommandLine.Title": "Komandna linija",
   "Common.Browse": "Pregledaj…",

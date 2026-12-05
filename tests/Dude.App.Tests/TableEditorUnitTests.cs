@@ -73,6 +73,8 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         editor.HideCurrentColumn();
         editor.TogglePinCurrentColumn();
         editor.ToggleHeatmapCurrentColumn();
+        editor.ToggleWrapCurrentColumn();
+        editor.Wraps(99).ShouldBeFalse();
         editor.GroupByCurrentColumn();
         editor.MoveColumnUp(null);
         editor.MoveColumn("nope", 0);

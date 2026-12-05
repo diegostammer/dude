@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Uzaklaştır",
   "Cmd.ZoomReset": "Yakınlaştırmayı sıfırla",
   "CommandLine.NoDiagram": "{1} modelinde \"{0}\" adlı bir diyagram yok.",
+  "CommandLine.NoDiagrams": "{0} modelinde diyagram yok.",
   "CommandLine.NoModel": "Açık model yok: --diagram veya --export-png ile bir .dudemodel dosyası belirtin.",
   "CommandLine.Title": "Komut satırı",
   "Common.Browse": "Gözat…",

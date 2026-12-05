@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Zoom ut",
   "Cmd.ZoomReset": "Tilbakestill zoom",
   "CommandLine.NoDiagram": "Modellen {1} har ikke noe diagram som heter «{0}».",
+  "CommandLine.NoDiagrams": "Modellen {0} har ingen diagrammer.",
   "CommandLine.NoModel": "Ingen modell er åpen: oppgi en .dudemodel-fil med --diagram eller --export-png.",
   "CommandLine.Title": "Kommandolinje",
   "Common.Browse": "Bla gjennom…",

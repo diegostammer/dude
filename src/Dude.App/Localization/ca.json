@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "Redueix",
   "Cmd.ZoomReset": "Restableix el zoom",
   "CommandLine.NoDiagram": "El model {1} no té cap diagrama anomenat «{0}».",
+  "CommandLine.NoDiagrams": "El model {0} no té cap diagrama.",
   "CommandLine.NoModel": "No hi ha cap model obert: indiqueu un fitxer .dudemodel amb --diagram o --export-png.",
   "CommandLine.Title": "Línia d'ordres",
   "Common.Browse": "Navega…",

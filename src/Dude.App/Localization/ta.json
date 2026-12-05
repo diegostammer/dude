@@ -350,6 +350,7 @@
   "Cmd.ZoomOut": "சிறிதாக்கு",
   "Cmd.ZoomReset": "அளவை மீட்டமை",
   "CommandLine.NoDiagram": "மாதிரி {1} இல் \"{0}\" என்ற வரைபடம் இல்லை.",
+  "CommandLine.NoDiagrams": "{0} மாதிரியில் வரைபடங்கள் இல்லை.",
   "CommandLine.NoModel": "எந்த மாதிரியும் திறக்கப்படவில்லை: --diagram அல்லது --export-png உடன் .dudemodel கோப்பைக் குறிப்பிடவும்.",
   "CommandLine.Title": "கட்டளை வரி",
   "Common.Browse": "உலாவு…",
