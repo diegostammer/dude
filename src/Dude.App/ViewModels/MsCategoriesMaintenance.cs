@@ -14,6 +14,14 @@ public static partial class MsCategories
 {
     private static IEnumerable<MsCategory> Maintenance() =>
     [
+        new("agent", false, """
+            SELECT N'SQL Server Agent' AS name,
+              CASE WHEN EXISTS (SELECT 1 FROM sys.dm_exec_sessions WHERE program_name LIKE N'SQLAgent%') THEN 'RUNNING' ELSE 'STOPPED' END AS state,
+              (SELECT host_platform FROM sys.dm_os_host_info) AS platform
+            """)
+        {
+            Actions = [new("Properties.Title") { Form = AgentProperties }],
+        },
         new("maintenance-plans", false, MaintenancePlans.PlansQuery)
         {
             New = vm => Subplan(vm, null, null),
@@ -36,6 +44,115 @@ public static partial class MsCategories
             ],
         },
     ];
+
+    /// <summary>The Agent's registry path, where its settings and the alert system's live on Windows.</summary>
+    private const string AgentKey = @"SOFTWARE\Microsoft\MSSQLServer\SQLServerAgent";
+
+    /// <summary>
+    /// The Agent's properties: restarts, its error log, the alert system's mail profile and fail-safe operator, the job
+    /// history limits, the idle CPU condition and the connection's login timeout. Each changed one is written with the
+    /// Agent's procedures; on Linux the server keeps these in mssql-conf instead, which the form's hint says.
+    /// </summary>
+    private static async Task<MsTask> AgentProperties(MsAdminViewModel vm, MsRow row)
+    {
+        var properties = await vm.TableAsync("EXEC msdb.dbo.sp_get_sqlagent_properties;", "msdb").ConfigureAwait(true);
+        var alerts = await vm.TableAsync("EXEC master.dbo.sp_MSgetalertinfo;", "master").ConfigureAwait(true);
+        var profiles = await vm.NamesAsync("SELECT name FROM msdb.dbo.sysmail_profile ORDER BY name", "msdb").ConfigureAwait(true);
+        var operators = await vm.NamesAsync("SELECT name FROM msdb.dbo.sysoperators ORDER BY name", "msdb").ConfigureAwait(true);
+        var profile = await vm.ValueAsync($"""
+            DECLARE @profile nvarchar(255);
+            EXEC master.dbo.xp_instance_regread N'HKEY_LOCAL_MACHINE', {S(AgentKey)}, N'DatabaseMailProfile', @profile OUTPUT, N'no_output';
+            SELECT ISNULL(@profile, N'');
+            """, "master").ConfigureAwait(true);
+        return AgentForm(properties, alerts, profiles, operators, profile, row["platform"] == "Linux");
+    }
+
+    /// <summary>
+    /// The Agent's properties form from what the server said: sp_get_sqlagent_properties, sp_MSgetalertinfo, the mail
+    /// profiles, the operators and the alert mail profile. On Linux the server refuses the procedures (they write the
+    /// registry), so the form only shows the settings.
+    /// </summary>
+    internal static MsTask AgentForm(TextTable properties, TextTable alerts, IReadOnlyList<string> profiles, IReadOnlyList<string> operators, string profile, bool linux)
+    {
+        static string Of(TextTable table, string column) => table.Rows[0][table.Columns.ToList().IndexOf(column)];
+        string P(string column) => Of(properties, column);
+        var level = Number(P("errorlogging_level"), 7);
+        var method = Number(Of(alerts, "AlertNotificationMethod"), 0);
+        var maxRows = Number(P("jobhistory_max_rows"), -1);
+        return new MsTask(string.Empty, "msdb", t =>
+        {
+            if (linux)
+            {
+                return [];
+            }
+
+            int Flag(string key) => t.On(key) ? 1 : 0;
+            var set = new List<string>();
+            void Set(string key, string parameter, string value)
+            {
+                if (Changed(t, key))
+                {
+                    set.Add($"@{parameter} = {value}");
+                }
+            }
+
+            Set("restart_server", "sqlserver_restart", $"{Flag("restart_server")}");
+            Set("restart_agent", "monitor_autostart", $"{Flag("restart_agent")}");
+            Set("error_log", "errorlog_file", S(t["error_log"]));
+            if (Changed(t, "log_errors") || Changed(t, "log_warnings") || Changed(t, "log_information"))
+            {
+                set.Add($"@errorlogging_level = {Flag("log_errors") | (Flag("log_warnings") * 2) | (Flag("log_information") * 4)}");
+            }
+
+            if (Changed(t, "mail_profile"))
+            {
+                set.Add($"@use_databasemail = {(t["mail_profile"].Length > 0 ? 1 : 0)}");
+                set.Add($"@databasemail_profile = {S(t["mail_profile"])}");
+            }
+
+            Set("limit_history", "jobhistory_max_rows", t.On("limit_history") ? $"{Number(t["history_rows"], 1000)}" : "-1");
+            if (t.On("limit_history"))
+            {
+                Set("history_rows", "jobhistory_max_rows", $"{Number(t["history_rows"], 1000)}");
+                Set("history_rows_per_job", "jobhistory_max_rows_per_job", $"{Number(t["history_rows_per_job"], 100)}");
+            }
+
+            Set("idle_cpu", "cpu_poller_enabled", $"{Flag("idle_cpu")}");
+            Set("idle_percent", "idle_cpu_percent", $"{Number(t["idle_percent"], 10)}");
+            Set("idle_seconds", "idle_cpu_duration", $"{Number(t["idle_seconds"], 600)}");
+            Set("login_timeout", "login_timeout", $"{Number(t["login_timeout"], 30)}");
+            var alert = Changed(t, "failsafe") || Changed(t, "failsafe_email") || Changed(t, "failsafe_pager")
+                ? $"EXEC master.dbo.sp_MSsetalertinfo @failsafeoperator = {S(t["failsafe"])}, @notificationmethod = {Flag("failsafe_email") | (Flag("failsafe_pager") * 2)};"
+                : null;
+            return
+            [
+                .. set.Count > 0 ? new[] { $"EXEC msdb.dbo.sp_set_sqlagent_properties {string.Join(", ", set.Distinct())};" } : [],
+                .. alert is null ? [] : new[] { alert },
+            ];
+        },
+        [
+            Check("restart_server", "Ms.F.RestartServer", P("sqlserver_restart") == "1"),
+            Check("restart_agent", "Ms.F.RestartAgent", P("monitor_autostart") == "1"),
+            Text("error_log", "Ms.F.ErrorLogFile", P("errorlog_file")),
+            Check("log_errors", "Ms.F.LogErrors", (level & 1) != 0),
+            Check("log_warnings", "Ms.F.LogWarnings", (level & 2) != 0),
+            Check("log_information", "Ms.F.LogInformation", (level & 4) != 0),
+            Choice("mail_profile", "Ms.F.MailProfile", ["", .. profiles], profile),
+            Choice("failsafe", "Ms.F.FailSafeOperator", ["", .. operators], Of(alerts, "AlertFailSafeOperator")),
+            Check("failsafe_email", "Ms.F.FailSafeEmail", (method & 1) != 0).When(t => t["failsafe"].Length > 0),
+            Check("failsafe_pager", "Ms.F.FailSafePager", (method & 2) != 0).When(t => t["failsafe"].Length > 0),
+            Check("limit_history", "Ms.F.LimitHistory", maxRows > 0),
+            Text("history_rows", "Ms.F.HistoryRows", maxRows > 0 ? $"{maxRows}" : "1000").When(t => t.On("limit_history")),
+            Text("history_rows_per_job", "Ms.F.HistoryRowsPerJob", P("jobhistory_max_rows_per_job")).When(t => t.On("limit_history")),
+            Check("idle_cpu", "Ms.F.IdleCpu", P("cpu_poller_enabled") == "1"),
+            Text("idle_percent", "Ms.F.IdlePercent", P("idle_cpu_percent")).When(t => t.On("idle_cpu")),
+            Text("idle_seconds", "Ms.F.IdleSeconds", P("idle_cpu_duration")).When(t => t.On("idle_cpu")),
+            Text("login_timeout", "Ms.F.LoginTimeout", P("login_timeout")),
+        ])
+        {
+            Hint = linux ? Loc.Instance["Ms.H.AgentLinux"] : string.Empty,
+        };
+    }
 
     /// <summary>
     /// The form of a subplan: a new plan (plan null: the wizard), a subplan added to a plan, or a subplan changed (its
