@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3229 distinct features** · by status: equivalent 30, exception-candidate 14, out-of-scope 11, planned 3162, plugin-post-1.0 12
+**3235 distinct features** · by status: equivalent 30, exception-candidate 14, out-of-scope 11, planned 3168, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -41,6 +41,7 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M14 | 6 |
 | M15 | 5 |
 | M16 | 6 |
+| M17 | 6 |
 | post-1.0 | 12 |
 | none | 11 |
 
@@ -3100,7 +3101,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | NOSQ-0092 | MongoDB shell and Redis CLI in editor | mongodb, redis | M10 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | NOSQ-0093 | MongoDB Extended JSON and Redis grid editing | mongodb, redis | M10 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 
-## ui-ux-productivity (141)
+## ui-ux-productivity (147)
 
 | ID | Feature | Engines | MS | **DG** | NAV | MWB | SSMS | DBV | TBS | BKS | DBX | DBG | OSD | TBP | DVIS | ADS | PLSD | HEI | TOAD |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -3245,6 +3246,12 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | UIUX-0139 | Window tabs per server or user | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | UIUX-0140 | Manage user settings with backup restore | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | UIUX-0141 | Toad Advisor and support bundle | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
+| UIUX-0142 | Feature parity across engines | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M17 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0143 | Same look and feel on every engine | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M17 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0144 | Same usage on every engine | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M17 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0145 | Nearest equivalent and clear absence | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M17 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0146 | Engine parity matrix and gate | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M17 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| UIUX-0147 | Bring earlier engines up to parity | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M17 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 ## extensibility (76)
 
