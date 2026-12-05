@@ -219,8 +219,8 @@ public sealed class SessionTests(SqlServerFixture server)
         Value("x").ShouldBe("<a>1</a>");
         Value("v").ShouldBe(5);
         Value("n").ShouldBeNull();
-        Value("geo").ShouldBeOfType<byte[]>().Length.ShouldBeGreaterThan(10);
-        Value("h").ShouldBeOfType<byte[]>();
+        Value("geo").ShouldBe("POINT (-122.3 47.6)");
+        Value("h").ShouldBe("/1/2/");
         columns.Single(c => c.Name == "geo").TypeName.ShouldBe("geography");
         columns.Single(c => c.Name == "h").TypeName.ShouldBe("hierarchyid");
         Value("huge").ShouldBe("12345678901234567890123456789.123456789");

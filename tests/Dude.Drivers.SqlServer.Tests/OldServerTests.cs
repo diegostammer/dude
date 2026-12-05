@@ -64,6 +64,7 @@ public sealed class OldServerTests(SqlServerFixture server)
         var failure = new InvalidCastException("cannot");
         SqlServerValues.Fallback(reader, 0, "int", failure).ShouldBeOfType<UnreadableValue>().Reason.ShouldBe("cannot");
         SqlServerValues.Fallback(reader, 1, "geography", failure).ShouldBe(new byte[] { 1, 2 });
+        SqlServerValues.Fallback(reader, 1, "hierarchyid", failure).ShouldBe(new byte[] { 1, 2 });
         SqlServerValues.Fallback(reader, 2, "numeric", failure).ShouldBe("12345678901234567890123456789.5");
     }
 }

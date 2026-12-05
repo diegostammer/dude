@@ -171,4 +171,14 @@ public sealed class PlanUnitTests
         filter.ActualTotalMs.ShouldBeNull();
         filter.EstimatedRows.ShouldBeNull();
     }
+
+    [Fact]
+    public void A_saved_plan_is_actual_when_it_carries_run_time_counters()
+    {
+        SqlServerSession.ParsePlan("  " + Document(ParallelStatement) + "\n").Analyzed.ShouldBeTrue();
+        var estimated = SqlServerSession.ParsePlan(Document(ParallelStatement.Replace("RunTimeInformation", "Ignored", StringComparison.Ordinal)));
+        estimated.Analyzed.ShouldBeFalse();
+        estimated.Root.Operation.ShouldBe("SELECT");
+        Should.Throw<ArgumentNullException>(() => SqlServerSession.ParsePlan(null!));
+    }
 }

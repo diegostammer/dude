@@ -103,12 +103,12 @@ internal static class SqlServerValues
 
     /// <summary>
     /// Values .NET cannot hold: decimals beyond System.Decimal become their exact digits; CLR types (geography, geometry,
-    /// hierarchyid), whose classes are not part of the client, become their serialized bytes.
+    /// hierarchyid), whose classes are not part of the client, become their text (WKT, the path) or else their serialized bytes.
     /// </summary>
     internal static object Fallback(SqlDataReader reader, int ordinal, string typeName, Exception e) => typeName switch
     {
         "decimal" or "numeric" => reader.GetSqlDecimal(ordinal).ToString(),
-        _ => Bytes(reader, ordinal) ?? (object)new UnreadableValue(typeName, string.Empty, e.Message),
+        _ => Bytes(reader, ordinal) is { } bytes ? SqlServerClrTypes.Text(typeName, bytes) ?? (object)bytes : new UnreadableValue(typeName, string.Empty, e.Message),
     };
 
     private static byte[]? Bytes(SqlDataReader reader, int ordinal)

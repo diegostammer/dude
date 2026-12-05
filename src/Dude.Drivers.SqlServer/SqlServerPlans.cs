@@ -95,6 +95,13 @@ public sealed partial class SqlServerSession : IPlanProvider
         return documents;
     }
 
+    /// <summary>A showplan the user has (a .sqlplan file, or XML copied from a result): actual when it carries run-time counters.</summary>
+    public static QueryPlan ParsePlan(string xml)
+    {
+        ArgumentNullException.ThrowIfNull(xml);
+        return ParsePlans([xml.Trim()], xml.Contains("<RunTimeInformation", StringComparison.Ordinal));
+    }
+
     /// <summary>
     /// The plan of a batch: one statement's tree as the root, or a "Batch" root over several statements. The raw text is
     /// the showplan XML (several documents one after the other when the server sent one per statement).
