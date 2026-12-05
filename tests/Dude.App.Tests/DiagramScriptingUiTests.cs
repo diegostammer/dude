@@ -51,7 +51,7 @@ public class DiagramScriptingUiTests
     private static bool Said(Harness h, string message) => h.Services.Notifications.History.Any(n => n.Group == "command-line" && n.Message == message);
 
     [AvaloniaFact]
-    [Feature("EXTN-0056")]
+    [Feature("EXTN-0056", "MODL-0010")]
     public async Task A_launch_shows_a_diagram_of_a_model_and_saves_it_as_an_image()
     {
         using var h = new Harness();

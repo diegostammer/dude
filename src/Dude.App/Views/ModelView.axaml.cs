@@ -18,11 +18,14 @@ public partial class ModelView : UserControl
     private PointerPressedEventArgs? _pressed;
 
     /// <summary>Shares of the view the side panels and the editor may take at most: the pages keep the rest.</summary>
-    internal const double PaletteShare = 0.2, TaskShare = 0.35, WideTaskShare = 0.5, EditorShare = 0.4;
+    internal const double PaletteShare = 0.2, TaskShare = 0.35, WideTaskShare = 0.4, EditorShare = 0.6;
+
+    /// <summary>The height the object editors' forms need: a lower editor scrolls.</summary>
+    internal const double EditorContentHeight = 320;
 
     private double _paletteWidth = 230;
     private double _taskWidth = 380;
-    private double _editorHeight = 320;
+    private double _editorHeight = 420;
     private ModelDocumentViewModel? _subscribed;
 
     public ModelView()
@@ -34,6 +37,9 @@ public partial class ModelView : UserControl
         this.FindControl<GridSplitter>("PaletteSplitter")!.DragCompleted += (_, _) => _paletteWidth = body.ColumnDefinitions[0].ActualWidth;
         this.FindControl<GridSplitter>("TaskSplitter")!.DragCompleted += (_, _) => _taskWidth = body.ColumnDefinitions[4].ActualWidth;
         this.FindControl<GridSplitter>("EditorSplitter")!.DragCompleted += (_, _) => _editorHeight = body.RowDefinitions[2].ActualHeight;
+        // The editor's forms fill its height, but never get less than they need: below that, it scrolls.
+        var content = this.FindControl<ContentControl>("EditorContent")!;
+        this.FindControl<ScrollViewer>("EditorScroll")!.SizeChanged += (_, e) => content.Height = Math.Max(e.NewSize.Height, EditorContentHeight);
 
         var catalog = this.FindControl<TreeView>("Catalog")!;
         catalog.AddHandler(PointerPressedEvent, OnCatalogPressed, RoutingStrategies.Tunnel);
