@@ -258,7 +258,7 @@ public sealed partial class MainWindowViewModel
                 DatabaseNode d => d.Info.Name,
                 ObjectNode o => o.Model.Path.FirstOrDefault(),
                 _ => null,
-            })),
+            }) { AskText = (title, text) => Prompt.AskAsync(title, text) }),
             "usages" => Usages(((ObjectNode)node).EffectiveSource, ((ObjectNode)node).Model.Path),
             _ => ObjectListViewModel.For(node),
         };

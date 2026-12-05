@@ -272,7 +272,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [MySqlInspectorViewModel.KindName] = id => DataSourceFor(id) is { } source && MySqlInspectorViewModel.TargetOf(id) is var (schema, table) ? Inspector(source, schema, table, id) : null,
         [MySqlServerControlViewModel.KindName] = id => DataSourceFor(id) is { } source ? ServerControl(source, id) : null,
         [MySqlPerformanceSetupViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlPerformanceSetupViewModel(_services, source, id)) : null,
-        [MySqlMaintenanceViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlMaintenanceViewModel(_services, source, null, id)) : null,
+        [MySqlMaintenanceViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlMaintenanceViewModel(_services, source, null, id) { AskText = (title, text) => Prompt.AskAsync(title, text) }) : null,
         [MySqlUsersViewModel.KindName] = id => DataSourceFor(id) is { } source ? Accounts(source, id) : null,
         [RolesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Roles(source, id) : null,
         [HealthViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,

@@ -176,6 +176,79 @@ public abstract class MySqlToolsMoreUiTestsBase(MySqlServerUi my, bool mariaDb) 
         }
     }
 
+    [AvaloniaFact]
+    [Feature("AUTO-0014")]
+    public async Task Mysql_maintenance_runs_as_saved_tasks_and_triggers_are_turned_off_and_on()
+    {
+        var db = await My.NewDatabaseAsync("maint", Shop + """
+
+            CREATE TABLE audit (note VARCHAR(40));
+            CREATE TRIGGER customers_audit AFTER INSERT ON customers FOR EACH ROW BEGIN
+              INSERT INTO audit VALUES (CONCAT('new ', NEW.name));
+              INSERT INTO audit VALUES ('again');
+            END;
+            """);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            My.Add(h);
+            await u.ExpandSource(h, "Shop");
+            u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.AdminMenu"), T("Explorer.TableMaintenance"));
+            var maintenance = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MySqlMaintenanceViewModel>();
+            await Until(() => maintenance.Databases.Contains(db) && !maintenance.IsBusy, "the databases");
+            u.Pick(T("DataSource.Database"), db);
+            await Until(() => maintenance.Tables.Any(t => t.Name == "orders") && maintenance.Triggers.Count == 1, "the tables and triggers");
+
+            // A task: ANALYZE of two tables, saved under a name and run again later.
+            u.Click(u.Find<Button>(T("Maintenance.RunTask")));
+            maintenance.Status.ShouldBe(T("Maintenance.ChooseTask"));
+            u.Check("customers");
+            u.Check("orders");
+            u.Click(u.Find<Button>("ANALYZE"));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => maintenance.Status?.StartsWith("ANALYZE", StringComparison.Ordinal) == true, "the analysis");
+            u.Click(u.Find<Button>(T("Maintenance.SaveTask")));
+            u.Answer("nightly statistics");
+            maintenance.SelectedTask!.Name.ShouldBe("nightly statistics");
+            h.Services.SavedTasks.For(MySqlMaintenanceViewModel.TaskKind).Single().State["tables"].ShouldBe("customers\norders");
+            u.Click(u.Find<Button>(T("Maintenance.None")));
+            var before = maintenance.Results;
+            u.Click(u.Find<Button>(T("Maintenance.RunTask")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => maintenance.Results != before, "the task's run");
+            maintenance.Results.Rows.Select(r => r[0]).ShouldBe([$"{db}.customers", $"{db}.orders"]);
+            maintenance.Tables.Where(t => t.IsChecked).Select(t => t.Name).ShouldBe(["customers", "orders"]);
+
+            // Triggers: turned off (dropped, the statement kept), then on again from what DUDE kept.
+            u.Click(u.Find<Button>(T("Maintenance.DisableTriggers")));
+            maintenance.Status.ShouldBe(T("Maintenance.NoTriggers"));
+            u.Check("customers_audit");
+            u.Click(u.Find<Button>(T("Maintenance.DisableTriggers")));
+            await Until(() => h.ViewModel.Confirm.IsOpen, "the question");
+            u.Click(u.Find<Button>("ConfirmYes"));
+            var off = string.Format(System.Globalization.CultureInfo.CurrentCulture, T("Maintenance.TriggerOff"), "customers_audit");
+            await Until(() => maintenance.Triggers.Any(t => t.Label == off), "the trigger turned off");
+            h.Screenshot(MariaDb ? "mariadb-maintenance-tasks" : "mysql-maintenance-tasks");
+            await My.SqlAsync("INSERT INTO customers VALUES (3, 'linus')", db);
+            (await My.ScalarAsync("SELECT COUNT(*) FROM audit", db)).ShouldBe(0L);
+            u.Check(off);
+            u.Click(u.Find<Button>(T("Maintenance.EnableTriggers")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => maintenance.Triggers.SingleOrDefault()?.Label == "customers_audit", "the trigger turned on");
+            await My.SqlAsync("INSERT INTO customers VALUES (4, 'ken')", db);
+            (await My.ScalarAsync("SELECT GROUP_CONCAT(note ORDER BY note) FROM audit", db)).ShouldBe("again,new ken");
+
+            // Deleting the task.
+            u.Click(u.Find<Button>(T("Maintenance.DeleteTask")));
+            maintenance.SavedTasks.ShouldBeEmpty();
+        }
+        finally
+        {
+            await My.DropDatabaseAsync(db);
+        }
+    }
+
     /// <summary>A stand-in for a client: it notes its arguments and password, and runs <paramref name="command"/> in the server's container.</summary>
     private async Task<string> StandIn(string name, string command)
     {
