@@ -158,8 +158,9 @@ public static partial class ModelSync
             var schema = Schema(model, difference.Schema);
             if (difference.Change == SyncChange.OnlyInModel)
             {
-                if (schema is not null && Find(schema, difference) is { } id && ModelEditing.Delete(model, id))
+                if (schema is not null && Find(schema, difference) is { } id)
                 {
+                    ModelEditing.Delete(model, id);
                     count++;
                 }
 
@@ -231,9 +232,9 @@ public static partial class ModelSync
         var statements = new List<string>();
         foreach (var name in chosen.Where(d => d.Change == SyncChange.OnlyInModel).Select(d => d.Schema).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (Schema(database, name) is null && Schema(model, name) is { } schema)
+            if (Schema(database, name) is null)
             {
-                statements.Add(sql.SchemaScript(schema));
+                statements.Add(sql.SchemaScript(Schema(model, name)!));
             }
         }
 

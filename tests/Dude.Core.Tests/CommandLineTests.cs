@@ -146,3 +146,19 @@ public class DataSourceCommandTests : IDisposable
         CommandLineOptions.HelpText.ShouldContain("datasources apply");
     }
 }
+
+public class ModelCommandLineTests
+{
+    [Fact]
+    [Feature("EXTN-0056")]
+    public void Diagram_options_ask_for_a_diagram_and_its_image()
+    {
+        var options = CommandLineParser.Parse(["shop.dudemodel", "--diagram", "Orders", "--export-png", "out.png"]).Options;
+        (options.Files.Single(), options.Diagram, options.ExportPng).ShouldBe(("shop.dudemodel", "Orders", "out.png"));
+        new CommandLineOptions { Diagram = "Orders" }.HasActions.ShouldBeTrue();
+        new CommandLineOptions { ExportPng = "out.png" }.HasActions.ShouldBeTrue();
+        CommandLineParser.Parse(["--diagram"]).Errors.ShouldContain("Option --diagram needs a value.");
+        CommandLineParser.Parse(["--export-png"]).Errors.ShouldContain("Option --export-png needs a value.");
+        CommandLineOptions.HelpText.ShouldContain("--export-png <file>");
+    }
+}

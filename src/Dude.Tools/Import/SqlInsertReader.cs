@@ -45,6 +45,8 @@ public static class SqlInsertReader
 
         private char Current => _at < text.Length ? text[_at] : '\0';
 
+        private char Next => _at + 1 < text.Length ? text[_at + 1] : '\0';
+
         /// <summary>Skips spaces and comments.</summary>
         private void Space()
         {
@@ -250,7 +252,7 @@ public static class SqlInsertReader
                 return false;
             }
 
-            if ((Current is 'X' or 'x') && _at + 1 < text.Length && text[_at + 1] == '\'')
+            if (char.ToUpperInvariant(Current) == 'X' && Next == '\'')
             {
                 _at++;
                 return Convert.FromHexString(Quoted('\''));
@@ -262,7 +264,7 @@ public static class SqlInsertReader
                 return Convert.FromHexString(Bare());
             }
 
-            if (Current is 'N' or 'n' or 'E' or 'e' && _at + 1 < text.Length && text[_at + 1] == '\'')
+            if (char.ToUpperInvariant(Current) is 'N' or 'E' && Next == '\'')
             {
                 _at++; // N'…' (national) and E'…' (escaped) strings
             }
@@ -273,7 +275,7 @@ public static class SqlInsertReader
                 if (Skip(':') && Skip(':'))
                 {
                     var type = Bare();
-                    if (type.Equals("bytea", StringComparison.OrdinalIgnoreCase) && value.StartsWith("\\x", StringComparison.Ordinal))
+                    if (type.Equals("bytea", StringComparison.OrdinalIgnoreCase) && value.StartsWith("\\x", StringComparison.Ordinal) && IsHex(value[2..]))
                     {
                         return Convert.FromHexString(value[2..]);
                     }
@@ -309,6 +311,11 @@ public static class SqlInsertReader
             return text[start.._at].Trim();
         }
 
+        /// <summary>Digits, a point, an exponent, and the exponent's sign.</summary>
+        private static bool IsNumberChar(char c, char before) => char.IsAsciiDigit(c) || ".eE".Contains(c) || ("+-".Contains(c) && "eE".Contains(before));
+
+        private static bool IsHex(string text) => text.Length % 2 == 0 && text.All(char.IsAsciiHexDigit);
+
         private object? Number()
         {
             var start = _at;
@@ -317,7 +324,7 @@ public static class SqlInsertReader
                 _at++;
             }
 
-            while (_at < text.Length && (char.IsDigit(text[_at]) || text[_at] is '.' or 'e' or 'E' || (text[_at] is '-' or '+' && text[_at - 1] is 'e' or 'E')))
+            while (_at < text.Length && IsNumberChar(text[_at], text[_at - 1]))
             {
                 _at++;
             }

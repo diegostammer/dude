@@ -153,14 +153,29 @@ public static class TableDataFile
         return new TabularData(columns, rows);
     }
 
-    private static object? Read(JsonElement value) => value.ValueKind switch
+    private static object? Read(JsonElement value)
     {
-        JsonValueKind.Null => null,
-        JsonValueKind.True => true,
-        JsonValueKind.False => false,
-        JsonValueKind.Number => value.TryGetInt64(out var l) ? l : value.TryGetDecimal(out var m) ? m : value.GetDouble(),
-        JsonValueKind.Object when value.TryGetProperty("base64", out var bytes) => bytes.GetBytesFromBase64(),
-        JsonValueKind.String => value.GetString(),
-        _ => value.GetRawText(),
-    };
+        var kind = value.ValueKind;
+        if (kind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        if (kind is JsonValueKind.True or JsonValueKind.False)
+        {
+            return value.GetBoolean();
+        }
+
+        if (kind == JsonValueKind.Number)
+        {
+            return value.TryGetInt64(out var whole) ? whole : value.TryGetDecimal(out var exact) ? exact : value.GetDouble();
+        }
+
+        if (kind == JsonValueKind.String)
+        {
+            return value.GetString();
+        }
+
+        return kind == JsonValueKind.Object && value.TryGetProperty("base64", out var bytes) ? bytes.GetBytesFromBase64() : value.GetRawText();
+    }
 }
