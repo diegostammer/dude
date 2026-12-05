@@ -215,6 +215,9 @@ public static class KeymapPresets
         (ConsoleCommandIds.NavigateForward, ["Ctrl+Alt+Shift+Minus"]),
         (ConsoleCommandIds.FindInSelection, ["Ctrl+Alt+Shift+F"]),
         (ConsoleCommandIds.ShowBookmarks, ["Ctrl+Alt+Shift+B"]),
+        (ConsoleCommandIds.ResultsToGrid, ["Ctrl+Alt+Shift+G"]),
+        (ConsoleCommandIds.ResultsToText, ["Ctrl+Alt+Shift+X"]),
+        (ConsoleCommandIds.ResultsToFile, ["Ctrl+Alt+Shift+O"]),
 
         (CommandIds.ToggleZenMode, ["Ctrl+Alt+Z"]),
         (CommandIds.ShowTerminal, ["Alt+F12"]),

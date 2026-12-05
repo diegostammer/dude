@@ -76,6 +76,36 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public int MaxShownXmlLength
+    {
+        get => S.Execution.MaxShownXmlLength;
+        set
+        {
+            S.Execution.MaxShownXmlLength = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public int MaxTextColumnLength
+    {
+        get => S.Execution.MaxTextColumnLength;
+        set
+        {
+            S.Execution.MaxTextColumnLength = Math.Max(0, value);
+            Save();
+        }
+    }
+
+    public bool ShowResultBar
+    {
+        get => S.Execution.ShowResultBar;
+        set
+        {
+            S.Execution.ShowResultBar = value;
+            Save();
+        }
+    }
+
     public int MaxHistoryLength
     {
         get => S.Execution.MaxHistoryLength;

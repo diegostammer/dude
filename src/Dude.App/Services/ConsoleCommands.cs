@@ -138,6 +138,9 @@ public static class ConsoleCommands
         Db(Ids.MaximizeResults, "Console.MaximizeResults", c => c.MaximizeResults(), "results pane", "full");
         Db(Ids.FocusResults, "Console.FocusResults", c => c.FocusResults(), "results pane", "keyboard");
         Db(Ids.RunToFile, "Console.RunToFile", c => c.RunToFileCommand.Execute(null), "csv", "stream", "save results");
+        Db(Ids.ResultsToGrid, "Console.ResultsToGrid", c => c.SetDestination(ResultDestination.Grid), "results", "destination", "grid");
+        Db(Ids.ResultsToText, "Console.ResultsToText", c => c.SetDestination(ResultDestination.Text), "results", "destination", "text");
+        Db(Ids.ResultsToFile, "Console.ResultsToFile", c => c.SetDestination(ResultDestination.File), "results", "destination", "file");
         Db(Ids.RunWithClient, "Console.RunWithClient", c => c.RunWithClientCommand.Execute(null), "psql", "native client", "command line");
         Db(Ids.RunParallel, "Console.RunParallel", c => c.RunParallelCommand.Execute(null), "concurrent", "parallel");
         Db(Ids.RunFile, "Console.RunFile", c => c.RunFileCommand.Execute(null), "large file", "script file");

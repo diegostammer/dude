@@ -1117,6 +1117,7 @@ public sealed partial class QueryConsoleView : UserControl
         }
 
         var bar = ResultBar(result);
+        bar.Bind(IsVisibleProperty, new Binding(nameof(QueryConsoleViewModel.ShowResultBar)) { Source = _console });
         DockPanel.SetDock(bar, Avalonia.Controls.Dock.Top);
         return new DockPanel { Children = { bar, body } };
     }
@@ -1250,7 +1251,7 @@ public sealed partial class QueryConsoleView : UserControl
         grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         foreach (var column in buffer.Columns)
         {
-            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name, maxLength: _console!.MaxShownValueLength,
+            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name, maxLength: _console!.MaxShownLength(result.Columns[column.Ordinal]),
                 wrap: result.Wraps(column.Ordinal));
             if (result.Masked.Contains(column.Ordinal))
             {
@@ -1310,7 +1311,8 @@ public sealed partial class QueryConsoleView : UserControl
 
     private DataGrid BuildGrid(ResultTabViewModel result)
     {
-        var grid = ReadOnlyGrid(result, _console!.MaxShownValueLength);
+        var console = _console!;
+        var grid = ReadOnlyGrid(result, i => console.MaxShownLength(result.Columns[i]));
         grid.ContextMenu = CopyMenu(result, grid, r => (object?[])r);
         AddRevealItems(result, grid, r => (object?[])r, c => grid.Columns.IndexOf(c));
         return grid;
@@ -1358,7 +1360,7 @@ public sealed partial class QueryConsoleView : UserControl
     }
 
     /// <summary>The rows of a result, read-only; masked columns show the mask unless revealed.</summary>
-    private static DataGrid ReadOnlyGrid(ResultTabViewModel result, int maxLength = 0)
+    private static DataGrid ReadOnlyGrid(ResultTabViewModel result, Func<int, int>? maxLength = null)
     {
         var grid = new DataGrid
         {
@@ -1394,7 +1396,7 @@ public sealed partial class QueryConsoleView : UserControl
 
             var binding = result.Masked.Contains(i)
                 ? new Binding(".") { Converter = new FuncValueConverter<object?[], string>(r => r is not null && !result.IsHidden(r, ordinal) ? CellText.Text(r[ordinal]) : Dude.Core.Connections.ColumnMasking.Mask), Mode = BindingMode.OneWay }
-                : new Binding($"[{i}]") { Converter = maxLength > 0 ? new CellText { MaxLength = maxLength } : CellText.Instance, Mode = BindingMode.OneWay };
+                : new Binding($"[{i}]") { Converter = maxLength?.Invoke(i) is > 0 and var max ? new CellText { MaxLength = max } : CellText.Instance, Mode = BindingMode.OneWay };
             if (result.Wraps(i))
             {
                 // Wrapped text: the column stops growing at a readable width and the row grows instead.

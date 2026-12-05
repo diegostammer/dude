@@ -55,6 +55,9 @@ public static class ConsoleCommandIds
     public const string InsertTemplate = "editor.insertTemplate";
     public const string PrintScript = "db.printScript";
     public const string RunToFile = "db.runToFile";
+    public const string ResultsToGrid = "db.resultsToGrid";
+    public const string ResultsToText = "db.resultsToText";
+    public const string ResultsToFile = "db.resultsToFile";
     public const string ToggleResults = "db.toggleResults";
     public const string MaximizeResults = "db.maximizeResults";
     public const string FocusResults = "db.focusResults";

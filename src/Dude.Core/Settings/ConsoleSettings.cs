@@ -180,6 +180,15 @@ public sealed class ExecutionSettings
     /// <summary>Characters of a value shown in a result cell (the rest is cut off, the value itself is kept); 0 shows all.</summary>
     public int MaxShownValueLength { get; set; }
 
+    /// <summary>Characters of an XML value shown in a result cell; 0 shows all.</summary>
+    public int MaxShownXmlLength { get; set; } = 2097152;
+
+    /// <summary>Characters of a value written per column when results go to text; 0 writes all.</summary>
+    public int MaxTextColumnLength { get; set; } = 256;
+
+    /// <summary>The bar above each result (pin, filter, export, close) is shown.</summary>
+    public bool ShowResultBar { get; set; } = true;
+
     /// <summary>Statements longer than this (characters) are not kept in the query history; 0 keeps all.</summary>
     public int MaxHistoryLength { get; set; }
 

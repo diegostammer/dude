@@ -236,6 +236,7 @@
           <TextBlock Classes="label" Text="{l:Tr Console.Layout}" />
           <CheckBox IsChecked="{Binding ResultsBeside}" Content="{l:Tr Console.ResultsBeside}" />
           <CheckBox IsChecked="{Binding InlineResults}" Content="{l:Tr Console.InlineResults}" />
+          <CheckBox IsChecked="{Binding ShowResultBar}" Content="{l:Tr Console.ShowResultBar}" AutomationProperties.Name="{l:Tr Console.ShowResultBar}" />
           <Button Padding="8,2" Content="{l:Tr Console.MergeResults}" Command="{Binding MergeResultsCommand}" AutomationProperties.Name="{l:Tr Console.MergeResults}" />
         </StackPanel>
         <StackPanel>
@@ -270,6 +271,7 @@
             <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" />
             <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" />
             <CheckBox IsChecked="{Binding ResultsAsText}" Content="{l:Tr Console.ResultsAsText}" />
+            <CheckBox IsChecked="{Binding ResultsToFile}" Content="{l:Tr Console.ResultsToFile}" AutomationProperties.Name="{l:Tr Console.ResultsToFile}" />
             <CheckBox IsChecked="{Binding DiscardResults}" Content="{l:Tr Console.DiscardResults}" AutomationProperties.Name="{l:Tr Console.DiscardResults}" />
           </StackPanel>
         </StackPanel>
