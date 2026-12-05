@@ -72,6 +72,13 @@ public sealed partial class ResultTabViewModel : ObservableObject
     [ObservableProperty]
     public partial bool ShowFieldTypes { get; set; }
 
+    /// <summary>The tab draws its rows as a chart instead of the grid.</summary>
+    [ObservableProperty]
+    public partial bool ShowChart { get; set; }
+
+    /// <summary>The chart of the rows, made the first time it is shown.</summary>
+    public ResultChartViewModel? Chart { get; set; }
+
     /// <summary>Cell text wraps in every column and rows grow to fit (Settings › Data editor sets it for new results).</summary>
     [ObservableProperty]
     public partial bool WrapText { get; set; }
@@ -3138,6 +3145,16 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     [RelayCommand]
     public void CloseShownQuery() => ShownQuery = null;
+
+    /// <summary>Puts a PNG picture on the clipboard (a chart of a result).</summary>
+    public Func<byte[], Task>? CopyImage { get; set; }
+
+    /// <summary>The chart of a result, made when it is first shown.</summary>
+    public ResultChartViewModel ChartOf(ResultTabViewModel result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        return result.Chart ??= new ResultChartViewModel(result.Title, result.Sql, result.Columns, [.. result.Rows]) { SaveFile = SaveFile, CopyPng = CopyImage };
+    }
 
     /// <summary>Characters of a value a result cell shows (Settings, 0 shows all).</summary>
     public int MaxShownValueLength => _services.Settings.Current.Execution.MaxShownValueLength;

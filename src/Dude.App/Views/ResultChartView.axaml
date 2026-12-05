@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.ResultChartView"
+             x:DataType="vm:ResultChartViewModel">
+  <DockPanel>
+    <!-- The chart's settings: type, direction, label and value columns, axis labels, legend; picture and insight -->
+    <WrapPanel DockPanel.Dock="Top" Margin="6,4" ItemSpacing="8" LineSpacing="4">
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <TextBlock Text="{l:Tr Chart.Type}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{x:Static vm:ResultChartViewModel.Kinds}" SelectedItem="{Binding Kind}" MinWidth="120" AutomationProperties.Name="{l:Tr Chart.Type}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Padding="8,2" Content="{l:Tr Chart.Suggest}" Command="{Binding SuggestCommand}" AutomationProperties.Name="{l:Tr Chart.Suggest}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <TextBlock Text="{l:Tr Chart.Direction}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{x:Static vm:ResultChartViewModel.Directions}" SelectedItem="{Binding Direction}" MinWidth="110" AutomationProperties.Name="{l:Tr Chart.Direction}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <TextBlock Text="{l:Tr Chart.LabelColumn}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding LabelChoices}" SelectedItem="{Binding Label}" MinWidth="120" AutomationProperties.Name="{l:Tr Chart.LabelColumn}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <TextBlock Text="{l:Tr Chart.Values}" VerticalAlignment="Center" />
+        <ItemsControl ItemsSource="{Binding ValueChoices}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="6" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChartColumnChoice">
+              <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <TextBox Text="{Binding XAxisLabel}" Width="130" PlaceholderText="{l:Tr Chart.XAxis}" AutomationProperties.Name="{l:Tr Chart.XAxis}" />
+      <TextBox Text="{Binding YAxisLabel}" Width="130" PlaceholderText="{l:Tr Chart.YAxis}" AutomationProperties.Name="{l:Tr Chart.YAxis}" />
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <TextBlock Text="{l:Tr Chart.Legend}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{x:Static vm:ResultChartViewModel.Legends}" SelectedItem="{Binding Legend}" MinWidth="90" AutomationProperties.Name="{l:Tr Chart.Legend}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+      <Button Padding="8,2" Content="{l:Tr Chart.CopyImage}" Command="{Binding CopyImageCommand}" AutomationProperties.Name="{l:Tr Chart.CopyImage}" />
+      <Button Padding="8,2" Content="{l:Tr Chart.SaveImage}" Command="{Binding SaveImageCommand}" AutomationProperties.Name="{l:Tr Chart.SaveImage}" />
+      <Button Padding="8,2" Content="{l:Tr Chart.CreateInsight}" Command="{Binding CreateInsightCommand}" AutomationProperties.Name="{l:Tr Chart.CreateInsight}" />
+      <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" />
+    </WrapPanel>
+    <c:ResultChart Name="Chart" Data="{Binding Data}" Kind="{Binding Kind}" XAxisLabel="{Binding XAxisLabel}" YAxisLabel="{Binding YAxisLabel}" Legend="{Binding Legend}"
+                   ClipToBounds="True" AutomationProperties.Name="{l:Tr Chart.Chart}" />
+  </DockPanel>
+</UserControl>

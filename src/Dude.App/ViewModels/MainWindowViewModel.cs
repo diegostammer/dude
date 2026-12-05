@@ -553,6 +553,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             MaxRows = AdvancedNumber("grid.maxRows", (int)Math.Min(int.MaxValue, _services.Settings.Current.Execution.MaxRows)),
             SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null),
+            CopyImage = CopyImageToClipboard,
             RevealObject = RevealObject,
             AskText = (title, text) => Prompt.AskAsync(title, text),
             Export = request => OpenExport(request),

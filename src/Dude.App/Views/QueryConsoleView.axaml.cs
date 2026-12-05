@@ -937,7 +937,7 @@ public sealed partial class QueryConsoleView : UserControl
 
         result.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title) or nameof(ResultTabViewModel.ShowFieldTypes)
+            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title) or nameof(ResultTabViewModel.ShowFieldTypes) or nameof(ResultTabViewModel.ShowChart)
                 or nameof(ResultTabViewModel.WrapText) or nameof(ResultTabViewModel.WrappedColumns))
             {
                 Refresh(result, content: e.PropertyName is not (nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title)));
@@ -1111,6 +1111,10 @@ public sealed partial class QueryConsoleView : UserControl
         {
             body = FieldTypesGrid(result);
         }
+        else if (result.ShowChart)
+        {
+            body = new ResultChartView { DataContext = _console!.ChartOf(result) };
+        }
         else
         {
             body = result.Buffer is null ? BuildGrid(result) : BuildEditableGrid(result);
@@ -1160,7 +1164,11 @@ public sealed partial class QueryConsoleView : UserControl
             var wrap = new ToggleButton { Content = Loc.Instance["Console.WrapText"], Padding = new Thickness(8, 1), FontSize = 12 };
             wrap.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(ResultTabViewModel.WrapText)) { Source = result, Mode = BindingMode.TwoWay });
             AutomationProperties.SetName(wrap, Loc.Instance["Console.WrapText"]);
+            var chart = new ToggleButton { Content = Loc.Instance["Console.Chart"], Padding = new Thickness(8, 1), FontSize = 12 };
+            chart.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(ResultTabViewModel.ShowChart)) { Source = result, Mode = BindingMode.TwoWay });
+            AutomationProperties.SetName(chart, Loc.Instance["Console.Chart"]);
             bar.Children.Insert(1, filter);
+            bar.Children.Insert(2, chart);
             bar.Children.Insert(2, wrap);
             bar.Children.Insert(2, types);
             bar.Children.Insert(2, BarButton("Console.Export", console.ExportResultTabCommand, result));
