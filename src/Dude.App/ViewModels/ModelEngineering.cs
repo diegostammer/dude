@@ -50,7 +50,7 @@ public abstract partial class ModelTaskViewModel(ModelDocumentViewModel document
     [ObservableProperty]
     public partial DataSource? Source { get; set; }
 
-    public static IReadOnlyList<string> ConflictRules { get; } = [.. Enum.GetNames<ConflictRule>()];
+    public IReadOnlyList<Choice<string>> ConflictRules { get; } = [.. Enum.GetNames<ConflictRule>().Select(n => new Choice<string>(n, Loc.Instance["Model.Rule." + n]))];
 
     /// <summary>Adds a diagram with the tables just imported, arranged by their keys.</summary>
     protected void PlaceOnNewDiagram(IReadOnlyCollection<string> tableIds)
@@ -438,7 +438,7 @@ public sealed partial class ValidationViewModel(ModelDocumentViewModel document)
         {
             Issues.Add(new IssueRow(
                 Loc.Instance["Model.Issue." + issue.Category],
-                Loc.Instance[issue.IsError ? "Model.Error" : "Model.Warning"],
+                Loc.Instance[issue.IsError ? "PowerShell.Severity.Error" : "PowerShell.Severity.Warning"],
                 Loc.Instance.Format("Validation." + issue.Code, [.. issue.Arguments]),
                 issue.ObjectId));
         }
@@ -450,7 +450,7 @@ public sealed partial class ValidationViewModel(ModelDocumentViewModel document)
 /// <summary>Model documentation from the built-in HTML or text template, or a custom one, saved to a file.</summary>
 public sealed partial class ReportViewModel(ModelDocumentViewModel document) : ModelTaskViewModel(document)
 {
-    public static IReadOnlyList<string> Templates { get; } = ["HTML", "Text", "Custom"];
+    public IReadOnlyList<Choice<string>> Templates { get; } = [new("HTML", "HTML"), new("Text", Loc.Instance["Plan.Text"]), new("Custom", Loc.Instance["Model.CustomTemplate"])];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustom))]

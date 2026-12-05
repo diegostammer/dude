@@ -34,7 +34,7 @@ public sealed class SchemaEditorViewModel(ModelDocumentViewModel document, Model
     public string Name
     {
         get => schema.Name;
-        set => Set(schema.Name, value.Trim(), v => schema.Name = v, Loc.Instance["Model.Rename"]);
+        set => Set(schema.Name, value.Trim(), v => schema.Name = v, Loc.Instance["Explorer.Rename"]);
     }
 
     public string Charset
@@ -68,7 +68,7 @@ public sealed class ViewEditorViewModel(ModelDocumentViewModel document, ModelVi
     public string Name
     {
         get => view.Name;
-        set => Set(view.Name, value.Trim(), v => view.Name = v, Loc.Instance["Model.Rename"]);
+        set => Set(view.Name, value.Trim(), v => view.Name = v, Loc.Instance["Explorer.Rename"]);
     }
 
     public string Algorithm
@@ -99,12 +99,12 @@ public sealed class ViewEditorViewModel(ModelDocumentViewModel document, ModelVi
 /// <summary>A stored procedure or function, written as its CREATE statement.</summary>
 public sealed class RoutineEditorViewModel(ModelDocumentViewModel document, ModelRoutine routine) : ModelEditorViewModel(document)
 {
-    public static IReadOnlyList<string> Kinds { get; } = ["procedure", "function"];
+    public IReadOnlyList<Choice<string>> Kinds { get; } = [new("procedure", Loc.Instance["Design.Kind.procedure"]), new("function", Loc.Instance["Design.Kind.function"])];
 
     public string Name
     {
         get => routine.Name;
-        set => Set(routine.Name, value.Trim(), v => routine.Name = v, Loc.Instance["Model.Rename"]);
+        set => Set(routine.Name, value.Trim(), v => routine.Name = v, Loc.Instance["Explorer.Rename"]);
     }
 
     public string Kind
@@ -157,7 +157,7 @@ public sealed class RoutineGroupEditorViewModel : ModelEditorViewModel
     public string Name
     {
         get => _group.Name;
-        set => Set(_group.Name, value.Trim(), v => _group.Name = v, Loc.Instance["Model.Rename"]);
+        set => Set(_group.Name, value.Trim(), v => _group.Name = v, Loc.Instance["Explorer.Rename"]);
     }
 
     private void Toggle(string name, bool chosen) => Document.Change(Loc.Instance["Model.GroupRoutines"], () =>
@@ -224,7 +224,7 @@ public sealed partial class AccountEditorViewModel : ModelEditorViewModel
     public string Name
     {
         get => _user.Name;
-        set => Set(_user.Name, value.Trim(), v => _user.Name = v, Loc.Instance["Model.Rename"]);
+        set => Set(_user.Name, value.Trim(), v => _user.Name = v, Loc.Instance["Explorer.Rename"]);
     }
 
     public string Host
@@ -269,12 +269,12 @@ public sealed partial class AccountEditorViewModel : ModelEditorViewModel
 /// <summary>A user-defined data type: distinct, structured, collection or logical.</summary>
 public sealed class DataTypeEditorViewModel(ModelDocumentViewModel document, ModelDataType type) : ModelEditorViewModel(document)
 {
-    public static IReadOnlyList<string> Kinds { get; } = [.. Enum.GetNames<DataTypeKind>()];
+    public IReadOnlyList<Choice<string>> Kinds { get; } = [.. Enum.GetNames<DataTypeKind>().Select(n => new Choice<string>(n, Loc.Instance["Model.TypeKind." + n]))];
 
     public string Name
     {
         get => type.Name;
-        set => Set(type.Name, value.Trim(), v => type.Name = v, Loc.Instance["Model.Rename"]);
+        set => Set(type.Name, value.Trim(), v => type.Name = v, Loc.Instance["Explorer.Rename"]);
     }
 
     public string Kind
@@ -324,7 +324,7 @@ public sealed partial class TextItemEditorViewModel(ModelDocumentViewModel docum
         {
             _name = v;
             apply(_name, _text);
-        }, Loc.Instance["Model.Rename"]);
+        }, Loc.Instance["Explorer.Rename"]);
     }
 
     public string Text
@@ -334,7 +334,7 @@ public sealed partial class TextItemEditorViewModel(ModelDocumentViewModel docum
         {
             _text = v;
             apply(_name, _text);
-        }, Loc.Instance[isScript ? "Model.Scripts" : "Model.Notes"]);
+        }, Loc.Instance[isScript ? "Model.Scripts" : "DataSource.Notes"]);
     }
 
     /// <summary>Opens the script in a SQL editor tab.</summary>

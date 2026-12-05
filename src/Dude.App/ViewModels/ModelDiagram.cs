@@ -366,7 +366,7 @@ public sealed partial class DiagramViewModel : ObservableObject
 
         var tool = Tool;
         DiagramFigure? figure = null;
-        _document.Change(Loc.Instance["Model.Tool." + tool], () =>
+        _document.Change(Loc.Instance["Model.Figure." + tool], () =>
         {
             var schema = SchemaForNew();
             figure = tool switch
@@ -491,7 +491,7 @@ public sealed partial class DiagramViewModel : ObservableObject
     public void DeleteFromModel()
     {
         var figures = SelectedFigures;
-        _document.Change(Loc.Instance["Model.Delete"], () =>
+        _document.Change(Loc.Instance["Explorer.Delete"], () =>
         {
             foreach (var figure in figures)
             {
@@ -666,7 +666,7 @@ public sealed class FigurePropertiesViewModel(ModelDocumentViewModel document, D
 
     public decimal FontSize { get => (decimal)(figure.FontSize ?? document.Model.Options.FontSize); set => Set(figure.FontSize, (double?)value, v => figure.FontSize = v); }
 
-    public static IReadOnlyList<string> Shapes { get; } = ["rectangle", "rounded", "ellipse"];
+    public IReadOnlyList<Choice<string>> Shapes { get; } = [.. new[] { "rectangle", "rounded", "ellipse" }.Select(n => new Choice<string>(n, Loc.Instance["Model.Shape." + n]))];
 
     public string Shape { get => figure.Shape ?? "rectangle"; set => Set(figure.Shape, value, v => figure.Shape = v); }
 

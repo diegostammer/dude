@@ -286,7 +286,7 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
     {
         Sync(Diagrams, Model.Diagrams.Select(d => new ModelItem(d.Id, d.Name, Loc.Instance.Format("Model.Figures", d.Figures.Count))));
         Sync(Schemas, Model.Schemas.Select(s => new ModelItem(s.Id, s.Name, Loc.Instance.Format("Model.SchemaSummary", s.Tables.Count, s.Views.Count, s.Routines.Count))));
-        Sync(Accounts, Model.Users.Select(u => new ModelItem(u.Id, u.IsRole ? u.Name : $"{u.Name}@{u.Host}", Loc.Instance[u.IsRole ? "Model.Role" : "Model.User"])));
+        Sync(Accounts, Model.Users.Select(u => new ModelItem(u.Id, u.IsRole ? u.Name : $"{u.Name}@{u.Host}", Loc.Instance[u.IsRole ? "Design.Template.role" : "Roles.User"])));
         Sync(Scripts, Model.Scripts.Select(s => new ModelItem(s.Id, s.Name, string.Empty)));
         Sync(Notes, Model.Notes.Select(n => new ModelItem(n.Id, n.Name, string.Empty)));
         Sync(DataTypes, Model.DataTypes.Select(t => new ModelItem(t.Id, t.Name, Loc.Instance["Model.TypeKind." + t.Kind])));
@@ -492,7 +492,7 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
             return;
         }
 
-        Change(Loc.Instance["Model.Delete"], () =>
+        Change(Loc.Instance["Explorer.Delete"], () =>
         {
             if (!ModelEditing.Delete(Model, id))
             {

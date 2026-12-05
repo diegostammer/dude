@@ -29,20 +29,20 @@
     <DataTemplate DataType="vm:SchemaEditorViewModel">
       <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto">
         <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
-        <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.SchemaNameField}" />
+        <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
         <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.comment}" Margin="12,0,8,0" />
-        <TextBox Grid.Column="3" Text="{Binding Comment, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.SchemaComment}" />
+        <TextBox Grid.Column="3" Text="{Binding Comment, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.comment}" />
         <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Design.Field.charset}" />
-        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Charset, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.SchemaCharset}" Margin="0,4,0,0" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Charset, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.charset}" Margin="0,4,0,0" />
         <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.collation}" Margin="12,0,8,0" />
-        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Collation, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.SchemaCollation}" Margin="0,4,0,0" />
+        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Collation, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.collation}" Margin="0,4,0,0" />
       </Grid>
     </DataTemplate>
     <DataTemplate DataType="vm:ViewEditorViewModel">
       <DockPanel>
         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto,*" Margin="0,0,0,4">
           <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
-          <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.ViewNameField}" />
+          <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
           <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.algorithm}" Margin="12,0,8,0" />
           <ComboBox Grid.Column="3" ItemsSource="{x:Static vm:ViewEditorViewModel.Algorithms}" SelectedItem="{Binding Algorithm}" AutomationProperties.Name="{l:Tr Design.Field.algorithm}" />
           <TextBlock Grid.Column="4" Classes="label" Text="{l:Tr Design.Field.security}" Margin="12,0,8,0" />
@@ -58,9 +58,9 @@
       <DockPanel>
         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,0,0,4">
           <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
-          <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.RoutineNameField}" />
+          <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
           <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Properties.Kind}" Margin="12,0,8,0" />
-          <ComboBox Grid.Column="3" ItemsSource="{x:Static vm:RoutineEditorViewModel.Kinds}" SelectedItem="{Binding Kind}" AutomationProperties.Name="{l:Tr Model.RoutineKind}" />
+          <ComboBox Grid.Column="3" ItemsSource="{Binding Kinds}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Kind}" AutomationProperties.Name="{l:Tr Properties.Kind}" />
         </Grid>
         <TextBox Text="{Binding Definition, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="120" FontFamily="{DynamicResource DudeEditorFontFamily}"
                  AutomationProperties.Name="{l:Tr Design.Field.body}" />
@@ -70,7 +70,7 @@
       <StackPanel Spacing="4">
         <Grid ColumnDefinitions="Auto,*">
           <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
-          <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.GroupNameField}" />
+          <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
         </Grid>
         <TextBlock Classes="head" Text="{l:Tr Model.GroupRoutines}" />
         <TextBlock Classes="muted" Text="{l:Tr Model.NoRoutines}" IsVisible="{Binding HasNoRoutines}" />
@@ -88,7 +88,7 @@
         <StackPanel Spacing="4" Margin="0,0,12,0">
           <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
             <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
-            <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.AccountNameField}" />
+            <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
             <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Design.Field.host}" IsVisible="{Binding IsUser}" />
             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Host, UpdateSourceTrigger=LostFocus}" IsVisible="{Binding IsUser}" AutomationProperties.Name="{l:Tr Design.Field.host}" Margin="0,4,0,0" />
             <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Explorer.Roles}" />
@@ -111,7 +111,7 @@
             <DataTemplate x:DataType="vm:PrivilegeRow">
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
                 <TextBlock Classes="label" Text="{l:Tr Design.Kind.schema}" />
-                <TextBox Grid.Column="1" Text="{Binding Schema, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.PrivilegeSchema}" />
+                <TextBox Grid.Column="1" Text="{Binding Schema, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Kind.schema}" />
                 <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Model.PrivilegeObject}" />
                 <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Object, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.PrivilegeObject}" Margin="0,4,0,0" />
                 <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Model.Privileges}" />
@@ -126,13 +126,13 @@
     <DataTemplate DataType="vm:DataTypeEditorViewModel">
       <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto">
         <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
-        <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.DataTypeNameField}" />
+        <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
         <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Properties.Kind}" Margin="12,0,8,0" />
-        <ComboBox Grid.Column="3" ItemsSource="{x:Static vm:DataTypeEditorViewModel.Kinds}" SelectedItem="{Binding Kind}" AutomationProperties.Name="{l:Tr Model.DataTypeKind}" />
+        <ComboBox Grid.Column="3" ItemsSource="{Binding Kinds}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Kind}" AutomationProperties.Name="{l:Tr Properties.Kind}" />
         <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Model.BaseType}" />
         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding BaseType, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.BaseType}" Margin="0,4,0,0" />
         <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.comment}" Margin="12,0,8,0" />
-        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Comment, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.DataTypeComment}" Margin="0,4,0,0" />
+        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Comment, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.comment}" Margin="0,4,0,0" />
         <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Model.Fields}" />
         <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Fields, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="70" Margin="0,4,0,0"
                  AutomationProperties.Name="{l:Tr Model.Fields}" PlaceholderText="street VARCHAR(80)" />
@@ -142,7 +142,7 @@
       <DockPanel>
         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,4">
           <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
-          <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.ItemNameField}" />
+          <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
           <Button Grid.Column="2" Content="{l:Tr Ddl.OpenInConsole}" Command="{Binding OpenInEditorCommand}" IsVisible="{Binding IsScript}" Margin="8,0,0,0" />
         </Grid>
         <TextBox Text="{Binding Text, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="120" AutomationProperties.Name="{l:Tr Model.ItemText}" />
@@ -197,7 +197,7 @@
         </StackPanel>
         <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding ToServer}">
           <TextBlock Classes="label" Text="{l:Tr Console.DataSource}" />
-          <ComboBox Grid.Column="1" ItemsSource="{Binding DataSources}" SelectedItem="{Binding Source}" AutomationProperties.Name="{l:Tr Model.TargetSource}" HorizontalAlignment="Stretch">
+          <ComboBox Grid.Column="1" ItemsSource="{Binding DataSources}" SelectedItem="{Binding Source}" AutomationProperties.Name="{l:Tr Console.DataSource}" HorizontalAlignment="Stretch">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="dc:DataSource">
                 <TextBlock Text="{Binding Name}" />
@@ -214,7 +214,7 @@
         <TextBlock Classes="head" Text="{l:Tr Model.ReverseEngineer}" FontSize="15" />
         <Grid ColumnDefinitions="Auto,*,Auto">
           <TextBlock Classes="label" Text="{l:Tr Console.DataSource}" />
-          <ComboBox Grid.Column="1" ItemsSource="{Binding DataSources}" SelectedItem="{Binding Source}" AutomationProperties.Name="{l:Tr Model.SourceToRead}" HorizontalAlignment="Stretch">
+          <ComboBox Grid.Column="1" ItemsSource="{Binding DataSources}" SelectedItem="{Binding Source}" AutomationProperties.Name="{l:Tr Console.DataSource}" HorizontalAlignment="Stretch">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="dc:DataSource">
                 <TextBlock Text="{Binding Name}" />
@@ -238,7 +238,7 @@
         </ScrollViewer>
         <Grid ColumnDefinitions="Auto,*">
           <TextBlock Classes="label" Text="{l:Tr Model.ConflictRule}" />
-          <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ModelTaskViewModel.ConflictRules}" SelectedItem="{Binding Rule}" AutomationProperties.Name="{l:Tr Model.ConflictRule}" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding ConflictRules}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Rule}" AutomationProperties.Name="{l:Tr Model.ConflictRule}" />
         </Grid>
         <CheckBox IsChecked="{Binding PlaceOnDiagram}" Content="{l:Tr Model.PlaceOnDiagram}" />
         <Button Classes="accent" Content="{l:Tr Model.Import}" Command="{Binding ImportCommand}" IsEnabled="{Binding HasObjects}" />
@@ -252,10 +252,10 @@
         <TextBox Text="{Binding Script}" AcceptsReturn="True" Height="240" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="11"
                  AutomationProperties.Name="{l:Tr Model.ScriptToImport}" PlaceholderText="CREATE TABLE …" />
         <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-          <TextBlock Classes="label" Text="{l:Tr Model.DefaultSchema}" />
-          <TextBox Grid.Column="1" Text="{Binding DefaultSchema}" AutomationProperties.Name="{l:Tr Model.DefaultSchema}" />
+          <TextBlock Classes="label" Text="{l:Tr DataSource.DefaultSchema}" />
+          <TextBox Grid.Column="1" Text="{Binding DefaultSchema}" AutomationProperties.Name="{l:Tr DataSource.DefaultSchema}" />
           <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Model.ConflictRule}" />
-          <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static vm:ModelTaskViewModel.ConflictRules}" SelectedItem="{Binding Rule}" AutomationProperties.Name="{l:Tr Model.ScriptConflictRule}" Margin="0,4,0,0" />
+          <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ConflictRules}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Rule}" AutomationProperties.Name="{l:Tr Model.ConflictRule}" Margin="0,4,0,0" />
         </Grid>
         <CheckBox IsChecked="{Binding PlaceOnDiagram}" Content="{l:Tr Model.PlaceOnDiagram}" />
         <Button Classes="accent" Content="{l:Tr Model.Import}" Command="{Binding ImportCommand}" />
@@ -269,7 +269,7 @@
           <Button Content="{l:Tr Model.ValidateAgain}" Command="{Binding RunCommand}" />
           <TextBlock Text="{Binding Status}" Classes="muted" TextWrapping="Wrap" />
         </StackPanel>
-        <ListBox ItemsSource="{Binding Issues}" SelectedItem="{Binding SelectedIssue}" AutomationProperties.Name="{l:Tr Model.Issues}" Margin="0,4,0,0">
+        <ListBox ItemsSource="{Binding Issues}" SelectedItem="{Binding SelectedIssue}" AutomationProperties.Name="{l:Tr Plan.Issues}" Margin="0,4,0,0">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:IssueRow">
               <StackPanel>
@@ -288,7 +288,7 @@
         <TextBlock Classes="head" Text="{l:Tr Model.Report}" FontSize="15" />
         <Grid ColumnDefinitions="Auto,*">
           <TextBlock Classes="label" Text="{l:Tr Design.Field.template}" />
-          <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ReportViewModel.Templates}" SelectedItem="{Binding Template}" AutomationProperties.Name="{l:Tr Model.ReportTemplate}" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding Templates}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Template}" AutomationProperties.Name="{l:Tr Design.Field.template}" />
         </Grid>
         <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsCustom}">
           <TextBox Text="{Binding TemplateFile}" AutomationProperties.Name="{l:Tr Model.TemplateFile}" PlaceholderText="~/report.mustache" />
@@ -330,7 +330,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Margin="0,0,12,0">
               <TextBlock Classes="head" Text="{l:Tr Explorer.Schemas}" />
-              <ListBox ItemsSource="{Binding Schemas}" SelectedItem="{Binding SelectedSchema}" Height="120" AutomationProperties.Name="{l:Tr Model.SchemaList}">
+              <ListBox ItemsSource="{Binding Schemas}" SelectedItem="{Binding SelectedSchema}" Height="120" AutomationProperties.Name="{l:Tr Explorer.Schemas}">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:ModelItem">
                     <TextBlock><Run Text="{Binding Name}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Detail}" Foreground="Gray" /></TextBlock>
@@ -367,8 +367,8 @@
               <Button Content="{l:Tr Model.AddScript}" Command="{Binding AddScriptCommand}" Margin="0,4,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Margin="0,0,12,0">
-              <TextBlock Classes="head" Text="{l:Tr Model.Notes}" />
-              <ListBox ItemsSource="{Binding Notes}" SelectedItem="{Binding SelectedNote}" Height="100" AutomationProperties.Name="{l:Tr Model.Notes}">
+              <TextBlock Classes="head" Text="{l:Tr DataSource.Notes}" />
+              <ListBox ItemsSource="{Binding Notes}" SelectedItem="{Binding SelectedNote}" Height="100" AutomationProperties.Name="{l:Tr DataSource.Notes}">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:ModelItem">
                     <TextBlock Text="{Binding Name}" />
@@ -452,8 +452,8 @@
                 <AutoCompleteBox Grid.Row="1" Grid.Column="3" Text="{Binding NoteColor, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static vm:ModelOptionsViewModel.Presets}" MinimumPrefixLength="0" AutomationProperties.Name="{l:Tr Model.NoteColour}" Margin="0,4,0,0" />
                 <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Model.Font}" />
                 <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{x:Static vm:ModelOptionsViewModel.Fonts}" SelectedItem="{Binding FontFamily}" AutomationProperties.Name="{l:Tr Model.Font}" Margin="0,4,0,0" />
-                <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="{l:Tr Model.FontSize}" Margin="12,0,8,0" />
-                <NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding FontSize}" Minimum="6" Maximum="32" AutomationProperties.Name="{l:Tr Model.FontSize}" Margin="0,4,0,0" />
+                <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="{l:Tr Settings.FontSize}" Margin="12,0,8,0" />
+                <NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding FontSize}" Minimum="6" Maximum="32" AutomationProperties.Name="{l:Tr Settings.FontSize}" Margin="0,4,0,0" />
               </Grid>
               <TextBlock Classes="head" Text="{l:Tr Model.Grid}" />
               <StackPanel Orientation="Horizontal" Spacing="10">
@@ -475,14 +475,14 @@
           <ToggleButton Classes="tool" IsChecked="{Binding IsHand}" Content="{l:Tr Model.Tool.Hand}" />
           <ToggleButton Classes="tool" IsChecked="{Binding IsEraser}" Content="{l:Tr Model.Tool.Eraser}" />
           <Separator Width="8" />
-          <ToggleButton Classes="tool" IsChecked="{Binding IsTable}" Content="{l:Tr Model.Tool.Table}" />
-          <ToggleButton Classes="tool" IsChecked="{Binding IsView}" Content="{l:Tr Model.Tool.View}" />
-          <ToggleButton Classes="tool" IsChecked="{Binding IsRoutineGroup}" Content="{l:Tr Model.Tool.RoutineGroup}" />
-          <ToggleButton Classes="tool" IsChecked="{Binding IsLayer}" Content="{l:Tr Model.Tool.Layer}" />
-          <ToggleButton Classes="tool" IsChecked="{Binding IsNote}" Content="{l:Tr Model.Tool.Note}" />
-          <ToggleButton Classes="tool" IsChecked="{Binding IsLabel}" Content="{l:Tr Model.Tool.Label}" />
-          <ToggleButton Classes="tool" IsChecked="{Binding IsShape}" Content="{l:Tr Model.Tool.Shape}" />
-          <ToggleButton Classes="tool" IsChecked="{Binding IsImage}" Content="{l:Tr Model.Tool.Image}" />
+          <ToggleButton Classes="tool" IsChecked="{Binding IsTable}" Content="{l:Tr Model.Figure.Table}" />
+          <ToggleButton Classes="tool" IsChecked="{Binding IsView}" Content="{l:Tr Model.Figure.View}" />
+          <ToggleButton Classes="tool" IsChecked="{Binding IsRoutineGroup}" Content="{l:Tr Model.Figure.RoutineGroup}" />
+          <ToggleButton Classes="tool" IsChecked="{Binding IsLayer}" Content="{l:Tr Model.Figure.Layer}" />
+          <ToggleButton Classes="tool" IsChecked="{Binding IsNote}" Content="{l:Tr Model.Figure.Note}" />
+          <ToggleButton Classes="tool" IsChecked="{Binding IsLabel}" Content="{l:Tr Model.Figure.Label}" />
+          <ToggleButton Classes="tool" IsChecked="{Binding IsShape}" Content="{l:Tr Model.Figure.Shape}" />
+          <ToggleButton Classes="tool" IsChecked="{Binding IsImage}" Content="{l:Tr Model.Figure.Image}" />
           <Separator Width="8" />
           <ToggleButton Classes="tool" IsChecked="{Binding IsOneToOne}" Content="{l:Tr Model.Tool.OneToOne}" />
           <ToggleButton Classes="tool" IsChecked="{Binding IsOneToMany}" Content="{l:Tr Model.Tool.OneToMany}" />
@@ -526,7 +526,7 @@
         </MenuItem>
         <MenuItem Header="{l:Tr Model.Menu.Diagram}" IsEnabled="{Binding HasDiagram}">
           <MenuItem Header="{l:Tr Model.AutoArrange}" Command="{Binding Diagram.AutoArrangeCommand}" />
-          <MenuItem Header="{l:Tr Model.SelectAllFigures}" Command="{Binding Diagram.SelectAllCommand}" />
+          <MenuItem Header="{l:Tr Model.SelectAll}" Command="{Binding Diagram.SelectAllCommand}" />
           <MenuItem Header="{l:Tr Model.OtherModel}" Command="{Binding Diagram.AddFromOtherModelCommand}" />
           <Separator />
           <MenuItem Header="{l:Tr Model.ExportPng}" Command="{Binding Diagram.ExportPngCommand}" />
@@ -534,7 +534,7 @@
           <MenuItem Header="{l:Tr Model.ExportPdf}" Command="{Binding Diagram.ExportPdfCommand}" />
           <MenuItem Header="{l:Tr Model.ExportPostScript}" Command="{Binding Diagram.ExportPostScriptCommand}" />
           <MenuItem Header="{l:Tr Model.CopySvg}" Command="{Binding Diagram.CopySvgCommand}" />
-          <MenuItem Header="{l:Tr Model.Print}" Command="{Binding Diagram.PrintCommand}" />
+          <MenuItem Header="{l:Tr Objects.Print}" Command="{Binding Diagram.PrintCommand}" />
         </MenuItem>
         <MenuItem Header="{l:Tr Model.Menu.Engineering}">
           <MenuItem Header="{l:Tr Model.ForwardToScript}" Command="{Binding ForwardToScriptCommand}" />
@@ -556,7 +556,7 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,6">
           <TextBlock Text="{l:Tr Model.Editor}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
-          <Button Content="{l:Tr Model.Delete}" Command="{Binding DeleteEditedCommand}" AutomationProperties.Name="{l:Tr Model.DeleteObject}" />
+          <Button Content="{l:Tr Explorer.Delete}" Command="{Binding DeleteEditedCommand}" AutomationProperties.Name="{l:Tr Explorer.Delete}" />
           <Button Content="{l:Tr Common.Close}" Command="{Binding CloseEditorCommand}" AutomationProperties.Name="{l:Tr Model.CloseEditor}" />
         </StackPanel>
         <ContentControl Content="{Binding Editor}" />
@@ -608,11 +608,11 @@
                       <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding Height}" Minimum="10" Maximum="100000" AutomationProperties.Name="{l:Tr Model.FigureHeight}" />
                     </Grid>
                     <TextBlock Classes="label" Text="{l:Tr Model.Font}" />
-                    <AutoCompleteBox Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static vm:ModelOptionsViewModel.Fonts}" MinimumPrefixLength="0" AutomationProperties.Name="{l:Tr Model.FigureFont}" />
-                    <TextBlock Classes="label" Text="{l:Tr Model.FontSize}" />
-                    <NumericUpDown Value="{Binding FontSize}" Minimum="6" Maximum="72" AutomationProperties.Name="{l:Tr Model.FigureFontSize}" />
-                    <TextBlock Classes="label" Text="{l:Tr Model.Tool.Shape}" IsVisible="{Binding IsShape}" />
-                    <ComboBox ItemsSource="{x:Static vm:FigurePropertiesViewModel.Shapes}" SelectedItem="{Binding Shape}" IsVisible="{Binding IsShape}" AutomationProperties.Name="{l:Tr Model.FigureShape}" />
+                    <AutoCompleteBox Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" ItemsSource="{x:Static vm:ModelOptionsViewModel.Fonts}" MinimumPrefixLength="0" AutomationProperties.Name="{l:Tr Model.Font}" />
+                    <TextBlock Classes="label" Text="{l:Tr Settings.FontSize}" />
+                    <NumericUpDown Value="{Binding FontSize}" Minimum="6" Maximum="72" AutomationProperties.Name="{l:Tr Settings.FontSize}" />
+                    <TextBlock Classes="label" Text="{l:Tr Model.Figure.Shape}" IsVisible="{Binding IsShape}" />
+                    <ComboBox ItemsSource="{Binding Shapes}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Shape}" IsVisible="{Binding IsShape}" AutomationProperties.Name="{l:Tr Model.FigureShape}" />
                     <CheckBox IsChecked="{Binding Locked}" Content="{l:Tr Model.Locked}" />
                   </StackPanel>
                 </DataTemplate>
@@ -628,7 +628,7 @@
           </Border>
           <TextBlock Classes="label" Text="{l:Tr Plan.Zoom}" />
           <Slider Minimum="0.25" Maximum="3" Value="{Binding Diagram.Zoom, FallbackValue=1}" SmallChange="0.25" LargeChange="0.25" TickFrequency="0.25" IsSnapToTickEnabled="True"
-                  AutomationProperties.Name="{l:Tr Model.ZoomSlider}" />
+                  AutomationProperties.Name="{l:Tr Plan.Zoom}" />
           <StackPanel Orientation="Horizontal" Spacing="4">
             <Button Content="−" Command="{Binding Diagram.ZoomOutCommand}" AutomationProperties.Name="{l:Tr Model.ZoomOut}" />
             <Button Content="100%" Command="{Binding Diagram.ZoomResetCommand}" AutomationProperties.Name="{l:Tr Model.ZoomReset}" />

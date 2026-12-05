@@ -53,7 +53,7 @@ public sealed class ColumnRow(TableDesignViewModel owner, ModelColumn column) : 
             }
 
             column.Name = v;
-        }, Loc.Instance["Model.Rename"]);
+        }, Loc.Instance["Explorer.Rename"]);
     }
 
     public string Type { get => column.Type; set => Set(column.Type, value.Trim().ToUpperInvariant(), v => column.Type = v, Loc.Instance["Properties.DataType"]); }
@@ -160,7 +160,7 @@ public sealed class IndexRow(TableDesignViewModel owner, ModelIndex index) : Des
 
     public static IReadOnlyList<string> Methods { get; } = ["", "BTREE", "HASH"];
 
-    public string Name { get => index.Name; set => Set(index.Name, value.Trim(), v => index.Name = v, Loc.Instance["Model.Rename"]); }
+    public string Name { get => index.Name; set => Set(index.Name, value.Trim(), v => index.Name = v, Loc.Instance["Explorer.Rename"]); }
 
     public string Kind { get => index.Kind.ToString(); set => Set(index.Kind, Enum.Parse<IndexKind>(value), v => index.Kind = v, Loc.Instance["Properties.Kind"]); }
 
@@ -193,7 +193,7 @@ public sealed class ForeignKeyRow(TableDesignViewModel owner, ModelForeignKey ke
 
     public static IReadOnlyList<string> Rules { get; } = ["", "RESTRICT", "CASCADE", "SET NULL", "NO ACTION", "SET DEFAULT"];
 
-    public string Name { get => key.Name; set => Set(key.Name, value.Trim(), v => key.Name = v, Loc.Instance["Model.Rename"]); }
+    public string Name { get => key.Name; set => Set(key.Name, value.Trim(), v => key.Name = v, Loc.Instance["Explorer.Rename"]); }
 
     public string Columns
     {
@@ -234,7 +234,7 @@ public sealed class CheckRow(TableDesignViewModel owner, ModelCheck check) : Des
 {
     public ModelCheck Check => check;
 
-    public string Name { get => check.Name; set => Set(check.Name, value.Trim(), v => check.Name = v, Loc.Instance["Model.Rename"]); }
+    public string Name { get => check.Name; set => Set(check.Name, value.Trim(), v => check.Name = v, Loc.Instance["Explorer.Rename"]); }
 
     public string Expression { get => check.Expression; set => Set(check.Expression, value.Trim(), v => check.Expression = v, Loc.Instance["Properties.Expression"]); }
 
@@ -252,7 +252,7 @@ public sealed class TriggerRow(TableDesignViewModel owner, ModelTrigger trigger)
 
     public static IReadOnlyList<string> Events { get; } = ["INSERT", "UPDATE", "DELETE"];
 
-    public string Name { get => trigger.Name; set => Set(trigger.Name, value.Trim(), v => trigger.Name = v, Loc.Instance["Model.Rename"]); }
+    public string Name { get => trigger.Name; set => Set(trigger.Name, value.Trim(), v => trigger.Name = v, Loc.Instance["Explorer.Rename"]); }
 
     public string Timing { get => trigger.Timing; set => Set(trigger.Timing, value, v => trigger.Timing = v, Loc.Instance["Design.Field.timing"]); }
 
@@ -271,7 +271,7 @@ public sealed class PartitionRow(TableDesignViewModel owner, ModelPartition part
 {
     public ModelPartition Partition => partition;
 
-    public string Name { get => partition.Name; set => Set(partition.Name, value.Trim(), v => partition.Name = v, Loc.Instance["Model.Rename"]); }
+    public string Name { get => partition.Name; set => Set(partition.Name, value.Trim(), v => partition.Name = v, Loc.Instance["Explorer.Rename"]); }
 
     /// <summary>LESS THAN (100), IN (1, 2)…</summary>
     public string Values { get => partition.Values; set => Set(partition.Values, value.Trim(), v => partition.Values = v, Loc.Instance["Design.Field.values"]); }
@@ -775,7 +775,7 @@ public sealed partial class TableDesignViewModel : ObservableObject
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    public string Name { get => Table.Name; set => SetOption(Table.Name, value.Trim(), v => Table.Name = v, Loc.Instance["Model.Rename"]); }
+    public string Name { get => Table.Name; set => SetOption(Table.Name, value.Trim(), v => Table.Name = v, Loc.Instance["Explorer.Rename"]); }
 
     public string Engine { get => Table.Engine ?? string.Empty; set => SetOption(Table.Engine, Blank(value), v => Table.Engine = v, Loc.Instance["Design.Field.engine"]); }
 
