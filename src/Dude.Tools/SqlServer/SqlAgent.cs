@@ -603,7 +603,8 @@ public static class SqlAgent
 
     /// <summary>
     /// Every job with its status, last outcome and next run. The step a running job is at comes from the Agent
-    /// (xp_sqlagent_enum_jobs; a login that may not ask sees no step).
+    /// (xp_sqlagent_enum_jobs; a login that may not ask sees no step), and so does the next run of a job the Agent has
+    /// not yet written to its activity (SQL Server 2017 writes it later).
     /// </summary>
     public const string JobsQuery = """
         DROP TABLE IF EXISTS #dude_jobs;
@@ -617,7 +618,8 @@ public static class SqlAgent
         END CATCH;
         SELECT j.job_id, j.name, j.enabled, c.name, SUSER_SNAME(j.owner_sid), j.description,
           CASE WHEN x.running = 1 OR (a.start_execution_date IS NOT NULL AND a.stop_execution_date IS NULL) THEN 1 ELSE 0 END,
-          CASE WHEN x.running = 1 THEN x.current_step ELSE 0 END, h.run_status, h.run_date, h.run_time, a.next_scheduled_run_date
+          CASE WHEN x.running = 1 THEN x.current_step ELSE 0 END, h.run_status, h.run_date, h.run_time,
+          COALESCE(a.next_scheduled_run_date, CASE WHEN x.next_run_date > 0 THEN msdb.dbo.agent_datetime(x.next_run_date, x.next_run_time) END)
         FROM msdb.dbo.sysjobs j
         LEFT JOIN #dude_jobs x ON x.job_id = j.job_id
         LEFT JOIN msdb.dbo.syscategories c ON c.category_id = j.category_id

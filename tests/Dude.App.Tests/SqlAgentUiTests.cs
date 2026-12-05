@@ -143,11 +143,11 @@ public sealed class SqlAgentUiTests(SqlServerTestServer server) : SqlServerToolU
             // The job activity monitor: filtered to the job, which runs and succeeds.
             u.TypeInto(u.Find<TextBox>(T("Agent.Filter")), name);
             await Until(() => agent.Jobs.Count == 1, "the filtered job list");
+            await RefreshUntil(u, agent, () => agent.Jobs.Count == 1 && !string.IsNullOrEmpty(agent.Jobs[0].NextRun), "the job's next run"); // the Agent works it out a moment later
             var grid = u.Find<DataGrid>(T("Agent.Jobs"));
             u.ClickCell(grid, 0, T("Agent.JobName"));
             await Until(() => !agent.IsBusy && agent.Job?.LoadedName == name, "the job to open");
             agent.Jobs[0].Category.ShouldBe(category);
-            agent.Jobs[0].NextRun.ShouldNotBeEmpty();
             u.Click(u.Find<Button>(T("Agent.Start")));
             await Done(agent, Format("Agent.Started", name));
             await RefreshUntil(u, agent, () => agent.Jobs[0].Outcome == T("Agent.Outcome.1") && agent.Jobs[0].Status == T("Agent.Idle"), "the job to succeed");
