@@ -160,6 +160,15 @@ internal static class ModelUserExtensions
         Harness.Pump();
     }
 
+    /// <summary>The text of a list's row showing <paramref name="text"/> (the name in the column grid's row of a column).</summary>
+    public static TextBlock ListRow(this User u, string list, string text)
+    {
+        var box = u.Find<ListBox>(list);
+        Harness.Pump();
+        return box.GetRealizedContainers().OfType<ListBoxItem>().SelectMany(c => c.GetVisualDescendants().OfType<TextBlock>()).FirstOrDefault(t => t.Text == text)
+            ?? throw new InvalidOperationException($"The list {list} has no row \"{text}\".");
+    }
+
     /// <summary>Opens a menu of the model tab's menu bar and clicks one of its items.</summary>
     public static void ModelMenu(this User u, string menuKey, string item)
     {
@@ -694,5 +703,308 @@ public class ModelUiTests
         u.ModelMenu("Model.Menu.Diagram", T("Model.CopySvg"));
         (await h.ClipboardText()).ShouldNotBeNull().ShouldStartWith("<svg");
         model.Status.ShouldBe(T("Model.Copied"));
+    }
+
+    [AvaloniaFact]
+    [Feature("DSGN-0011", "DSGN-0035", "DSGN-0036", "DSGN-0037", "DSGN-0067", "DSGN-0068", "DSGN-0069", "DSGN-0070", "DSGN-0077", "DSGN-0078", "DSGN-0079")]
+    public async Task The_table_designer_edits_columns_keys_checks_triggers_partitions_options_and_rows()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var model = await u.NewModel(h);
+        var diagram = u.FirstDiagram(h, model);
+        var figure = u.Place(diagram, "Model.Figure.Table", 40, 40);
+        var parentFigure = u.Place(diagram, "Model.Figure.Table", 300, 40);
+        var parent = (ModelTable)model.Model.Find(parentFigure.ObjectId!)!;
+        u.DoubleClickCanvas(h, diagram, Inside(figure));
+        var designer = model.Editor.ShouldBeOfType<TableDesignViewModel>();
+        var table = designer.Table;
+
+        // Columns: add, name, type, details and flags.
+        u.Click(T("Model.AddColumn"));
+        u.Click(T("Model.AddColumn"));
+        table.Columns.Count.ShouldBe(3);
+        u.Field(T("Design.Field.name"), "email");
+        u.Suggest(T("Properties.DataType"), "varchar(120)");
+        u.Field(T("Properties.Default"), "'none'");
+        u.Field(T("Properties.OnUpdate"), "CURRENT_TIMESTAMP");
+        u.Field(T("Design.Field.comment"), "Where we write");
+        u.Field(T("Design.Field.charset"), "utf8mb4");
+        u.Field(T("Design.Field.collation"), "utf8mb4_bin");
+        var email = table.Column("email").ShouldNotBeNull();
+        (email.Type, email.Default, email.OnUpdate, email.Comment, email.Charset, email.Collation)
+            .ShouldBe(("VARCHAR(120)", "'none'", "CURRENT_TIMESTAMP", "Where we write", "utf8mb4", "utf8mb4_bin"));
+        foreach (var flag in new[] { "NN", "UQ", "B", "UN", "ZF", "AI", "G" })
+        {
+            u.Check($"{T("Model.Flag." + flag)} email");
+        }
+
+        u.Field(T("Properties.Generated"), "LOWER(name)");
+        u.Check(T("Model.Stored"));
+        (email.NotNull, table.IsUnique("email"), email.Binary, email.Unsigned, email.ZeroFill, email.AutoIncrement, email.Generated, email.Stored)
+            .ShouldBe((true, true, true, true, true, true, "LOWER(name)", true));
+        u.Check($"{T("Model.Flag.PK")} email");
+        table.PrimaryKey!.Columns.Select(c => c.Column).ShouldBe(["id", "email"]);
+        u.Check($"{T("Model.Flag.PK")} email", false);
+        u.Check($"{T("Model.Flag.UQ")} email", false);
+        u.Check($"{T("Model.Flag.G")} email", false);
+        (table.PrimaryKey!.Columns.Count, table.IsUnique("email"), email.Generated).ShouldBe((1, false, (string?)null));
+        h.Screenshot("model-table-designer");
+
+        // Moving, the column menu (defaults, move, copy, paste, remove) and the buttons.
+        u.Click(T("Model.MoveUp"));
+        table.Columns[1].ShouldBe(email);
+        u.Click(T("Model.MoveDown"));
+        table.Columns[2].ShouldBe(email);
+        var grid = T("Model.ColumnGrid");
+        foreach (var (entry, value) in new[] { ("NULL", "NULL"), ("0", "0"), ("''", "''"), ("CURRENT_TIMESTAMP", "CURRENT_TIMESTAMP"), (T("Model.NoDefault"), null) })
+        {
+            u.ChooseFromSubmenu(u.ListRow(grid, "email"), T("Model.SetDefault"), entry);
+            email.Default.ShouldBe(value);
+        }
+
+        u.ChooseFromMenu(u.ListRow(grid, "email"), T("Model.MoveUp"));
+        table.Columns[1].ShouldBe(email);
+        u.ChooseFromMenu(u.ListRow(grid, "email"), T("Model.MoveDown"));
+        table.Columns[2].ShouldBe(email);
+        u.ChooseFromMenu(u.ListRow(grid, "email"), T("Model.CopyColumn"));
+        u.ChooseFromMenu(u.ListRow(grid, "email"), T("Model.PasteColumn"));
+        table.Columns.Select(c => c.Name).ShouldContain("email2");
+        u.ChooseFromMenu(u.ListRow(grid, "email2"), T("Model.RemoveColumn"));
+        table.Column("email2").ShouldBeNull();
+        u.Click(u.ListRow(grid, "column"));
+        u.Click(T("Model.RemoveColumn"));
+        table.Columns.Select(c => c.Name).ShouldBe(["id", "email"]);
+
+        // The structure tree shows a column on its tab.
+        u.ToggleExpanded(T("Explorer.Columns"));
+        u.Click(u.TreeRow("id"));
+        designer.SelectedColumn!.Name.ShouldBe("id");
+
+        // Indexes with prefix lengths, descending parts, method, block size, parser, comment and visibility.
+        u.HeaderTab(h, T("Explorer.Indexes"));
+        u.Click(T("Model.AddIndex"));
+        u.Field(T("Design.Field.name"), "ix_email");
+        u.Pick(T("Properties.Kind"), "Unique");
+        u.Field(T("Explorer.Columns"), "email(10) DESC, id");
+        u.Pick(T("Design.Field.using"), "BTREE");
+        u.Field(T("Design.Field.keyBlockSize"), "8");
+        u.Field(T("Design.Field.parser"), "ngram");
+        u.Field(T("Design.Field.comment"), "lookup");
+        u.Check(T("Design.Field.visible"), false);
+        var index = table.Indexes.Single(i => i.Name == "ix_email");
+        (index.Kind, index.Columns[0].Length, index.Columns[0].Descending, index.Using, index.KeyBlockSize, index.Parser, index.Comment, index.Visible)
+            .ShouldBe((IndexKind.Unique, (int?)10, true, "BTREE", "8", "ngram", "lookup", false));
+        u.Click(T("Model.AddIndex"));
+        table.Indexes.Count.ShouldBe(3);
+        u.Click(T("Model.RemoveIndex"));
+        table.Indexes.Count.ShouldBe(2);
+
+        // Foreign keys: referenced table and columns, rules, and the missing local columns.
+        u.HeaderTab(h, T("Explorer.ForeignKeys"));
+        u.Click(T("Model.AddForeignKey"));
+        u.Field(T("Design.Field.name"), "fk_parent");
+        u.Suggest(T("Properties.References"), "mydb." + parent.Name);
+        u.Pick(T("Properties.OnDelete"), "CASCADE");
+        u.Pick(T("Properties.OnUpdate"), "SET NULL");
+        var key = table.ForeignKeys.Single();
+        (key.Name, key.ReferencedTable, string.Join(",", key.ReferencedColumns), key.OnDelete, key.OnUpdate).ShouldBe(("fk_parent", parent.Name, "id", "CASCADE", "SET NULL"));
+        u.Click(T("Model.AddKeyColumns"));
+        key.Columns.ShouldBe([parent.Name + "_id"]);
+        table.Column(parent.Name + "_id").ShouldNotBeNull();
+        u.Field(T("Explorer.Columns"), "email");
+        u.Field(T("Model.ReferencedColumns"), "id");
+        key.Columns.ShouldBe(["email"]);
+        u.Click(T("Model.AddForeignKey"));
+        u.Click(T("Model.RemoveForeignKey"));
+        table.ForeignKeys.ShouldHaveSingleItem();
+
+        // Checks and triggers.
+        u.HeaderTab(h, T("Explorer.Checks"));
+        u.Click(T("Model.AddCheck"));
+        u.Field(T("Design.Field.name"), "chk_email");
+        u.Field(T("Properties.Expression"), "email <> ''");
+        u.Check(T("Model.Enforced"), false);
+        var check = table.Checks.ShouldHaveSingleItem();
+        (check.Name, check.Expression, check.Enforced).ShouldBe(("chk_email", "email <> ''", false));
+        u.Click(T("Model.AddCheck"));
+        u.Click(T("Model.RemoveCheck"));
+        table.Checks.ShouldHaveSingleItem();
+        u.HeaderTab(h, T("Explorer.Triggers"));
+        u.Click(T("Model.AddTrigger"));
+        u.Field(T("Design.Field.name"), "trg_email");
+        u.Field(T("Design.Field.order"), "FOLLOWS other");
+        u.Pick(T("Design.Field.timing"), "AFTER");
+        u.Pick(T("Design.Field.event"), "UPDATE");
+        u.Field(T("Design.Field.body"), "BEGIN END");
+        var trigger = table.Triggers.ShouldHaveSingleItem();
+        (trigger.Name, trigger.Order, trigger.Timing, trigger.Event, trigger.Body).ShouldBe(("trg_email", "FOLLOWS other", "AFTER", "UPDATE", "BEGIN END"));
+        u.Click(T("Model.AddTrigger"));
+        u.Click(T("Model.RemoveTrigger"));
+        table.Triggers.ShouldHaveSingleItem();
+
+        // Partitioning and subpartitioning.
+        u.HeaderTab(h, T("Model.Partitioning"));
+        u.Pick(T("Design.Field.strategy"), "RANGE");
+        u.Field(T("Model.PartitionExpression"), "id");
+        u.Field(T("Model.PartitionCount"), "4");
+        u.Pick(T("Model.SubMethod"), "HASH");
+        u.Field(T("Model.SubExpression"), "id");
+        u.Field(T("Model.SubCount"), "2");
+        u.Click(T("Model.AddPartition"));
+        u.Field(T("Design.Field.name"), "p_low");
+        u.Field(T("Design.Field.values"), "LESS THAN (100)");
+        u.Field(T("Design.Field.comment"), "small ids");
+        var partitioning = table.Partitioning.ShouldNotBeNull();
+        (partitioning.Method, partitioning.Expression, partitioning.Count, partitioning.SubMethod, partitioning.SubExpression, partitioning.SubCount)
+            .ShouldBe(("RANGE", "id", (int?)4, "HASH", "id", (int?)2));
+        var partition = partitioning.Partitions.ShouldHaveSingleItem();
+        (partition.Name, partition.Values, partition.Comment).ShouldBe(("p_low", "LESS THAN (100)", "small ids"));
+        u.Click(T("Model.AddPartition"));
+        u.Click(T("Model.RemovePartition"));
+        partitioning.Partitions.ShouldHaveSingleItem();
+        h.Screenshot("model-table-partitions");
+
+        // Options and rows to insert.
+        u.HeaderTab(h, T("DataSource.TabOptions"));
+        u.Field(T("Design.Field.name"), "customers");
+        u.Suggest(T("Design.Field.engine"), "MyISAM");
+        u.Field(T("Design.Field.charset"), "latin1");
+        u.Field(T("Design.Field.collation"), "latin1_swedish_ci");
+        u.Pick(T("Model.RowFormat"), "DYNAMIC");
+        u.Field(T("Model.AutoIncrementStart"), "100");
+        u.Field(T("Design.Field.keyBlockSize"), "16");
+        u.Pick(T("Model.StatsPersistent"), "1");
+        u.Field(T("Design.Field.comment"), "Our buyers");
+        (table.Name, table.Engine, table.Charset, table.Collation, table.RowFormat, table.AutoIncrement, table.KeyBlockSize, table.StatsPersistent, table.Comment)
+            .ShouldBe(("customers", "MyISAM", "latin1", "latin1_swedish_ci", "DYNAMIC", "100", "16", "1", "Our buyers"));
+        u.HeaderTab(h, T("Model.Inserts"));
+        u.Field(T("Model.Inserts"), "1, NULL");
+        table.Inserts.ShouldHaveSingleItem().ShouldBe(["1", null]);
+        u.HeaderTab(h, T("Explorer.Columns"));
+        h.Screenshot("model-table-designer-done");
+    }
+
+    private const string ShopScript = """
+        CREATE TABLE customers (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(40));
+        CREATE TABLE orders (id INT NOT NULL PRIMARY KEY, customer_id INT, CONSTRAINT fk_customer FOREIGN KEY (customer_id) REFERENCES customers (id));
+        CREATE TABLE odd (n INT AUTO_INCREMENT);
+        CREATE VIEW big_orders AS SELECT id FROM orders;
+        """;
+
+    [AvaloniaFact]
+    [Feature("MODL-0047", "MODL-0059", "MODL-0061", "MODL-0054", "MODL-0064", "MODL-0065", "MODL-0066", "MODL-0067", "MODL-0068")]
+    public async Task A_script_is_imported_validated_documented_and_forward_engineered_to_a_script()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var model = await u.NewModel(h);
+        var sql = Path.Combine(h.Root, "shop.sql");
+        File.WriteAllText(sql, ShopScript);
+
+        // Import an SQL script into the model.
+        u.ModelMenu("Model.Menu.Engineering", T("Model.ImportScript"));
+        var import = model.ActiveTask.ShouldBeOfType<ImportScriptViewModel>();
+        u.Click(T("Model.OpenScriptFile"));
+        await u.Reply(h, Path.Combine(h.Root, "missing.sql"));
+        import.StatusIsError.ShouldBeTrue();
+        u.Click(T("Model.OpenScriptFile"));
+        await u.Reply(h, sql);
+        u.Find<TextBox>(T("Model.ScriptToImport")).Text.ShouldBe(ShopScript);
+        u.Field(T("DataSource.DefaultSchema"), "shop");
+        u.Pick(T("Model.ConflictRule"), T("Model.Rule.Duplicate"));
+        u.Check(T("Model.PlaceOnDiagram"), false);
+        u.Check(T("Model.PlaceOnDiagram"));
+        u.Click(T("Model.Import"));
+        import.Status.ShouldBe(Loc.Instance.Format("Model.Imported", 4, 0, 0));
+        var shop = model.Model.Schemas.Single(s => s.Name == "shop");
+        shop.Tables.Select(t => t.Name).ShouldBe(["customers", "orders", "odd"]);
+        model.Model.Diagrams.Count.ShouldBe(2, "the imported tables get a diagram of their own");
+        u.Pick(T("Model.ConflictRule"), T("Model.Rule.Skip"));
+        u.Click(T("Model.Import"));
+        import.Status.ShouldBe(Loc.Instance.Format("Model.Imported", 0, 0, 4));
+        h.Screenshot("model-import-script");
+        u.Click(T("Model.CloseTask"));
+        model.HasTask.ShouldBeFalse();
+
+        // Validation lists the problems; a click opens the object.
+        u.ModelMenu("Model.Menu.Model", T("Model.Validate"));
+        var validation = model.ActiveTask.ShouldBeOfType<ValidationViewModel>();
+        validation.Issues.ShouldContain(i => i.Message.Contains("odd", StringComparison.Ordinal));
+        u.Click(T("Model.ValidateAgain"));
+        u.Click(u.ListRow(T("Plan.Issues"), validation.Issues.First(i => i.Message.Contains("odd", StringComparison.Ordinal)).Message));
+        model.Editor.ShouldBeOfType<TableDesignViewModel>().Table.Name.ShouldBe("odd");
+        u.Click(T("Model.CloseEditor"));
+        h.Screenshot("model-validation");
+
+        // Reports: the HTML and text templates, and a custom one.
+        u.ModelMenu("Model.Menu.Model", T("Model.Report"));
+        var report = model.ActiveTask.ShouldBeOfType<ReportViewModel>();
+        foreach (var part in new[] { "Explorer.Columns", "Explorer.Indexes", "Explorer.ForeignKeys", "Explorer.Triggers", "Explorer.Views", "Model.Routines" })
+        {
+            u.Check(T(part), false);
+            u.Check(T(part));
+        }
+
+        u.Check(T("Explorer.Triggers"), false);
+        report.Triggers.ShouldBeFalse();
+        u.Click(T("Model.SaveReport"));
+        await u.Reply(h, Path.Combine(h.Root, "shop.html"));
+        File.ReadAllText(Path.Combine(h.Root, "shop.html")).ShouldContain("customers");
+        u.Pick(T("Design.Field.template"), T("Plan.Text"));
+        u.Click(T("Model.SaveReport"));
+        await u.Reply(h, Path.Combine(h.Root, "shop.txt"));
+        File.ReadAllText(Path.Combine(h.Root, "shop.txt")).ShouldContain("orders");
+        u.Pick(T("Design.Field.template"), T("Model.CustomTemplate"));
+        u.Field(T("Model.TemplateFile"), Path.Combine(h.Root, "none.md"));
+        u.Click(T("Model.SaveReport"));
+        report.StatusIsError.ShouldBeTrue();
+        var template = Path.Combine(h.Root, "tables.md");
+        File.WriteAllText(template, "# {{MODEL_NAME}}\n{{#SCHEMAS}}{{#TABLES}}- {{TABLE_NAME}}\n{{/TABLES}}{{/SCHEMAS}}");
+        u.Click(T("Common.Browse"));
+        await u.Reply(h, template);
+        u.Click(T("Model.SaveReport"));
+        await u.Reply(h, Path.Combine(h.Root, "tables-out.md"));
+        File.ReadAllText(Path.Combine(h.Root, "tables-out.md")).ShouldContain("- customers");
+        h.Screenshot("model-report");
+
+        // Forward engineering to a script: version, options, object filter, then save, copy and open it.
+        u.ModelMenu("Model.Menu.Engineering", T("Model.ForwardToScript"));
+        var forward = model.ActiveTask.ShouldBeOfType<ForwardEngineerViewModel>();
+        u.Pick(T("Model.TargetVersion"), "5.7");
+        forward.Script.ShouldContain("CREATE TABLE");
+        foreach (var option in new[] { "Model.DropObjects", "Model.DropSchemas", "Model.SortAlphabetically", "Model.SkipForeignKeys", "Model.SeparateIndexes" })
+        {
+            u.Check(T(option));
+        }
+
+        u.Check(T("Model.GenerateUse"), false);
+        u.Check(T("Model.IncludeInserts"), false);
+        (forward.TargetVersion, forward.DropObjects, forward.DropSchemas, forward.SortAlphabetically, forward.SkipForeignKeys, forward.SeparateIndexes, forward.GenerateUse, forward.IncludeInserts)
+            .ShouldBe(("5.7", true, true, true, true, true, false, false));
+        forward.Script.ShouldContain("DROP TABLE");
+        forward.Script.IndexOf("`customers`", StringComparison.Ordinal).ShouldBeLessThan(forward.Script.IndexOf("`odd`", StringComparison.Ordinal));
+        foreach (var kind in new[] { "Explorer.Tables", "Explorer.Views", "Model.Routines", "Explorer.Triggers", "Model.Accounts" })
+        {
+            u.Check(T(kind), false);
+            u.Check(T(kind));
+        }
+
+        u.Check(T("Explorer.Views"), false);
+        forward.Script.ShouldNotContain("big_orders");
+        u.Check(T("Explorer.Views"));
+        u.Click(T("Model.SelectNone"));
+        forward.Script.ShouldNotContain("CREATE TABLE");
+        u.Click(T("Model.SelectAll"));
+        u.Check("shop.odd", false);
+        forward.Script.ShouldNotContain("`odd`");
+        h.Screenshot("model-forward-script");
+        u.Click(T("Model.SaveScript"));
+        await u.Reply(h, Path.Combine(h.Root, "create.sql"));
+        File.ReadAllText(Path.Combine(h.Root, "create.sql")).ShouldBe(forward.Script);
+        u.Click(T("Model.CopyScript"));
+        (await h.ClipboardText()).ShouldBe(forward.Script);
+        u.Click(T("Model.OpenScript"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().Text.ShouldBe(forward.Script);
     }
 }

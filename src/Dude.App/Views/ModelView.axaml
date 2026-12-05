@@ -22,6 +22,10 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Margin" Value="0,10,0,4" />
     </Style>
+    <Style Selector="StackPanel.section">
+      <Setter Property="Width" Value="260" />
+      <Setter Property="Margin" Value="0,0,16,8" />
+    </Style>
     <Style Selector="ToggleButton.tool">
       <Setter Property="Padding" Value="6,3" />
       <Setter Property="FontSize" Value="12" />
@@ -84,7 +88,7 @@
         <ItemsControl ItemsSource="{Binding Routines}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:RoutineChoice">
-              <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+              <CheckBox IsChecked="{Binding IsChosen}" AutomationProperties.Name="{Binding Name}"><TextBlock Text="{Binding Name}" /></CheckBox>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -189,7 +193,7 @@
           <ItemsControl ItemsSource="{Binding Objects}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ObjectChoice">
-                <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Label}" AutomationProperties.Name="{Binding Label}" />
+                <CheckBox IsChecked="{Binding IsChosen}" AutomationProperties.Name="{Binding Label}"><TextBlock Text="{Binding Label}" /></CheckBox>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -238,7 +242,7 @@
           <ItemsControl ItemsSource="{Binding Objects}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ObjectChoice">
-                <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Label}" AutomationProperties.Name="{Binding Label}" />
+                <CheckBox IsChecked="{Binding IsChosen}" AutomationProperties.Name="{Binding Label}"><TextBlock Text="{Binding Label}" /></CheckBox>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -318,8 +322,8 @@
     <DataTemplate DataType="vm:ModelOverviewPage">
       <ScrollViewer DataContext="{Binding Document}">
         <StackPanel Margin="12" Spacing="2" MaxWidth="980" HorizontalAlignment="Left" x:DataType="vm:ModelDocumentViewModel">
-          <Grid ColumnDefinitions="*,*,*">
-            <StackPanel Margin="0,0,12,0">
+          <WrapPanel>
+            <StackPanel Classes="section">
               <TextBlock Classes="head" Text="{l:Tr Model.Diagrams}" />
               <ListBox Name="DiagramList" ItemsSource="{Binding Diagrams}" SelectedItem="{Binding SelectedDiagram}" Height="120" AutomationProperties.Name="{l:Tr Model.Diagrams}">
                 <ListBox.ItemTemplate>
@@ -335,7 +339,7 @@
                 <Button Content="{l:Tr Model.DeleteDiagram}" Command="{Binding DeleteDiagramCommand}" Margin="0,0,4,4" />
               </WrapPanel>
             </StackPanel>
-            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+            <StackPanel Classes="section">
               <TextBlock Classes="head" Text="{l:Tr Explorer.Schemas}" />
               <ListBox ItemsSource="{Binding Schemas}" SelectedItem="{Binding SelectedSchema}" Height="120" AutomationProperties.Name="{l:Tr Explorer.Schemas}">
                 <ListBox.ItemTemplate>
@@ -346,7 +350,7 @@
               </ListBox>
               <Button Content="{l:Tr Model.AddSchema}" Command="{Binding AddSchemaCommand}" Margin="0,4,0,0" />
             </StackPanel>
-            <StackPanel Grid.Column="2">
+            <StackPanel Classes="section">
               <TextBlock Classes="head" Text="{l:Tr Model.Accounts}" />
               <ListBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}" Height="120" AutomationProperties.Name="{l:Tr Model.Accounts}">
                 <ListBox.ItemTemplate>
@@ -360,9 +364,7 @@
                 <Button Content="{l:Tr Model.AddRole}" Command="{Binding AddRoleCommand}" />
               </StackPanel>
             </StackPanel>
-          </Grid>
-          <Grid ColumnDefinitions="*,*,*">
-            <StackPanel Margin="0,0,12,0">
+            <StackPanel Classes="section">
               <TextBlock Classes="head" Text="{l:Tr Model.Scripts}" />
               <ListBox ItemsSource="{Binding Scripts}" SelectedItem="{Binding SelectedScript}" Height="100" AutomationProperties.Name="{l:Tr Model.Scripts}">
                 <ListBox.ItemTemplate>
@@ -373,7 +375,7 @@
               </ListBox>
               <Button Content="{l:Tr Model.AddScript}" Command="{Binding AddScriptCommand}" Margin="0,4,0,0" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+            <StackPanel Classes="section">
               <TextBlock Classes="head" Text="{l:Tr DataSource.Notes}" />
               <ListBox ItemsSource="{Binding Notes}" SelectedItem="{Binding SelectedNote}" Height="100" AutomationProperties.Name="{l:Tr DataSource.Notes}">
                 <ListBox.ItemTemplate>
@@ -384,7 +386,7 @@
               </ListBox>
               <Button Content="{l:Tr Model.AddNote}" Command="{Binding AddNoteCommand}" Margin="0,4,0,0" />
             </StackPanel>
-            <StackPanel Grid.Column="2">
+            <StackPanel Classes="section">
               <TextBlock Classes="head" Text="{l:Tr Model.DataTypes}" />
               <ListBox ItemsSource="{Binding DataTypes}" SelectedItem="{Binding SelectedDataType}" Height="100" AutomationProperties.Name="{l:Tr Model.DataTypes}">
                 <ListBox.ItemTemplate>
@@ -398,7 +400,7 @@
                 <Button Content="{l:Tr Model.DataTypesDiagram}" Command="{Binding DataTypesDiagramCommand}" />
               </StackPanel>
             </StackPanel>
-          </Grid>
+          </WrapPanel>
 
           <!-- The model's options -->
           <Expander Header="{l:Tr Model.Options}" Margin="0,12,0,0" HorizontalAlignment="Stretch">

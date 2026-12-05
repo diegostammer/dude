@@ -346,7 +346,13 @@ public sealed partial class TableDesignViewModel : ObservableObject
     /// <summary>Rebuilds the rows from the table.</summary>
     public void Refresh()
     {
+        // The rows are made again; the selection stays on the same column, index, key, check, trigger or partition.
         var column = SelectedColumn?.Column.Name;
+        var index = SelectedIndex?.Index;
+        var key = SelectedForeignKey?.Key;
+        var check = SelectedCheck?.Check;
+        var trigger = SelectedTrigger?.Trigger;
+        var partition = SelectedPartition?.Partition;
         Sync(Columns, Table.Columns.Select(c => new ColumnRow(this, c)));
         Sync(Indexes, Table.Indexes.Select(i => new IndexRow(this, i)));
         Sync(ForeignKeys, Table.ForeignKeys.Select(k => new ForeignKeyRow(this, k)));
@@ -354,6 +360,11 @@ public sealed partial class TableDesignViewModel : ObservableObject
         Sync(Triggers, Table.Triggers.Select(t => new TriggerRow(this, t)));
         Sync(Partitions, (Table.Partitioning?.Partitions ?? []).Select(p => new PartitionRow(this, p)));
         SelectedColumn = Columns.FirstOrDefault(c => c.Column.Name == column);
+        SelectedIndex = Indexes.FirstOrDefault(i => i.Index == index);
+        SelectedForeignKey = ForeignKeys.FirstOrDefault(k => k.Key == key);
+        SelectedCheck = Checks.FirstOrDefault(c => c.Check == check);
+        SelectedTrigger = Triggers.FirstOrDefault(t => t.Trigger == trigger);
+        SelectedPartition = Partitions.FirstOrDefault(p => p.Partition == partition);
         RefreshStructure();
         OnPropertyChanged(string.Empty);
     }
