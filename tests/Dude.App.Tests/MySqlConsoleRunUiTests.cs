@@ -115,7 +115,7 @@ public abstract class MySqlConsoleRunUiTestsBase(MySqlUi my, bool mariaDb) : MyS
     }
 
     [AvaloniaFact]
-    [Feature("EXEC-0131", "EXEC-0135", "EXEC-0059", "EXEC-0061")]
+    [Feature("EXEC-0131", "EXEC-0135")]
     public async Task Transactions_parameters_the_database_and_the_history_of_a_mysql_console()
     {
         var db = await My.NewDatabaseAsync("tx", "CREATE TABLE notes (id INT PRIMARY KEY, body VARCHAR(20)) ENGINE=InnoDB;");
@@ -141,6 +141,19 @@ public abstract class MySqlConsoleRunUiTestsBase(MySqlUi my, bool mariaDb) : MyS
             u.Click(h.In<Button>(console, T("Console.Rollback")));
             await Until(() => !console.InTransaction, "the roll back");
             (await My.ScalarAsync("SELECT COUNT(*) FROM notes", db)).ShouldBe(1L);
+
+            // Smart: reads commit on their own, the first change opens a transaction.
+            u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Smart");
+            u.Write(h, console, "SELECT COUNT(*) FROM notes;");
+            u.Press(PhysicalKey.Enter, Ctrl);
+            await Until(() => !console.IsRunning && console.Results.Any(r => r.Columns[0].Name.StartsWith("COUNT", StringComparison.Ordinal)), "the read");
+            console.InTransaction.ShouldBeFalse();
+            u.Write(h, console, "UPDATE notes SET body = 'smart' WHERE id = 1;");
+            u.Press(PhysicalKey.Enter, Ctrl);
+            await Until(() => !console.IsRunning && console.InTransaction, "the change in a transaction");
+            u.Click(h.In<Button>(console, T("Console.Rollback")));
+            await Until(() => !console.InTransaction, "the roll back of the change");
+            (await My.ScalarAsync("SELECT body FROM notes WHERE id = 1", db)).ShouldBe("kept");
             u.Pick(h.In<ComboBox>(console, T("Console.TransactionMode")), "Auto");
 
             // A timeout cancels a statement that runs longer; the isolation level is set from the toolbar.
@@ -161,8 +174,7 @@ public abstract class MySqlConsoleRunUiTestsBase(MySqlUi my, bool mariaDb) : MyS
             u.Write(h, console, MariaDb ? "SELECT @@tx_isolation" : "SELECT @@transaction_isolation");
             u.Press(PhysicalKey.Enter, Ctrl);
             await Until(() => !console.IsRunning && console.Results.Any(r => r.Columns[0].Name.Contains("isolation", StringComparison.Ordinal)), "the isolation level read back");
-            console.Results.Last().Rows[0][0].ShouldBe("READ-COMMITTED");
-            console.Results.Clear();
+            console.Results.Last(r => r.Columns[0].Name.Contains("isolation", StringComparison.Ordinal)).Rows[0][0].ShouldBe("READ-COMMITTED");
 
             // Parameters: asked for before the statement runs.
             u.Write(h, console, "SELECT body FROM notes WHERE id = :id");
@@ -170,8 +182,8 @@ public abstract class MySqlConsoleRunUiTestsBase(MySqlUi my, bool mariaDb) : MyS
             await Until(() => console.Question is { HasFields: true }, "the parameter question");
             u.TypeInto(h.In<TextBox>(console, "id"), "1");
             u.Click(h.In<Button>(console, T("Common.Ok")));
-            await Until(() => !console.IsRunning && console.Results.Count == 1, "the bound query");
-            console.Results[0].Rows[0][0].ShouldBe("kept");
+            await Until(() => !console.IsRunning && console.Results.Any(r => r.Columns[0].Name == "body"), "the bound query");
+            console.Results.Last(r => r.Columns[0].Name == "body").Rows[0][0].ShouldBe("kept");
 
             // The database at the toolbar: USE runs, unqualified names resolve there.
             u.PickSchema(h, console, other[..4], other);
