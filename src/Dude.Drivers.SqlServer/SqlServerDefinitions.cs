@@ -52,7 +52,7 @@ public sealed partial class SqlServerSession
         }
     }
 
-    /// <summary>DDL the node itself describes: schemas, sequences, synonyms, partition functions and schemes, filegroups.</summary>
+    /// <summary>DDL the node itself describes: schemas, sequences, synonyms, partition functions and schemes, filegroups, full-text catalogs, certificates and keys.</summary>
     internal static string? ObjectDdl(DbObject target)
     {
         var p = target.Properties;
@@ -79,6 +79,19 @@ public sealed partial class SqlServerSession
             case ObjectKind.Other when target.Subtype == "partition-scheme":
                 var filegroups = (p.GetValueOrDefault("filegroups") ?? "PRIMARY").Split(", ").Select(D.Quote);
                 return $"CREATE PARTITION SCHEME {D.Quote(target.Name)} AS PARTITION {D.Quote(p.GetValueOrDefault("function")!)} TO ({string.Join(", ", filegroups)});\n";
+            case ObjectKind.Other when target.Subtype == "fulltext-catalog":
+                return $"CREATE FULLTEXT CATALOG {D.Quote(target.Name)}{(p.ContainsKey("accent_sensitive") ? " WITH ACCENT_SENSITIVITY = ON" : string.Empty)}" +
+                    $"{(p.ContainsKey("default") ? " AS DEFAULT" : string.Empty)};\n";
+
+            // Keys and certificates come back as new ones with the same names and options (their secrets never leave the server).
+            case ObjectKind.Other when target.Subtype == "certificate":
+                var expiry = p.GetValueOrDefault("expiry") is { } date ? $", EXPIRY_DATE = '{date[..10]}'" : string.Empty;
+                return $"CREATE CERTIFICATE {D.Quote(target.Name)} WITH SUBJECT = {D.StringLiteral(p.GetValueOrDefault("subject") ?? target.Name)}{expiry};\n";
+            case ObjectKind.Other when target.Subtype == "symmetric-key":
+                return $"CREATE SYMMETRIC KEY {D.Quote(target.Name)} WITH ALGORITHM = {p.GetValueOrDefault("algorithm")} " +
+                    $"ENCRYPTION BY {p.GetValueOrDefault("encrypted_by") ?? "PASSWORD = N'<password>'"};\n";
+            case ObjectKind.Other when target.Subtype == "asymmetric-key":
+                return $"CREATE ASYMMETRIC KEY {D.Quote(target.Name)} WITH ALGORITHM = {p.GetValueOrDefault("algorithm")};\n";
             case ObjectKind.Tablespace:
                 var contains = target.Subtype switch
                 {
