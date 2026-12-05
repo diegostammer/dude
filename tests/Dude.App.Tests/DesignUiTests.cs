@@ -136,6 +136,7 @@ public class DesignUiTests(PostgresUi pg)
             await Run(u, form);
             (await Scalar(pg, $"SELECT ispopulated FROM pg_matviews WHERE schemaname = '{schema}'")).ShouldBe(false);
 
+            await Shows(h, schema); // the explorer refreshes after the run
             u.Open(schema);
             await Shows(h, T("Explorer.MaterializedViews"));
             u.Open(T("Explorer.MaterializedViews"));
