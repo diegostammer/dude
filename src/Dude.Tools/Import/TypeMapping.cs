@@ -40,55 +40,71 @@ public static class TypeMapping
             ? string.Create(CultureInfo.InvariantCulture, $"{name}({precision},{scale})")
             : otherwise;
 
-    /// <summary>A PostgreSQL (or other standard) type for MySQL.</summary>
-    private static string ToMySql(ColumnInfo column, string type) => type switch
+    /// <summary>PostgreSQL (and standard) names MySQL has a type for as they are.</summary>
+    private static readonly Dictionary<string, string> MySqlNames = new(StringComparer.Ordinal)
     {
-        _ when type.EndsWith("[]", StringComparison.Ordinal) => "json",
-        "bool" or "boolean" => "boolean",
-        "int2" or "smallint" => "smallint",
-        "int4" or "integer" or "int" or "serial" => "int",
-        "int8" or "bigint" or "bigserial" => "bigint",
-        _ when type.StartsWith("numeric", StringComparison.Ordinal) || type.StartsWith("decimal", StringComparison.Ordinal) => Exact(column, "decimal", "decimal(38,10)"),
-        "float4" or "real" => "float",
-        "float8" or "double precision" => "double",
-        _ when type.StartsWith("character varying", StringComparison.Ordinal) || type.StartsWith("varchar", StringComparison.Ordinal) => Sized("varchar", column.Length, "longtext"),
-        _ when type.StartsWith("character", StringComparison.Ordinal) || type.StartsWith("bpchar", StringComparison.Ordinal) || type.StartsWith("char", StringComparison.Ordinal) => Sized("char", column.Length is <= 255 ? column.Length : null, "longtext"),
-        "bytea" => "longblob",
-        "date" => "date",
-        _ when type.StartsWith("timestamp", StringComparison.Ordinal) => "datetime(6)",
-        _ when type.StartsWith("time", StringComparison.Ordinal) => "time(6)",
-        "uuid" => "char(36)",
-        "json" or "jsonb" => "json",
-        _ => "longtext",
+        ["bool"] = "boolean", ["boolean"] = "boolean", ["int2"] = "smallint", ["smallint"] = "smallint",
+        ["int4"] = "int", ["integer"] = "int", ["int"] = "int", ["serial"] = "int", ["int8"] = "bigint", ["bigint"] = "bigint", ["bigserial"] = "bigint",
+        ["float4"] = "float", ["real"] = "float", ["float8"] = "double", ["double precision"] = "double",
+        ["bytea"] = "longblob", ["date"] = "date", ["uuid"] = "char(36)", ["json"] = "json", ["jsonb"] = "json",
     };
+
+    /// <summary>MySQL types PostgreSQL has one type for, whatever their size.</summary>
+    private static readonly Dictionary<string, string> PostgresNames = new(StringComparer.Ordinal)
+    {
+        ["tinyint"] = "smallint", ["mediumint"] = "integer", ["float"] = "real", ["double"] = "double precision", ["real"] = "double precision",
+        ["date"] = "date", ["datetime"] = "timestamp", ["timestamp"] = "timestamp", ["time"] = "interval", ["year"] = "smallint", ["bit"] = "bigint", ["json"] = "jsonb",
+        ["binary"] = "bytea", ["varbinary"] = "bytea", ["tinyblob"] = "bytea", ["blob"] = "bytea", ["mediumblob"] = "bytea", ["longblob"] = "bytea",
+        ["geometry"] = "bytea", ["point"] = "bytea", ["linestring"] = "bytea", ["polygon"] = "bytea", ["multipoint"] = "bytea", ["multilinestring"] = "bytea",
+        ["multipolygon"] = "bytea", ["geometrycollection"] = "bytea", ["geomcollection"] = "bytea",
+    };
+
+    /// <summary>MySQL integers whose unsigned range needs the next bigger PostgreSQL type: (signed, unsigned).</summary>
+    private static readonly Dictionary<string, (string Signed, string Unsigned)> PostgresIntegers = new(StringComparer.Ordinal)
+    {
+        ["smallint"] = ("smallint", "integer"), ["int"] = ("integer", "bigint"), ["integer"] = ("integer", "bigint"), ["bigint"] = ("bigint", "numeric(20)"),
+    };
+
+    private static bool StartsWithAny(string type, params string[] prefixes) => prefixes.Any(p => type.StartsWith(p, StringComparison.Ordinal));
+
+    /// <summary>A PostgreSQL (or other standard) type for MySQL.</summary>
+    private static string ToMySql(ColumnInfo column, string type)
+    {
+        if (type.EndsWith("[]", StringComparison.Ordinal))
+        {
+            return "json";
+        }
+
+        if (MySqlNames.TryGetValue(type, out var name))
+        {
+            return name;
+        }
+
+        return StartsWithAny(type, "numeric", "decimal") ? Exact(column, "decimal", "decimal(38,10)")
+            : StartsWithAny(type, "character varying", "varchar") ? Sized("varchar", column.Length, "longtext")
+            : StartsWithAny(type, "character", "bpchar", "char") ? Sized("char", column.Length is <= 255 ? column.Length : null, "longtext")
+            : type.StartsWith("timestamp", StringComparison.Ordinal) ? "datetime(6)"
+            : type.StartsWith("time", StringComparison.Ordinal) ? "time(6)"
+            : "longtext";
+    }
 
     /// <summary>A MySQL type for PostgreSQL.</summary>
     private static string ToPostgres(ColumnInfo column, string type)
     {
         var name = type.Split('(', ' ')[0];
-        var unsigned = type.Contains("unsigned", StringComparison.Ordinal);
-        return name switch
+        if (column.ClrType == typeof(bool))
         {
-            _ when column.ClrType == typeof(bool) => "boolean",
-            "tinyint" => "smallint",
-            "smallint" => unsigned ? "integer" : "smallint",
-            "mediumint" => "integer",
-            "int" or "integer" => unsigned ? "bigint" : "integer",
-            "bigint" => unsigned ? "numeric(20)" : "bigint",
-            "decimal" or "numeric" => Exact(column, "numeric", "numeric"),
-            "float" => "real",
-            "double" or "real" => "double precision",
-            "char" => Sized("char", column.Length, "text"),
-            "varchar" => Sized("varchar", column.Length, "text"),
-            "binary" or "varbinary" or "tinyblob" or "blob" or "mediumblob" or "longblob" or "geometry" or "point" or "linestring" or "polygon"
-                or "multipoint" or "multilinestring" or "multipolygon" or "geometrycollection" or "geomcollection" => "bytea",
-            "date" => "date",
-            "datetime" or "timestamp" => "timestamp",
-            "time" => "interval",
-            "year" => "smallint",
-            "bit" => "bigint",
-            "json" => "jsonb",
-            _ => "text",
-        };
+            return "boolean";
+        }
+
+        if (PostgresIntegers.TryGetValue(name, out var integer))
+        {
+            return type.Contains("unsigned", StringComparison.Ordinal) ? integer.Unsigned : integer.Signed;
+        }
+
+        return PostgresNames.TryGetValue(name, out var fixedName) ? fixedName
+            : name is "decimal" or "numeric" ? Exact(column, "numeric", "numeric")
+            : name is "char" or "varchar" ? Sized(name, column.Length, "text")
+            : "text";
     }
 }

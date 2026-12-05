@@ -119,6 +119,14 @@ public abstract class DumpTests(ServerFixture server)
         MySqlSession.MySqlDumpKeyword(ObjectKind.Trigger).ShouldBe("TRIGGER");
         MySqlSession.MySqlDumpKeyword(ObjectKind.Job).ShouldBe("EVENT");
 
+        // Nothing chosen: every database but the server's own; a database none of whose chosen tables exist is left out.
+        var catalog = new DbObject(ObjectKind.Database, "server");
+        catalog.Add(new DbObject(ObjectKind.Schema, "mysql") { IsSystem = true });
+        catalog.Add(new DbObject(ObjectKind.Schema, "shop")).Add(new DbObject(ObjectKind.Table, "t"));
+        catalog.Add(new DbObject(ObjectKind.Schema, "other"));
+        MySqlSession.DumpPlan.Create(catalog, new DumpOptions { File = "x" }).Databases.Select(d => d.Name).ShouldBe(["shop", "other"]);
+        MySqlSession.DumpPlan.Create(catalog, new DumpOptions { File = "x", Objects = [new DumpObject("shop", "missing"), new DumpObject("other")] }).Databases.Select(d => d.Name).ShouldBe(["other"]);
+
         // Views in a cycle keep the name order.
         var a = new DbObject(ObjectKind.View, "a");
         var b = new DbObject(ObjectKind.View, "b");

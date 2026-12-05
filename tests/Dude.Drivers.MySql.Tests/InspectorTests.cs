@@ -445,7 +445,15 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
         var orders = Schema.Find(ObjectKind.Table, "orders")!;
         var table = (await _session.GetDefinitionAsync(orders, Ct))!;
         table.ShouldStartWith("CREATE TABLE `orders`");
-        table.ShouldContain("CREATE TRIGGER orders_bi");
+        table[table.IndexOf(" TRIGGER ", StringComparison.Ordinal)..].ShouldContain("orders_bi", customMessage: "the table's triggers follow it as the server writes them");
+
+        // A trigger the server no longer has keeps the text the catalog read; one without text is left out.
+        var copy = new DbObject(ObjectKind.Schema, "cat").Add(new DbObject(ObjectKind.Table, "orders"));
+        copy.Add(new DbObject(ObjectKind.Trigger, "gone") { Source = "CREATE TRIGGER gone BEFORE UPDATE ON orders FOR EACH ROW SET @x = 1" });
+        copy.Add(new DbObject(ObjectKind.Trigger, "unknown"));
+        var text = (await _session.GetDefinitionAsync(copy, Ct))!;
+        text.ShouldContain("CREATE TRIGGER gone BEFORE UPDATE");
+        text.ShouldNotContain("unknown");
         (await _session.GetDefinitionAsync(Schema.Find(ObjectKind.View, "big_orders")!, Ct))!.ShouldContain("big_orders` AS");
         (await _session.GetDefinitionAsync(Schema.Find(ObjectKind.Function, "order_total")!, Ct))!.ShouldContain("FUNCTION `order_total`");
         (await _session.GetDefinitionAsync(Schema.Find(ObjectKind.Procedure, "touch")!, Ct))!.ShouldContain("PROCEDURE `touch`");
