@@ -160,7 +160,7 @@ public sealed class SqlServerNativeBackupUiTests(SqlServerUi ms)
             // The history lists them, newest first; the URL script is written for Azure Blob Storage.
             await Until(() => backup.History.Rows.Count == 7, "the history"); // the striped set shows both files
             backup.History.Rows[0][1].ShouldBe("FULL");
-            backup.History.Rows[0][8].ShouldBe("CERTIFICATE");
+            backup.History.Rows[0][8].ShouldStartWith("CERTIFICATE"); // CERTIFICATE_OAEP_256 from 2025
             u.Pick("TO", "URL");
             u.Fill("URL", "https://account.blob.core.windows.net/backups/shop.bak");
             backup.Statements[0].ShouldStartWith($"BACKUP DATABASE [{db}] TO URL = N'https://account.blob.core.windows.net/backups/shop.bak' WITH");
@@ -389,7 +389,8 @@ public sealed class SqlServerNativeBackupUiTests(SqlServerUi ms)
             restore.Statements.ShouldContain(s => s.StartsWith($"RESTORE DATABASE [{db}] PAGE = N'1:9' FROM", StringComparison.Ordinal));
             u.Pick(T("MsRestore.What"), "DATABASE");
             await Until(() => !restore.IsBusy, "the whole database again");
-            var other = restore.SourceDatabases.First(d => d != db); // the first entries are on screen when the drop-down opens
+            var at = restore.SourceDatabases.IndexOf(db);
+            var other = restore.SourceDatabases[at > 0 ? at - 1 : at + 1]; // the drop-down opens on the chosen entry, its neighbours on screen
             u.Pick(T("MsRestore.SourceDatabase"), other);
             await Until(() => !restore.IsBusy && restore.TargetDatabase == other, "the backups of another database");
             u.Click(u.Find<Button>(T("Monitor.Refresh")));
