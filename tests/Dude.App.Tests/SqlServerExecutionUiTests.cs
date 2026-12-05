@@ -238,8 +238,15 @@ public sealed class SqlServerExecutionUiTests(SqlServerUi ms)
 
             h.Services.DataSources.Save(new Core.Connections.DataSource
             {
-                Name = "Gamma", Folder = "Fleet", DriverId = "sqlserver", Host = "127.0.0.1", Port = closed, User = "sa", Database = "master",
-                PasswordSource = Core.Connections.PasswordSource.None, ConnectTimeoutSeconds = 3,
+                Name = "Gamma",
+                Folder = "Fleet",
+                DriverId = "sqlserver",
+                Host = "127.0.0.1",
+                Port = closed,
+                User = "sa",
+                Database = "master",
+                PasswordSource = Core.Connections.PasswordSource.None,
+                ConnectTimeoutSeconds = 3,
             });
             ms.Add(h, "Elsewhere", database: "master");
 
