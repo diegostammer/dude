@@ -1,0 +1,351 @@
+using System.Globalization;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
+using Dude.App.ViewModels;
+using static Dude.App.Tests.ExplorerUserExtensions;
+
+namespace Dude.App.Tests;
+
+/// <summary>
+/// MySQL and MariaDB administration from the explorer, as a user does it: the server status page, the variables browser,
+/// the performance dashboard and the accounts designer, on a real server.
+/// </summary>
+[Collection(MySqlUiCollection.Name)]
+public class MySqlAdminUiTests(MySqlUi my)
+{
+    private static string Unique(string prefix) => $"{prefix}_{Guid.NewGuid():N}"[..(prefix.Length + 9)];
+
+    private async Task<TDocument> Open<TDocument>(Harness h, User u, string item)
+        where TDocument : DudeDocument
+    {
+        my.Add(h);
+        await u.ExpandSource(h, "My shop");
+        u.ChooseFromSubmenu(u.TreeRow("My shop"), T("Explorer.AdminMenu"), T(item));
+        return h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TDocument>();
+    }
+
+    [AvaloniaFact]
+    [Feature("ADMN-0062")]
+    public async Task The_server_status_page_shows_features_folders_replication_security_and_graphs()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var status = await Open<ServerStatusViewModel>(h, u, "Explorer.ServerStatus");
+        await Until(() => status.Sections.Count == 5, "the status page");
+        status.IsRunning.ShouldBeTrue();
+        var server = status.Sections[0].Rows;
+        server.Single(r => r.Name == "version").Value.ShouldStartWith(my.Version.ToString(2));
+        server.Single(r => r.Name == "port").Value.ShouldBe("3306");
+        status.Sections[2].Rows.Single(r => r.Name == "datadir").Value.ShouldContain("/var/lib/mysql");
+        status.Sections[3].Rows.Single(r => r.Name == T("Status.Source")).Value.ShouldBe(T("Status.NotReplica"));
+        status.Sections[4].Rows.Single(r => r.Name == "local_infile").Value.ShouldBe("ON");
+        u.Find<SelectableTextBlock>("datadir").Text.ShouldNotBeNull().ShouldContain("/var/lib/mysql");
+        status.Tiles[0].Value.ShouldContain(" / ");
+
+        // A second reading moves the graphs; the refresh interval and auto refresh are the user's.
+        u.Click(u.Find<Button>(T("Monitor.Refresh")));
+        await Until(() => status.Tiles[2].History.Count >= 2, "a second reading");
+        status.Tiles[4].Value.ShouldEndWith("%");
+        u.Pick(T("Monitor.Interval"), "1 s");
+        u.Check(T("Monitor.AutoRefresh"), false);
+        status.AutoRefresh.ShouldBeFalse();
+        u.Check(T("Monitor.AutoRefresh"));
+        h.Screenshot("mysql-server-status");
+    }
+
+    [AvaloniaFact]
+    [Feature("MONI-0041", "MONI-0042", "MONI-0043")]
+    public async Task The_performance_dashboard_graphs_traffic_connections_statements_and_innodb_with_details_on_hover()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var dashboard = await Open<PerformanceDashboardViewModel>(h, u, "Explorer.Performance");
+        await Until(() => dashboard.Tiles[0].History.Count >= 1, "the first reading");
+        await my.ExecuteAsync("SELECT COUNT(*) FROM shop.customers");
+        u.Click(u.Find<Button>(T("Monitor.Refresh")));
+        await Until(() => dashboard.Tiles[0].History.Count >= 2, "a second reading");
+        dashboard.Tiles.Select(t => t.Title).ShouldContain(T("Perf.Incoming"));
+        dashboard.Tiles.Select(t => t.Title).ShouldContain(T("Perf.DataWritten"));
+        dashboard.Tiles[0].Value.ShouldEndWith("/s");
+        dashboard.Tiles.Single(t => t.Title == T("Perf.BufferUsage")).Value.ShouldEndWith("%");
+
+        // The pointer on a graph tells its total and per-second rate.
+        var incoming = u.Find<TextBlock>(T("Perf.Incoming")).FindAncestorOfType<Border>()!;
+        var tip = await u.Hover(h, incoming);
+        tip.ShouldNotBeNull().ShouldStartWith(T("Perf.RateDetail")[..3]);
+        tip.ShouldBe(dashboard.Tiles[0].Detail);
+
+        // Command counts as bars, the busiest first.
+        dashboard.Commands.ShouldNotBeEmpty();
+        dashboard.Commands.Select(c => c.Name).ShouldContain("SELECT");
+        dashboard.Commands[0].Percent.ShouldBe(100);
+        u.Find<ProgressBar>("SELECT").Value.ShouldBeGreaterThan(0);
+        h.Screenshot("mysql-performance");
+    }
+
+    [AvaloniaFact]
+    [Feature("ADMN-0063", "ADMN-0064", "ADMN-0065", "ADMN-0066", "MONI-0040")]
+    public async Task Variables_are_filtered_grouped_edited_persisted_and_copied()
+    {
+        var group = Unique("mine");
+        using var h = new Harness();
+        var u = new User(h);
+        var variables = await Open<ServerVariablesViewModel>(h, u, "Explorer.ServerVariables");
+        await Until(() => variables.Variables.Count > 100, "the variables");
+        var grid = u.Find<DataGrid>(T("Variables.List"));
+
+        // Status counters, then the settings again; a filter by name.
+        u.Pick(T("Variables.Kind"), T("Variables.Status"));
+        await Until(() => variables.Variables.Any(v => v.Name == "Uptime"), "the status counters");
+        variables.IsSystem.ShouldBeFalse();
+        u.Pick(T("Variables.Kind"), T("Variables.System"));
+        await Until(() => variables.Variables.Any(v => v.Name == "max_connections"), "the system variables");
+        u.Fill(T("Variables.Filter"), "max_connect_errors");
+        variables.Variables.Select(v => v.Name).ShouldBe(["max_connect_errors"]);
+
+        // A double-click edits the value; global scope changes it on the server.
+        u.ClickCell(grid, 0, T("Monitor.Metric"));
+        u.DoubleClick(grid.Cell(0, T("Monitor.Metric")));
+        u.Type("150");
+        u.Pick(T("Variables.Scope"), T("Variables.Scope.Global"));
+        variables.SetStatement().ShouldBe("SET GLOBAL max_connect_errors = 150");
+        u.Click(u.Find<Button>(T("Variables.Apply")));
+        u.Click(u.Find<Button>("ConfirmYes"));
+        await Until(() => variables.Status == "SET GLOBAL max_connect_errors = 150", "the change");
+        Convert.ToInt64(await my.ScalarAsync("SELECT @@GLOBAL.max_connect_errors"), CultureInfo.InvariantCulture).ShouldBe(150);
+
+        // Kept across restarts where the server can (MySQL 8.0+), and the kept value reset.
+        if (variables.CanPersist)
+        {
+            u.ClickCell(grid, 0, T("Monitor.Metric"));
+            u.TypeInto(u.Find<TextBox>(T("Variables.NewValue")), "160");
+            u.Pick(T("Variables.Scope"), T("Variables.Scope.Persist"));
+            u.Click(u.Find<Button>(T("Variables.Apply")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => variables.Variables.FirstOrDefault()?.Persisted == true, "the persisted value");
+            u.Find<DataGrid>(T("Variables.List")).Cell(0, T("Variables.Persisted")).Content.ShouldBeOfType<TextBlock>().Text.ShouldBe(T("Common.Yes"));
+            u.ClickCell(grid, 0, T("Monitor.Metric"));
+            u.Pick(T("Variables.Scope"), T("Variables.Scope.PersistOnly"));
+            variables.SetStatement().ShouldBe("SET PERSIST_ONLY max_connect_errors = 160");
+            u.Click(u.Find<Button>(T("Variables.ResetPersisted")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => variables.Variables.FirstOrDefault()?.Persisted == false, "the reset");
+            (await my.ScalarAsync("SELECT COUNT(*) FROM performance_schema.persisted_variables WHERE VARIABLE_NAME = 'max_connect_errors'")).ShouldBe(0L);
+        }
+        else
+        {
+            u.TryFind<Button>(T("Variables.ResetPersisted")).ShouldBeNull();
+        }
+
+        // Session scope quotes text values; the change stays in the view's own session.
+        u.Fill(T("Variables.Filter"), "sql_mode");
+        u.ClickCell(grid, variables.Variables.ToList().FindIndex(v => v.Name == "sql_mode"), T("Monitor.Metric"));
+        u.TypeInto(u.Find<TextBox>(T("Variables.NewValue")), "ANSI_QUOTES");
+        u.Pick(T("Variables.Scope"), T("Variables.Scope.Session"));
+        variables.SetStatement().ShouldBe("SET SESSION sql_mode = 'ANSI_QUOTES'");
+        u.Click(u.Find<Button>(T("Variables.Apply")));
+        u.Click(u.Find<Button>("ConfirmYes"));
+        await Until(() => variables.Status == "SET SESSION sql_mode = 'ANSI_QUOTES'", "the session change");
+
+        // Copy the selected variable and all shown ones.
+        u.Fill(T("Variables.Filter"), "max_connect_errors");
+        u.ClickCell(grid, 0, T("Monitor.Metric"));
+        u.Click(u.Find<Button>(T("Variables.CopySelected")));
+        var current = variables.CanPersist ? "160" : "150"; // RESET PERSIST keeps the running value
+        (await h.ClipboardText()).ShouldBe($"max_connect_errors = {current}");
+        u.Fill(T("Variables.Filter"), "max_");
+        u.Click(u.Find<Button>(T("Variables.CopyAll")));
+        var all = (await h.ClipboardText()).ShouldNotBeNull();
+        all.Split('\n').Length.ShouldBe(variables.Variables.Count);
+        all.ShouldContain($"max_connect_errors = {current}");
+
+        // A group of the user's own: add to it, show it, take out of it, delete it.
+        u.ClickCell(grid, variables.Variables.ToList().FindIndex(v => v.Name == "max_connections"), T("Monitor.Metric"));
+        u.Click(u.Find<Button>(T("Variables.AddToGroup")));
+        u.Answer(group);
+        await Until(() => variables.Groups.Contains(group), "the new group");
+        u.Fill(T("Variables.Filter"), string.Empty);
+        u.ClickRow(u.Find<ListBox>(T("Variables.Groups")), group);
+        variables.IsCustomGroup.ShouldBeTrue();
+        variables.Variables.Select(v => v.Name).ShouldBe(["max_connections"]);
+        u.ClickCell(grid, 0, T("Monitor.Metric"));
+        u.Click(u.Find<Button>(T("Variables.RemoveFromGroup")));
+        variables.Variables.ShouldBeEmpty();
+        u.Click(u.Find<Button>(T("Variables.DeleteGroup")));
+        variables.Groups.ShouldNotContain(group);
+        variables.Group.ShouldBe(T("Variables.All"));
+
+        // A built-in group shows its own variables.
+        if (variables.Groups.Count > 1)
+        {
+            var builtIn = variables.Groups[1];
+            u.ClickRow(u.Find<ListBox>(T("Variables.Groups")), builtIn);
+            variables.Variables.ShouldAllBe(v => v.Category == builtIn);
+        }
+
+        await my.ExecuteAsync("SET GLOBAL max_connect_errors = 100");
+        h.Screenshot("mysql-variables");
+    }
+
+    [AvaloniaFact]
+    [Feature("ADMN-0036", "ADMN-0055", "ADMN-0056", "ADMN-0057", "ADMN-0058", "ADMN-0059", "ADMN-0060", "ADMN-0061", "ADMN-0069", "ADMN-0070")]
+    public async Task Accounts_are_created_given_logins_limits_locks_privileges_and_roles_and_dropped()
+    {
+        var name = Unique("acct");
+        var role = Unique("role");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var accounts = await Open<MySqlUsersViewModel>(h, u, "Explorer.Accounts");
+            await Until(() => accounts.Accounts.Count > 0 && !accounts.IsBusy, "the accounts");
+            accounts.Accounts.Select(a => a.Label).ShouldContain("root@%");
+
+            // A role first (where the server has roles), then the account.
+            if (accounts.HasRoles)
+            {
+                u.Click(u.Find<Button>(T("Accounts.NewRole")));
+                u.Answer(role);
+                u.Click(u.Find<Button>("ConfirmYes"));
+                await Until(() => accounts.Roles.Any(r => r.Name.StartsWith(role, StringComparison.Ordinal)), "the new role");
+            }
+
+            u.Click(u.Find<Button>(T("Accounts.New")));
+            u.Answer($"{name}@%");
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => accounts.Selected?.User == name && accounts.GlobalPrivileges.Count > 0, "the new account");
+
+            // Login: host pattern, plugin and password (the two must agree).
+            u.Tab("Accounts.Login");
+            u.Fill(T("Accounts.Host"), "10.0.%");
+            u.Fill(T("Accounts.Password"), "Pa55-word!");
+            u.Fill(T("Accounts.Confirm"), "other");
+            u.Click(u.Find<Button>(T("Accounts.Save")));
+            accounts.Status.ShouldBe(T("Accounts.PasswordsDiffer"));
+            u.Fill(T("Accounts.Confirm"), "Pa55-word!");
+            var plugin = my.IsMariaDb ? "mysql_native_password" : accounts.Plugins.Contains("caching_sha2_password") ? "caching_sha2_password" : "mysql_native_password";
+            u.Pick(T("Accounts.Plugin"), plugin);
+
+            // Limits, TLS, expiry, lock and failed-login lock.
+            u.Tab("Accounts.Limits");
+            u.Number(T("Accounts.MaxQueries"), 100);
+            u.Number(T("Accounts.MaxUpdates"), 50);
+            u.Number(T("Accounts.MaxConnections"), 20);
+            u.Number(T("Accounts.MaxUserConnections"), 3);
+            u.Pick(T("Accounts.Tls"), "SSL");
+            if (accounts.HasAlterUser)
+            {
+                u.Pick(T("Accounts.Expiry"), T("Accounts.Expiry.Interval"));
+                u.Number(T("Accounts.ExpiryDays"), 30);
+                u.Check(T("Accounts.Locked"));
+            }
+
+            if (accounts.HasLoginLock)
+            {
+                u.Number(T("Accounts.FailedLogins"), 3);
+                u.Number(T("Accounts.LockDays"), 0);
+            }
+
+            // A preset ticks its privileges; one more by hand.
+            u.Tab("Accounts.Administration");
+            u.Check(T("Accounts.Preset.Monitoring"));
+            accounts.GlobalPrivileges.Single(p => p.Name == "PROCESS").IsChecked.ShouldBeTrue();
+            u.Check("RELOAD");
+            u.Check("PROCESS", false);
+            accounts.RolePresets.Single(p => p.Key == "Accounts.Preset.Monitoring").IsChecked.ShouldBeFalse();
+            u.Check("PROCESS");
+            accounts.RolePresets.Single(p => p.Key == "Accounts.Preset.Monitoring").IsChecked.ShouldBeTrue();
+
+            // Schema privileges by name and by pattern.
+            u.Tab("Accounts.Schemas");
+            u.TypeInto(u.Find<AutoCompleteBox>(T("Accounts.SchemaPattern")), "shop");
+            u.Press(Avalonia.Input.PhysicalKey.Escape);
+            u.Click(u.Find<Button>(T("Accounts.AddSchema")));
+            u.Check(string.Format(CultureInfo.InvariantCulture, T("Accounts.SchemaPrivilege"), "SELECT"));
+            u.Check(string.Format(CultureInfo.InvariantCulture, T("Accounts.SchemaPrivilege"), "CREATE VIEW"));
+            u.Check(string.Format(CultureInfo.InvariantCulture, T("Accounts.SchemaPrivilege"), "LOCK TABLES"));
+            u.TypeInto(u.Find<AutoCompleteBox>(T("Accounts.SchemaPattern")), "crm%");
+            u.Press(Avalonia.Input.PhysicalKey.Escape);
+            u.Click(u.Find<Button>(T("Accounts.AddSchema")));
+            u.Check(string.Format(CultureInfo.InvariantCulture, T("Accounts.SchemaPrivilege"), "INSERT"));
+            u.TypeInto(u.Find<AutoCompleteBox>(T("Accounts.SchemaPattern")), "scratch");
+            u.Press(Avalonia.Input.PhysicalKey.Escape);
+            u.Click(u.Find<Button>(T("Accounts.AddSchema")));
+            accounts.SchemaGrants.Count.ShouldBe(3);
+            u.Click(u.Find<Button>(T("Accounts.RemoveSchema")));
+            accounts.SchemaGrants.Count.ShouldBe(2);
+
+            if (accounts.HasRoles)
+            {
+                u.Tab("Accounts.Roles");
+                u.Check(accounts.Roles.First(r => r.Name.StartsWith(role, StringComparison.Ordinal)).Name);
+            }
+
+            u.Tab("Accounts.Sql");
+            var preview = u.Find<TextBox>(T("Accounts.SqlPreview")).Text.ShouldNotBeNull();
+            preview.ShouldContain($"RENAME USER '{name}'@'%' TO '{name}'@'10.0.%'");
+            preview.ShouldNotContain("Pa55-word!");
+            preview.ShouldContain("MAX_QUERIES_PER_HOUR 100 MAX_UPDATES_PER_HOUR 50 MAX_CONNECTIONS_PER_HOUR 20 MAX_USER_CONNECTIONS 3");
+            preview.ShouldContain("GRANT SELECT, CREATE VIEW, LOCK TABLES ON `shop`.* TO");
+            h.Screenshot("mysql-accounts");
+            var done = string.Format(CultureInfo.InvariantCulture, T("Admin.Done"), accounts.Statements().Count);
+            u.Click(u.Find<Button>(T("Accounts.Save")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => accounts.Status == done || accounts.StatusIsError, "the save");
+            accounts.StatusIsError.ShouldBeFalse(accounts.Status);
+            var host = "10.0.%";
+            (await my.ScalarAsync($"SELECT CONCAT(max_questions, ',', max_updates, ',', max_connections, ',', max_user_connections, ',', ssl_type, ',', plugin) FROM mysql.user WHERE User = '{name}' AND Host = '{host}'"))
+                .ShouldBe($"100,50,20,3,ANY,{plugin}");
+            (await my.ScalarAsync($"SELECT COUNT(*) FROM information_schema.USER_PRIVILEGES WHERE GRANTEE = '''{name}''@''{host}''' AND PRIVILEGE_TYPE IN ('PROCESS', 'REPLICATION CLIENT', 'RELOAD')")).ShouldBe(3L);
+            (await my.ScalarAsync($"SELECT COUNT(*) FROM information_schema.SCHEMA_PRIVILEGES WHERE GRANTEE = '''{name}''@''{host}'''")).ShouldBe(4L);
+            if (accounts.HasAlterUser)
+            {
+                (await my.ScalarAsync($"SELECT CONCAT(password_lifetime, account_locked) FROM mysql.user WHERE User = '{name}'")).ShouldBe("30Y");
+            }
+
+            if (accounts.HasLoginLock)
+            {
+                (await my.ScalarAsync($"SELECT User_attributes->>'$.Password_locking.failed_login_attempts' FROM mysql.user WHERE User = '{name}'")).ShouldBe("3");
+            }
+
+            // The account reloads as saved; a random password, an expired one, expire, revoke all and drop.
+            await Until(() => accounts.Selected?.Host == host && accounts.SchemaGrants.Count == 2, "the saved account");
+            accounts.MaxUserConnections.ShouldBe(3);
+            accounts.TlsRequirement.ShouldBe("SSL");
+            u.Tab("Accounts.Login");
+            u.Click(u.Find<Button>(T("Accounts.RandomPassword")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => accounts.GeneratedPassword.Length > 0, "the random password");
+            u.Find<SelectableTextBlock>(T("Accounts.GeneratedPassword")).Text.ShouldBe(accounts.GeneratedPassword);
+            u.Click(u.Find<Button>(T("Accounts.CopyGenerated")));
+            (await h.ClipboardText()).ShouldBe(accounts.GeneratedPassword);
+            var first = accounts.GeneratedPassword;
+            u.Click(u.Find<Button>(T("Accounts.ResetExpired")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => accounts.GeneratedPassword != first && accounts.PasswordExpired, "the expired random password");
+            (await my.ScalarAsync($"SELECT password_expired FROM mysql.user WHERE User = '{name}'")).ShouldBe("Y");
+            await my.ExecuteAsync($"ALTER USER '{name}'@'{host}' IDENTIFIED BY 'fresh-Pa55'");
+            u.Click(u.Find<Button>(T("Monitor.Refresh")));
+            await Until(() => !accounts.IsBusy && !accounts.PasswordExpired, "the fresh password");
+            u.Click(u.Find<Button>(T("Accounts.Expire")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => accounts.PasswordExpired, "the expired password");
+            u.Click(u.Find<Button>(T("Accounts.RevokeAll")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => accounts.SchemaGrants.Count == 0 && !accounts.IsBusy, "no privileges");
+            (await my.ScalarAsync($"SELECT COUNT(*) FROM information_schema.SCHEMA_PRIVILEGES WHERE GRANTEE = '''{name}''@''{host}'''")).ShouldBe(0L);
+            u.Click(u.Find<Button>(T("Accounts.Drop")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => accounts.Accounts.All(a => a.User != name), "the dropped account");
+        }
+        finally
+        {
+            await my.ExecuteAsync($"DROP USER IF EXISTS '{name}'@'%', '{name}'@'10.0.%'");
+            if (my.IsMariaDb || my.Version.Major >= 8)
+            {
+                await my.ExecuteAsync(my.IsMariaDb ? $"DROP ROLE IF EXISTS {role}" : $"DROP ROLE IF EXISTS '{role}'@'%'");
+            }
+        }
+    }
+}

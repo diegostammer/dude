@@ -175,14 +175,18 @@ public abstract partial class MonitorDocument : SourceDocument
         }
     }
 
-    protected async Task<IServerMonitor> MonitorAsync()
+    protected async Task<IServerMonitor> MonitorAsync() =>
+        await SessionAsync().ConfigureAwait(true) as IServerMonitor ?? throw new NotSupportedException(Loc.Instance["Monitor.NotSupported"]);
+
+    /// <summary>The view's own session (opened again when it was lost).</summary>
+    protected async Task<Sdk.Sessions.IDbSession> SessionAsync()
     {
         if (_connection is not { IsStale: false } open || !open.Session.IsOpen)
         {
             _connection = await Services.Connections.OpenAsync(Source, Services.DataSources).ConfigureAwait(true);
         }
 
-        return _connection.Session as IServerMonitor ?? throw new NotSupportedException(Loc.Instance["Monitor.NotSupported"]);
+        return _connection.Session;
     }
 
     /// <summary>Reads the server again (skipped while a refresh runs).</summary>
@@ -440,6 +444,10 @@ public sealed partial class MetricTile(string metric, string title) : Observable
 
     [ObservableProperty]
     public partial IReadOnlyList<double> History { get; set; } = [];
+
+    /// <summary>More about the value (totals, per-second rates), shown when the pointer rests on the tile.</summary>
+    [ObservableProperty]
+    public partial string? Detail { get; set; }
 
     public void Add(double value, string text)
     {
