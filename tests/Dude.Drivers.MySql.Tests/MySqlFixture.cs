@@ -55,16 +55,24 @@ public abstract class ServerFixture : IAsyncLifetime
 
     public int Port => _container!.GetMappedPublicPort(3306);
 
-    public ConnectionSettings Settings => new()
+    /// <summary>The root login on the shop database (skips the test when this slot does not run).</summary>
+    public ConnectionSettings Settings
     {
-        DriverId = "mysql",
-        Host = Host,
-        Port = Port,
-        Database = "shop",
-        User = "root",
-        Password = Password,
-        Tls = new TlsSettings { Mode = TlsMode.Prefer },
-    };
+        get
+        {
+            Require();
+            return new()
+            {
+                DriverId = "mysql",
+                Host = Host,
+                Port = Port,
+                Database = "shop",
+                User = "root",
+                Password = Password,
+                Tls = new TlsSettings { Mode = TlsMode.Prefer },
+            };
+        }
+    }
 
     /// <summary>
     /// The server runs TLS with a certificate from <see cref="Pki"/> (for "localhost") where its build has a usable TLS

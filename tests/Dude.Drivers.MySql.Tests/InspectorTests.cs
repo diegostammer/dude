@@ -333,7 +333,8 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
         trigger.Properties["timing"].ShouldBe("BEFORE");
         trigger.Properties["event"].ShouldBe("INSERT");
         trigger.Source!.ShouldStartWith("CREATE TRIGGER orders_bi BEFORE INSERT ON cat.orders FOR EACH ROW SET NEW.placed_on");
-        trigger.Properties.ContainsKey("order").ShouldBe(Profile.Supports("trigger-order"));
+        // MySQL 5.7 and MariaDB 10.2 order several triggers of one timing (older servers report order 0: none).
+        trigger.Properties.ContainsKey("order").ShouldBe(server.AtLeast(new Version(5, 7), new Version(10, 2)));
 
         var cleanup = Schema.Find(ObjectKind.Job, "cleanup")!;
         cleanup.Subtype.ShouldBe("event");

@@ -60,7 +60,8 @@ public abstract class SessionTests(ServerFixture server)
     [Fact]
     public async Task Wrong_password_fails_with_the_server_error()
     {
-        var e = await Should.ThrowAsync<MySqlException>(() => server.OpenAsync(server.Settings with { Password = "wrong" }));
+        var wrong = server.Settings with { Password = "wrong" };
+        var e = await Should.ThrowAsync<MySqlException>(() => server.OpenAsync(wrong));
         e.Number.ShouldBe(1045);
     }
 

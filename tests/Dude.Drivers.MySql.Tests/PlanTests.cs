@@ -35,11 +35,19 @@ public abstract class PlanTests(ServerFixture server)
         plan.Root.Operation.ShouldBe("Query");
         var reads = plan.Root.Children;
         reads.Select(r => r.Relation).ShouldBe(["o", "c"], ignoreOrder: true);
-        var lookup = reads.Single(r => r.Relation == "c");
-        lookup.Operation.ShouldBe("Unique index lookup");
-        lookup.Index.ShouldBe("PRIMARY");
-        lookup.EstimatedRows.ShouldBe(1);
-        lookup.Details["select_type"].ShouldBe("SIMPLE");
+        // Each row's access type is named; which table drives the join, and whether the other is read through an index or
+        // scanned into a join buffer, is the optimizer's choice (old versions scan tables this small).
+        reads.ShouldAllBe(r => r.Details["select_type"] == "SIMPLE" && r.EstimatedRows > 0);
+        reads.ShouldAllBe(r => r.Operation == MySqlSession.AccessName(r.Details["type"]));
+        if (reads.SingleOrDefault(r => r.Operation.EndsWith("lookup", StringComparison.Ordinal)) is { } lookup)
+        {
+            lookup.Index.ShouldBe(lookup.Relation == "c" ? "PRIMARY" : "ix");
+        }
+
+        if (server.AtLeast(new Version(8, 0), new Version(10, 6)))
+        {
+            reads.Single(r => r.Relation == "c").Operation.ShouldBe("Unique index lookup");
+        }
     }
 
     [Fact]
