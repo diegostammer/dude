@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 
-namespace Dude.App.Tests;
+namespace Dude.Testing;
 
 /// <summary>A dBase attribute of a test shapefile.</summary>
 public sealed record TestField(string Name, char Type, int Length, int Decimals = 0);

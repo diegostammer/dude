@@ -50,9 +50,9 @@ public static partial class SchemaCompare
     private static partial Regex Spaces();
 
     /// <summary>Text compared without case and with runs of white space as one space.</summary>
-    private static string Normal(string? text) => Spaces().Replace(text ?? string.Empty, " ").Trim().ToUpperInvariant();
+    private static string Normal(string text) => Spaces().Replace(text, " ").Trim().ToUpperInvariant();
 
-    private static bool Same(string? a, string? b) => Normal(a) == Normal(b);
+    private static bool Same(string a, string b) => Normal(a) == Normal(b);
 
     /// <summary>
     /// A definition without its own schema's name before object names (`shop`.`t`, "shop"."t", shop.t become t), so
@@ -79,7 +79,7 @@ public static partial class SchemaCompare
         {
             bool OfKind(ModelRoutine r) => string.Equals(r.Kind, kind, StringComparison.OrdinalIgnoreCase);
             Objects(differences, kind.ToLowerInvariant(), source.Routines.Where(OfKind), target.Routines.Where(OfKind), r => r.Name,
-                (a, b) => Same(a.Definition, b.Definition) ? [] : ["definition"]);
+                (a, b) => Same(Unqualified(a.Definition, source.Name), Unqualified(b.Definition, target.Name)) ? [] : ["definition"]);
         }
 
         return differences;
@@ -99,9 +99,13 @@ public static partial class SchemaCompare
             {
                 differences.Add(new SchemaDifference(kind, key, SchemaChange.Extra, []));
             }
-            else if (details(mine, other) is { Count: > 0 } found)
+            else
             {
-                differences.Add(new SchemaDifference(kind, key, SchemaChange.Changed, found));
+                var found = details(mine, other);
+                if (found.Count > 0)
+                {
+                    differences.Add(new SchemaDifference(kind, key, SchemaChange.Changed, found));
+                }
             }
         }
     }
@@ -248,8 +252,10 @@ public static partial class SchemaCompare
                     copy.Views.Add(view);
                     break;
                 default:
-                    copy.Routines.Add(Copy(source.Routines.First(r => string.Equals(r.Name, difference.Name, StringComparison.OrdinalIgnoreCase)
-                        && string.Equals(r.Kind, difference.Kind, StringComparison.OrdinalIgnoreCase))));
+                    var routine = Copy(source.Routines.First(r => string.Equals(r.Name, difference.Name, StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(r.Kind, difference.Kind, StringComparison.OrdinalIgnoreCase)));
+                    routine.Definition = Unqualified(routine.Definition, source.Name);
+                    copy.Routines.Add(routine);
                     break;
             }
         }

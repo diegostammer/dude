@@ -52,7 +52,7 @@ public sealed partial class Shapefile
     public string? Projection { get; }
 
     /// <summary>The geometry type the records have, as SQL names it (POINT, MULTILINESTRING, …; GEOMETRY when mixed or unknown).</summary>
-    public string GeometryType => (ShapeType % 10) switch
+    public string GeometryType => Base(ShapeType) switch
     {
         1 => "POINT",
         3 => "MULTILINESTRING",
@@ -60,6 +60,12 @@ public sealed partial class Shapefile
         8 => "MULTIPOINT",
         _ => "GEOMETRY",
     };
+
+    /// <summary>The plain shape type of a type with Z (+10) or M (+20) values: 1, 3, 5 or 8 (0 for a null shape, -1 for others such as multipatch).</summary>
+    private static int Base(int type) => type == 0 ? 0 : Known.Contains(type) ? type % 10 : -1;
+
+    /// <summary>The shape types read: point, line, polygon and multipoint, plain, with Z and with M.</summary>
+    private static readonly HashSet<int> Known = [1, 3, 5, 8, 11, 13, 15, 18, 21, 23, 25, 28];
 
     [GeneratedRegex(@"AUTHORITY\[\s*""EPSG""\s*,\s*""?(\d+)""?\s*\]\s*\]\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex Authority();
@@ -140,7 +146,8 @@ public sealed partial class Shapefile
     /// <summary>One record's geometry as WKT: polygons group each clockwise (outer) ring with the counter-clockwise holes after it.</summary>
     private static string? Geometry(ReadOnlySpan<byte> record)
     {
-        var type = BinaryPrimitives.ReadInt32LittleEndian(record) % 10;
+        var raw = BinaryPrimitives.ReadInt32LittleEndian(record);
+        var type = Base(raw);
         switch (type)
         {
             case 0:
@@ -181,7 +188,7 @@ public sealed partial class Shapefile
 
                 return type == 3 ? Lines(parts) : Polygons(parts);
             default:
-                throw new InvalidDataException($"Shape type {type} is not supported.");
+                throw new InvalidDataException($"Shape type {raw} is not supported.");
         }
     }
 
