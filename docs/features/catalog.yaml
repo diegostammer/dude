@@ -54941,3 +54941,246 @@
   tests: []
   status: planned
   origin: owner
+- id: UIUX-0142
+  key: owner|UIUX-0142
+  title: Feature parity across engines
+  description: 'Every feature DUDE has for one engine is also built for every other engine that has the same or a similar
+    capability: tools, dialogs, designers, editors, monitors, administration, import/export, compare and the rest.'
+  category: ui-ux-productivity
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M17
+  acceptance: Given a feature built for one engine, when another engine supports the same or a similar capability, then DUDE
+    offers that feature for it too.
+  tests: []
+  status: planned
+  origin: owner
+- id: UIUX-0143
+  key: owner|UIUX-0143
+  title: Same look and feel on every engine
+  description: 'A feature looks the same whatever the engine: the same layout, tabs, toolbars, menus, commands, shortcuts,
+    icons and wording. What only one engine has is added as extra fields or sections in the same places, never as a different
+    screen.'
+  category: ui-ux-productivity
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M17
+  acceptance: Given the same feature opened on two engines, when the user compares the screens, then they have the same layout,
+    commands, shortcuts and wording, and engine-specific options appear as additions in the same places.
+  tests: []
+  status: planned
+  origin: owner
+- id: UIUX-0144
+  key: owner|UIUX-0144
+  title: Same usage on every engine
+  description: 'A task is done the same way on every engine: the same steps, the same order, the same entry points (explorer
+    menus, toolbar, command palette) and the same results, so a user who knows it on one engine can do it on any other.'
+  category: ui-ux-productivity
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M17
+  acceptance: Given a task done on one engine, when the user does it on another engine that supports it, then the same steps
+    from the same entry points complete it, and an E2E test runs the same scenario on every such engine.
+  tests: []
+  status: planned
+  origin: owner
+- id: UIUX-0145
+  key: owner|UIUX-0145
+  title: Nearest equivalent and clear absence
+  description: Where an engine has a similar but not identical capability, the shared screen maps to it and says what differs;
+    where an engine lacks it, the command is shown disabled with the reason, the same way on every engine.
+  category: ui-ux-productivity
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M17
+  acceptance: Given a feature an engine supports only in part, when the user opens it, then the shared screen works with what
+    the engine has and names what differs; and given an engine without the capability, the command is disabled with the reason.
+  tests: []
+  status: planned
+  origin: owner
+- id: UIUX-0146
+  key: owner|UIUX-0146
+  title: Engine parity matrix and gate
+  description: 'A generated parity matrix lists every feature against every engine: built, built as nearest equivalent, or
+    not supported by the engine with the reason. CI fails when a feature built for one engine is missing on another engine
+    that supports it and no reason is recorded.'
+  category: ui-ux-productivity
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M17
+  acceptance: Given the parity matrix, when a feature is built for one engine and missing on another engine that supports
+    it without a recorded reason, then the CI gate fails.
+  tests: []
+  status: planned
+  origin: owner
+- id: UIUX-0147
+  key: owner|UIUX-0147
+  title: Bring earlier engines up to parity
+  description: Features built engine by engine before this milestone (for example PostgreSQL, MySQL/MariaDB and SQL Server
+    tools with their own screens) are unified into shared screens and flows, and extended to every engine that can support
+    them.
+  category: ui-ux-productivity
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M17
+  acceptance: Given engine-specific screens for the same feature from earlier milestones, when this milestone is done, then
+    one shared screen and flow serves every engine that supports the feature.
+  tests: []
+  status: planned
+  origin: owner
