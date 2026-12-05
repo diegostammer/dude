@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3212 distinct features** · by status: equivalent 30, exception-candidate 14, out-of-scope 11, planned 3145, plugin-post-1.0 12
+**3218 distinct features** · by status: equivalent 30, exception-candidate 14, out-of-scope 11, planned 3151, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -38,6 +38,7 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M11 | 17 |
 | M12 | 12 |
 | M13 | 19 |
+| M14 | 6 |
 | post-1.0 | 12 |
 | none | 11 |
 
@@ -625,7 +626,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EXPL-0227 | Jump Search | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | EXPL-0228 | Icon legend and object status | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 
-## sql-editor (261)
+## sql-editor (263)
 
 | ID | Feature | Engines | MS | **DG** | NAV | MWB | SSMS | DBV | TBS | BKS | DBX | DBG | OSD | TBP | DVIS | ADS | PLSD | HEI | TOAD |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -890,8 +891,10 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EDIT-0261 | Reverse-engineer SQL into Query Builder | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | EDIT-0263 | Code snippet library | mysql | M5 |  | ✔ | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0264 | Code snippets library | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
+| EDIT-0265 | Help listing every statement and command per engine, version and variant | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| EDIT-0266 | Context help for the statement at the caret | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
-## code-intelligence (201)
+## code-intelligence (205)
 
 | ID | Feature | Engines | MS | **DG** | NAV | MWB | SSMS | DBV | TBS | BKS | DBX | DBG | OSD | TBP | DVIS | ADS | PLSD | HEI | TOAD |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1096,6 +1099,10 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | CODE-0199 | Custom code analysis rules and rule sets | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | CODE-0200 | Archive code analysis results for reporting | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | CODE-0201 | Code Road Map | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
+| CODE-0202 | Version- and variant-aware SQL lint for every engine | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0203 | Variant-specific commands in lint | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0204 | Deprecated and removed syntax per version | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0205 | Lint target for scripts without a connection | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 ## execution (168)
 

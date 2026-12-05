@@ -18,5 +18,6 @@ DUDE is delivered in milestones. Each milestone is one pull request that passes 
 | **M11** | Snowflake, Db2, Elasticsearch/OpenSearch, Cassandra/ScyllaDB, ClickHouse, DuckDB |
 | **M12** | Databricks, BigQuery, DynamoDB, Neo4j, SAP HANA, Teradata, InfluxDB |
 | **M13** | 1.0: feature catalog complete, all installers, auto-update, user guide |
+| **M14** | Version- and variant-aware SQL lint and statement help for every engine:<br>- the console lints each statement against the engine, exact version and variant (e.g. Aurora PostgreSQL/MySQL with their own commands, SQL Server on-premises vs Azure SQL Database/Managed Instance, Oracle editions, and every other engine), including deprecated and removed syntax<br>- a help listing every statement and command per engine, version and variant, with context help at the caret<br>- catalogue: CODE-0202–CODE-0205, EDIT-0265, EDIT-0266 |
 
 Pre-releases (0.x) are planned after M2, M5, M7 and M10.

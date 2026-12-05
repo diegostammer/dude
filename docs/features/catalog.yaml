@@ -14332,6 +14332,64 @@
   acceptance: null
   tests: []
   status: planned
+- id: EDIT-0265
+  key: owner|EDIT-0265
+  title: Help listing every statement and command per engine, version and variant
+  description: A help window lists every SQL statement and every command (including variant-only commands and the client commands
+    DUDE supports) for a chosen engine, version and variant, with syntax, a description, the versions that introduced, deprecated
+    or removed it, and a link to the vendor's documentation; it can be searched and filtered and opens on the console's own
+    target.
+  category: sql-editor
+  engines: &id001
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given a console on SQL Server on Azure SQL Database, when the help is opened, then it lists the statements and
+    commands that target supports, marks the ones it does not, and searching finds a statement with its syntax and versions.
+  tests: []
+  status: planned
+  origin: owner
+- id: EDIT-0266
+  key: owner|EDIT-0266
+  title: Context help for the statement at the caret
+  description: A key (and a menu item) opens the help entry for the statement or command at the caret, for the console's engine,
+    version and variant.
+  category: sql-editor
+  engines: *id001
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given the caret on a statement, when context help is invoked, then the help opens on that statement's entry
+    for the console's target.
+  tests: []
+  status: planned
+  origin: owner
 - id: CODE-0001
   key: code-intelligence|scope aware autocomplete
   title: Scope-aware autocomplete
@@ -17636,6 +17694,79 @@
   acceptance: null
   tests: []
   status: planned
+- id: CODE-0202
+  key: owner|CODE-0202
+  title: Version- and variant-aware SQL lint for every engine
+  description: 'The SQL console lints every statement against the connected engine, its exact server version and its variant:
+    statements, clauses, options, functions, operators and data types the target does not support are flagged, saying which
+    version or variant has them. Covers all variants and flavours: PostgreSQL (community, Amazon RDS, Aurora PostgreSQL, Azure,
+    Google Cloud SQL, AlloyDB, CockroachDB, YugabyteDB, Timescale, Redshift), MySQL (community, Amazon RDS, Aurora MySQL,
+    Azure, Cloud SQL, MariaDB, TiDB, SingleStore), SQL Server (on-premises editions, Azure SQL Database, Azure SQL Managed
+    Instance, Azure Synapse, Amazon RDS for SQL Server), Oracle (versions and editions, Autonomous Database, Amazon RDS for
+    Oracle) and every other engine.'
+  category: code-intelligence
+  engines: *id001
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given a console on Aurora MySQL 3 (or SQL Server on Azure SQL Database, or PostgreSQL 9.6), when a statement
+    uses syntax that target lacks, then it is underlined with the reason and the versions/variants that support it; the same
+    statement on a target that supports it is not flagged.
+  tests: []
+  status: planned
+  origin: owner
+- id: CODE-0203
+  key: owner|CODE-0203
+  title: Variant-specific commands in lint
+  description: 'Commands that exist only in a variant are known and checked: Aurora and RDS functions and procedures (aurora_*,
+    mysql.rds_*, rds_*), Azure-only statements (e.g. CREATE DATABASE ... AS COPY OF, sp_set_firewall_rule) and on-premises-only
+    commands that the cloud variant rejects (e.g. BACKUP/RESTORE DATABASE, xp_cmdshell, USE on Azure SQL Database) are flagged
+    on the wrong target.'
+  category: code-intelligence
+  engines: *id001
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given a console on SQL Server on-premises, when CREATE DATABASE ... AS COPY OF is typed, then it is flagged
+    as Azure SQL Database only; given Azure SQL Database, when BACKUP DATABASE is typed, then it is flagged as not available
+    there.
+  tests: []
+  status: planned
+  origin: owner
+- id: CODE-0204
+  key: owner|CODE-0204
+  title: Deprecated and removed syntax per version
+  description: Syntax deprecated or removed in the target version is flagged with the version that deprecated or removed it
+    and, when one exists, a quick-fix to the replacement.
+  category: code-intelligence
+  engines: *id001
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given a console on a version where a construct was removed, when it is typed, then it is flagged with the removing
+    version and the quick-fix applies the replacement.
+  tests: []
+  status: planned
+  origin: owner
+- id: CODE-0205
+  key: owner|CODE-0205
+  title: Lint target for scripts without a connection
+  description: A script or console without a connection lints against an engine, version and variant the user picks; with
+    a connection the target is the server's detected profile, which the user can override to check a script for another target.
+  category: code-intelligence
+  engines: *id001
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M14
+  acceptance: Given an SQL file with no data source, when the user picks Aurora PostgreSQL 15, then the lint uses that target;
+    when they switch to Redshift, then the findings change accordingly.
+  tests: []
+  status: planned
+  origin: owner
 - id: EXEC-0001
   key: execution|run statement selection script
   title: Run statement, selection or script
