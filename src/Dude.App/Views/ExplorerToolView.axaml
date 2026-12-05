@@ -291,6 +291,8 @@
               <MenuItem Header="{l:Tr Explorer.ServerControl}" Command="{Binding OpenServerControlCommand}" IsVisible="{Binding IsMySqlSource}" />
               <MenuItem Header="{l:Tr Ms.Open}" Command="{Binding OpenSqlServerAdminCommand}" IsVisible="{Binding IsSqlServerSource}" />
               <MenuItem Header="{l:Tr MsLog.Open}" Command="{Binding OpenSqlServerLogsCommand}" IsVisible="{Binding IsSqlServerSource}" />
+              <MenuItem Header="{l:Tr MsBackup.Open}" Command="{Binding OpenSqlServerBackupCommand}" IsVisible="{Binding IsSqlServerSource}" />
+              <MenuItem Header="{l:Tr MsRestore.Open}" Command="{Binding OpenSqlServerRestoreCommand}" IsVisible="{Binding IsSqlServerSource}" />
               <MenuItem Header="{l:Tr Explorer.Sessions}" Command="{Binding OpenSessionsCommand}" />
               <MenuItem Header="{l:Tr Explorer.Dashboard}" Command="{Binding OpenDashboardCommand}" />
               <MenuItem Header="{l:Tr Explorer.ChangePassword}" Command="{Binding ChangePasswordCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />

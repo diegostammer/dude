@@ -21,11 +21,29 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
+    private MsBackupViewModel MsBackup(DataSource source, string? database, string? id = null)
+    {
+        var document = Admin(new MsBackupViewModel(_services, source, database, id));
+        document.CopyRequested += (_, text) => CopyToClipboard(text);
+        document.ScriptRequested += (_, sql) => OpenConsole(document.Source, sql);
+        return document;
+    }
+
+    private MsRestoreViewModel MsRestore(DataSource source, string? database, string? id = null)
+    {
+        var document = Admin(new MsRestoreViewModel(_services, source, database, id));
+        document.CopyRequested += (_, text) => CopyToClipboard(text);
+        document.ScriptRequested += (_, sql) => OpenConsole(document.Source, sql);
+        return document;
+    }
+
     /// <summary>Opens what an action of the administration tab asked for.</summary>
     private void OpenFromAdmin(DataSource source, string kind, string? database, string name) =>
         Factory.OpenDocument(kind switch
         {
             "audit-log" => MsLog(source, MsLogKind.Audit, name),
+            "backup" => MsBackup(source, name),
+            "restore" => MsRestore(source, name),
             _ => MsLog(source, MsLogKind.Mail),
         });
 
@@ -36,6 +54,8 @@ public sealed partial class MainWindowViewModel
     private DudeDocument SqlServerTool(string kind, DataSource source, ExplorerNode node) => kind switch
     {
         MsLogViewModel.KindName => MsLog(source),
+        MsBackupViewModel.KindName => MsBackup(source, DatabaseOf(node)),
+        MsRestoreViewModel.KindName => MsRestore(source, DatabaseOf(node)),
         _ => MsAdmin(source, DatabaseOf(node), DatabaseOf(node) is null ? "logins" : "users"),
     };
 }

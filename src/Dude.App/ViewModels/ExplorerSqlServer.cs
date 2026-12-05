@@ -22,4 +22,11 @@ public sealed partial class ExplorerToolViewModel
 
     [RelayCommand]
     public void OpenSqlServerLogs() => RequestSqlServerTool(MsLogViewModel.KindName);
+
+    /// <summary>Opens a native backup of the selected database (or the first user database).</summary>
+    [RelayCommand]
+    public void OpenSqlServerBackup() => RequestSqlServerTool(MsBackupViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenSqlServerRestore() => RequestSqlServerTool(MsRestoreViewModel.KindName);
 }
