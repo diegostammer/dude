@@ -528,7 +528,7 @@
   "Console.Notification": "Obavijest na {0}: {1}",
   "Console.OnError": "Kod greške",
   "Console.OpenInTab": "Otvori u kartici",
-  "Console.OpenRecentScript": "Otvori zadnju skriptu",
+  "Console.OpenRecentScript": "Ponovno otvori posljednju skriptu konzole",
   "Console.Options": "Mogućnosti pokretanja",
   "Console.Outline": "Struktura",
   "Console.Output": "Izlaz",

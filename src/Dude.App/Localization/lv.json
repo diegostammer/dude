@@ -528,7 +528,7 @@
   "Console.Notification": "Paziņojums kanālā {0}: {1}",
   "Console.OnError": "Kļūdas gadījumā",
   "Console.OpenInTab": "Atvērt cilnē",
-  "Console.OpenRecentScript": "Atvērt pēdējo skriptu",
+  "Console.OpenRecentScript": "Atkārtoti atvērt pēdējo konsoles skriptu",
   "Console.Options": "Izpildes opcijas",
   "Console.Outline": "Struktūra",
   "Console.Output": "Izvade",

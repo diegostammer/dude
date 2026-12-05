@@ -528,7 +528,7 @@
   "Console.Notification": "Pranešimas kanale {0}: {1}",
   "Console.OnError": "Įvykus klaidai",
   "Console.OpenInTab": "Atidaryti skirtuke",
-  "Console.OpenRecentScript": "Atverti paskutinį scenarijų",
+  "Console.OpenRecentScript": "Iš naujo atidaryti paskutinį konsolės scenarijų",
   "Console.Options": "Vykdymo parinktys",
   "Console.Outline": "Struktūra",
   "Console.Output": "Išvestis",

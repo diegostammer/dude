@@ -528,7 +528,7 @@
   "Console.Notification": "{0} 알림: {1}",
   "Console.OnError": "오류 시",
   "Console.OpenInTab": "탭에서 열기",
-  "Console.OpenRecentScript": "최근 스크립트 열기",
+  "Console.OpenRecentScript": "마지막 콘솔 스크립트 다시 열기",
   "Console.Options": "실행 옵션",
   "Console.Outline": "개요",
   "Console.Output": "출력",

@@ -528,7 +528,7 @@
   "Console.Notification": "Thông báo trên {0}: {1}",
   "Console.OnError": "Khi có lỗi",
   "Console.OpenInTab": "Mở trong tab",
-  "Console.OpenRecentScript": "Mở kịch bản gần đây",
+  "Console.OpenRecentScript": "Mở lại tập lệnh bảng điều khiển gần nhất",
   "Console.Options": "Tùy chọn chạy",
   "Console.Outline": "Dàn ý",
   "Console.Output": "Đầu ra",

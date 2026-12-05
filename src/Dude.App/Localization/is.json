@@ -528,7 +528,7 @@
   "Console.Notification": "Tilkynning á {0}: {1}",
   "Console.OnError": "Við villu",
   "Console.OpenInTab": "Opna í flipa",
-  "Console.OpenRecentScript": "Opna nýlega skriftu",
+  "Console.OpenRecentScript": "Opna aftur síðustu skriftu skipanagluggans",
   "Console.Options": "Keyrsluvalkostir",
   "Console.Outline": "Yfirlit",
   "Console.Output": "Úttak",

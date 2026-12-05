@@ -528,7 +528,7 @@
   "Console.Notification": "Notifikation på {0}: {1}",
   "Console.OnError": "Ved fejl",
   "Console.OpenInTab": "Åbn i fane",
-  "Console.OpenRecentScript": "Åbn seneste script",
+  "Console.OpenRecentScript": "Genåbn seneste konsolscript",
   "Console.Options": "Kørselsindstillinger",
   "Console.Outline": "Disposition",
   "Console.Output": "Output",

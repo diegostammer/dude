@@ -528,7 +528,7 @@
   "Console.Notification": "{0}-এ বিজ্ঞপ্তি: {1}",
   "Console.OnError": "ত্রুটি হলে",
   "Console.OpenInTab": "ট্যাবে খুলুন",
-  "Console.OpenRecentScript": "সাম্প্রতিক স্ক্রিপ্ট খুলুন",
+  "Console.OpenRecentScript": "শেষ কনসোল স্ক্রিপ্ট আবার খুলুন",
   "Console.Options": "চালানোর বিকল্প",
   "Console.Outline": "রূপরেখা",
   "Console.Output": "আউটপুট",

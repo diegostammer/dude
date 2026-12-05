@@ -528,7 +528,7 @@
   "Console.Notification": "Сповіщення в {0}: {1}",
   "Console.OnError": "У разі помилки",
   "Console.OpenInTab": "Відкрити у вкладці",
-  "Console.OpenRecentScript": "Відкрити останній скрипт",
+  "Console.OpenRecentScript": "Знову відкрити останній скрипт консолі",
   "Console.Options": "Параметри виконання",
   "Console.Outline": "Структура",
   "Console.Output": "Вивід",

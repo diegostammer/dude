@@ -528,7 +528,7 @@
   "Console.Notification": "{0} 上的通知：{1}",
   "Console.OnError": "出错时",
   "Console.OpenInTab": "在标签页中打开",
-  "Console.OpenRecentScript": "打开最近的脚本",
+  "Console.OpenRecentScript": "重新打开上一个控制台脚本",
   "Console.Options": "运行选项",
   "Console.Outline": "大纲",
   "Console.Output": "输出",

@@ -528,7 +528,7 @@
   "Console.Notification": "Notification for {0}: {1}",
   "Console.OnError": "If error happen",
   "Console.OpenInTab": "Open am for tab",
-  "Console.OpenRecentScript": "Open recent script",
+  "Console.OpenRecentScript": "Open di last console script again",
   "Console.Options": "Run options",
   "Console.Outline": "Outline",
   "Console.Output": "Output",

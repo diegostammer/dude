@@ -528,7 +528,7 @@
   "Console.Notification": "Notificare pe {0}: {1}",
   "Console.OnError": "La eroare",
   "Console.OpenInTab": "Deschide într-o filă",
-  "Console.OpenRecentScript": "Deschide scriptul recent",
+  "Console.OpenRecentScript": "Redeschide ultimul script din consolă",
   "Console.Options": "Opțiuni de rulare",
   "Console.Outline": "Schiță",
   "Console.Output": "Ieșire",

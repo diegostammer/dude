@@ -528,7 +528,7 @@
   "Console.Notification": "შეტყობინება {0}-ზე: {1}",
   "Console.OnError": "შეცდომისას",
   "Console.OpenInTab": "ჩანართში გახსნა",
-  "Console.OpenRecentScript": "ბოლო სკრიპტის გახსნა",
+  "Console.OpenRecentScript": "კონსოლის ბოლო სკრიპტის ხელახლა გახსნა",
   "Console.Options": "გაშვების პარამეტრები",
   "Console.Outline": "მონახაზი",
   "Console.Output": "გამოტანა",

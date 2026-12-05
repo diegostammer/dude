@@ -528,7 +528,7 @@
   "Console.Notification": "{0} kanalında bildiriş: {1}",
   "Console.OnError": "Xəta olduqda",
   "Console.OpenInTab": "Vərəqdə aç",
-  "Console.OpenRecentScript": "Son skripti aç",
+  "Console.OpenRecentScript": "Son konsol skriptini yenidən aç",
   "Console.Options": "İcra seçimləri",
   "Console.Outline": "Struktur",
   "Console.Output": "Çıxış",

@@ -528,7 +528,7 @@
   "Console.Notification": "Értesítés ezen: {0}: {1}",
   "Console.OnError": "Hiba esetén",
   "Console.OpenInTab": "Megnyitás lapon",
-  "Console.OpenRecentScript": "Legutóbbi szkript megnyitása",
+  "Console.OpenRecentScript": "Utolsó konzolszkript újbóli megnyitása",
   "Console.Options": "Futtatási beállítások",
   "Console.Outline": "Vázlat",
   "Console.Output": "Kimenet",

@@ -2341,23 +2341,24 @@ public class QueryConsoleUiTests(PostgresUi pg)
         u.Click(h.In<Button>(console, T("Console.RunScript")));
         await Until(() => !console.IsRunning && console.Output.Count > 0, "the run", 30);
         console.Results.Count.ShouldBe(2, string.Join(" | ", console.Output));
-        var blocks = view.GetVisualDescendants().OfType<Border>().Where(b => Avalonia.Automation.AutomationProperties.GetName(b)?.StartsWith(Loc("Console.InlineResult", string.Empty)[..3], StringComparison.Ordinal) == true).ToList();
-        await Until(() => (blocks = [.. view.GetVisualDescendants().OfType<Border>().Where(b => b.Child is DockPanel && b.Width > 200)]).Count == 2, "the inline results");
+        List<string?> names = [.. console.Results.Select(r => Loc("Console.InlineResult", r.Title))];
+        List<Border> blocks = [];
+        await Until(() => (blocks = [.. view.GetVisualDescendants().OfType<Border>().Where(b => names.Contains(Avalonia.Automation.AutomationProperties.GetName(b)))]).Count == 2, "the inline results");
         h.Screenshot("106-console-inline-results");
         var firstLine = editor.TextArea.TextView.GetVisualLine(1)!;
         blocks[0].TranslatePoint(default, editor.TextArea.TextView)!.Value.Y.ShouldBeGreaterThan(firstLine.VisualTop + (editor.TextArea.TextView.DefaultLineHeight / 2));
         h.Screenshot("106-console-inline-results");
         u.Click(blocks[0].GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "×")));
-        await Until(() => view.GetVisualDescendants().OfType<Border>().Count(b => b.Child is DockPanel && b.Width > 200) == 1, "one inline result left");
+        await Until(() => view.GetVisualDescendants().OfType<Border>().Count(b => names.Contains(Avalonia.Automation.AutomationProperties.GetName(b))) == 1, "one inline result left");
         u.Write(h, console, "SELECT 1 AS one;\n\nSELECT 2 AS two;");
-        await Until(() => !view.GetVisualDescendants().OfType<Border>().Any(b => b.Child is DockPanel && b.Width > 200), "no inline results once the text changes");
+        await Until(() => !view.GetVisualDescendants().OfType<Border>().Any(b => names.Contains(Avalonia.Automation.AutomationProperties.GetName(b))), "no inline results once the text changes");
         u.Click(h.In<Button>(console, T("Console.RunScript")));
-        await Until(() => !console.IsRunning && view.GetVisualDescendants().OfType<Border>().Count(b => b.Child is DockPanel && b.Width > 200) == 2, "the inline results again");
+        await Until(() => !console.IsRunning && view.GetVisualDescendants().OfType<Border>().Count(b => names.Contains(Avalonia.Automation.AutomationProperties.GetName(b))) == 2, "the inline results again");
         u.Click(h.In<ToggleButton>(console, T("Console.Options")));
         u.Click(h.In<CheckBox>(console, T("Console.InlineResults")));
         h.ViewModel.OpenConsole(source).InlineResults.ShouldBeTrue();
         h.ViewModel.Factory.Show(console);
-        await Until(() => !view.GetVisualDescendants().OfType<Border>().Any(b => b.Child is DockPanel && b.Width > 200), "no inline results");
+        await Until(() => !view.GetVisualDescendants().OfType<Border>().Any(b => names.Contains(Avalonia.Automation.AutomationProperties.GetName(b))), "no inline results");
     }
 
     [AvaloniaFact]

@@ -528,7 +528,7 @@
   "Console.Notification": "Ilmoitus kanavalla {0}: {1}",
   "Console.OnError": "Virheen sattuessa",
   "Console.OpenInTab": "Avaa välilehdessä",
-  "Console.OpenRecentScript": "Avaa viimeisin skripti",
+  "Console.OpenRecentScript": "Avaa viimeisin konsolin komentosarja uudelleen",
   "Console.Options": "Suoritusasetukset",
   "Console.Outline": "Rakenne",
   "Console.Output": "Tuloste",

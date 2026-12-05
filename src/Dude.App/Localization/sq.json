@@ -528,7 +528,7 @@
   "Console.Notification": "Njoftim në {0}: {1}",
   "Console.OnError": "Në gabim",
   "Console.OpenInTab": "Hape në skedë",
-  "Console.OpenRecentScript": "Hap skriptin e fundit",
+  "Console.OpenRecentScript": "Rihap skriptin e fundit të konsolës",
   "Console.Options": "Opsionet e ekzekutimit",
   "Console.Outline": "Skica",
   "Console.Output": "Dalja",

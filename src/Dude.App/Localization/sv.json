@@ -528,7 +528,7 @@
   "Console.Notification": "Avisering på {0}: {1}",
   "Console.OnError": "Vid fel",
   "Console.OpenInTab": "Öppna i flik",
-  "Console.OpenRecentScript": "Öppna senaste skript",
+  "Console.OpenRecentScript": "Öppna senaste konsolskriptet igen",
   "Console.Options": "Körningsalternativ",
   "Console.Outline": "Disposition",
   "Console.Output": "Utdata",

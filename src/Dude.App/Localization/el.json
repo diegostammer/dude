@@ -528,7 +528,7 @@
   "Console.Notification": "Ειδοποίηση στο {0}: {1}",
   "Console.OnError": "Σε σφάλμα",
   "Console.OpenInTab": "Άνοιγμα σε καρτέλα",
-  "Console.OpenRecentScript": "Άνοιγμα πρόσφατου σεναρίου",
+  "Console.OpenRecentScript": "Επανάνοιγμα του τελευταίου σεναρίου κονσόλας",
   "Console.Options": "Επιλογές εκτέλεσης",
   "Console.Outline": "Διάρθρωση",
   "Console.Output": "Έξοδος",

@@ -528,7 +528,7 @@
   "Console.Notification": "{0} kanalında bildirim: {1}",
   "Console.OnError": "Hata olunca",
   "Console.OpenInTab": "Sekmede aç",
-  "Console.OpenRecentScript": "Son betiği aç",
+  "Console.OpenRecentScript": "Son konsol betiğini yeniden aç",
   "Console.Options": "Çalıştırma seçenekleri",
   "Console.Outline": "Ana hat",
   "Console.Output": "Çıktı",

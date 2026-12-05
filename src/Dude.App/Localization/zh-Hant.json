@@ -528,7 +528,7 @@
   "Console.Notification": "{0} 上的通知：{1}",
   "Console.OnError": "發生錯誤時",
   "Console.OpenInTab": "在索引標籤中開啟",
-  "Console.OpenRecentScript": "開啟最近的指令碼",
+  "Console.OpenRecentScript": "重新開啟上一個主控台指令碼",
   "Console.Options": "執行選項",
   "Console.Outline": "大綱",
   "Console.Output": "輸出",

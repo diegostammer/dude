@@ -528,7 +528,7 @@
   "Console.Notification": "Fráboðan á {0}: {1}",
   "Console.OnError": "Við feili",
   "Console.OpenInTab": "Opna í teigi",
-  "Console.OpenRecentScript": "Lat seinasta skriptið upp",
+  "Console.OpenRecentScript": "Lat seinasta konsolskriptið upp aftur",
   "Console.Options": "Koyristillingar",
   "Console.Outline": "Yvirlit",
   "Console.Output": "Úttak",

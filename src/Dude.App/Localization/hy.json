@@ -528,7 +528,7 @@
   "Console.Notification": "Ծանուցում {0}-ում՝ {1}",
   "Console.OnError": "Սխալի դեպքում",
   "Console.OpenInTab": "Բացել ներդիրում",
-  "Console.OpenRecentScript": "Բացել վերջին սկրիպտը",
+  "Console.OpenRecentScript": "Կրկին բացել վահանակի վերջին սկրիպտը",
   "Console.Options": "Կատարման ընտրանքներ",
   "Console.Outline": "Կառուցվածք",
   "Console.Output": "Ելք",

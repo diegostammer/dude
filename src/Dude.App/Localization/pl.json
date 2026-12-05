@@ -528,7 +528,7 @@
   "Console.Notification": "Powiadomienie na {0}: {1}",
   "Console.OnError": "W razie błędu",
   "Console.OpenInTab": "Otwórz w karcie",
-  "Console.OpenRecentScript": "Otwórz ostatni skrypt",
+  "Console.OpenRecentScript": "Otwórz ponownie ostatni skrypt konsoli",
   "Console.Options": "Opcje uruchamiania",
   "Console.Outline": "Konspekt",
   "Console.Output": "Wyjście",

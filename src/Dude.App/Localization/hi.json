@@ -528,7 +528,7 @@
   "Console.Notification": "{0} पर सूचना: {1}",
   "Console.OnError": "त्रुटि होने पर",
   "Console.OpenInTab": "टैब में खोलें",
-  "Console.OpenRecentScript": "हाल की स्क्रिप्ट खोलें",
+  "Console.OpenRecentScript": "अंतिम कंसोल स्क्रिप्ट फिर से खोलें",
   "Console.Options": "चलाने के विकल्प",
   "Console.Outline": "रूपरेखा",
   "Console.Output": "आउटपुट",

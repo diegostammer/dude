@@ -528,7 +528,7 @@
   "Console.Notification": "إشعار على {0}: {1}",
   "Console.OnError": "عند الخطأ",
   "Console.OpenInTab": "فتح في علامة تبويب",
-  "Console.OpenRecentScript": "فتح آخر برنامج نصي",
+  "Console.OpenRecentScript": "إعادة فتح آخر برنامج نصي في وحدة التحكم",
   "Console.Options": "خيارات التشغيل",
   "Console.Outline": "المخطط التفصيلي",
   "Console.Output": "المخرجات",

@@ -528,7 +528,7 @@
   "Console.Notification": "{0} の通知: {1}",
   "Console.OnError": "エラー時",
   "Console.OpenInTab": "タブで開く",
-  "Console.OpenRecentScript": "最近のスクリプトを開く",
+  "Console.OpenRecentScript": "最後のコンソール スクリプトを再度開く",
   "Console.Options": "実行オプション",
   "Console.Outline": "アウトライン",
   "Console.Output": "出力",

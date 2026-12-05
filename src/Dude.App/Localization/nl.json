@@ -528,7 +528,7 @@
   "Console.Notification": "Melding op {0}: {1}",
   "Console.OnError": "Bij fout",
   "Console.OpenInTab": "Openen in tabblad",
-  "Console.OpenRecentScript": "Recent script openen",
+  "Console.OpenRecentScript": "Laatste consolescript opnieuw openen",
   "Console.Options": "Uitvoeropties",
   "Console.Outline": "Overzicht",
   "Console.Output": "Uitvoer",

@@ -528,7 +528,7 @@
   "Console.Notification": "Teavitus kanalis {0}: {1}",
   "Console.OnError": "Vea korral",
   "Console.OpenInTab": "Ava vahekaardil",
-  "Console.OpenRecentScript": "Ava viimane skript",
+  "Console.OpenRecentScript": "Ava uuesti viimane konsooli skript",
   "Console.Options": "Käivitusvalikud",
   "Console.Outline": "Struktuur",
   "Console.Output": "Väljund",

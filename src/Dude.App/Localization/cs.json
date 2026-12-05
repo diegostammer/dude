@@ -528,7 +528,7 @@
   "Console.Notification": "Oznámení na {0}: {1}",
   "Console.OnError": "Při chybě",
   "Console.OpenInTab": "Otevřít na kartě",
-  "Console.OpenRecentScript": "Otevřít poslední skript",
+  "Console.OpenRecentScript": "Znovu otevřít poslední skript konzole",
   "Console.Options": "Volby spuštění",
   "Console.Outline": "Osnova",
   "Console.Output": "Výstup",
