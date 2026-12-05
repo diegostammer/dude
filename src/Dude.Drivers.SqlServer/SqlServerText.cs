@@ -12,6 +12,14 @@ internal static partial class SqlServerText
         "enable", "disable", "sp_rename",
     };
 
+    /// <summary>Statements that never run inside a user transaction.</summary>
+    private static readonly HashSet<string> NoTransaction = ["backup", "restore", "reconfigure", "use", "set", "dbcc", "checkpoint", "kill", "shutdown"];
+
+    private static readonly HashSet<string> Defining = ["create", "alter", "drop"];
+
+    /// <summary>Objects whose CREATE, ALTER and DROP refuse a user transaction (the words after the verb).</summary>
+    private static readonly HashSet<string> DefinesServerObject = ["database", "fulltext", "availability", "endpoint", "login", "server"];
+
     /// <summary>The first words of a statement (lower case), skipping whitespace, comments (nested ones too), parentheses and semicolons.</summary>
     public static IReadOnlyList<string> LeadingWords(string sql, int count = 3)
     {
@@ -118,12 +126,7 @@ internal static partial class SqlServerText
         }
 
         var second = words.Count > 1 ? words[1] : string.Empty;
-        return words[0] switch
-        {
-            "backup" or "restore" or "reconfigure" or "use" or "set" or "dbcc" or "checkpoint" or "kill" or "shutdown" => true,
-            "create" or "alter" or "drop" => second is "database" or "fulltext" or "availability" or "endpoint" or "login" or "server",
-            _ => false,
-        };
+        return NoTransaction.Contains(words[0]) || (Defining.Contains(words[0]) && DefinesServerObject.Contains(second));
     }
 
     /// <summary>A query whose result may be edited: it reads its rows' source tables and keys (SqlClient's key information).</summary>

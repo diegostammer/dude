@@ -253,6 +253,7 @@ public sealed class InspectorUnitTests
         S.Text(new byte[] { 1, 0xAB }).ShouldBe("0x01AB");
         S.Text(Guid.Empty).ShouldBe("00000000-0000-0000-0000-000000000000");
         S.Text(new Uri("http://x/")).ShouldBe("http://x/");
+        S.Text(new List<int>()).ShouldBe("System.Collections.Generic.List`1[System.Int32]");
         S.Str(5).ShouldBe("5");
         S.Int(null).ShouldBeNull();
         S.Int((short)3).ShouldBe(3);

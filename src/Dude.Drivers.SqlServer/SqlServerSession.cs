@@ -161,12 +161,12 @@ public sealed partial class SqlServerSession : IDbSession
             {
                 await StreamAsync(sql, options, output, timeout.Token).ConfigureAwait(false);
             }
-            catch (Exception e) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested && IsCancellation(e, timeout.Token))
+            catch (Exception e) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
                 throw new TimeoutException($"The batch ran longer than {seconds} s and was cancelled.", e);
             }
         }
-        catch (Exception e) when (IsCancellation(e, cancellationToken))
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
             cancelled = true;
         }
@@ -531,9 +531,6 @@ public sealed partial class SqlServerSession : IDbSession
             Buffer(new MessageEvent(message));
         }
     }
-
-    private static bool IsCancellation(Exception e, CancellationToken token) =>
-        e is OperationCanceledException || token.IsCancellationRequested;
 
     /// <summary>
     /// A server message: PRINT and RAISERROR up to severity 10 are information (severity 1-10 notices), 11 and above

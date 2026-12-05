@@ -45,20 +45,24 @@ public static class SqlServerAuth
     ];
 
     /// <summary>The method of <paramref name="name"/>, or null for the two that are not Entra ID methods (SQL login, Windows).</summary>
-    internal static SqlAuthenticationMethod? Method(string name) => name switch
+    internal static SqlAuthenticationMethod? Method(string name) => Methods.TryGetValue(name, out var method)
+        ? method
+        : throw new ArgumentException($"Unknown authentication method '{name}': expected one of {string.Join(", ", All)}.");
+
+    private static readonly Dictionary<string, SqlAuthenticationMethod?> Methods = new()
     {
+        [Sql] = null,
+        [Windows] = null,
 #pragma warning disable CS0618 // deprecated by Microsoft (no multi-factor authentication), still accepted by Azure SQL; offered for accounts that have no other way
-        EntraPassword => SqlAuthenticationMethod.ActiveDirectoryPassword,
+        [EntraPassword] = SqlAuthenticationMethod.ActiveDirectoryPassword,
 #pragma warning restore CS0618
-        EntraInteractive => SqlAuthenticationMethod.ActiveDirectoryInteractive,
-        EntraDeviceCode => SqlAuthenticationMethod.ActiveDirectoryDeviceCodeFlow,
-        EntraServicePrincipal => SqlAuthenticationMethod.ActiveDirectoryServicePrincipal,
-        EntraManagedIdentity => SqlAuthenticationMethod.ActiveDirectoryManagedIdentity,
-        EntraDefault => SqlAuthenticationMethod.ActiveDirectoryDefault,
-        EntraIntegrated => SqlAuthenticationMethod.ActiveDirectoryIntegrated,
-        EntraWorkloadIdentity => SqlAuthenticationMethod.ActiveDirectoryWorkloadIdentity,
-        Sql or Windows => null,
-        _ => throw new ArgumentException($"Unknown authentication method '{name}': expected one of {string.Join(", ", All)}."),
+        [EntraInteractive] = SqlAuthenticationMethod.ActiveDirectoryInteractive,
+        [EntraDeviceCode] = SqlAuthenticationMethod.ActiveDirectoryDeviceCodeFlow,
+        [EntraServicePrincipal] = SqlAuthenticationMethod.ActiveDirectoryServicePrincipal,
+        [EntraManagedIdentity] = SqlAuthenticationMethod.ActiveDirectoryManagedIdentity,
+        [EntraDefault] = SqlAuthenticationMethod.ActiveDirectoryDefault,
+        [EntraIntegrated] = SqlAuthenticationMethod.ActiveDirectoryIntegrated,
+        [EntraWorkloadIdentity] = SqlAuthenticationMethod.ActiveDirectoryWorkloadIdentity,
     };
 
     /// <summary>Methods that send the password: the others sign in without one (the user is at most an identity hint).</summary>

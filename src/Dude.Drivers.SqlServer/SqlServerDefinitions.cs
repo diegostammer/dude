@@ -93,11 +93,11 @@ public sealed partial class SqlServerSession
         }
     }
 
+    /// <summary>The types whose partition boundaries are written as bare numbers.</summary>
+    private static readonly HashSet<string> NumericTypes = ["int", "bigint", "smallint", "tinyint", "decimal", "numeric", "float", "real", "money", "smallmoney", "bit"];
+
     /// <summary>A partition boundary as a literal of the function's type: numbers as they are, everything else quoted.</summary>
-    internal static string BoundaryLiteral(string type, string value) =>
-        type is "int" or "bigint" or "smallint" or "tinyint" or "decimal" or "numeric" or "float" or "real" or "money" or "smallmoney" or "bit"
-            ? value
-            : D.StringLiteral(value);
+    internal static string BoundaryLiteral(string type, string value) => NumericTypes.Contains(type) ? value : D.StringLiteral(value);
 
     /// <summary>ALTER TABLE … ADD CONSTRAINT for a key, foreign key or check of a loaded table.</summary>
     internal static string? ConstraintDdl(DbObject constraint) => constraint.Parent is null || constraint.Source is null

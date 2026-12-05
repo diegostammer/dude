@@ -103,16 +103,14 @@ public sealed partial class SqlServerSession : ISchemaInspector
     }
 
     /// <summary>The sys.objects types of each kind of object a schema holds.</summary>
-    internal static ObjectKind? KindOf(string type) => type.Trim() switch
+    internal static ObjectKind? KindOf(string type) => Kinds.TryGetValue(type.Trim(), out var kind) ? kind : null;
+
+    private static readonly Dictionary<string, ObjectKind> Kinds = new()
     {
-        "U" or "ET" => ObjectKind.Table,
-        "V" => ObjectKind.View,
-        "P" or "PC" or "X" or "RF" => ObjectKind.Procedure,
-        "FN" or "IF" or "TF" or "FS" or "FT" => ObjectKind.Function,
-        "AF" => ObjectKind.Aggregate,
-        "SN" => ObjectKind.Synonym,
-        "SO" => ObjectKind.Sequence,
-        _ => null,
+        ["U"] = ObjectKind.Table, ["ET"] = ObjectKind.Table, ["V"] = ObjectKind.View,
+        ["P"] = ObjectKind.Procedure, ["PC"] = ObjectKind.Procedure, ["X"] = ObjectKind.Procedure, ["RF"] = ObjectKind.Procedure,
+        ["FN"] = ObjectKind.Function, ["IF"] = ObjectKind.Function, ["TF"] = ObjectKind.Function, ["FS"] = ObjectKind.Function, ["FT"] = ObjectKind.Function,
+        ["AF"] = ObjectKind.Aggregate, ["SN"] = ObjectKind.Synonym, ["SO"] = ObjectKind.Sequence,
     };
 
     /// <summary>Loads the objects of <paramref name="schemas"/>; <paramref name="only"/> narrows to one object.</summary>
@@ -744,22 +742,18 @@ public sealed partial class SqlServerSession : ISchemaInspector
         }
     }
 
+    /// <summary>sys.database_principals types other than SQL users ("S"), by subtype.</summary>
+    private static readonly Dictionary<string, string> PrincipalSubtypes = new()
+    {
+        ["R"] = "role", ["A"] = "application-role", ["G"] = "windows-group", ["U"] = "windows-user", ["E"] = "external-user",
+        ["X"] = "external-group", ["C"] = "certificate-user", ["K"] = "key-user",
+    };
+
     /// <summary>A database principal: a user (SQL, Windows, Entra ID, certificate- or key-mapped, contained) or a role.</summary>
     internal static DbObject PrincipalNode(object?[] r)
     {
         var type = Str(r[2])!.Trim();
-        var subtype = type switch
-        {
-            "R" => "role",
-            "A" => "application-role",
-            "G" => "windows-group",
-            "U" => "windows-user",
-            "E" => "external-user",
-            "X" => "external-group",
-            "C" => "certificate-user",
-            "K" => "key-user",
-            _ => "user",
-        };
+        var subtype = PrincipalSubtypes.GetValueOrDefault(type, "user");
         var id = Int(r[0])!.Value;
         var node = new DbObject(ObjectKind.Role, Str(r[1])!)
         {
@@ -868,5 +862,7 @@ public sealed partial class SqlServerSession : ISchemaInspector
     /// Permission denied (229, 230, 297, 300, 15151, 15247), a database the login cannot open (916, 4060), or an object or
     /// column this server does not have (208, 207, 2812).
     /// </summary>
-    internal static bool IsMissingPermission(int number) => number is 229 or 230 or 297 or 300 or 15151 or 15247 or 916 or 4060 or 208 or 207 or 2812;
+    internal static bool IsMissingPermission(int number) => ToleratedErrors.Contains(number);
+
+    private static readonly HashSet<int> ToleratedErrors = [229, 230, 297, 300, 15151, 15247, 916, 4060, 208, 207, 2812];
 }

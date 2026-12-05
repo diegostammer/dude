@@ -162,6 +162,7 @@ public sealed class PlanUnitTests
         var plan = SqlServerSession.ParsePlans([Document(timed + untimed)], analyzed: true);
         plan.PlanningMs.ShouldBe(2);
         plan.ExecutionMs.ShouldBe(4);
+        SqlServerSession.ParsePlans([Document(timed + timed)], analyzed: true).PlanningMs.ShouldBe(4, "the compile times of a batch add up");
         var second = plan.Root.Children[1];
         second.Details["Missing indexes"].ShouldBe("CREATE NONCLUSTERED INDEX [IX_suggested] ON . ([k]); -- impact %");
         var filter = second.Children.Single();
