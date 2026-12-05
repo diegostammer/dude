@@ -37,6 +37,10 @@
         </DataTemplate>
       </Setter>
     </Style>
+    <!-- The title already ends with a star when the tab has unsaved changes; Dock's own marker would add a second one. -->
+    <Style Selector="dock|DocumentTabStripItem /template/ ContentPresenter#PART_ModifiedPresenter TextBlock">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <!-- Accessibility: the buttons of tab and tool window frames say which tab or tool window they act on. -->
     <Style Selector="dock|DocumentTabStripItem /template/ ContentPresenter#PART_ClosePresenter Button">
       <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding Title, Converter={x:Static c:NameWith.Title}, ConverterParameter=Cmd.CloseTab}" />
