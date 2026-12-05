@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Στυλ κώδικα SQL",
   "DataSource.Color": "Χρώμα",
   "DataSource.Comment": "Σχόλιο",
+  "DataSource.ConfirmChoice": "{0} = {1} αποδυναμώνει την ασφάλεια της σύνδεσης ({2}). Χρήση παρ' όλα αυτά;",
+  "DataSource.ConfirmChoiceTitle": "Ασθενέστερη ασφάλεια σύνδεσης",
   "DataSource.ConfirmScripts": "Ερώτηση πριν συνδεθούν σενάρια",
   "DataSource.ConnectBy": "Σύνδεση με",
   "DataSource.ConnectTimeout": "Χρονικό όριο σύνδεσης (δευτερόλεπτα)",

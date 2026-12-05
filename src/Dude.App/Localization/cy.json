@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Arddull cod SQL",
   "DataSource.Color": "Lliw",
   "DataSource.Comment": "Sylw",
+  "DataSource.ConfirmChoice": "Mae {0} = {1} yn gwanhau diogelwch y cysylltiad ({2}). Ei ddefnyddio beth bynnag?",
+  "DataSource.ConfirmChoiceTitle": "Diogelwch cysylltiad gwannach",
   "DataSource.ConfirmScripts": "Gofyn cyn i sgriptiau gysylltu",
   "DataSource.ConnectBy": "Cysylltu â",
   "DataSource.ConnectTimeout": "Terfyn amser cysylltu (eiliadau)",

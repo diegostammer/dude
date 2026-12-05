@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL kodo stilius",
   "DataSource.Color": "Spalva",
   "DataSource.Comment": "Komentaras",
+  "DataSource.ConfirmChoice": "{0} = {1} susilpnina ryšio saugą ({2}). Vis tiek naudoti?",
+  "DataSource.ConfirmChoiceTitle": "Silpnesnė ryšio sauga",
   "DataSource.ConfirmScripts": "Klausti prieš prisijungiant scenarijams",
   "DataSource.ConnectBy": "Jungtis naudojant",
   "DataSource.ConnectTimeout": "Prisijungimo laiko riba (sekundės)",

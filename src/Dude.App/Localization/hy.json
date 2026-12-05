@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL կոդի ոճ",
   "DataSource.Color": "Գույն",
   "DataSource.Comment": "Մեկնաբանություն",
+  "DataSource.ConfirmChoice": "{0} = {1}-ը թուլացնում է միացման անվտանգությունը ({2}): Միևնույն է օգտագործե՞լ։",
+  "DataSource.ConfirmChoiceTitle": "Միացման ավելի թույլ անվտանգություն",
   "DataSource.ConfirmScripts": "Հարցնել նախքան սկրիպտների միանալը",
   "DataSource.ConnectBy": "Միանալ",
   "DataSource.ConnectTimeout": "Միացման ժամանակի սահման (վայրկյան)",

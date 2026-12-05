@@ -488,6 +488,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             AskAppearance = Appearance.AskAsync,
             AskPath = AskPathAsync,
             AskText = (title, value) => Prompt.AskAsync(title, value),
+            Confirm = Confirm.AskAsync,
         };
         editor.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         editor.ManageProfilesRequested += (_, _) => OpenConnectionProfiles();

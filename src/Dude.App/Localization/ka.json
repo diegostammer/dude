@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL კოდის სტილი",
   "DataSource.Color": "ფერი",
   "DataSource.Comment": "კომენტარი",
+  "DataSource.ConfirmChoice": "{0} = {1} ასუსტებს კავშირის უსაფრთხოებას ({2}). მაინც გამოვიყენო?",
+  "DataSource.ConfirmChoiceTitle": "კავშირის სუსტი უსაფრთხოება",
   "DataSource.ConfirmScripts": "კითხვა სკრიპტების დაკავშირებამდე",
   "DataSource.ConnectBy": "დაკავშირება",
   "DataSource.ConnectTimeout": "დაკავშირების ვადა (წამი)",

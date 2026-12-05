@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL kode-estiloa",
   "DataSource.Color": "Kolorea",
   "DataSource.Comment": "Iruzkina",
+  "DataSource.ConfirmChoice": "{0} = {1} aukerak konexioaren segurtasuna ahultzen du ({2}). Erabili hala ere?",
+  "DataSource.ConfirmChoiceTitle": "Konexio-segurtasun ahulagoa",
   "DataSource.ConfirmScripts": "Galdetu scriptak konektatu aurretik",
   "DataSource.ConnectBy": "Konektatu honekin",
   "DataSource.ConnectTimeout": "Konexioaren denbora-muga (segundoak)",

@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Štýl kódu SQL",
   "DataSource.Color": "Farba",
   "DataSource.Comment": "Komentár",
+  "DataSource.ConfirmChoice": "{0} = {1} oslabuje zabezpečenie pripojenia ({2}). Napriek tomu použiť?",
+  "DataSource.ConfirmChoiceTitle": "Slabšie zabezpečenie pripojenia",
   "DataSource.ConfirmScripts": "Pýtať sa, kým sa pripoja skripty",
   "DataSource.ConnectBy": "Pripojiť pomocou",
   "DataSource.ConnectTimeout": "Časový limit pripojenia (sekundy)",

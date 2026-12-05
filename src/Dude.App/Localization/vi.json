@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Kiểu mã SQL",
   "DataSource.Color": "Màu",
   "DataSource.Comment": "Ghi chú",
+  "DataSource.ConfirmChoice": "{0} = {1} làm yếu bảo mật của kết nối ({2}). Vẫn dùng?",
+  "DataSource.ConfirmChoiceTitle": "Bảo mật kết nối yếu hơn",
   "DataSource.ConfirmScripts": "Hỏi trước khi script kết nối",
   "DataSource.ConnectBy": "Kết nối bằng",
   "DataSource.ConnectTimeout": "Thời gian chờ kết nối (giây)",

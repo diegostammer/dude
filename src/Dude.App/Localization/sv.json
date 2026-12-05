@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL-kodstil",
   "DataSource.Color": "Färg",
   "DataSource.Comment": "Kommentar",
+  "DataSource.ConfirmChoice": "{0} = {1} försvagar anslutningens säkerhet ({2}). Använda ändå?",
+  "DataSource.ConfirmChoiceTitle": "Svagare anslutningssäkerhet",
   "DataSource.ConfirmScripts": "Fråga innan skript ansluter",
   "DataSource.ConnectBy": "Anslut med",
   "DataSource.ConnectTimeout": "Tidsgräns för anslutning (sekunder)",

@@ -53,7 +53,7 @@ public sealed class MySqlDriver : IDriver
                 Choices = ["never", "secure", "always"],
                 ConfirmChoices = ["always"],
             },
-            new("server_spn", DriverPropertyType.Text, null, "Kerberos service principal of MariaDB's GSSAPI authentication, e.g. mariadb/db.example.com (empty: the one the server names).") { Category = "Kerberos" },
+            new("server_spn", DriverPropertyType.Text, null, "Kerberos service principal of MariaDB's GSSAPI authentication, e.g. mariadb/db.example.com; needed when the server's own principal names a realm.") { Category = "Kerberos" },
             new(MySqlKerberos.ConfigProperty, DriverPropertyType.File, null, "Kerberos configuration file (krb5.conf) for the GSSAPI sign-in; empty uses KRB5_CONFIG or the system's.") { Category = "Kerberos" },
             new(MySqlKerberos.CacheProperty, DriverPropertyType.File, null, "Kerberos ticket cache to sign in with; empty uses KRB5CCNAME or the default cache.") { Category = "Kerberos" },
             new(MySqlKerberos.KinitProperty, DriverPropertyType.Boolean, "false", "Get a Kerberos ticket with kinit for the user and password before connecting (into the ticket cache above).") { Category = "Kerberos" },

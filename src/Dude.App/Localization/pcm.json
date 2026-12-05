@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL code style",
   "DataSource.Color": "Colour",
   "DataSource.Comment": "Comment",
+  "DataSource.ConfirmChoice": "{0} = {1} dey make di connection security weak ({2}). You still wan use am?",
+  "DataSource.ConfirmChoiceTitle": "Connection security go weak pass",
   "DataSource.ConfirmScripts": "Ask before scripts connect",
   "DataSource.ConnectBy": "Connect with",
   "DataSource.ConnectTimeout": "Connect timeout (seconds)",

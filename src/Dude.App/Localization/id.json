@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Gaya kode SQL",
   "DataSource.Color": "Warna",
   "DataSource.Comment": "Komentar",
+  "DataSource.ConfirmChoice": "{0} = {1} melemahkan keamanan koneksi ({2}). Tetap gunakan?",
+  "DataSource.ConfirmChoiceTitle": "Keamanan koneksi lebih lemah",
   "DataSource.ConfirmScripts": "Tanya sebelum skrip terhubung",
   "DataSource.ConnectBy": "Hubungkan dengan",
   "DataSource.ConnectTimeout": "Batas waktu koneksi (detik)",

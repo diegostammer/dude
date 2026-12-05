@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Стил на SQL кода",
   "DataSource.Color": "Цвят",
   "DataSource.Comment": "Коментар",
+  "DataSource.ConfirmChoice": "{0} = {1} отслабва защитата на връзката ({2}). Да се използва ли въпреки това?",
+  "DataSource.ConfirmChoiceTitle": "По-слаба защита на връзката",
   "DataSource.ConfirmScripts": "Питане преди скриптове да се свържат",
   "DataSource.ConnectBy": "Свързване чрез",
   "DataSource.ConnectTimeout": "Време за свързване (секунди)",

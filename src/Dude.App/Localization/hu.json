@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL kódstílus",
   "DataSource.Color": "Szín",
   "DataSource.Comment": "Megjegyzés",
+  "DataSource.ConfirmChoice": "{0} = {1} gyengíti a kapcsolat biztonságát ({2}). Mégis használja?",
+  "DataSource.ConfirmChoiceTitle": "Gyengébb kapcsolatbiztonság",
   "DataSource.ConfirmScripts": "Kérdezzen, mielőtt szkriptek csatlakoznak",
   "DataSource.ConnectBy": "Csatlakozás ezzel",
   "DataSource.ConnectTimeout": "Csatlakozási időkorlát (másodperc)",

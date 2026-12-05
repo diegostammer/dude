@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL-koodityyli",
   "DataSource.Color": "Väri",
   "DataSource.Comment": "Kommentti",
+  "DataSource.ConfirmChoice": "{0} = {1} heikentää yhteyden suojausta ({2}). Käytetäänkö silti?",
+  "DataSource.ConfirmChoiceTitle": "Heikompi yhteyden suojaus",
   "DataSource.ConfirmScripts": "Kysy ennen kuin komentosarjat yhdistävät",
   "DataSource.ConnectBy": "Yhdistä käyttäen",
   "DataSource.ConnectTimeout": "Yhteyden aikakatkaisu (sekuntia)",

@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Stil tal-kodiċi SQL",
   "DataSource.Color": "Kulur",
   "DataSource.Comment": "Kumment",
+  "DataSource.ConfirmChoice": "{0} = {1} idgħajjef is-sigurtà tal-konnessjoni ({2}). Tużah xorta waħda?",
+  "DataSource.ConfirmChoiceTitle": "Sigurtà tal-konnessjoni aktar dgħajfa",
   "DataSource.ConfirmScripts": "Staqsi qabel ma skripts jikkonnettjaw",
   "DataSource.ConnectBy": "Ikkonnettja b'",
   "DataSource.ConnectTimeout": "Limitu ta' ħin tal-konnessjoni (sekondi)",

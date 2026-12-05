@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL-kotustílur",
   "DataSource.Color": "Litur",
   "DataSource.Comment": "Viðmerking",
+  "DataSource.ConfirmChoice": "{0} = {1} veikir trygdina í sambandinum ({2}). Nýta tað kortini?",
+  "DataSource.ConfirmChoiceTitle": "Veikari sambandstrygd",
   "DataSource.ConfirmScripts": "Spyr, áðrenn skriftir binda seg í samband",
   "DataSource.ConnectBy": "Bind í samband við",
   "DataSource.ConnectTimeout": "Tíðarmark fyri sambinding (sekund)",

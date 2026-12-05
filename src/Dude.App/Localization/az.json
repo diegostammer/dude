@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL kod üslubu",
   "DataSource.Color": "Rəng",
   "DataSource.Comment": "Şərh",
+  "DataSource.ConfirmChoice": "{0} = {1} bağlantının təhlükəsizliyini zəiflədir ({2}). Yenə də istifadə edilsin?",
+  "DataSource.ConfirmChoiceTitle": "Daha zəif bağlantı təhlükəsizliyi",
   "DataSource.ConfirmScripts": "Skriptlər qoşulmazdan əvvəl soruş",
   "DataSource.ConnectBy": "Bununla qoşul",
   "DataSource.ConnectTimeout": "Qoşulma vaxt həddi (saniyə)",

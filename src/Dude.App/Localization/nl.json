@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL-codestijl",
   "DataSource.Color": "Kleur",
   "DataSource.Comment": "Opmerking",
+  "DataSource.ConfirmChoice": "{0} = {1} verzwakt de beveiliging van de verbinding ({2}). Toch gebruiken?",
+  "DataSource.ConfirmChoiceTitle": "Zwakkere verbindingsbeveiliging",
   "DataSource.ConfirmScripts": "Vragen voordat scripts verbinden",
   "DataSource.ConnectBy": "Verbinden met",
   "DataSource.ConnectTimeout": "Verbindingstime-out (seconden)",

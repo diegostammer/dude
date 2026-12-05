@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "نمط شيفرة SQL",
   "DataSource.Color": "اللون",
   "DataSource.Comment": "تعليق",
+  "DataSource.ConfirmChoice": "{0} = {1} يُضعف أمان الاتصال ({2}). هل تريد استخدامه على أي حال؟",
+  "DataSource.ConfirmChoiceTitle": "أمان اتصال أضعف",
   "DataSource.ConfirmScripts": "السؤال قبل اتصال البرامج النصية",
   "DataSource.ConnectBy": "الاتصال باستخدام",
   "DataSource.ConnectTimeout": "مهلة الاتصال (ثوانٍ)",

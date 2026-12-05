@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL 程式碼風格",
   "DataSource.Color": "色彩",
   "DataSource.Comment": "註解",
+  "DataSource.ConfirmChoice": "{0} = {1} 會降低連線的安全性（{2}）。仍要使用嗎？",
+  "DataSource.ConfirmChoiceTitle": "連線安全性降低",
   "DataSource.ConfirmScripts": "指令碼連線前詢問",
   "DataSource.ConnectBy": "連線方式",
   "DataSource.ConnectTimeout": "連線逾時（秒）",

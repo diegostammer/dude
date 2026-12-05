@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL کوڈ کا انداز",
   "DataSource.Color": "رنگ",
   "DataSource.Comment": "تبصرہ",
+  "DataSource.ConfirmChoice": "{0} = {1} کنکشن کی حفاظت کو کمزور کرتا ہے ({2})۔ پھر بھی استعمال کریں؟",
+  "DataSource.ConfirmChoiceTitle": "کنکشن کی کمزور حفاظت",
   "DataSource.ConfirmScripts": "اسکرپٹس کے جڑنے سے پہلے پوچھیں",
   "DataSource.ConnectBy": "اس سے جڑیں",
   "DataSource.ConnectTimeout": "کنکشن ٹائم آؤٹ (سیکنڈ)",

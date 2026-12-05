@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Stíl chóid SQL",
   "DataSource.Color": "Dath",
   "DataSource.Comment": "Nóta tráchta",
+  "DataSource.ConfirmChoice": "Laghdaíonn {0} = {1} slándáil an naisc ({2}). É a úsáid mar sin féin?",
+  "DataSource.ConfirmChoiceTitle": "Slándáil naisc níos laige",
   "DataSource.ConfirmScripts": "Fiafraigh sula gceanglaíonn scripteanna",
   "DataSource.ConnectBy": "Ceangail le",
   "DataSource.ConnectTimeout": "Teorainn ama ceangail (soicindí)",

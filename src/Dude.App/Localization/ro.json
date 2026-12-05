@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Stil de cod SQL",
   "DataSource.Color": "Culoare",
   "DataSource.Comment": "Comentariu",
+  "DataSource.ConfirmChoice": "{0} = {1} slăbește securitatea conexiunii ({2}). Folosiți totuși?",
+  "DataSource.ConfirmChoiceTitle": "Securitate mai slabă a conexiunii",
   "DataSource.ConfirmScripts": "Întreabă înainte ca scripturile să se conecteze",
   "DataSource.ConnectBy": "Conectare cu",
   "DataSource.ConnectTimeout": "Timp limită de conectare (secunde)",

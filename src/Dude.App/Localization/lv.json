@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL koda stils",
   "DataSource.Color": "Krāsa",
   "DataSource.Comment": "Komentārs",
+  "DataSource.ConfirmChoice": "{0} = {1} vājina savienojuma drošību ({2}). Tomēr izmantot?",
+  "DataSource.ConfirmChoiceTitle": "Vājāka savienojuma drošība",
   "DataSource.ConfirmScripts": "Jautāt, pirms skripti savienojas",
   "DataSource.ConnectBy": "Savienot ar",
   "DataSource.ConnectTimeout": "Savienojuma noildze (sekundes)",

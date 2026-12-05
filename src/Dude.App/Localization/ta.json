@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL குறியீட்டு நடை",
   "DataSource.Color": "நிறம்",
   "DataSource.Comment": "குறிப்பு",
+  "DataSource.ConfirmChoice": "{0} = {1} இணைப்பின் பாதுகாப்பைப் பலவீனப்படுத்துகிறது ({2}). இருந்தாலும் பயன்படுத்தவா?",
+  "DataSource.ConfirmChoiceTitle": "பலவீனமான இணைப்புப் பாதுகாப்பு",
   "DataSource.ConfirmScripts": "ஸ்கிரிப்டுகள் இணைவதற்கு முன் கேள்",
   "DataSource.ConnectBy": "இதனுடன் இணை",
   "DataSource.ConnectTimeout": "இணைப்பு நேர வரம்பு (விநாடிகள்)",

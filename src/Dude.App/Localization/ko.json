@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL 코드 스타일",
   "DataSource.Color": "색상",
   "DataSource.Comment": "주석",
+  "DataSource.ConfirmChoice": "{0} = {1}은(는) 연결 보안을 약화합니다 ({2}). 그래도 사용하시겠습니까?",
+  "DataSource.ConfirmChoiceTitle": "연결 보안 약화",
   "DataSource.ConfirmScripts": "스크립트가 연결하기 전에 묻기",
   "DataSource.ConnectBy": "연결 방식",
   "DataSource.ConnectTimeout": "연결 시간 제한(초)",

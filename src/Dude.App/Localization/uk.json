@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Стиль коду SQL",
   "DataSource.Color": "Колір",
   "DataSource.Comment": "Коментар",
+  "DataSource.ConfirmChoice": "{0} = {1} послаблює захист з'єднання ({2}). Все одно використати?",
+  "DataSource.ConfirmChoiceTitle": "Слабший захист з'єднання",
   "DataSource.ConfirmScripts": "Питати перед підключенням скриптів",
   "DataSource.ConnectBy": "Підключатися через",
   "DataSource.ConnectTimeout": "Тайм-аут підключення (секунди)",

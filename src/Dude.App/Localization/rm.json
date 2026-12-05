@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Stil dal code SQL",
   "DataSource.Color": "Colur",
   "DataSource.Comment": "Commentari",
+  "DataSource.ConfirmChoice": "{0} = {1} debilitescha la segirezza da la colliaziun ({2}). L'utilisar tuttina?",
+  "DataSource.ConfirmChoiceTitle": "Segirezza da la colliaziun pli flaivla",
   "DataSource.ConfirmScripts": "Dumandar avant che scripts sa collian",
   "DataSource.ConnectBy": "Colliar cun",
   "DataSource.ConnectTimeout": "Temp d'aspectar per colliar (secundas)",

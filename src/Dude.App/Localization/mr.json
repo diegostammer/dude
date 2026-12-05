@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL कोड शैली",
   "DataSource.Color": "रंग",
   "DataSource.Comment": "टिप्पणी",
+  "DataSource.ConfirmChoice": "{0} = {1} कनेक्शनची सुरक्षा कमकुवत करते ({2}). तरीही वापरायचे?",
+  "DataSource.ConfirmChoiceTitle": "कमकुवत कनेक्शन सुरक्षा",
   "DataSource.ConfirmScripts": "स्क्रिप्ट कनेक्ट होण्यापूर्वी विचारा",
   "DataSource.ConnectBy": "याने जोडा",
   "DataSource.ConnectTimeout": "कनेक्ट टाइमआउट (सेकंद)",

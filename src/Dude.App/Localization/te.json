@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL కోడ్ శైలి",
   "DataSource.Color": "రంగు",
   "DataSource.Comment": "వ్యాఖ్య",
+  "DataSource.ConfirmChoice": "{0} = {1} కనెక్షన్ భద్రతను బలహీనపరుస్తుంది ({2}). అయినా ఉపయోగించాలా?",
+  "DataSource.ConfirmChoiceTitle": "బలహీనమైన కనెక్షన్ భద్రత",
   "DataSource.ConfirmScripts": "స్క్రిప్ట్‌లు కనెక్ట్ అయ్యే ముందు అడుగు",
   "DataSource.ConnectBy": "దీనితో కనెక్ట్ అవ్వు",
   "DataSource.ConnectTimeout": "కనెక్ట్ సమయ పరిమితి (సెకన్లు)",

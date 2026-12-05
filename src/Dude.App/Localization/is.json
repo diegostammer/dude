@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL-kóðastíll",
   "DataSource.Color": "Litur",
   "DataSource.Comment": "Athugasemd",
+  "DataSource.ConfirmChoice": "{0} = {1} veikir öryggi tengingarinnar ({2}). Nota samt?",
+  "DataSource.ConfirmChoiceTitle": "Veikara tengingaröryggi",
   "DataSource.ConfirmScripts": "Spyrja áður en skriftur tengjast",
   "DataSource.ConnectBy": "Tengjast með",
   "DataSource.ConnectTimeout": "Tímamörk tengingar (sekúndur)",

@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL kod stili",
   "DataSource.Color": "Renk",
   "DataSource.Comment": "Açıklama",
+  "DataSource.ConfirmChoice": "{0} = {1} bağlantının güvenliğini zayıflatır ({2}). Yine de kullanılsın mı?",
+  "DataSource.ConfirmChoiceTitle": "Daha zayıf bağlantı güvenliği",
   "DataSource.ConfirmScripts": "Betikler bağlanmadan önce sor",
   "DataSource.ConnectBy": "Şununla bağlan",
   "DataSource.ConnectTimeout": "Bağlantı zaman aşımı (saniye)",

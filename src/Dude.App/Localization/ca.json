@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Estil de codi SQL",
   "DataSource.Color": "Color",
   "DataSource.Comment": "Comentari",
+  "DataSource.ConfirmChoice": "{0} = {1} afebleix la seguretat de la connexió ({2}). Voleu fer-lo servir igualment?",
+  "DataSource.ConfirmChoiceTitle": "Seguretat de connexió més feble",
   "DataSource.ConfirmScripts": "Pregunta abans que els scripts es connectin",
   "DataSource.ConnectBy": "Connecta amb",
   "DataSource.ConnectTimeout": "Temps d’espera de connexió (segons)",

@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "Slog kode SQL",
   "DataSource.Color": "Barva",
   "DataSource.Comment": "Komentar",
+  "DataSource.ConfirmChoice": "{0} = {1} oslabi varnost povezave ({2}). Vseeno uporabim?",
+  "DataSource.ConfirmChoiceTitle": "Šibkejša varnost povezave",
   "DataSource.ConfirmScripts": "Vprašaj, preden se povežejo skripti",
   "DataSource.ConnectBy": "Poveži z",
   "DataSource.ConnectTimeout": "Časovna omejitev povezave (sekunde)",

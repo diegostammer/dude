@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL-Codestil",
   "DataSource.Color": "Farbe",
   "DataSource.Comment": "Kommentar",
+  "DataSource.ConfirmChoice": "{0} = {1} schwächt die Sicherheit der Verbindung ({2}). Trotzdem verwenden?",
+  "DataSource.ConfirmChoiceTitle": "Schwächere Verbindungssicherheit",
   "DataSource.ConfirmScripts": "Vor Verbindungen aus Skripten fragen",
   "DataSource.ConnectBy": "Verbinden mit",
   "DataSource.ConnectTimeout": "Verbindungs-Timeout (Sekunden)",

@@ -647,6 +647,8 @@
   "DataSource.CodeStyle": "SQL-koodi stiil",
   "DataSource.Color": "Värv",
   "DataSource.Comment": "Kommentaar",
+  "DataSource.ConfirmChoice": "{0} = {1} nõrgendab ühenduse turvet ({2}). Kas kasutada siiski?",
+  "DataSource.ConfirmChoiceTitle": "Nõrgem ühenduse turve",
   "DataSource.ConfirmScripts": "Küsi enne, kui skriptid ühenduvad",
   "DataSource.ConnectBy": "Ühenda kasutades",
   "DataSource.ConnectTimeout": "Ühenduse ajalõpp (sekundid)",
