@@ -38,7 +38,14 @@ public sealed class DefinitionUnitTests
     }
 
     [Theory]
+    [InlineData("int", "5", "5")]
     [InlineData("bigint", "5", "5")]
+    [InlineData("smallint", "5", "5")]
+    [InlineData("tinyint", "5", "5")]
+    [InlineData("numeric", "1.5", "1.5")]
+    [InlineData("float", "1.5", "1.5")]
+    [InlineData("real", "1.5", "1.5")]
+    [InlineData("smallmoney", "2.00", "2.00")]
     [InlineData("decimal", "1.5", "1.5")]
     [InlineData("money", "2.00", "2.00")]
     [InlineData("bit", "1", "1")]

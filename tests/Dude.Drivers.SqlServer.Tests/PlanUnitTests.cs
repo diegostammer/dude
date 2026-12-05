@@ -144,4 +144,30 @@ public sealed class PlanUnitTests
                 new XElement(ns + "ColumnGroup", new XAttribute("Usage", "EQUALITY"), new XElement(ns + "Column", new XAttribute("Name", "[k]"))))));
         SqlServerSession.MissingIndexes(keysOnly).ShouldBe("CREATE NONCLUSTERED INDEX [IX_suggested] ON [s].[t] ([k]); -- impact 10%");
     }
+
+    [Fact]
+    public void Missing_attributes_and_operators_that_never_ran()
+    {
+        const string timed = """<StmtSimple StatementText="SELECT 1" StatementType="SELECT"><QueryPlan CompileTime="2"><QueryTimeStats ElapsedTime="4" /></QueryPlan></StmtSimple>""";
+        const string untimed = """
+            <StmtSimple StatementText="SELECT 2" StatementType="SELECT">
+              <QueryPlan>
+                <MissingIndexes><MissingIndexGroup><MissingIndex><ColumnGroup Usage="INEQUALITY"><Column Name="[k]" /></ColumnGroup></MissingIndex></MissingIndexGroup></MissingIndexes>
+                <RelOp PhysicalOp="Filter" LogicalOp="Filter">
+                  <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="0" ActualExecutions="0" /></RunTimeInformation>
+                </RelOp>
+              </QueryPlan>
+            </StmtSimple>
+            """;
+        var plan = SqlServerSession.ParsePlans([Document(timed + untimed)], analyzed: true);
+        plan.PlanningMs.ShouldBe(2);
+        plan.ExecutionMs.ShouldBe(4);
+        var second = plan.Root.Children[1];
+        second.Details["Missing indexes"].ShouldBe("CREATE NONCLUSTERED INDEX [IX_suggested] ON . ([k]); -- impact %");
+        var filter = second.Children.Single();
+        filter.Loops.ShouldBe(0);
+        filter.ActualRows.ShouldBe(0);
+        filter.ActualTotalMs.ShouldBeNull();
+        filter.EstimatedRows.ShouldBeNull();
+    }
 }

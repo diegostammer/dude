@@ -18,9 +18,6 @@ namespace Dude.Drivers.SqlServer;
 /// </summary>
 public sealed partial class SqlServerSession : IDbSession
 {
-    /// <summary>The message number SqlClient gives a statement the client cancelled ("Operation cancelled by user").</summary>
-    internal const int Cancelled = 0;
-
     private readonly SqlConnection _connection;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly object _pendingLock = new();
@@ -525,20 +522,13 @@ public sealed partial class SqlServerSession : IDbSession
             return;
         }
 
-        if (message.Severity == MessageSeverity.Error && message.Code == Cancelled.ToString(CultureInfo.InvariantCulture))
+        if (message.Severity == MessageSeverity.Error && _requestError is null)
         {
-            _cancelRequested = true;
+            _requestError = message;
         }
         else
         {
-            if (message.Severity == MessageSeverity.Error && _requestError is null)
-            {
-                _requestError = message;
-            }
-            else
-            {
-                Buffer(new MessageEvent(message));
-            }
+            Buffer(new MessageEvent(message));
         }
     }
 
@@ -558,12 +548,13 @@ public sealed partial class SqlServerSession : IDbSession
     /// <summary>A failure of the whole request: its first error, positioned at the line the server named.</summary>
     internal static ServerMessage ToMessage(SqlException e, string sql)
     {
-        var first = e.Errors.Count > 0 ? e.Errors[0] : null;
+        // SqlClient raises a SqlException with at least one error (its Number is the first error's).
+        var first = e.Errors[0];
         return new ServerMessage(MessageSeverity.Error, e.Message)
         {
             Code = e.Number.ToString(CultureInfo.InvariantCulture),
-            Detail = first is null ? null : Detail(first.Class, first.State, first.LineNumber, first.Procedure),
-            Position = first is null ? null : SqlServerText.LineStart(sql, first.LineNumber),
+            Detail = Detail(first.Class, first.State, first.LineNumber, first.Procedure),
+            Position = SqlServerText.LineStart(sql, first.LineNumber),
         };
     }
 

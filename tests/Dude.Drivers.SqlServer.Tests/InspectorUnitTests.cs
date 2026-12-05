@@ -281,4 +281,41 @@ public sealed class InspectorUnitTests
         parameters.ShouldBe(["a", "t"]);
         S.QualifiedName(new DbObject(ObjectKind.Table, "loose")).ShouldBe("loose");
     }
+
+    [Theory]
+    [InlineData("U", ObjectKind.Table)]
+    [InlineData("ET", ObjectKind.Table)]
+    [InlineData("V", ObjectKind.View)]
+    [InlineData("P", ObjectKind.Procedure)]
+    [InlineData("PC", ObjectKind.Procedure)]
+    [InlineData("X", ObjectKind.Procedure)]
+    [InlineData("RF", ObjectKind.Procedure)]
+    [InlineData("FN", ObjectKind.Function)]
+    [InlineData("IF", ObjectKind.Function)]
+    [InlineData("TF", ObjectKind.Function)]
+    [InlineData("FS", ObjectKind.Function)]
+    [InlineData("FT", ObjectKind.Function)]
+    [InlineData("AF", ObjectKind.Aggregate)]
+    [InlineData("SN", ObjectKind.Synonym)]
+    [InlineData("SO", ObjectKind.Sequence)]
+    [InlineData("TR", null)]
+    [InlineData("PK", null)]
+    public void Every_object_type_has_its_kind(string type, ObjectKind? kind) => S.KindOf(type + " ").ShouldBe(kind);
+
+    [Theory]
+    [InlineData(229)]
+    [InlineData(230)]
+    [InlineData(297)]
+    [InlineData(300)]
+    [InlineData(15151)]
+    [InlineData(15247)]
+    [InlineData(916)]
+    [InlineData(4060)]
+    [InlineData(208)]
+    [InlineData(207)]
+    [InlineData(2812)]
+    public void Every_tolerated_error(int number) => S.IsMissingPermission(number).ShouldBeTrue();
+
+    [Fact]
+    public void Floats_with_a_smaller_mantissa() => S.TypeText("float", "sys", false, 4, 24, 0).ShouldBe("float(24)");
 }

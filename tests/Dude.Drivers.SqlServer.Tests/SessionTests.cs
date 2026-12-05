@@ -462,6 +462,7 @@ public sealed class SessionTests(SqlServerFixture server)
     public async Task Server_messages_outside_a_request_are_raised_as_events()
     {
         await using var session = await server.OpenAsync();
+        await session.RunSilentAsync("PRINT 'nobody listens'", Ct);
         var messages = new List<ServerMessage>();
         session.MessageReceived += (_, m) => messages.Add(m);
         await session.RunSilentAsync("PRINT 'outside'", Ct);

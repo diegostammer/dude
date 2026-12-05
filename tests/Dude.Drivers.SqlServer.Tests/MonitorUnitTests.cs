@@ -83,7 +83,7 @@ public sealed class MonitorUnitTests
 
         var variables = S.Variables(
             [["max degree of parallelism", "0", "Maximum parallelism", true, true, "4"], ["remote access", "1", "Remote access", false, false, "1"], ["odd", null, null, false, true, null]],
-            [["MAXDOP", "0", "1"], ["LEGACY_CARDINALITY_ESTIMATION", "0", null]],
+            [["MAXDOP", "0", "1"], ["LEGACY_CARDINALITY_ESTIMATION", "0", null], ["IDENTITY_CACHE", null, null]],
             [["textsize", "2147483647"], ["isolation level", null]]);
         var maxdop = variables.Single(v => v.Name == "max degree of parallelism");
         maxdop.Description.ShouldBe("Maximum parallelism (configured 4, applies after RECONFIGURE or a restart)");
@@ -93,7 +93,8 @@ public sealed class MonitorUnitTests
         variables.Single(v => v.Name == "MAXDOP").Description.ShouldBe("On secondary replicas: 1");
         variables.Single(v => v.Name == "LEGACY_CARDINALITY_ESTIMATION").Description.ShouldBeNull();
         variables.Single(v => v.Name == "isolation level").Value.ShouldBeEmpty();
-        variables.Select(v => v.Name).ShouldBe(["isolation level", "LEGACY_CARDINALITY_ESTIMATION", "max degree of parallelism", "MAXDOP", "odd", "remote access", "textsize"]);
+        variables.Single(v => v.Name == "IDENTITY_CACHE").Value.ShouldBeEmpty();
+        variables.Select(v => v.Name).ShouldBe(["IDENTITY_CACHE", "isolation level", "LEGACY_CARDINALITY_ESTIMATION", "max degree of parallelism", "MAXDOP", "odd", "remote access", "textsize"]);
     }
 
     [Fact]
