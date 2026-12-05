@@ -476,11 +476,11 @@
               <MenuItem Name="GroupBy" Header="{l:Tr Table.GroupByColumn}" />
               <MenuItem Name="HeatmapColumn" Header="{l:Tr Table.HeatmapToggle}" />
               <MenuItem Name="PinColumn" Header="{l:Tr Table.PinToggle}" />
-              <MenuItem Name="WrapColumn" Header="{l:Tr Table.WrapToggle}" />
               <MenuItem Name="HideColumn" Header="{l:Tr Table.HideColumn}" />
               <MenuItem Header="{l:Tr Table.ColumnTools}">
                 <MenuItem Name="ColumnStats" Header="{l:Tr Table.ColumnStats}" />
                 <MenuItem Name="StripeColumn" Header="{l:Tr Table.StripeColumn}" />
+                <MenuItem Name="WrapColumn" Header="{l:Tr Table.WrapToggle}" />
                 <MenuItem Name="HighlightRows" Header="{l:Tr Table.Highlight}" />
                 <MenuItem Name="ClearHighlights" Header="{l:Tr Table.ClearHighlights}" />
                 <Separator />

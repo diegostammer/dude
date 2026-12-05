@@ -177,7 +177,7 @@ public abstract class MySqlTableDataUiTestsBase(MySqlServerUi my, bool mariaDb) 
             // The data editor: the cells' menu and the column manager wrap one column.
             var editor = await u.OpenTable(h, db, "notes");
             var table = h.Grid();
-            u.ChooseFromCellMenu(table, 0, "note", T("Table.WrapToggle"));
+            u.ChooseFromCellMenu(table, 0, "note", T("Table.ColumnTools"), T("Table.WrapToggle"));
             editor.Wraps(1).ShouldBeTrue();
             double.IsNaN(h.Grid().RowHeight).ShouldBeTrue();
             LongText(h.Grid()).TextWrapping.ShouldBe(TextWrapping.Wrap);
