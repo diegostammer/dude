@@ -536,6 +536,7 @@ public class DriverContractTests
         driver.ModelSql.ShouldBeNull("drivers without model engineering have none");
         driver.Debugger.ShouldBeNull("drivers without a routine debugger have none");
         driver.RoutineCaller.ShouldBeNull("drivers without a routine caller have none");
+        Should.NotThrow(driver.ClearPools, "drivers without a pool have nothing to clear");
     }
 
     [Fact]

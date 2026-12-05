@@ -29,6 +29,7 @@ public sealed class SqlServerDriver : IDriver
     public const string LockTimeout = "lock_timeout";
     public const string InitCommand = "init_command";
     public const string ApplicationName = "application_name";
+    public const string Pooling = "pooling";
 
     /// <summary>The default instance's named pipe on this computer.</summary>
     public const string DefaultPipe = @"\\.\pipe\sql\query";
@@ -83,6 +84,8 @@ public sealed class SqlServerDriver : IDriver
             new(MultiSubnetFailover, DriverPropertyType.Boolean, "false", "Try every address of an availability group listener in parallel, for faster failover across subnets.") { Category = "High availability" },
             new(FailoverPartner, DriverPropertyType.Text, null, "The mirroring partner to connect to when the principal server is not available.") { Category = "High availability" },
             new(PacketSize, DriverPropertyType.Number, "8000", "Bytes per network packet (512 to 32767).") { Category = "Network" },
+            new(Pooling, DriverPropertyType.Boolean, "false",
+                "Keep the server connection of a closed session in the client's pool so the next one (a tool, a test, a reconnect) reuses it without logging in again; Clear connection pools closes the idle ones.") { Category = "Network" },
             new(AdminConnection, DriverPropertyType.Boolean, "false", "Use the dedicated administrator connection (sysadmin only; one at a time).") { Category = "Network" },
             new(ColumnEncryption, DriverPropertyType.Boolean, "false", "Always Encrypted: decrypt encrypted columns and encrypt parameters for them (needs access to the column master keys).") { Category = "Always Encrypted" },
             new(AttestationProtocol, DriverPropertyType.Choice, null, "Secure enclave attestation protocol for Always Encrypted with secure enclaves.")
@@ -110,6 +113,9 @@ public sealed class SqlServerDriver : IDriver
     public ConnectionSettings ParseUrl(string url) => SqlServerUrl.Parse(url);
 
     public string BuildUrl(ConnectionSettings settings) => SqlServerUrl.Build(settings);
+
+    /// <summary>Closes every idle pooled connection (sessions opened with the pooling property).</summary>
+    public void ClearPools() => SqlConnection.ClearAllPools();
 
     public async Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default)
     {
@@ -207,6 +213,9 @@ public sealed class SqlServerDriver : IDriver
                     break;
                 case MultiSubnetFailover:
                     builder.MultiSubnetFailover = bool.Parse(value);
+                    break;
+                case Pooling:
+                    builder.Pooling = bool.Parse(value);
                     break;
                 case ServerSpn:
                     builder.ServerSPN = value;

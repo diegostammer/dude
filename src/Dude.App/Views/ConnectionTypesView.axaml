@@ -42,7 +42,7 @@
     <!-- The selected type -->
     <ScrollViewer Grid.Column="1" Margin="24,0,0,0" IsVisible="{Binding HasSelection}">
       <StackPanel Spacing="8" MaxWidth="560" HorizontalAlignment="Left">
-        <Grid ColumnDefinitions="240,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+        <Grid ColumnDefinitions="240,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
           <TextBlock Classes="label" Text="{l:Tr Types.Name}" />
           <TextBox Grid.Column="1" Name="TypeName" Text="{Binding Name}" AutomationProperties.Name="{l:Tr Types.Name}" />
           <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr DataSource.Color}" />
@@ -59,7 +59,9 @@
           <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding SafeModes}" SelectedItem="{Binding SafeMode}" AutomationProperties.Name="{l:Tr Types.SafeMode}" />
           <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Types.IdleMinutes}" />
           <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding IdleTransactionMinutes}" Width="100" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Types.IdleMinutes}" />
-          <CheckBox Grid.Row="5" Grid.Column="1" IsChecked="{Binding Watermark}" Content="{l:Tr Types.Watermark}" AutomationProperties.Name="{l:Tr Types.Watermark}" />
+          <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr Types.IdleDisconnect}" />
+          <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding IdleDisconnectMinutes}" Width="100" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr Types.IdleDisconnect}" />
+          <CheckBox Grid.Row="6" Grid.Column="1" IsChecked="{Binding Watermark}" Content="{l:Tr Types.Watermark}" AutomationProperties.Name="{l:Tr Types.Watermark}" />
         </Grid>
         <!-- The watermark's own text, size and colour -->
         <Grid ColumnDefinitions="240,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" IsEnabled="{Binding Watermark}">

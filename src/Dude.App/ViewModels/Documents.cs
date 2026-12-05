@@ -616,5 +616,5 @@ public static class DataSourceLook
         ConnectionTypes.ColorOf(source, services.DataSources.ConnectionTypes);
 
     public static string Icon(AppServices services, DataSource source) =>
-        source.Icon ?? ConnectionTypes.Find(source.ConnectionType, services.DataSources.ConnectionTypes).Icon ?? "Database";
+        source.Icon ?? ConnectionTypes.Find(source.ConnectionType, services.DataSources.ConnectionTypes).Icon ?? CloudHosts.DefaultIcon(source);
 }

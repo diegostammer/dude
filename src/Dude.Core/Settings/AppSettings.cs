@@ -398,6 +398,9 @@ public sealed class ConnectivitySettings
 
     /// <summary>Cloud accounts the cloud explorer lists databases of.</summary>
     public List<Connections.Cloud.CloudAccount> CloudAccounts { get; set; } = [];
+
+    /// <summary>Ask before connecting to what a command line or a dude:// link names (it may come from a web page or a script).</summary>
+    public bool ConfirmCommandLineConnections { get; set; }
 }
 
 public sealed class SecuritySettings

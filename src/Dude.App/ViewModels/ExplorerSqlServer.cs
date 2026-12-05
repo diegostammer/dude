@@ -24,6 +24,17 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public void OpenSqlServerAdmin() => OpenSqlServerTool(MsAdminViewModel.KindName);
 
+    /// <summary>Closes the idle pooled connections of the SQL Server driver (sessions with the pooling property on).</summary>
+    [RelayCommand]
+    public void ClearConnectionPools()
+    {
+        if (IsSqlServerSource)
+        {
+            Services.Drivers.Get(SqlServerTools.DriverId).ClearPools();
+            Services.Notifications.Post(Localization.Loc.Instance["Explorer.ClearPools"], Localization.Loc.Instance["Explorer.PoolsCleared"], Core.Notifications.NotificationSeverity.Info, "connections");
+        }
+    }
+
     [RelayCommand]
     public void OpenSqlServerLogs() => OpenSqlServerTool(MsLogViewModel.KindName);
 

@@ -81,7 +81,7 @@ public sealed partial class DataSourceNode : ExplorerNode
     public IReadOnlyList<TagChip> TagChips => Owner.Chips(Source.Tags);
 
     /// <summary>The data source's own icon, else its connection type's, else a database.</summary>
-    public override string Icon => Source.Icon ?? Type.Icon ?? "Database";
+    public override string Icon => Source.Icon ?? Type.Icon ?? CloudHosts.DefaultIcon(Source);
 
     /// <summary>Where it connects; nothing in privacy mode.</summary>
     public override string? Detail => Owner.Options.HideHosts ? null : Source.WithActiveVariant() is var shown && shown.Database is null ? shown.Host : $"{shown.Database}@{shown.Host}";
