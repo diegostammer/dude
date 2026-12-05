@@ -30,6 +30,9 @@ public sealed class MySqlServerUi : IAsyncLifetime
 
     public int Port => _container!.GetMappedPublicPort(3306);
 
+    /// <summary>The container's name (for tools run inside it with docker exec).</summary>
+    public string Name => _container!.Name.TrimStart('/');
+
     /// <summary>The server's address on Docker's default bridge, as an SSH bastion there reaches it.</summary>
     public string IpAddress => _container!.IpAddress;
 

@@ -247,7 +247,8 @@ public abstract partial class BackupToolDocument : SourceDocument
         nameof(DumpOptions.NoPrivileges), nameof(RestoreOptions.SingleTransaction), nameof(RestoreOptions.ExitOnError), nameof(RestoreOptions.Schemas),
         nameof(RestoreOptions.Tables), nameof(GlobalsOptions.RolesOnly), nameof(GlobalsOptions.TablespacesOnly), nameof(GlobalsOptions.NoRolePasswords),
         nameof(DumpOptions.Routines), nameof(DumpOptions.Events), nameof(DumpOptions.Triggers), nameof(DumpOptions.ExtendedInserts), nameof(DumpOptions.Comments),
-        nameof(DumpOptions.StripDefiners), nameof(DumpOptions.HexBlob), nameof(DumpOptions.Consistency),
+        nameof(DumpOptions.StripDefiners), nameof(DumpOptions.HexBlob), nameof(DumpOptions.Consistency), nameof(DumpOptions.InsertMode),
+        nameof(DumpOptions.Quoting), nameof(DumpOptions.AddLocks),
     ];
 
     /// <summary>Text of the run button ("Back up", "Restore").</summary>
@@ -615,6 +616,10 @@ public abstract partial class BackupToolDocument : SourceDocument
     {
         _ready = true;
         Apply(Services.SavedTasks.Defaults(ToolsKey));
+        if (Source.DriverId == "mysql" && Services.Settings.Current.DatabaseTools.MySqlFolder.Trim() is { Length: > 0 } folder)
+        {
+            ToolsFolder = folder; // the folder set in the settings wins over the one used last
+        }
     }
 
     public override Dictionary<string, string> CaptureState()
@@ -688,7 +693,9 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
         Format = Formats.FirstOrDefault(f => f.Value == DumpFormat.Custom) ?? Formats[0];
         Content = Contents[0];
         Consistency = Consistencies[0];
-        FilePath = Path.Combine(services.Platform.HomeDirectory, "{database}-{date}.dump");
+        InsertMode = InsertModes[0];
+        Quoting = Quotings[0];
+        FilePath = Path.Combine(services.Settings.Current.DatabaseTools.BackupFolder.Trim() is { Length: > 0 } folder ? folder : services.Platform.HomeDirectory, "{database}-{date}.dump");
         LoadObjects(model?.Invoke(), preselect);
         Initialize();
     }
@@ -712,7 +719,7 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
     public IReadOnlyList<Choice<BackupScope>> Scopes { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDatabase), nameof(IsGlobals))]
+    [NotifyPropertyChangedFor(nameof(IsDatabase), nameof(IsGlobals), nameof(ShowsRowOptions))]
     public partial Choice<BackupScope> Scope { get; set; }
 
     public bool IsDatabase => Scope.Value == BackupScope.Database;
@@ -761,6 +768,30 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
 
     [ObservableProperty]
     public partial bool HexBlob { get; set; }
+
+    /// <summary>The engine's dumps (its tool's and the built-in one) choose how rows are written and names quoted (MySQL, MariaDB).</summary>
+    public bool ShowsRowOptions => IsDatabase && Tools?.FlagOf(nameof(DumpOptions.InsertMode)) is not null;
+
+    public IReadOnlyList<Choice<DumpInsertMode>> InsertModes { get; } =
+    [
+        new(DumpInsertMode.Insert, "INSERT"), new(DumpInsertMode.Replace, "REPLACE"), new(DumpInsertMode.Ignore, "INSERT IGNORE"),
+    ];
+
+    [ObservableProperty]
+    public partial Choice<DumpInsertMode> InsertMode { get; set; }
+
+    public IReadOnlyList<Choice<DumpQuoting>> Quotings { get; } =
+    [
+        new(DumpQuoting.Default, Loc.Instance["Backup.Quoting.Default"]), new(DumpQuoting.All, Loc.Instance["Backup.Quoting.All"]),
+        new(DumpQuoting.Minimal, Loc.Instance["Backup.Quoting.Minimal"]),
+    ];
+
+    [ObservableProperty]
+    public partial Choice<DumpQuoting> Quoting { get; set; }
+
+    /// <summary>Each table's rows between LOCK TABLES and UNLOCK TABLES in the dump.</summary>
+    [ObservableProperty]
+    public partial bool AddLocks { get; set; } = true;
 
     protected override void ProductChanged()
     {
@@ -902,6 +933,9 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
         Comments = Comments,
         StripDefiners = StripDefiners,
         HexBlob = HexBlob,
+        InsertMode = InsertMode.Value,
+        Quoting = Quoting.Value,
+        AddLocks = AddLocks,
     };
 
     private GlobalsOptions Globals(string file) => new()
@@ -960,6 +994,9 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
         state["comments"] = Text(Comments);
         state["stripDefiners"] = Text(StripDefiners);
         state["hexBlob"] = Text(HexBlob);
+        state["insertMode"] = InsertMode.Value.ToString();
+        state["quoting"] = Quoting.Value.ToString();
+        state["addLocks"] = Text(AddLocks);
         state["compression"] = Compression?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         state["jobs"] = Jobs.ToString(CultureInfo.InvariantCulture);
         state["encoding"] = Encoding;
@@ -989,6 +1026,9 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
         Comments = Flag(state, "comments", Comments);
         StripDefiners = Flag(state, "stripDefiners", StripDefiners);
         HexBlob = Flag(state, "hexBlob", HexBlob);
+        InsertMode = Pick(InsertModes, state, "insertMode", InsertMode);
+        Quoting = Pick(Quotings, state, "quoting", Quoting);
+        AddLocks = Flag(state, "addLocks", AddLocks);
         if (state.TryGetValue("compression", out var compression))
         {
             Compression = decimal.TryParse(compression, NumberStyles.Number, CultureInfo.InvariantCulture, out var level) ? level : null;
@@ -1089,6 +1129,34 @@ public sealed partial class RestoreDocumentViewModel : BackupToolDocument
     [ObservableProperty]
     public partial string Tables { get; set; } = string.Empty;
 
+    /// <summary>The tables of a dump folder (MySQL Shell's): the checked ones are restored, all when none is.</summary>
+    public ObservableCollection<DumpObjectChoice> FolderTables { get; } = [];
+
+    public bool HasFolderTables => FolderTables.Count > 0;
+
+    /// <summary>The tables a MySQL Shell dump folder holds: one "schema@table.json" file each (names percent-encoded).</summary>
+    public static IReadOnlyList<DumpObject> DumpFolderTables(string folder) =>
+        !System.IO.Directory.Exists(folder)
+            ? []
+            : [.. System.IO.Directory.EnumerateFiles(folder, "*@*.json")
+                .Select(f => Path.GetFileNameWithoutExtension(f).Split('@'))
+                .Where(p => p is [{ Length: > 0 }, { Length: > 0 }])
+                .Select(p => new DumpObject(Uri.UnescapeDataString(p[0]), Uri.UnescapeDataString(p[1])))
+                .OrderBy(o => o.ToString(), StringComparer.Ordinal)];
+
+    private void LoadFolderTables(string folder)
+    {
+        FolderTables.Clear();
+        foreach (var table in Format.Value == DumpFormat.Directory ? DumpFolderTables(folder) : [])
+        {
+            var choice = new DumpObjectChoice(table.Schema, table.Table);
+            choice.PropertyChanged += (_, _) => Refresh();
+            FolderTables.Add(choice);
+        }
+
+        OnPropertyChanged(nameof(HasFolderTables));
+    }
+
     public override string RunLabel => Loc.Instance["Restore.Run"];
 
     public override string CopyLabel => Loc.Instance["Restore.CopyIn"];
@@ -1101,6 +1169,8 @@ public sealed partial class RestoreDocumentViewModel : BackupToolDocument
         {
             Format = Formats.First(f => f.Value == format);
         }
+
+        LoadFolderTables(local);
     }
 
     public RestoreOptions Options(string file) => new()
@@ -1109,7 +1179,7 @@ public sealed partial class RestoreDocumentViewModel : BackupToolDocument
         Format = Format.Value,
         Content = Content.Value,
         Schemas = Items(Schemas),
-        Tables = Items(Tables),
+        Tables = [.. Items(Tables), .. FolderTables.Where(t => t.IsChecked).Select(t => t.Label)],
         Clean = Clean,
         IfExists = IfExists,
         CreateDatabase = CreateDatabase,

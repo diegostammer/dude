@@ -209,6 +209,25 @@ public sealed class TerminalSettings
     public List<TerminalProfile> Profiles { get; set; } = [];
 }
 
+/// <summary>The database engines' own programs DUDE starts (MySQL's clients and dump tools) and where dumps go.</summary>
+public sealed class DatabaseToolSettings
+{
+    /// <summary>The folder of mysqldump, mysql and mysqlsh (mariadb-dump, mariadb); empty: the PATH.</summary>
+    public string MySqlFolder { get; set; } = string.Empty;
+
+    /// <summary>The mysql client (a name or a full path); empty: "mysql" in <see cref="MySqlFolder"/>.</summary>
+    public string MySqlClient { get; set; } = string.Empty;
+
+    /// <summary>MySQL Shell (a name or a full path); empty: "mysqlsh" in <see cref="MySqlFolder"/>.</summary>
+    public string MySqlShell { get; set; } = string.Empty;
+
+    /// <summary>Where new backups are written; empty: the home folder.</summary>
+    public string BackupFolder { get; set; } = string.Empty;
+
+    /// <summary>A program in the MySQL folder (or on the PATH when no folder is set).</summary>
+    public string MySqlProgram(string name) => MySqlFolder.Trim() is { Length: > 0 } folder ? System.IO.Path.Combine(folder, name) : name;
+}
+
 /// <summary>The PowerShell editor: where PowerShell 7 and PowerShell Editor Services are.</summary>
 public sealed class PowerShellSettings
 {
@@ -402,6 +421,8 @@ public sealed class AppSettings
     public TerminalSettings Terminal { get; set; } = new();
 
     public PowerShellSettings PowerShell { get; set; } = new();
+
+    public DatabaseToolSettings DatabaseTools { get; set; } = new();
 
     /// <summary>Data modelling and the table designer.</summary>
     public ModelingSettings Modeling { get; set; } = new();

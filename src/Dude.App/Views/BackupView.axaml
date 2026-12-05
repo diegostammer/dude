@@ -118,6 +118,15 @@
         <CheckBox IsChecked="{Binding StripDefiners}" Content="{l:Tr Backup.StripDefiners}" ToolTip.Tip="{Binding Flags[StripDefiners]}" AutomationProperties.Name="{l:Tr Backup.StripDefiners}" />
         <CheckBox IsChecked="{Binding HexBlob}" Content="{l:Tr Backup.HexBlob}" ToolTip.Tip="{Binding Flags[HexBlob]}" AutomationProperties.Name="{l:Tr Backup.HexBlob}" />
       </WrapPanel>
+      <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="6" IsVisible="{Binding ShowsRowOptions}">
+        <TextBlock Classes="label" Text="{l:Tr Backup.InsertMode}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding InsertModes}" SelectedItem="{Binding InsertMode}" MinWidth="150" ToolTip.Tip="{Binding Flags[InsertMode]}"
+                  AutomationProperties.Name="{l:Tr Backup.InsertMode}" />
+        <TextBlock Classes="label" Text="{l:Tr Backup.Quoting}" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding Quotings}" SelectedItem="{Binding Quoting}" MinWidth="180" ToolTip.Tip="{Binding Flags[Quoting]}"
+                  AutomationProperties.Name="{l:Tr Backup.Quoting}" />
+        <CheckBox IsChecked="{Binding AddLocks}" Content="{l:Tr Backup.AddLocks}" ToolTip.Tip="{Binding Flags[AddLocks]}" AutomationProperties.Name="{l:Tr Backup.AddLocks}" />
+      </WrapPanel>
       <Grid ColumnDefinitions="180,*" IsVisible="{Binding !IsNative}" Margin="0,6,0,0">
         <TextBlock Classes="label" Text="{l:Tr Backup.Comment}" />
         <TextBox Grid.Column="1" Text="{Binding Comment}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54" AutomationProperties.Name="{l:Tr Backup.Comment}" />

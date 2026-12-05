@@ -262,6 +262,8 @@
             <MenuItem Header="{l:Tr Explorer.Refresh}" Command="{Binding RefreshCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
             <MenuItem Header="{l:Tr Explorer.More}" IsVisible="{Binding IsDataSourceNodeSelected}">
               <MenuItem Header="{l:Tr Cli.Open}" Command="{Binding OpenCliCommand}" IsVisible="{Binding CanOpenCli}" />
+              <MenuItem Header="{l:Tr Cli.OpenMySql}" Command="{Binding OpenMySqlCliCommand}" CommandParameter="client" IsVisible="{Binding CanOpenMySqlCli}" />
+              <MenuItem Header="{l:Tr Cli.OpenShell}" Command="{Binding OpenMySqlCliCommand}" CommandParameter="shell" IsVisible="{Binding CanOpenMySqlCli}" />
               <MenuItem Header="{l:Tr Files.NewQueryFile}" Command="{Binding NewQueryFileCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
               <MenuItem Header="{l:Tr Files.RevealDatabase}" Command="{Binding RevealDatabaseFileCommand}" IsVisible="{Binding HasDatabaseFile}" />
               <MenuItem Header="{l:Tr Scope.Choose}" Command="{Binding ChooseSchemasCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />

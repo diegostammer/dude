@@ -164,6 +164,20 @@
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.TerminalProfilesHelp}" />
           <TextBox AutomationProperties.Name="{l:Tr Settings.TerminalProfiles}" c:SettingLock.Path="terminal.profiles" Text="{Binding TerminalCustomProfiles}" AcceptsReturn="True" Height="90" Width="520"
                    HorizontalAlignment="Left" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="pwsh = pwsh -NoLogo -NoProfile -Command -" />
+          <!-- The engines' own programs and where backups go -->
+          <TextBlock Classes="section" Text="{l:Tr Settings.DatabaseTools}" Margin="0,8,0,0" />
+          <TextBlock Text="{l:Tr Settings.MySqlToolsFolder}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.MySqlToolsFolder}" c:SettingLock.Path="databaseTools.mySqlFolder" Text="{Binding MySqlToolsFolder, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" PlaceholderText="{l:Tr Settings.ToolsOnPath}" />
+          <TextBlock Text="{l:Tr Settings.MySqlClientPath}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.MySqlClientPath}" c:SettingLock.Path="databaseTools.mySqlClient" Text="{Binding MySqlClientPath, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" PlaceholderText="mysql" />
+          <TextBlock Text="{l:Tr Settings.MySqlShellPath}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.MySqlShellPath}" c:SettingLock.Path="databaseTools.mySqlShell" Text="{Binding MySqlShellPath, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" PlaceholderText="mysqlsh" />
+          <TextBlock Text="{l:Tr Settings.BackupFolder}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.BackupFolder}" c:SettingLock.Path="databaseTools.backupFolder" Text="{Binding BackupFolder, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" PlaceholderText="{l:Tr Settings.BackupFolderHome}" />
           <!-- The PowerShell editor: PowerShell 7 and PowerShell Editor Services -->
           <TextBlock Classes="section" Text="{l:Tr Settings.PowerShell}" Margin="0,8,0,0" />
           <TextBlock Text="{l:Tr Settings.PowerShellPath}" />

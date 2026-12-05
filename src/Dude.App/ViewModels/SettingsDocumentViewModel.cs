@@ -192,7 +192,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("keymap", "Settings.KeymapPreset"), Entry("keymap", "Settings.Shortcuts"), Entry("keymap", "Settings.QuickLists"),
         Entry("notifications", "Settings.AutoClose"), Entry("notifications", "Settings.ShowToasts"), Entry("notifications", "Settings.MutedGroups"),
         Entry("language", "Settings.AutoSave"), Entry("language", "Settings.LargeFiles"), Entry("language", "Settings.UseEditorConfig"),
-        Entry("language", "Settings.OfflineDialect"), Entry("terminal", "Settings.TerminalProfiles"), Entry("terminal", "Settings.PowerShellPath"), Entry("terminal", "Settings.EditorServicesPath"), Entry("permissions", "Settings.Page.Permissions"),
+        Entry("language", "Settings.OfflineDialect"), Entry("terminal", "Settings.TerminalProfiles"), Entry("terminal", "Settings.PowerShellPath"), Entry("terminal", "Settings.MySqlToolsFolder"), Entry("terminal", "Settings.BackupFolder"), Entry("terminal", "Settings.EditorServicesPath"), Entry("permissions", "Settings.Page.Permissions"),
         Entry("modeling", "Settings.ModelUndoSteps"), Entry("modeling", "Settings.ModelAutoSave"), Entry("modeling", "Settings.AlterAlgorithm"), Entry("modeling", "Settings.AlterLock"), Entry("modeling", "Settings.TableTemplates"),
         Entry("passwords", "Settings.PasswordStorage"), Entry("passwords", "Settings.ConfirmShellCommands"), Entry("passwords", "Settings.EncryptDataSources"),
         Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"), Entry("network", "Settings.SystemCertificates"),
@@ -673,6 +673,43 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
 
         var command = parts[1].Split(' ', 2, StringSplitOptions.TrimEntries);
         return new TerminalProfile { Name = parts[0], Command = command[0], Arguments = command.Length > 1 ? command[1] : string.Empty };
+    }
+
+    // ---- Database tools ------------------------------------------------------------------------
+
+    /// <summary>The folder of mysqldump, mysql and mysqlsh; empty: the PATH.</summary>
+    public string MySqlToolsFolder
+    {
+        get => S.DatabaseTools.MySqlFolder;
+        set => SetTool(() => S.DatabaseTools.MySqlFolder = value.Trim());
+    }
+
+    /// <summary>The mysql client the "Open mysql client" entry runs; empty: mysql in the folder above.</summary>
+    public string MySqlClientPath
+    {
+        get => S.DatabaseTools.MySqlClient;
+        set => SetTool(() => S.DatabaseTools.MySqlClient = value.Trim());
+    }
+
+    /// <summary>MySQL Shell; empty: mysqlsh in the folder above.</summary>
+    public string MySqlShellPath
+    {
+        get => S.DatabaseTools.MySqlShell;
+        set => SetTool(() => S.DatabaseTools.MySqlShell = value.Trim());
+    }
+
+    /// <summary>Where new backups go; empty: the home folder.</summary>
+    public string BackupFolder
+    {
+        get => S.DatabaseTools.BackupFolder;
+        set => SetTool(() => S.DatabaseTools.BackupFolder = value.Trim());
+    }
+
+    private void SetTool(Action set, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        set();
+        Save();
+        OnPropertyChanged(name);
     }
 
     // ---- PowerShell ----------------------------------------------------------------------------
