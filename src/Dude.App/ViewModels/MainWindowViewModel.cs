@@ -1034,6 +1034,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     // ---- New and saved files -----------------------------------------------------------------
 
+    /// <summary>Opens a new file tab with a text in it (a plan's XML, to read or save).</summary>
+    public FileDocumentViewModel OpenText(string text)
+    {
+        var file = NewFile();
+        file.Text = text;
+        return file;
+    }
+
     /// <summary>Opens a new, empty file tab (written in the default encoding when saved).</summary>
     public FileDocumentViewModel NewFile() =>
         (FileDocumentViewModel)Factory.OpenDocument(WithTarget(new FileDocumentViewModel($"file-{Guid.NewGuid():N}", null, _services.Settings.Current.Text)));

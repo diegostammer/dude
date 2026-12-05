@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Dude.App.Localization;
 using Dude.Core.History;
 using Dude.Sdk.Plans;
@@ -211,6 +212,56 @@ public sealed partial class PlanViewModel : ObservableObject
     /// <summary>Zoom of the diagram (1 = 100%).</summary>
     [ObservableProperty]
     public partial double Zoom { get; set; } = 1;
+
+    /// <summary>The smallest and largest zoom of the diagram.</summary>
+    public const double MinZoom = 0.1, MaxZoom = 2;
+
+    [RelayCommand]
+    public void ZoomIn() => Zoom = Math.Min(MaxZoom, Math.Round(Zoom + 0.1, 2));
+
+    [RelayCommand]
+    public void ZoomOut() => Zoom = Math.Max(MinZoom, Math.Round(Zoom - 0.1, 2));
+
+    /// <summary>Zooms so the whole diagram (its size at 100%) fits the space it is shown in.</summary>
+    public void Fit(double width, double height, double diagramWidth, double diagramHeight)
+    {
+        if (diagramWidth > 0 && diagramHeight > 0 && width > 0 && height > 0)
+        {
+            Zoom = Math.Clamp(Math.Min(width / diagramWidth, height / diagramHeight), MinZoom, MaxZoom);
+        }
+    }
+
+    /// <summary>A property value (or operation, table, property name) to find a node by.</summary>
+    [ObservableProperty]
+    public partial string Find { get; set; } = string.Empty;
+
+    /// <summary>Why the last find selected nothing (empty when it found a node).</summary>
+    [ObservableProperty]
+    public partial string FindStatus { get; private set; } = string.Empty;
+
+    /// <summary>Selects the next node, after the selected one and round again, whose operation, table or properties hold the text.</summary>
+    [RelayCommand]
+    public void FindNext()
+    {
+        var text = Find.Trim();
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        bool Holds(string? value) => value?.Contains(text, StringComparison.OrdinalIgnoreCase) == true;
+        var start = All.ToList().IndexOf(SelectedRow!) + 1;
+        var found = All.Skip(start).Concat(All.Take(start)).FirstOrDefault(r =>
+            Holds(r.Operation) || Holds(r.Node.Relation) || r.Node.Details.Any(d => Holds(d.Key) || Holds(d.Value)));
+        if (found is null)
+        {
+            FindStatus = Loc.Instance.Format("Plan.NotFound", text);
+            return;
+        }
+
+        FindStatus = string.Empty;
+        SelectedRow = found;
+    }
 
     /// <summary>The engine's own output, indented (or the format the user switched to).</summary>
     [ObservableProperty]
