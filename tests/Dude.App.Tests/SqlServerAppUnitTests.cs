@@ -263,6 +263,39 @@ public sealed class SqlServerAppUnitTests
     }
 
     [AvaloniaFact]
+    public void Pasted_plans_designer_batches_edited_texts_and_searches_by_engine()
+    {
+        using var h = new Harness();
+        var pg = h.Services.DataSources.Save(new Dude.Core.Connections.DataSource { Name = "Pg", DriverId = "postgresql", Host = "localhost" });
+        var my = h.Services.DataSources.Save(new Dude.Core.Connections.DataSource { Name = "My", DriverId = "mysql", Host = "localhost" });
+        var ms = h.Services.DataSources.Save(new Dude.Core.Connections.DataSource { Name = "Ms", DriverId = "sqlserver", Host = "localhost" });
+        foreach (var source in new[] { pg, my, ms })
+        {
+            var console = h.ViewModel.OpenConsole(source, "not a plan");
+            Should.NotThrow(console.VisualizePlan);
+        }
+
+        Should.NotThrow(h.ViewModel.OpenConsole(pg, "[{\"Plan\": {\"Node Type\": \"Result\", \"Actual Total Time\": 0.1}}]").VisualizePlan);
+
+        // GO splits the designer's statements on SQL Server only.
+        DesignDocumentViewModel.Batches("SELECT 1\nGO\nSELECT 2", h.Services.Drivers.DialectOf("sqlserver")).ShouldBe(["SELECT 1", "SELECT 2"]);
+        DesignDocumentViewModel.Batches("SELECT 1;\nSELECT 2;", h.Services.Drivers.DialectOf("postgresql")).ShouldBe(["SELECT 1;\nSELECT 2;"]);
+
+        // Views and procedures are read before editing on SQL Server; functions and triggers everywhere.
+        Harness.Pump();
+        var msNode = h.SourceNode("Ms");
+        var pgNode = h.SourceNode("Pg");
+        bool Loads(DataSourceNode node, ObjectKind kind) => ExplorerToolViewModel.LoadsSource(new ObjectNode(node, null, Schema().Add(new DbObject(kind, "x"))));
+        (Loads(msNode, ObjectKind.View), Loads(msNode, ObjectKind.Procedure), Loads(msNode, ObjectKind.Table)).ShouldBe((true, true, false));
+        (Loads(pgNode, ObjectKind.View), Loads(pgNode, ObjectKind.Function), Loads(pgNode, ObjectKind.Trigger)).ShouldBe((false, true, true));
+
+        // Elsewhere a search counts plain rows.
+        var table = Schema().Add(new DbObject(ObjectKind.Table, "t"));
+        table.Add(new DbObject(ObjectKind.Column, "c") { Column = new ColumnDetails("text", true, 1) });
+        new FindInDataViewModel(h.Services, pg, () => table.Ancestor(ObjectKind.Database)) { Text = "a" }.Preview.ShouldContain("SELECT 1 FROM dbo.t WHERE");
+    }
+
+    [AvaloniaFact]
     public void First_rows_commands_need_an_object_and_a_listener()
     {
         using var h = new Harness();

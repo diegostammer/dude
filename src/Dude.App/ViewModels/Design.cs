@@ -141,11 +141,14 @@ public sealed partial class DesignDocumentViewModel : SourceDocument
         {
             await using var connection = await Services.Connections.OpenAsync(Source, Services.DataSources).ConfigureAwait(true);
             await connection.Session.SetTransactionModeAsync(TransactionMode.Auto).ConfigureAwait(true);
-            await foreach (var e in connection.Session.ExecuteAsync(Sql, new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+            foreach (var batch in Batches(Sql, Services.Drivers.Get(Source.DriverId).Dialect))
             {
-                if (e is RequestCompleted { Error: { } error })
+                await foreach (var e in connection.Session.ExecuteAsync(batch, new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
                 {
-                    throw new InvalidOperationException(error.Text);
+                    if (e is RequestCompleted { Error: { } error })
+                    {
+                        throw new InvalidOperationException(error.Text);
+                    }
                 }
             }
 
@@ -164,6 +167,11 @@ public sealed partial class DesignDocumentViewModel : SourceDocument
             IsBusy = false;
         }
     }
+
+    /// <summary>The requests a statement runs as: its batches where the engine has a batch separator (SQL Server's GO), else the whole text.</summary>
+    internal static IEnumerable<string> Batches(string sql, Sdk.Dialects.SqlDialect dialect) => dialect.BatchSeparator is null
+        ? [sql]
+        : Dude.Sql.Scripts.ScriptSplitter.Split(sql, dialect).Select(s => s.Text);
 
     /// <summary>Opens the statement in a query console.</summary>
     [RelayCommand]
