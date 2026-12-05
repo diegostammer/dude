@@ -178,12 +178,12 @@ public class DatabaseCommandsUiTests(PostgresUi pg)
 
             // The drivers monitor shows PostgreSQL's open connections and closes them.
             u.OpenSettingsPage(T("Settings.Page.Diagnostics"));
-            var row = h.ViewModel.Settings.Drivers.Single();
+            var row = h.ViewModel.Settings.Drivers.Single(d => d.Text.StartsWith("PostgreSQL (", StringComparison.Ordinal));
             row.HasConnections.ShouldBeTrue();
             row.Text.ShouldStartWith("PostgreSQL (postgresql): ");
             u.Click(u.Find<Button>(Loc.Instance.Format("Diagnostics.CloseConnections", "PostgreSQL")));
             await Until(() => h.Services.Connections.Open.Count == 0, "the connections to close");
-            h.ViewModel.Settings.Drivers.Single().HasConnections.ShouldBeFalse();
+            h.ViewModel.Settings.Drivers.ShouldAllBe(d => !d.HasConnections);
         }
         finally
         {

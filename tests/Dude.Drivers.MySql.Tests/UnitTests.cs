@@ -339,8 +339,13 @@ public sealed class CatalogMappingTests
         mariaRole.Properties.ShouldNotContainKey("locked");
         var mysqlRole = MySqlSession.AccountNode(new Dictionary<string, object?>
         {
-            ["User"] = "app_role", ["Host"] = "%", ["account_locked"] = "Y", ["password_expired"] = "Y", ["authentication_string"] = string.Empty,
-            ["plugin"] = "caching_sha2_password", ["max_user_connections"] = 0L,
+            ["User"] = "app_role",
+            ["Host"] = "%",
+            ["account_locked"] = "Y",
+            ["password_expired"] = "Y",
+            ["authentication_string"] = string.Empty,
+            ["plugin"] = "caching_sha2_password",
+            ["max_user_connections"] = 0L,
         }, []);
         mysqlRole.Subtype.ShouldBe("role");
         mysqlRole.Properties["locked"].ShouldBe("true");
@@ -348,7 +353,11 @@ public sealed class CatalogMappingTests
         mysqlRole.Properties.ShouldNotContainKey("connection_limit");
         var user = MySqlSession.AccountNode(new Dictionary<string, object?>
         {
-            ["User"] = "mysql.sys", ["Host"] = "localhost", ["account_locked"] = "N", ["password_expired"] = "N", ["max_user_connections"] = 5L,
+            ["User"] = "mysql.sys",
+            ["Host"] = "localhost",
+            ["account_locked"] = "N",
+            ["password_expired"] = "N",
+            ["max_user_connections"] = 5L,
         }, [["mysql.sys", "localhost", "r@%"], ["other", "localhost", "x"], ["mysql.sys", "%", "y"]]);
         user.IsSystem.ShouldBeTrue();
         user.Subtype.ShouldBe("user");

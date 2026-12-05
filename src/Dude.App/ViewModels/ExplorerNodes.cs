@@ -14,6 +14,8 @@ public sealed partial class DataSourceNode : ExplorerNode
 {
     private IReadOnlyList<DbObject> _databases = [];
 
+    private bool _schemasAreDatabases;
+
     public DataSourceNode(ExplorerToolViewModel owner, DataSource source)
     {
         Owner = owner;
@@ -94,9 +96,11 @@ public sealed partial class DataSourceNode : ExplorerNode
         var connection = await Owner.MetadataConnectionAsync(Source).ConfigureAwait(true);
         IsConnected = true;
         Server = connection.Session.Server;
+        _schemasAreDatabases = Owner.Services.Drivers.Get(Source.DriverId).Info.SchemasAreDatabases;
         var inspector = (ISchemaInspector)connection.Session;
         Model = await Owner.InspectAsync(inspector, Source).ConfigureAwait(true);
-        Tokens = await ExplorerToolViewModel.TokensAsync(connection.Session, Model).ConfigureAwait(true);
+        // The change tokens read PostgreSQL's catalog; other servers reload everything on Refresh.
+        Tokens = Source.DriverId == "mysql" ? null : await ExplorerToolViewModel.TokensAsync(connection.Session, Model).ConfigureAwait(true);
         Owner.ApplyVirtual(this);
         LoadedDatabases.Clear();
         _databases = Source.SingleDatabase ? [] : await inspector.ListDatabasesAsync().ConfigureAwait(true);
@@ -128,7 +132,8 @@ public sealed partial class DataSourceNode : ExplorerNode
             result.Add(queries);
         }
 
-        if (Source.SingleDatabase)
+        // One database, or a server whose databases are the schemas (MySQL): the schemas sit right under the data source.
+        if (Source.SingleDatabase || _schemasAreDatabases)
         {
             result.AddRange(ObjectNode.Groups(this, null, model, ObjectLevel.All));
             return result;
