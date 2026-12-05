@@ -178,9 +178,151 @@ public sealed class SqlServerSecurityUiTests(SqlServerUi ms)
         }
     }
 
-    private async Task LogsIn(string login, string password)
+    [AvaloniaFact]
+    [Feature("ADMN-0101", "ADMN-0102", "ADMN-0013")]
+    public async Task Database_users_of_every_kind_roles_application_roles_and_schemas_are_managed()
     {
-        await using var connection = new SqlConnection($"Server={ms.Host},{ms.Port};User ID={login};Password={password};Database=master;Pooling=false;Encrypt=Optional;TrustServerCertificate=true");
+        var login = Id("ul");
+        var db = await ms.NewDatabaseAsync("sec", "CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Mk-Pass-2026!'; CREATE CERTIFICATE signer WITH SUBJECT = 'signer'; CREATE TABLE dbo.t (id int);");
+        await ms.SqlAsync($"CREATE LOGIN [{login}] WITH PASSWORD = 'Str0ng-Pass-1', CHECK_POLICY = OFF; EXEC sp_configure 'contained database authentication', 1; RECONFIGURE; ALTER DATABASE [{db}] SET CONTAINMENT = PARTIAL;", "master");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var admin = await u.OpenMsAdmin(h, ms, db);
+
+            // A schema and a role.
+            await u.Category(admin, "schemas");
+            admin.Database.ShouldBe(db);
+            await u.NewObject(admin);
+            u.Fill(T("DataSource.Name"), "sales");
+            u.Pick("AUTHORIZATION", "dbo");
+            await u.RunForm(admin);
+            await u.Category(admin, "database-roles");
+            await u.NewObject(admin);
+            u.Fill(T("DataSource.Name"), "readers");
+            u.Pick("AUTHORIZATION", "dbo");
+            await u.RunForm(admin);
+
+            // Users for a login (owning the schema, in two roles), without a login, contained with a password, from a certificate.
+            await u.Category(admin, "users");
+            await u.NewObject(admin);
+            u.Fill(T("DataSource.Name"), "ana");
+            u.Pick(T("Accounts.Login"), login);
+            u.Pick("DEFAULT_SCHEMA", "sales");
+            await u.Tick("readers");
+            await u.Tick("db_datareader");
+            await u.Tick("sales");
+            await u.RunForm(admin);
+            (await Scalar($"""
+                SELECT CONCAT_WS('|', p.default_schema_name, IS_ROLEMEMBER('readers', 'ana'), IS_ROLEMEMBER('db_datareader', 'ana'), SCHEMA_NAME(s.schema_id), SUSER_SNAME(p.sid))
+                FROM sys.database_principals p JOIN sys.schemas s ON s.principal_id = p.principal_id WHERE p.name = 'ana'
+                """, db)).ShouldBe($"sales|1|1|sales|{login}");
+            await u.NewObject(admin);
+            u.Fill(T("DataSource.Name"), "bot");
+            u.Pick(T("Properties.Kind"), "WITHOUT LOGIN");
+            await u.RunForm(admin);
+            await u.NewObject(admin);
+            u.Fill(T("DataSource.Name"), "contained");
+            u.Pick(T("Properties.Kind"), "WITH PASSWORD");
+            u.Fill("PASSWORD", "Cl0sed-Pass-7");
+            await u.RunForm(admin);
+            await LogsIn("contained", "Cl0sed-Pass-7", db);
+            await u.NewObject(admin);
+            u.Fill(T("DataSource.Name"), "signed");
+            u.Pick(T("Properties.Kind"), "FROM CERTIFICATE");
+            u.Pick("CERTIFICATE", "signer");
+            admin.Task!.Script.ShouldBe("CREATE USER [signed] FROM CERTIFICATE [signer];");
+            await u.RunForm(admin);
+            (await Scalar("SELECT CONCAT((SELECT CONCAT(type, authentication_type) FROM sys.database_principals WHERE name = 'bot'), (SELECT CONCAT(type, authentication_type) FROM sys.database_principals WHERE name = 'contained'), (SELECT CONCAT(type, authentication_type) FROM sys.database_principals WHERE name = 'signed'))", db))
+                .ShouldBe("S0S2C0");
+
+            // Changed: renamed, back to dbo, out of a role, the schema given back; a contained user's password.
+            u.Select(admin, "ana");
+            await u.Act(admin, "Properties.Title");
+            u.Fill(T("DataSource.Name"), "anna");
+            u.Pick("DEFAULT_SCHEMA", "dbo");
+            await u.Tick("readers", false);
+            await u.Tick("sales", false);
+            await u.RunForm(admin);
+            (await Scalar("SELECT CONCAT_WS('|', default_schema_name, IS_ROLEMEMBER('readers', 'anna'), (SELECT USER_NAME(principal_id) FROM sys.schemas WHERE name = 'sales')) FROM sys.database_principals WHERE name = 'anna'", db))
+                .ShouldBe("dbo|0|dbo");
+            u.Select(admin, "contained");
+            await u.Act(admin, "Properties.Title");
+            u.Fill("PASSWORD", "N3w-Secret-9");
+            await u.RunForm(admin);
+            await LogsIn("contained", "N3w-Secret-9", db);
+
+            // The role gets a member; the schema a new owner.
+            await u.Category(admin, "database-roles");
+            u.Select(admin, "readers");
+            await u.Act(admin, "Properties.Title");
+            await u.Tick("bot");
+            await u.RunForm(admin);
+            (await Scalar("SELECT IS_ROLEMEMBER('readers', 'bot')", db)).ShouldBe(1);
+            u.Select(admin, "db_owner");
+            admin.Actions.Select(a => a.Label).ShouldNotContain("Design.Action.drop");
+            await u.Category(admin, "schemas");
+            u.Select(admin, "sales");
+            await u.Act(admin, "Ms.A.Owner");
+            u.Pick("AUTHORIZATION", "bot");
+            await u.RunForm(admin);
+            (await Scalar("SELECT USER_NAME(principal_id) FROM sys.schemas WHERE name = 'sales'", db)).ShouldBe("bot");
+
+            // An application role, activated by a client with its password, then renamed with a new password.
+            await u.Category(admin, "application-roles");
+            await u.NewObject(admin);
+            u.Fill(T("DataSource.Name"), "reporting");
+            u.Fill("PASSWORD", "App-Role-Pass1");
+            u.Pick("DEFAULT_SCHEMA", "sales");
+            await u.RunForm(admin);
+            await ActivatesApplicationRole(db, "reporting", "App-Role-Pass1");
+            u.Select(admin, "reporting");
+            await u.Act(admin, "Properties.Title");
+            u.Fill(T("DataSource.Name"), "reports");
+            u.Fill("PASSWORD", "App-Role-Pass2");
+            u.Pick("DEFAULT_SCHEMA", "dbo");
+            await u.RunForm(admin);
+            await ActivatesApplicationRole(db, "reports", "App-Role-Pass2");
+            (await Scalar("SELECT default_schema_name FROM sys.database_principals WHERE name = 'reports'", db)).ShouldBe("dbo");
+            u.Select(admin, "reports");
+            await u.Do(admin, "Design.Action.drop");
+
+            // Dropped: a user, a role (emptied first), a schema.
+            await u.Category(admin, "database-roles");
+            u.Select(admin, "readers");
+            await u.Act(admin, "Properties.Title");
+            await u.Tick("bot", false);
+            await u.RunForm(admin);
+            u.Select(admin, "readers");
+            await u.Do(admin, "Design.Action.drop");
+            await u.Category(admin, "schemas");
+            u.Select(admin, "sales");
+            await u.Do(admin, "Design.Action.drop");
+            await u.Category(admin, "users");
+            u.Select(admin, "signed");
+            await u.Do(admin, "Design.Action.drop");
+            (await Scalar("SELECT CONCAT(USER_ID('signed'), '|', DATABASE_PRINCIPAL_ID('readers'), '|', SCHEMA_ID('sales'), '|', USER_ID('reports'))", db)).ShouldBe("|||");
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await ms.DropDatabaseAsync(db);
+            await ms.SqlAsync($"DROP LOGIN [{login}];", "master");
+        }
+    }
+
+    private async Task ActivatesApplicationRole(string db, string role, string password)
+    {
+        await using var connection = new SqlConnection(ms.ConnectionString(db));
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new SqlCommand($"EXEC sp_setapprole '{role}', '{password}'; SELECT USER_NAME();", connection);
+        (await command.ExecuteScalarAsync(TestContext.Current.CancellationToken)).ShouldBe(role);
+    }
+
+    private async Task LogsIn(string login, string password, string database = "master")
+    {
+        await using var connection = new SqlConnection($"Server={ms.Host},{ms.Port};User ID={login};Password={password};Database={database};Pooling=false;Encrypt=Optional;TrustServerCertificate=true");
         await connection.OpenAsync(TestContext.Current.CancellationToken);
     }
 }
