@@ -61,7 +61,7 @@
           <TextBlock Grid.Column="6" Classes="label" Text="{l:Tr Design.Field.checkOption}" Margin="12,0,8,0" />
           <ComboBox Grid.Column="7" ItemsSource="{x:Static vm:ViewEditorViewModel.CheckOptions}" SelectedItem="{Binding CheckOption}" AutomationProperties.Name="{l:Tr Design.Field.checkOption}" />
         </Grid>
-        <TextBox Text="{Binding Definition, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="120" FontFamily="{DynamicResource DudeEditorFontFamily}"
+        <TextBox Text="{Binding Definition, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="120" FontFamily="{DynamicResource DudeEditorFontFamily}" c:SqlCompletion.IsEnabled="True"
                  AutomationProperties.Name="{l:Tr Design.Field.query}" />
       </DockPanel>
     </DataTemplate>
@@ -73,7 +73,7 @@
           <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Properties.Kind}" Margin="12,0,8,0" />
           <ComboBox Grid.Column="3" ItemsSource="{Binding Kinds}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Kind}" AutomationProperties.Name="{l:Tr Properties.Kind}" />
         </Grid>
-        <TextBox Text="{Binding Definition, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="120" FontFamily="{DynamicResource DudeEditorFontFamily}"
+        <TextBox Text="{Binding Definition, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="120" FontFamily="{DynamicResource DudeEditorFontFamily}" c:SqlCompletion.IsEnabled="True"
                  AutomationProperties.Name="{l:Tr Design.Field.body}" />
       </DockPanel>
     </DataTemplate>

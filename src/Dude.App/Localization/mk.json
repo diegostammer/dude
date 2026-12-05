@@ -354,6 +354,7 @@
   "Compare.Running": "Се споредува…",
   "Compare.Summary": "{0} исти · {1} променети · {2} само во првата · {3} само во втората",
   "Compare.Title": "Спореди {0} и {1}",
+  "Completion.List": "Предлози",
   "Confirm.DontAsk": "Не прашувај повторно",
   "Console.AddCaretAbove": "Додај покажувач над",
   "Console.AddCaretBelow": "Додај покажувач под",

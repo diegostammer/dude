@@ -354,6 +354,7 @@
   "Compare.Running": "Comparing…",
   "Compare.Summary": "{0} equal · {1} changed · {2} only in the first · {3} only in the second",
   "Compare.Title": "Compare {0} and {1}",
+  "Completion.List": "Suggestions",
   "Confirm.DontAsk": "Don't ask again",
   "Console.AddCaretAbove": "Add caret above",
   "Console.AddCaretBelow": "Add caret below",

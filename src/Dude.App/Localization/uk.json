@@ -354,6 +354,7 @@
   "Compare.Running": "Порівняння…",
   "Compare.Summary": "{0} однакових · {1} змінено · {2} лише в першій · {3} лише в другій",
   "Compare.Title": "Порівняння {0} і {1}",
+  "Completion.List": "Підказки",
   "Confirm.DontAsk": "Більше не питати",
   "Console.AddCaretAbove": "Додати курсор вище",
   "Console.AddCaretBelow": "Додати курсор нижче",

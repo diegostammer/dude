@@ -354,6 +354,7 @@
   "Compare.Running": "比較中…",
   "Compare.Summary": "一致 {0} · 変更 {1} · 最初のみ {2} · 2 番目のみ {3}",
   "Compare.Title": "{0} と {1} の比較",
+  "Completion.List": "候補",
   "Confirm.DontAsk": "今後は確認しない",
   "Console.AddCaretAbove": "上にカーソルを追加",
   "Console.AddCaretBelow": "下にカーソルを追加",

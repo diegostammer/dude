@@ -690,4 +690,106 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         console.Results.Last(r => r.Columns.Count == 2).Rows.ShouldHaveSingleItem().Select(v => v?.ToString()).ShouldBe(["InnoDB", "Dynamic"]);
         await h.Services.Connections.DisconnectAllAsync();
     }
+
+    [AvaloniaFact]
+    [Feature("CODE-0156")]
+    public Task Mysql_trigger_bodies_complete_in_the_table_designer_and_in_models() => ObjectEditorCompletionAsync(MySqlConsoleServers.MySqlImage, "My shop");
+
+    [AvaloniaFact]
+    [Feature("CODE-0156")]
+    public Task Mariadb_trigger_bodies_complete_in_the_table_designer_and_in_models() => ObjectEditorCompletionAsync(MySqlConsoleServers.MariaDbImage, "Maria shop");
+
+    /// <summary>Waits until a tree row with this label is shown.</summary>
+    private static async Task<Control> TreeRowAsync(User u, string label)
+    {
+        Control? row = null;
+        await Until(() =>
+        {
+            try
+            {
+                row = u.TreeRow(label);
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        }, label + " in the tree");
+        return row!;
+    }
+
+    private async Task ObjectEditorCompletionAsync(string image, string name)
+    {
+        var (h, u, console) = await ConsoleAsync(image, name);
+        using var _ = h;
+
+        // The live table designer knows the data source's tables and columns.
+        u.Open("shop");
+        await TreeRowAsync(u, T("Explorer.Tables"));
+        u.Open(T("Explorer.Tables"));
+        u.ChooseFromMenu(await TreeRowAsync(u, "orders"), T("Explorer.EditObject"));
+        var design = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TableDesignDocumentViewModel>();
+        await Until(() => !design.IsWorking && design.Designer.Table.Name == "orders", "the table to load");
+        u.HeaderTab(h, T("Explorer.Triggers"));
+        u.Tap(T("Model.AddTrigger"));
+        var body = u.Find<TextBox>(T("Design.Field.body"));
+        u.Click(body);
+        u.SelectAllAndType("INSERT INTO ord");
+        u.Press(PhysicalKey.Space, Ctrl);
+        var list = SqlCompletionList(body);
+        list.Items.OfType<Dude.Sql.Completion.CompletionItem>().Select(i => i.Label).ShouldContain("orders");
+        u.Press(PhysicalKey.Enter);
+        body.Text.ShouldBe("INSERT INTO orders");
+        Dude.App.Controls.SqlCompletion.OpenList(body).ShouldBeNull();
+        u.SelectAllAndType("SELECT  FROM orders");
+        body.CaretIndex = 7;
+        u.Press(PhysicalKey.Space, Ctrl);
+        list = SqlCompletionList(body);
+        var labels = list.Items.OfType<Dude.Sql.Completion.CompletionItem>().Select(i => i.Label).ToList();
+        labels.ShouldContain("note");
+        h.Screenshot(console.Dialect.Product == "MariaDB" ? "mariadb-designer-completion" : "mysql-designer-completion");
+        u.Press(PhysicalKey.ArrowDown);
+        u.Press(PhysicalKey.ArrowUp);
+        list.SelectedIndex = labels.IndexOf("note");
+        u.Press(PhysicalKey.Tab);
+        body.Text.ShouldBe("SELECT note FROM orders");
+        u.Press(PhysicalKey.Space, Ctrl);
+        u.Press(PhysicalKey.Escape);
+        Dude.App.Controls.SqlCompletion.OpenList(body).ShouldBeNull("Escape closes the list");
+        u.Press(PhysicalKey.Space, Ctrl);
+        u.Type("x");
+        Dude.App.Controls.SqlCompletion.OpenList(body).ShouldBeNull("typing on closes the list");
+        body.Text.ShouldBe("SELECT notex FROM orders", "the typed letter goes in at the caret");
+
+        // A model made from this database completes with its own tables.
+        var model = await u.NewModel(h);
+        u.ModelMenu("Model.Menu.Engineering", T("Model.ReverseEngineer"));
+        var reverse = model.ActiveTask.ShouldBeOfType<ReverseEngineerViewModel>();
+        u.Pick(T("Console.DataSource"), name);
+        u.Tap(T("Model.LoadObjects"));
+        await Until(() => reverse.IsIdle && reverse.HasObjects, "the database's objects");
+        u.Tap(T("Model.Import"));
+        var orders = model.Model.Schemas.Single(s => s.Name == "shop").Tables.Single(t => t.Name == "orders");
+        u.ToggleExpanded(name); // the explorer's own "shop" out of the way
+        u.HeaderTab(h, T("Model.Catalog"));
+        u.ToggleExpanded("shop");
+        u.DoubleClick(u.TreeRow("orders"));
+        model.Editor.ShouldBeOfType<TableDesignViewModel>().Table.ShouldBe(orders);
+        u.HeaderTab(h, T("Explorer.Triggers"));
+        u.Tap(T("Model.AddTrigger"));
+        body = u.Find<TextBox>(T("Design.Field.body"));
+        u.Click(body);
+        u.SelectAllAndType("UPDATE orders SET to");
+        u.Press(PhysicalKey.Space, Ctrl);
+        SqlCompletionList(body).Items.OfType<Dude.Sql.Completion.CompletionItem>().Select(i => i.Label).ShouldContain("total");
+        u.Press(PhysicalKey.Enter);
+        body.Text.ShouldBe("UPDATE orders SET total");
+        await h.Services.Connections.DisconnectAllAsync();
+    }
+
+    private static ListBox SqlCompletionList(TextBox box)
+    {
+        Harness.Pump();
+        return Dude.App.Controls.SqlCompletion.OpenList(box).ShouldNotBeNull("the suggestions are shown");
+    }
 }

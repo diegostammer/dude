@@ -354,6 +354,7 @@
   "Compare.Running": "جارٍ المقارنة…",
   "Compare.Summary": "{0} متطابقة · {1} معدلة · {2} في الأول فقط · {3} في الثاني فقط",
   "Compare.Title": "مقارنة {0} و{1}",
+  "Completion.List": "الاقتراحات",
   "Confirm.DontAsk": "لا تسأل مرة أخرى",
   "Console.AddCaretAbove": "إضافة مؤشر في الأعلى",
   "Console.AddCaretBelow": "إضافة مؤشر في الأسفل",

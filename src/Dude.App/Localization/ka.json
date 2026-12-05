@@ -354,6 +354,7 @@
   "Compare.Running": "მიმდინარეობს შედარება…",
   "Compare.Summary": "{0} ერთნაირი · {1} შეცვლილი · {2} მხოლოდ პირველში · {3} მხოლოდ მეორეში",
   "Compare.Title": "{0}-ისა და {1}-ის შედარება",
+  "Completion.List": "შეთავაზებები",
   "Confirm.DontAsk": "აღარ მკითხო",
   "Console.AddCaretAbove": "კურსორის დამატება ზემოთ",
   "Console.AddCaretBelow": "კურსორის დამატება ქვემოთ",

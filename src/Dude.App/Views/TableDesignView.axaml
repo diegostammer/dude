@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:c="using:Dude.App.Controls"
              xmlns:l="using:Dude.App.Localization"
              x:Class="Dude.App.Views.TableDesignView"
              x:DataType="vm:TableDesignViewModel">
@@ -260,7 +261,7 @@
                   <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static vm:TriggerRow.Timings}" SelectedItem="{Binding Timing}" AutomationProperties.Name="{l:Tr Design.Field.timing}" HorizontalAlignment="Stretch" />
                   <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.event}" Margin="12,0,8,0" />
                   <ComboBox Grid.Row="1" Grid.Column="3" ItemsSource="{x:Static vm:TriggerRow.Events}" SelectedItem="{Binding Event}" AutomationProperties.Name="{l:Tr Design.Field.event}" HorizontalAlignment="Stretch" />
-                  <TextBox Grid.Row="2" Grid.ColumnSpan="4" Text="{Binding Body, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="90" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                  <TextBox Grid.Row="2" Grid.ColumnSpan="4" Text="{Binding Body, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="90" c:SqlCompletion.IsEnabled="True" FontFamily="{DynamicResource DudeEditorFontFamily}"
                            AutomationProperties.Name="{l:Tr Design.Field.body}" Margin="0,4,0,0" />
                 </Grid>
               </DataTemplate>

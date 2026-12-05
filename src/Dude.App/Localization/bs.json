@@ -354,6 +354,7 @@
   "Compare.Running": "Upoređivanje…",
   "Compare.Summary": "{0} jednakih · {1} promijenjenih · {2} samo u prvoj · {3} samo u drugoj",
   "Compare.Title": "Uporedi {0} i {1}",
+  "Completion.List": "Prijedlozi",
   "Confirm.DontAsk": "Ne pitaj ponovo",
   "Console.AddCaretAbove": "Dodaj kursor iznad",
   "Console.AddCaretBelow": "Dodaj kursor ispod",

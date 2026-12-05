@@ -354,6 +354,7 @@
   "Compare.Running": "Se compară…",
   "Compare.Summary": "{0} egale · {1} modificate · {2} doar în primul · {3} doar în al doilea",
   "Compare.Title": "Compară {0} și {1}",
+  "Completion.List": "Sugestii",
   "Confirm.DontAsk": "Nu mai întreba",
   "Console.AddCaretAbove": "Adaugă cursor deasupra",
   "Console.AddCaretBelow": "Adaugă cursor dedesubt",

@@ -354,6 +354,7 @@
   "Compare.Running": "तुलना हो रही है…",
   "Compare.Summary": "{0} समान · {1} बदली · {2} केवल पहली में · {3} केवल दूसरी में",
   "Compare.Title": "{0} और {1} की तुलना",
+  "Completion.List": "सुझाव",
   "Confirm.DontAsk": "फिर से न पूछें",
   "Console.AddCaretAbove": "ऊपर कर्सर जोड़ें",
   "Console.AddCaretBelow": "नीचे कर्सर जोड़ें",

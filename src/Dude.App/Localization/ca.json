@@ -354,6 +354,7 @@
   "Compare.Running": "S’està comparant…",
   "Compare.Summary": "{0} iguals · {1} canviades · {2} només a la primera · {3} només a la segona",
   "Compare.Title": "Compara {0} i {1}",
+  "Completion.List": "Suggeriments",
   "Confirm.DontAsk": "No ho tornis a preguntar",
   "Console.AddCaretAbove": "Afegeix un cursor a sobre",
   "Console.AddCaretBelow": "Afegeix un cursor a sota",

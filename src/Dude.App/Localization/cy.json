@@ -354,6 +354,7 @@
   "Compare.Running": "Yn cymharu…",
   "Compare.Summary": "{0} yr un fath · {1} wedi newid · {2} yn y cyntaf yn unig · {3} yn yr ail yn unig",
   "Compare.Title": "Cymharu {0} a {1}",
+  "Completion.List": "Awgrymiadau",
   "Confirm.DontAsk": "Peidio â gofyn eto",
   "Console.AddCaretAbove": "Ychwanegu cyrchwr uwchben",
   "Console.AddCaretBelow": "Ychwanegu cyrchwr islaw",

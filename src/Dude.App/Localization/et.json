@@ -354,6 +354,7 @@
   "Compare.Running": "Võrdlemine…",
   "Compare.Summary": "{0} sama · {1} muudetud · {2} ainult esimeses · {3} ainult teises",
   "Compare.Title": "{0} ja {1} võrdlus",
+  "Completion.List": "Soovitused",
   "Confirm.DontAsk": "Ära enam küsi",
   "Console.AddCaretAbove": "Lisa kursor ülespoole",
   "Console.AddCaretBelow": "Lisa kursor allapoole",

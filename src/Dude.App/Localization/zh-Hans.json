@@ -354,6 +354,7 @@
   "Compare.Running": "正在比较…",
   "Compare.Summary": "相同 {0} · 已更改 {1} · 仅在第一个 {2} · 仅在第二个 {3}",
   "Compare.Title": "比较 {0} 和 {1}",
+  "Completion.List": "建议",
   "Confirm.DontAsk": "不再询问",
   "Console.AddCaretAbove": "在上方添加光标",
   "Console.AddCaretBelow": "在下方添加光标",

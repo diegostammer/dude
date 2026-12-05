@@ -354,6 +354,7 @@
   "Compare.Running": "Verrataan…",
   "Compare.Summary": "{0} samaa · {1} muuttunutta · {2} vain ensimmäisessä · {3} vain toisessa",
   "Compare.Title": "Vertaa {0} ja {1}",
+  "Completion.List": "Ehdotukset",
   "Confirm.DontAsk": "Älä kysy uudelleen",
   "Console.AddCaretAbove": "Lisää kohdistin yläpuolelle",
   "Console.AddCaretBelow": "Lisää kohdistin alapuolelle",

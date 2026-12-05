@@ -354,6 +354,7 @@
   "Compare.Running": "Összehasonlítás…",
   "Compare.Summary": "{0} egyezik · {1} módosult · {2} csak az elsőben · {3} csak a másodikban",
   "Compare.Title": "{0} és {1} összehasonlítása",
+  "Completion.List": "Javaslatok",
   "Confirm.DontAsk": "Ne kérdezze újra",
   "Console.AddCaretAbove": "Kurzor hozzáadása fölé",
   "Console.AddCaretBelow": "Kurzor hozzáadása alá",

@@ -354,6 +354,7 @@
   "Compare.Running": "Сравнение…",
   "Compare.Summary": "{0} совпадают · {1} изменены · {2} только в первой · {3} только во второй",
   "Compare.Title": "Сравнение {0} и {1}",
+  "Completion.List": "Подсказки",
   "Confirm.DontAsk": "Больше не спрашивать",
   "Console.AddCaretAbove": "Добавить курсор выше",
   "Console.AddCaretBelow": "Добавить курсор ниже",

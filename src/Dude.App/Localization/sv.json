@@ -354,6 +354,7 @@
   "Compare.Running": "Jämför…",
   "Compare.Summary": "{0} lika · {1} ändrade · {2} bara i första · {3} bara i andra",
   "Compare.Title": "Jämför {0} och {1}",
+  "Completion.List": "Förslag",
   "Confirm.DontAsk": "Fråga inte igen",
   "Console.AddCaretAbove": "Lägg till markör ovanför",
   "Console.AddCaretBelow": "Lägg till markör nedanför",

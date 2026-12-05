@@ -37,7 +37,10 @@ public partial class MainWindowViewModel
     /// <summary>A live table in the table designer: Applied refreshes the explorer, the console button opens the script.</summary>
     private TableDesignDocumentViewModel TableDesign(DataSource source, string schema, string? table, string? id = null)
     {
-        var document = new TableDesignDocumentViewModel(_services, source, schema, table, id);
+        var document = new TableDesignDocumentViewModel(_services, source, schema, table, id)
+        {
+            Metadata = () => DataSourceNodeOf(source) is { } node ? (node.Model, node.Server) : default,
+        };
         document.ConsoleRequested += (_, sql) => OpenConsole(document.Source, sql);
         document.Applied += async (_, _) =>
         {

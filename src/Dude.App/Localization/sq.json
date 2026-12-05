@@ -354,6 +354,7 @@
   "Compare.Running": "Po krahasohet…",
   "Compare.Summary": "{0} të njëjta · {1} të ndryshuara · {2} vetëm në të parën · {3} vetëm në të dytën",
   "Compare.Title": "Krahaso {0} dhe {1}",
+  "Completion.List": "Sugjerime",
   "Confirm.DontAsk": "Mos pyet më",
   "Console.AddCaretAbove": "Shto kursor sipër",
   "Console.AddCaretBelow": "Shto kursor poshtë",

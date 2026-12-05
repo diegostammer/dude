@@ -354,6 +354,7 @@
   "Compare.Running": "Đang so sánh…",
   "Compare.Summary": "{0} giống · {1} đã đổi · {2} chỉ ở bảng thứ nhất · {3} chỉ ở bảng thứ hai",
   "Compare.Title": "So sánh {0} và {1}",
+  "Completion.List": "Gợi ý",
   "Confirm.DontAsk": "Không hỏi lại",
   "Console.AddCaretAbove": "Thêm con trỏ phía trên",
   "Console.AddCaretBelow": "Thêm con trỏ phía dưới",

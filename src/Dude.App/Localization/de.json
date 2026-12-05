@@ -354,6 +354,7 @@
   "Compare.Running": "Vergleiche…",
   "Compare.Summary": "{0} gleich · {1} geändert · {2} nur in der ersten · {3} nur in der zweiten",
   "Compare.Title": "{0} und {1} vergleichen",
+  "Completion.List": "Vorschläge",
   "Confirm.DontAsk": "Nicht mehr fragen",
   "Console.AddCaretAbove": "Cursor darüber hinzufügen",
   "Console.AddCaretBelow": "Cursor darunter hinzufügen",

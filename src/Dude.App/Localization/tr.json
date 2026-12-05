@@ -354,6 +354,7 @@
   "Compare.Running": "Karşılaştırılıyor…",
   "Compare.Summary": "{0} aynı · {1} değişmiş · {2} yalnızca ilkinde · {3} yalnızca ikincide",
   "Compare.Title": "{0} ile {1} karşılaştırması",
+  "Completion.List": "Öneriler",
   "Confirm.DontAsk": "Bir daha sorma",
   "Console.AddCaretAbove": "Yukarıya imleç ekle",
   "Console.AddCaretBelow": "Aşağıya imleç ekle",

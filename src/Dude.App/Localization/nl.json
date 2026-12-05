@@ -354,6 +354,7 @@
   "Compare.Running": "Vergelijken…",
   "Compare.Summary": "{0} gelijk · {1} gewijzigd · {2} alleen in de eerste · {3} alleen in de tweede",
   "Compare.Title": "{0} en {1} vergelijken",
+  "Completion.List": "Suggesties",
   "Confirm.DontAsk": "Niet meer vragen",
   "Console.AddCaretAbove": "Cursor erboven toevoegen",
   "Console.AddCaretBelow": "Cursor eronder toevoegen",

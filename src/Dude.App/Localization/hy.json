@@ -354,6 +354,7 @@
   "Compare.Running": "Համեմատվում է…",
   "Compare.Summary": "{0} նույն · {1} փոխված · {2} միայն առաջինում · {3} միայն երկրորդում",
   "Compare.Title": "Համեմատել {0}-ը և {1}-ը",
+  "Completion.List": "Առաջարկներ",
   "Confirm.DontAsk": "Այլևս չհարցնել",
   "Console.AddCaretAbove": "Ավելացնել կուրսոր վերևում",
   "Console.AddCaretBelow": "Ավելացնել կուրսոր ներքևում",

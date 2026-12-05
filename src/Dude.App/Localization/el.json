@@ -354,6 +354,7 @@
   "Compare.Running": "Σύγκριση…",
   "Compare.Summary": "{0} ίδιες · {1} αλλαγμένες · {2} μόνο στον πρώτο · {3} μόνο στον δεύτερο",
   "Compare.Title": "Σύγκριση {0} και {1}",
+  "Completion.List": "Προτάσεις",
   "Confirm.DontAsk": "Να μην ξαναρωτηθώ",
   "Console.AddCaretAbove": "Προσθήκη δρομέα επάνω",
   "Console.AddCaretBelow": "Προσθήκη δρομέα κάτω",

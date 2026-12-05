@@ -354,6 +354,7 @@
   "Compare.Running": "Porovnávání…",
   "Compare.Summary": "{0} stejných · {1} změněných · {2} jen v první · {3} jen ve druhé",
   "Compare.Title": "Porovnat {0} a {1}",
+  "Completion.List": "Návrhy",
   "Confirm.DontAsk": "Příště se neptat",
   "Console.AddCaretAbove": "Přidat kurzor nad",
   "Console.AddCaretBelow": "Přidat kurzor pod",

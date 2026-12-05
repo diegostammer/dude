@@ -354,6 +354,7 @@
   "Compare.Running": "তুলনা চলছে…",
   "Compare.Summary": "{0} একই · {1} পরিবর্তিত · {2} শুধু প্রথমটিতে · {3} শুধু দ্বিতীয়টিতে",
   "Compare.Title": "{0} ও {1} তুলনা",
+  "Completion.List": "প্রস্তাবনা",
   "Confirm.DontAsk": "আর জিজ্ঞাসা করবেন না",
   "Console.AddCaretAbove": "উপরে কার্সর যোগ করুন",
   "Console.AddCaretBelow": "নিচে কার্সর যোগ করুন",

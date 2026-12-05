@@ -354,6 +354,7 @@
   "Compare.Running": "E dey compare…",
   "Compare.Summary": "{0} same · {1} don change · {2} only for di first · {3} only for di second",
   "Compare.Title": "Compare {0} and {1}",
+  "Completion.List": "Suggestions",
   "Confirm.DontAsk": "No ask me again",
   "Console.AddCaretAbove": "Add cursor for top",
   "Console.AddCaretBelow": "Add cursor for under",
