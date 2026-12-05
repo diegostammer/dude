@@ -297,13 +297,25 @@ public sealed class User
         Harness.Pump();
         var surface = TopLevel.GetTopLevel(control) ?? throw new InvalidOperationException("The control is not on screen.");
         Shown(control).ShouldBeTrue($"{control.GetType().Name} is not visible or not enabled");
-        var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), surface)
-            ?? throw new InvalidOperationException("The control has no position on screen.");
-        if (surface.InputHitTest(point) is Visual hit && hit != control && !hit.GetVisualAncestors().Contains(control) && !control.GetVisualAncestors().Contains(hit))
-        {
-            throw new InvalidOperationException($"{Describe(control)} is covered by {Describe(hit)} at {point}.");
-        }
 
-        return (surface, point);
+        // Hit testing uses the rendered scene, which can lag a scroll by a frame under load: a user clicks once the screen
+        // shows the control, so wait (briefly) for it to be drawn there. A control that stays covered is a real overlap.
+        for (var attempt = 0; ; attempt++)
+        {
+            var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), surface)
+                ?? throw new InvalidOperationException("The control has no position on screen.");
+            if (surface.InputHitTest(point) is not Visual hit || hit == control || hit.GetVisualAncestors().Contains(control) || control.GetVisualAncestors().Contains(hit))
+            {
+                return (surface, point);
+            }
+
+            if (attempt == 50)
+            {
+                throw new InvalidOperationException($"{Describe(control)} is covered by {Describe(hit)} at {point}.");
+            }
+
+            Thread.Sleep(10);
+            Harness.Pump();
+        }
     }
 }
