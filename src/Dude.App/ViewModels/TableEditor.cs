@@ -193,6 +193,8 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         OnPropertyChanged(nameof(Color));
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(Watermark));
+        OnPropertyChanged(nameof(WatermarkSize));
+        OnPropertyChanged(nameof(WatermarkColor));
         NotifyTabLook();
     }
 
@@ -224,8 +226,14 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
     /// </summary>
     public SafeModeLevel SafeMode => _services.Unlocks.Effective(Source, _services.DataSources.ConnectionTypes);
 
-    /// <summary>The connection type's name drawn faintly behind the rows (production, test…), or null.</summary>
-    public string? Watermark => ConnectionTypes.Find(Source.ConnectionType, _services.DataSources.ConnectionTypes) is { Watermark: true } type ? type.Name : null;
+    /// <summary>The watermark drawn faintly behind the rows (the data source's own, else its connection type's), or null.</summary>
+    public string? Watermark => WatermarkLook?.Text;
+
+    private WatermarkLook? WatermarkLook => ConnectionTypes.WatermarkOf(Source, _services.DataSources.ConnectionTypes);
+
+    public double WatermarkSize => WatermarkLook?.Size ?? 44;
+
+    public string WatermarkColor => WatermarkLook?.Color ?? ConnectionTypes.NeutralColor;
 
     private void OnUnlocksChanged(object? sender, Guid id)
     {

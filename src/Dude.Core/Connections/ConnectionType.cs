@@ -40,6 +40,9 @@ public sealed record ConnectionType
     public int IdleTransactionMinutes { get; init; }
 }
 
+/// <summary>A watermark as it is drawn: its text, font size and colour (#RRGGBB).</summary>
+public sealed record WatermarkLook(string Text, double Size, string Color);
+
 /// <summary>Built-in connection types and resolution of a data source's effective settings.</summary>
 public static class ConnectionTypes
 {
@@ -110,6 +113,20 @@ public static class ConnectionTypes
         ArgumentNullException.ThrowIfNull(source);
         var level = source.ReadOnly ? SafeModeLevel.ReadOnly : source.SafeMode ?? Find(source.ConnectionType, custom).SafeMode;
         return level < organizationMinimum ? organizationMinimum : level;
+    }
+
+    /// <summary>
+    /// The watermark consoles, table editors and grids of a data source show: the data source's own (shown or hidden,
+    /// text, size, colour) wins over its type's; null when none is shown.
+    /// </summary>
+    public static WatermarkLook? WatermarkOf(DataSource source, IEnumerable<ConnectionType>? custom = null)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var type = Find(source.ConnectionType, custom);
+        var own = source.Watermark;
+        return own?.Show ?? type.Watermark
+            ? new WatermarkLook(own?.Text ?? type.WatermarkText ?? type.Name, own?.Size ?? type.WatermarkSize, own?.Color ?? type.WatermarkColor ?? type.Color)
+            : null;
     }
 
     public static int IdleTransactionMinutesOf(DataSource source, IEnumerable<ConnectionType>? custom = null)
