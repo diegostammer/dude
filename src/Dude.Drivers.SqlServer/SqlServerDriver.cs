@@ -152,6 +152,10 @@ public sealed class SqlServerDriver : IDriver
             DataSource = DataSource(settings),
             Pooling = false,
             MultipleActiveResultSets = false,
+
+            // No silent reconnect of a broken session: it would lose the session's state (transaction, SET options,
+            // temporary tables) without DUDE knowing. A passthrough ConnectRetryCount property can turn it back on.
+            ConnectRetryCount = 0,
             ConnectTimeout = Math.Clamp(settings.ConnectTimeoutSeconds, 1, 65535),
             CommandTimeout = 0,
             ApplicationName = settings.ApplicationName ?? string.Empty,
