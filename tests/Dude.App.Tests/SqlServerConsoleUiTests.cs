@@ -170,6 +170,13 @@ public sealed class SqlServerConsoleUiTests(SqlServerUi ms)
             statistics.Columns[1].Name.ShouldStartWith(Loc("Console.ClientRun", 2, string.Empty).TrimEnd(' ', '(', ')'));
             h.Screenshot("mssql-console-plan-statistics");
 
+            // The console's own switches turn both off for its next runs.
+            u.Click(h.In<CheckBox>(console, T("Console.IncludeActualPlan")));
+            u.Click(h.In<CheckBox>(console, T("Console.ClientStatistics")));
+            (console.IncludeActualPlan, console.ClientStatistics).ShouldBe((false, false));
+            await Run(u, h, console, "SELECT n FROM dbo.nums WHERE n = 1;");
+            console.Results.ShouldNotContain(r => r.Plan != null || r.Title == T("Console.ClientStatistics"));
+
             // Parse checks the syntax on the server without running anything.
             u.Write(h, console, "SELECT n FROM WHERE dbo.nums;");
             u.Click(h.In<Button>(console, T("Console.Parse")));
