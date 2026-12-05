@@ -68,7 +68,7 @@ public abstract class MySqlExplorerMoreUiTestsBase(MySqlServerUi my, bool mariaD
 
             // The deletes run in that order: the customer goes with its orders and their items, the others stay.
             await My.SqlAsync(generator.Sql.Replace(":id", "1", StringComparison.Ordinal), db);
-            (await My.ScalarAsync("SELECT CONCAT((SELECT COUNT(*) FROM customers), '/', (SELECT COUNT(*) FROM orders), '/', (SELECT COUNT(*) FROM items))", db)).ShouldBe("1/1/1");
+            (await My.ScalarAsync("SELECT CAST(CONCAT((SELECT COUNT(*) FROM customers), '/', (SELECT COUNT(*) FROM orders), '/', (SELECT COUNT(*) FROM items)) AS CHAR)", db)).ShouldBe("1/1/1");
 
             // Double-clicking can insert names: a table opens a console with its name, a column goes in at the caret.
             ViewOption(u, T("Explorer.DoubleClick"), T("Explorer.DoubleClickInsert"));
