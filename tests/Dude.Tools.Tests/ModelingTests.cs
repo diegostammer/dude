@@ -39,6 +39,7 @@ public sealed class ModelingTests
             var path = Path.Combine(folder.FullName, "shop" + ModelFile.Extension);
             ModelFile.Save(model, path);
             File.ReadAllText(path).ShouldContain("\"kind\": \"note\"");
+            File.ReadAllText(path).ShouldNotContain("\"primaryKey\"", Case.Sensitive, "the primary key is stored once, as an index");
             var back = ModelFile.Load(path);
             back.Schemas[0].Tables.Select(t => t.Name).ShouldBe(["customers", "orders"]);
             back.Diagrams[0].Figures[0].Text.ShouldBe("hi");

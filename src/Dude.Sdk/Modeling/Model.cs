@@ -185,6 +185,7 @@ public sealed class ModelTable
 
     public ModelColumn? Column(string name) => Columns.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
 
+    [System.Text.Json.Serialization.JsonIgnore] // derived from the indexes, not stored
     public ModelIndex? PrimaryKey => Indexes.FirstOrDefault(i => i.Kind == IndexKind.Primary);
 
     public bool IsPrimary(string column) => PrimaryKey?.Columns.Any(c => string.Equals(c.Column, column, StringComparison.OrdinalIgnoreCase)) == true;
