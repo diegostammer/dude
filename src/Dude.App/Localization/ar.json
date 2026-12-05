@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "إزالة العنصر",
   "Value.SaveFile": "حفظ في ملف…",
   "Value.SavedTo": "حُفظ في {0}.",
+  "Value.SetMembers": "عناصر المجموعة",
   "Value.SetNull": "تعيين القيمة إلى NULL",
   "Value.Text": "نص القيمة",
   "Value.Tree": "القيمة كشجرة",

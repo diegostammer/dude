@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Отстрани ставка",
   "Value.SaveFile": "Зачувај во датотека…",
   "Value.SavedTo": "Зачувано во {0}.",
+  "Value.SetMembers": "Членови на множеството",
   "Value.SetNull": "Постави ја вредноста на NULL",
   "Value.Text": "Текст на вредноста",
   "Value.Tree": "Вредност како дрво",

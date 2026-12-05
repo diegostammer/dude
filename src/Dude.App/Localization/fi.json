@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Poista alkio",
   "Value.SaveFile": "Tallenna tiedostoon…",
   "Value.SavedTo": "Tallennettu: {0}.",
+  "Value.SetMembers": "Joukon jäsenet",
   "Value.SetNull": "Aseta arvoksi NULL",
   "Value.Text": "Arvon teksti",
   "Value.Tree": "Arvo puuna",

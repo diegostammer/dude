@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Kendu elementua",
   "Value.SaveFile": "Gorde fitxategian…",
   "Value.SavedTo": "Hemen gorde da: {0}.",
+  "Value.SetMembers": "Multzoko kideak",
   "Value.SetNull": "Ezarri balioa NULL",
   "Value.Text": "Balioaren testua",
   "Value.Tree": "Balioa zuhaitz gisa",

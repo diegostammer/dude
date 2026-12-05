@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "항목 제거",
   "Value.SaveFile": "파일에 저장…",
   "Value.SavedTo": "{0}에 저장했습니다.",
+  "Value.SetMembers": "집합의 멤버",
   "Value.SetNull": "값을 NULL로 설정",
   "Value.Text": "값 텍스트",
   "Value.Tree": "트리로 보기",

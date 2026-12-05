@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Remove item",
   "Value.SaveFile": "Save to file…",
   "Value.SavedTo": "Don save am for {0}.",
+  "Value.SetMembers": "Members of di set",
   "Value.SetNull": "Set di value to NULL",
   "Value.Text": "Value text",
   "Value.Tree": "Value as tree",

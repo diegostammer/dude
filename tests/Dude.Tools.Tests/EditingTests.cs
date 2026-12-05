@@ -511,6 +511,17 @@ public class EditBufferTests
         table.Add(new DbObject(ObjectKind.Column, "total") { Column = new ColumnDetails("numeric", true, 3) { GeneratedExpression = "1" } });
         table.Add(new DbObject(ObjectKind.Column, "id"));
         EditBuffer.MarkGenerated([Col(0, "id"), Col(1, "note"), Col(2, "total")], table).Select(c => c.IsGenerated).ShouldBe([false, false, true]);
+
+        // Server-numbered columns (AUTO_INCREMENT, identity) are left out of duplicated rows; their type goes with each change.
+        var numbered = new DbObject(ObjectKind.Table, "orders");
+        numbered.Add(new DbObject(ObjectKind.Column, "id") { Column = new ColumnDetails("int", false, 1) { IsIdentity = true } });
+        var marked = EditBuffer.MarkGenerated([Col(0, "id"), Col(1, "note")], numbered);
+        marked.Select(c => c.IsAutoIncrement).ShouldBe([true, false]);
+        var counted = new EditBuffer(Orders, marked, new RowIdentity(["id"], true));
+        counted.Load([[1, "a"]]);
+        var twin = counted.DuplicateRow(counted.Rows[0]);
+        twin.Values.ShouldBe([null, "a"]);
+        counted.Changes().Single().Change.Values.Single().TypeName.ShouldBe("text");
         Should.Throw<ArgumentNullException>(() => EditBuffer.MarkGenerated(null!, table));
         Should.Throw<ArgumentNullException>(() => EditBuffer.MarkGenerated([], null!));
 

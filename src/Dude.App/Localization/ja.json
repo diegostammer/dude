@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "項目を削除",
   "Value.SaveFile": "ファイルに保存…",
   "Value.SavedTo": "{0} に保存しました。",
+  "Value.SetMembers": "セットのメンバー",
   "Value.SetNull": "値を NULL にする",
   "Value.Text": "値のテキスト",
   "Value.Tree": "値のツリー表示",

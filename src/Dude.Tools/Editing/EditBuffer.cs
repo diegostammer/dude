@@ -136,13 +136,18 @@ public sealed class EditBuffer
         return -1;
     }
 
-    /// <summary>Marks result columns that the table's metadata says are generated (computed), so they stay read-only.</summary>
+    /// <summary>
+    /// Marks result columns that the table's metadata says are generated (computed), so they stay read-only, and those
+    /// the server numbers (identity, AUTO_INCREMENT), which duplicated rows leave out.
+    /// </summary>
     public static IReadOnlyList<ColumnInfo> MarkGenerated(IReadOnlyList<ColumnInfo> columns, Sdk.Metadata.DbObject table)
     {
         ArgumentNullException.ThrowIfNull(columns);
         ArgumentNullException.ThrowIfNull(table);
-        var generated = table.ChildrenOf(Sdk.Metadata.ObjectKind.Column).Where(c => c.Column?.GeneratedExpression is not null).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
-        return [.. columns.Select(c => generated.Contains(c.Name) ? c with { IsGenerated = true } : c)];
+        var tableColumns = table.ChildrenOf(Sdk.Metadata.ObjectKind.Column).ToList();
+        var generated = tableColumns.Where(c => c.Column?.GeneratedExpression is not null).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
+        var numbered = tableColumns.Where(c => c.Column?.IsIdentity == true).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
+        return [.. columns.Select(c => generated.Contains(c.Name) ? c with { IsGenerated = true } : numbered.Contains(c.Name) ? c with { IsAutoIncrement = true } : c)];
     }
 
     /// <summary>Generated and row-id columns cannot be written.</summary>
@@ -242,7 +247,7 @@ public sealed class EditBuffer
         return row;
     }
 
-    /// <summary>Adds a new row with the editable values of another row (not its row id or generated columns).</summary>
+    /// <summary>Adds a new row with the editable values of another row (not its row id, generated or server-numbered columns).</summary>
     public EditRow DuplicateRow(EditRow source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -252,7 +257,7 @@ public sealed class EditBuffer
         {
             for (var i = 0; i < Columns.Count; i++)
             {
-                if (!IsReadOnly(i))
+                if (!IsReadOnly(i) && !Columns[i].IsAutoIncrement)
                 {
                     Assign(row, i, new CellAssignment(Columns[i].Name, source.Values[i]) with { IsDefault = source.Edits[i]?.IsDefault ?? false, Expression = source.Edits[i]?.Expression });
                 }
@@ -428,7 +433,7 @@ public sealed class EditBuffer
             {
                 var change = new RowChange(kind switch { RowState.Deleted => ChangeKind.Delete, RowState.Modified => ChangeKind.Update, _ => ChangeKind.Insert }, Table)
                 {
-                    Values = [.. row.Edits.Where(e => e is not null).Select(e => e!)],
+                    Values = [.. row.Edits.Select((e, i) => e is null ? null : e with { TypeName = Columns[i].TypeName }).OfType<CellAssignment>()],
                     Key = kind == RowState.Inserted ? [] : [.. Identity.Columns.Select((c, i) => new KeyValuePair<string, object?>(c, row.Original[_keyOrdinals[i]]))],
                     KeyIsUnique = Identity.IsUnique,
                 };
@@ -447,7 +452,7 @@ public sealed class EditBuffer
         {
             foreach (var source in Sources)
             {
-                var edits = source.Ordinals.Select(i => row.Edits[i]).OfType<CellAssignment>().ToList();
+                var edits = source.Ordinals.Select(i => row.Edits[i] is { } e ? e with { TypeName = Columns[i].TypeName } : null).OfType<CellAssignment>().ToList();
                 if (edits.Count > 0)
                 {
                     result.Add((row, new RowChange(ChangeKind.Update, source.Table)

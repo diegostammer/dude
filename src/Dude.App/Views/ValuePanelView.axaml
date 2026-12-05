@@ -32,6 +32,22 @@
     </Grid>
     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Problem}" Classes="error" TextWrapping="Wrap" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
     <TextBlock DockPanel.Dock="Bottom" Text="{Binding FileStatus}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding FileStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <!-- Members of a SET column -->
+    <StackPanel DockPanel.Dock="Bottom" IsVisible="{Binding HasSetMembers}" Margin="0,6,0,0">
+      <TextBlock FontWeight="SemiBold" Text="{l:Tr Value.SetMembers}" Margin="0,0,0,4" />
+      <ItemsControl ItemsSource="{Binding SetMembers}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:SetMember">
+            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,0,8,2" AutomationProperties.Name="{Binding Name}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
     <!-- Values of the referenced table (foreign keys) -->
     <DockPanel DockPanel.Dock="Bottom" IsVisible="{Binding HasLookup}" MaxHeight="220" Margin="0,6,0,0">
       <TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Text="{l:Tr Value.Lookup}" Margin="0,0,0,4" />

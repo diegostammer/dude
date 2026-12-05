@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Fjarlægja atriði",
   "Value.SaveFile": "Vista í skrá…",
   "Value.SavedTo": "Vistað í {0}.",
+  "Value.SetMembers": "Stök mengisins",
   "Value.SetNull": "Setja gildið sem NULL",
   "Value.Text": "Texti gildis",
   "Value.Tree": "Gildi sem tré",

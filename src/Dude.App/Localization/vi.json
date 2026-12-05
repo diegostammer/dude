@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Xóa phần tử",
   "Value.SaveFile": "Lưu vào tệp…",
   "Value.SavedTo": "Đã lưu vào {0}.",
+  "Value.SetMembers": "Thành viên của tập hợp",
   "Value.SetNull": "Đặt giá trị thành NULL",
   "Value.Text": "Văn bản giá trị",
   "Value.Tree": "Giá trị dạng cây",

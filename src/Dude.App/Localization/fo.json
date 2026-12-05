@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Tak evni burtur",
   "Value.SaveFile": "Goym í fílu…",
   "Value.SavedTo": "Goymt í {0}.",
+  "Value.SetMembers": "Limir í menginum",
   "Value.SetNull": "Set virðið til NULL",
   "Value.Text": "Virðistekstur",
   "Value.Tree": "Virði sum træ",

@@ -168,7 +168,7 @@ internal static class EditableGrid
 
     private const string Null = "NULL";
 
-    private static readonly HashSet<Type> NumberTypes = [typeof(short), typeof(int), typeof(long), typeof(decimal), typeof(double), typeof(float)];
+    private static readonly HashSet<Type> NumberTypes = [typeof(sbyte), typeof(byte), typeof(short), typeof(ushort), typeof(int), typeof(uint), typeof(long), typeof(ulong), typeof(decimal), typeof(double), typeof(float)];
 
     /// <summary>A drop-down entry: the value as text, NULL for null; choosing NULL stages NULL.</summary>
     internal sealed class ChoiceText : IValueConverter

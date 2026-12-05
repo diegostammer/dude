@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Ta bort element",
   "Value.SaveFile": "Spara till fil…",
   "Value.SavedTo": "Sparat i {0}.",
+  "Value.SetMembers": "Mängdens medlemmar",
   "Value.SetNull": "Sätt värdet till NULL",
   "Value.Text": "Värdetext",
   "Value.Tree": "Värde som träd",

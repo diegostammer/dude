@@ -30,6 +30,9 @@ public sealed record CellAssignment(string Column, object? Value)
     /// <summary>Raw SQL expression (e.g. now(), gen_random_uuid()) instead of a value.</summary>
     public string? Expression { get; init; }
 
+    /// <summary>The column's type as the result named it, for drivers that convert a typed text to it (MySQL's BIT).</summary>
+    public string? TypeName { get; init; }
+
     public static CellAssignment Default(string column) => new(column, null) { IsDefault = true };
 
     public static CellAssignment Sql(string column, string expression) => new(column, null) { Expression = expression };

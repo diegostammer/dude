@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Odstrániť položku",
   "Value.SaveFile": "Uložiť do súboru…",
   "Value.SavedTo": "Uložené do {0}.",
+  "Value.SetMembers": "Členovia množiny",
   "Value.SetNull": "Nastaviť hodnotu na NULL",
   "Value.Text": "Text hodnoty",
   "Value.Tree": "Hodnota ako strom",

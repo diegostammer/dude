@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Neħħi l-oġġett",
   "Value.SaveFile": "Issejvja f’fajl…",
   "Value.SavedTo": "Issejvjat f’{0}.",
+  "Value.SetMembers": "Membri tas-sett",
   "Value.SetNull": "Issettja l-valur għal NULL",
   "Value.Text": "Test tal-valur",
   "Value.Tree": "Valur bħala siġra",

@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Noņemt elementu",
   "Value.SaveFile": "Saglabāt failā…",
   "Value.SavedTo": "Saglabāts: {0}.",
+  "Value.SetMembers": "Kopas elementi",
   "Value.SetNull": "Iestatīt vērtību NULL",
   "Value.Text": "Vērtības teksts",
   "Value.Tree": "Vērtība kā koks",

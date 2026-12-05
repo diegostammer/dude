@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "ელემენტის წაშლა",
   "Value.SaveFile": "ფაილში შენახვა…",
   "Value.SavedTo": "შეინახა {0}-ში.",
+  "Value.SetMembers": "სიმრავლის წევრები",
   "Value.SetNull": "მნიშვნელობის NULL-ზე დაყენება",
   "Value.Text": "მნიშვნელობის ტექსტი",
   "Value.Tree": "მნიშვნელობა ხის სახით",

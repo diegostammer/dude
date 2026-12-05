@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Tynnu eitem",
   "Value.SaveFile": "Cadw i ffeil…",
   "Value.SavedTo": "Wedi’i gadw yn {0}.",
+  "Value.SetMembers": "Aelodau'r set",
   "Value.SetNull": "Gosod y gwerth yn NULL",
   "Value.Text": "Testun y gwerth",
   "Value.Tree": "Gwerth fel coeden",

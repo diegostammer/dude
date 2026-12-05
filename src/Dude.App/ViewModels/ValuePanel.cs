@@ -41,6 +41,17 @@ public sealed partial class ArrayItem(string? text) : ObservableObject
     public string Label => Loc.Instance["Value.Item"];
 }
 
+/// <summary>A member of a MySQL SET column, ticked when the cell's value holds it; ticking changes the cell.</summary>
+public sealed partial class SetMember(ValuePanelViewModel panel, string name, bool isChecked) : ObservableObject
+{
+    public string Name => name;
+
+    [ObservableProperty]
+    public partial bool IsChecked { get; set; } = isChecked;
+
+    partial void OnIsCheckedChanged(bool value) => panel.ApplySetMembers();
+}
+
 /// <summary>A field of the record view: one column of the current row, editable in place.</summary>
 public sealed partial class RecordField(ValuePanelViewModel panel, ColumnInfo column, object? current, bool readOnly) : ObservableObject
 {
@@ -170,6 +181,37 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
 
     public ObservableCollection<RecordField> Fields { get; } = [];
 
+    /// <summary>The members of the current SET column, ticked as the value holds them.</summary>
+    public ObservableCollection<SetMember> SetMembers { get; } = [];
+
+    [ObservableProperty]
+    public partial bool HasSetMembers { get; private set; }
+
+    private bool _fillingMembers;
+
+    /// <summary>The ticked members, in the column's order and comma-separated as MySQL writes a SET, become the cell's value.</summary>
+    internal void ApplySetMembers()
+    {
+        if (!_fillingMembers && _row is { } row && CanApply)
+        {
+            editor.SetCell(row, _column, string.Join(',', SetMembers.Where(m => m.IsChecked).Select(m => m.Name)));
+        }
+    }
+
+    private void RefreshSetMembers(ColumnInfo column, object? value)
+    {
+        _fillingMembers = true;
+        SetMembers.Clear();
+        var held = value is string text ? text.Split(',') : [];
+        foreach (var member in editor.SetMembersFor(column) ?? [])
+        {
+            SetMembers.Add(new SetMember(this, member, held.Contains(member, StringComparer.OrdinalIgnoreCase)));
+        }
+
+        HasSetMembers = SetMembers.Count > 0;
+        _fillingMembers = false;
+    }
+
     /// <summary>Values of the referenced table, when the current column is a foreign key.</summary>
     public ObservableCollection<LookupItem> Lookup { get; } = [];
 
@@ -259,6 +301,8 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
             _column = -1;
             Header = Loc.Instance["Value.NoCell"];
             Views.Clear();
+            SetMembers.Clear();
+            HasSetMembers = false;
             Fields.Clear();
             Notify();
             return;
@@ -274,6 +318,7 @@ public sealed partial class ValuePanelViewModel(TableEditorViewModel editor) : O
         Header = $"{info.Name} · {info.TypeName}" + (value is null ? " · NULL" : value is byte[] b ? " · " + CellValues.Size(b.Length) : value is string s ? " · " + Loc.Instance.Format("Value.Chars", s.Length) : string.Empty);
         if (changed)
         {
+            RefreshSetMembers(info, value);
             var kind = CellValues.Detect(value, info.TypeName);
             IReadOnlyList<ValueView> views = !Controls.SvgImage.IsSvg(value) ? ViewsFor(kind, info)
                 : value is string ? [ValueView.Image, ValueView.Text, ValueView.Xml, ValueView.Highlighted] : [ValueView.Image, ValueView.Hex, ValueView.Encoded];

@@ -979,9 +979,65 @@ public sealed partial class TableEditorViewModel
             return ["true", "false"];
         }
 
+        if (MemberList(column, "enum") is { } members)
+        {
+            return members;
+        }
+
         var name = column.TypeName.Split('.')[^1].Trim('"');
         var type = _root?.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Type && o.Subtype == "enum" && o.Name == name);
         return type is null ? null : type.Properties["labels"].Split(", ");
+    }
+
+    /// <summary>The members of a MySQL SET column (any of which a value may hold), or null for other columns.</summary>
+    public IReadOnlyList<string>? SetMembersFor(ColumnInfo column)
+    {
+        ArgumentNullException.ThrowIfNull(column);
+        return MemberList(column, "set");
+    }
+
+    /// <summary>The values of a MySQL ENUM or SET column of the table (from its type, e.g. <c>enum('a','b')</c>), or null.</summary>
+    private IReadOnlyList<string>? MemberList(ColumnInfo column, string kind) =>
+        _model?.ChildrenOf(ObjectKind.Column).FirstOrDefault(c => c.Name == (column.Source?.Column ?? column.Name)) is { Column.DataType: var type, Properties: var properties }
+            && type.StartsWith(kind + "(", StringComparison.OrdinalIgnoreCase) && properties.TryGetValue("values", out var values)
+            ? QuotedList(values)
+            : null;
+
+    /// <summary>The strings of a list as MySQL writes it: <c>'a','it''s'</c> becomes a and it's.</summary>
+    internal static IReadOnlyList<string> QuotedList(string list)
+    {
+        var items = new List<string>();
+        var current = new System.Text.StringBuilder();
+        var quoted = false;
+        for (var i = 0; i < list.Length; i++)
+        {
+            var c = list[i];
+            if (!quoted)
+            {
+                quoted = c == '\'';
+            }
+            else if (c == '\\' && i + 1 < list.Length)
+            {
+                current.Append(list[++i]);
+            }
+            else if (c != '\'')
+            {
+                current.Append(c);
+            }
+            else if (i + 1 < list.Length && list[i + 1] == '\'')
+            {
+                current.Append(c);
+                i++;
+            }
+            else
+            {
+                items.Add(current.ToString());
+                current.Clear();
+                quoted = false;
+            }
+        }
+
+        return items;
     }
 
     // ---- Foreign key values -------------------------------------------------------------------

@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "आइटम हटाएँ",
   "Value.SaveFile": "फ़ाइल में सहेजें…",
   "Value.SavedTo": "{0} में सहेजा गया।",
+  "Value.SetMembers": "सेट के सदस्य",
   "Value.SetNull": "मान NULL करें",
   "Value.Text": "मान का पाठ",
   "Value.Tree": "मान ट्री के रूप में",

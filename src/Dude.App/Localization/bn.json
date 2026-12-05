@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "আইটেম সরান",
   "Value.SaveFile": "ফাইলে সংরক্ষণ…",
   "Value.SavedTo": "{0}-এ সংরক্ষিত।",
+  "Value.SetMembers": "সেটের সদস্য",
   "Value.SetNull": "মান NULL করুন",
   "Value.Text": "মানের লেখা",
   "Value.Tree": "মান ট্রি হিসেবে",

@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Elimina l’element",
   "Value.SaveFile": "Desa en un fitxer…",
   "Value.SavedTo": "Desat a {0}.",
+  "Value.SetMembers": "Membres del conjunt",
   "Value.SetNull": "Posa el valor a NULL",
   "Value.Text": "Text del valor",
   "Value.Tree": "Valor en arbre",

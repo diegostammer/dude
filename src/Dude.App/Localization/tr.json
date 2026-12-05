@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Öğeyi kaldır",
   "Value.SaveFile": "Dosyaya kaydet…",
   "Value.SavedTo": "{0} dosyasına kaydedildi.",
+  "Value.SetMembers": "Kümenin üyeleri",
   "Value.SetNull": "Değeri NULL yap",
   "Value.Text": "Değer metni",
   "Value.Tree": "Ağaç olarak değer",

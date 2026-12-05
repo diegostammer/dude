@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Elem eltávolítása",
   "Value.SaveFile": "Mentés fájlba…",
   "Value.SavedTo": "Mentve ide: {0}.",
+  "Value.SetMembers": "A halmaz elemei",
   "Value.SetNull": "Érték NULL-ra állítása",
   "Value.Text": "Érték szövege",
   "Value.Tree": "Érték faként",

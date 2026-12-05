@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Fjern element",
   "Value.SaveFile": "Gem i fil…",
   "Value.SavedTo": "Gemt i {0}.",
+  "Value.SetMembers": "Medlemmer af mængden",
   "Value.SetNull": "Sæt værdien til NULL",
   "Value.Text": "Værditekst",
   "Value.Tree": "Værdi som træ",

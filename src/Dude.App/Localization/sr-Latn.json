@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Ukloni stavku",
   "Value.SaveFile": "Sačuvaj u datoteku…",
   "Value.SavedTo": "Sačuvano u {0}.",
+  "Value.SetMembers": "Članovi skupa",
   "Value.SetNull": "Postavi vrednost na NULL",
   "Value.Text": "Tekst vrednosti",
   "Value.Tree": "Vrednost kao stablo",

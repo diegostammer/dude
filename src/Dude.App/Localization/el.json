@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Αφαίρεση στοιχείου",
   "Value.SaveFile": "Αποθήκευση σε αρχείο…",
   "Value.SavedTo": "Αποθηκεύτηκε στο {0}.",
+  "Value.SetMembers": "Μέλη του συνόλου",
   "Value.SetNull": "Ορισμός σε NULL",
   "Value.Text": "Κείμενο τιμής",
   "Value.Tree": "Τιμή ως δέντρο",

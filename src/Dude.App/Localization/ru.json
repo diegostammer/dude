@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Удалить элемент",
   "Value.SaveFile": "Сохранить в файл…",
   "Value.SavedTo": "Сохранено в {0}.",
+  "Value.SetMembers": "Элементы набора",
   "Value.SetNull": "Установить значение NULL",
   "Value.Text": "Текст значения",
   "Value.Tree": "Значение в виде дерева",

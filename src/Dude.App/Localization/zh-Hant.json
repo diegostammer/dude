@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "移除項目",
   "Value.SaveFile": "儲存到檔案…",
   "Value.SavedTo": "已儲存到 {0}。",
+  "Value.SetMembers": "集合成員",
   "Value.SetNull": "將值設為 NULL",
   "Value.Text": "值文字",
   "Value.Tree": "以樹狀顯示值",

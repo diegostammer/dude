@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Премахване на елемент",
   "Value.SaveFile": "Запис във файл…",
   "Value.SavedTo": "Записано в {0}.",
+  "Value.SetMembers": "Елементи на множеството",
   "Value.SetNull": "Задаване на NULL",
   "Value.Text": "Текст на стойността",
   "Value.Tree": "Стойност като дърво",

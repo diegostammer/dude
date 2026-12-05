@@ -173,6 +173,25 @@ public sealed class TextTests
     }
 
     [Fact]
+    public void Text_typed_into_bit_columns_becomes_a_number()
+    {
+        var builder = new MySqlDmlBuilder();
+        var table = new TableRef("shop", "t");
+        CellAssignment Bit(object? value) => new("f", value) { TypeName = "bit" };
+        builder.Build(new RowChange(ChangeKind.Insert, table) { Values = [Bit("9")] }).Parameters[0].Value.ShouldBe(9UL);
+        builder.Build(new RowChange(ChangeKind.Insert, table) { Values = [Bit(" b'101' ")] }).Parameters[0].Value.ShouldBe(5UL);
+        MySqlDmlBuilder.Typed(Bit("B'11'")).Value.ShouldBe(3UL);
+        MySqlDmlBuilder.Typed(Bit("b'102'")).Value.ShouldBe("b'102'");
+        MySqlDmlBuilder.Typed(Bit("b''")).Value.ShouldBe("b''");
+        MySqlDmlBuilder.Typed(Bit("b'1")).Value.ShouldBe("b'1");
+        MySqlDmlBuilder.Typed(Bit("b'" + new string('1', 65) + "'")).Value.ShouldBe("b'" + new string('1', 65) + "'");
+        MySqlDmlBuilder.Typed(Bit("-1")).Value.ShouldBe("-1");
+        MySqlDmlBuilder.Typed(Bit(7UL)).Value.ShouldBe(7UL);
+        MySqlDmlBuilder.Typed(new CellAssignment("f", "9")).Value.ShouldBe("9");
+        MySqlDmlBuilder.Typed(new CellAssignment("f", "9") { TypeName = "int" }).Value.ShouldBe("9");
+    }
+
+    [Fact]
     public void Names_result_types_and_truncates_values()
     {
         MySqlValues.TypeName(MySqlDbType.UByte, "TINYINT").ShouldBe("tinyint unsigned");

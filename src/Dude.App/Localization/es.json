@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Quitar elemento",
   "Value.SaveFile": "Guardar en archivo…",
   "Value.SavedTo": "Guardado en {0}.",
+  "Value.SetMembers": "Miembros del conjunto",
   "Value.SetNull": "Poner el valor en NULL",
   "Value.Text": "Texto del valor",
   "Value.Tree": "Valor como árbol",

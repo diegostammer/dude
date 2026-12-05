@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Item verwijderen",
   "Value.SaveFile": "Opslaan in bestand…",
   "Value.SavedTo": "Opgeslagen in {0}.",
+  "Value.SetMembers": "Leden van de set",
   "Value.SetNull": "Waarde op NULL zetten",
   "Value.Text": "Waardetekst",
   "Value.Tree": "Waarde als boom",

@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Հեռացնել տարրը",
   "Value.SaveFile": "Պահել ֆայլում…",
   "Value.SavedTo": "Պահվեց {0}-ում։",
+  "Value.SetMembers": "Բազմության անդամներ",
   "Value.SetNull": "Արժեքը դարձնել NULL",
   "Value.Text": "Արժեքի տեքստ",
   "Value.Tree": "Արժեքը որպես ծառ",

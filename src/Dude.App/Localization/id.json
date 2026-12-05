@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Hapus item",
   "Value.SaveFile": "Simpan ke berkas…",
   "Value.SavedTo": "Disimpan ke {0}.",
+  "Value.SetMembers": "Anggota himpunan",
   "Value.SetNull": "Atur nilai ke NULL",
   "Value.Text": "Teks nilai",
   "Value.Tree": "Nilai sebagai pohon",

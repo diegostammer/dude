@@ -2445,6 +2445,7 @@
   "Value.RemoveItem": "Odstrani element",
   "Value.SaveFile": "Shrani v datoteko…",
   "Value.SavedTo": "Shranjeno v {0}.",
+  "Value.SetMembers": "Člani množice",
   "Value.SetNull": "Nastavi vrednost na NULL",
   "Value.Text": "Besedilo vrednosti",
   "Value.Tree": "Vrednost kot drevo",
