@@ -117,6 +117,8 @@ public sealed partial class MainWindowViewModel
         MsLogViewModel.KindName => MsLog(source),
         MsBackupViewModel.KindName => MsBackup(source, DatabaseOf(node)),
         MsRestoreViewModel.KindName => MsRestore(source, DatabaseOf(node)),
+        MsDependenciesViewModel.KindName when node is ObjectNode { Model: var model } item =>
+            Admin(new MsDependenciesViewModel(_services, source with { Database = item.Database ?? source.Database }, model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name ?? "dbo", model.Name)),
         _ => MsAdmin(source, DatabaseOf(node), DatabaseOf(node) is null ? "logins" : "users"),
     };
 }

@@ -708,6 +708,17 @@ public sealed partial class SqlServerSession : ISchemaInspector
             }
         }
 
+        // The linked servers (sys.servers lists the local server too, without is_linked).
+        foreach (var r in await QueryAsync(
+            "SELECT s.server_id, s.name, s.product, s.provider, s.data_source, s.catalog FROM sys.servers s WHERE s.is_linked = 1 ORDER BY s.name", cancellationToken, true).ConfigureAwait(false))
+        {
+            var linked = database.Add(new DbObject(ObjectKind.Other, Str(r[1])!) { Id = Text(r[0]), Subtype = "linked-server" });
+            SetIf(linked, "product", r[2]);
+            SetIf(linked, "provider", r[3]);
+            SetIf(linked, "data_source", r[4]);
+            SetIf(linked, "catalog", r[5]);
+        }
+
         if (Has("assemblies"))
         {
             foreach (var r in await QueryAsync(

@@ -33,11 +33,87 @@ public sealed partial class ExplorerToolView : UserControl
         tree.AddHandler(DragDrop.DropEvent, OnDrop);
         tree.AddHandler(DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
         tree.AddHandler(TextInputEvent, OnTextInput, RoutingStrategies.Bubble);
+        tree.AddHandler(KeyDownEvent, OnTreeKeyDown, RoutingStrategies.Bubble);
         tree.SelectionChanged += (_, _) =>
         {
             (DataContext as ExplorerToolViewModel)?.SetSelection(tree.SelectedItems?.OfType<ExplorerNode>() ?? []);
             Dispatcher.UIThread.Post(() => ShowSelected(tree), DispatcherPriority.Loaded);
         };
+    }
+
+    /// <summary>An inline action of a data source row: selects the row, then edits, refreshes or deletes it.</summary>
+    private void OnRowAction(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: DataSourceNode node, Tag: string action } || DataContext is not ExplorerToolViewModel explorer)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        this.FindControl<TreeView>("Tree")!.SelectedItem = node;
+        explorer.Selected = node;
+        switch (action)
+        {
+            case "edit":
+                explorer.EditCommand.Execute(null);
+                break;
+            case "refresh":
+                explorer.RefreshCommand.Execute(null);
+                break;
+            default:
+                explorer.DeleteCommand.Execute(null);
+                break;
+        }
+    }
+
+    /// <summary>F2 on an object renames it in its row.</summary>
+    private void OnTreeKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None && DataContext is ExplorerToolViewModel explorer && explorer.CanRenameObject)
+        {
+            explorer.BeginRenameCommand.Execute(null);
+            e.Handled = true;
+
+            // The row's name box takes the keyboard with its text selected, so typing replaces the name.
+            var tree = (TreeView)sender!;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (tree.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(b => b.IsEffectivelyVisible && b.DataContext is ObjectNode { IsRenaming: true }) is { } box)
+                {
+                    box.Focus();
+                    box.SelectAll();
+                }
+            });
+        }
+    }
+
+    /// <summary>Enter renames; Escape keeps the old name.</summary>
+    private void OnRenameKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox { DataContext: ObjectNode node } || DataContext is not ExplorerToolViewModel explorer)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            _ = explorer.CommitRenameAsync(node);
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            node.IsRenaming = false;
+        }
+    }
+
+    /// <summary>Clicking elsewhere ends the rename without changing the name.</summary>
+    private void OnRenameLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox { DataContext: ObjectNode node })
+        {
+            node.IsRenaming = false;
+        }
     }
 
     /// <summary>
@@ -222,7 +298,16 @@ public sealed partial class ExplorerToolView : UserControl
         }
 
         var action = explorer.Options.DoubleClick;
-        if (action == Core.Settings.ExplorerDoubleClick.InsertName && node is ObjectNode named && explorer.InsertSelectedName())
+        if (action == Core.Settings.ExplorerDoubleClick.OpenDesigner && node is ObjectNode && explorer.CanEditObject)
+        {
+            if (e.Handled)
+            {
+                node.IsExpanded = !node.IsExpanded; // the row's own toggle is undone: the designer opens instead
+            }
+
+            explorer.EditObjectCommand.Execute(null);
+        }
+        else if (action == Core.Settings.ExplorerDoubleClick.InsertName && node is ObjectNode named && explorer.InsertSelectedName())
         {
             if (e.Handled)
             {

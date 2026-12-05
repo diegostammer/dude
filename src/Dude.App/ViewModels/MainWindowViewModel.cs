@@ -290,6 +290,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [MySqlUsersViewModel.KindName] = id => DataSourceFor(id) is { } source ? Accounts(source, id) : null,
         [MsAdminViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsAdmin(source, null, null, id) : null,
         [MsLogViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsLog(source, id: id) : null,
+        [MsDependenciesViewModel.KindName] = id => DataSourceFor(id) is { } source && MsDependenciesViewModel.TargetOf(id) is var (database, schema, name)
+            ? Admin(new MsDependenciesViewModel(_services, source with { Database = database }, schema, name, id)) : null,
         [MsBackupViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsBackup(source, null, id) : null,
         [MsRestoreViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsRestore(source, null, id) : null,
         [MsPermissionsViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsPermissions(source, null, null, null, id) : null,
