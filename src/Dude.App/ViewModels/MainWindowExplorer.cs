@@ -40,6 +40,7 @@ public sealed partial class MainWindowViewModel
             document.PickFolder = title => FileDialogs is { } dialogs ? dialogs.OpenFolderAsync(title) : Task.FromResult<string?>(null);
             Factory.OpenDocument(document);
         };
+        explorer.MsDiagramRequested += async (_, request) => await OpenDatabaseDiagramAsync(request.Target, request.Tables).ConfigureAwait(true);
         explorer.MsScriptsRequested += (_, document) =>
         {
             document.OpenConsole = (source, sql) => OpenConsole(source, sql);

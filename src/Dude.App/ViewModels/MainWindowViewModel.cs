@@ -797,6 +797,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public void CopyToClipboard(string text) => ClipboardRequested?.Invoke(this, text);
 
+    /// <summary>Raised to put an image (PNG bytes) on the clipboard.</summary>
+    public event EventHandler<byte[]>? ImageClipboardRequested;
+
+    /// <summary>Puts an image (PNG bytes) on the clipboard.</summary>
+    public Task CopyImageToClipboard(byte[] png)
+    {
+        ImageClipboardRequested?.Invoke(this, png);
+        return Task.CompletedTask;
+    }
+
     /// <summary>Opens another main window on the same settings and workspace.</summary>
     public void NewWindow() => Windows?.Open();
 

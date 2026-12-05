@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using Dude.Core.Connections;
 using Dude.Sdk.Metadata;
 
 namespace Dude.App.ViewModels;
@@ -58,4 +59,28 @@ public sealed partial class ExplorerToolViewModel
     }
 
     private static DbObject Root(DbObject model) => model.Parent is { } parent ? Root(parent) : model;
+
+    /// <summary>Asks for the database diagram of a SQL Server database with the tables to show.</summary>
+    public event EventHandler<(DataSource Target, IReadOnlyList<string> Tables)>? MsDiagramRequested;
+
+    /// <summary>
+    /// Opens the database diagram of the selected database (with all its tables) or of the selected tables' database (with
+    /// those tables).
+    /// </summary>
+    [RelayCommand]
+    public void OpenSqlServerDiagram()
+    {
+        var (source, database, tables) = Selected switch
+        {
+            DatabaseNode { Model: { } model } db when IsSqlServerSource => (db.Source, db.Info.Name,
+                (IReadOnlyList<string>)[.. model.Descendants().Where(o => o.Kind == ObjectKind.Table && !o.IsSystem).Select(o => $"{o.Ancestor(ObjectKind.Schema)?.Name}.{o.Name}")]),
+            ObjectNode node when IsSqlServerSource => (node.Source, node.Database ?? node.Source.Source.Database,
+                [.. SelectedObjects.Where(o => o.Model.Kind == ObjectKind.Table).Select(o => $"{o.Model.Ancestor(ObjectKind.Schema)?.Name}.{o.Model.Name}")]),
+            _ => default((DataSourceNode, string?, IReadOnlyList<string>)),
+        };
+        if (database is not null)
+        {
+            MsDiagramRequested?.Invoke(this, (source.Source with { Database = database }, tables));
+        }
+    }
 }

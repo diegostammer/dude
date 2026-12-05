@@ -671,6 +671,8 @@
           <MenuItem Header="{l:Tr Model.ExportPdf}" Command="{Binding Diagram.ExportPdfCommand}" />
           <MenuItem Header="{l:Tr Model.ExportPostScript}" Command="{Binding Diagram.ExportPostScriptCommand}" />
           <MenuItem Header="{l:Tr Model.CopySvg}" Command="{Binding Diagram.CopySvgCommand}" />
+          <MenuItem Header="{l:Tr MsDiagram.CopyImage}" Command="{Binding Diagram.CopyImageCommand}" />
+          <MenuItem Header="{l:Tr MsDiagram.AddRelated}" Command="{Binding Diagram.AddRelatedTablesCommand}" IsVisible="{Binding IsLive}" />
           <MenuItem Header="{l:Tr Objects.Print}" Command="{Binding Diagram.PrintCommand}" />
         </MenuItem>
         <MenuItem Header="{l:Tr Model.Menu.Engineering}">
@@ -686,9 +688,10 @@
         <Button Content="{l:Tr Csv.Save}" Command="{Binding SaveCommand}" AutomationProperties.Name="{l:Tr Model.SaveModel}" />
         <Button Content="{l:Tr Table.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" AutomationProperties.Name="{l:Tr Model.UndoButton}" ToolTip.Tip="{Binding UndoTitle}" />
         <Button Content="{l:Tr Table.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" AutomationProperties.Name="{l:Tr Model.RedoButton}" ToolTip.Tip="{Binding RedoTitle}" />
+        <Button Classes="accent" Content="{l:Tr MsDiagram.SaveToDatabase}" Command="{Binding SaveToDatabaseCommand}" IsVisible="{Binding IsLive}" AutomationProperties.Name="{l:Tr MsDiagram.SaveToDatabase}" />
         <ToggleButton Content="{l:Tr Model.ShowPalettes}" IsChecked="{Binding ShowPalettes}" AutomationProperties.Name="{l:Tr Model.ShowPalettes}" />
       </StackPanel>
-      <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+      <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
     </DockPanel>
 
     <!-- Palettes | pages | task panel over the object editor (full width, as its forms need): splitters between them -->

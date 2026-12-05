@@ -15,8 +15,26 @@ public partial class MainWindowViewModel
         AskPath = AskPathAsync,
         AskText = (title, text) => Prompt.AskAsync(title, text),
         CopyText = CopyToClipboard,
+        CopyImage = CopyImageToClipboard,
         OpenScript = text => NewFile().Text = text,
     };
+
+    /// <summary>
+    /// Opens the database diagram of a SQL Server database (a model kept with DUDE's data, one per data source and
+    /// database) and shows <paramref name="tables"/> on it.
+    /// </summary>
+    public async Task<ModelDocumentViewModel> OpenDatabaseDiagramAsync(DataSource target, IReadOnlyList<string> tables)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var name = string.Concat($"{target.Name} - {target.Database}".Select(c => Path.GetInvalidFileNameChars().Contains(c) || c is '/' or '\\' or ':' ? '_' : c));
+        var folder = Path.Combine(_services.Paths.Data, "diagrams");
+        Directory.CreateDirectory(folder);
+        var document = OpenModel(Path.Combine(folder, name + ModelFile.Extension), target.DriverId);
+        document.LiveSource = target;
+        document.SelectedPage = document.Pages.OfType<DiagramViewModel>().FirstOrDefault() ?? document.SelectedPage;
+        await document.ShowTablesAsync(tables, related: false).ConfigureAwait(true);
+        return document;
+    }
 
     /// <summary>Opens a model file (made for <paramref name="engine"/>, MySQL by default, when it does not exist yet).</summary>
     public ModelDocumentViewModel OpenModel(string path, string? engine = null) => (ModelDocumentViewModel)Factory.OpenDocument(Model(Path.GetFullPath(path), engine: engine));

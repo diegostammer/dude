@@ -99,6 +99,14 @@ public sealed partial class MainWindow : Window
                 await clipboard.SetTextAsync(text);
             }
         };
+        vm.ImageClipboardRequested += async (_, png) =>
+        {
+            if (Clipboard is { } clipboard)
+            {
+                using var stream = new MemoryStream(png);
+                await clipboard.SetBitmapAsync(new Avalonia.Media.Imaging.Bitmap(stream));
+            }
+        };
         vm.FileDialogs ??= new StorageFileDialogs(() => StorageProvider);
         vm.MenuRequested += (_, _) =>
         {
