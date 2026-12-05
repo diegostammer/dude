@@ -54695,3 +54695,249 @@
   tests: []
   status: planned
   origin: owner
+- id: MODL-0125
+  key: owner|MODL-0125
+  title: Data modelling for every engine
+  description: 'A model can target any engine DUDE supports, with that engine''s version and variant: its data types, object
+    kinds, options, naming rules and defaults; diagrams, notes, layers, validation and reports work the same whatever the
+    engine.'
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a new model, when any supported engine and version is chosen as its target, then tables and the other
+    object kinds of that engine can be designed with its own data types and options, and the model validates against that
+    engine.
+  tests: []
+  status: planned
+  origin: owner
+- id: MODL-0126
+  key: owner|MODL-0126
+  title: Reverse engineering from every engine
+  description: A model can be created from a live database of any supported engine (with object filters) and from that engine's
+    schema scripts or definition files, keeping engine-specific details such as storage, partitioning, keys and indexes.
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a database on any supported engine, when a model is created from it, then its tables, keys, indexes and
+    other objects appear in the model with their engine-specific properties.
+  tests: []
+  status: planned
+  origin: owner
+- id: MODL-0127
+  key: owner|MODL-0127
+  title: Forward engineering and synchronisation for every engine
+  description: A model generates the DDL or definition commands of its target engine and version, as a script or applied to
+    a live server, and can be synchronised with a database in either direction with per-object choices, on every supported
+    engine.
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a model targeting any supported engine, when it is forward engineered to a server and then changed, then
+    synchronising shows the differences and applies them as that engine's statements.
+  tests: []
+  status: planned
+  origin: owner
+- id: MODL-0128
+  key: owner|MODL-0128
+  title: Convert a model to another engine
+  description: A model can be converted from one engine to another (for example PostgreSQL to SQL Server, MySQL to Oracle,
+    a relational model to a document model), mapping data types, defaults, identity and key strategies and naming limits,
+    with a report of what could not be mapped.
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a PostgreSQL model, when it is converted to SQL Server, then every column gets a SQL Server type, identity
+    and defaults are translated, and anything without an equivalent is listed in the report.
+  tests: []
+  status: planned
+  origin: owner
+- id: MODL-0129
+  key: owner|MODL-0129
+  title: Modelling for non-relational engines
+  description: 'Document, key-value, wide-column, search and graph engines get models of their own kind: collections with
+    document schemas and validators, key and partition designs, keyspaces and tables with clustering keys, index mappings,
+    and node and relationship types, drawn in the same diagram tool and reverse and forward engineered like relational models.'
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a MongoDB, Cassandra, Elasticsearch or Neo4j database, when a model is created from it, then its collections,
+    tables, mappings or node and relationship types appear in a diagram and can be changed and applied back.
+  tests: []
+  status: planned
+  origin: owner
+- id: MODL-0130
+  key: owner|MODL-0130
+  title: Engine-aware model validation
+  description: 'Model validation checks the rules of the target engine, version and variant: reserved words, identifier length
+    and case, type limits, unsupported features, required keys and indexes, and differences between variants (for example
+    Azure SQL Database versus SQL Server).'
+  category: modeling
+  engines:
+  - postgresql
+  - redshift
+  - cockroachdb
+  - mysql
+  - mariadb
+  - tidb
+  - sqlserver
+  - oracle
+  - sqlite
+  - mongodb
+  - redis
+  - snowflake
+  - db2
+  - elasticsearch
+  - cassandra
+  - clickhouse
+  - duckdb
+  - databricks
+  - bigquery
+  - dynamodb
+  - neo4j
+  - hana
+  - teradata
+  - influxdb
+  source_tools: []
+  source_urls: []
+  variants: []
+  milestone: M16
+  acceptance: Given a model targeting an engine and version, when it is validated, then names, types and features that engine
+    or version does not accept are reported with a fix where one exists.
+  tests: []
+  status: planned
+  origin: owner

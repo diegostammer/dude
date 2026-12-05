@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3223 distinct features** · by status: equivalent 29, exception-candidate 29, out-of-scope 11, planned 3142, plugin-post-1.0 12
+**3229 distinct features** · by status: equivalent 29, exception-candidate 29, out-of-scope 11, planned 3148, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -40,6 +40,7 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M13 | 20 |
 | M14 | 6 |
 | M15 | 5 |
+| M16 | 6 |
 | post-1.0 | 12 |
 | none | 11 |
 
@@ -1882,7 +1883,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | DSGN-0138 | Oracle 23ai object support | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | DSGN-0139 | Blockchain and immutable tables, JSON datatype | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 
-## modeling (124)
+## modeling (130)
 
 | ID | Feature | Engines | MS | **DG** | NAV | MWB | SSMS | DBV | TBS | BKS | DBX | DBG | OSD | TBP | DVIS | ADS | PLSD | HEI | TOAD |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2010,6 +2011,12 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | MODL-0122 | Diagram Window | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |
 | MODL-0123 | ER diagram export to Mermaid, DBML and Markdown | generic | M7 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | MODL-0124 | ER diagram/Toad Data Modeler bundle | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
+| MODL-0125 | Data modelling for every engine | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M16 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| MODL-0126 | Reverse engineering from every engine | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M16 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| MODL-0127 | Forward engineering and synchronisation for every engine | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M16 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| MODL-0128 | Convert a model to another engine | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M16 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| MODL-0129 | Modelling for non-relational engines | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M16 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| MODL-0130 | Engine-aware model validation | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M16 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 ## compare-sync (93)
 
