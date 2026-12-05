@@ -57,6 +57,13 @@ public static class SqlGenerator
 
     private static string Placeholder(string column) => ":" + new string([.. column.Where(c => char.IsLetterOrDigit(c) || c == '_').DefaultIfEmpty('v')]);
 
+    /// <summary>The name in a routine's argument ("IN amount int", "b text"): the first word after the parameter mode.</summary>
+    private static string ArgumentName(string argument)
+    {
+        var words = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length > 1 && words[0].ToUpperInvariant() is "IN" or "OUT" or "INOUT" or "VARIADIC" ? words[1] : words[0];
+    }
+
     /// <summary>The statement of a kind (other than DDL, which the server writes).</summary>
     public static string Statement(GeneratedStatement kind, DbObject model, SqlDialect dialect)
     {
@@ -73,7 +80,7 @@ public static class SqlGenerator
             GeneratedStatement.Update => $"UPDATE {name}\nSET {string.Join(", ", columns.Except(KeyColumns(model)).DefaultIfEmpty(columns.FirstOrDefault() ?? "x").Select(c => $"{Quoted(c)} = {Placeholder(c)}"))}\nWHERE {Where()};",
             GeneratedStatement.Delete => $"DELETE FROM {name}\nWHERE {Where()};",
             GeneratedStatement.Call => ObjectSql.Call(model, string.Join(", ", (model.Routine?.Arguments ?? string.Empty)
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a => Placeholder(a.Split(' ')[0]))), dialect),
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(a => Placeholder(ArgumentName(a)))), dialect),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The DDL comes from the server."),
         };
     }
@@ -110,6 +117,9 @@ public sealed partial class GenerateSqlViewModel : DudeDocument
         Kinds = [.. SqlGenerator.KindsFor(model).Select(k => new StatementChoice(k))];
         SelectedKind = Kinds.Count > 1 ? Kinds[1] : Kinds[0];
     }
+
+    /// <summary>Each generator is a tab of its own (one per object it was opened for).</summary>
+    public override string ObjectKey => Id!;
 
     public DataSource Source { get; }
 

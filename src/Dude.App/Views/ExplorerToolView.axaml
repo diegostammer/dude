@@ -201,9 +201,9 @@
               <MenuItem Header="{l:Tr Explorer.CopyReference}" Command="{Binding CopyReferenceCommand}" IsVisible="{Binding HasDefinition}" />
               <MenuItem Header="{l:Tr Explorer.CopyName}" Command="{Binding CopyNameCommand}" />
             </MenuItem>
-            <MenuItem Header="{l:Tr Explorer.ChangeMenu}" IsVisible="{Binding CanEditComment}">
+            <MenuItem Header="{l:Tr Explorer.ChangeMenu}" IsVisible="{Binding HasChangeMenu}">
               <MenuItem Header="{l:Tr Explorer.Rename}" Command="{Binding RenameObjectCommand}" IsVisible="{Binding CanRenameObject}" />
-              <MenuItem Header="{l:Tr Explorer.EditComment}" Command="{Binding EditCommentCommand}" />
+              <MenuItem Header="{l:Tr Explorer.EditComment}" Command="{Binding EditCommentCommand}" IsVisible="{Binding CanEditComment}" />
               <MenuItem Header="{l:Tr Explorer.AddColumn}" Command="{Binding AddColumnCommand}" IsVisible="{Binding IsTableSelected}" />
               <MenuItem Header="{l:Tr Explorer.DuplicateTable}" Command="{Binding DuplicateTableCommand}" IsVisible="{Binding IsTableSelected}" />
               <MenuItem Header="{l:Tr Explorer.Truncate}" Command="{Binding TruncateCommand}" IsVisible="{Binding IsTableSelected}" />

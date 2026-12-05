@@ -274,7 +274,7 @@ public sealed partial class ExplorerToolViewModel : Tool
             nameof(HasObjectFilters), nameof(CanEditPrivileges), nameof(IsColumnSelected), nameof(CanListObjects),
             nameof(IsFileSelected), nameof(HasDatabaseFile), nameof(CanOpenCli), nameof(CanAddVirtual), nameof(HasVirtualMenu), nameof(CanAddVirtualView), nameof(IsVirtualSelected), nameof(HasVirtualColumns), nameof(CanGoToReferenced),
             nameof(CanFilterHere), nameof(HasLabel), nameof(CanGroup), nameof(IsVirtualFolderSelected),
-            nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment),
+            nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment), nameof(HasChangeMenu),
         })
         {
             OnPropertyChanged(name);

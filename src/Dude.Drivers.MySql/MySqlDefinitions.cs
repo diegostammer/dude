@@ -13,7 +13,23 @@ public sealed partial class MySqlSession
         {
             case ObjectKind.Table:
                 var table = await ShowCreateAsync($"SHOW CREATE TABLE {name}", 1, cancellationToken).ConfigureAwait(false);
-                return table is null ? null : table + ";\n" + string.Concat(target.ChildrenOf(ObjectKind.Trigger).Where(t => t.Source is not null).Select(t => $"\n{t.Source};\n"));
+                if (table is null)
+                {
+                    return null;
+                }
+
+                // The table's triggers follow it, as the server wrote them (with their DEFINER, without the database).
+                var ddl = new System.Text.StringBuilder(table).Append(";\n");
+                foreach (var trigger in target.ChildrenOf(ObjectKind.Trigger))
+                {
+                    var text = await ShowCreateAsync($"SHOW CREATE TRIGGER {D.Qualify(target.Ancestor(ObjectKind.Schema)?.Name, trigger.Name)}", 2, cancellationToken).ConfigureAwait(false) ?? trigger.Source;
+                    if (text is not null)
+                    {
+                        ddl.Append('\n').Append(text).Append(";\n");
+                    }
+                }
+
+                return ddl.ToString();
             case ObjectKind.View:
                 return Statement(await ShowCreateAsync($"SHOW CREATE VIEW {name}", 1, cancellationToken).ConfigureAwait(false));
             case ObjectKind.Sequence:

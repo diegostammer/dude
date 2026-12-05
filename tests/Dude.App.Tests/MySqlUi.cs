@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Dude.Core.Connections;
@@ -171,5 +172,26 @@ public abstract class MySqlServerTests(MySqlUi my, bool mariaDb) : IAsyncLifetim
     {
         GC.SuppressFinalize(this);
         return ValueTask.CompletedTask;
+    }
+}
+
+/// <summary>Explorer steps the MySQL tests share.</summary>
+internal static class MySqlUserExtensions
+{
+    /// <summary>Clicks the arrow of the folder <paramref name="group"/> under the node <paramref name="parent"/> (unless it is open).</summary>
+    public static void OpenGroup(this User u, Harness h, string parent, string group)
+    {
+        Harness.Pump();
+        var node = h.Nodes().OfType<Dude.App.ViewModels.GroupNode>().First(g => g.Label == group && g.Parent?.Label == parent);
+        if (node.IsExpanded)
+        {
+            return;
+        }
+
+        var item = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(h.Window).OfType<Avalonia.Controls.TreeViewItem>().First(i => i.DataContext == node);
+        item.BringIntoView();
+        Harness.Pump();
+        u.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(item).OfType<Avalonia.Controls.Primitives.ToggleButton>()
+            .First(t => Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<Avalonia.Controls.TreeViewItem>(t) == item));
     }
 }

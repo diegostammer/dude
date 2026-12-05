@@ -68,12 +68,46 @@ public static partial class DdlScript
     private static string Without(string sql, Regex start) =>
         string.Join('\n', sql.Split('\n').Where(line => !start.IsMatch(line)));
 
+    [GeneratedRegex(@" DEFINER=(`[^`]*`|'[^']*'|\S+)@(`[^`]*`|'[^']*'|\S+)")]
+    private static partial Regex Definer();
+
+    [GeneratedRegex(@"^CREATE (DEFINER=\S+ )?TRIGGER ", RegexOptions.Multiline)]
+    private static partial Regex MySqlTrigger();
+
+    [GeneratedRegex(@"^CREATE (TABLE|DATABASE|SEQUENCE) (?!IF NOT EXISTS )", RegexOptions.Multiline)]
+    private static partial Regex MySqlCreatable();
+
+    /// <summary>Kinds the MySQL DDL generator drops before creating them.</summary>
+    private static readonly HashSet<ObjectKind> MySqlDroppable =
+        [ObjectKind.Table, ObjectKind.View, ObjectKind.Sequence, ObjectKind.Schema, ObjectKind.Function, ObjectKind.Procedure, ObjectKind.Job];
+
+    /// <summary>
+    /// MySQL's DDL with the options: comments are COMMENT clauses, owners are DEFINER clauses, dependents are the
+    /// table's triggers (its indexes are part of CREATE TABLE).
+    /// </summary>
+    private static string ApplyMySql(DbObject model, string sql, DdlOptions options, SqlDialect dialect)
+    {
+        sql = options.Comments ? sql : string.Join('\n', sql.Split('\n').Select(line => ObjectSql.WithoutComment(line, "=")));
+        sql = options.Owners ? sql : Definer().Replace(sql, string.Empty);
+        sql = options.Dependents || MySqlTrigger().Match(sql) is not { Success: true, Index: > 0 } trigger ? sql : sql[..trigger.Index];
+        sql = options.IfNotExists ? MySqlCreatable().Replace(sql, m => m.Value + "IF NOT EXISTS ") : sql;
+        sql = sql.Trim() + "\n";
+        return options.Drop && MySqlDroppable.Contains(model.Kind)
+            ? $"DROP {ObjectSql.MySqlKeyword(model.Kind)} IF EXISTS {ObjectSql.Name(model, dialect)};\n" + sql
+            : sql;
+    }
+
     /// <summary>Applies the options to an object's DDL: drop first, then the CREATE with or without what follows it.</summary>
     public static string Apply(DbObject model, string ddl, DdlOptions options, SqlDialect dialect)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(ddl);
         ArgumentNullException.ThrowIfNull(options);
+        if (ObjectSql.IsMySql(dialect))
+        {
+            return ApplyMySql(model, ddl.Replace("\r\n", "\n", StringComparison.Ordinal), options, dialect);
+        }
+
         var sql = ddl.Replace("\r\n", "\n", StringComparison.Ordinal);
         sql = options.Comments ? sql : Without(sql, CommentLine());
         sql = options.Owners ? sql : Without(sql, OwnerLine());
@@ -178,6 +212,9 @@ public sealed partial class DdlGeneratorViewModel : DudeDocument
 
         _ = GenerateAsync();
     }
+
+    /// <summary>Each generator is a tab of its own (one per selection it was opened for).</summary>
+    public override string ObjectKey => Id!;
 
     public DataSource Source { get; }
 
