@@ -24,6 +24,7 @@ public sealed partial class MainWindowViewModel
             XEventSessionsViewModel.KindName => new XEventSessionsViewModel(_services, source, id),
             TSqltViewModel.KindName => new TSqltViewModel(_services, source, id),
             ReportsViewModel.KindName => new ReportsViewModel(_services, source, id),
+            InsightsViewModel.KindName => new InsightsViewModel(_services, source, id) { OpenAdmin = (kind, database) => OpenFromAdmin(source, kind, null, database ?? string.Empty) },
             _ => null,
         };
         return document is null ? null : WireSqlServer(document);

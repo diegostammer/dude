@@ -311,6 +311,7 @@
               <MenuItem Header="{l:Tr XEvents.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="xevents" />
               <MenuItem Header="{l:Tr TSqlt.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="tsqlt" />
               <MenuItem Header="{l:Tr MsReports.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sqlserver-reports" />
+              <MenuItem Header="{l:Tr Insights.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sqlserver-insights" />
             </MenuItem>
             <MenuItem Header="{l:Tr Explorer.BackUp}" Command="{Binding BackUpCommand}" IsVisible="{Binding CanBackUp}" />
             <MenuItem Header="{l:Tr Explorer.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" />
