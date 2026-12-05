@@ -49,7 +49,7 @@ public sealed class AppServices : IDisposable
             Core.Notifications.NotificationSeverity.Warning,
             "policy");
         Cloud = new Core.Connections.Cloud.CloudTokens(platform, new ShellCommandRunner(platform));
-        History = new QueryHistory(Path.Combine(paths.Data, "history.db"));
+        History = new QueryHistory(Path.Combine(paths.Data, "history.db")) { MaxStatementLength = () => Settings.Current.Execution.MaxHistoryLength };
         SavedTasks = new SavedTaskStore(Path.Combine(paths.Config, "tasks.json"));
         Commands_ = new ShellCommandRunner(platform);
         TrustedCommands = new TrustedCommands(Path.Combine(paths.Config, "trusted-commands.txt"));

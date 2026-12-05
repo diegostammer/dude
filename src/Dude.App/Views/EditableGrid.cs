@@ -23,8 +23,9 @@ internal static class EditableGrid
     /// <param name="choices">Values offered in a drop-down (booleans, enum labels); null for free typing.</param>
     /// <param name="look">Text colour and alignment by the column's type (grid appearance settings), or null.</param>
     /// <param name="suggestions">Values offered while typing (the column's other loaded values), or null.</param>
+    /// <param name="maxLength">Characters shown before the text is cut off with "…" (0 shows all; editing shows the whole value).</param>
     public static DataGridTemplateColumn Column(ColumnInfo column, bool readOnly, string? header = null, IReadOnlyList<string>? choices = null, CellLook? look = null,
-        Func<IEnumerable<string>>? suggestions = null)
+        Func<IEnumerable<string>>? suggestions = null, int maxLength = 0)
     {
         var ordinal = column.Ordinal;
         return new DataGridTemplateColumn
@@ -38,7 +39,7 @@ internal static class EditableGrid
             CellTemplate = new FuncDataTemplate<GridRow>((_, _) =>
             {
                 var text = new TextBlock { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(6, 0), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
-                text.Bind(TextBlock.TextProperty, new Binding($"{nameof(GridRow.Display)}[{ordinal}]"));
+                text.Bind(TextBlock.TextProperty, new Binding($"{nameof(GridRow.Display)}[{ordinal}]") { Converter = maxLength > 0 ? Cut(maxLength) : null });
                 text.BindClass("null", new Binding($"{nameof(GridRow.Muted)}[{ordinal}]"), null!);
                 if (look is not null)
                 {
@@ -85,6 +86,10 @@ internal static class EditableGrid
         item.PropertyChanged += handler;
         row.DataContextChanged += (_, _) => item.PropertyChanged -= handler;
     }
+
+    /// <summary>Text cut off after <paramref name="maxLength"/> characters with "…".</summary>
+    internal static FuncValueConverter<string?, string?> Cut(int maxLength) =>
+        new(text => text is { } shown && shown.Length > maxLength ? string.Concat(shown.AsSpan(0, maxLength), "…") : text);
 
     /// <summary>A heatmap colour (#AARRGGBB) as a brush; no colour leaves the cell transparent.</summary>
     private static readonly FuncValueConverter<string?, IBrush?> BrushOf = new(hex => hex is null ? null : Brush.Parse(hex));

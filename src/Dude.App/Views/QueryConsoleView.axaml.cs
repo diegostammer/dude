@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -732,9 +733,9 @@ public sealed partial class QueryConsoleView : UserControl
 
         result.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title))
+            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title) or nameof(ResultTabViewModel.ShowFieldTypes))
             {
-                Refresh(result, content: e.PropertyName == nameof(ResultTabViewModel.Buffer));
+                Refresh(result, content: e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.ShowFieldTypes));
             }
         };
         result.MaskChanged += (_, _) => Refresh(result, content: true);
@@ -901,6 +902,10 @@ public sealed partial class QueryConsoleView : UserControl
             };
             body = view;
         }
+        else if (result.ShowFieldTypes)
+        {
+            body = FieldTypesGrid(result);
+        }
         else
         {
             body = result.Buffer is null ? BuildGrid(result) : BuildEditableGrid(result);
@@ -940,6 +945,14 @@ public sealed partial class QueryConsoleView : UserControl
         };
         if (result.Plan is null)
         {
+            var filter = new TextBox { Width = 160, FontSize = 12, Padding = new Thickness(6, 1), PlaceholderText = Loc.Instance["Console.FilterRows"] };
+            filter.Bind(TextBox.TextProperty, new Binding(nameof(ResultTabViewModel.Filter)) { Source = result, Mode = BindingMode.TwoWay });
+            AutomationProperties.SetName(filter, Loc.Instance["Console.FilterRows"]);
+            var types = new ToggleButton { Content = Loc.Instance["Console.FieldTypes"], Padding = new Thickness(8, 1), FontSize = 12 };
+            types.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(ResultTabViewModel.ShowFieldTypes)) { Source = result, Mode = BindingMode.TwoWay });
+            AutomationProperties.SetName(types, Loc.Instance["Console.FieldTypes"]);
+            bar.Children.Insert(1, filter);
+            bar.Children.Insert(2, types);
             bar.Children.Insert(2, BarButton("Console.Export", console.ExportResultTabCommand, result));
             bar.Children.Insert(3, BarButton("Console.PrintResult", console.PrintResultCommand, result));
             bar.Children.Add(summary);
@@ -959,10 +972,28 @@ public sealed partial class QueryConsoleView : UserControl
             return item;
         }
 
+        MenuItem Value(string key, bool quoted)
+        {
+            var item = new MenuItem { Header = Loc.Instance[key] };
+            AutomationProperties.SetName(item, Loc.Instance[key]);
+            item.Click += (_, _) =>
+            {
+                if (grid.SelectedItem is { } selected && grid.CurrentColumn is { } column && grid.Columns.IndexOf(column) is var index and >= 0)
+                {
+                    var values = row(selected);
+                    var ordinal = result.Buffer is { } buffer ? buffer.Columns[index].Ordinal : index;
+                    _console?.CopyValue(result.IsHidden(values, ordinal) ? Dude.Core.Connections.ColumnMasking.Mask : values[ordinal], quoted);
+                }
+            };
+            return item;
+        }
+
         return new ContextMenu
         {
             Items =
             {
+                Value("Console.CopyValue", quoted: false),
+                Value("Console.CopyValueQuoted", quoted: true),
                 Item("Table.Copy", ExportFormat.Tsv),
                 Item("Console.CopyCsv", ExportFormat.Csv),
                 Item("Table.CopyJson", ExportFormat.Json),
@@ -985,7 +1016,6 @@ public sealed partial class QueryConsoleView : UserControl
         var buffer = result.Buffer!;
         var grid = new DataGrid
         {
-            ItemsSource = result.GridRows,
             CanUserReorderColumns = true,
             CanUserResizeColumns = true,
             CanUserSortColumns = false,
@@ -994,11 +1024,12 @@ public sealed partial class QueryConsoleView : UserControl
             HeadersVisibility = DataGridHeadersVisibility.All,
             RowHeight = 24,
         };
+        ShowFiltered(grid, result, result.GridRows, r => ((GridRow)r).Row.Values);
         grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeEditorFontFamily"));
         grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         foreach (var column in buffer.Columns)
         {
-            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name);
+            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name, maxLength: _console!.MaxShownValueLength);
             if (result.Masked.Contains(column.Ordinal))
             {
                 // A sensitive column shows a mask (editing still shows the real value).
@@ -1057,18 +1088,58 @@ public sealed partial class QueryConsoleView : UserControl
 
     private DataGrid BuildGrid(ResultTabViewModel result)
     {
-        var grid = ReadOnlyGrid(result);
+        var grid = ReadOnlyGrid(result, _console!.MaxShownValueLength);
         grid.ContextMenu = CopyMenu(result, grid, r => (object?[])r);
         AddRevealItems(result, grid, r => (object?[])r, c => grid.Columns.IndexOf(c));
         return grid;
     }
 
-    /// <summary>The rows of a result, read-only; masked columns show the mask unless revealed.</summary>
-    private static DataGrid ReadOnlyGrid(ResultTabViewModel result)
+    /// <summary>
+    /// Shows the rows of a result that pass its filter, following the filter as it is typed. Without a filter the grid
+    /// shows the rows themselves (editing works on them as it always has).
+    /// </summary>
+    private static void ShowFiltered(DataGrid grid, ResultTabViewModel result, System.Collections.IEnumerable rows, Func<object, object?[]> values)
+    {
+        void Apply() => grid.ItemsSource = result.Filter.Length == 0 ? rows : new DataGridCollectionView(rows) { Filter = r => result.Matches(values(r)) };
+        Apply();
+        result.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ResultTabViewModel.Filter))
+            {
+                Apply();
+            }
+        };
+    }
+
+    /// <summary>The field types view: one row per column of the result.</summary>
+    private static DataGrid FieldTypesGrid(ResultTabViewModel result)
     {
         var grid = new DataGrid
         {
-            ItemsSource = result.Rows,
+            ItemsSource = result.FieldTypes,
+            IsReadOnly = true,
+            CanUserSortColumns = false,
+            GridLinesVisibility = DataGridGridLinesVisibility.All,
+            HeadersVisibility = DataGridHeadersVisibility.Column,
+        };
+        AutomationProperties.SetName(grid, Loc.Instance["Console.FieldTypes"]);
+        foreach (var (key, path) in new[]
+        {
+            ("Console.FieldName", nameof(FieldTypeRow.Name)), ("Console.FieldType", nameof(FieldTypeRow.Type)), ("Console.FieldSize", nameof(FieldTypeRow.Size)),
+            ("Console.FieldNullable", nameof(FieldTypeRow.Nullable)), ("Console.FieldSource", nameof(FieldTypeRow.Source)),
+        })
+        {
+            grid.Columns.Add(new DataGridTextColumn { Header = Loc.Instance[key], Binding = new Binding(path) { Mode = BindingMode.OneWay } });
+        }
+
+        return grid;
+    }
+
+    /// <summary>The rows of a result, read-only; masked columns show the mask unless revealed.</summary>
+    private static DataGrid ReadOnlyGrid(ResultTabViewModel result, int maxLength = 0)
+    {
+        var grid = new DataGrid
+        {
             IsReadOnly = true,
             CanUserReorderColumns = true,
             CanUserResizeColumns = true,
@@ -1078,6 +1149,7 @@ public sealed partial class QueryConsoleView : UserControl
             HeadersVisibility = DataGridHeadersVisibility.All,
             RowHeight = 24,
         };
+        ShowFiltered(grid, result, result.Rows, r => (object?[])r);
         grid.Bind(TemplatedControl.FontFamilyProperty, grid.GetResourceObservable("DudeEditorFontFamily"));
         grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         for (var i = 0; i < result.Columns.Count; i++)
@@ -1102,7 +1174,7 @@ public sealed partial class QueryConsoleView : UserControl
                 Header = column.Name,
                 Binding = result.Masked.Contains(i)
                     ? new Binding(".") { Converter = new FuncValueConverter<object?[], string>(r => r is not null && !result.IsHidden(r, ordinal) ? CellText.Text(r[ordinal]) : Dude.Core.Connections.ColumnMasking.Mask), Mode = BindingMode.OneWay }
-                    : new Binding($"[{i}]") { Converter = CellText.Instance, Mode = BindingMode.OneWay },
+                    : new Binding($"[{i}]") { Converter = maxLength > 0 ? new CellText { MaxLength = maxLength } : CellText.Instance, Mode = BindingMode.OneWay },
             });
         }
 
@@ -1201,15 +1273,22 @@ public sealed partial class QueryConsoleView : UserControl
     {
         public static readonly CellText Instance = new();
 
+        /// <summary>Characters shown before the text is cut off with "…" (0 shows all).</summary>
+        public int MaxLength { get; init; }
+
         public static string Text(object? value) => (string?)Instance.Convert(value, typeof(string), null, CultureInfo.CurrentCulture) ?? string.Empty;
 
-        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
-            null => "NULL",
-            byte[] bytes => "0x" + System.Convert.ToHexString(bytes.AsSpan(0, Math.Min(bytes.Length, 64))),
-            IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
-            _ => value.ToString(),
-        };
+            var text = value switch
+            {
+                null => "NULL",
+                byte[] bytes => "0x" + System.Convert.ToHexString(bytes.AsSpan(0, Math.Min(bytes.Length, 64))),
+                IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
+                _ => value.ToString(),
+            };
+            return MaxLength > 0 && text is { } shown && shown.Length > MaxLength ? string.Concat(shown.AsSpan(0, MaxLength), "…") : text;
+        }
 
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
     }

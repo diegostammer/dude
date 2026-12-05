@@ -23,6 +23,9 @@ using Dude.Tools.Export;
 
 namespace Dude.App.ViewModels;
 
+/// <summary>One column of a result in the field types view: name, type, size (length, or precision and scale), NULLs allowed, where it comes from.</summary>
+public sealed record FieldTypeRow(string Name, string Type, string Size, string Nullable, string Source);
+
 /// <summary>One result set of a console run.</summary>
 public sealed partial class ResultTabViewModel : ObservableObject
 {
@@ -57,6 +60,51 @@ public sealed partial class ResultTabViewModel : ObservableObject
     /// <summary>A pinned tab stays when the next run replaces the results.</summary>
     [ObservableProperty]
     public partial bool IsPinned { get; set; }
+
+    /// <summary>Text the shown rows contain in some cell (case ignored); empty shows every row.</summary>
+    [ObservableProperty]
+    public partial string Filter { get; set; } = string.Empty;
+
+    /// <summary>The tab lists its columns' names, types and sizes instead of the rows.</summary>
+    [ObservableProperty]
+    public partial bool ShowFieldTypes { get; set; }
+
+    /// <summary>Whether <paramref name="row"/> passes <see cref="Filter"/> (masked values that are not revealed never match).</summary>
+    public bool Matches(object?[] row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (Filter.Length == 0)
+        {
+            return true;
+        }
+
+        for (var i = 0; i < row.Length; i++)
+        {
+            if (!IsHidden(row, i) && ValueText(row[i]).Contains(Filter, StringComparison.CurrentCultureIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>A value as the grid shows it: NULL as "NULL", bytes in hex.</summary>
+    public static string ValueText(object? value) => value switch
+    {
+        null => "NULL",
+        byte[] bytes => "0x" + Convert.ToHexString(bytes),
+        IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
+        _ => value.ToString() ?? string.Empty,
+    };
+
+    /// <summary>The columns of the result as rows of the field types view.</summary>
+    public IReadOnlyList<FieldTypeRow> FieldTypes => [.. Columns.Select(c => new FieldTypeRow(
+        c.Name,
+        c.TypeName,
+        c.Precision is { } precision ? c.Scale is { } scale ? $"{precision},{scale}" : $"{precision}" : c.Length?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+        c.IsNullable switch { true => Loc.Instance["Common.Yes"], false => Loc.Instance["Common.No"], null => string.Empty },
+        c.Source is { } source ? string.Join('.', new[] { source.Schema, source.Table, source.Column }.Where(n => !string.IsNullOrEmpty(n))) : string.Empty))];
 
     public IReadOnlyList<ColumnInfo> Columns { get; }
 
@@ -232,6 +280,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     private Func<DbObject?> _metadata;
     private readonly ScriptVariables _variables = new();
     private readonly Dictionary<int, string> _timings = [];
+
+    /// <summary>Row filters of the results a run replaces, by statement, for the results of the same statements (Keep result filter).</summary>
+    private readonly Dictionary<string, string> _keptFilters = [];
     private readonly int _number = Interlocked.Increment(ref _opened);
     private Connection? _connection;
     private ScriptRunner? _runner;
@@ -1538,8 +1589,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
         if (!keepResults && !execution.NewResultTab)
         {
+            _keptFilters.Clear();
             foreach (var old in Results.Where(r => !r.IsPinned).ToList())
             {
+                if (execution.KeepResultFilter && old.Filter.Length > 0)
+                {
+                    _keptFilters[old.Sql] = old.Filter;
+                }
+
                 Results.Remove(old);
             }
 
@@ -1592,6 +1649,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         {
                             current.Masked.UnionWith(set.Columns.Where(c => ColumnMasking.IsSensitive(c.Name, execution.SensitiveColumns)).Select(c => c.Ordinal));
                         }
+
+                        if (_keptFilters.TryGetValue(current.Sql, out var kept))
+                        {
+                            current.Filter = kept;
+                        }
+
                         Results.Add(current);
                         SelectedResult ??= current;
                         CapResults(current);
@@ -2702,9 +2765,16 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     private void CapResults(ResultTabViewModel newest)
     {
         var cap = _services.Settings.Current.Execution.MaxResultTabs;
+        var closed = 0;
         while (cap > 0 && Results.Count > cap && Results.FirstOrDefault(r => !r.IsPinned && r != newest) is { } oldest)
         {
             Results.Remove(oldest);
+            closed++;
+        }
+
+        if (closed > 0)
+        {
+            Output.Add(Loc.Instance.Format("Console.ResultsCapped", closed, cap));
         }
     }
 
@@ -2823,6 +2893,13 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     [RelayCommand]
     public void CloseShownQuery() => ShownQuery = null;
+
+    /// <summary>Characters of a value a result cell shows (Settings, 0 shows all).</summary>
+    public int MaxShownValueLength => _services.Settings.Current.Execution.MaxShownValueLength;
+
+    /// <summary>Copies one value: as the grid shows it, or as an SQL literal of the console's dialect (NULL unquoted).</summary>
+    public void CopyValue(object? value, bool quoted) =>
+        CopyRequested?.Invoke(this, quoted ? value is null ? "NULL" : Dialect.Literal(value) : ResultTabViewModel.ValueText(value));
 
     /// <summary>Copies rows of a result (the given ones, or all) as TSV, CSV, JSON or INSERT statements.</summary>
     public async Task CopyRowsAsync(ResultTabViewModel result, IReadOnlyList<object?[]>? rows, ExportFormat format)

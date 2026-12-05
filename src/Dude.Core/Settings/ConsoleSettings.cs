@@ -129,6 +129,15 @@ public sealed class ExecutionSettings
     /// <summary>After a run with several result sets, write them all as one text into the output.</summary>
     public bool MergeResults { get; set; }
 
+    /// <summary>A result's row filter stays when its statement runs again.</summary>
+    public bool KeepResultFilter { get; set; }
+
+    /// <summary>Characters of a value shown in a result cell (the rest is cut off, the value itself is kept); 0 shows all.</summary>
+    public int MaxShownValueLength { get; set; }
+
+    /// <summary>Statements longer than this (characters) are not kept in the query history; 0 keeps all.</summary>
+    public int MaxHistoryLength { get; set; }
+
     /// <summary>Rows read per result set (the rest are counted, not kept); 0 reads all.</summary>
     public long MaxRows { get; set; } = 500;
 

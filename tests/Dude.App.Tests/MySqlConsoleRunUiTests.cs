@@ -209,4 +209,99 @@ public abstract class MySqlConsoleRunUiTestsBase(MySqlUi my, bool mariaDb) : MyS
             await My.DropDatabaseAsync(other);
         }
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0176", "GRID-0177", "GRID-0183", "GRID-0180", "GRID-0188", "EXEC-0132", "EXEC-0129")]
+    public async Task Result_rows_filter_show_field_types_copy_values_and_cut_long_values()
+    {
+        var db = await My.NewDatabaseAsync("res", """
+            CREATE TABLE parts (id INT UNSIGNED PRIMARY KEY, name VARCHAR(40) NOT NULL, price DECIMAL(8,2), note TEXT);
+            INSERT INTO parts VALUES (1, 'Bolt', 1.50, NULL), (2, 'Nut', 0.25, 'it''s small'), (3, 'Washer', 0.10, REPEAT('x', 50)), (4, 'Bracket', 7.00, NULL);
+            """);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var source = My.Add(h, database: db);
+
+            // Settings: keep filters on re-runs, cut values after 10 characters, keep short statements only, two result tabs.
+            u.OpenSettingsPage(T("Settings.Page.Execution"));
+            u.Check(T("Settings.KeepResultFilter"));
+            u.SetNumber(T("Settings.MaxShownValueLength"), 10);
+            u.SetNumber(T("Settings.MaxHistoryLength"), 60);
+            u.SetNumber(T("Settings.MaxResultTabs"), 2);
+            var execution = h.Services.Settings.Current.Execution;
+            (execution.KeepResultFilter, execution.MaxShownValueLength, execution.MaxHistoryLength, execution.MaxResultTabs).ShouldBe((true, 10, 60, 2));
+
+            var console = h.ViewModel.OpenConsole(source);
+            u.Write(h, console, "SELECT id, name, price, note FROM parts ORDER BY id");
+            u.Click(h.In<Button>(console, T("Console.Run")));
+            await Until(() => !console.IsRunning && console.Results.Count == 1, "the parts");
+            var result = console.Results[0];
+            result.Title.ShouldBe("parts", "named after its table");
+
+            // Long values are cut in the grid (the value itself stays whole).
+            var grid = h.In<DataGrid>(console, "parts");
+            grid.GetVisualDescendants().OfType<TextBlock>().ShouldContain(t => t.Text == "xxxxxxxxxx…");
+            ((string)result.Rows[2][3]!).Length.ShouldBe(50);
+
+            // The filter keeps rows with the text in any cell, case ignored.
+            u.TypeInto(h.In<TextBox>(console, T("Console.FilterRows")), "br");
+            await Until(() => grid.GetVisualDescendants().OfType<DataGridRow>().Count(r => r.IsVisible) == 1, "the filtered rows");
+            grid.GetVisualDescendants().OfType<TextBlock>().ShouldContain(t => t.Text == "Bracket");
+            grid.GetVisualDescendants().OfType<TextBlock>().ShouldNotContain(t => t.Text == "Bolt");
+            h.Screenshot(MariaDb ? "mariadb-result-filter" : "mysql-result-filter");
+
+            // Running the statement again keeps the filter.
+            u.Click(h.In<Button>(console, T("Console.Run")));
+            await Until(() => !console.IsRunning && console.Results.Count == 1 && console.Results[0] != result, "the re-run");
+            result = console.Results[0];
+            result.Filter.ShouldBe("br");
+            u.TypeInto(h.In<TextBox>(console, T("Console.FilterRows")), string.Empty);
+
+            // A value copied as shown, and as an SQL literal.
+            grid = h.In<DataGrid>(console, "parts");
+            var nut = grid.GetVisualDescendants().OfType<DataGridCell>().First(c => c.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "it's small"));
+            u.Click(nut);
+            u.ChooseFromMenu(nut, T("Console.CopyValue"));
+            (await h.ClipboardText()).ShouldBe("it's small");
+            u.ChooseFromMenu(nut, T("Console.CopyValueQuoted"));
+            (await h.ClipboardText()).ShouldBe(MySqlDialectLiteral("it's small"));
+
+            // The field types view lists the columns.
+            u.Click(h.In<ToggleButton>(console, T("Console.FieldTypes")));
+            var types = h.In<DataGrid>(console, T("Console.FieldTypes"));
+            var rows = types.ItemsSource.ShouldBeAssignableTo<IEnumerable<FieldTypeRow>>()!.ToList();
+            rows.Select(f => f.Name).ShouldBe(["id", "name", "price", "note"]);
+            rows[1].Type.ShouldContain("VARCHAR", Case.Insensitive);
+            rows[2].Size.ShouldBe("8,2");
+            rows[1].Source.ShouldEndWith("parts.name");
+            h.Screenshot(MariaDb ? "mariadb-field-types" : "mysql-field-types");
+            u.Click(h.In<ToggleButton>(console, T("Console.FieldTypes")));
+            h.In<DataGrid>(console, "parts").ShouldNotBeNull();
+
+            // At most two result tabs: the oldest closes, and the output says so.
+            u.Write(h, console, "SELECT 1 AS a; SELECT 2 AS b; SELECT 3 AS c");
+            u.Click(h.In<Button>(console, T("Console.RunScript")));
+            await Until(() => !console.IsRunning && console.Results.Count == 2, "two of three results");
+            console.Output.ShouldContain(Loc("Console.ResultsCapped", 1, 2));
+
+            // Statements longer than the limit stay out of the history.
+            var marker = Guid.NewGuid().ToString("N");
+            u.Write(h, console, $"SELECT '{marker}' AS shortish");
+            u.Click(h.In<Button>(console, T("Console.Run")));
+            await Until(() => !console.IsRunning, "the short statement");
+            u.Write(h, console, $"SELECT '{marker}', '{new string('y', 60)}' AS too_long");
+            u.Click(h.In<Button>(console, T("Console.Run")));
+            await Until(() => !console.IsRunning && console.Results.Any(r => r.Columns.Count == 2), "the long statement");
+            h.Services.History.Search(new Core.History.HistoryQuery { Text = marker }).ShouldHaveSingleItem().Sql.ShouldContain("shortish");
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await My.DropDatabaseAsync(db);
+        }
+    }
+
+    private static string MySqlDialectLiteral(string text) => Dude.Drivers.MySql.MySqlDialect.Instance.StringLiteral(text);
 }
