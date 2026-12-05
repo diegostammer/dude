@@ -94,7 +94,7 @@ public sealed class EditorSettings
     /// <summary>How many versions of each console's text local history keeps (labelled ones are always kept).</summary>
     public int LocalHistoryVersions { get; set; } = 50;
 
-    /// <summary>Title of console tabs: {datasource}, {database} and {n} (the console number) are replaced.</summary>
+    /// <summary>Title of console tabs: {datasource}, {database}, {n} (the console number), {server}, {login} and {session} (the server's session id) are replaced.</summary>
     public string ConsoleTitle { get; set; } = "{datasource}";
 
     /// <summary>The context help panel follows the caret; off, it changes only when asked (Shift+F1 or its button).</summary>
@@ -240,6 +240,9 @@ public sealed class ColorAreaSettings
 
     /// <summary>The marker on the console's tab.</summary>
     public bool Tabs { get; set; } = true;
+
+    /// <summary>The console's status bar.</summary>
+    public bool StatusBar { get; set; }
 }
 
 /// <summary>Code style used by Reformat (see <see cref="FormatOptions"/>).</summary>

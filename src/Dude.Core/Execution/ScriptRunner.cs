@@ -169,6 +169,12 @@ public interface IScriptHost
 
     /// <summary>@accept name [prompt]: ask for a variable value; null stops the script.</summary>
     Task<string?> AcceptAsync(string name, string prompt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// sqlcmd's ":connect server[\instance] [-l timeout] [-U login [-P password]]": a session on that server for the
+    /// batches after it (the host closes it when the script ends); null when the host cannot connect, which stops the script.
+    /// </summary>
+    Task<IDbSession?> ConnectAsync(string arguments, CancellationToken cancellationToken) => Task.FromResult<IDbSession?>(null);
 }
 
 /// <summary>Something that happened while a script ran.</summary>
@@ -206,6 +212,12 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
 
     public ScriptVariables Variables { get; } = variables ?? new ScriptVariables();
 
+    /// <summary>The session statements run on: the runner's own, or the one of the script's last ":connect".</summary>
+    private IDbSession _session = session;
+
+    /// <summary>The runner's own session, which every run starts on.</summary>
+    private readonly IDbSession _own = session;
+
     /// <summary>The dialect scripts are split and expanded in (a console changes it with sqlcmd mode or the session's SQL mode).</summary>
     public SqlDialect Dialect { get; set; } = dialect;
 
@@ -235,6 +247,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         _directory = options.BaseDirectory ?? Environment.CurrentDirectory;
         _onError = options.OnError;
         (_out, _errorFile) = (null, null);
+        _session = _own;
         if (options.BlockScripts && queue.Count > 1)
         {
             yield return new ScriptMessage("Scripts may not run on this connection: run one statement at a time.");
@@ -305,7 +318,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 RequestCompleted? done = null;
                 var capture = options.Commands?.Capture(sql) ?? (IResultCapture?)_out;
                 var capturing = false;
-                await foreach (var e in session.ExecuteAsync(sql, capture is null ? execution : execution with { MaxRows = 0 }, cancellationToken).ConfigureAwait(false))
+                await foreach (var e in _session.ExecuteAsync(sql, capture is null ? execution : execution with { MaxRows = 0 }, cancellationToken).ConfigureAwait(false))
                 {
                     rows += e switch
                     {
@@ -346,9 +359,9 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 executed++;
                 if (status == RunStatus.Succeeded)
                 {
-                    if (options.CommitMode == ScriptCommitMode.CommitEachStatement && session.TransactionStatus == TransactionStatus.Active)
+                    if (options.CommitMode == ScriptCommitMode.CommitEachStatement && _session.TransactionStatus == TransactionStatus.Active)
                     {
-                        await session.CommitAsync(cancellationToken).ConfigureAwait(false);
+                        await _session.CommitAsync(cancellationToken).ConfigureAwait(false);
                     }
 
                     continue;
@@ -383,16 +396,16 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             }
         }
 
-        if (options.CommitMode == ScriptCommitMode.CommitAtEnd && session.TransactionStatus != TransactionStatus.Idle)
+        if (options.CommitMode == ScriptCommitMode.CommitAtEnd && _session.TransactionStatus != TransactionStatus.Idle)
         {
             if (failed == 0 && blocked == 0 && !stopped)
             {
-                await session.CommitAsync(cancellationToken).ConfigureAwait(false);
+                await _session.CommitAsync(cancellationToken).ConfigureAwait(false);
                 yield return new ScriptMessage("Committed.");
             }
             else
             {
-                await session.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                await _session.RollbackAsync(cancellationToken).ConfigureAwait(false);
                 yield return new ScriptMessage("Rolled back because the script did not finish cleanly.");
             }
         }
@@ -521,7 +534,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                 Variables[parts[0]] = answer;
                 return new CommandOutcome(null, false);
             case { } command when options.Commands is { } commands && commands.Handles(command):
-                var result = await commands.RunAsync(command, Variables.Expand(statement.Arguments, Dialect), new ClientCommandContext(session, Dialect, _directory, source), cancellationToken).ConfigureAwait(false);
+                var result = await commands.RunAsync(command, Variables.Expand(statement.Arguments, Dialect), new ClientCommandContext(_session, Dialect, _directory, source), cancellationToken).ConfigureAwait(false);
                 return new CommandOutcome(result.Message, result.Failed && _onError != ErrorPolicy.Continue);
             default:
                 return new CommandOutcome($"Unknown client command {(statement.Text.StartsWith(':') ? ":" : "@")}{statement.ClientCommand}; skipped.", false);
@@ -531,8 +544,8 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
     /// <summary>
     /// sqlcmd commands: :setvar name [value] (no value removes the variable), :r file (runs it next), :on error exit |
     /// ignore, :out file | stdout (result sets go to the file as tab-separated text), :error file | stdout (errors are
-    /// written there too), :listvar, :exit and :quit (stop), :connect (not done here: the script stops rather than run
-    /// on the wrong server) and !! command (an operating system command, after the user agrees).
+    /// written there too), :listvar, :exit and :quit (stop), :connect (the batches after it run on the session the host
+    /// opens there; the script stops when the host cannot) and !! command (an operating system command, after the user agrees).
     /// </summary>
     private async Task<CommandOutcome> SqlCmdAsync(ScriptStatement statement, RunOptions options, IScriptHost host, Queue<ScriptStatement> queue, CancellationToken cancellationToken)
     {
@@ -567,7 +580,13 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             case "listvar":
                 return new CommandOutcome(string.Join('\n', Variables.All.OrderBy(v => v.Key, StringComparer.OrdinalIgnoreCase).Select(v => $"{v.Key} = \"{v.Value}\"")), false);
             case "connect":
-                return new CommandOutcome($":connect {arguments}: the script stops here; open a console on that server to run the rest.", true);
+                if (await host.ConnectAsync(arguments.Trim(), cancellationToken).ConfigureAwait(false) is not { } connected)
+                {
+                    return new CommandOutcome($":connect {arguments}: the script stops here; open a console on that server to run the rest.", true);
+                }
+
+                _session = connected;
+                return new CommandOutcome($"Connected to {words.FirstOrDefault()}: the batches after :connect run there.", false);
             case "!!":
                 return await ShellAsync(statement, arguments, host, cancellationToken).ConfigureAwait(false);
             default:
@@ -677,7 +696,7 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
         if (status == RunStatus.Succeeded && info.Modifies && history is not null)
         {
             // Data and structure changes also go to the tamper-evident audit log.
-            history.Audit(options.Actor, info.Kind == StatementKind.Structure ? "ddl" : "dml", source?.Name ?? session.CurrentDatabase, sql);
+            history.Audit(options.Actor, info.Kind == StatementKind.Structure ? "ddl" : "dml", source?.Name ?? _session.CurrentDatabase, sql);
         }
     }
 
@@ -685,8 +704,8 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
     {
         DataSourceId = source?.Id,
         DataSourceName = source?.Name,
-        Database = session.CurrentDatabase,
-        Schema = session.CurrentSchema,
+        Database = _session.CurrentDatabase,
+        Schema = _session.CurrentSchema,
         Sql = sql,
         Duration = duration,
         Rows = rows,

@@ -196,6 +196,7 @@ public sealed partial class QueryConsoleView : UserControl
             _console.DetachRequested -= OnDetachRequested;
             _console.FocusResultsRequested -= OnFocusResults;
             _console.SnippetInsertRequested -= OnSnippetInsert;
+            _console.ProblemsRequested -= OnProblemsRequested;
         }
 
         _console = DataContext as QueryConsoleViewModel;
@@ -222,6 +223,7 @@ public sealed partial class QueryConsoleView : UserControl
         _console.DetachRequested += OnDetachRequested;
         _console.FocusResultsRequested += OnFocusResults;
         _console.SnippetInsertRequested += OnSnippetInsert;
+        _console.ProblemsRequested += OnProblemsRequested;
         ApplyEditorSettings();
         ApplyEditorView();
         ApplyLayout();
@@ -360,6 +362,8 @@ public sealed partial class QueryConsoleView : UserControl
     }
 
     private void OnOutputRequested(object? sender, EventArgs e) => _tabs.SelectedItem = _fixedTabs[0];
+
+    private void OnProblemsRequested(object? sender, EventArgs e) => _tabs.SelectedItem = this.FindControl<TabItem>("ProblemsTab");
 
     /// <summary>A snippet picked in the snippet panel: expanded in place of the selection, its fields ready for Tab.</summary>
     private void OnSnippetInsert(object? sender, SqlTemplate template)

@@ -368,8 +368,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         // An edited data source keeps the session template this console was opened with.
         source = Source.SessionTemplateName is { } template && source.SessionTemplates.FirstOrDefault(t => t.Name == template) is { } kept ? kept.ApplyTo(source) : source;
         Source = source;
-        SetDefaultTitle(TitleOf(source));
         OnPropertyChanged(nameof(Source));
+        RefreshStatus();
         OnPropertyChanged(nameof(Color));
         OnPropertyChanged(nameof(Watermark));
         OnPropertyChanged(nameof(WatermarkSize));
@@ -377,13 +377,17 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         NotifyTabLook();
     }
 
-    /// <summary>The tab title from the console title template ({datasource}, {database}, {n}).</summary>
+    /// <summary>The tab title from the console title template ({datasource}, {database}, {n}, {server}, {login}, {session}; an empty "()" goes away).</summary>
     private string TitleOf(DataSource source)
     {
         var title = _services.Settings.Current.Editor.ConsoleTitle
             .Replace("{datasource}", DataSourceLook.Title(_services, source), StringComparison.OrdinalIgnoreCase)
             .Replace("{database}", source.Database ?? string.Empty, StringComparison.OrdinalIgnoreCase)
             .Replace("{n}", _number.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)
+            .Replace("{server}", source.Host ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("{login}", source.User ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("{session}", SessionId ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("()", string.Empty, StringComparison.Ordinal)
             .Trim();
         return title.Length == 0 ? DataSourceLook.Title(_services, source) : title;
     }
@@ -425,6 +429,27 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             UseServer(server with { Settings = new Dictionary<string, string>(server.Settings, StringComparer.OrdinalIgnoreCase) { ["sql_mode"] = mode } });
         }
+    }
+
+    /// <summary>
+    /// After SET QUOTED_IDENTIFIER in a SQL Server script, reads the session's setting so the editor reads "…" the
+    /// server's way (a name when ON, a string when OFF).
+    /// </summary>
+    private async Task FollowQuotedIdentifierAsync(Connection connection, string script, bool lost)
+    {
+        if (lost || !IsSqlServerConsole || !script.Contains("quoted_identifier", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var on = "ON";
+        await foreach (var e in connection.Session.ExecuteAsync("SELECT CAST(SESSIONPROPERTY('QUOTED_IDENTIFIER') AS int)", new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+        {
+            on = e is RowsChunk chunk ? (Convert.ToInt32(chunk.Rows[0][0], CultureInfo.InvariantCulture) == 1 ? "ON" : "OFF") : on;
+        }
+
+        var server = connection.Session.Server;
+        UseServer(server with { Settings = new Dictionary<string, string>(server.Settings, StringComparer.OrdinalIgnoreCase) { ["quoted_identifier"] = on } });
     }
 
     /// <summary>A result as the mysql client prints it after \G: one "column: value" line per column, rows numbered.</summary>
@@ -523,6 +548,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         OnPropertyChanged(nameof(EditorTint));
         OnPropertyChanged(nameof(ToolbarTint));
         OnPropertyChanged(nameof(ResultsTint));
+        OnPropertyChanged(nameof(StatusBarBrush));
         NotifyTabLook();
     }
 
@@ -1339,6 +1365,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         TransactionStatus = connection.Session.TransactionStatus;
         CurrentSchema = connection.Session.CurrentSchema;
         _syncingSession = false;
+        RefreshStatus();
     }
 
     private async Task<Connection> ConnectionAsync()
@@ -1782,6 +1809,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         break;
                     case ScriptFinished done:
                         Output.Add(Loc.Instance.Format(done.Stopped ? "Console.SummaryStopped" : "Console.Summary", done.Executed, done.Failed, done.Blocked, done.Elapsed.TotalMilliseconds));
+                        RecordRun(done.Elapsed, rowsReturned + rowsAffected, done.Failed > 0 || done.Stopped);
                         if (IsSqlServerConsole && ClientStatistics && !_parseOnly)
                         {
                             RecordClientStatistics(new ClientRunStatistics(started, done.Executed, resultSets, rowsReturned, rowsAffected, done.Failed, done.Elapsed.TotalMilliseconds));
@@ -1804,6 +1832,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             await ResetSqlServerOptionsAsync(connection.Session).ConfigureAwait(true);
             SyncSession(connection);
             await FollowSqlModeAsync(connection, script, lost).ConfigureAwait(true);
+            await FollowQuotedIdentifierAsync(connection, script, lost).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -1814,6 +1843,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             // Connection failures (unreachable server, wrong password) end the run with their message.
             Output.Add(e.Message);
             failed = true;
+            LastRunFailed = true;
         }
         finally
         {
@@ -1827,6 +1857,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             _running = null;
             OnPropertyChanged(nameof(Timings));
         }
+
+        await CloseScriptConnectionsAsync().ConfigureAwait(true);
 
         // The connection dropped before anything ran: connect again and run once more.
         if (lost && succeeded == 0 && !retried)
@@ -3233,6 +3265,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             UseServer(null);
             connection.Session.MessageReceived -= OnServerMessage;
             await connection.DisposeAsync().ConfigureAwait(true);
+            RefreshStatus();
         }
     }
 

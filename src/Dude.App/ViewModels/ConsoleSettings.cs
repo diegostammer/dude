@@ -785,6 +785,16 @@ public sealed partial class ConsoleSettingsViewModel(AppServices services) : Com
         }
     }
 
+    public bool ColorAreasStatusBar
+    {
+        get => S.ColorAreas.StatusBar;
+        set
+        {
+            S.ColorAreas.StatusBar = value;
+            Save();
+        }
+    }
+
     public string EditorTodoPatterns
     {
         get => S.Editor.TodoPatterns;

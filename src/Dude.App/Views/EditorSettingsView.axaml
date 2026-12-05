@@ -50,5 +50,6 @@
     <CheckBox IsChecked="{Binding ColorAreasToolbar}" Content="{l:Tr Settings.ColorToolbar}" />
     <CheckBox IsChecked="{Binding ColorAreasResults}" Content="{l:Tr Settings.ColorResults}" />
     <CheckBox IsChecked="{Binding ColorAreasTabs}" Content="{l:Tr Settings.ColorTabs}" />
+    <CheckBox IsChecked="{Binding ColorAreasStatusBar}" Content="{l:Tr Settings.ColorStatusBar}" />
   </StackPanel>
 </UserControl>

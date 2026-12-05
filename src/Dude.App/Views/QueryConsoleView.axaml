@@ -305,6 +305,28 @@
       </WrapPanel>
     </Border>
 
+    <!-- Status bar: state, server, login, database, session, last run's time and rows, problems -->
+    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DudeBorderBrush}" Background="{Binding StatusBarBrush}"
+            Name="ConsoleStatusBar" Padding="8,1">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="flat" Padding="6,0" FontSize="11" Command="{Binding ShowProblemsCommand}"
+                Content="{Binding IssueText}" AutomationProperties.Name="{l:Tr Console.HealthMarker}" ToolTip.Tip="{l:Tr Console.HealthMarker}" />
+        <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+          <StackPanel.Styles>
+            <Style Selector="TextBlock">
+              <Setter Property="FontSize" Value="11" />
+            </Style>
+          </StackPanel.Styles>
+          <TextBlock Text="{Binding StatusState}" Name="StatusState" />
+          <TextBlock Text="{Binding StatusServer}" Name="StatusServer" />
+          <TextBlock Text="{Binding StatusLogin}" Name="StatusLogin" />
+          <TextBlock Text="{Binding StatusSession}" Name="StatusSession" />
+          <TextBlock Text="{Binding StatusDatabase}" Name="StatusDatabase" />
+          <TextBlock Text="{Binding StatusElapsed}" Name="StatusElapsed" />
+          <TextBlock Text="{Binding StatusRows}" Name="StatusRows" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
     <Grid RowDefinitions="*,4,Auto,Auto,*" Name="ConsoleGrid">
       <Border BorderThickness="{Binding ShowColorBorder, Converter={x:Static vm:ConsoleLook.Stripe}}" BorderBrush="{Binding Color}" Name="EditorArea">
         <Panel Background="{Binding EditorTint}">

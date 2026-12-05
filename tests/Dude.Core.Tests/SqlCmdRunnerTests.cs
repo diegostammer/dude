@@ -3,6 +3,7 @@ using Dude.Core.Execution;
 using Dude.Sdk.Dialects;
 using Dude.Sdk.Sessions;
 using Dude.Sql.Analysis;
+using Dude.Sql.Scripts;
 
 namespace Dude.Core.Tests;
 
@@ -15,10 +16,10 @@ public class SqlCmdRunnerTests : IDisposable
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static async Task<List<ScriptEvent>> Run(ScriptRunner runner, string script, ScriptedHost? host = null, RunOptions? options = null)
+    private static async Task<List<ScriptEvent>> Run(ScriptRunner runner, string script, ScriptedHost? host = null, RunOptions? options = null, IScriptHost? connecting = null)
     {
         var events = new List<ScriptEvent>();
-        await foreach (var e in runner.RunAsync(script, options ?? new RunOptions(), host ?? new ScriptedHost(), Ct))
+        await foreach (var e in runner.RunAsync(script, options ?? new RunOptions(), connecting ?? host ?? new ScriptedHost(), Ct))
         {
             events.Add(e);
         }
@@ -130,8 +131,51 @@ public class SqlCmdRunnerTests : IDisposable
         Messages(await Run(new ScriptRunner(new FakeSession(), TSqlDialect.Instance), "!! echo no", new ScriptedHost { Confirm = false })).ShouldBe(["Not run: the confirmation was declined."]);
     }
 
+    /// <summary>A host that opens ":connect" sessions from a table of servers.</summary>
+    private sealed class ConnectingHost(Dictionary<string, FakeSession> servers) : IScriptHost
+    {
+        public List<string> Asked { get; } = [];
+
+        public Task<bool> ConfirmAsync(ConfirmationRequest request, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<IReadOnlyDictionary<string, object?>?> AskParametersAsync(ScriptStatement statement, IReadOnlyList<string> names, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<string, object?>?>(null);
+
+        public Task<ErrorDecision> DecideOnErrorAsync(ScriptStatement statement, ServerMessage error, CancellationToken cancellationToken) => Task.FromResult(ErrorDecision.Stop);
+
+        public Task<bool> PauseAsync(string message, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<string?> AcceptAsync(string name, string prompt, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+        public Task<IDbSession?> ConnectAsync(string arguments, CancellationToken cancellationToken)
+        {
+            Asked.Add(arguments);
+            return Task.FromResult<IDbSession?>(servers.GetValueOrDefault(arguments.Split(' ')[0]));
+        }
+    }
+
     [Fact]
-    public async Task Connect_exit_and_quit_stop_the_script()
+    [Feature("EDIT-0221")]
+    public async Task Connect_runs_the_batches_after_it_on_the_server_it_names()
+    {
+        var (home, east, west) = (new FakeSession(), new FakeSession(), new FakeSession());
+        var host = new ConnectingHost(new() { ["east"] = east, ["west"] = west });
+        var runner = new ScriptRunner(home, TSqlDialect.Instance);
+        var events = await Run(runner, "SELECT 1\nGO\n:setvar There west\n:connect east -U sa\nSELECT 2\nGO\n:connect $(There)\nSELECT 3\nGO\n:connect nowhere\nSELECT 4", options: null, host: null, connecting: host);
+        string.Join('|', home.Executed.Select(e => e.Sql)).ShouldBe("SELECT 1");
+        string.Join('|', east.Executed.Select(e => e.Sql)).ShouldBe("SELECT 2");
+        string.Join('|', west.Executed.Select(e => e.Sql)).ShouldBe("SELECT 3");
+        host.Asked.ShouldBe(["east -U sa", "west", "nowhere"]);
+        Messages(events).ShouldBe(["Connected to east: the batches after :connect run there.", "Connected to west: the batches after :connect run there.",
+            ":connect nowhere: the script stops here; open a console on that server to run the rest."]);
+
+        // The next run starts on the runner's own session again.
+        await Run(runner, "SELECT 5", connecting: host);
+        home.Executed.Select(e => e.Sql).ShouldBe(["SELECT 1", "SELECT 5"]);
+    }
+
+    [Fact]
+    public async Task Connect_without_a_host_that_connects_exit_and_quit_stop_the_script()
     {
         var session = new FakeSession();
         var events = await Run(new ScriptRunner(session, TSqlDialect.Instance), "SELECT 1\nGO\n:connect other -U sa\nSELECT 2");
