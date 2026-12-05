@@ -94,6 +94,33 @@ public sealed partial class MsField : ObservableObject
         return this;
     }
 
+    /// <summary>The choices follow other fields (the compute sizes of the service tier picked).</summary>
+    public Func<MsTask, IReadOnlyList<string>>? OptionsWhen { get; private set; }
+
+    public MsField OptionsFrom(Func<MsTask, IReadOnlyList<string>> options)
+    {
+        OptionsWhen = options;
+        return this;
+    }
+
+    /// <summary>Puts in new choices; the choice stays when it is one of them, else the first is chosen.</summary>
+    internal void Offer(IReadOnlyList<string> options)
+    {
+        if (Options.SequenceEqual(options))
+        {
+            return;
+        }
+
+        var choice = Choice;
+        Options.Clear();
+        foreach (var option in options)
+        {
+            Options.Add(option);
+        }
+
+        Choice = choice is not null && options.Contains(choice) ? choice : options.FirstOrDefault();
+    }
+
     /// <summary>The value as text: the choice, the text trimmed, or True/False for a check.</summary>
     internal string Value => Kind switch
     {
@@ -200,8 +227,31 @@ public sealed partial class MsTask : ObservableObject
     public (IEnumerable<string> Added, IEnumerable<string> Removed) Changes(string key) =>
         (Field(key).Items.Where(i => i.IsChecked && !i.WasChecked).Select(i => i.Name), Field(key).Items.Where(i => !i.IsChecked && i.WasChecked).Select(i => i.Name));
 
+    private bool _updating;
+
     private void Update()
     {
+        if (_updating)
+        {
+            return; // a choice that changed while choices were offered; this update sees it
+        }
+
+        _updating = true;
+        try
+        {
+            foreach (var field in Fields)
+            {
+                if (field.OptionsWhen is { } options)
+                {
+                    field.Offer(options(this));
+                }
+            }
+        }
+        finally
+        {
+            _updating = false;
+        }
+
         foreach (var field in Fields)
         {
             field.IsShown = field.ShownWhen?.Invoke(this) ?? true;
