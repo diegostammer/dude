@@ -501,8 +501,7 @@ public sealed class ModelSqlTests
         sql.ViewScript("shop", schema.Views[0]).ShouldStartWith("CREATE ");
         sql.ViewScript("shop", schema.Views[0]).ShouldEndWith(";");
         sql.ViewScript("shop", schema.Views[0]).ShouldContain("`shop`.`big`");
-        sql.RoutineScript("shop", schema.Routines[1]).ShouldBe("DROP PROCEDURE IF EXISTS `shop`.`touch`;\nUSE `shop`;\nDELIMITER $$\nCREATE PROCEDURE touch()\nBEGIN\n  SELECT 1;\nEND$$\nDELIMITER ;");
-        MySqlModelSql.Statements(sql.RoutineScript("shop", schema.Routines[0])).Count.ShouldBe(3);
+        sql.RoutineScript("shop", schema.Routines[1]).ShouldBe("DROP PROCEDURE IF EXISTS `shop`.`touch`;\nUSE `shop`;\nCREATE PROCEDURE touch()\nBEGIN\n  SELECT 1;\nEND;");
         sql.DropScript("shop", "view", "big").ShouldBe("DROP VIEW IF EXISTS `shop`.`big`;");
         sql.SchemaScript(schema).ShouldBe("CREATE SCHEMA IF NOT EXISTS `shop` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;");
         sql.SchemaScript(model.Schemas[1]).ShouldBe("CREATE SCHEMA IF NOT EXISTS `empty`;");

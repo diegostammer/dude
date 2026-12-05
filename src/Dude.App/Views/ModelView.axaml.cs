@@ -18,7 +18,7 @@ public partial class ModelView : UserControl
     private PointerPressedEventArgs? _pressed;
 
     /// <summary>Shares of the view the side panels and the editor may take at most: the pages keep the rest.</summary>
-    internal const double PaletteShare = 0.2, TaskShare = 0.35, EditorShare = 0.4;
+    internal const double PaletteShare = 0.2, TaskShare = 0.35, WideTaskShare = 0.5, EditorShare = 0.4;
 
     private double _paletteWidth = 230;
     private double _taskWidth = 380;
@@ -129,7 +129,7 @@ public partial class ModelView : UserControl
         columns[0].Width = model.ShowPalettes ? new GridLength(_paletteWidth) : GridLength.Auto;
         columns[0].MaxWidth = width > 0 ? Math.Max(140, width * PaletteShare) : double.PositiveInfinity;
         columns[4].Width = model.HasTask ? new GridLength(_taskWidth) : GridLength.Auto;
-        columns[4].MaxWidth = width > 0 ? Math.Max(220, width * TaskShare) : double.PositiveInfinity;
+        columns[4].MaxWidth = width > 0 ? Math.Max(220, width * (model.ActiveTask is ModelSyncViewModel ? WideTaskShare : TaskShare)) : double.PositiveInfinity;
         rows[2].Height = model.ShowEditorBody ? new GridLength(_editorHeight) : GridLength.Auto;
         rows[2].MaxHeight = height > 0 ? Math.Max(140, height * EditorShare) : double.PositiveInfinity;
     }

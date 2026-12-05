@@ -64,6 +64,9 @@ public static partial class ModelSync
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
 
+    [GeneratedRegex(@"DEFINER\s*=\s*\S+\s+", RegexOptions.IgnoreCase)]
+    private static partial Regex Definer();
+
     /// <summary>
     /// The objects of <paramref name="schemas"/> that differ between <paramref name="model"/> and
     /// <paramref name="database"/>, grouped by schema and kind and named in order.
@@ -93,8 +96,9 @@ public static partial class ModelSync
 
     private static ModelSchema? Schema(DataModel model, string name) => model.Schemas.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Text compared without regard to spacing, case or a closing semicolon.</summary>
-    private static string Normal(string text) => Spaces().Replace(text.Trim().TrimEnd(';').Trim(), " ").ToUpperInvariant();
+    /// <summary>Text compared without regard to spacing, case, name quotes, the definer or a closing semicolon.</summary>
+    private static string Normal(string text) =>
+        Spaces().Replace(Definer().Replace(text, string.Empty).Replace("`", string.Empty, StringComparison.Ordinal).Trim().TrimEnd(';').Trim(), " ").ToUpperInvariant();
 
     private static void Pair<T>(List<SyncDifference> differences, string schema, string kind, List<T>? model, List<T>? database, Func<T, string> name,
         Func<T, string> ddl, Func<T, T, bool> differ)
@@ -126,8 +130,8 @@ public static partial class ModelSync
     }
 
     /// <summary>
-    /// The ALTER statements that make the database's table like the model's: columns matched by name, and the
-    /// auto-increment counter left as the database has it.
+    /// The ALTER statements that make the database's table like the model's: columns matched by name, the auto-increment
+    /// counter left as the database has it, and so are the indexes the server made for the model's foreign keys.
     /// </summary>
     private static string Alter(IModelSql sql, string schema, ModelTable database, ModelTable model)
     {
@@ -136,6 +140,14 @@ public static partial class ModelSync
         foreach (var column in target.Columns)
         {
             column.OldName = database.Column(column.Name)?.Name;
+        }
+
+        foreach (var index in database.Indexes.Where(i => i.Kind == IndexKind.Index && !target.Indexes.Any(t => t.Name.Equals(i.Name, StringComparison.OrdinalIgnoreCase))))
+        {
+            if (target.ForeignKeys.Any(k => k.Columns.SequenceEqual(index.Columns.Select(c => c.Column), StringComparer.OrdinalIgnoreCase)))
+            {
+                target.Indexes.Add(ModelFile.Copy(index));
+            }
         }
 
         return sql.AlterScript(schema, database, target, new AlterOptions());

@@ -590,8 +590,8 @@ public sealed partial class MySqlModelSql : IModelSql
     public string RoutineScript(string schema, ModelRoutine routine)
     {
         ArgumentNullException.ThrowIfNull(routine);
-        return DropScript(schema, routine.Kind, routine.Name) + "\nUSE " + Q(schema) + ";\nDELIMITER $$\n"
-            + routine.Definition.Trim().TrimEnd(';').TrimEnd('$').TrimEnd() + "$$\nDELIMITER ;";
+        // No DELIMITER: the script runs as one batch, and the server reads a routine's body to its end.
+        return DropScript(schema, routine.Kind, routine.Name) + "\nUSE " + Q(schema) + ";\n" + routine.Definition.Trim().TrimEnd(';').TrimEnd('$').TrimEnd() + ";";
     }
 
     public string DropScript(string schema, string kind, string name)

@@ -125,10 +125,19 @@ public sealed partial class ModelSyncViewModel : ModelTaskViewModel
         }
     }
 
-    /// <summary>Compares again with the database as last read (after a schema was chosen or the model changed).</summary>
+    /// <summary>
+    /// Compares again with the database as last read (after a schema was chosen or the model changed); a difference that
+    /// is still there keeps the direction chosen for it.
+    /// </summary>
     private void Recompute()
     {
+        var chosen = _differences.ToDictionary(d => (d.Key, d.Kind, d.Change), d => d.Direction);
         _differences = ModelSync.Compare(Document.Model, _database!, Document.Sql, Schemas.Where(s => s.IsChosen).Select(s => s.Key));
+        foreach (var difference in _differences)
+        {
+            difference.Direction = chosen.GetValueOrDefault((difference.Key, difference.Kind, difference.Change), difference.Direction);
+        }
+
         Groups.Clear();
         foreach (var group in _differences.GroupBy(d => d.Change).OrderBy(g => g.Key))
         {

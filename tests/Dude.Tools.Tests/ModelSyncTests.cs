@@ -26,7 +26,11 @@ public sealed class ModelSyncTests
         lines.ForeignKeys.Add(new() { Name = "fk_order", Columns = ["order_id"], ReferencedSchema = "shop", ReferencedTable = "orders", ReferencedColumns = ["id"] });
         lines.ForeignKeys.Add(new() { Name = "fk_self", Columns = ["id"], ReferencedTable = "lines", ReferencedColumns = ["id"] });
         lines.ForeignKeys.Add(new() { Name = "fk_elsewhere", Columns = ["id"], ReferencedTable = "same", ReferencedColumns = ["id"] });
-        shop.Tables.AddRange([lines, orders, Table("customers", "id", "name", "email"), Table("same", "id")]);
+        var customers = Table("customers", "id", "name", "email");
+        customers.Indexes.Add(new() { Name = "named", Kind = IndexKind.Index, Columns = [new() { Column = "name" }] });
+        var same = Table("same", "id");
+        same.ForeignKeys.Add(new() { Name = "fk_same", Columns = ["id"], ReferencedTable = "customers", ReferencedColumns = ["id"] });
+        shop.Tables.AddRange([lines, orders, customers, same]);
         shop.Views.AddRange([new ModelView { Name = "big", Definition = "SELECT id FROM orders" }, new ModelView { Name = "calm", Definition = "SELECT 1" }]);
         shop.Routines.AddRange([new ModelRoutine { Name = "touch", Definition = "CREATE PROCEDURE touch() SELECT 1" }, new ModelRoutine { Name = "kind", Kind = "function", Definition = "CREATE FUNCTION kind() RETURNS INT RETURN 1" }]);
         var model = new DataModel { Name = "Shop", Schemas = [shop, new ModelSchema { Name = "plans", Charset = "utf8mb4" }] };
@@ -40,8 +44,15 @@ public sealed class ModelSyncTests
         var shop = new ModelSchema { Name = "SHOP" };
         var customers = Table("customers", "id", "name");
         customers.AutoIncrement = "42";
+        customers.Indexes.AddRange([
+            new() { Name = "named", Kind = IndexKind.Index, Columns = [new() { Column = "name" }] },
+            new() { Name = "u_name", Kind = IndexKind.Unique, Columns = [new() { Column = "name" }] },
+            new() { Name = "by_name", Kind = IndexKind.Index, Columns = [new() { Column = "name" }] },
+        ]);
         var same = Table("same", "id");
         same.AutoIncrement = "7";
+        same.ForeignKeys.Add(new() { Name = "fk_same", Columns = ["id"], ReferencedTable = "customers", ReferencedColumns = ["id"] });
+        same.Indexes.Add(new() { Name = "fk_same", Kind = IndexKind.Index, Columns = [new() { Column = "id" }] }); // made by the server for the key
         shop.Tables.AddRange([customers, same, Table("legacy", "id")]);
         shop.Views.AddRange([new ModelView { Name = "big", Definition = "SELECT id, customer_id FROM orders" }, new ModelView { Name = "calm", Definition = "select   1" }, new ModelView { Name = "old_view", Definition = "SELECT 2" }]);
         shop.Routines.AddRange([new ModelRoutine { Name = "touch", Definition = "CREATE PROCEDURE touch()  SELECT 1;" }, new ModelRoutine { Name = "kind", Kind = "procedure", Definition = "CREATE FUNCTION kind() RETURNS INT RETURN 1" }, new ModelRoutine { Name = "gone", Definition = "CREATE PROCEDURE gone() SELECT 3" }]);
@@ -142,11 +153,13 @@ public sealed class ModelSyncTests
         statements[4].ShouldBe("DROP TABLE IF EXISTS `audit`.`log`;");
         statements[5].ShouldStartWith("ALTER TABLE `shop`.`customers`");
         statements[5].ShouldContain("ADD COLUMN `email`");
+        statements[5].ShouldContain("DROP INDEX `by_name`");
+        statements[5].ShouldNotContain("`fk_same`");
         statements[5].ShouldNotContain("AUTO_INCREMENT", Case.Insensitive, "the counter stays as the database has it");
         script.IndexOf("CREATE TABLE IF NOT EXISTS `shop`.`orders`", StringComparison.Ordinal).ShouldBeLessThan(script.IndexOf("CREATE TABLE IF NOT EXISTS `shop`.`lines`", StringComparison.Ordinal), "a referenced table is created first");
         script.ShouldContain("CREATE TABLE IF NOT EXISTS `plans`.`plan`");
         script.ShouldContain("VIEW `shop`.`big`");
-        script.ShouldContain("DROP FUNCTION IF EXISTS `shop`.`kind`;\nUSE `shop`;\nDELIMITER $$\nCREATE FUNCTION kind() RETURNS INT RETURN 1$$\nDELIMITER ;");
+        script.ShouldContain("DROP FUNCTION IF EXISTS `shop`.`kind`;\nUSE `shop`;\nCREATE FUNCTION kind() RETURNS INT RETURN 1;");
 
         foreach (var difference in differences)
         {
