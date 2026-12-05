@@ -6,6 +6,7 @@
     <Project Path="src/Dude.Core/Dude.Core.csproj" />
     <Project Path="src/Dude.Drivers.PostgreSql/Dude.Drivers.PostgreSql.csproj" />
     <Project Path="src/Dude.Drivers.MySql/Dude.Drivers.MySql.csproj" />
+    <Project Path="src/Dude.Drivers.SqlServer/Dude.Drivers.SqlServer.csproj" />
     <Project Path="src/Dude.App/Dude.App.csproj" />
     <Project Path="src/Dude.Desktop/Dude.Desktop.csproj" />
   </Folder>
@@ -17,6 +18,7 @@
     <Project Path="tests/Dude.Core.Tests/Dude.Core.Tests.csproj" />
     <Project Path="tests/Dude.Drivers.PostgreSql.Tests/Dude.Drivers.PostgreSql.Tests.csproj" />
     <Project Path="tests/Dude.Drivers.MySql.Tests/Dude.Drivers.MySql.Tests.csproj" />
+    <Project Path="tests/Dude.Drivers.SqlServer.Tests/Dude.Drivers.SqlServer.Tests.csproj" />
     <Project Path="tests/Dude.Integration.Tests/Dude.Integration.Tests.csproj" />
     <Project Path="tests/Dude.App.Tests/Dude.App.Tests.csproj" />
     <Project Path="tests/Dude.Packaging.Tests/Dude.Packaging.Tests.csproj" />
