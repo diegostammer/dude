@@ -179,30 +179,84 @@ public sealed class NotificationRowViewModel(Notification notification)
         [.. notification.Actions.Select(a => new NotificationActionViewModel(a.Key, $"{a.Key} · {notification.Title}", a.Value))];
 }
 
-/// <summary>Live application log with a level filter.</summary>
+/// <summary>The channels of the log window.</summary>
+public enum LogChannel
+{
+    /// <summary>Every entry.</summary>
+    All,
+
+    /// <summary>DUDE's own entries.</summary>
+    Application,
+
+    /// <summary>The database client libraries' events: the commands the drivers ran.</summary>
+    DatabaseClient,
+}
+
+/// <summary>Live application log, by channel; the database client libraries' events are recorded on demand.</summary>
 public sealed partial class LogToolViewModel : Tool
 {
-    public LogToolViewModel(DudeLoggerProvider logs)
+    private readonly ClientEventChannel _clientEvents;
+
+    public LogToolViewModel(DudeLoggerProvider logs, ClientEventChannel clientEvents)
     {
+        _clientEvents = clientEvents;
         Id = "log";
         Title = Loc.Instance["Log.Title"];
         CanClose = false;
         foreach (var entry in logs.Recent)
         {
-            Entries.Add(entry);
+            Add(entry);
         }
 
-        logs.EntryWritten += (_, e) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            Entries.Add(e);
-            while (Entries.Count > 2000)
-            {
-                Entries.RemoveAt(0);
-            }
-        });
+        logs.EntryWritten += (_, e) => Avalonia.Threading.Dispatcher.UIThread.Post(() => Add(e));
     }
 
+    public static IReadOnlyList<LogChannel> Channels { get; } = Enum.GetValues<LogChannel>();
+
     public ObservableCollection<LogEntry> Entries { get; } = [];
+
+    /// <summary>The entries of the channel chosen.</summary>
+    public ObservableCollection<LogEntry> Shown { get; } = [];
+
+    [ObservableProperty]
+    public partial LogChannel Channel { get; set; }
+
+    /// <summary>Whether the database client libraries' events are recorded (they are many: off until asked for).</summary>
+    [ObservableProperty]
+    public partial bool RecordClientEvents { get; set; }
+
+    partial void OnRecordClientEventsChanged(bool value) => _clientEvents.Enabled = value;
+
+    partial void OnChannelChanged(LogChannel value)
+    {
+        Shown.Clear();
+        foreach (var entry in Entries.Where(InChannel))
+        {
+            Shown.Add(entry);
+        }
+    }
+
+    private bool InChannel(LogEntry entry) => Channel switch
+    {
+        LogChannel.Application => entry.Category != ClientEventChannel.Category,
+        LogChannel.DatabaseClient => entry.Category == ClientEventChannel.Category,
+        _ => true,
+    };
+
+    private void Add(LogEntry entry)
+    {
+        Entries.Add(entry);
+        if (InChannel(entry))
+        {
+            Shown.Add(entry);
+        }
+
+        if (Entries.Count > 2000)
+        {
+            Shown.Remove(Entries[0]);
+            Entries.RemoveAt(0);
+        }
+    }
 }
 
 /// <summary>Running and finished background tasks with cancel buttons.</summary>
@@ -280,7 +334,7 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
 
     public BookmarksToolViewModel Bookmarks { get; } = new();
 
-    public LogToolViewModel LogTool { get; } = new(services.Logs);
+    public LogToolViewModel LogTool { get; } = new(services.Logs, services.ClientEvents);
 
     public TasksToolViewModel TasksTool { get; } = new(services.Tasks);
 

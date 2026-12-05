@@ -2,14 +2,29 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:lg="using:Dude.Core.Logging"
+             xmlns:c="using:Dude.App.Controls"
              xmlns:l="using:Dude.App.Localization"
              x:Class="Dude.App.Views.LogToolView"
              x:DataType="vm:LogToolViewModel">
-  <ListBox ItemsSource="{Binding Entries}" AutomationProperties.Name="{l:Tr Log.Title}" Margin="4" FontFamily="Cascadia Mono, JetBrains Mono, Consolas, Menlo, monospace" FontSize="12">
-    <ListBox.ItemTemplate>
-      <DataTemplate x:DataType="lg:LogEntry">
-        <TextBlock Text="{Binding}" TextWrapping="NoWrap" />
-      </DataTemplate>
-    </ListBox.ItemTemplate>
-  </ListBox>
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="4,4,4,0">
+      <ComboBox ItemsSource="{x:Static vm:LogToolViewModel.Channels}" SelectedItem="{Binding Channel}" MinWidth="160"
+                ToolTip.Tip="{l:Tr Log.Channel}" AutomationProperties.Name="{l:Tr Log.Channel}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <CheckBox Content="{l:Tr Log.RecordClientEvents}" IsChecked="{Binding RecordClientEvents}" ToolTip.Tip="{l:Tr Log.RecordClientEventsHelp}"
+                AutomationProperties.Name="{l:Tr Log.RecordClientEvents}" />
+    </StackPanel>
+    <ListBox ItemsSource="{Binding Shown}" AutomationProperties.Name="{l:Tr Log.Title}" Margin="4" FontFamily="Cascadia Mono, JetBrains Mono, Consolas, Menlo, monospace" FontSize="12">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="lg:LogEntry">
+          <TextBlock Text="{Binding}" TextWrapping="NoWrap" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
 </UserControl>

@@ -34,6 +34,7 @@ public sealed class AppServices : IDisposable
         StartupMessage = Settings.Load();
         Logs = new DudeLoggerProvider(paths.Logs, Settings.Current.LogLevel);
         LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Trace).AddProvider(Logs));
+        ClientEvents = new ClientEventChannel(LoggerFactory.CreateLogger(ClientEventChannel.Category));
         Notifications = new NotificationCenter(() => Settings.Current.Notifications);
         Workspaces = new WorkspaceManager(Settings);
         Search = new SearchEverywhere([]);
@@ -109,6 +110,9 @@ public sealed class AppServices : IDisposable
     public DudeLoggerProvider Logs { get; }
 
     public ILoggerFactory LoggerFactory { get; }
+
+    /// <summary>The database client libraries' events, recorded in the log while switched on.</summary>
+    public ClientEventChannel ClientEvents { get; }
 
     public CommandRegistry Commands { get; } = new();
 
@@ -412,6 +416,7 @@ public sealed class AppServices : IDisposable
         Monitor.Dispose();
         Connections.DisposeAsync().AsTask().GetAwaiter().GetResult();
         History.Dispose();
+        ClientEvents.Dispose();
         LoggerFactory.Dispose();
         Logs.Dispose();
     }
