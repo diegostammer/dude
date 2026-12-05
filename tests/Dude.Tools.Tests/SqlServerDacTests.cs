@@ -316,7 +316,7 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
     }
 
     [Fact]
-    [Feature("XFER-0050", "XFER-0001")]
+    [Feature("XFER-0050")]
     public async Task Upgrades_are_assessed_for_incompatible_objects_deprecated_code_types_and_the_level()
     {
         var database = await server.NewDatabaseAsync("asm", """
