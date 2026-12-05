@@ -56,7 +56,7 @@ public static class DiagramScene
     private const double Row = 16;
 
     /// <summary>Text width estimate for layout (the canvas and the exports use the same).</summary>
-    public static double TextWidth(string text, double size) => (text ?? string.Empty).Length * size * 0.6;
+    public static double TextWidth(string text, double size) => text.Length * size * 0.6;
 
     public static double Snap(double value, double grid) => grid <= 0 ? value : Math.Round(value / grid) * grid;
 
@@ -598,7 +598,7 @@ public static class DiagramScene
                 var y = f.Y + Header + 3;
                 foreach (var (marker, text, column) in rows)
                 {
-                    if (highlighted.TryGetValue((f.ObjectId ?? string.Empty, column), out var tint))
+                    if (highlighted.TryGetValue((f.ObjectId!, column), out var tint))
                     {
                         scene.Add(new SceneRect(f.X + 1, y - 1, f.Width - 2, Row, tint == Outgoing ? "#FBE3D6" : "#DCE9FB", null));
                     }

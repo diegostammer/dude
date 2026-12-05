@@ -616,4 +616,93 @@ public sealed class ModelingTests
         CatalogImport.Import(model, [lone], ConflictRule.Skip);
         model.Schemas.Last().ShouldSatisfyAllConditions(s => s.Name.ShouldBe("db"), s => s.Routines.Single().Definition.ShouldBe("CREATE FUNCTION g()\nRETURN 1"));
     }
+
+    private sealed record Unknown : ScenePrimitive;
+
+    [Fact]
+    [Feature("MODL-0055", "MODL-0066", "MODL-0060")]
+    public void Edge_cases_of_scenes_validation_reports_and_imports()
+    {
+        // Scenes: drawings without text, missing objects of every kind, keys to tables off the diagram.
+        var (model, schema, customers, orders) = Shop();
+        customers.Columns.Add(new ModelColumn { Name = "must", Type = "INT", NotNull = true });
+        var view = ModelEditing.AddView(schema);
+        view.Definition = "short";
+        var noId = new DiagramFigure { Kind = FigureKind.Table, ObjectId = orders.Id };
+        var diagram = new ModelDiagram
+        {
+            Figures =
+            [
+                new() { Kind = FigureKind.Table, ObjectId = customers.Id },
+                new() { Kind = FigureKind.View, ObjectId = view.Id },
+                new() { Kind = FigureKind.View, ObjectId = "x" }, new() { Kind = FigureKind.RoutineGroup, ObjectId = "x" }, new() { Kind = FigureKind.DataType },
+                new() { Kind = FigureKind.Note }, new() { Kind = FigureKind.Label }, new() { Kind = FigureKind.Shape }, new() { Kind = FigureKind.Shape, Shape = "rounded" }, new() { Kind = FigureKind.Layer },
+            ],
+        };
+        model.Diagrams.Add(diagram);
+        DiagramScene.Rows(model, customers).ShouldContain(('n', "must INT", "must"));
+        DiagramScene.Content(model, diagram.Figures[1]).Rows.Single().Text.ShouldBe("short");
+        foreach (var missing in diagram.Figures.Skip(2).Take(3))
+        {
+            DiagramScene.Content(model, missing).ShouldBe(("?", [], true));
+        }
+
+        DiagramScene.Content(model, diagram.Figures[5]).Title.ShouldBeEmpty();
+        DiagramScene.Lines(model, diagram).ShouldBeEmpty(); // orders is not on the diagram
+        ModelEditing.Relate(model, RelationshipKind.OneToMany, schema, customers, schema, new ModelTable { Name = "outside" });
+        DiagramScene.Lines(model, diagram).ShouldBeEmpty(); // nor is a table of no schema
+        diagram.Figures.Add(noId);
+        DiagramScene.Build(model, diagram, new SceneState { HoverFigure = noId.Id }).OfType<SceneText>().Count(t => t.Text.Length == 0).ShouldBe(3);
+        DiagramExport.Svg([new Unknown()], (0, 0, 1, 1)).ShouldNotContain("<text");
+        DiagramExport.PostScript([new Unknown()], (0, 0, 1, 1), "t").ShouldNotContain(") show");
+        Encoding.ASCII.GetString(DiagramExport.Pdf([new Unknown()], (0, 0, 1, 1), "t")).ShouldNotContain("Tj");
+        new ModelHistory(3).UndoLabel.ShouldBeNull();
+        customers.Columns[0].Clone().ShouldNotBeSameAs(customers.Columns[0]);
+        new ModelTable().IsPrimary("id").ShouldBeFalse();
+
+        // Validation: long names, odd types, integer synonyms and keys of other column types.
+        var types = new[] { "INT", "INTEGER", "VARCHAR", "BIGINT" };
+        var parent = new ModelTable
+        {
+            Name = new string('p', 65),
+            Columns = [new() { Name = "id", Type = "INTEGER" }, new() { Name = "code", Type = "VARCHAR(10)" }],
+            Indexes = [new() { Name = "PRIMARY", Kind = IndexKind.Primary, Columns = [new() { Column = "id" }] }],
+        };
+        var child = new ModelTable
+        {
+            Name = "child",
+            Columns = [new() { Name = "id", Type = "INT(11)" }, new() { Name = "p", Type = "INT" }, new() { Name = "c", Type = "VARCHAR(20)" }, new() { Name = "odd", Type = "(1)" }],
+            Indexes = [new() { Name = "PRIMARY", Kind = IndexKind.Primary, Columns = [new() { Column = "p" }, new() { Column = "c" }, new() { Column = "missing" }] }],
+            ForeignKeys =
+            [
+                new() { Name = "ok", Columns = ["p"], ReferencedTable = parent.Name, ReferencedColumns = ["id"] },
+                new() { Name = "text", Columns = ["c"], ReferencedTable = parent.Name, ReferencedColumns = ["code"] },
+                new() { Name = "nolocal", Columns = ["missing"], ReferencedTable = parent.Name, ReferencedColumns = ["id"] },
+            ],
+        };
+        var checkedModel = new DataModel { Schemas = [new() { Name = "s", Tables = [parent, child] }] };
+        ModelValidation.Validate(checkedModel, types).Select(i => i.Code).ShouldBe(
+            ["InvalidName", "UnknownType", "IndexColumnMissing", "ForeignKeyTypeMismatch", "ForeignKeyNotIndexed", "ForeignKeyColumnMissing", "ForeignKeyNotIndexed"], ignoreOrder: true);
+
+        // Reports: an inverted section over a filled value.
+        ModelReport.Expand("{{^A}}hidden{{/A}}shown", [new() { ["A"] = "1" }]).ShouldBe("shown");
+
+        // Imports: children without details, a zero-filled flag and keys with no schema around them.
+        var table = new DbObject(ObjectKind.Table, "loose");
+        var flag = table.Add(new DbObject(ObjectKind.Column, "n") { Column = new ColumnDetails("int", true, 1) });
+        flag.Properties["zerofill"] = "true";
+        table.Add(new DbObject(ObjectKind.Column, "bare"));
+        foreach (var kind in new[] { ObjectKind.PrimaryKey, ObjectKind.UniqueKey, ObjectKind.Index, ObjectKind.ForeignKey, ObjectKind.CheckConstraint, ObjectKind.Sequence })
+        {
+            table.Add(new DbObject(kind, "empty"));
+        }
+
+        table.Add(new DbObject(ObjectKind.CheckConstraint, "noexpr") { Key = new KeyDetails([]) });
+        table.Add(new DbObject(ObjectKind.ForeignKey, "fk") { Key = new KeyDetails(["n"]) });
+        var imported = CatalogImport.Table(table);
+        imported.Columns.Single().ZeroFill.ShouldBeTrue();
+        imported.Indexes.ShouldBeEmpty();
+        imported.Checks.ShouldBeEmpty();
+        imported.ForeignKeys.Single().ShouldSatisfyAllConditions(k => k.ReferencedTable.ShouldBeEmpty(), k => k.ReferencedSchema.ShouldBeNull(), k => k.Mandatory.ShouldBeFalse());
+    }
 }
