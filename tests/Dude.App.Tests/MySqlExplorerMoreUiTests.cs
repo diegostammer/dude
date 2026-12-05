@@ -169,6 +169,7 @@ public abstract class MySqlExplorerMoreUiTestsBase(MySqlServerUi my, bool mariaD
             u.Click(u.Find<TabItem>(T("Inspector.Triggers")));
             schema.SelectedTab.Table.Rows.Single()[1].ShouldBe("items_qty");
             u.Click(u.Find<TabItem>(T("Inspector.Ddl")));
+            u.Click(u.Find<TextBox>(T("Inspector.Ddl")));
             u.Find<TextBox>(T("Inspector.Ddl")).Text.ShouldStartWith($"CREATE DATABASE `{db}`");
 
             // Analyze every table of the schema.
@@ -337,6 +338,7 @@ public abstract class MySqlExplorerMoreUiTestsBase(MySqlServerUi my, bool mariaD
             import.FileSummary!.ShouldContain("3 ");
             import.FileSummary!.ShouldContain("NAME VARCHAR(20), POP BIGINT, AREA DECIMAL(8,2), CAPITAL BOOLEAN, FOUNDED DATE");
             import.Srid.ShouldBe(4326);
+            u.Number(T("Shapefile.Srid"), 4326); // the one in the .prj, typed again
             import.NewTable.ShouldBe("cities");
             u.Fill(T("Shapefile.NewTableName"), string.Empty);
             u.Click(u.Find<Button>(T("Shapefile.Import")));
@@ -380,6 +382,8 @@ public abstract class MySqlExplorerMoreUiTestsBase(MySqlServerUi my, bool mariaD
             // A server error (a table that exists) shows in the tab.
             u.Pick(T("Shapefile.Into"), T("Shapefile.NewTable"));
             u.Fill(T("Shapefile.NewTableName"), "zones");
+            u.Check(T("Shapefile.SpatialIndex"), false);
+            import.SpatialIndex.ShouldBeFalse();
             u.Click(u.Find<Button>(T("Shapefile.Import")));
             await Until(() => !import.IsBusy && import.StatusIsError, "the error");
 

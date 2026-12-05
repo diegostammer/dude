@@ -67,6 +67,7 @@ public abstract class MySqlCompareUiTestsBase(MySqlServerUi my, bool mariaDb) : 
             customers.ShouldContain("~ column name: VARCHAR(20) NULL → VARCHAR(40) NOT NULL");
             customers.ShouldContain("+ index customers_name: Index (name)");
             h.Screenshot(MariaDb ? "mariadb-schema-compare" : "mysql-schema-compare");
+            u.ClickCell(u.Find<DataGrid>(T("SchemaCompare.DifferencesGrid")), 1, T("SchemaCompare.Name"));
 
             // The report, copied and saved.
             u.Click(u.Find<TabItem>(T("SchemaCompare.ReportTab")));
@@ -74,6 +75,7 @@ public abstract class MySqlCompareUiTestsBase(MySqlServerUi my, bool mariaDb) : 
             var report = (await h.ClipboardText()).ShouldNotBeNull();
             report.ShouldContain($"Source: Shop: {a}");
             report.ShouldContain("Missing table orders");
+            u.Click(u.Find<TextBox>(T("SchemaCompare.ReportText"))); // read in the tab as well
             var saved = Path.Combine(h.Root, "diff.txt");
             dialogs.SaveAs.Enqueue(saved);
             u.Click(u.Find<Button>(T("SchemaCompare.SaveReport")));
@@ -84,6 +86,7 @@ public abstract class MySqlCompareUiTestsBase(MySqlServerUi my, bool mariaDb) : 
             compare.Script.ShouldContain($"ALTER TABLE `{b}`.`customers`");
             compare.Script.ShouldContain($"CREATE TABLE IF NOT EXISTS `{b}`.`orders`");
             compare.Script.ShouldNotContain("legacy");
+            u.Click(u.Find<TextBox>(T("SchemaCompare.ScriptText")));
             u.Check(T("SchemaCompare.DropExtra"));
             compare.Script.ShouldStartWith($"DROP TABLE IF EXISTS `{b}`.`legacy`;");
             u.Check(T("SchemaCompare.DropExtra"), false);
@@ -110,6 +113,8 @@ public abstract class MySqlCompareUiTestsBase(MySqlServerUi my, bool mariaDb) : 
             u.Check(T("SchemaCompare.CopyData"));
             u.Click(u.Find<Button>(T("SchemaCompare.Run")));
             await Until(() => !compare.IsBusy && compare.Differences.Count == 3, "the empty database's differences");
+            u.Click(u.Find<TabItem>(T("SchemaCompare.Differences"))); // back to the list of differences
+            u.Find<DataGrid>(T("SchemaCompare.DifferencesGrid")).IsEffectivelyVisible.ShouldBeTrue();
             u.Pick(T("SchemaCompare.Mode"), T("SchemaCompare.ModeRecreate"));
             compare.Script.ShouldContain($"DROP TABLE IF EXISTS `{c}`.`customers`;");
             compare.Script.ShouldContain("ada@example.com");
@@ -214,6 +219,7 @@ public abstract class MySqlCompareUiTestsBase(MySqlServerUi my, bool mariaDb) : 
                 $"UPDATE {db}.persons SET remark = 'a' WHERE PersonId = 1;",
                 $"UPDATE {db}.persons SET city = 'arlington' WHERE PersonId = 2;",
                 $"INSERT INTO {db}.persons (PersonId, fullname, city, remark) VALUES (3, 'linus', 'helsinki', 'c');"));
+            u.Click(u.Find<TextBox>(T("Compare.SyncText")));
             u.Check(T("Compare.DeleteExtra"));
             compare.SyncScript.ShouldEndWith($"DELETE FROM {db}.persons WHERE PersonId = 4;");
             u.Click(u.Find<Button>(T("Compare.CopySync")));

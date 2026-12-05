@@ -214,6 +214,7 @@ public abstract class MySqlToolsMoreUiTestsBase(MySqlServerUi my, bool mariaDb) 
             h.Services.SavedTasks.For(MySqlMaintenanceViewModel.TaskKind).Single().State["tables"].ShouldBe("customers\norders");
             u.Click(u.Find<Button>(T("Maintenance.None")));
             var before = maintenance.Results;
+            u.Pick(T("Maintenance.Tasks"), "nightly statistics");
             u.Click(u.Find<Button>(T("Maintenance.RunTask")));
             u.Click(u.Find<Button>("ConfirmYes"));
             await Until(() => maintenance.Results != before, "the task's run");
