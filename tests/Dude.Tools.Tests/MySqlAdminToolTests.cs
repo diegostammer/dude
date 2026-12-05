@@ -90,8 +90,8 @@ public sealed class ServerControlTests
         var ssh = local with { Host = ControlHost.Ssh, SshHost = " db ", SshPort = 2222, SshUser = "admin", SshKey = "~/.ssh/key" };
         var remote = ServerControl.Command(ssh, "systemctl start mysql", windows: true);
         remote.FileName.ShouldBe("ssh");
-        remote.Arguments.ShouldBe(["-o", "BatchMode=yes", "-p", "2222", "-i", "~/.ssh/key", "admin@db", "systemctl start mysql"]);
-        ServerControl.Command(ssh with { SshUser = "", SshKey = "" }, "x", false).Arguments.ShouldBe(["-o", "BatchMode=yes", "-p", "2222", "db", "x"]);
+        remote.Arguments.ShouldBe(["-o", "BatchMode=yes", "-p", "2222", "-i", "~/.ssh/key", "-o", "UserKnownHostsFile=~/.ssh/known_hosts", "admin@db", "systemctl start mysql"]);
+        ServerControl.Command(ssh with { SshUser = "", SshKey = "", SshKnownHosts = " " }, "x", false).Arguments.ShouldBe(["-o", "BatchMode=yes", "-p", "2222", "db", "x"]);
         ServerControl.ReadRemote(ssh, "/etc/my cnf").Arguments[^1].ShouldBe("cat -- '/etc/my cnf'");
         var write = ServerControl.WriteRemote(ssh, "/it's", "[a]\n");
         write.Arguments[^1].ShouldBe("cat > '/it'\\''s'");
@@ -104,14 +104,25 @@ public sealed class ServerControlTests
     }
 
     [Fact]
+    [Feature("CONN-0238")]
+    public void Ssh_checks_host_keys_against_the_chosen_known_hosts_file_and_may_accept_new_ones()
+    {
+        var ssh = ServerControlSettings.DefaultsFor(windows: false) with { Host = ControlHost.Ssh, SshHost = "db" };
+        ssh.SshKnownHosts.ShouldBe(ServerControlSettings.DefaultKnownHosts);
+        ServerControl.Command(ssh with { SshKnownHosts = "/keys/known hosts", SshAcceptNewHostKeys = true }, "x", false).Arguments.ShouldBe(
+            ["-o", "BatchMode=yes", "-p", "22", "-o", "UserKnownHostsFile=\"/keys/known hosts\"", "-o", "StrictHostKeyChecking=accept-new", "db", "x"]);
+        ServerControl.Command(ssh with { SshKnownHosts = "/keys/known_hosts" }, "x", false).Arguments.ShouldContain("UserKnownHostsFile=/keys/known_hosts");
+    }
+
+    [Fact]
     public void Settings_round_trip_and_fall_back_to_defaults()
     {
         var windows = ServerControlSettings.DefaultsFor(windows: true);
         windows.Start.ShouldContain("net start");
         windows.OptionsFile.ShouldEndWith("my.ini");
-        var saved = windows with { Host = ControlHost.Ssh, SshHost = "h", SshPort = 2200, SshUser = "u", SshKey = "k" };
+        var saved = windows with { Host = ControlHost.Ssh, SshHost = "h", SshPort = 2200, SshUser = "u", SshKey = "k", SshKnownHosts = "/kh", SshAcceptNewHostKeys = true };
         ServerControlSettings.FromDictionary(saved.ToDictionary(), ServerControlSettings.DefaultsFor(false)).ShouldBe(saved);
-        var fallback = ServerControlSettings.FromDictionary(new Dictionary<string, string> { ["host"] = "Nowhere", ["sshPort"] = "x" }, windows);
+        var fallback = ServerControlSettings.FromDictionary(new Dictionary<string, string> { ["host"] = "Nowhere", ["sshPort"] = "x", ["sshAcceptNew"] = "maybe" }, windows);
         fallback.ShouldBe(windows);
         Should.Throw<ArgumentNullException>(() => ServerControlSettings.FromDictionary(null!, windows));
         Should.Throw<ArgumentNullException>(() => ServerControlSettings.FromDictionary(new Dictionary<string, string>(), null!));
