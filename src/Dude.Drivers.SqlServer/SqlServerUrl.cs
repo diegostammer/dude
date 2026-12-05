@@ -216,9 +216,9 @@ public static class SqlServerUrl
     /// <summary>jdbc:sqlserver://[serverName[\instanceName][:portNumber]][;property=value[;property=value]]</summary>
     private static ConnectionSettings ParseJdbc(string body)
     {
-        var parts = body.Split(';', StringSplitOptions.RemoveEmptyEntries);
+        var parts = JdbcParts(body);
         var pairs = new List<KeyValuePair<string, string>>();
-        var authority = parts.Length == 0 || parts[0].Contains('=', StringComparison.Ordinal) ? string.Empty : parts[0];
+        var authority = parts.Count == 0 || parts[0].Contains('=', StringComparison.Ordinal) ? string.Empty : parts[0];
         if (authority.Length > 0)
         {
             AddAuthority(pairs, authority);
@@ -230,12 +230,6 @@ public static class SqlServerUrl
             var key = (eq < 0 ? part : part[..eq]).Trim();
             var value = eq < 0 ? string.Empty : part[(eq + 1)..].Trim();
 
-            // JDBC wraps values that contain ";" or "}" in braces, doubling the closing brace.
-            if (value.Length >= 2 && value[0] == '{' && value[^1] == '}')
-            {
-                value = value[1..^1].Replace("}}", "}", StringComparison.Ordinal);
-            }
-
             if (!JdbcOnly.Contains(key))
             {
                 pairs.Add(new(key, value));
@@ -243,6 +237,59 @@ public static class SqlServerUrl
         }
 
         return FromPairs(pairs, jdbc: true);
+    }
+
+    /// <summary>
+    /// The ";"-separated parts of a JDBC URL body. A value in braces may hold ";" and "}" (doubled as "}}"): the braces go,
+    /// the doubled brace becomes one.
+    /// </summary>
+    internal static List<string> JdbcParts(string body)
+    {
+        var parts = new List<string>();
+        var part = new StringBuilder();
+        for (var i = 0; i < body.Length; i++)
+        {
+            var c = body[i];
+            if (c == '{' && i > 0 && body[i - 1] == '=')
+            {
+                for (i++; i < body.Length; i++)
+                {
+                    if (body[i] == '}')
+                    {
+                        if (i + 1 < body.Length && body[i + 1] == '}')
+                        {
+                            part.Append('}');
+                            i++;
+                            continue;
+                        }
+
+                        break;
+                    }
+
+                    part.Append(body[i]);
+                }
+            }
+            else if (c == ';')
+            {
+                Add();
+            }
+            else
+            {
+                part.Append(c);
+            }
+        }
+
+        Add();
+        return parts;
+
+        void Add()
+        {
+            if (part.Length > 0)
+            {
+                parts.Add(part.ToString());
+                part.Clear();
+            }
+        }
     }
 
     /// <summary>sqlserver://[user[:password]@][host[\instance][:port]][/database][?key=value&amp;…]</summary>
@@ -399,7 +446,8 @@ public static class SqlServerUrl
                     properties[key] = value.Equals("enabled", StringComparison.OrdinalIgnoreCase) || Flag(value) ? "true" : "false";
                     break;
                 case SqlServerDriver.ApplicationIntent:
-                    properties[key] = value.Replace(" ", string.Empty, StringComparison.Ordinal).Equals("readonly", StringComparison.OrdinalIgnoreCase) ? "read-only" : "read-write";
+                    properties[key] = value.Replace(" ", string.Empty, StringComparison.Ordinal).Replace("-", string.Empty, StringComparison.Ordinal)
+                        .Equals("readonly", StringComparison.OrdinalIgnoreCase) ? "read-only" : "read-write";
                     break;
                 case SqlServerDriver.MultiSubnetFailover:
                     properties[key] = Flag(value) ? "true" : "false";

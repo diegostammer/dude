@@ -173,7 +173,11 @@ public sealed class SqlServerDriver : IDriver
                 builder.Authentication = entra;
             }
 
-            builder.UserID = settings.User ?? string.Empty;
+            if (SqlServerAuth.UsesUser(authentication))
+            {
+                builder.UserID = settings.User ?? string.Empty;
+            }
+
             if (SqlServerAuth.UsesPassword(authentication))
             {
                 builder.Password = settings.Password ?? string.Empty;

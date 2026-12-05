@@ -63,4 +63,10 @@ public static class SqlServerAuth
 
     /// <summary>Methods that send the password: the others sign in without one (the user is at most an identity hint).</summary>
     internal static bool UsesPassword(string name) => name is Sql or EntraPassword or EntraServicePrincipal;
+
+    /// <summary>
+    /// Whether the method takes a user: the account, client id or managed identity id (a login hint for interactive
+    /// sign-in). Device code and integrated sign-in name no user.
+    /// </summary>
+    internal static bool UsesUser(string name) => name is not (EntraDeviceCode or EntraIntegrated);
 }
