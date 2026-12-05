@@ -27,7 +27,7 @@ public abstract class MySqlConsoleRunUiTestsBase(MySqlUi my, bool mariaDb) : MyS
     private static string Loc(string key, params object[] args) => Dude.App.Localization.Loc.Instance.Format(key, args);
 
     [AvaloniaFact]
-    [Feature("EXEC-0079", "EXEC-0127", "EXEC-0130", "GRID-0140", "GRID-0174", "GRID-0179", "EXEC-0124")]
+    [Feature("EXEC-0079", "EXEC-0127", "EXEC-0130", "GRID-0140", "GRID-0174", "GRID-0179", "EXEC-0124", "EXEC-0090")]
     public async Task Scripts_run_into_result_tabs_with_limits_pins_copies_and_a_log()
     {
         var db = await My.NewDatabaseAsync("run", """
@@ -91,6 +91,17 @@ public abstract class MySqlConsoleRunUiTestsBase(MySqlUi my, bool mariaDb) : MyS
             u.Click(h.In<CheckBox>(console, T("Console.FailuresOnly")));
             console.VisibleLog.ShouldAllBe(l => l.Status == Dude.Core.History.RunStatus.Failed);
             u.Click(h.In<CheckBox>(console, T("Console.FailuresOnly")));
+
+            // The mysql client's "source file" and "\\. file" lines run the file's statements (the options are still open).
+            var folder = Path.Combine(h.Root, "sql");
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "one.sql"), "SELECT 71 AS sourced;");
+            File.WriteAllText(Path.Combine(folder, "two.sql"), "SELECT 72 AS dotted;");
+            u.TypeInto(h.In<TextBox>(console, T("Console.BaseDirectory")), folder);
+            u.Write(h, console, "source one.sql\n\\. two.sql");
+            u.Click(h.In<Button>(console, T("Console.RunScript")));
+            await Until(() => !console.IsRunning && console.Results.Any(r => r.Columns[0].Name == "dotted"), "the sourced files");
+            console.Results.Single(r => r.Columns[0].Name == "sourced").Rows[0][0].ShouldBe(71L);
 
             // Results as text, like the mysql client prints them (the options are still open).
             u.Check(T("Console.ResultsAsText"));

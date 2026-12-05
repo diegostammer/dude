@@ -215,6 +215,15 @@ public class SplitterTests
     }
 
     [Fact]
+    [Feature("EXEC-0090")]
+    public void The_mysql_clients_source_lines_include_files_on_mysql_only()
+    {
+        var statements = ScriptSplitter.Split("source setup.sql\nSELECT 1;\n\\. 'more data.sql';\nSOURCE  x.sql ;", Dialects.MySqlLike);
+        statements.Select(s => (s.ClientCommand, s.Arguments)).ShouldBe([("include", "setup.sql"), (null, string.Empty), ("include", "'more data.sql'"), ("include", "x.sql")]);
+        ScriptSplitter.Split("source setup.sql", Dialects.Pg).Single().IsClientCommand.ShouldBeFalse("PostgreSQL has no source command");
+    }
+
+    [Fact]
     [Feature("EXEC-0088", "EXEC-0081")]
     public void Recognises_client_commands()
     {

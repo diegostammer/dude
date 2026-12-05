@@ -110,7 +110,7 @@ public static class ScriptSplitter
             var atLineStart = LineStartBefore(script, token.Start);
 
             // Whole-line constructs: client commands, DELIMITER, batch separators.
-            if (atLineStart && start < 0 && !token.IsTrivia && LineCommand(script, token.Start, options) is { } command)
+            if (atLineStart && start < 0 && !token.IsTrivia && LineCommand(script, token.Start, options, dialect.Name == "MySQL") is { } command)
             {
                 var lineEnd = LineEnd(script, token.Start);
                 if (command.Name.Equals("delimiter", StringComparison.OrdinalIgnoreCase))
@@ -312,13 +312,19 @@ public static class ScriptSplitter
 
     private sealed record LineCommandInfo(string Name, string Arguments);
 
-    private static LineCommandInfo? LineCommand(string script, int position, SplitOptions options)
+    /// <param name="mysql">MySQL's dialect: the mysql client's "source file" and "\. file" lines include the file (like @include).</param>
+    private static LineCommandInfo? LineCommand(string script, int position, SplitOptions options, bool mysql)
     {
         var lineEnd = LineEnd(script, position);
         var line = script[position..lineEnd].Trim();
         if (options.AllowDelimiterCommand && (line.StartsWith("delimiter ", StringComparison.OrdinalIgnoreCase) || line.Equals("delimiter", StringComparison.OrdinalIgnoreCase)))
         {
             return new LineCommandInfo("delimiter", line[9..].Trim());
+        }
+
+        if (mysql && (line.StartsWith("source ", StringComparison.OrdinalIgnoreCase) || line.StartsWith("\\. ", StringComparison.Ordinal)))
+        {
+            return new LineCommandInfo("include", line[(line[0] == '\\' ? 3 : 7)..].Trim().TrimEnd(';').Trim());
         }
 
         string? prefix = null;
