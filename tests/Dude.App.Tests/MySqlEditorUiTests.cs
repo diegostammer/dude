@@ -6,17 +6,17 @@ using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MySqlEditorUiTests(MySqlUi my) : MySqlEditorUiTestsBase(my, mariaDb: false);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MySqlEditorUiTests(MySqlServerUi my) : MySqlEditorUiTestsBase(my, mariaDb: false);
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MariaDbEditorUiTests(MySqlUi my) : MySqlEditorUiTestsBase(my, mariaDb: true);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MariaDbEditorUiTests(MySqlServerUi my) : MySqlEditorUiTestsBase(my, mariaDb: true);
 
 /// <summary>
 /// The SQL editor of a console on MySQL and MariaDB: keyword case, comments, invisible characters, word wrap and the
 /// editor's own zoom, matching brackets, indentation settings, and more query tabs for one data source.
 /// </summary>
-public abstract class MySqlEditorUiTestsBase(MySqlUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
+public abstract class MySqlEditorUiTestsBase(MySqlServerUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
 {
     private const RawInputModifiers Ctrl = RawInputModifiers.Control;
 

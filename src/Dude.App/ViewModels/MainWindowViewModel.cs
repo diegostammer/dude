@@ -29,6 +29,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.InitLayout(Layout);
         Factory.DocumentCreator = CreateDocument;
         Factory.Welcome.OpenRecent = path => OpenWorkspaceFolder(path);
+        Factory.Welcome.OpenConnection = source => OpenConsole(source);
         Factory.Explorer.EditRequested += (_, source) => OpenDataSourceEditor(source);
         Factory.Explorer.ConsoleRequested += (_, source) => OpenConsole(source);
         Factory.Explorer.OpenRequested += (_, node) => OpenObject(node);
@@ -238,7 +239,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>How each kind of tab is created again from its id; kinds not listed are tool tabs (see CreateToolDocument).</summary>
     internal Dictionary<string, Func<string, DudeDocument?>> Creators => _creators ??= new(StringComparer.Ordinal)
     {
-        [WelcomeDocumentViewModel.KindName] = id => new WelcomeDocumentViewModel(_services, id) { OpenRecent = path => OpenWorkspaceFolder(path) },
+        [WelcomeDocumentViewModel.KindName] = id => new WelcomeDocumentViewModel(_services, id) { OpenRecent = path => OpenWorkspaceFolder(path), OpenConnection = source => OpenConsole(source) },
         [SettingsDocumentViewModel.KindName] = id => id == Settings.Id ? Settings : new SettingsDocumentViewModel(_services, this, id),
         [FileDocumentViewModel.KindName] = id => null, // file tabs are recreated from their saved path
         [DataSourceEditorViewModel.KindName] = id => DataSourceFor(id) is { } source ? Editor(source) : null,
@@ -264,6 +265,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [FindObjectsViewModel.KindName] = id => FindObjects(id),
         [FindInDataViewModel.KindName] = id => DataSourceFor(id) is { } source ? FindInData(source, id: id) : null,
         [SchemaScopeViewModel.KindName] = id => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
+        [ServerStatusViewModel.KindName] = id => DataSourceFor(id) is { } source ? new ServerStatusViewModel(_services, source, id) : null,
+        [ServerVariablesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Variables(source, id) : null,
+        [PerformanceDashboardViewModel.KindName] = id => DataSourceFor(id) is { } source ? new PerformanceDashboardViewModel(_services, source, id) : null,
+        [MySqlReportsViewModel.KindName] = id => DataSourceFor(id) is { } source ? Reports(source, id) : null,
+        [MySqlServerControlViewModel.KindName] = id => DataSourceFor(id) is { } source ? ServerControl(source, id) : null,
+        [MySqlPerformanceSetupViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlPerformanceSetupViewModel(_services, source, id)) : null,
+        [MySqlMaintenanceViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new MySqlMaintenanceViewModel(_services, source, null, id)) : null,
+        [MySqlUsersViewModel.KindName] = id => DataSourceFor(id) is { } source ? Accounts(source, id) : null,
         [RolesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Roles(source, id) : null,
         [HealthViewModel.KindName] = id => DataSourceFor(id) is { } source ? Admin(new HealthViewModel(_services, source, id)) : null,
         [PrivilegesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Privileges(source, "Table", [], id) : null,
@@ -275,6 +284,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [CliConsoleViewModel.KindName] = id => null, // a client that ended is not started again by itself
         [FileScopesViewModel.KindName] = id => new FileScopesViewModel(Factory.Files, id),
         [ImageDocumentViewModel.KindName] = id => id[(ImageDocumentViewModel.KindName.Length + 1)..] is var image && File.Exists(image) ? new ImageDocumentViewModel(Factory.Files, image) : null,
+        [ModelDocumentViewModel.KindName] = id => ModelDocumentViewModel.PathOf(id) is { } model && File.Exists(model) ? Model(model, id) : null,
+        [TableDesignDocumentViewModel.KindName] = id => DataSourceFor(id) is { } source && TableDesignDocumentViewModel.TableOf(id) is var (schema, table) ? TableDesign(source, schema, table, id) : null,
         [VirtualRulesViewModel.KindName] = id => DataSourceFor(id) is { } source && DataSourceNodeOf(source) is { } node ? new VirtualRulesViewModel(_services, Factory.Explorer, node) : null,
     };
 
@@ -858,6 +869,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 Settings.ImportTheme(path);
                 Settings.Open("appearance");
             }
+            else if (File.Exists(path) && path.EndsWith(Dude.Tools.Modeling.ModelFile.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                OpenModel(path);
+            }
             else if (File.Exists(path) && CsvTableViewModel.Handles(path))
             {
                 TargetFor(null).Factory.OpenDocument(new CsvTableViewModel(Path.GetFullPath(path)));
@@ -966,6 +981,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Saves the active file tab; a new file asks where to save it.</summary>
     public async Task SaveFileAsync()
     {
+        if (Factory.ActiveDocument is ModelDocumentViewModel model)
+        {
+            model.Save(); // a data model saves to its model file
+            return;
+        }
+
         if (Factory.ActiveDocument is not FileDocumentViewModel file)
         {
             return;

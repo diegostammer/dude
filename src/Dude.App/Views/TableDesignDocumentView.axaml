@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:v="using:Dude.App.Views"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.TableDesignDocumentView"
+             x:DataType="vm:TableDesignDocumentViewModel">
+  <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="12,8">
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+      <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <TextBlock Text="{l:Tr Design.Field.template}" VerticalAlignment="Center" Margin="16,0,0,0" IsVisible="{Binding HasTemplates}" />
+      <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}" IsVisible="{Binding HasTemplates}" MinWidth="140"
+                AutomationProperties.Name="{l:Tr Design.Field.template}" />
+    </StackPanel>
+    <v:TableDesignView Grid.Row="1" DataContext="{Binding Designer}" />
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,140,Auto,140,*" Margin="0,8,0,4">
+      <TextBlock Text="{l:Tr Design.Field.algorithm}" VerticalAlignment="Center" Margin="0,0,8,0" />
+      <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:TableDesignDocumentViewModel.Algorithms}" SelectedItem="{Binding Algorithm}" AutomationProperties.Name="{l:Tr Design.Field.algorithm}" HorizontalAlignment="Stretch" />
+      <TextBlock Grid.Column="2" Text="{l:Tr Design.Field.lock}" VerticalAlignment="Center" Margin="12,0,8,0" />
+      <ComboBox Grid.Column="3" ItemsSource="{x:Static vm:TableDesignDocumentViewModel.Locks}" SelectedItem="{Binding Lock}" AutomationProperties.Name="{l:Tr Design.Field.lock}" HorizontalAlignment="Stretch" />
+    </Grid>
+    <StackPanel Grid.Row="3" Spacing="6">
+      <TextBlock Classes="section" Text="{l:Tr Model.ReviewScript}" />
+      <Border Classes="card" Padding="8" MaxHeight="200">
+        <ScrollViewer>
+          <SelectableTextBlock Text="{Binding Script}" FontFamily="{DynamicResource DudeEditorFontFamily}" MinHeight="30" AutomationProperties.Name="{l:Tr Model.ReviewScript}" />
+        </ScrollViewer>
+      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="accent" Content="{l:Tr Model.ApplyChanges}" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" />
+        <Button Content="{l:Tr File.Revert}" Command="{Binding RevertCommand}" IsEnabled="{Binding !IsNew}" />
+        <Button Command="{Binding OpenInConsoleCommand}" AutomationProperties.Name="{l:Tr Ddl.OpenInConsole}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <c:Icon Kind="SquareTerminal" Width="14" Height="14" />
+            <TextBlock Text="{l:Tr Ddl.OpenInConsole}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520" />
+      </StackPanel>
+    </StackPanel>
+  </Grid>
+</UserControl>

@@ -1,0 +1,45 @@
+using CommunityToolkit.Mvvm.Input;
+
+namespace Dude.App.ViewModels;
+
+/// <summary>The explorer's MySQL and MariaDB administration entries.</summary>
+public sealed partial class ExplorerToolViewModel
+{
+    /// <summary>The selection is in a MySQL or MariaDB data source.</summary>
+    public bool IsMySqlSource => SelectedSource?.Source.DriverId == "mysql";
+
+    /// <summary>The PostgreSQL-shaped administration entries (roles, health checks, VACUUM) apply.</summary>
+    public bool IsNotMySqlSource => IsSourceSelected && !IsMySqlSource;
+
+    private void RequestMySqlAdmin(string kind)
+    {
+        if (IsMySqlSource)
+        {
+            AdminRequested?.Invoke(this, (kind, Selected!)); // a MySQL source is selected, so a node is
+        }
+    }
+
+    [RelayCommand]
+    public void OpenServerStatus() => RequestMySqlAdmin(ServerStatusViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenServerVariables() => RequestMySqlAdmin(ServerVariablesViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenAccounts() => RequestMySqlAdmin(MySqlUsersViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenPerformance() => RequestMySqlAdmin(PerformanceDashboardViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenReports() => RequestMySqlAdmin(MySqlReportsViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenTableMaintenance() => RequestMySqlAdmin(MySqlMaintenanceViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenPerformanceSetup() => RequestMySqlAdmin(MySqlPerformanceSetupViewModel.KindName);
+
+    [RelayCommand]
+    public void OpenServerControl() => RequestMySqlAdmin(MySqlServerControlViewModel.KindName);
+}

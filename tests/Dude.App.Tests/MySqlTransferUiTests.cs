@@ -6,18 +6,18 @@ using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MySqlTransferUiTests(MySqlUi my) : MySqlTransferUiTestsBase(my, mariaDb: false);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MySqlTransferUiTests(MySqlServerUi my) : MySqlTransferUiTestsBase(my, mariaDb: false);
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MariaDbTransferUiTests(MySqlUi my) : MySqlTransferUiTestsBase(my, mariaDb: true);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MariaDbTransferUiTests(MySqlServerUi my) : MySqlTransferUiTestsBase(my, mariaDb: true);
 
 /// <summary>
 /// Rows copied between MySQL (or MariaDB) and PostgreSQL in both directions, into tables DUDE creates with the types
 /// translated, and with duplicates updated or skipped in MySQL's way; the @copy script command across engines.
 /// A PostgreSQL server of the test's own runs beside the MySQL one.
 /// </summary>
-public abstract class MySqlTransferUiTestsBase(MySqlUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
+public abstract class MySqlTransferUiTestsBase(MySqlServerUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
 {
     private static async Task Copy(User u, TransferDocumentViewModel transfer, string what)
     {

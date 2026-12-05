@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.MySqlPerformanceSetupView"
+             x:DataType="vm:MySqlPerformanceSetupViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="4" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <Button Height="26" Padding="8,0" Command="{Binding AllOnCommand}" Content="{l:Tr PerfSetup.AllOn}" AutomationProperties.Name="{l:Tr PerfSetup.AllOn}" />
+        <Button Height="26" Padding="8,0" Command="{Binding AllOffCommand}" Content="{l:Tr PerfSetup.AllOff}" AutomationProperties.Name="{l:Tr PerfSetup.AllOff}" />
+        <Button Height="26" Padding="8,0" Command="{Binding DefaultsCommand}" Content="{l:Tr PerfSetup.Defaults}" AutomationProperties.Name="{l:Tr PerfSetup.Defaults}" />
+        <Border Width="1" Margin="4,4" Background="{DynamicResource DudeBorderBrush}" />
+        <Button Height="26" Padding="8,0" Command="{Binding ApplyCommand}" Content="{l:Tr PerfSetup.Apply}" AutomationProperties.Name="{l:Tr PerfSetup.Apply}" />
+        <TextBlock Text="{Binding Summary}" Classes="muted" VerticalAlignment="Center" Margin="8,0" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </WrapPanel>
+    </Border>
+    <TextBlock DockPanel.Dock="Top" Text="{l:Tr PerfSetup.Off}" IsVisible="{Binding !IsAvailable}" Classes="error" Margin="8,6" TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="280,6,*">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{l:Tr PerfSetup.Consumers}" Classes="muted" Margin="6,6,6,2" />
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Consumers}" Margin="6">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:InstrumentChoice">
+                <CheckBox IsChecked="{Binding Enabled}" Content="{Binding Name}" AutomationProperties.Name="{Binding EnabledName}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+      <DockPanel Grid.Column="2">
+        <DockPanel DockPanel.Dock="Top" Margin="6,6,6,2">
+          <TextBlock Text="{l:Tr PerfSetup.Instruments}" Classes="muted" VerticalAlignment="Center" Margin="0,0,8,0" />
+          <TextBox Text="{Binding Filter}" PlaceholderText="{l:Tr PerfSetup.Filter}" AutomationProperties.Name="{l:Tr PerfSetup.Filter}" />
+        </DockPanel>
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Instruments}" Margin="6">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:InstrumentChoice">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <CheckBox IsChecked="{Binding Enabled}" Content="{l:Tr PerfSetup.Enabled}" AutomationProperties.Name="{Binding EnabledName}" />
+                  <CheckBox IsChecked="{Binding Timed}" Content="{l:Tr PerfSetup.Timed}" AutomationProperties.Name="{Binding TimedName}" />
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>

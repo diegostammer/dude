@@ -268,12 +268,20 @@
               <MenuItem Header="{l:Tr Virtual.File}" Command="{Binding SetVirtualFileCommand}" />
             </MenuItem>
             <MenuItem Header="{l:Tr Explorer.AdminMenu}" IsVisible="{Binding IsSourceSelected}">
-              <MenuItem Header="{l:Tr Explorer.ManageRoles}" Command="{Binding ManageRolesCommand}" />
-              <MenuItem Header="{l:Tr Explorer.HealthChecks}" Command="{Binding HealthChecksCommand}" />
+              <MenuItem Header="{l:Tr Explorer.ManageRoles}" Command="{Binding ManageRolesCommand}" IsVisible="{Binding IsNotMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.HealthChecks}" Command="{Binding HealthChecksCommand}" IsVisible="{Binding IsNotMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.ServerStatus}" Command="{Binding OpenServerStatusCommand}" IsVisible="{Binding IsMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.ServerVariables}" Command="{Binding OpenServerVariablesCommand}" IsVisible="{Binding IsMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.Accounts}" Command="{Binding OpenAccountsCommand}" IsVisible="{Binding IsMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.Performance}" Command="{Binding OpenPerformanceCommand}" IsVisible="{Binding IsMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.Reports}" Command="{Binding OpenReportsCommand}" IsVisible="{Binding IsMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.TableMaintenance}" Command="{Binding OpenTableMaintenanceCommand}" IsVisible="{Binding IsMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.PerformanceSetup}" Command="{Binding OpenPerformanceSetupCommand}" IsVisible="{Binding IsMySqlSource}" />
+              <MenuItem Header="{l:Tr Explorer.ServerControl}" Command="{Binding OpenServerControlCommand}" IsVisible="{Binding IsMySqlSource}" />
               <MenuItem Header="{l:Tr Explorer.Sessions}" Command="{Binding OpenSessionsCommand}" />
               <MenuItem Header="{l:Tr Explorer.Dashboard}" Command="{Binding OpenDashboardCommand}" />
               <MenuItem Header="{l:Tr Explorer.ChangePassword}" Command="{Binding ChangePasswordCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
-              <MenuItem Header="{l:Tr Explorer.DatabaseMaintenance}" IsVisible="{Binding IsDataSourceNodeSelected}">
+              <MenuItem Header="{l:Tr Explorer.DatabaseMaintenance}" IsVisible="{Binding IsDataSourceNodeSelected}" IsEnabled="{Binding IsNotMySqlSource}">
                 <MenuItem Header="VACUUM" Command="{Binding MaintainCommand}" CommandParameter="VACUUM" />
                 <MenuItem Header="ANALYZE" Command="{Binding MaintainCommand}" CommandParameter="ANALYZE" />
                 <MenuItem Header="REINDEX" Command="{Binding MaintainCommand}" CommandParameter="REINDEX" />

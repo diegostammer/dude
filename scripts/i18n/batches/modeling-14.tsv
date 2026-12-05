@@ -1,0 +1,60 @@
+@keys Model.AddRoutine,Model.MarkersHelp
+en	Add routine	On the diagram, Ctrl+Shift+1…9 sets a marker at the current view and 1…9 goes back to it.
+de	Routine hinzufügen	Im Diagramm setzt Strg+Umschalt+1…9 eine Markierung an der aktuellen Ansicht, 1…9 springt dorthin zurück.
+fr	Ajouter une routine	Dans le diagramme, Ctrl+Shift+1…9 place un repère sur la vue actuelle et 1…9 y revient.
+es	Añadir rutina	En el diagrama, Ctrl+Shift+1…9 pone un marcador en la vista actual y 1…9 vuelve a él.
+it	Aggiungi routine	Nel diagramma, Ctrl+Shift+1…9 imposta un segnaposto sulla vista attuale e 1…9 ci torna.
+pt-BR	Adicionar rotina	No diagrama, Ctrl+Shift+1…9 define um marcador na visão atual e 1…9 volta a ele.
+pt-PT	Adicionar rotina	No diagrama, Ctrl+Shift+1…9 define um marcador na vista atual e 1…9 volta a ele.
+nl	Routine toevoegen	In het diagram plaatst Ctrl+Shift+1…9 een markering bij de huidige weergave en gaat 1…9 ernaar terug.
+sv	Lägg till rutin	I diagrammet sätter Ctrl+Shift+1…9 en markör vid aktuell vy och 1…9 går tillbaka dit.
+da	Tilføj rutine	I diagrammet sætter Ctrl+Shift+1…9 en markør ved den aktuelle visning, og 1…9 går tilbage dertil.
+nb	Legg til rutine	I diagrammet setter Ctrl+Shift+1…9 en markør ved gjeldende visning, og 1…9 går tilbake dit.
+fi	Lisää rutiini	Kaaviossa Ctrl+Shift+1…9 asettaa merkin nykyiseen näkymään ja 1…9 palaa siihen.
+is	Bæta við stefi	Í skýringarmyndinni setur Ctrl+Shift+1…9 merki við núverandi sýn og 1…9 fer aftur þangað.
+fo	Legg mannagongd afturat	Í diagramminum setur Ctrl+Shift+1…9 eitt merki við núverandi sýnið, og 1…9 fer aftur hagar.
+pl	Dodaj procedurę	Na diagramie Ctrl+Shift+1…9 ustawia znacznik w bieżącym widoku, a 1…9 do niego wraca.
+cs	Přidat rutinu	V diagramu Ctrl+Shift+1…9 nastaví značku na aktuálním pohledu a 1…9 se na ni vrátí.
+sk	Pridať rutinu	V diagrame Ctrl+Shift+1…9 nastaví značku na aktuálnom pohľade a 1…9 sa na ňu vráti.
+sl	Dodaj rutino	V diagramu Ctrl+Shift+1…9 postavi oznako na trenutni pogled, 1…9 pa se vrne nanjo.
+hr	Dodaj rutinu	U dijagramu Ctrl+Shift+1…9 postavlja oznaku na trenutni prikaz, a 1…9 vraća se na nju.
+bs	Dodaj rutinu	U dijagramu Ctrl+Shift+1…9 postavlja oznaku na trenutni prikaz, a 1…9 vraća se na nju.
+sr-Cyrl	Додај рутину	У дијаграму Ctrl+Shift+1…9 поставља ознаку на тренутни приказ, а 1…9 враћа се на њу.
+mk	Додај рутина	Во дијаграмот Ctrl+Shift+1…9 поставува ознака на тековниот приказ, а 1…9 се враќа на неа.
+bg	Добавяне на рутина	В диаграмата Ctrl+Shift+1…9 поставя маркер на текущия изглед, а 1…9 се връща към него.
+ru	Добавить подпрограмму	На диаграмме Ctrl+Shift+1…9 ставит метку на текущий вид, а 1…9 возвращает к ней.
+uk	Додати підпрограму	На діаграмі Ctrl+Shift+1…9 ставить мітку на поточний вигляд, а 1…9 повертає до неї.
+be	Дадаць падпраграму	На дыяграме Ctrl+Shift+1…9 ставіць метку на бягучы выгляд, а 1…9 вяртае да яе.
+et	Lisa rutiin	Skeemil seab Ctrl+Shift+1…9 märgi praegusele vaatele ja 1…9 viib sinna tagasi.
+lv	Pievienot rutīnu	Diagrammā Ctrl+Shift+1…9 iestata atzīmi pašreizējam skatam, un 1…9 atgriežas pie tās.
+lt	Pridėti procedūrą	Diagramoje Ctrl+Shift+1…9 nustato žymę dabartiniam rodiniui, o 1…9 grįžta prie jos.
+hu	Rutin hozzáadása	A diagramon a Ctrl+Shift+1…9 jelölőt tesz az aktuális nézetre, az 1…9 pedig visszaugrik oda.
+ro	Adaugă rutină	În diagramă, Ctrl+Shift+1…9 pune un marcaj pe vizualizarea curentă, iar 1…9 revine la el.
+sq	Shto rutinë	Në diagram, Ctrl+Shift+1…9 vendos një shenjë te pamja aktuale dhe 1…9 kthehet atje.
+el	Προσθήκη ρουτίνας	Στο διάγραμμα, το Ctrl+Shift+1…9 ορίζει σημάδι στην τρέχουσα προβολή και το 1…9 επιστρέφει εκεί.
+tr	Yordam ekle	Diyagramda Ctrl+Shift+1…9 geçerli görünüme işaret koyar, 1…9 oraya geri döner.
+az	Prosedur əlavə et	Diaqramda Ctrl+Shift+1…9 cari görünüşə işarə qoyur, 1…9 isə ora qayıdır.
+hy	Ավելացնել ռուտին	Դիագրամում Ctrl+Shift+1…9-ը նշիչ է դնում ընթացիկ տեսքի վրա, իսկ 1…9-ը վերադառնում է այնտեղ։
+ka	რუტინის დამატება	დიაგრამაზე Ctrl+Shift+1…9 სვამს ნიშნულს მიმდინარე ხედზე, 1…9 კი იქ აბრუნებს.
+ar	إضافة إجراء	في المخطط، يضع Ctrl+Shift+1…9 علامة على العرض الحالي ويعود 1…9 إليها.
+ur	روٹین شامل کریں	ڈایاگرام پر Ctrl+Shift+1…9 موجودہ منظر پر نشان لگاتا ہے اور 1…9 وہاں واپس لے جاتا ہے۔
+hi	रूटीन जोड़ें	आरेख में Ctrl+Shift+1…9 वर्तमान दृश्य पर मार्कर लगाता है और 1…9 वहाँ लौटाता है।
+mr	रूटीन जोडा	आकृतीवर Ctrl+Shift+1…9 सध्याच्या दृश्यावर खूण लावते आणि 1…9 तिथे परत नेते.
+bn	রুটিন যোগ করুন	ডায়াগ্রামে Ctrl+Shift+1…9 বর্তমান দৃশ্যে চিহ্ন বসায় এবং 1…9 সেখানে ফিরে যায়।
+ta	வழக்கச் செயலைச் சேர்	வரைபடத்தில் Ctrl+Shift+1…9 தற்போதைய காட்சியில் குறி இடுகிறது, 1…9 அங்கு திரும்புகிறது.
+te	రొటీన్‌ను జోడించు	రేఖాచిత్రంలో Ctrl+Shift+1…9 ప్రస్తుత వీక్షణకు గుర్తు పెడుతుంది, 1…9 అక్కడికి తిరిగి వెళ్తుంది.
+vi	Thêm thủ tục	Trên sơ đồ, Ctrl+Shift+1…9 đặt dấu tại khung nhìn hiện tại và 1…9 quay lại đó.
+id	Tambah rutin	Di diagram, Ctrl+Shift+1…9 memasang penanda di tampilan saat ini dan 1…9 kembali ke sana.
+ja	ルーチンを追加	ダイアグラムで Ctrl+Shift+1…9 は現在の表示にマーカーを設定し、1…9 でそこへ戻ります。
+ko	루틴 추가	다이어그램에서 Ctrl+Shift+1…9는 현재 보기에 표식을 설정하고 1…9는 그곳으로 돌아갑니다.
+zh-Hans	添加例程	在图表上，Ctrl+Shift+1…9 在当前视图设置标记，1…9 返回该处。
+zh-Hant	新增常式	在圖表上，Ctrl+Shift+1…9 會在目前檢視設定標記，1…9 會回到該處。
+ca	Afegeix una rutina	Al diagrama, Ctrl+Shift+1…9 posa un marcador a la vista actual i 1…9 hi torna.
+eu	Gehitu errutina	Diagraman, Ctrl+Shift+1…9 teklek marka jartzen dute uneko ikuspegian, eta 1…9 hara itzultzen da.
+gl	Engadir rutina	No diagrama, Ctrl+Shift+1…9 pon un marcador na vista actual e 1…9 volve a el.
+cy	Ychwanegu arfer	Ar y diagram, mae Ctrl+Shift+1…9 yn gosod marciwr ar yr olwg bresennol ac mae 1…9 yn mynd yn ôl ato.
+ga	Cuir gnáthamh leis	Ar an léaráid, socraíonn Ctrl+Shift+1…9 marcóir ag an amharc reatha agus téann 1…9 ar ais ann.
+mt	Żid rutina	Fid-dijagramma, Ctrl+Shift+1…9 tpoġġi marka fuq il-veduta attwali u 1…9 terġa’ tmur lura għaliha.
+lb	Routine derbäisetzen	Am Diagramm setzt Ctrl+Shift+1…9 eng Markéierung op déi aktuell Usiicht, an 1…9 geet dohin zréck.
+rm	Agiuntar ina rutina	En il diagram metta Ctrl+Shift+1…9 ina marca a la vista actuala e 1…9 turna là.
+pcm	Add routine	For di diagram, Ctrl+Shift+1…9 go set marker for di view wey dey now and 1…9 go carry you go back there.

@@ -9,17 +9,17 @@ using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MySqlExplorerUiTests(MySqlUi my) : MySqlExplorerUiTestsBase(my, mariaDb: false);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MySqlExplorerUiTests(MySqlServerUi my) : MySqlExplorerUiTestsBase(my, mariaDb: false);
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MariaDbExplorerUiTests(MySqlUi my) : MySqlExplorerUiTestsBase(my, mariaDb: true);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MariaDbExplorerUiTests(MySqlServerUi my) : MySqlExplorerUiTestsBase(my, mariaDb: true);
 
 /// <summary>
 /// The database explorer on MySQL and MariaDB, as a user drives it: databases shown as schemas, every object kind
 /// (tables, views, routines, triggers, events, partitions, MariaDB sequences, users), properties, DDL, refresh, copying names.
 /// </summary>
-public abstract class MySqlExplorerUiTestsBase(MySqlUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
+public abstract class MySqlExplorerUiTestsBase(MySqlServerUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
 {
     [AvaloniaFact]
     [Feature("EXPL-0093", "EXPL-0091", "EXPL-0038", "EXPL-0106", "CODE-0130")]

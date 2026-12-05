@@ -1,0 +1,356 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.TableDesignView"
+             x:DataType="vm:TableDesignViewModel">
+  <UserControl.Styles>
+    <!-- Compact tab headers like the document tabs, not the large Fluent default -->
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="10,4" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+    <Style Selector="Grid.form > TextBox, Grid.form > ComboBox, Grid.form > AutoCompleteBox">
+      <Setter Property="Margin" Value="0,2" />
+    </Style>
+  </UserControl.Styles>
+  <Grid ColumnDefinitions="190,*">
+    <!-- The structure: columns, indexes, foreign keys, checks and triggers; a click shows the item. -->
+    <TreeView ItemsSource="{Binding Structure}" SelectedItem="{Binding SelectedNode}" AutomationProperties.Name="{l:Tr Model.Structure}" Margin="0,0,6,0">
+      <TreeView.ItemTemplate>
+        <TreeDataTemplate x:DataType="vm:StructureNode" ItemsSource="{Binding Children}">
+          <TextBlock Text="{Binding Name}" />
+        </TreeDataTemplate>
+      </TreeView.ItemTemplate>
+    </TreeView>
+    <TabControl Grid.Column="1" SelectedIndex="{Binding Tab}" Padding="4">
+      <TabItem Header="{l:Tr Explorer.Columns}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+            <Button Content="{l:Tr Model.AddColumn}" Command="{Binding AddColumnCommand}" />
+            <Button Content="{l:Tr Model.RemoveColumn}" Command="{Binding RemoveColumnCommand}" IsEnabled="{Binding HasColumn}" />
+            <Button Content="{l:Tr Model.MoveUp}" Command="{Binding MoveColumnUpCommand}" IsEnabled="{Binding HasColumn}" />
+            <Button Content="{l:Tr Model.MoveDown}" Command="{Binding MoveColumnDownCommand}" IsEnabled="{Binding HasColumn}" />
+          </StackPanel>
+          <!-- The selected column's other settings. -->
+          <ContentControl DockPanel.Dock="Bottom" Content="{Binding SelectedColumn}" Margin="0,6,0,0">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:ColumnRow">
+                <Grid Classes="form" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                  <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
+                  <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
+                  <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Properties.DataType}" Margin="12,0,8,0" />
+                  <AutoCompleteBox Grid.Column="3" Text="{Binding Type, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding DataTypes}" FilterMode="StartsWith"
+                                   AutomationProperties.Name="{l:Tr Properties.DataType}" />
+                  <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Properties.Default}" />
+                  <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Default, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Properties.Default}" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="{l:Tr Properties.OnUpdate}" Margin="12,0,8,0" />
+                  <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding OnUpdate, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Properties.OnUpdate}" />
+                  <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Properties.Generated}" />
+                  <DockPanel Grid.Row="2" Grid.Column="1">
+                    <CheckBox DockPanel.Dock="Right" IsChecked="{Binding Stored}" Content="{l:Tr Model.Stored}" Margin="8,0,0,0" />
+                    <TextBox Text="{Binding Expression, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Properties.Generated}" />
+                  </DockPanel>
+                  <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.comment}" Margin="12,0,8,0" />
+                  <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding Comment, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.comment}" />
+                  <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Design.Field.charset}" />
+                  <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Charset, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.charset}" />
+                  <TextBlock Grid.Row="3" Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.collation}" Margin="12,0,8,0" />
+                  <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding Collation, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.collation}" />
+                </Grid>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+          <!-- The column grid: a row per column with its flags; its menu sets defaults, moves, copies and pastes. -->
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="160,160,36,36,36,36,36,36,36,36" Margin="8,0,0,2">
+            <TextBlock Text="{l:Tr Design.Field.name}" Classes="muted" VerticalAlignment="Bottom" />
+            <TextBlock Grid.Column="1" Text="{l:Tr Properties.DataType}" Classes="muted" VerticalAlignment="Bottom" />
+            <LayoutTransformControl Grid.Column="2" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+              <LayoutTransformControl.LayoutTransform><RotateTransform Angle="-90" /></LayoutTransformControl.LayoutTransform>
+              <TextBlock Text="{l:Tr Model.Flag.PK}" Classes="muted" FontSize="11" />
+            </LayoutTransformControl>
+            <LayoutTransformControl Grid.Column="3" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+              <LayoutTransformControl.LayoutTransform><RotateTransform Angle="-90" /></LayoutTransformControl.LayoutTransform>
+              <TextBlock Text="{l:Tr Model.Flag.NN}" Classes="muted" FontSize="11" />
+            </LayoutTransformControl>
+            <LayoutTransformControl Grid.Column="4" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+              <LayoutTransformControl.LayoutTransform><RotateTransform Angle="-90" /></LayoutTransformControl.LayoutTransform>
+              <TextBlock Text="{l:Tr Model.Flag.UQ}" Classes="muted" FontSize="11" />
+            </LayoutTransformControl>
+            <LayoutTransformControl Grid.Column="5" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+              <LayoutTransformControl.LayoutTransform><RotateTransform Angle="-90" /></LayoutTransformControl.LayoutTransform>
+              <TextBlock Text="{l:Tr Model.Flag.B}" Classes="muted" FontSize="11" />
+            </LayoutTransformControl>
+            <LayoutTransformControl Grid.Column="6" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+              <LayoutTransformControl.LayoutTransform><RotateTransform Angle="-90" /></LayoutTransformControl.LayoutTransform>
+              <TextBlock Text="{l:Tr Model.Flag.UN}" Classes="muted" FontSize="11" />
+            </LayoutTransformControl>
+            <LayoutTransformControl Grid.Column="7" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+              <LayoutTransformControl.LayoutTransform><RotateTransform Angle="-90" /></LayoutTransformControl.LayoutTransform>
+              <TextBlock Text="{l:Tr Model.Flag.ZF}" Classes="muted" FontSize="11" />
+            </LayoutTransformControl>
+            <LayoutTransformControl Grid.Column="8" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+              <LayoutTransformControl.LayoutTransform><RotateTransform Angle="-90" /></LayoutTransformControl.LayoutTransform>
+              <TextBlock Text="{l:Tr Model.Flag.AI}" Classes="muted" FontSize="11" />
+            </LayoutTransformControl>
+            <LayoutTransformControl Grid.Column="9" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+              <LayoutTransformControl.LayoutTransform><RotateTransform Angle="-90" /></LayoutTransformControl.LayoutTransform>
+              <TextBlock Text="{l:Tr Model.Flag.G}" Classes="muted" FontSize="11" />
+            </LayoutTransformControl>
+          </Grid>
+          <ListBox ItemsSource="{Binding Columns}" SelectedItem="{Binding SelectedColumn}" AutomationProperties.Name="{l:Tr Model.ColumnGrid}">
+            <ListBox.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="{l:Tr Model.SetDefault}">
+                  <MenuItem Header="NULL" Command="{Binding SetDefaultCommand}" CommandParameter="NULL" />
+                  <MenuItem Header="0" Command="{Binding SetDefaultCommand}" CommandParameter="0" />
+                  <MenuItem Header="''" Command="{Binding SetDefaultCommand}" CommandParameter="''" />
+                  <MenuItem Header="CURRENT_TIMESTAMP" Command="{Binding SetDefaultCommand}" CommandParameter="CURRENT_TIMESTAMP" />
+                  <MenuItem Header="{l:Tr Model.NoDefault}" Command="{Binding SetDefaultCommand}" CommandParameter="" />
+                </MenuItem>
+                <MenuItem Header="{l:Tr Model.MoveUp}" Command="{Binding MoveColumnUpCommand}" />
+                <MenuItem Header="{l:Tr Model.MoveDown}" Command="{Binding MoveColumnDownCommand}" />
+                <MenuItem Header="{l:Tr Model.CopyColumn}" Command="{Binding CopyColumnCommand}" />
+                <MenuItem Header="{l:Tr Model.PasteColumn}" Command="{Binding PasteColumnCommand}" IsEnabled="{Binding CanPaste}" />
+                <MenuItem Header="{l:Tr Model.RemoveColumn}" Command="{Binding RemoveColumnCommand}" />
+              </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ColumnRow">
+                <Grid ColumnDefinitions="160,160,36,36,36,36,36,36,36,36">
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="1" Text="{Binding Type}" VerticalAlignment="Center" />
+                  <CheckBox Grid.Column="2" IsChecked="{Binding PrimaryKey}" AutomationProperties.Name="{Binding PrimaryKeyName}" />
+                  <CheckBox Grid.Column="3" IsChecked="{Binding NotNull}" AutomationProperties.Name="{Binding NotNullName}" />
+                  <CheckBox Grid.Column="4" IsChecked="{Binding Unique}" AutomationProperties.Name="{Binding UniqueName}" />
+                  <CheckBox Grid.Column="5" IsChecked="{Binding Binary}" AutomationProperties.Name="{Binding BinaryName}" />
+                  <CheckBox Grid.Column="6" IsChecked="{Binding Unsigned}" AutomationProperties.Name="{Binding UnsignedName}" />
+                  <CheckBox Grid.Column="7" IsChecked="{Binding ZeroFill}" AutomationProperties.Name="{Binding ZeroFillName}" />
+                  <CheckBox Grid.Column="8" IsChecked="{Binding AutoIncrement}" AutomationProperties.Name="{Binding AutoIncrementName}" />
+                  <CheckBox Grid.Column="9" IsChecked="{Binding Generated}" AutomationProperties.Name="{Binding GeneratedName}" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr Explorer.Indexes}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+            <Button Content="{l:Tr Model.AddIndex}" Command="{Binding AddIndexCommand}" />
+            <Button Content="{l:Tr Model.RemoveIndex}" Command="{Binding RemoveIndexCommand}" IsEnabled="{Binding HasIndex}" />
+          </StackPanel>
+          <ContentControl DockPanel.Dock="Bottom" Content="{Binding SelectedIndex}" Margin="0,6,0,0">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:IndexRow">
+                <Grid Classes="form" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                  <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
+                  <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
+                  <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Properties.Kind}" Margin="12,0,8,0" />
+                  <ComboBox Grid.Column="3" ItemsSource="{x:Static vm:IndexRow.Kinds}" SelectedItem="{Binding Kind}" AutomationProperties.Name="{l:Tr Properties.Kind}" HorizontalAlignment="Stretch" />
+                  <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Explorer.Columns}" />
+                  <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Columns, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Explorer.Columns}" PlaceholderText="name(10) DESC, other" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.using}" Margin="12,0,8,0" />
+                  <ComboBox Grid.Row="1" Grid.Column="3" ItemsSource="{x:Static vm:IndexRow.Methods}" SelectedItem="{Binding Using}" AutomationProperties.Name="{l:Tr Design.Field.using}" HorizontalAlignment="Stretch" />
+                  <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Design.Field.keyBlockSize}" />
+                  <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding KeyBlockSize, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.keyBlockSize}" />
+                  <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.parser}" Margin="12,0,8,0" />
+                  <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding Parser, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.parser}" />
+                  <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Design.Field.comment}" />
+                  <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Comment, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.comment}" />
+                  <CheckBox Grid.Row="3" Grid.Column="3" IsChecked="{Binding Visible}" Content="{l:Tr Design.Field.visible}" Margin="0,2" />
+                </Grid>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+          <ListBox ItemsSource="{Binding Indexes}" SelectedItem="{Binding SelectedIndex}" AutomationProperties.Name="{l:Tr Explorer.Indexes}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:IndexRow">
+                <TextBlock Text="{Binding Summary}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr Explorer.ForeignKeys}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+            <Button Content="{l:Tr Model.AddForeignKey}" Command="{Binding AddForeignKeyCommand}" />
+            <Button Content="{l:Tr Model.RemoveForeignKey}" Command="{Binding RemoveForeignKeyCommand}" IsEnabled="{Binding HasForeignKey}" />
+            <Button Content="{l:Tr Model.AddKeyColumns}" Command="{Binding AddKeyColumnsCommand}" IsEnabled="{Binding HasForeignKey}" />
+          </StackPanel>
+          <ContentControl DockPanel.Dock="Bottom" Content="{Binding SelectedForeignKey}" Margin="0,6,0,0">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:ForeignKeyRow">
+                <Grid Classes="form" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto">
+                  <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
+                  <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
+                  <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Explorer.Columns}" Margin="12,0,8,0" />
+                  <TextBox Grid.Column="3" Text="{Binding Columns, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Explorer.Columns}" />
+                  <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Properties.References}" />
+                  <AutoCompleteBox Grid.Row="1" Grid.Column="1" Text="{Binding ReferencedTable, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding TableNames}" FilterMode="Contains"
+                                   AutomationProperties.Name="{l:Tr Properties.References}" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="{l:Tr Model.ReferencedColumns}" Margin="12,0,8,0" />
+                  <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding ReferencedColumns, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.ReferencedColumns}" />
+                  <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Properties.OnDelete}" />
+                  <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{x:Static vm:ForeignKeyRow.Rules}" SelectedItem="{Binding OnDelete}" AutomationProperties.Name="{l:Tr Properties.OnDelete}" HorizontalAlignment="Stretch" />
+                  <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="{l:Tr Properties.OnUpdate}" Margin="12,0,8,0" />
+                  <ComboBox Grid.Row="2" Grid.Column="3" ItemsSource="{x:Static vm:ForeignKeyRow.Rules}" SelectedItem="{Binding OnUpdate}" AutomationProperties.Name="{l:Tr Properties.OnUpdate}" HorizontalAlignment="Stretch" />
+                </Grid>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+          <ListBox ItemsSource="{Binding ForeignKeys}" SelectedItem="{Binding SelectedForeignKey}" AutomationProperties.Name="{l:Tr Explorer.ForeignKeys}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ForeignKeyRow">
+                <TextBlock Text="{Binding Summary}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr Explorer.Checks}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+            <Button Content="{l:Tr Model.AddCheck}" Command="{Binding AddCheckCommand}" />
+            <Button Content="{l:Tr Model.RemoveCheck}" Command="{Binding RemoveCheckCommand}" IsEnabled="{Binding HasCheck}" />
+          </StackPanel>
+          <ContentControl DockPanel.Dock="Bottom" Content="{Binding SelectedCheck}" Margin="0,6,0,0">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:CheckRow">
+                <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+                  <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
+                  <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
+                  <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Properties.Expression}" />
+                  <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Expression, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Properties.Expression}" />
+                  <CheckBox Grid.Row="2" Grid.Column="1" IsChecked="{Binding Enforced}" Content="{l:Tr Model.Enforced}" />
+                </Grid>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+          <ListBox ItemsSource="{Binding Checks}" SelectedItem="{Binding SelectedCheck}" AutomationProperties.Name="{l:Tr Explorer.Checks}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:CheckRow">
+                <TextBlock Text="{Binding Summary}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr Explorer.Triggers}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+            <Button Content="{l:Tr Model.AddTrigger}" Command="{Binding AddTriggerCommand}" />
+            <Button Content="{l:Tr Model.RemoveTrigger}" Command="{Binding RemoveTriggerCommand}" IsEnabled="{Binding HasTrigger}" />
+          </StackPanel>
+          <ContentControl DockPanel.Dock="Bottom" Content="{Binding SelectedTrigger}" Margin="0,6,0,0">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:TriggerRow">
+                <Grid Classes="form" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto">
+                  <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
+                  <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
+                  <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.order}" Margin="12,0,8,0" />
+                  <TextBox Grid.Column="3" Text="{Binding Order, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.order}" PlaceholderText="FOLLOWS other_trigger" />
+                  <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Design.Field.timing}" />
+                  <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static vm:TriggerRow.Timings}" SelectedItem="{Binding Timing}" AutomationProperties.Name="{l:Tr Design.Field.timing}" HorizontalAlignment="Stretch" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.event}" Margin="12,0,8,0" />
+                  <ComboBox Grid.Row="1" Grid.Column="3" ItemsSource="{x:Static vm:TriggerRow.Events}" SelectedItem="{Binding Event}" AutomationProperties.Name="{l:Tr Design.Field.event}" HorizontalAlignment="Stretch" />
+                  <TextBox Grid.Row="2" Grid.ColumnSpan="4" Text="{Binding Body, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinHeight="90" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                           AutomationProperties.Name="{l:Tr Design.Field.body}" Margin="0,4,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+          <ListBox ItemsSource="{Binding Triggers}" SelectedItem="{Binding SelectedTrigger}" AutomationProperties.Name="{l:Tr Explorer.Triggers}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:TriggerRow">
+                <TextBlock Text="{Binding Summary}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr Model.Partitioning}">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" Classes="form" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto">
+            <TextBlock Classes="label" Text="{l:Tr Design.Field.strategy}" />
+            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:TableDesignViewModel.PartitionMethods}" SelectedItem="{Binding PartitionMethod}" AutomationProperties.Name="{l:Tr Design.Field.strategy}"
+                      HorizontalAlignment="Stretch" />
+            <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Properties.Expression}" Margin="12,0,8,0" />
+            <TextBox Grid.Column="3" Text="{Binding PartitionExpression, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding IsPartitioned}" AutomationProperties.Name="{l:Tr Model.PartitionExpression}" />
+            <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Model.PartitionCount}" />
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PartitionCount, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding IsPartitioned}" AutomationProperties.Name="{l:Tr Model.PartitionCount}" />
+            <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Model.SubMethod}" />
+            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{x:Static vm:TableDesignViewModel.SubMethods}" SelectedItem="{Binding SubMethod}" IsEnabled="{Binding IsPartitioned}"
+                      AutomationProperties.Name="{l:Tr Model.SubMethod}" HorizontalAlignment="Stretch" />
+            <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="{l:Tr Model.SubExpression}" Margin="12,0,8,0" />
+            <DockPanel Grid.Row="2" Grid.Column="3">
+              <TextBox DockPanel.Dock="Right" Width="70" Text="{Binding SubCount, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding IsPartitioned}" AutomationProperties.Name="{l:Tr Model.SubCount}" Margin="6,2,0,2" />
+              <TextBox Text="{Binding SubExpression, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding IsPartitioned}" AutomationProperties.Name="{l:Tr Model.SubExpression}" />
+            </DockPanel>
+          </Grid>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,6,0,4">
+            <Button Content="{l:Tr Model.AddPartition}" Command="{Binding AddPartitionCommand}" IsEnabled="{Binding IsPartitioned}" />
+            <Button Content="{l:Tr Model.RemovePartition}" Command="{Binding RemovePartitionCommand}" IsEnabled="{Binding HasPartition}" />
+          </StackPanel>
+          <ContentControl DockPanel.Dock="Bottom" Content="{Binding SelectedPartition}" Margin="0,6,0,0">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:PartitionRow">
+                <Grid Classes="form" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto">
+                  <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
+                  <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
+                  <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.values}" Margin="12,0,8,0" />
+                  <TextBox Grid.Column="3" Text="{Binding Values, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.values}" />
+                  <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Design.Field.comment}" />
+                  <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Comment, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.comment}" />
+                </Grid>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+          <ListBox ItemsSource="{Binding Partitions}" SelectedItem="{Binding SelectedPartition}" AutomationProperties.Name="{l:Tr Model.Partitions}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:PartitionRow">
+                <TextBlock Text="{Binding Summary}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="{l:Tr DataSource.TabOptions}">
+        <Grid Classes="form" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" VerticalAlignment="Top">
+          <TextBlock Classes="label" Text="{l:Tr Design.Field.name}" />
+          <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.name}" />
+          <TextBlock Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.engine}" Margin="12,0,8,0" />
+          <AutoCompleteBox Grid.Column="3" Text="{Binding Engine, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding Engines}" AutomationProperties.Name="{l:Tr Design.Field.engine}" />
+          <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Design.Field.charset}" />
+          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Charset, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.charset}" />
+          <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="{l:Tr Design.Field.collation}" Margin="12,0,8,0" />
+          <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Collation, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.collation}" />
+          <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Model.RowFormat}" />
+          <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{x:Static vm:TableDesignViewModel.RowFormats}" SelectedItem="{Binding RowFormat}" AutomationProperties.Name="{l:Tr Model.RowFormat}"
+                    HorizontalAlignment="Stretch" />
+          <TextBlock Grid.Row="2" Grid.Column="2" Classes="label" Text="{l:Tr Model.AutoIncrementStart}" Margin="12,0,8,0" />
+          <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding AutoIncrement, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Model.AutoIncrementStart}" />
+          <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Design.Field.keyBlockSize}" />
+          <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding KeyBlockSize, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.keyBlockSize}" />
+          <TextBlock Grid.Row="3" Grid.Column="2" Classes="label" Text="{l:Tr Model.StatsPersistent}" Margin="12,0,8,0" />
+          <ComboBox Grid.Row="3" Grid.Column="3" ItemsSource="{x:Static vm:TableDesignViewModel.StatsChoices}" SelectedItem="{Binding StatsPersistent}" AutomationProperties.Name="{l:Tr Model.StatsPersistent}"
+                    HorizontalAlignment="Stretch" />
+          <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Design.Field.comment}" />
+          <TextBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Comment, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:Tr Design.Field.comment}" />
+        </Grid>
+      </TabItem>
+      <TabItem Header="{l:Tr Model.Inserts}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{l:Tr Model.InsertsHelp}" TextWrapping="Wrap" Margin="0,0,0,4" />
+          <TextBox Text="{Binding Inserts, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Model.Inserts}" />
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </Grid>
+</UserControl>

@@ -152,6 +152,10 @@ public class KeyboardAndTabsUiTests
         u.Click(h.Window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "FileText" && t.DataContext == two));
         u.Type("select 1;");
         two.Title.ShouldEndWith(" *");
+        Harness.Pump();
+        var tab = h.Window.GetVisualDescendants().OfType<Dock.Avalonia.Controls.DocumentTabStripItem>().Single(t => t.DataContext == two);
+        tab.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Sum(t => (t.Text ?? string.Empty).Count(c => c == '*'))
+            .ShouldBe(1); // the title's star only, not Dock's own modified marker as well
         var saved = Path.Combine(h.Root, "two.sql");
         dialogs.SaveAs.Enqueue(saved);
         u.Press(PhysicalKey.S, Ctrl);

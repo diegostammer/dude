@@ -1,0 +1,65 @@
+using Dude.App.Localization;
+using Dude.Core.Connections;
+using Dude.Sdk.Metadata;
+using Dude.Tools.Modeling;
+
+namespace Dude.App.ViewModels;
+
+/// <summary>The main window's side of modeling: model files and the table designer of live tables.</summary>
+public partial class MainWindowViewModel
+{
+    /// <summary>A model tab with the window's questions, clipboard and script tabs.</summary>
+    private ModelDocumentViewModel Model(string path, string? id = null) => new(_services, path, id)
+    {
+        AskPath = AskPathAsync,
+        AskText = (title, text) => Prompt.AskAsync(title, text),
+        CopyText = CopyToClipboard,
+        OpenScript = text => NewFile().Text = text,
+    };
+
+    /// <summary>Opens a model file (made when it does not exist yet).</summary>
+    public ModelDocumentViewModel OpenModel(string path) => (ModelDocumentViewModel)Factory.OpenDocument(Model(Path.GetFullPath(path)));
+
+    /// <summary>Asks where a new model goes, then opens it.</summary>
+    public async Task<ModelDocumentViewModel?> NewModelAsync()
+    {
+        var folder = _services.Workspaces.Current?.Directory ?? "~";
+        var start = Path.Combine(folder, "model" + ModelFile.Extension);
+        if (await AskPathAsync(Loc.Instance["Model.NewModel"], start).ConfigureAwait(true) is not { } answer)
+        {
+            return null;
+        }
+
+        var path = Dude.Core.Platform.PathInput.Expand(answer, _services.Platform);
+        return OpenModel(path.EndsWith(ModelFile.Extension, StringComparison.OrdinalIgnoreCase) ? path : path + ModelFile.Extension);
+    }
+
+    /// <summary>A live table in the table designer: Applied refreshes the explorer, the console button opens the script.</summary>
+    private TableDesignDocumentViewModel TableDesign(DataSource source, string schema, string? table, string? id = null)
+    {
+        var document = new TableDesignDocumentViewModel(_services, source, schema, table, id);
+        document.ConsoleRequested += (_, sql) => OpenConsole(document.Source, sql);
+        document.Applied += async (_, _) =>
+        {
+            if (DataSourceNodeOf(document.Source) is { IsExpanded: true } node)
+            {
+                await node.RefreshAsync().ConfigureAwait(true);
+            }
+        };
+        _ = document.Load();
+        return document;
+    }
+
+    /// <summary>Tables of engines with a model (MySQL, MariaDB) open in the table designer; other objects in their form.</summary>
+    private DudeDocument DesignDocument(DesignRequest request)
+    {
+        if (request.Form.Kind == "table" && _services.Drivers.Get(request.Source.DriverId).ModelSql is not null)
+        {
+            var place = request.Form.Target ?? request.Form.Context;
+            var schema = place?.Kind == ObjectKind.Schema ? place.Name : place?.Ancestor(ObjectKind.Schema)?.Name ?? request.Source.Database ?? string.Empty;
+            return TableDesign(request.Source, schema, request.Form.Target?.Name);
+        }
+
+        return Design(request.Source, request.Designer, request.Form);
+    }
+}

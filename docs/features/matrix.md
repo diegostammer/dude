@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3218 distinct features** · by status: equivalent 30, exception-candidate 14, out-of-scope 11, planned 3151, plugin-post-1.0 12
+**3218 distinct features** · by status: equivalent 30, exception-candidate 27, out-of-scope 11, planned 3138, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -27,7 +27,7 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 |---|---|
 | M1 | 95 |
 | M2 | 924 |
-| M3 | 269 |
+| M3 | 268 |
 | M4 | 505 |
 | M5 | 459 |
 | M6 | 202 |
@@ -37,7 +37,7 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M10 | 105 |
 | M11 | 17 |
 | M12 | 12 |
-| M13 | 19 |
+| M13 | 20 |
 | M14 | 6 |
 | post-1.0 | 12 |
 | none | 11 |
@@ -390,7 +390,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | CONN-0340 | Test/reconnect sessions dialog | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | CONN-0341 | Favorite connections filter | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | CONN-0342 | SQLNET and TNSNames editors | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
-| CONN-0343 | Cross-platform data source catalog | databricks, db2, mysql, oracle, sap-hana, snowflake, sqlserver, teradata | M3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
+| CONN-0343 | Cross-platform data source catalog | databricks, db2, mysql, oracle, sap-hana, snowflake, sqlserver, teradata | M13 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 | CONN-0344 | BI, NoSQL, Excel and Access sources | generic | M9 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |
 
 ## explorer (228)

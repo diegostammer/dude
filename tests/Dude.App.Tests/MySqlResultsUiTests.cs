@@ -6,17 +6,17 @@ using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MySqlResultsUiTests(MySqlUi my) : MySqlResultsUiTestsBase(my, mariaDb: false);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MySqlResultsUiTests(MySqlServerUi my) : MySqlResultsUiTestsBase(my, mariaDb: false);
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MariaDbResultsUiTests(MySqlUi my) : MySqlResultsUiTestsBase(my, mariaDb: true);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MariaDbResultsUiTests(MySqlServerUi my) : MySqlResultsUiTestsBase(my, mariaDb: true);
 
 /// <summary>
 /// MySQL and MariaDB rows in the grid's other views: related rows through foreign keys, the detail grid, the transposed
 /// view, comparing two tables, shapes on the map and JSON as a tree.
 /// </summary>
-public abstract class MySqlResultsUiTestsBase(MySqlUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
+public abstract class MySqlResultsUiTestsBase(MySqlServerUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
 {
     [AvaloniaFact]
     [Feature("GRID-0054", "GRID-0167", "GRID-0128", "GRID-0039", "GRID-0075")]

@@ -6,17 +6,17 @@ using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MySqlObjectSqlUiTests(MySqlUi my) : MySqlObjectSqlUiTestsBase(my, mariaDb: false);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MySqlObjectSqlUiTests(MySqlServerUi my) : MySqlObjectSqlUiTestsBase(my, mariaDb: false);
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MariaDbObjectSqlUiTests(MySqlUi my) : MySqlObjectSqlUiTestsBase(my, mariaDb: true);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MariaDbObjectSqlUiTests(MySqlServerUi my) : MySqlObjectSqlUiTestsBase(my, mariaDb: true);
 
 /// <summary>
 /// The explorer's statements on MySQL and MariaDB objects, as a user runs them: rename, comment, duplicate, empty and drop
 /// from the Change menu; Generate SQL; the DDL generator with its options; the schema export.
 /// </summary>
-public abstract class MySqlObjectSqlUiTestsBase(MySqlUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
+public abstract class MySqlObjectSqlUiTestsBase(MySqlServerUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
 {
     private static string Folder() => Directory.CreateDirectory(Path.Combine(Harness.RepoRoot, "artifacts", "my-ddlgen", Guid.NewGuid().ToString("N"))).FullName;
 

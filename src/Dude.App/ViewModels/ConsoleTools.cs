@@ -57,6 +57,34 @@ public sealed partial class PlanRowViewModel : ObservableObject
 
     public string ShareText => string.Format(CultureInfo.CurrentCulture, "{0:0}%", Share * 100);
 
+    /// <summary>The table access type MySQL and MariaDB report (const, eq_ref, ref, range, index, ALL…), or null.</summary>
+    public string? AccessType => Node.Details.TryGetValue("access_type", out var access) ? access : Node.Details.TryGetValue("type", out var type) ? type : null;
+
+    /// <summary>
+    /// The access type as a colour from cheap to costly: blue for single-row lookups, green for index lookups, amber for
+    /// ranges, orange for full index scans and red for full table scans; null when the engine reports none.
+    /// </summary>
+    public string? AccessColor => AccessType is { } type && AccessColors.TryGetValue(type, out var color) ? color : null;
+
+    private static readonly Dictionary<string, string> AccessColors = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["system"] = "#1F6FEB",
+        ["const"] = "#1F6FEB",
+        ["eq_ref"] = "#1F6FEB",
+        ["ref"] = "#2DA44E",
+        ["ref_or_null"] = "#2DA44E",
+        ["fulltext"] = "#2DA44E",
+        ["unique_subquery"] = "#2DA44E",
+        ["index_subquery"] = "#2DA44E",
+        ["range"] = "#BF8700",
+        ["index_merge"] = "#BF8700",
+        ["index"] = "#E8743B",
+        ["ALL"] = "#CF222E",
+    };
+
+    /// <summary>What a diagram box says under its operation: the table read and the index (key) used.</summary>
+    public string BoxLabel => string.Join("  ·  ", new[] { Node.Relation, Node.Index is { } key ? "key " + key : null }.Where(t => !string.IsNullOrEmpty(t)));
+
     /// <summary>A background as hot as the node's share of the plan.</summary>
     public Avalonia.Media.IBrush Heat => new Avalonia.Media.SolidColorBrush(Hot, Math.Clamp(Share, 0, 1) * 0.55);
 
@@ -173,8 +201,66 @@ public sealed partial class PlanViewModel : ObservableObject
     [ObservableProperty]
     public partial double Zoom { get; set; } = 1;
 
-    /// <summary>The engine's own output, indented.</summary>
-    public string RawText { get; }
+    /// <summary>The engine's own output, indented (or the format the user switched to).</summary>
+    [ObservableProperty]
+    public partial string RawText { get; private set; }
+
+    /// <summary>The views of the plan the drop-down switches between (index of the tab each one shows).</summary>
+    public IReadOnlyList<Choice<int>> Views { get; } =
+    [
+        new(1, Loc.Instance["Plan.Diagram"]), new(3, Loc.Instance["Plan.Table"]), new(0, Loc.Instance["Plan.Tree"]),
+        new(4, Loc.Instance["Plan.Text"]), new(7, Loc.Instance["Plan.Raw"]),
+    ];
+
+    /// <summary>The tab shown.</summary>
+    [ObservableProperty]
+    public partial int ViewIndex { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<int>? View { get; set; }
+
+    partial void OnViewChanged(Choice<int>? value)
+    {
+        if (value is not null)
+        {
+            ViewIndex = value.Value;
+        }
+    }
+
+    partial void OnViewIndexChanged(int value) => View = Views.FirstOrDefault(v => v.Value == value);
+
+    /// <summary>The engine's own output formats (EXPLAIN FORMAT=…), when it has several.</summary>
+    public IReadOnlyList<string> EngineFormats { get; init; } = [];
+
+    public bool HasEngineFormats => EngineFormats.Count > 0;
+
+    /// <summary>Explains the statement again in an output format of the engine's.</summary>
+    public Func<string, Task<string>>? ExplainAs { get; init; }
+
+    [ObservableProperty]
+    public partial string? EngineFormat { get; set; }
+
+    partial void OnEngineFormatChanged(string? value)
+    {
+        if (value is not null && ExplainAs is { } explain)
+        {
+            _ = ShowFormatAsync(explain, value);
+        }
+    }
+
+    private async Task ShowFormatAsync(Func<string, Task<string>> explain, string format)
+    {
+        try
+        {
+            RawText = await explain(format).ConfigureAwait(true);
+        }
+        catch (InvalidOperationException e)
+        {
+            RawText = e.Message;
+        }
+
+        ViewIndex = 7;
+    }
 
     /// <summary>The plan as indented text, one node per line.</summary>
     public string Text => string.Join(Environment.NewLine, All.Select(r =>

@@ -41,6 +41,14 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(FindInDataViewModel)] = () => new FindInDataView(),
         [typeof(SchemaScopeViewModel)] = () => new SchemaScopeView(),
         [typeof(RolesViewModel)] = () => new RolesView(),
+        [typeof(ServerStatusViewModel)] = () => new ServerStatusView(),
+        [typeof(ServerVariablesViewModel)] = () => new ServerVariablesView(),
+        [typeof(PerformanceDashboardViewModel)] = () => new PerformanceDashboardView(),
+        [typeof(MySqlUsersViewModel)] = () => new MySqlUsersView(),
+        [typeof(MySqlReportsViewModel)] = () => new MySqlReportsView(),
+        [typeof(MySqlMaintenanceViewModel)] = () => new MySqlMaintenanceView(),
+        [typeof(MySqlPerformanceSetupViewModel)] = () => new MySqlPerformanceSetupView(),
+        [typeof(MySqlServerControlViewModel)] = () => new MySqlServerControlView(),
         [typeof(PrivilegesViewModel)] = () => new PrivilegesView(),
         [typeof(HealthViewModel)] = () => new HealthView(),
         [typeof(ObjectListViewModel)] = () => new ObjectListView(),
@@ -68,6 +76,8 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(DockerDatabaseViewModel)] = () => new DockerDatabaseView(),
         [typeof(TransferDocumentViewModel)] = () => new TransferView(),
         [typeof(DebuggerDocumentViewModel)] = () => new DebuggerView(),
+        [typeof(ModelDocumentViewModel)] = () => new ModelView(),
+        [typeof(TableDesignDocumentViewModel)] = () => new TableDesignDocumentView(),
     };
 
     public Control? Build(object? param) =>

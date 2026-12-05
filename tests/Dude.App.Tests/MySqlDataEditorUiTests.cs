@@ -8,18 +8,18 @@ using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MySqlDataEditorUiTests(MySqlUi my) : MySqlDataEditorUiTestsBase(my, mariaDb: false);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MySqlDataEditorUiTests(MySqlServerUi my) : MySqlDataEditorUiTestsBase(my, mariaDb: false);
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MariaDbDataEditorUiTests(MySqlUi my) : MySqlDataEditorUiTestsBase(my, mariaDb: true);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MariaDbDataEditorUiTests(MySqlServerUi my) : MySqlDataEditorUiTestsBase(my, mariaDb: true);
 
 /// <summary>
 /// The data editor on MySQL and MariaDB tables, as a user drives it: paging, sorting and filtering on the server; staged
 /// edits with their preview; transactions; editors for MySQL's types (unsigned numbers, BIT, ENUM and SET, JSON, binary,
 /// dates and zero dates); auto-increment keys; tables without keys.
 /// </summary>
-public abstract class MySqlDataEditorUiTestsBase(MySqlUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
+public abstract class MySqlDataEditorUiTestsBase(MySqlServerUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
 {
     private static readonly string Parts = """
         CREATE TABLE parts (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20) NOT NULL, price DECIMAL(8,2), qty INT, note VARCHAR(40) DEFAULT 'none');

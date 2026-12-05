@@ -11,18 +11,18 @@ using static Dude.App.Tests.ConnectionUserExtensions;
 
 namespace Dude.App.Tests;
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MySqlDataSourceUiTests(MySqlUi my) : MySqlDataSourceUiTestsBase(my, mariaDb: false);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MySqlDataSourceUiTests(MySqlServerUi my) : MySqlDataSourceUiTestsBase(my, mariaDb: false);
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MariaDbDataSourceUiTests(MySqlUi my) : MySqlDataSourceUiTestsBase(my, mariaDb: true);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MariaDbDataSourceUiTests(MySqlServerUi my) : MySqlDataSourceUiTestsBase(my, mariaDb: true);
 
 /// <summary>
 /// MySQL and MariaDB data sources made in the editor as a user makes them: a pasted URL, the driver's own properties
 /// (SQL mode, time zone, compression, a statement after connecting), TLS, the connection test and its diagnosis, an RDS
 /// IAM token as the password, and a connection through an SSH bastion.
 /// </summary>
-public abstract class MySqlDataSourceUiTestsBase(MySqlUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
+public abstract class MySqlDataSourceUiTestsBase(MySqlServerUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
 {
     private static readonly DateTimeOffset Moment = new(2026, 11, 20, 10, 30, 0, TimeSpan.Zero);
 
@@ -71,7 +71,7 @@ public abstract class MySqlDataSourceUiTestsBase(MySqlUi my, bool mariaDb) : MyS
             u.Tab("DataSource.TabOptions");
             u.TextOf(T("DataSource.ConnectTimeout")).ShouldBe("7");
             u.Tab("DataSource.TabGeneral");
-            u.FillField(T("DataSource.Password"), MySqlUi.Password);
+            u.FillField(T("DataSource.Password"), MySqlServerUi.Password);
 
             // The driver's own properties: SQL mode, time zone, a statement after connecting.
             u.Tab("DataSource.TabAdvanced");
@@ -177,7 +177,7 @@ public abstract class MySqlDataSourceUiTestsBase(MySqlUi my, bool mariaDb) : MyS
         u.FillField(T("DataSource.Port"), "3306");
         u.FillField(T("DataSource.Database"), "shop");
         u.FillField(T("DataSource.User"), "root");
-        u.FillField(T("DataSource.Password"), MySqlUi.Password);
+        u.FillField(T("DataSource.Password"), MySqlServerUi.Password);
         u.Tab("DataSource.TabSsh");
         u.Click(T("Ssh.AddHop"));
         u.FillField(T("Ssh.Host"), bastion.Hostname);

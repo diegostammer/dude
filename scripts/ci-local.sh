@@ -44,6 +44,8 @@ record "E2E coverage gate" pass
 step "PostgreSQL version matrix"
 if [[ $FULL_MATRIX == 1 ]]; then scripts/pg-matrix.sh; else scripts/pg-matrix.sh 9.1 13 18; fi
 record "PostgreSQL matrix ($([[ $FULL_MATRIX == 1 ]] && echo '9.1-18, all' || echo '9.1, 13, 18'))" pass
+if [[ $FULL_MATRIX == 1 ]]; then scripts/mysql-matrix.sh; else scripts/mysql-matrix.sh mysql:5.5 mysql:8.4 mariadb:5.5 mariadb:11; fi
+record "MySQL/MariaDB matrix ($([[ $FULL_MATRIX == 1 ]] && echo 'MySQL 5.5-9, MariaDB 5.5-11, all' || echo 'MySQL 5.5, 8.4, MariaDB 5.5, 11'))" pass
 
 step "Translations: Serbian Latin is in sync with Serbian Cyrillic"
 python3 -I scripts/i18n/sr_latn.py >/dev/null

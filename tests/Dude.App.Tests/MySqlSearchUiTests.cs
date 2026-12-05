@@ -8,17 +8,17 @@ using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MySqlSearchUiTests(MySqlUi my) : MySqlSearchUiTestsBase(my, mariaDb: false);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MySqlSearchUiTests(MySqlServerUi my) : MySqlSearchUiTestsBase(my, mariaDb: false);
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MariaDbSearchUiTests(MySqlUi my) : MySqlSearchUiTestsBase(my, mariaDb: true);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MariaDbSearchUiTests(MySqlServerUi my) : MySqlSearchUiTestsBase(my, mariaDb: true);
 
 /// <summary>
 /// Finding things on MySQL and MariaDB as a user does: objects by name, values in the data (every match mode, regular
 /// expressions, non-text columns), the databases a data source shows, filters, virtual objects, dragging to a console.
 /// </summary>
-public abstract class MySqlSearchUiTestsBase(MySqlUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
+public abstract class MySqlSearchUiTestsBase(MySqlServerUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
 {
     private static TextBlock Cell(Harness h, string grid, string text) =>
         h.Window.GetVisualDescendants().OfType<DataGrid>().Single(g => g.Name == grid && g.IsEffectivelyVisible)

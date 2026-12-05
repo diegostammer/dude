@@ -6,17 +6,17 @@ using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MySqlImportExportUiTests(MySqlUi my) : MySqlImportExportUiTestsBase(my, mariaDb: false);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MySqlImportExportUiTests(MySqlServerUi my) : MySqlImportExportUiTestsBase(my, mariaDb: false);
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MariaDbImportExportUiTests(MySqlUi my) : MySqlImportExportUiTestsBase(my, mariaDb: true);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MariaDbImportExportUiTests(MySqlServerUi my) : MySqlImportExportUiTestsBase(my, mariaDb: true);
 
 /// <summary>
 /// MySQL and MariaDB rows to files and back: every export format, imports into new and existing tables with MySQL's
 /// duplicate handling, and the built-in dump and restore (no mysqldump needed).
 /// </summary>
-public abstract class MySqlImportExportUiTestsBase(MySqlUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
+public abstract class MySqlImportExportUiTestsBase(MySqlServerUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
 {
     private static string Folder(string name) =>
         Directory.CreateDirectory(Path.Combine(Harness.RepoRoot, "artifacts", "e2e-files", name + "-" + Guid.NewGuid().ToString("N")[..8])).FullName;

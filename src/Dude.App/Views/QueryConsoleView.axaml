@@ -253,6 +253,10 @@
             <CheckBox IsChecked="{Binding ExplainSettings}" Content="SETTINGS" AutomationProperties.Name="{l:Tr Console.ExplainSettings}" />
           </StackPanel>
         </StackPanel>
+        <StackPanel IsVisible="{Binding IsMySqlConsole}">
+          <TextBlock Classes="label" Text="{l:Tr Console.Statistics}" />
+          <CheckBox IsChecked="{Binding QueryStatistics}" Content="{l:Tr Console.QueryStatisticsOption}" AutomationProperties.Name="{l:Tr Console.QueryStatisticsOption}" />
+        </StackPanel>
       </WrapPanel>
     </Border>
 

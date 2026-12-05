@@ -174,6 +174,38 @@ public sealed partial class MainWindowViewModel
     private ColumnUsagesViewModel Usages(DataSource source, IReadOnlyList<string> path, string? id = null) =>
         Admin(new ColumnUsagesViewModel(_services, source, path, DataSourceNodeOf(source)?.Model, id));
 
+    private ServerVariablesViewModel Variables(DataSource source, string? id = null)
+    {
+        var document = new ServerVariablesViewModel(_services, source, id) { AskName = (title, text) => Prompt.AskAsync(title, text), Confirm = Confirm.AskAsync };
+        document.CopyRequested += (_, text) => CopyToClipboard(text);
+        return document;
+    }
+
+    private MySqlServerControlViewModel ServerControl(DataSource source, string? id = null) =>
+        new(_services, source, id) { AskName = (title, text) => Prompt.AskAsync(title, text), Confirm = Confirm.AskAsync };
+
+    private MySqlUsersViewModel Accounts(DataSource source, string? id = null)
+    {
+        var document = Admin(new MySqlUsersViewModel(_services, source, id)
+        {
+            AskName = (title, text) => Prompt.AskAsync(title, text),
+            AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text,
+        });
+        document.CopyRequested += (_, text) => CopyToClipboard(text);
+        return document;
+    }
+
+    private MySqlReportsViewModel Reports(DataSource source, string? id = null)
+    {
+        var document = Admin(new MySqlReportsViewModel(_services, source, id)
+        {
+            SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null),
+            PickFile = async title => FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(title, false).ConfigureAwait(true) is [var file, ..] ? file : null,
+        });
+        document.CopyRequested += (_, text) => CopyToClipboard(text);
+        return document;
+    }
+
     /// <summary>Opens the administration tab the explorer asked for.</summary>
     public DudeDocument OpenAdmin(string kind, ExplorerNode node)
     {
@@ -194,6 +226,19 @@ public sealed partial class MainWindowViewModel
                 ObjectNode o => Privileges(o.EffectiveSource, o.Model.Kind.ToString(), o.Model.Path),
                 _ => Privileges(source, "Database", [((DatabaseNode)node).Info.Name]),
             },
+            ServerStatusViewModel.KindName => new ServerStatusViewModel(_services, source),
+            ServerVariablesViewModel.KindName => Variables(source),
+            PerformanceDashboardViewModel.KindName => new PerformanceDashboardViewModel(_services, source),
+            MySqlUsersViewModel.KindName => Accounts(source),
+            MySqlReportsViewModel.KindName => Reports(source),
+            MySqlServerControlViewModel.KindName => ServerControl(source),
+            MySqlPerformanceSetupViewModel.KindName => Admin(new MySqlPerformanceSetupViewModel(_services, source)),
+            MySqlMaintenanceViewModel.KindName => Admin(new MySqlMaintenanceViewModel(_services, source, node switch
+            {
+                DatabaseNode d => d.Info.Name,
+                ObjectNode o => o.Model.Path.FirstOrDefault(),
+                _ => null,
+            })),
             "usages" => Usages(((ObjectNode)node).EffectiveSource, ((ObjectNode)node).Model.Path),
             _ => ObjectListViewModel.For(node),
         };

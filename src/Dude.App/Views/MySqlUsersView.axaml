@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.MySqlUsersView"
+             x:DataType="vm:MySqlUsersViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Grant" x:DataType="vm:GrantChoice">
+      <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Name}" AutomationProperties.Name="{Binding AutomationName}" MinWidth="200" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <StackPanel Orientation="Horizontal" Spacing="4" Margin="6,3">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <Button Height="26" Padding="8,0" Command="{Binding NewAccountCommand}" Content="{l:Tr Accounts.New}" AutomationProperties.Name="{l:Tr Accounts.New}" />
+        <Button Height="26" Padding="8,0" Command="{Binding NewRoleCommand}" IsVisible="{Binding HasRoles}" Content="{l:Tr Accounts.NewRole}"
+                AutomationProperties.Name="{l:Tr Accounts.NewRole}" />
+        <Button Height="26" Padding="8,0" Command="{Binding DropAccountCommand}" IsEnabled="{Binding HasSelection}" Content="{l:Tr Accounts.Drop}"
+                AutomationProperties.Name="{l:Tr Accounts.Drop}" />
+        <Button Height="26" Padding="8,0" Command="{Binding ExpirePasswordCommand}" IsEnabled="{Binding HasSelection}" IsVisible="{Binding HasAlterUser}"
+                Content="{l:Tr Accounts.Expire}" AutomationProperties.Name="{l:Tr Accounts.Expire}" />
+        <Button Height="26" Padding="8,0" Command="{Binding RevokeAllCommand}" IsEnabled="{Binding HasSelection}" Content="{l:Tr Accounts.RevokeAll}"
+                AutomationProperties.Name="{l:Tr Accounts.RevokeAll}" />
+        <Button Height="26" Padding="8,0" Command="{Binding SaveCommand}" IsEnabled="{Binding HasSelection}" Content="{l:Tr Accounts.Save}"
+                AutomationProperties.Name="{l:Tr Accounts.Save}" Classes="accent" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" />
+      </StackPanel>
+    </Border>
+    <Grid ColumnDefinitions="220,*">
+      <ListBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Accounts.List}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:AccountItem">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TabControl Grid.Column="1" IsVisible="{Binding HasSelection}" Margin="6,0,0,0">
+        <TabItem Header="{l:Tr Accounts.Login}" AutomationProperties.Name="{l:Tr Accounts.Login}">
+          <ScrollViewer>
+            <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" Margin="8" MaxWidth="640" HorizontalAlignment="Left">
+              <TextBlock Text="{l:Tr Accounts.UserName}" VerticalAlignment="Center" />
+              <TextBox Grid.Column="1" Text="{Binding UserName}" AutomationProperties.Name="{l:Tr Accounts.UserName}" />
+              <TextBlock Grid.Row="1" Text="{l:Tr Accounts.Host}" VerticalAlignment="Center" />
+              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding HostPattern}" PlaceholderText="%" AutomationProperties.Name="{l:Tr Accounts.Host}"
+                       ToolTip.Tip="{l:Tr Accounts.HostHint}" />
+              <TextBlock Grid.Row="2" Text="{l:Tr Accounts.Plugin}" VerticalAlignment="Center" />
+              <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Plugins}" SelectedItem="{Binding Plugin}" HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="{l:Tr Accounts.Plugin}" />
+              <TextBlock Grid.Row="3" Text="{l:Tr Accounts.Password}" VerticalAlignment="Center" />
+              <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Password}" PasswordChar="•" AutomationProperties.Name="{l:Tr Accounts.Password}" />
+              <TextBlock Grid.Row="4" Text="{l:Tr Accounts.Confirm}" VerticalAlignment="Center" />
+              <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding ConfirmPassword}" PasswordChar="•" AutomationProperties.Name="{l:Tr Accounts.Confirm}" />
+              <WrapPanel Grid.Row="5" Grid.ColumnSpan="2" ItemSpacing="6" LineSpacing="4">
+                <Button Command="{Binding RandomPasswordCommand}" Content="{l:Tr Accounts.RandomPassword}" AutomationProperties.Name="{l:Tr Accounts.RandomPassword}" />
+                <Button Command="{Binding ResetToExpiredCommand}" Content="{l:Tr Accounts.ResetExpired}" AutomationProperties.Name="{l:Tr Accounts.ResetExpired}" />
+                <Button Command="{Binding UpgradePasswordCommand}" IsVisible="{Binding HasOldPassword}" Content="{l:Tr Accounts.Upgrade}"
+                        AutomationProperties.Name="{l:Tr Accounts.Upgrade}" />
+                <TextBlock Text="{l:Tr Accounts.OldPassword}" IsVisible="{Binding HasOldPassword}" Classes="error" VerticalAlignment="Center" />
+                <TextBlock Text="{l:Tr Accounts.Expired}" IsVisible="{Binding PasswordExpired}" Classes="muted" VerticalAlignment="Center" />
+              </WrapPanel>
+              <StackPanel Grid.Row="6" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6" IsVisible="{Binding GeneratedPassword, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{l:Tr Accounts.GeneratedPassword}" VerticalAlignment="Center" />
+                <SelectableTextBlock Text="{Binding GeneratedPassword}" FontFamily="{DynamicResource DudeEditorFontFamily}" VerticalAlignment="Center"
+                                     AutomationProperties.Name="{l:Tr Accounts.GeneratedPassword}" />
+                <Button Command="{Binding CopyGeneratedCommand}" Content="{l:Tr Accounts.CopyGenerated}" AutomationProperties.Name="{l:Tr Accounts.CopyGenerated}" />
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="{l:Tr Accounts.Limits}" AutomationProperties.Name="{l:Tr Accounts.Limits}">
+          <ScrollViewer>
+            <Grid ColumnDefinitions="230,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" Margin="8" MaxWidth="640" HorizontalAlignment="Left">
+              <TextBlock Text="{l:Tr Accounts.MaxQueries}" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Column="1" Value="{Binding MaxQueries}" Minimum="0" FormatString="0" AutomationProperties.Name="{l:Tr Accounts.MaxQueries}" />
+              <TextBlock Grid.Row="1" Text="{l:Tr Accounts.MaxUpdates}" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding MaxUpdates}" Minimum="0" FormatString="0" AutomationProperties.Name="{l:Tr Accounts.MaxUpdates}" />
+              <TextBlock Grid.Row="2" Text="{l:Tr Accounts.MaxConnections}" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding MaxConnections}" Minimum="0" FormatString="0" AutomationProperties.Name="{l:Tr Accounts.MaxConnections}" />
+              <TextBlock Grid.Row="3" Text="{l:Tr Accounts.MaxUserConnections}" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding MaxUserConnections}" Minimum="0" FormatString="0"
+                             AutomationProperties.Name="{l:Tr Accounts.MaxUserConnections}" />
+              <TextBlock Grid.Row="4" Text="{l:Tr Accounts.Tls}" VerticalAlignment="Center" />
+              <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding TlsRequirements}" SelectedItem="{Binding TlsRequirement}" AutomationProperties.Name="{l:Tr Accounts.Tls}" />
+              <TextBlock Grid.Row="5" Text="{l:Tr Accounts.Expiry}" VerticalAlignment="Center" IsVisible="{Binding HasAlterUser}" />
+              <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasAlterUser}">
+                <ComboBox ItemsSource="{Binding ExpiryPolicies}" SelectedItem="{Binding Expiry}" MinWidth="170" AutomationProperties.Name="{l:Tr Accounts.Expiry}" />
+                <NumericUpDown Value="{Binding ExpiryDays}" Minimum="1" Maximum="65535" FormatString="0" IsVisible="{Binding HasExpiryInterval}" Width="140"
+                               AutomationProperties.Name="{l:Tr Accounts.ExpiryDays}" ToolTip.Tip="{l:Tr Accounts.ExpiryDays}" />
+              </StackPanel>
+              <CheckBox Grid.Row="6" Grid.ColumnSpan="2" IsChecked="{Binding Locked}" IsVisible="{Binding HasAlterUser}" Content="{l:Tr Accounts.Locked}"
+                        AutomationProperties.Name="{l:Tr Accounts.Locked}" />
+              <TextBlock Grid.Row="7" Text="{l:Tr Accounts.FailedLogins}" VerticalAlignment="Center" IsVisible="{Binding HasLoginLock}" />
+              <NumericUpDown Grid.Row="7" Grid.Column="1" Value="{Binding FailedLogins}" Minimum="0" Maximum="32767" FormatString="0" IsVisible="{Binding HasLoginLock}"
+                             AutomationProperties.Name="{l:Tr Accounts.FailedLogins}" />
+              <TextBlock Grid.Row="8" Text="{l:Tr Accounts.LockDays}" VerticalAlignment="Center" IsVisible="{Binding HasLoginLock}" />
+              <NumericUpDown Grid.Row="8" Grid.Column="1" Value="{Binding LockDays}" Minimum="0" Maximum="32767" FormatString="0" IsVisible="{Binding HasLoginLock}"
+                             AutomationProperties.Name="{l:Tr Accounts.LockDays}" ToolTip.Tip="{l:Tr Accounts.LockDaysHint}" />
+            </Grid>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="{l:Tr Accounts.Administration}" AutomationProperties.Name="{l:Tr Accounts.Administration}">
+          <Grid ColumnDefinitions="260,*" Margin="8">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{l:Tr Accounts.Presets}" FontWeight="SemiBold" />
+              <ItemsControl ItemsSource="{Binding RolePresets}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RolePreset">
+                    <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Title}" AutomationProperties.Name="{Binding Title}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <DockPanel Grid.Column="1">
+              <TextBlock DockPanel.Dock="Top" Text="{l:Tr Accounts.GlobalPrivileges}" FontWeight="SemiBold" />
+              <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding GlobalPrivileges}" ItemTemplate="{StaticResource Grant}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
+          </Grid>
+        </TabItem>
+        <TabItem Header="{l:Tr Accounts.Schemas}" AutomationProperties.Name="{l:Tr Accounts.Schemas}">
+          <Grid ColumnDefinitions="240,*" Margin="8">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,6,0">
+                <AutoCompleteBox ItemsSource="{Binding Schemas}" Text="{Binding NewSchemaPattern}" FilterMode="StartsWith" MinimumPrefixLength="0"
+                                 PlaceholderText="{l:Tr Accounts.SchemaPattern}" AutomationProperties.Name="{l:Tr Accounts.SchemaPattern}" />
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <Button Command="{Binding AddSchemaGrantCommand}" Content="{l:Tr Accounts.AddSchema}" AutomationProperties.Name="{l:Tr Accounts.AddSchema}" />
+                  <Button Command="{Binding RemoveSchemaGrantCommand}" IsEnabled="{Binding HasSchemaGrant}" Content="{l:Tr Accounts.RemoveSchema}"
+                          AutomationProperties.Name="{l:Tr Accounts.RemoveSchema}" />
+                </StackPanel>
+              </StackPanel>
+              <ListBox ItemsSource="{Binding SchemaGrants}" SelectedItem="{Binding SelectedSchemaGrant}" AutomationProperties.Name="{l:Tr Accounts.SchemaList}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SchemaGrant">
+                    <TextBlock Text="{Binding Pattern}" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+            <ScrollViewer Grid.Column="1" IsVisible="{Binding HasSchemaGrant}">
+              <Grid ColumnDefinitions="*,*,*" Margin="8,0" DataContext="{Binding SelectedSchemaGrant}" x:DataType="vm:SchemaGrant">
+                <StackPanel>
+                  <TextBlock Text="{l:Tr Accounts.ObjectRights}" FontWeight="SemiBold" />
+                  <ItemsControl ItemsSource="{Binding ObjectRights}" ItemTemplate="{StaticResource Grant}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="{l:Tr Accounts.DdlRights}" FontWeight="SemiBold" />
+                  <ItemsControl ItemsSource="{Binding DdlRights}" ItemTemplate="{StaticResource Grant}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Text="{l:Tr Accounts.OtherRights}" FontWeight="SemiBold" />
+                  <ItemsControl ItemsSource="{Binding OtherRights}" ItemTemplate="{StaticResource Grant}" />
+                </StackPanel>
+              </Grid>
+            </ScrollViewer>
+          </Grid>
+        </TabItem>
+        <TabItem Header="{l:Tr Accounts.Roles}" IsVisible="{Binding HasRoles}" AutomationProperties.Name="{l:Tr Accounts.Roles}">
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Roles}" Margin="8">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:GrantChoice">
+                  <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="{l:Tr Accounts.Sql}" AutomationProperties.Name="{l:Tr Accounts.Sql}">
+          <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                   Margin="8" AutomationProperties.Name="{l:Tr Accounts.SqlPreview}" />
+        </TabItem>
+      </TabControl>
+    </Grid>
+  </DockPanel>
+</UserControl>

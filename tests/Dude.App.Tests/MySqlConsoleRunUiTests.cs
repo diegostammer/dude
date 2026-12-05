@@ -9,18 +9,18 @@ using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MySqlConsoleRunUiTests(MySqlUi my) : MySqlConsoleRunUiTestsBase(my, mariaDb: false);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MySqlConsoleRunUiTests(MySqlServerUi my) : MySqlConsoleRunUiTestsBase(my, mariaDb: false);
 
-[Collection(MySqlUiCollection.Name)]
-public sealed class MariaDbConsoleRunUiTests(MySqlUi my) : MySqlConsoleRunUiTestsBase(my, mariaDb: true);
+[Collection(MySqlServerUiCollection.Name)]
+public sealed class MariaDbConsoleRunUiTests(MySqlServerUi my) : MySqlConsoleRunUiTestsBase(my, mariaDb: true);
 
 /// <summary>
 /// Running SQL on MySQL and MariaDB from a console as a user does: row limits and timeouts, the database at the
 /// toolbar, a result tab per statement and per result set of a procedure, pins, copies, errors that stop or continue,
 /// the log, transactions, history, parameters, text output and runs to a file.
 /// </summary>
-public abstract class MySqlConsoleRunUiTestsBase(MySqlUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
+public abstract class MySqlConsoleRunUiTestsBase(MySqlServerUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
 {
     private const RawInputModifiers Ctrl = RawInputModifiers.Control;
 

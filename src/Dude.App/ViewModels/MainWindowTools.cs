@@ -15,7 +15,7 @@ public sealed partial class MainWindowViewModel
         var explorer = Factory.Explorer;
         explorer.SelectedNodeChanged += (_, _) => explorer.ToolSelectionChanged();
         explorer.ToolRequested += (_, request) => OpenTool(request);
-        explorer.DesignRequested += (_, request) => Factory.OpenDocument(Design(request.Source, request.Designer, request.Form));
+        explorer.DesignRequested += (_, request) => Factory.OpenDocument(DesignDocument(request));
         explorer.TemplateRequested += (_, request) => OpenConsole(request.Source, request.Sql);
         explorer.DebugRequested += (_, request) => Factory.OpenDocument(Debugger(request.Source, request.Debugger, request.Routine));
         Factory.Files.ImportDumpRequested += (_, request) => _ = ImportDumpAsync(request.File, request.Source);
@@ -72,6 +72,7 @@ public sealed partial class MainWindowViewModel
     {
         document.AskText = (title, text) => Prompt.AskAsync(title, text);
         document.FileDialogs = FileDialogs;
+        document.ServerProduct = DataSourceNodeOf(document.Source)?.Server?.Product;
         document.CopyRequested += (_, text) => CopyToClipboard(text);
         document.Finished += async (_, _) =>
         {
