@@ -60,13 +60,10 @@ public sealed partial class SqlProjectNode(SqlProjectsToolViewModel owner, SqlPr
     /// <summary>The item templates, for the Add menu.</summary>
     public IReadOnlyList<SqlTemplateChoice> Templates => [.. SqlItemTemplates.All.Select(t => new SqlTemplateChoice(this, t))];
 
-    public string Icon => Kind switch
-    {
-        SqlNodeKind.Project => "Package",
-        SqlNodeKind.Folder => "Folder",
-        SqlNodeKind.References or SqlNodeKind.Reference => "Link",
-        _ => IsExcluded ? "EyeOff" : "FileCode",
-    };
+    public string Icon => Kind == SqlNodeKind.Project ? "Package"
+        : Kind == SqlNodeKind.Folder ? "Folder"
+        : Kind is SqlNodeKind.References or SqlNodeKind.Reference ? "Link"
+        : IsExcluded ? "EyeOff" : "FileCode";
 }
 
 /// <summary>An item template offered in a node's Add menu.</summary>
@@ -128,16 +125,16 @@ public sealed partial class SqlProjectsToolViewModel : Tool
     public Func<string, string, IReadOnlyList<string>, Task<int>>? Choose { get; set; }
 
     /// <summary>Opens a file in an editor tab at a line (0 for none).</summary>
-    public Action<string, int>? OpenFile { get; set; }
+    public Action<string, int> OpenFile { get; set; } = (_, _) => { };
 
     /// <summary>Opens a tab.</summary>
-    public Action<DudeDocument>? OpenDocument { get; set; }
+    public Action<DudeDocument> OpenDocument { get; set; } = _ => { };
 
     /// <summary>The open projects.</summary>
     public IEnumerable<SqlProject> Projects => Roots.Select(r => r.Project);
 
-    /// <summary>The project of the selection, or the only open one.</summary>
-    public SqlProject? Current => Selected?.Project ?? (Roots.Count == 1 ? Roots[0].Project : null);
+    /// <summary>The project of the selection (a node stays selected while a project is open).</summary>
+    public SqlProject? Current => Selected?.Project;
 
     private void Say(string text, bool error = false)
     {
@@ -149,23 +146,18 @@ public sealed partial class SqlProjectsToolViewModel : Tool
     public SqlProject Open(string path)
     {
         var project = SqlProject.Load(path);
-        var full = System.IO.Path.GetFullPath(path);
-        if (Roots.FirstOrDefault(r => string.Equals(r.Project.FilePath, full, StringComparison.OrdinalIgnoreCase)) is { } open)
-        {
-            Roots.Remove(open);
-        }
-
-        var root = Build(project);
-        Roots.Add(root);
-        Selected = root;
+        Show(project);
         return project;
     }
 
     /// <summary>Reads a project's tree again (after its files changed).</summary>
-    public void Refresh(SqlProject project)
+    public void Refresh(SqlProject project) => Show(SqlProject.Load(project.FilePath));
+
+    /// <summary>Shows a project's tree in place of the one already open from its file, or as a new root.</summary>
+    private void Show(SqlProject project)
     {
-        var index = Roots.ToList().FindIndex(r => r.Project == project);
-        var root = Build(SqlProject.Load(project.FilePath));
+        var index = Roots.ToList().FindIndex(r => string.Equals(r.Project.FilePath, project.FilePath, StringComparison.OrdinalIgnoreCase));
+        var root = Build(project);
         if (index >= 0)
         {
             Roots[index] = root;
@@ -302,7 +294,7 @@ public sealed partial class SqlProjectsToolViewModel : Tool
         {
             var file = SqlItemTemplates.Add(node.Project, choice.Template, item, schema, node.Kind == SqlNodeKind.Folder ? node.Path : null);
             Refresh(node.Project);
-            OpenFile?.Invoke(node.Project.PathOf(file), 0);
+            OpenFile(node.Project.PathOf(file), 0);
             Say(Loc.Instance.Format("SqlProj.Added", file));
         }
         catch (Exception e) when (e is IOException or ArgumentException)
@@ -323,75 +315,67 @@ public sealed partial class SqlProjectsToolViewModel : Tool
         var path = node.Project.PathOf(node.Path!);
         if (path.EndsWith(SqlSchemaComparison.Extension, StringComparison.OrdinalIgnoreCase))
         {
-            OpenComparison?.Invoke(path);
+            OpenComparison(path);
         }
         else if (path.EndsWith(PublishProfile.Extension, StringComparison.OrdinalIgnoreCase))
         {
-            OpenDocument?.Invoke(new SqlPublishViewModel(_services, node.Project, path));
+            OpenDocument(new SqlPublishViewModel(_services, node.Project, path));
         }
         else
         {
-            OpenFile?.Invoke(path, 0);
+            OpenFile(path, 0);
         }
     }
 
     /// <summary>Opens a saved comparison (set by the window).</summary>
-    public Action<string>? OpenComparison { get; set; }
+    public Action<string> OpenComparison { get; set; } = _ => { };
 
     /// <summary>Opens a comparison of a project with a database (set by the window).</summary>
-    public Action<SqlProject>? CompareProject { get; set; }
+    public Action<SqlProject> CompareProject { get; set; } = _ => { };
 
     [RelayCommand]
-    public void ToggleExcluded(SqlProjectNode? node)
+    public void ToggleExcluded(SqlProjectNode node)
     {
-        if (node is { IsFile: true })
+        ArgumentNullException.ThrowIfNull(node);
+        node.Project.SetExcluded(node.Path!, !node.IsExcluded);
+        node.Project.Save();
+        Refresh(node.Project);
+    }
+
+    [RelayCommand]
+    public void DesignTable(SqlProjectNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        try
         {
-            node.Project.SetExcluded(node.Path!, !node.IsExcluded);
-            node.Project.Save();
-            Refresh(node.Project);
+            OpenDocument(new SqlTableDesignViewModel(node.Project.PathOf(node.Path!)));
+        }
+        catch (InvalidDataException e)
+        {
+            Say(e.Message, true);
         }
     }
 
     [RelayCommand]
-    public void DesignTable(SqlProjectNode? node)
+    public void RemoveReference(SqlProjectNode node)
     {
-        if (node is { IsTable: true })
-        {
-            try
-            {
-                OpenDocument?.Invoke(new SqlTableDesignViewModel(node.Project.PathOf(node.Path!)));
-            }
-            catch (InvalidDataException e)
-            {
-                Say(e.Message, true);
-            }
-        }
+        ArgumentNullException.ThrowIfNull(node);
+        node.Project.References.Remove(node.Reference!);
+        node.Project.Save();
+        Refresh(node.Project);
     }
 
     [RelayCommand]
-    public void RemoveReference(SqlProjectNode? node)
+    public void CloseProject(SqlProjectNode node)
     {
-        if (node is { Reference: { } reference })
-        {
-            node.Project.References.Remove(reference);
-            node.Project.Save();
-            Refresh(node.Project);
-        }
-    }
-
-    [RelayCommand]
-    public void CloseProject(SqlProjectNode? node)
-    {
-        if (Roots.FirstOrDefault(r => r.Project == (node ?? Selected)?.Project) is { } root)
-        {
-            Roots.Remove(root);
-            Selected = Roots.FirstOrDefault();
-        }
+        ArgumentNullException.ThrowIfNull(node);
+        Roots.Remove(Roots.First(r => r.Project == node.Project));
+        Selected = Roots.FirstOrDefault();
     }
 
     /// <summary>Builds the project into its .dacpac; the problems are listed.</summary>
     [RelayCommand]
-    public Task BuildAsync(SqlProjectNode? node) => BuildProjectAsync((node ?? Selected)?.Project ?? Current);
+    public Task BuildAsync(SqlProjectNode? node) => BuildProjectAsync(node?.Project ?? Current);
 
     /// <summary>Builds a project; true when the dacpac was written.</summary>
     public async Task<bool> BuildProjectAsync(SqlProject? project)
@@ -424,40 +408,39 @@ public sealed partial class SqlProjectsToolViewModel : Tool
     }
 
     [RelayCommand]
-    public void Publish(SqlProjectNode? node)
+    public void Publish(SqlProjectNode? node) => WithProject(node, project => OpenDocument(new SqlPublishViewModel(_services, project)));
+
+    [RelayCommand]
+    public void Compare(SqlProjectNode? node) => WithProject(node, CompareProject);
+
+    [RelayCommand]
+    public void Properties(SqlProjectNode node)
     {
-        if (((node ?? Selected)?.Project ?? Current) is { } project)
-        {
-            OpenDocument?.Invoke(new SqlPublishViewModel(_services, project));
-        }
+        ArgumentNullException.ThrowIfNull(node);
+        OpenDocument(new SqlProjectPropertiesViewModel(_services, node.Project, () => Refresh(node.Project)) { Dialogs = Dialogs });
     }
 
     [RelayCommand]
-    public void Compare(SqlProjectNode? node)
+    public void DataTierTasks() => OpenDocument(new SqlDacViewModel(_services) { Dialogs = Dialogs });
+
+    /// <summary>Works on the node's project (from its menu) or the selected one (from the toolbar).</summary>
+    private void WithProject(SqlProjectNode? node, Action<SqlProject> work)
     {
-        if (((node ?? Selected)?.Project ?? Current) is { } project)
+        if ((node?.Project ?? Current) is { } project)
         {
-            CompareProject?.Invoke(project);
+            work(project);
+        }
+        else
+        {
+            Say(Loc.Instance["SqlProj.NoProject"], true);
         }
     }
-
-    [RelayCommand]
-    public void Properties(SqlProjectNode? node)
-    {
-        if (((node ?? Selected)?.Project ?? Current) is { } project)
-        {
-            OpenDocument?.Invoke(new SqlProjectPropertiesViewModel(_services, project, () => Refresh(project)) { Dialogs = Dialogs });
-        }
-    }
-
-    [RelayCommand]
-    public void DataTierTasks() => OpenDocument?.Invoke(new SqlDacViewModel(_services) { Dialogs = Dialogs });
 
     partial void OnSelectedProblemChanged(SqlProblem? value)
     {
         if (value is not null && Current is { } project && value.File.Length > 0)
         {
-            OpenFile?.Invoke(project.PathOf(value.File), value.Line);
+            OpenFile(project.PathOf(value.File), value.Line);
         }
     }
 

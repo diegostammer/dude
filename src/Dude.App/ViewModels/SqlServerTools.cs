@@ -73,11 +73,14 @@ public static class SqlServerTools
     /// </summary>
     public static bool Recoverable(Exception e) => e is not (OutOfMemoryException or StackOverflowException or AccessViolationException or InvalidProgramException);
 
-    private static string Build(ConnectionSettings settings)
+    /// <summary>A server as SQL Server writes it: the host, with the port after a comma when there is one.</summary>
+    internal static string ServerOf(string host, int? port) => port is > 0 ? $"{host},{port}" : host;
+
+    internal static string Build(ConnectionSettings settings)
     {
         var builder = new SqlConnectionStringBuilder
         {
-            DataSource = settings.Port is > 0 ? $"{settings.Host},{settings.Port}" : settings.Host,
+            DataSource = ServerOf(settings.Host, settings.Port),
             InitialCatalog = settings.Database ?? string.Empty,
             ApplicationName = settings.ApplicationName ?? "DUDE",
             ConnectTimeout = Math.Max(1, settings.ConnectTimeoutSeconds),

@@ -212,7 +212,8 @@ public sealed partial class SqlProjectPropertiesViewModel : DudeDocument
     [RelayCommand]
     public void AddConnection()
     {
-        if (ConnectionSource is { } source && ConnectionDatabase.Trim() is { Length: > 0 } database)
+        var database = ConnectionDatabase.Trim();
+        if (ConnectionSource is { } source && database.Length > 0)
         {
             Project.Connections.Add(new ProjectConnection(source.Id, database));
             Reload();

@@ -262,6 +262,125 @@ public sealed class SqlServerProjectsUiTests(SqlServerTestServer server) : SqlSe
     }
 
     [AvaloniaFact]
+    public async Task Project_files_written_elsewhere_open_with_their_references_connections_and_profiles()
+    {
+        var (h, u, dialogs, source) = Open();
+        using var _ = h;
+        var tool = ShowProjects(h, u);
+
+        // A project that already has a variable, a reference and a connection to a data source this DUDE lacks.
+        var project = SqlProject.Create(Path.Combine(h.Root, "Ledger"), "Ledger", SqlPlatform.ForMajorVersion(Server.Major));
+        project.Variables.Add(new SqlCmdVariable("Env", "dev"));
+        project.References.Add(new SqlReference(SqlReferenceKind.Dacpac, "Shared.dacpac"));
+        var elsewhere = Guid.NewGuid();
+        project.Connections.Add(new ProjectConnection(elsewhere, "ledger"));
+        project.Save();
+        var bare = SqlProject.Create(Path.Combine(h.Root, "Bare"), "Bare", SqlPlatform.ForMajorVersion(Server.Major));
+
+        // Opened by path from Open File, like any file.
+        u.RunCommand("Cmd.OpenFile");
+        await u.AnswerPrompt(h, project.FilePath);
+        tool.Roots.Single().Project.FilePath.ShouldBe(project.FilePath);
+        u.Open("Ledger");
+        u.Open(T("SqlProj.References"));
+        u.TreeRow("Shared");
+
+        // The properties show what the file holds; a connection needs a database.
+        u.ChooseFromMenu(u.TreeRow("Ledger"), T("Properties.Title"));
+        var properties = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SqlProjectPropertiesViewModel>();
+        properties.Variables.Select(v => $"{v.Name}={v.Value}").ShouldBe(["Env=dev"]);
+        properties.References.Select(r => r.Name).ShouldBe(["Shared"]);
+        properties.Connections.Single().Label.ShouldBe($"{elsewhere} / ledger");
+        u.Click(u.Find<Button>(T("SqlProj.AddConnection")));
+        properties.Connections.Count.ShouldBe(1);
+        dialogs.Files.Enqueue([Path.Combine(h.Root, "Plain.dacpac")]);
+        u.Click(u.Find<Button>(T("SqlProj.AddDacpac")));
+        properties.References.Last().DatabaseVariable.ShouldBeNull();
+        u.Click(u.Find<Button>(T("SqlProj.SaveProperties")));
+
+        // The reference removed from the tree's menu.
+        ShowProjects(h, u);
+        u.Open(T("SqlProj.References")); // the tree was read again after the save
+        u.ChooseFromMenu(u.TreeRow("Shared"), T("SqlProj.RemoveReference"));
+        SqlProject.Load(project.FilePath).References.Select(r => r.Name).ShouldBe(["Plain"]);
+
+        // Compared: the connection's data source is unknown, so the target keeps the first one.
+        u.ChooseFromMenu(u.TreeRow("Ledger"), T("SqlProj.Compare"));
+        var compare = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SchemaCompareViewModel>();
+        compare.Right.Source.ShouldBe(source);
+        compare.Right.Schema.ShouldBe("ledger");
+
+        // A comparison saved on another machine: its server is none of these data sources, so the first one stays.
+        var foreign = Path.Combine(h.Root, "Ledger", "Far" + SqlSchemaComparison.Extension);
+        new SqlSchemaComparison(new SqlEndpoint(SqlEndpointKind.Project, project.FilePath), new SqlEndpoint(SqlEndpointKind.Database, "Data Source=far.example,1500;Initial Catalog=far;User ID=x")).Save(foreign);
+        u.RunCommand("Cmd.OpenFile");
+        await u.AnswerPrompt(h, foreign);
+        var far = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SchemaCompareViewModel>();
+        far.Right.Schema.ShouldBe("far");
+        far.Right.Source.ShouldBe(source);
+
+        // A profile from elsewhere: no database, an unknown data source, a switch DacFx lacks, a variable the project lacks.
+        var profile = new PublishProfile { DataSourceId = Guid.NewGuid() };
+        profile.Options.Flags["DropObjectsNotInSource"] = true;
+        profile.Options.Flags["NoSuchSwitch"] = true;
+        profile.Options.Variables["Env"] = "prod";
+        profile.Options.Variables["Region"] = "eu";
+        var profilePath = Path.Combine(h.Root, "Ledger", "Ledger" + PublishProfile.Extension);
+        profile.Save(profilePath);
+        ShowProjects(h, u);
+        u.RunCommand("Cmd.OpenFile");
+        await u.AnswerPrompt(h, profilePath);
+        var publish = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SqlPublishViewModel>();
+        publish.Database.ShouldBe("ledger");
+        publish.Source.ShouldBe(source);
+        publish.Options.Get("DropObjectsNotInSource").ShouldBeTrue();
+        publish.Variables.Select(v => $"{v.Name}={v.Value}").ShouldBe(["Env=prod", "Region=eu"]);
+
+        // A project without connections publishes to a database of its own name.
+        tool.Open(bare.FilePath);
+        u.ChooseFromMenu(u.TreeRow("Bare"), T("SqlProj.Publish"));
+        var barePublish = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SqlPublishViewModel>();
+        barePublish.Database.ShouldBe("Bare");
+        barePublish.Source.ShouldBe(source);
+
+        // With no project open, the toolbar says so; the profile opens as text; a double click on nothing does nothing.
+        ShowProjects(h, u);
+        u.ChooseFromMenu(u.TreeRow("Bare"), T("Common.Close"));
+        u.ChooseFromMenu(u.TreeRow("Ledger"), T("Common.Close"));
+        tool.Roots.ShouldBeEmpty();
+        u.Click(u.Find<Button>(T("SqlProj.Publish")));
+        tool.Status.ShouldBe(T("SqlProj.NoProject"));
+        u.DoubleClick(u.Find<TreeView>(T("SqlProj.Title")));
+        u.RunCommand("Cmd.OpenFile");
+        await u.AnswerPrompt(h, profilePath);
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();
+
+        // The file pickers are the window's at the time of asking: none, nothing chosen.
+        h.ViewModel.FileDialogs = null;
+        (await tool.Dialogs!.OpenFilesAsync("x", false)).ShouldBeEmpty();
+        (await tool.Dialogs.OpenFolderAsync("x")).ShouldBeNull();
+        (await tool.Dialogs.SaveFileAsync("x", "y")).ShouldBeNull();
+    }
+
+    [AvaloniaFact]
+    public void Without_a_sql_server_data_source_the_tools_still_open()
+    {
+        using var h = new Harness(s => s.Drivers.Register(new FakeSqlServerDriver()));
+        var u = new User(h);
+        var tool = ShowProjects(h, u);
+        var project = SqlProject.Create(Path.Combine(h.Root, "Solo"), "Solo", SqlPlatform.All[0]);
+        tool.Open(project.FilePath);
+        u.ChooseFromMenu(u.TreeRow("Solo"), T("Properties.Title"));
+        var properties = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SqlProjectPropertiesViewModel>();
+        u.TypeInto(T("DataSource.Database"), "solo");
+        u.Click(u.Find<Button>(T("SqlProj.AddConnection")));
+        properties.Connections.ShouldBeEmpty();
+        u.RunCommand("SqlCmp.Command");
+        var compare = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<SchemaCompareViewModel>();
+        compare.DataSource.Name.ShouldBe("SQL Server");
+    }
+
+    [AvaloniaFact]
     [Feature("COLB-0001", "COLB-0002", "COLB-0005")]
     public async Task Projects_come_from_databases_tables_are_designed_and_dacfx_is_downloaded_once_its_licence_is_accepted()
     {

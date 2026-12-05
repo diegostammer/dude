@@ -351,7 +351,7 @@ public sealed partial class SchemaCompareViewModel
         if (endpoint.Kind == SqlEndpointKind.Database)
         {
             var server = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(endpoint.Location).DataSource;
-            side.Source = side.Sources.FirstOrDefault(s => string.Equals(server, s.Port is > 0 ? $"{s.Host},{s.Port}" : s.Host, StringComparison.OrdinalIgnoreCase)) ?? side.Source;
+            side.Source = side.Sources.FirstOrDefault(s => string.Equals(server, SqlServerTools.ServerOf(s.Host, s.Port), StringComparison.OrdinalIgnoreCase)) ?? side.Source;
             side.Schema = endpoint.Database!;
         }
         else

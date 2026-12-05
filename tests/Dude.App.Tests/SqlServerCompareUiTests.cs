@@ -287,6 +287,13 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
             dac.StatusIsError.ShouldBeFalse(dac.Status);
             (await Server.ScalarAsync("SELECT COUNT(*) FROM dbo.Items", deployed)).ShouldBe(1);
 
+            // A column only the database has would go with its values: the preview warns.
+            await Server.ExecuteAsync("ALTER TABLE dbo.Items ADD Extra INT NULL", deployed);
+            await Server.ExecuteAsync("UPDATE dbo.Items SET Extra = 1", deployed);
+            u.Click(u.Find<Button>(T("SqlPub.GenerateScript")));
+            await Idle(dac);
+            dac.Alerts.ShouldNotBeEmpty();
+
             // Registered as a data-tier application, listed, unregistered.
             u.TypeInto(T("DataSource.Database"), database);
             u.Click(u.Find<TabItem>(T("Dac.RegisterTab")));
@@ -362,7 +369,6 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
             dac.StatusIsError.ShouldBeTrue();
             u.Click(u.Find<TabItem>(T("Dac.DacpacTab")));
             u.Click(u.Find<TextBox>(T("Console.Output")));
-            dac.Alerts.ShouldBeEmpty();
         }
         finally
         {
