@@ -63,7 +63,7 @@ public sealed record FormatOptions
 /// is left exactly as written. In dialects with procedural blocks (MySQL) statements end where the script splitter ends
 /// them: BEGIN … END bodies stay whole, DELIMITER lines are kept and change the delimiter, \g and \G end statements.
 /// </summary>
-public static class SqlFormatter
+public static partial class SqlFormatter
 {
     private const string Off = "@formatter:off";
     private const string On = "@formatter:on";
@@ -121,6 +121,11 @@ public static class SqlFormatter
         var output = new Writer(options);
         var statement = new List<Token>();
         var tokens = SqlLexer.Tokenize(sql, dialect);
+        if (dialect.OptionalTerminators)
+        {
+            return FormatTSql(sql, tokens, output, options, dialect);
+        }
+
         var blocks = new BlockTracker(dialect);
         for (var i = 0; i < tokens.Count; i++)
         {
@@ -303,6 +308,10 @@ public static class SqlFormatter
         {
             output.Verbatim(aligned);
         }
+        else if (dialect.OptionalTerminators && TSqlRoutine(tokens, options, dialect) is { } routine)
+        {
+            output.Verbatim(routine);
+        }
         else if (FormatterExtras.Procedural(tokens, options, dialect, Case) is { } procedural)
         {
             output.Verbatim(procedural);
@@ -447,7 +456,8 @@ public static class SqlFormatter
                     || (word == "from" && previousWord == "delete")
                     || (word is "update" or "set" or "select" && clause == "conflict")
                     || (word == "values" && (previousWord == "default" || clause == "conflict"));
-                if ((ClauseWords.Contains(word) || join || conflict) && !secondOfPair && previous.Text is not null)
+                var clauseWord = ClauseWords.Contains(word) || (dialect.OptionalTerminators && word is "output" or "option");
+                if ((clauseWord || join || conflict) && !secondOfPair && previous.Text is not null)
                 {
                     clause = join ? "join" : conflict ? "conflict" : word;
                     output.Break(depth);
@@ -496,7 +506,8 @@ public static class SqlFormatter
         // "key" is a keyword in PRIMARY KEY / FOREIGN KEY and a name anywhere else.
         var keyword = token.Kind == TokenKind.Keyword
             && (dialect.ReservedWords.Contains(token.Text) || CommonKeywords.Contains(token.Text) || (token.Is("key") && (previous.Is("primary") || previous.Is("foreign")))
-                || (dialect.ProceduralBlocks && MySqlKeywords.Contains(token.Text)));
+                || (dialect.ProceduralBlocks && MySqlKeywords.Contains(token.Text))
+                || (dialect.OptionalTerminators && (dialect.DataTypes.Contains(token.Text) || TSqlKeywords.Contains(token.Text))));
         var wanted = keyword ? options.KeywordCase
             : token.Kind is TokenKind.Identifier or TokenKind.Keyword ? options.IdentifierCase
             : WordCase.AsIs;
@@ -514,20 +525,69 @@ public static class SqlFormatter
         private readonly StringBuilder _text = new();
         private bool _glue;
         private bool _attached;
+        private bool _join;
+        private bool _inline;
+        private string? _pending;
 
         /// <summary>Indentation level of the current line.</summary>
         public int LineIndent { get; private set; }
+
+        /// <summary>Indentation levels of the statements (T-SQL blocks), under every line of a statement's layout.</summary>
+        public int Indent { get; set; }
+
+        /// <summary>The next statement follows on the same line ("ELSE IF").</summary>
+        public void JoinNext() => _join = true;
+
+        /// <summary>The next statement follows right below, without a blank line.</summary>
+        public void Attach() => _attached = true;
 
         public void StartStatement()
         {
             LineIndent = 0;
             TrimTrailing();
+            if (_join)
+            {
+                // Same line: Append puts its space, Verbatim one of its own.
+                _join = false;
+                _inline = true;
+                _attached = false;
+                return;
+            }
+
             if (_text.Length > 0)
             {
                 _text.Append(options.BlankLineBetweenStatements && !_attached ? "\n\n" : "\n");
             }
 
             _attached = false;
+            _pending = Indent > 0 ? Spaces(Indent) : null;
+        }
+
+        /// <summary>A line after the statement just written (SQL Server's GO), followed by a blank line.</summary>
+        public void Trailer(string line)
+        {
+            TrimTrailing();
+            if (_text.Length > 0)
+            {
+                _text.Append('\n');
+            }
+
+            _text.Append(line);
+            _attached = false;
+            _pending = null;
+        }
+
+        private string Spaces(int depth) => options.UseTabs ? new string('\t', depth) : new string(' ', depth * options.IndentSize);
+
+        /// <summary>The statement's indentation, before its first word.</summary>
+        private void WritePending()
+        {
+            if (_pending is not null && Last == '\n')
+            {
+                _text.Append(_pending);
+            }
+
+            _pending = null;
         }
 
         /// <summary>A client directive line (DELIMITER //), kept as written right above the statement after it.</summary>
@@ -543,6 +603,8 @@ public static class SqlFormatter
 
         public void Append(string text, bool space)
         {
+            WritePending();
+            _inline = false;
             if (space && !_glue && Last is not ('\n' or ' ' or '\t'))
             {
                 _text.Append(' ');
@@ -557,7 +619,17 @@ public static class SqlFormatter
 
         public void Verbatim(string text)
         {
-            StartLineIfNeeded();
+            if (_inline)
+            {
+                _text.Append(' ');
+                _inline = false;
+            }
+            else
+            {
+                StartLineIfNeeded();
+                WritePending();
+            }
+
             _text.Append(text);
         }
 
@@ -569,8 +641,9 @@ public static class SqlFormatter
                 _text.Append('\n');
             }
 
-            _text.Append(options.UseTabs ? new string('\t', depth) : new string(' ', depth * options.IndentSize));
+            _text.Append(Spaces(Indent + depth));
             LineIndent = depth;
+            _pending = null;
         }
 
         private void StartLineIfNeeded()

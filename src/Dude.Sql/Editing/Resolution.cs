@@ -19,7 +19,7 @@ public static class Resolution
     /// <summary>
     /// The schema the last <c>SET search_path TO a, b</c> (or <c>SET SCHEMA 'a'</c>) before <paramref name="caret"/> makes
     /// current (its first schema), or the database of the last MySQL <c>USE db</c>; null when no statement before the
-    /// caret sets one.
+    /// caret sets one (SQL Server's USE changes the database: completion follows it on its own).
     /// </summary>
     public static string? SchemaAt(string script, int caret, SqlDialect dialect)
     {
@@ -30,7 +30,8 @@ public static class Resolution
             var tokens = SqlLexer.Significant(statement.Text, dialect);
             if (tokens.Count >= 2 && tokens[0].Is("use"))
             {
-                schema = dialect.Unquote(tokens[1].Text); // MySQL: USE database
+                // MySQL: USE database (its databases are schemas); in SQL Server USE switches the database, not the schema.
+                schema = dialect.OptionalTerminators ? schema : dialect.Unquote(tokens[1].Text);
                 continue;
             }
 

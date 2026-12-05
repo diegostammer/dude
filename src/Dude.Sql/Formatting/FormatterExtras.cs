@@ -16,6 +16,7 @@ internal static class FormatterExtras
     private static readonly HashSet<string> SizedTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         "numeric", "decimal", "varchar", "char", "character", "varying", "timestamp", "timestamptz", "time", "timetz", "interval", "bit", "float",
+        "nvarchar", "nchar", "varbinary", "binary", "datetime2", "datetimeoffset", "vector",
     };
 
     /// <summary>PL/pgSQL words that take the keyword case inside bodies.</summary>
@@ -134,7 +135,7 @@ internal static class FormatterExtras
     }
 
     /// <summary>Tokens joined with single spaces where words meet, none inside brackets or before commas.</summary>
-    private static string Join(List<Token> tokens, Func<Token, Token, string> cased)
+    internal static string Join(List<Token> tokens, Func<Token, Token, string> cased)
     {
         var text = new StringBuilder();
         Token previous = default;
@@ -336,6 +337,11 @@ internal static class FormatterExtras
     /// </summary>
     public static string? Procedural(IReadOnlyList<Token> tokens, FormatOptions options, SqlDialect dialect, Func<Token, Token, string> cased)
     {
+        if (dialect.OptionalTerminators)
+        {
+            return null; // T-SQL routines have a layout of their own (SqlFormatter.TSqlRoutine)
+        }
+
         var significant = tokens.Where(t => !t.IsTrivia).ToList();
         var compound = dialect.ProceduralBlocks;
 
