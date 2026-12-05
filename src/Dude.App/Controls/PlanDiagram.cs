@@ -145,8 +145,14 @@ public sealed class PlanDiagram : Control
                 context.DrawText(formatted, new Point(box.Left + 6, box.Top + y));
             }
 
+            if (row.AccessColor is { } access)
+            {
+                // The access type's colour along the left edge, from blue (cheap) to red (full scan).
+                context.FillRectangle(new SolidColorBrush(Color.Parse(access)), new Rect(box.Left + 1, box.Top + 4, 4, box.Height - 10));
+            }
+
             Line((row.HasIssues ? "⚠ " : string.Empty) + row.Node.Operation, 4, Ink, FontWeight.SemiBold);
-            Line(row.Node.Relation ?? string.Empty, 18, Muted);
+            Line(row.BoxLabel, 18, Muted);
             Line($"{row.Cost}  ·  {row.Rows}", 32, Muted);
             Line(row.ShareText + (row.Time.Length > 0 ? "  ·  " + row.Time : string.Empty), 46, Ink);
         }

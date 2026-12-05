@@ -494,4 +494,47 @@ public class MySqlAdminUiTests(MySqlUi my)
         u.Find<DataGrid>(T("Maintenance.Results")).ShouldNotBeNull();
         h.Screenshot("mysql-maintenance");
     }
+
+    [AvaloniaFact]
+    [Feature("MONI-0051", "MONI-0052", "MONI-0056")]
+    public async Task A_plan_colours_access_types_labels_keys_and_switches_views_and_engine_formats()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var console = h.ViewModel.OpenConsole(my.Add(h));
+        u.Write(h, console, "SELECT o.total, c.name FROM shop.orders o JOIN shop.customers c ON c.id = o.customer_id WHERE o.total > 0");
+        u.Click(h.In<Button>(console, T("Console.Explain")));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Plan is not null), "the plan");
+        var plan = console.Results.Single(r => r.Plan is not null).Plan!;
+
+        // Full scans red, single-row lookups blue; each box names its table and key.
+        var orders = plan.All.Single(r => r.AccessType == "ALL");
+        var customers = plan.All.Single(r => r.AccessType == "eq_ref");
+        orders.AccessColor.ShouldBe("#CF222E");
+        customers.AccessColor.ShouldBe("#1F6FEB");
+        customers.BoxLabel.ShouldContain("key PRIMARY");
+        plan.All.Where(r => r.AccessType is null).ShouldAllBe(r => r.AccessColor == null);
+
+        // The drop-down switches between the diagram and the table; the engine's own formats replace the raw text.
+        u.Pick(h.In<ComboBox>(console, T("Plan.View")), T("Plan.Diagram"));
+        plan.ViewIndex.ShouldBe(1);
+        h.In<TabControl>(console, "PlanTabs").SelectedIndex.ShouldBe(1);
+        h.Screenshot("mysql-plan-diagram");
+        u.Pick(h.In<ComboBox>(console, T("Plan.View")), T("Plan.Table"));
+        h.In<TabControl>(console, "PlanTabs").SelectedIndex.ShouldBe(3);
+        u.Click(h.In<TabItem>(console, T("Plan.Text")));
+        plan.View!.Label.ShouldBe(T("Plan.Text"));
+        u.Pick(h.In<ComboBox>(console, T("Plan.Format")), "TRADITIONAL");
+        await Until(() => plan.RawText.Contains("select_type", StringComparison.Ordinal), "the traditional plan");
+        plan.ViewIndex.ShouldBe(7);
+        plan.RawText.ShouldContain("eq_ref");
+        if (plan.EngineFormats.Contains("TREE"))
+        {
+            u.Pick(h.In<ComboBox>(console, T("Plan.Format")), "TREE");
+            await Until(() => plan.RawText.StartsWith("->", StringComparison.Ordinal), "the tree plan");
+        }
+
+        u.Pick(h.In<ComboBox>(console, T("Plan.Format")), "JSON");
+        await Until(() => plan.RawText.Contains("\"query_block\"", StringComparison.Ordinal), "the JSON plan");
+    }
 }

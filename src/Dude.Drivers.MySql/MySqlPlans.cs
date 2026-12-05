@@ -204,6 +204,11 @@ public sealed partial class MySqlSession : IPlanProvider
             TotalCost = cost.ValueKind == JsonValueKind.Object ? Num(cost, "prefix_cost") ?? Num(cost, "query_cost") ?? Num(cost, "sort_cost") : Num(element, "cost"),
         };
 
+        if (isTable && Property("access_type") is { } access)
+        {
+            node.Details["access_type"] = access; // the engine's own word, for colouring by cost
+        }
+
         foreach (var property in element.EnumerateObject())
         {
             var value = property.Value;

@@ -1819,6 +1819,26 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [RelayCommand]
     public Task ExplainAnalyzeAsync() => ExplainAsync(analyze: true);
 
+    /// <summary>The plan's view model; MySQL and MariaDB plans also switch to the engine's other EXPLAIN formats.</summary>
+    internal static PlanViewModel PlanOf(Sdk.Plans.QueryPlan plan, IDbSession session, string sql, bool analyze)
+    {
+        if (analyze || session.Server.Product is not ("MySQL" or "MariaDB"))
+        {
+            return new PlanViewModel(plan);
+        }
+
+        var tree = session.Server.Product == "MySQL" && session.Server.Version >= new Version(8, 0, 16);
+        return new PlanViewModel(plan)
+        {
+            EngineFormats = tree ? ["JSON", "TRADITIONAL", "TREE"] : ["JSON", "TRADITIONAL"],
+            ExplainAs = async format =>
+            {
+                var table = await MySqlQueries.TableAsync(session, $"EXPLAIN FORMAT={format} {sql}").ConfigureAwait(true);
+                return table.Columns.Count == 1 ? string.Join('\n', table.Rows.Select(r => r[0])) : MySqlQueries.Aligned(table);
+            },
+        };
+    }
+
     private async Task ExplainAsync(bool analyze)
     {
         if (IsRunning || Target() is not { } target || target.Text.Trim().Length == 0)
@@ -1839,7 +1859,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
             var sql = _variables.Expand(target.Text, Dialect);
             var plan = await plans.ExplainAsync(sql, new ExplainOptions { Analyze = analyze, Buffers = ExplainBuffers, Verbose = ExplainVerbose, Settings = ExplainSettings }).ConfigureAwait(true);
-            var tab = new ResultTabViewModel(Loc.Instance[analyze ? "Plan.AnalyzeTitle" : "Plan.Title"], new PlanViewModel(plan), sql);
+            var tab = new ResultTabViewModel(Loc.Instance[analyze ? "Plan.AnalyzeTitle" : "Plan.Title"], PlanOf(plan, connection.Session, sql, analyze), sql);
             foreach (var old in Results.Where(r => r.Plan is not null && !r.IsPinned).ToList())
             {
                 Results.Remove(old);

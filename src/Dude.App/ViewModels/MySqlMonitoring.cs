@@ -63,6 +63,15 @@ public static class MySqlQueries
         _ => value.ToString() ?? string.Empty,
     };
 
+    /// <summary>A table as aligned text columns under a header, as the mysql client prints it.</summary>
+    public static string Aligned(TextTable table)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        var widths = table.Columns.Select((c, i) => Math.Max(c.Length, table.Rows.Select(r => r[i].Length).DefaultIfEmpty(0).Max())).ToList();
+        string Line(IReadOnlyList<string> cells) => string.Join(" | ", cells.Select((c, i) => c.PadRight(widths[i]))).TrimEnd();
+        return string.Join('\n', table.Rows.Select(Line).Prepend(string.Join("-+-", widths.Select(w => new string('-', w)))).Prepend(Line(table.Columns)));
+    }
+
     /// <summary>Name/value rows (SHOW … VARIABLES, SHOW … STATUS) as a dictionary.</summary>
     public static async Task<Dictionary<string, string>> PairsAsync(IDbSession session, string sql)
     {

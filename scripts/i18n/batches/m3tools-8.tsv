@@ -1,0 +1,60 @@
+@keys Plan.View,Plan.Format
+en	Plan view	Engine format
+de	Planansicht	Format der Engine
+fr	Vue du plan	Format du moteur
+es	Vista del plan	Formato del motor
+it	Vista del piano	Formato del motore
+pt-BR	Visão do plano	Formato do mecanismo
+pt-PT	Vista do plano	Formato do motor
+nl	Planweergave	Indeling van de engine
+sv	Planvy	Motorns format
+da	Planvisning	Motorens format
+nb	Planvisning	Motorens format
+fi	Suunnitelman näkymä	Moottorin muoto
+is	Sýn á áætlun	Snið vélarinnar
+fo	Ætlanarvísing	Snið hjá motorinum
+pl	Widok planu	Format silnika
+cs	Zobrazení plánu	Formát databázového stroje
+sk	Zobrazenie plánu	Formát databázového stroja
+sl	Pogled načrta	Oblika pogona
+hr	Prikaz plana	Format pogona
+bs	Prikaz plana	Format pogona
+sr-Cyrl	Приказ плана	Формат погона
+mk	Приказ на планот	Формат на моторот
+bg	Изглед на плана	Формат на машината
+ru	Вид плана	Формат СУБД
+uk	Вигляд плану	Формат СУБД
+be	Выгляд плана	Фармат СКБД
+et	Plaani vaade	Mootori vorming
+lv	Plāna skats	Dzinēja formāts
+lt	Plano rodinys	Variklio formatas
+hu	Tervnézet	A motor formátuma
+ro	Vizualizarea planului	Formatul motorului
+sq	Pamja e planit	Formati i motorit
+el	Προβολή πλάνου	Μορφή μηχανής
+tr	Plan görünümü	Motor biçimi
+az	Plan görünüşü	Mühərrik formatı
+hy	Պլանի տեսք	Շարժիչի ձևաչափ
+ka	გეგმის ხედი	ძრავის ფორმატი
+ar	عرض الخطة	تنسيق المحرك
+ur	منصوبے کا منظر	انجن کی شکل
+hi	योजना दृश्य	इंजन प्रारूप
+mr	योजना दृश्य	इंजिन स्वरूप
+bn	পরিকল্পনার দৃশ্য	ইঞ্জিনের বিন্যাস
+ta	திட்டக் காட்சி	பொறி வடிவம்
+te	ప్రణాళిక వీక్షణ	ఇంజిన్ ఫార్మాట్
+vi	Dạng xem kế hoạch	Định dạng của bộ máy
+id	Tampilan rencana	Format mesin
+ja	プランの表示	エンジンの形式
+ko	계획 보기	엔진 형식
+zh-Hans	计划视图	引擎格式
+zh-Hant	計畫檢視	引擎格式
+ca	Vista del pla	Format del motor
+eu	Planaren ikuspegia	Motorraren formatua
+gl	Vista do plan	Formato do motor
+cy	Golwg y cynllun	Fformat yr injan
+ga	Amharc an phlean	Formáid an innill
+mt	Dehra tal-pjan	Format tal-magna
+lb	Planusiicht	Format vun der Engine
+rm	Vista dal plan	Format dal motor
+pcm	Plan view	Engine format
