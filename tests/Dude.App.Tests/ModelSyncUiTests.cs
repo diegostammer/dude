@@ -59,6 +59,14 @@ public class ModelSyncUiTests(ModelServer server)
         ]);
         sync.Status.ShouldBe(Localization.Loc.Instance.Format("Model.Sync.Count", 5));
         u.Click(u.TreeRow($"{schema}.customers"));
+        // The two sides and the script are read-only: a click puts the caret there to select and copy.
+        foreach (var side in new[] { "Model.Sync.ModelSide", "Model.Sync.DatabaseSide", "Model.Sync.Script" })
+        {
+            var box = u.Find<TextBox>(T(side));
+            u.Click(box);
+            box.IsReadOnly.ShouldBeTrue();
+        }
+
         u.Find<TextBox>(T("Model.Sync.ModelSide")).Text!.ShouldContain("`email`");
         u.Find<TextBox>(T("Model.Sync.DatabaseSide")).Text!.ShouldNotContain("`email`");
         h.Screenshot("model-sync-compare");
