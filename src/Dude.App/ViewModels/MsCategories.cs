@@ -555,7 +555,7 @@ public static partial class MsCategories
             Choice("provider", "@provider", ["MSOLEDBSQL", "MSOLEDBSQL19", "SQLNCLI11"]).When(t => t["type"] != "SQL Server"),
             Text("data_source", "@datasrc").When(t => t["type"] != "SQL Server"),
             Text("catalog", "@catalog").When(t => t["type"] != "SQL Server"),
-            Text("provider_string", "@provstr", "Encrypt=Optional;TrustServerCertificate=Yes").When(t => t["type"] != "SQL Server"),
+            Text("provider_string", "@provstr", "Encrypt=no;TrustServerCertificate=yes").When(t => t["type"] != "SQL Server"),
             Choice("security", "Ms.F.LinkedSecurity", ["@useself = TRUE", "@rmtuser", "NONE"]),
             Text("remote_user", "@rmtuser").When(t => t["security"] == "@rmtuser"),
             Secret("remote_password", "@rmtpassword").When(t => t["security"] == "@rmtuser"),
@@ -714,7 +714,7 @@ public static partial class MsCategories
         [
             Text("name", "DataSource.Name"),
             Items("events", "Explorer.Events", events),
-            Lines("body", "Design.Field.body", "SET NOCOUNT ON;\nPRINT EVENTDATA().value('(/EVENT_INSTANCE/EventType)[1]', 'nvarchar(100)');"),
+            Lines("body", "Design.Field.body", "SET NOCOUNT ON;\nDECLARE @event nvarchar(100) = EVENTDATA().value('(/EVENT_INSTANCE/EventType)[1]', 'nvarchar(100)');\nPRINT @event;"),
         ]);
     }
 
