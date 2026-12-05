@@ -114,7 +114,7 @@ public abstract partial class BackupToolDocument : SourceDocument
     public IReadOnlyList<Choice<BackupMethod>> Methods { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNative))]
+    [NotifyPropertyChangedFor(nameof(IsNative), nameof(Shows))]
     public partial Choice<BackupMethod> Method { get; set; }
 
     public bool IsNative => Method.Value == BackupMethod.Native;
@@ -229,8 +229,12 @@ public abstract partial class BackupToolDocument : SourceDocument
     /// <summary>The command-line flag behind each option (by option name), shown when the pointer rests on it.</summary>
     public IReadOnlyDictionary<string, string> Flags => FlagNames.ToDictionary(n => n, n => Tools?.FlagOf(n) ?? string.Empty, StringComparer.Ordinal);
 
-    /// <summary>Which options the engine's tools have (by option name): the others are hidden.</summary>
-    public IReadOnlyDictionary<string, bool> Shows => FlagNames.ToDictionary(n => n, n => Tools is not { } tools || tools.FlagOf(n) is not null, StringComparer.Ordinal);
+    /// <summary>
+    /// Which options the engine's tools have (by option name): the others are hidden. The built-in method leaves out owners
+    /// whatever the tools have (MySQL's dump drops DEFINER clauses, which mysqldump has no flag for).
+    /// </summary>
+    public IReadOnlyDictionary<string, bool> Shows => FlagNames.ToDictionary(
+        n => n, n => Tools is not { } tools || tools.FlagOf(n) is not null || (!IsNative && n == nameof(DumpOptions.NoOwner)), StringComparer.Ordinal);
 
     /// <summary>The dump formats the tools write (every format when the engine has no tools).</summary>
     public IReadOnlyList<Choice<DumpFormat>> Formats => [.. BackupDocumentViewModel.FormatChoices().Where(f => Tools?.Formats.Contains(f.Value) != false)];
