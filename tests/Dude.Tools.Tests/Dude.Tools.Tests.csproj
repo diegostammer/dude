@@ -3,7 +3,19 @@
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
     <NoWarn>$(NoWarn);CA1707;CA2007</NoWarn>
+    <!-- SqlClient refuses globalization invariant mode (SQL Server collations need culture data): machines without ICU
+         (DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1) run the tests with the ICU that ships with them. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ICU.ICU4C.Runtime" />
+    <RuntimeHostConfigurationOption Include="System.Globalization.AppLocalIcu" Value="72.1.0.3" />
+    <!-- The tests load DacFx from their own output (the app downloads it on first use). -->
+    <PackageReference Include="Microsoft.SqlServer.DacFx" />
+    <PackageReference Include="Testcontainers" />
+    <!-- The real system dacpac a project's master reference resolves to (restored into the NuGet packages folder). -->
+    <PackageDownload Include="Microsoft.SqlServer.Dacpacs.Master" Version="[160.2.9]" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3.mtp-v2" />
     <PackageReference Include="Shouldly" />
