@@ -3918,7 +3918,7 @@
   source_urls:
   - https://www.heidisql.com/help.php
   variants: []
-  milestone: M4
+  milestone: M8
   acceptance: null
   tests: []
   status: planned
@@ -13529,10 +13529,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/release-notes-22
   variants: []
-  milestone: M4
+  milestone: null
   acceptance: null
   tests: []
-  status: planned
+  status: out-of-scope
 - id: EDIT-0214
   key: sql-editor|drag drop text
   title: Drag and drop text
@@ -36218,7 +36218,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: planned
+  status: equivalent
 - id: ADMN-0002
   key: admin-security|management dialog
   title: User management dialogs
@@ -52311,10 +52311,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/release-notes-azure-data-studio
   variants: []
-  milestone: M4
+  milestone: null
   acceptance: null
   tests: []
-  status: planned
+  status: out-of-scope
 - id: EXTN-0009
   key: extensibility|community theme package
   title: Community theme packages
@@ -53381,10 +53381,10 @@
   source_urls:
   - https://learn.microsoft.com/en-us/ssms/release-notes-21
   variants: []
-  milestone: M4
+  milestone: M9
   acceptance: null
   tests: []
-  status: planned
+  status: equivalent
 - id: EXTN-0074
   key: extensibility|signed plugin registry
   title: Signed plugin registry
@@ -53466,7 +53466,7 @@
   milestone: M4
   acceptance: null
   tests: []
-  status: exception-candidate
+  status: planned
 - id: PLAT-0003
   key: platform-packaging|cros platform desktop application
   title: Cross-platform desktop application

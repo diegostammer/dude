@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3235 distinct features** · by status: equivalent 29, exception-candidate 29, out-of-scope 11, planned 3154, plugin-post-1.0 12
+**3235 distinct features** · by status: equivalent 31, exception-candidate 28, out-of-scope 13, planned 3151, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -28,11 +28,11 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M1 | 95 |
 | M2 | 924 |
 | M3 | 266 |
-| M4 | 487 |
+| M4 | 483 |
 | M5 | 460 |
 | M6 | 202 |
-| M8 | 100 |
-| M9 | 252 |
+| M8 | 101 |
+| M9 | 253 |
 | M10 | 105 |
 | M11 | 17 |
 | M12 | 12 |
@@ -43,7 +43,7 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M16 | 6 |
 | M17 | 6 |
 | post-1.0 | 12 |
-| none | 11 |
+| none | 13 |
 
 Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSMS = SSMS, DBV = DBeaver, TBS = Tabularis, BKS = Beekeeper Studio, DBX = DBX, DBG = DbGate, OSD = Oracle SQL Developer, TBP = TablePro, DVIS = DbVisualizer, ADS = Azure Data Studio, PLSD = PL/SQL Developer, HEI = HeidiSQL, TOAD = TOAD
 
@@ -268,7 +268,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | CONN-0215 | Selectable client library | mariadb, mysql | M3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | CONN-0216 | SSH tunnel via plink or OpenSSH | mariadb, mysql, postgresql | M2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | CONN-0217 | SSL connection settings | generic | M2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
-| CONN-0218 | SQL Server via ODBC with encryption | sqlserver | M4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
+| CONN-0218 | SQL Server via ODBC with encryption | sqlserver | M8 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | CONN-0219 | Oracle and Snowflake via ODBC (experimental) | oracle, snowflake | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | CONN-0220 | Multiple connections in one window | generic | M2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
 | CONN-0221 | Cleartext authentication plugin option | mariadb, mysql | M3 |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |
@@ -844,7 +844,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EDIT-0210 | Line numbers display | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0211 | Scroll bar map mode | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0212 | Fast scroll with modifier | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
-| EDIT-0213 | Compress blank lines | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| EDIT-0213 | Compress blank lines | sqlserver | — |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0214 | Drag and drop text | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0215 | Print scripts and results | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0216 | Associate file extensions with editors | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -3264,7 +3264,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EXTN-0005 | Extensions | oracle | M5 |  |  |  |  |  |  |  |  |  | ✔ |  |  | ✔ |  |  |  |
 | EXTN-0006 | Jupyter Book extensions | generic | M8 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | EXTN-0007 | Provider events hook | generic | M8 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
-| EXTN-0008 | Third-party extensions (SQL Prompt, IntelliCode, Plan Explorer, Idera) | sqlserver | M4 |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
+| EXTN-0008 | Third-party extensions (SQL Prompt, IntelliCode, Plan Explorer, Idera) | sqlserver | — |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |
 | EXTN-0009 | Community theme packages | generic | M8 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
 | EXTN-0010 | Plugin system with tabs and sidebar views | generic | M8 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
 | EXTN-0011 | Plugin manager | generic | M8 |  |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |
@@ -3329,7 +3329,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EXTN-0070 | Dependency viewer plug-in | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |
 | EXTN-0071 | NamedSQL plug-ins | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |
 | EXTN-0072 | FindAll and Sort lines plug-ins | oracle | M5 |  |  |  |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |
-| EXTN-0073 | SMO and DacFx libraries | sqlserver | M4 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
+| EXTN-0073 | SMO and DacFx libraries | sqlserver | M9 |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |  |  |
 | EXTN-0074 | Signed plugin registry | generic | M8 |  |  |  |  |  |  |  |  |  |  | ✔ |  |  |  |  |  |
 | EXTN-0075 | JSON-RPC plugin drivers in any language | generic | M8 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
 | EXTN-0076 | UI extensions and theme plugins | generic | M8 |  |  |  |  |  | ✔ |  |  |  |  |  |  |  |  |  |  |
