@@ -43,26 +43,67 @@ public static class TypeMapping
     /// <summary>PostgreSQL (and standard) names MySQL has a type for as they are.</summary>
     private static readonly Dictionary<string, string> MySqlNames = new(StringComparer.Ordinal)
     {
-        ["bool"] = "boolean", ["boolean"] = "boolean", ["int2"] = "smallint", ["smallint"] = "smallint",
-        ["int4"] = "int", ["integer"] = "int", ["int"] = "int", ["serial"] = "int", ["int8"] = "bigint", ["bigint"] = "bigint", ["bigserial"] = "bigint",
-        ["float4"] = "float", ["real"] = "float", ["float8"] = "double", ["double precision"] = "double",
-        ["bytea"] = "longblob", ["date"] = "date", ["uuid"] = "char(36)", ["json"] = "json", ["jsonb"] = "json",
+        ["bool"] = "boolean",
+        ["boolean"] = "boolean",
+        ["int2"] = "smallint",
+        ["smallint"] = "smallint",
+        ["int4"] = "int",
+        ["integer"] = "int",
+        ["int"] = "int",
+        ["serial"] = "int",
+        ["int8"] = "bigint",
+        ["bigint"] = "bigint",
+        ["bigserial"] = "bigint",
+        ["float4"] = "float",
+        ["real"] = "float",
+        ["float8"] = "double",
+        ["double precision"] = "double",
+        ["bytea"] = "longblob",
+        ["date"] = "date",
+        ["uuid"] = "char(36)",
+        ["json"] = "json",
+        ["jsonb"] = "json",
     };
 
     /// <summary>MySQL types PostgreSQL has one type for, whatever their size.</summary>
     private static readonly Dictionary<string, string> PostgresNames = new(StringComparer.Ordinal)
     {
-        ["tinyint"] = "smallint", ["mediumint"] = "integer", ["float"] = "real", ["double"] = "double precision", ["real"] = "double precision",
-        ["date"] = "date", ["datetime"] = "timestamp", ["timestamp"] = "timestamp", ["time"] = "interval", ["year"] = "smallint", ["bit"] = "bigint", ["json"] = "jsonb",
-        ["binary"] = "bytea", ["varbinary"] = "bytea", ["tinyblob"] = "bytea", ["blob"] = "bytea", ["mediumblob"] = "bytea", ["longblob"] = "bytea",
-        ["geometry"] = "bytea", ["point"] = "bytea", ["linestring"] = "bytea", ["polygon"] = "bytea", ["multipoint"] = "bytea", ["multilinestring"] = "bytea",
-        ["multipolygon"] = "bytea", ["geometrycollection"] = "bytea", ["geomcollection"] = "bytea",
+        ["tinyint"] = "smallint",
+        ["mediumint"] = "integer",
+        ["float"] = "real",
+        ["double"] = "double precision",
+        ["real"] = "double precision",
+        ["date"] = "date",
+        ["datetime"] = "timestamp",
+        ["timestamp"] = "timestamp",
+        ["time"] = "interval",
+        ["year"] = "smallint",
+        ["bit"] = "bigint",
+        ["json"] = "jsonb",
+        ["binary"] = "bytea",
+        ["varbinary"] = "bytea",
+        ["tinyblob"] = "bytea",
+        ["blob"] = "bytea",
+        ["mediumblob"] = "bytea",
+        ["longblob"] = "bytea",
+        ["geometry"] = "bytea",
+        ["point"] = "bytea",
+        ["linestring"] = "bytea",
+        ["polygon"] = "bytea",
+        ["multipoint"] = "bytea",
+        ["multilinestring"] = "bytea",
+        ["multipolygon"] = "bytea",
+        ["geometrycollection"] = "bytea",
+        ["geomcollection"] = "bytea",
     };
 
     /// <summary>MySQL integers whose unsigned range needs the next bigger PostgreSQL type: (signed, unsigned).</summary>
     private static readonly Dictionary<string, (string Signed, string Unsigned)> PostgresIntegers = new(StringComparer.Ordinal)
     {
-        ["smallint"] = ("smallint", "integer"), ["int"] = ("integer", "bigint"), ["integer"] = ("integer", "bigint"), ["bigint"] = ("bigint", "numeric(20)"),
+        ["smallint"] = ("smallint", "integer"),
+        ["int"] = ("integer", "bigint"),
+        ["integer"] = ("integer", "bigint"),
+        ["bigint"] = ("bigint", "numeric(20)"),
     };
 
     private static bool StartsWithAny(string type, params string[] prefixes) => prefixes.Any(p => type.StartsWith(p, StringComparison.Ordinal));
