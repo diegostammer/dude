@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using CommunityToolkit.Mvvm.ComponentModel;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Dude.App.Localization;
 using Dude.Sql.Scripts;
 
