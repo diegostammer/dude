@@ -40,7 +40,28 @@ public partial class MainWindowViewModel
                 _services.ScriptAttachments.Set(saved, file.Target.Selected?.Value);
             }
         };
+        UsePowerShellEditor(file);
+        file.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FileDocumentViewModel.Path))
+            {
+                UsePowerShellEditor(file);
+            }
+        };
         StartFileTimer();
+    }
+
+    /// <summary>A PowerShell script gets the PowerShell editor (again after its name changed); other files lose it.</summary>
+    private void UsePowerShellEditor(FileDocumentViewModel file)
+    {
+        file.PowerShell?.Close();
+        file.PowerShell = PowerShellScriptViewModel.IsScript(file.Path)
+            ? new PowerShellScriptViewModel(file, _services, (pwsh, lines) =>
+            {
+                ShowTool("terminal");
+                Factory.Terminal.Run(pwsh, lines);
+            })
+            : null;
     }
 
     private static bool IsInside(string file, string folder) =>

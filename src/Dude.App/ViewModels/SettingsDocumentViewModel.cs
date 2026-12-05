@@ -191,7 +191,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("keymap", "Settings.KeymapPreset"), Entry("keymap", "Settings.Shortcuts"), Entry("keymap", "Settings.QuickLists"),
         Entry("notifications", "Settings.AutoClose"), Entry("notifications", "Settings.ShowToasts"), Entry("notifications", "Settings.MutedGroups"),
         Entry("language", "Settings.AutoSave"), Entry("language", "Settings.LargeFiles"), Entry("language", "Settings.UseEditorConfig"),
-        Entry("language", "Settings.OfflineDialect"), Entry("terminal", "Settings.TerminalProfiles"), Entry("permissions", "Settings.Page.Permissions"),
+        Entry("language", "Settings.OfflineDialect"), Entry("terminal", "Settings.TerminalProfiles"), Entry("terminal", "Settings.PowerShellPath"), Entry("terminal", "Settings.EditorServicesPath"), Entry("permissions", "Settings.Page.Permissions"),
         Entry("passwords", "Settings.PasswordStorage"), Entry("passwords", "Settings.ConfirmShellCommands"), Entry("passwords", "Settings.EncryptDataSources"),
         Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"), Entry("network", "Settings.SystemCertificates"),
         Entry("connections", "Settings.TemplatesFolder"), Entry("connections", "Settings.SharedFolders"), Entry("tabs", "Settings.FullDataSourceNames"),
@@ -671,6 +671,39 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         var command = parts[1].Split(' ', 2, StringSplitOptions.TrimEntries);
         return new TerminalProfile { Name = parts[0], Command = command[0], Arguments = command.Length > 1 ? command[1] : string.Empty };
     }
+
+    // ---- PowerShell ----------------------------------------------------------------------------
+
+    /// <summary>The pwsh executable the PowerShell editor uses; empty: the one on the PATH.</summary>
+    public string PowerShellExecutable
+    {
+        get => S.PowerShell.Executable;
+        set
+        {
+            S.PowerShell.Executable = value.Trim();
+            Save();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(PowerShellStatus));
+        }
+    }
+
+    /// <summary>The folder of the unzipped PowerShell Editor Services release.</summary>
+    public string PowerShellEditorServices
+    {
+        get => S.PowerShell.EditorServices;
+        set
+        {
+            S.PowerShell.EditorServices = value.Trim();
+            Save();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(PowerShellStatus));
+        }
+    }
+
+    /// <summary>What the PowerShell editor found, or what is missing and where to get it.</summary>
+    public string PowerShellStatus => _services.PowerShell.Setup is var setup && PowerShellLanguage.Problem(setup) is { } problem
+        ? problem
+        : Loc.Instance.Format("Settings.PowerShellFound", setup.Executable!, setup.EditorServices!);
 
     // ---- Permissions ---------------------------------------------------------------------------
 

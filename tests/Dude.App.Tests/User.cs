@@ -107,6 +107,31 @@ public sealed class User
         Harness.Pump();
     });
 
+    /// <summary>Clicks <paramref name="control"/> at <paramref name="at"/> (in the control's own coordinates), such as a line of a gutter.</summary>
+    public void ClickAt(Control control, Point at) => Operate(() =>
+    {
+        Harness.Pump();
+        var surface = TopLevel.GetTopLevel(control) ?? throw new InvalidOperationException("The control is not on screen.");
+        Shown(control).ShouldBeTrue($"{control.GetType().Name} is not visible or not enabled");
+        var point = control.TranslatePoint(at, surface) ?? throw new InvalidOperationException("The control has no position on screen.");
+        UiCoverage.RecordControl(control);
+        surface.MouseMove(point);
+        surface.MouseDown(point, MouseButton.Left);
+        surface.MouseUp(point, MouseButton.Left);
+        Harness.Pump();
+    });
+
+    /// <summary>Moves the mouse onto <paramref name="control"/> at <paramref name="at"/> and leaves it there (hover help appears).</summary>
+    public void Hover(Control control, Point at) => Operate(() =>
+    {
+        Harness.Pump();
+        var surface = TopLevel.GetTopLevel(control) ?? throw new InvalidOperationException("The control is not on screen.");
+        var point = control.TranslatePoint(at, surface) ?? throw new InvalidOperationException("The control has no position on screen.");
+        UiCoverage.RecordControl(control);
+        surface.MouseMove(point);
+        Harness.Pump();
+    });
+
     /// <summary>Clicks the visible control named <paramref name="name"/> (button, menu item, text…).</summary>
     public void Click(string name) => Click(Find<Control>(name));
 
