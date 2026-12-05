@@ -443,6 +443,9 @@ public sealed partial class SqlServerModelSql : IModelSql
     internal static bool IsConstraint(ModelIndex index) =>
         index.Kind == IndexKind.Primary || (index.Kind == IndexKind.Unique && index.Included.Count == 0 && index.Filter is null && index.Options is null);
 
+    /// <summary>Quoted names separated by commas.</summary>
+    private static string Names(IEnumerable<string> names) => string.Join(", ", names.Select(n => Q(n)));
+
     private static string Parts(ModelIndex index) => string.Join(", ", index.Columns.Select(c => Q(c.Column) + (c.Descending ? " DESC" : string.Empty)));
 
     private static string ClusterWord(bool? clustered) => clustered switch
@@ -490,7 +493,7 @@ public sealed partial class SqlServerModelSql : IModelSql
             IndexKind.Json => $"CREATE JSON INDEX {name} ON {on} ({Q(index.Columns.Select(c => c.Column).FirstOrDefault() ?? string.Empty)}){options};",
             IndexKind.Vector => $"CREATE VECTOR INDEX {name} ON {on} ({Q(index.Columns.Select(c => c.Column).FirstOrDefault() ?? string.Empty)}){options};",
             _ => $"CREATE{(index.Kind == IndexKind.Unique ? " UNIQUE" : string.Empty)}{ClusterWord(index.Clustered)} INDEX {name} ON {on} ({Parts(index)})"
-                + (index.Included.Count > 0 ? $" INCLUDE ({string.Join(", ", index.Included.Select(Q))})" : string.Empty) + filter + options + ";",
+                + (index.Included.Count > 0 ? $" INCLUDE ({Names(index.Included)})" : string.Empty) + filter + options + ";",
         };
     }
 
@@ -506,8 +509,7 @@ public sealed partial class SqlServerModelSql : IModelSql
             text.Append("CONSTRAINT ").Append(Q(key.Name)).Append(' ');
         }
 
-        text.Append("FOREIGN KEY (").AppendJoin(", ", key.Columns.Select(Q)).Append(") REFERENCES ").Append(referenced)
-            .Append(" (").AppendJoin(", ", key.ReferencedColumns.Select(Q)).Append(')');
+        text.Append("FOREIGN KEY (").Append(Names(key.Columns)).Append(") REFERENCES ").Append(referenced).Append(" (").Append(Names(key.ReferencedColumns)).Append(')');
         text.Append(Rule(key.OnDelete) is { } onDelete ? " ON DELETE " + onDelete : string.Empty);
         text.Append(Rule(key.OnUpdate) is { } onUpdate ? " ON UPDATE " + onUpdate : string.Empty);
         return text.ToString();

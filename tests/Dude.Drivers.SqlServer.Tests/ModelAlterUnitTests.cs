@@ -179,6 +179,10 @@ public sealed class ModelAlterUnitTests
         script.ShouldNotContain("INSERT INTO");
         script.ShouldNotContain("IDENTITY_INSERT");
 
+        // A table rebuilt into partitions of its own: the function takes the column's type.
+        var split = Sql.AlterScript("dbo", after, Edit(after, t => t.Partitioning = new ModelPartitioning { Method = "RANGE LEFT", Expression = "other", Partitions = [new ModelPartition { Name = "p1", Values = "5" }] }), Options);
+        split.ShouldContain("CREATE PARTITION FUNCTION [pf_log] (INT) AS RANGE LEFT FOR VALUES (5);", Case.Sensitive, split);
+
         // A memory-optimized table is rebuilt outside a transaction, either way; its rows come back without identity values to keep.
         var warm = Table("warm", Column("id", notNull: true));
         warm.MemoryOptimized = true;

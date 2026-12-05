@@ -170,7 +170,7 @@ public sealed partial class SqlServerModelSql
                         Name = s.Name.Value,
                         Kind = s.Unique ? IndexKind.Unique : IndexKind.Index,
                         Clustered = s.Clustered,
-                        Columns = [.. s.Columns.Select(IndexColumn)],
+                        Columns = IndexColumns(s.Columns),
                         Included = [.. s.IncludeColumns.Select(c => c.MultiPartIdentifier.Identifiers[^1].Value)],
                         Filter = s.FilterPredicate is { } filter ? Unwrap(Text(filter)) : null,
                     });
@@ -302,6 +302,8 @@ public sealed partial class SqlServerModelSql
                 ? schema + "." + name.BaseIdentifier.Value
                 : name.BaseIdentifier.Value;
 
+        private static List<ModelIndexColumn> IndexColumns(IList<ColumnWithSortOrder> columns) => [.. columns.Select(IndexColumn)];
+
         private static ModelIndexColumn IndexColumn(ColumnWithSortOrder column) => new()
         {
             Column = column.Column.MultiPartIdentifier.Identifiers[^1].Value,
@@ -329,24 +331,9 @@ public sealed partial class SqlServerModelSql
                 Constraints(table, definition, schema.Name);
                 foreach (var index in definition.Indexes)
                 {
-                    var kind = index.IndexType?.IndexTypeKind;
-                    table.Indexes.Add(new ModelIndex
-                    {
-                        Name = index.Name.Value,
-                        Kind = kind is IndexTypeKind.ClusteredColumnStore or IndexTypeKind.NonClusteredColumnStore ? IndexKind.Columnstore : index.Unique ? IndexKind.Unique : IndexKind.Index,
-                        Clustered = kind switch
-                        {
-                            IndexTypeKind.Clustered or IndexTypeKind.ClusteredColumnStore => true,
-                            IndexTypeKind.NonClustered or IndexTypeKind.NonClusteredHash or IndexTypeKind.NonClusteredColumnStore => false,
-                            _ => null,
-                        },
-                        Using = kind == IndexTypeKind.NonClusteredHash ? "HASH" : null,
-                        BucketCount = BucketCount(index.IndexOptions),
-                        Columns = [.. index.Columns.Select(IndexColumn)],
-                        Included = [.. index.IncludeColumns.Select(c => c.MultiPartIdentifier.Identifiers[^1].Value)],
-                        Filter = index.FilterPredicate is { } filter ? Unwrap(Text(filter)) : null,
-                    });
-                }            }
+                    table.Indexes.Add(Inline(index, IndexColumns(index.Columns)));
+                }
+            }
 
             foreach (var option in statement.Options)
             {
@@ -392,6 +379,23 @@ public sealed partial class SqlServerModelSql
             options.OfType<IndexExpressionOption>().FirstOrDefault(o => o.OptionKind == IndexOptionKind.BucketCount) is { Expression: { } count }
                 && int.TryParse(Text(count), System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
 
+        /// <summary>An index written in CREATE TABLE, on its columns (or on the column it follows).</summary>
+        private static ModelIndex Inline(IndexDefinition index, List<ModelIndexColumn> columns)
+        {
+            var kind = index.IndexType.IndexTypeKind;
+            return new ModelIndex
+            {
+                Name = index.Name.Value,
+                Kind = kind is IndexTypeKind.ClusteredColumnStore or IndexTypeKind.NonClusteredColumnStore ? IndexKind.Columnstore : index.Unique ? IndexKind.Unique : IndexKind.Index,
+                Clustered = kind is null ? null : kind is IndexTypeKind.Clustered or IndexTypeKind.ClusteredColumnStore,
+                Using = kind == IndexTypeKind.NonClusteredHash ? "HASH" : null,
+                BucketCount = BucketCount(index.IndexOptions),
+                Columns = columns,
+                Included = [.. index.IncludeColumns.Select(c => c.MultiPartIdentifier.Identifiers[^1].Value)],
+                Filter = index.FilterPredicate is { } filter ? Unwrap(Text(filter)) : null,
+            };
+        }
+
         private static ModelColumn Column(ModelTable table, ColumnDefinition column, string schema)
         {
             var model = new ModelColumn
@@ -406,12 +410,9 @@ public sealed partial class SqlServerModelSql
                 Generated = column.ComputedColumnExpression is { } computed ? Unwrap(Text(computed)) : null,
                 Stored = column.IsPersisted,
                 Sparse = column.StorageOptions?.SparseOption == SparseColumnOption.Sparse,
-                GeneratedAlways = column.GeneratedAlways switch
-                {
-                    GeneratedAlwaysType.RowStart => "ROW START",
-                    GeneratedAlwaysType.RowEnd => "ROW END",
-                    _ => null,
-                },
+                GeneratedAlways = column.GeneratedAlways == GeneratedAlwaysType.RowStart ? "ROW START"
+                    : column.GeneratedAlways == GeneratedAlwaysType.RowEnd ? "ROW END"
+                    : null,
                 Hidden = column.IsHidden,
             };
             foreach (var constraint in column.Constraints)
@@ -428,22 +429,15 @@ public sealed partial class SqlServerModelSql
                     case CheckConstraintDefinition check:
                         table.Checks.Add(new ModelCheck { Name = check.ConstraintIdentifier?.Value ?? string.Empty, Expression = Unwrap(Text(check.CheckCondition)) });
                         break;
-                    case ForeignKeyConstraintDefinition foreign:
-                        table.ForeignKeys.Add(Foreign(foreign, [model.Name], schema));
+                    default: // a column takes no other constraint: its default is DefaultConstraint
+                        table.ForeignKeys.Add(Foreign((ForeignKeyConstraintDefinition)constraint, [model.Name], schema));
                         break;
                 }
             }
 
             if (column.Index is { } index)
             {
-                table.Indexes.Add(new ModelIndex
-                {
-                    Name = index.Name.Value,
-                    Kind = index.Unique ? IndexKind.Unique : IndexKind.Index,
-                    Using = index.IndexType?.IndexTypeKind == IndexTypeKind.NonClusteredHash ? "HASH" : null,
-                    BucketCount = BucketCount(index.IndexOptions),
-                    Columns = [new ModelIndexColumn { Column = model.Name }],
-                });
+                table.Indexes.Add(Inline(index, [new ModelIndexColumn { Column = model.Name }]));
             }
 
             model.NotNull |= model.AutoIncrement && column.Constraints.OfType<NullableConstraintDefinition>().All(n => !n.Nullable);
@@ -490,7 +484,7 @@ public sealed partial class SqlServerModelSql
                 switch (constraint)
                 {
                     case UniqueConstraintDefinition unique:
-                        table.Indexes.Add(Key(unique, [.. unique.Columns.Select(IndexColumn)]));
+                        table.Indexes.Add(Key(unique, IndexColumns(unique.Columns)));
                         foreach (var column in unique.IsPrimaryKey ? unique.Columns : [])
                         {
                             table.Column(column.Column.MultiPartIdentifier.Identifiers[^1].Value)?.Let(c => c.NotNull = true);
@@ -536,29 +530,34 @@ public sealed partial class SqlServerModelSql
             foreach (var option in statement.SequenceOptions)
             {
                 var value = option is ScalarExpressionSequenceOption { OptionValue: { } expression } ? Text(expression) : null;
-                switch (option.OptionKind)
+                if (option is DataTypeSequenceOption type)
                 {
-                    case SequenceOptionKind.As:
-                        sequence.Type = TypeText(((DataTypeSequenceOption)option).DataType);
-                        break;
-                    case SequenceOptionKind.Start:
-                        sequence.Start = value;
-                        break;
-                    case SequenceOptionKind.Increment:
-                        sequence.Increment = value;
-                        break;
-                    case SequenceOptionKind.MinValue:
-                        sequence.Minimum = option.NoValue ? null : value;
-                        break;
-                    case SequenceOptionKind.MaxValue:
-                        sequence.Maximum = option.NoValue ? null : value;
-                        break;
-                    case SequenceOptionKind.Cycle:
-                        sequence.Cycle = !option.NoValue;
-                        break;
-                    case SequenceOptionKind.Cache:
-                        sequence.Cache = option.NoValue ? "0" : value;
-                        break;
+                    sequence.Type = TypeText(type.DataType);
+                }
+                else if (option.OptionKind == SequenceOptionKind.Start)
+                {
+                    sequence.Start = value;
+                }
+                else if (option.OptionKind == SequenceOptionKind.Increment)
+                {
+                    sequence.Increment = value;
+                }
+                else if (option.OptionKind == SequenceOptionKind.MinValue)
+                {
+                    sequence.Minimum = option.NoValue ? null : value;
+                }
+                else if (option.OptionKind == SequenceOptionKind.MaxValue)
+                {
+                    sequence.Maximum = option.NoValue ? null : value;
+                }
+                else if (option.OptionKind == SequenceOptionKind.Cycle)
+                {
+                    sequence.Cycle = !option.NoValue;
+                }
+                else
+                {
+                    // CACHE: CREATE SEQUENCE takes no other option.
+                    sequence.Cache = option.NoValue ? "0" : value;
                 }
             }
 
@@ -569,7 +568,7 @@ public sealed partial class SqlServerModelSql
         private void Grant(GrantStatement statement)
         {
             var target = statement.SecurityTargetObject;
-            var parts = target?.ObjectName?.MultiPartIdentifier.Identifiers.Select(i => i.Value).ToList() ?? [];
+            var parts = target?.ObjectName.MultiPartIdentifier.Identifiers.Select(i => i.Value).ToList() ?? [];
             var (schema, name) = target?.ObjectKind == SecurityObjectKind.Schema ? (parts[^1], "*")
                 : parts.Count == 0 ? ("*", "*")
                 : (parts.Count > 1 ? parts[^2] : defaultSchema, parts[^1]);

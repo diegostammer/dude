@@ -122,10 +122,16 @@ public sealed class ModelScriptUnitTests
         EXEC sp_addextendedproperty N'MS_Description', N'Extra', N'SCHEMA', N'dbo', NULL, NULL, NULL, NULL, N'more';
         CREATE TYPE plain FROM int;
         CREATE TABLE plain_table (
-            id int NOT NULL INDEX ix_plain_id,
-            age int NULL CHECK (age > 0),
+            id int IDENTITY(1, 1) NOT NULL INDEX ix_plain_id,
+            age int NULL CHECK (age > 0) INDEX ix_plain_age NONCLUSTERED,
             parent int NULL REFERENCES plain_table (id),
-            CONSTRAINT pk_gone PRIMARY KEY (gone)
+            CONSTRAINT pk_gone PRIMARY KEY (gone),
+            INDEX ix_plain_u UNIQUE NONCLUSTERED (age) WHERE age > 1,
+            INDEX ix_plain_cs NONCLUSTERED COLUMNSTORE (age, parent)
+        );
+        CREATE TABLE plain_ids (
+            n int IDENTITY,
+            INDEX ix_ids CLUSTERED (n)
         );
         ALTER TABLE plain_table ADD CONSTRAINT fk_plain FOREIGN KEY (parent) REFERENCES dbo.plain_table (id);
         ALTER TABLE plain_table ADD CONSTRAINT df_gone DEFAULT 0 FOR gone;
@@ -181,7 +187,11 @@ public sealed class ModelScriptUnitTests
         (dbo.Table("kept")!.HistoryTable, dbo.Table("kept")!.Filegroup).ShouldBe(("dbo.kept_log", (string?)null));
         dbo.Table("empty_default")!.Filegroup.ShouldBe("default");
         var plain = dbo.Table("plain_table")!;
-        plain.Indexes.Select(i => (i.Name, i.Clustered)).ShouldBe([("ix_plain_id", (bool?)null), ("pk_gone", null)]);
+        plain.Indexes.Select(i => (i.Name, i.Clustered)).ShouldBe([("ix_plain_id", (bool?)null), ("ix_plain_age", false), ("pk_gone", null), ("ix_plain_u", false), ("ix_plain_cs", false)]);
+        (plain.Column("id")!.IdentitySeed, plain.Column("id")!.IdentityIncrement, plain.Indexes[^1].Kind).ShouldBe(((string?)null, (string?)null, IndexKind.Columnstore), "IDENTITY(1, 1) is the default");
+        var ids = dbo.Table("plain_ids")!;
+        (ids.Columns.Single().AutoIncrement, ids.Columns.Single().IdentitySeed, ids.Indexes.Single().Clustered).ShouldBe((true, (string?)null, (bool?)true));
+        plain.Indexes[^2].ShouldSatisfyAllConditions(i => i.Kind.ShouldBe(IndexKind.Unique), i => i.Filter.ShouldBe("age > 1"));
         (plain.Checks.Single().Name, plain.ForeignKeys.Count, plain.ForeignKeys[1].ReferencedSchema).ShouldBe((string.Empty, 2, (string?)null));
         plain.Columns.ShouldAllBe(c => c.GeneratedAlways == null && c.Comment == null);
         dbo.Views.Single().ShouldSatisfyAllConditions(v => v.CheckOption.ShouldBeNull(), v => v.Comment.ShouldBeNull());
@@ -189,7 +199,7 @@ public sealed class ModelScriptUnitTests
         var sessions = dbo.Table("sessions")!;
         (sessions.MemoryOptimized, sessions.Durability).ShouldBe((true, "SCHEMA_ONLY"));
         sessions.Indexes.Select(i => (i.Name, i.Kind, i.Using, i.BucketCount, i.Clustered)).ShouldBe([
-            ("pk_sessions", IndexKind.Primary, "HASH", (int?)64, (bool?)false), ("ix_token", IndexKind.Index, "HASH", 32, null), ("ix_cold", IndexKind.Columnstore, null, null, true)]);
+            ("pk_sessions", IndexKind.Primary, "HASH", (int?)64, (bool?)false), ("ix_token", IndexKind.Index, "HASH", 32, false), ("ix_cold", IndexKind.Columnstore, null, null, true)]);
         var carts = dbo.Table("carts")!;
         carts.Durability.ShouldBe("SCHEMA_AND_DATA");
         carts.Indexes.Select(i => (i.Kind, i.Using, i.BucketCount)).ShouldBe([(IndexKind.Primary, (string?)null, (int?)null), (IndexKind.Unique, "HASH", 16)]);

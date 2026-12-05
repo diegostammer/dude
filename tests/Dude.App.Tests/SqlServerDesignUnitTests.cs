@@ -19,6 +19,8 @@ public class SqlServerDesignUnitTests
         var designer = Designer(SqlServerModelSql.Instance, table);
         designer.AddIndex();
         var index = designer.Indexes.Single();
+        index.Clustering = "CLUSTERED";
+        (index.Index.Clustered, index.Clustering).ShouldBe((true, "CLUSTERED"));
         index.Clustering = "NONCLUSTERED";
         (index.Index.Clustered, index.Clustering).ShouldBe((false, "NONCLUSTERED"));
         index.Clustering = string.Empty;
@@ -29,6 +31,11 @@ public class SqlServerDesignUnitTests
         index.Index.BucketCount.ShouldBeNull();
         designer.HasIndexExtras.ShouldBeTrue("SQL Server has JSON and vector indexes");
 
+        designer.PartitionScheme = "ps";
+        (table.Partitioning, designer.PartitionScheme).ShouldBe((null, string.Empty), "no scheme without partitioning");
+        designer.PartitionMethod = "RANGE LEFT";
+        designer.AddPartition();
+        table.Partitioning!.Partitions.Single().Values.ShouldBe("0", "a boundary of a partition function");
         designer.PartitionMethod = "SCHEME";
         designer.PartitionScheme = "ps";
         designer.PartitionScheme = "  ";
