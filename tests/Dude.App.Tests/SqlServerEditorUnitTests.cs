@@ -112,6 +112,24 @@ public class SqlServerEditorUnitTests
     }
 
     [AvaloniaFact]
+    [Feature("EXEC-0147")]
+    public void A_group_query_needs_a_folder_and_someone_to_open_it()
+    {
+        using var h = new Harness();
+        var explorer = new ExplorerToolViewModel(h.Services);
+        Saved(h, "Member");
+        h.Services.DataSources.Save(h.Services.DataSources.All.Single() with { Folder = "Fleet" });
+        explorer.Selected = null;
+        explorer.QueryGroup();
+        explorer.Selected = new FolderNode("Fleet");
+        explorer.QueryGroup();
+        GroupConsoleRequest? asked = null;
+        explorer.GroupConsoleRequested += (_, request) => asked = request;
+        explorer.QueryGroup();
+        asked.ShouldNotBeNull().Members.Single().Name.ShouldBe("Member");
+    }
+
+    [AvaloniaFact]
     [Feature("EXEC-0004")]
     public void History_entries_go_into_no_console_when_none_is_active()
     {

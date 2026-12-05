@@ -133,6 +133,9 @@ public sealed class MessageNode(string text, string icon) : ExplorerNode
     public override string Icon => icon;
 }
 
+/// <summary>A console wanted on a folder's data sources: the folder's name and its members.</summary>
+public sealed record GroupConsoleRequest(string Folder, IReadOnlyList<DataSource> Members);
+
 /// <summary>A folder of data sources, with its own colour (inherited by subfolders) and icon.</summary>
 public sealed class FolderNode(string path, string? color = null, string? icon = null) : ExplorerNode
 {
@@ -219,6 +222,20 @@ public sealed partial class ExplorerToolViewModel : Tool
 
     /// <summary>Raised to query a table or view in a new console.</summary>
     public event EventHandler<ObjectNode>? QueryRequested;
+
+    /// <summary>A console on every data source of a folder (with its subfolders) is wanted.</summary>
+    public event EventHandler<GroupConsoleRequest>? GroupConsoleRequested;
+
+    /// <summary>Opens a console that runs on every data source of the selected folder and its subfolders.</summary>
+    [RelayCommand]
+    public void QueryGroup()
+    {
+        if (Selected is FolderNode folder
+            && Services.DataSources.InFolder(folder.Path, recursive: true).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList() is { Count: > 0 } members)
+        {
+            GroupConsoleRequested?.Invoke(this, new GroupConsoleRequest(folder.Label, members));
+        }
+    }
 
     /// <summary>The filter narrows data sources by name and, in loaded data sources, objects by name (opening what matches).</summary>
     partial void OnFilterChanged(string value)

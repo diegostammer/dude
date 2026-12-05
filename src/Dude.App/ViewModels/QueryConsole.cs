@@ -1663,6 +1663,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             return;
         }
 
+        if (IsGroupConsole)
+        {
+            await RunOnGroupAsync(script).ConfigureAwait(true);
+            return;
+        }
+
         IsRunning = true;
         IsBusy = true;
         _running = new CancellationTokenSource();
@@ -1970,9 +1976,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     {
         _psql?.Kill(entireProcessTree: true);
         Question?.Decline();
-        if (_connecting)
+        if (_connecting || IsGroupConsole)
         {
-            _running?.Cancel(); // a connection still being made
+            _running?.Cancel(); // a connection still being made, or a group's runs
         }
         else if (_connection is { } connection)
         {

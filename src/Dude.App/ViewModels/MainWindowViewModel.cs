@@ -35,6 +35,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         RefreshRecentModels();
         Factory.Explorer.EditRequested += (_, source) => OpenDataSourceEditor(source);
         Factory.Explorer.ConsoleRequested += (_, source) => OpenConsole(source);
+        Factory.Explorer.GroupConsoleRequested += (_, request) =>
+        {
+            var console = OpenConsole(request.Members[0]);
+            console.Group = request.Members;
+            console.CustomTitle = Loc.Instance.Format("Console.GroupTitle", request.Folder, request.Members.Count);
+        };
         Factory.Explorer.OpenRequested += (_, node) => OpenObject(node);
         Factory.Explorer.QueryRequested += (_, node) => QueryObject(node);
         Factory.Explorer.SelectTopRequested += (_, node) => SelectTop(node);

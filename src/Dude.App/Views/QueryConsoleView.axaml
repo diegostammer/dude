@@ -341,6 +341,7 @@
           <TextBlock Text="{Binding StatusDatabase}" Name="StatusDatabase" />
           <TextBlock Text="{Binding StatusElapsed}" Name="StatusElapsed" />
           <TextBlock Text="{Binding StatusRows}" Name="StatusRows" />
+          <TextBlock Text="{Binding GroupStatus}" Name="GroupStatus" IsVisible="{Binding IsGroupConsole}" />
         </StackPanel>
       </DockPanel>
     </Border>

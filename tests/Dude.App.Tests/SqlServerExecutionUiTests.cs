@@ -219,6 +219,75 @@ public sealed class SqlServerExecutionUiTests(SqlServerUi ms)
     }
 
     [AvaloniaFact]
+    [Feature("EXEC-0147", "EXEC-0148")]
+    public async Task A_query_on_a_folder_runs_on_every_server_at_once_and_counts_those_connected()
+    {
+        var db = await ms.NewDatabaseAsync("grp");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            ms.Add(h, "Alpha", database: "master", folder: "Fleet");
+            ms.Add(h, "Beta", database: db, folder: "Fleet/East");
+            int closed;
+            using (var probe = new TcpListener(IPAddress.Loopback, 0))
+            {
+                probe.Start();
+                closed = ((IPEndPoint)probe.LocalEndpoint).Port;
+            }
+
+            h.Services.DataSources.Save(new Core.Connections.DataSource
+            {
+                Name = "Gamma", Folder = "Fleet", DriverId = "sqlserver", Host = "127.0.0.1", Port = closed, User = "sa", Database = "master",
+                PasswordSource = Core.Connections.PasswordSource.None, ConnectTimeoutSeconds = 3,
+            });
+            ms.Add(h, "Elsewhere", database: "master");
+
+            u.ChooseFromMenu(u.TreeRow("Fleet"), T("Explorer.QueryGroup"));
+            var console = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>();
+            console.Group.Select(s => s.Name).ShouldBe(["Alpha", "Beta", "Gamma"]);
+            console.Title.ShouldStartWith(Localization.Loc.Instance.Format("Console.GroupTitle", "Fleet", 3));
+            h.In<TextBlock>(console, "GroupStatus").Text.ShouldBe(Localization.Loc.Instance.Format("Console.GroupConnected", 0, 3));
+
+            // One statement, every server at once: one result with the server's name first.
+            u.Write(h, console, "PRINT 'hi';\nSELECT DB_NAME() AS db;");
+            u.Click(h.In<Button>(console, T("Console.RunScript")));
+            await Settled(console, () => console.Output.Any(o => o.StartsWith("Ran on", StringComparison.Ordinal)), "the group run");
+            var result = console.Results.ShouldHaveSingleItem();
+            result.Columns.Select(c => c.Name).ShouldBe([T("Console.GroupServer"), "db"]);
+            result.Rows.Select(r => $"{r[0]}={r[1]}").Order().ShouldBe(["Alpha=master", $"Beta={db}"]);
+            console.Output.ShouldContain(o => o.StartsWith("Gamma: ", StringComparison.Ordinal));
+            console.Output.ShouldContain("Alpha: hi");
+            h.In<TextBlock>(console, "GroupStatus").Text.ShouldBe(Localization.Loc.Instance.Format("Console.GroupConnected", 2, 3));
+            h.Screenshot("mssql-group-query");
+
+            // An error on each server (the run goes on as the console says), then a run cancelled on all.
+            SetOnError(u, h, console, "Continue");
+            u.Write(h, console, "SELECT 1/0 AS x;");
+            u.Click(h.In<Button>(console, T("Console.RunScript")));
+            await Settled(console, () => console.Output.Count(o => o.StartsWith("Ran on", StringComparison.Ordinal)) == 2, "the failing run");
+            console.Output.ShouldContain(o => o.StartsWith("Alpha: ", StringComparison.Ordinal) && o.Contains("zero", StringComparison.OrdinalIgnoreCase));
+            u.Write(h, console, "WAITFOR DELAY '00:01:00';");
+            u.Click(h.In<Button>(console, T("Console.RunScript")));
+            await Until(() => console.GroupConnected == 2, "the servers to be reached");
+            u.Click(h.In<Button>(console, T("Console.Cancel")));
+            await Settled(console, () => console.Output.Contains(T("Console.Cancelled")), "the cancel");
+
+            // A folder without data sources opens nothing.
+            var consoles = h.ViewModel.Factory.OpenDocuments.Count;
+            h.Services.DataSources.CreateFolder("Empty");
+            Harness.Pump();
+            u.ChooseFromMenu(u.TreeRow("Empty"), T("Explorer.QueryGroup"));
+            h.ViewModel.Factory.OpenDocuments.Count.ShouldBe(consoles);
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await ms.DropDatabaseAsync(db);
+        }
+    }
+
+    [AvaloniaFact]
     [Feature("EXEC-0019")]
     public async Task A_long_run_posts_a_notification_when_it_ends()
     {
