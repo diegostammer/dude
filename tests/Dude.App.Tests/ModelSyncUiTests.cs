@@ -178,7 +178,7 @@ public class ModelFromDatabaseUiTests(ModelServer server)
         u.Tap(T("Model.LoadObjects"));
         await Until(() => reverse.IsIdle && reverse.HasObjects, "the database's objects");
         u.Tap(T("Model.Import"));
-        model.Model.Schemas.ShouldContain(s => s.Name == "shop" && s.Tables.Any(t => t.Name == "customers"));
+        await Until(() => reverse.IsIdle && model.Model.Schemas.Any(s => s.Name == "shop" && s.Tables.Any(t => t.Name == "customers")), "the objects to be imported");
         var entry = h.Services.Settings.Current.RecentModels.ShouldHaveSingleItem();
         (entry.Path, entry.DataSource).ShouldBe((model.Path, "Shop"));
         h.ViewModel.Factory.Welcome.RecentModels.Single().Detail.ShouldEndWith(" · Shop");

@@ -165,6 +165,8 @@ public class ModelMySqlUiTests(ModelServer server)
         u.Check(T("Model.PlaceOnDiagram"));
         h.Screenshot("model-reverse-engineer");
         u.Tap(T("Model.Import"));
+        await Until(() => reverse.IsIdle && reverse.Status.Length > 0 && model.Model.Schemas.Any(s => s.Name == "shop"), "the objects to be imported");
+        reverse.StatusIsError.ShouldBeFalse(reverse.Status);
         var shop = model.Model.Schemas.Single(s => s.Name == "shop");
         shop.Tables.Select(t => t.Name).Order().ShouldBe(["customers", "orders"]);
         shop.Views.ShouldBeEmpty("the view was left out");

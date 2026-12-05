@@ -65,8 +65,8 @@ public static class CatalogImport
     }
 
     /// <summary>
-    /// Merges a model read from a script into <paramref name="model"/>: schemas, tables, views, routines, users and data
-    /// types, by the rule for objects it already has.
+    /// Merges a model read from a script into <paramref name="model"/>: schemas, tables, views, routines, sequences,
+    /// synonyms, users and data types, by the rule for objects it already has.
     /// </summary>
     public static ImportSummary Merge(DataModel model, DataModel imported, ConflictRule rule)
     {
@@ -85,7 +85,11 @@ public static class CatalogImport
             outcomes.AddRange(source.Tables.Select(t => Place(schema.Tables, t, rule, x => x.Name, (x, n) => x.Name = n, (o, n) => n.Id = o.Id)));
             outcomes.AddRange(source.Views.Select(v => Place(schema.Views, v, rule, x => x.Name, (x, n) => x.Name = n, (o, n) => n.Id = o.Id)));
             outcomes.AddRange(source.Routines.Select(r => Place(schema.Routines, r, rule, x => x.Name, (x, n) => x.Name = n, (o, n) => n.Id = o.Id)));
+            outcomes.AddRange(source.Sequences.Select(q => Place(schema.Sequences, q, rule, x => x.Name, (x, n) => x.Name = n, (o, n) => n.Id = o.Id)));
+            outcomes.AddRange(source.Synonyms.Select(y => Place(schema.Synonyms, y, rule, x => x.Name, (x, n) => x.Name = n, (o, n) => n.Id = o.Id)));
         }
+
+        outcomes.AddRange(imported.DataTypes.Select(t => Place(model.DataTypes, t, rule, x => x.Name, (x, n) => x.Name = n, (o, n) => n.Id = o.Id)));
 
         foreach (var user in imported.Users)
         {

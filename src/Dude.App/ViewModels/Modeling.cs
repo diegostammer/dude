@@ -23,13 +23,13 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
     private readonly AppServices _services;
     private readonly DispatcherTimer _autoSave;
 
-    public ModelDocumentViewModel(AppServices services, string path, string? id = null)
+    public ModelDocumentViewModel(AppServices services, string path, string? id = null, string? engine = null)
         : base(KindName, id ?? IdFor(path), System.IO.Path.GetFileNameWithoutExtension(path))
     {
         ArgumentNullException.ThrowIfNull(services);
         _services = services;
         Path = System.IO.Path.GetFullPath(path);
-        Model = File.Exists(Path) ? ModelFile.Load(Path) : NewModel(System.IO.Path.GetFileNameWithoutExtension(Path));
+        Model = File.Exists(Path) ? ModelFile.Load(Path) : NewModel(System.IO.Path.GetFileNameWithoutExtension(Path), engine ?? "mysql", services.Drivers.Get(engine ?? "mysql").ModelSql!);
         History = new ModelHistory(services.Settings.Current.Modeling.UndoSteps);
         Options = new ModelOptionsViewModel(this);
         if (!File.Exists(Path))
@@ -44,13 +44,47 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
         SelectedPage = Pages[0];
     }
 
-    /// <summary>A model with one schema and one diagram, as File › New model makes it.</summary>
-    public static DataModel NewModel(string name) => new()
+    /// <summary>A MySQL model with one schema and one diagram, as File › New model makes it.</summary>
+    public static DataModel NewModel(string name) => NewModel(name, "mysql", Drivers.MySql.MySqlModelSql.Instance);
+
+    /// <summary>A model of an engine with its default schema, naming defaults and target version, and one diagram.</summary>
+    public static DataModel NewModel(string name, string engine, IModelSql sql)
     {
-        Name = name,
-        Schemas = [new ModelSchema { Name = "mydb", Charset = "utf8mb4" }],
-        Diagrams = [new ModelDiagram { Name = Loc.Instance["Model.MainDiagram"] }],
-    };
+        ArgumentNullException.ThrowIfNull(sql);
+        var model = new DataModel
+        {
+            Name = name,
+            Engine = engine,
+            Schemas = [new ModelSchema { Name = sql.DefaultSchema, Charset = sql.Features.HasFlag(ModelFeatures.Charsets) ? "utf8mb4" : null }],
+            Diagrams = [new ModelDiagram { Name = Loc.Instance["Model.MainDiagram"] }],
+        };
+        sql.ApplyDefaults(model.Options);
+        return model;
+    }
+
+    /// <summary>The model has no tables, views, routines, sequences or synonyms yet.</summary>
+    public bool HasNoObjects => Model.Schemas.All(s => s.Tables.Count + s.Views.Count + s.Routines.Count + s.Sequences.Count + s.Synonyms.Count == 0);
+
+    /// <summary>
+    /// Makes an empty model one of another engine (a model made from a database takes the database's): its empty schemas
+    /// give way to the engine's default one, and its options take the engine's defaults.
+    /// </summary>
+    public void UseEngine(string engine)
+    {
+        var sql = _services.Drivers.Get(engine).ModelSql!;
+        Change(Loc.Instance["Model.Options"], () =>
+        {
+            Model.Engine = engine;
+            Model.Schemas.RemoveAll(s => s.Tables.Count + s.Views.Count + s.Routines.Count + s.RoutineGroups.Count + s.Sequences.Count + s.Synonyms.Count == 0);
+            if (!Model.Schemas.Any(s => s.Name.Equals(sql.DefaultSchema, StringComparison.OrdinalIgnoreCase)))
+            {
+                Model.Schemas.Add(new ModelSchema { Name = sql.DefaultSchema, Charset = sql.Features.HasFlag(ModelFeatures.Charsets) ? "utf8mb4" : null });
+            }
+
+            sql.ApplyDefaults(Model.Options);
+        });
+        Options.Reload();
+    }
 
     public static string IdFor(string path) => $"{KindName}:{Uri.EscapeDataString(System.IO.Path.GetFullPath(path))}:{Guid.NewGuid():N}";
 
@@ -163,7 +197,7 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
         var schema = Model.SchemaOf(id);
         return found switch
         {
-            ModelTable table => new TableDesignViewModel(table, Sql, () => [.. Model.AllTables().Select(t => t.Schema.Name + "." + t.Table.Name)], Changing, Changed)
+            ModelTable table => new TableDesignViewModel(table, Sql, () => [.. Model.AllTables().Select(t => t.Schema.Name + "." + t.Table.Name)], Changing, Changed, Model.Options.TargetVersion)
             {
                 Naming = Model.Options,
                 Resolve = name => Resolve(schema!, name),
@@ -173,6 +207,8 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
             ModelRoutine routine => new RoutineEditorViewModel(this, routine),
             ModelRoutineGroup group => new RoutineGroupEditorViewModel(this, group, schema!),
             ModelDataType type => new DataTypeEditorViewModel(this, type),
+            ModelSequence sequence => new SequenceEditorViewModel(this, sequence),
+            ModelSynonym synonym => new SynonymEditorViewModel(this, synonym),
             _ => Model.Users.FirstOrDefault(u => u.Id == id) is { } user ? new AccountEditorViewModel(this, user)
                 : Model.Scripts.FirstOrDefault(s => s.Id == id) is { } script ? new TextItemEditorViewModel(this, script.Name, script.Text, (n, t) => (script.Name, script.Text) = (n, t), true)
                 : Model.Notes.FirstOrDefault(n => n.Id == id) is { } note ? new TextItemEditorViewModel(this, note.Name, note.Text, (n, t) => (note.Name, note.Text) = (n, t), false)
@@ -318,21 +354,33 @@ public sealed partial class ModelDocumentViewModel : DudeDocument
         Sync(Scripts, Model.Scripts.Select(s => new ModelItem(s.Id, s.Name, string.Empty)));
         Sync(Notes, Model.Notes.Select(n => new ModelItem(n.Id, n.Name, string.Empty)));
         Sync(DataTypes, Model.DataTypes.Select(t => new ModelItem(t.Id, t.Name, Loc.Instance["Model.TypeKind." + t.Kind])));
-        Catalog.Clear();
+        var catalog = new List<CatalogNode>();
         foreach (var schema in Model.Schemas)
         {
-            Catalog.Add(new CatalogNode(schema.Name, schema.Id,
+            catalog.Add(new CatalogNode(schema.Name, schema.Id,
             [
                 .. schema.Tables.Select(t => new CatalogNode(t.Name, t.Id, [])),
                 .. schema.Views.Select(v => new CatalogNode(v.Name, v.Id, [])),
                 .. schema.RoutineGroups.Select(g => new CatalogNode(g.Name, g.Id, [])),
                 .. schema.Routines.Select(r => new CatalogNode(r.Name, r.Id, [])),
+                .. schema.Sequences.Select(q => new CatalogNode(q.Name, q.Id, [])),
+                .. schema.Synonyms.Select(y => new CatalogNode(y.Name, y.Id, [])),
             ]));
         }
 
         if (Model.DataTypes.Count > 0)
         {
-            Catalog.Add(new CatalogNode(Loc.Instance["Model.DataTypes"], null, [.. Model.DataTypes.Select(t => new CatalogNode(t.Name, t.Id, []))]));
+            catalog.Add(new CatalogNode(Loc.Instance["Model.DataTypes"], null, [.. Model.DataTypes.Select(t => new CatalogNode(t.Name, t.Id, []))]));
+        }
+
+        // The tree is made again only when it changed: an edit committed by a click on the tree leaves its rows in place.
+        if (!CatalogNode.Same(Catalog, catalog))
+        {
+            Catalog.Clear();
+            foreach (var node in catalog)
+            {
+                Catalog.Add(node);
+            }
         }
 
         foreach (var page in Pages.OfType<DiagramViewModel>().ToList())
@@ -596,7 +644,12 @@ public sealed class ModelOverviewPage(ModelDocumentViewModel document)
 }
 
 /// <summary>A row of the catalog palette: a schema, or an object that can be dragged onto a diagram.</summary>
-public sealed record CatalogNode(string Name, string? Id, IReadOnlyList<CatalogNode> Children);
+public sealed record CatalogNode(string Name, string? Id, IReadOnlyList<CatalogNode> Children)
+{
+    /// <summary>Whether two trees show the same names and objects.</summary>
+    public static bool Same(IReadOnlyList<CatalogNode> a, IReadOnlyList<CatalogNode> b) =>
+        a.Count == b.Count && a.Zip(b).All(p => p.First.Name == p.Second.Name && p.First.Id == p.Second.Id && Same(p.First.Children, p.Second.Children));
+}
 
 /// <summary>Names for new objects that the model does not use yet.</summary>
 public static class ModelNames

@@ -44,8 +44,12 @@ public abstract partial class ModelTaskViewModel(ModelDocumentViewModel document
         StatusIsError = error;
     }
 
-    /// <summary>Data sources whose driver forward and reverse engineers this model's engine.</summary>
-    public IReadOnlyList<DataSource> DataSources => [.. Document.Services.DataSources.All.Where(s => s.DriverId == Document.Model.Engine)];
+    /// <summary>
+    /// Data sources whose driver forward and reverse engineers this model's engine; a model with nothing in it yet may read
+    /// a database of any engine with model SQL (and takes that engine).
+    /// </summary>
+    public IReadOnlyList<DataSource> DataSources => [.. Document.Services.DataSources.All.Where(s => s.DriverId == Document.Model.Engine
+        || Document.HasNoObjects && Document.Services.Drivers.All.Any(d => d.Info.Id == s.DriverId && d.ModelSql is not null))];
 
     [ObservableProperty]
     public partial DataSource? Source { get; set; }
@@ -65,17 +69,46 @@ public abstract partial class ModelTaskViewModel(ModelDocumentViewModel document
         return root;
     }
 
-    /// <summary>Runs a script on a data source in auto-commit mode; the first error stops it.</summary>
+    /// <summary>
+    /// The objects reverse engineering offers below <paramref name="root"/>: tables, views and routines, and the engine's
+    /// sequences, synonyms and user-defined types when its models hold them.
+    /// </summary>
+    protected IEnumerable<DbObject> Importable(DbObject root) => CatalogImport.Importable(root).Concat(Document.Sql.Features.HasFlag(ModelFeatures.Sequences)
+        ? root.Descendants().Where(o => o.Kind is ObjectKind.Sequence or ObjectKind.Synonym or ObjectKind.Type && !o.IsSystem && o.Ancestor(ObjectKind.Schema) is { IsSystem: false })
+        : []).Where(Document.Sql.Importable);
+
+    /// <summary>
+    /// Reads <paramref name="items"/> of a data source into a model of their own: from their definitions when the engine
+    /// reads them so (SQL Server, through its parser), else from the catalog's details.
+    /// </summary>
+    protected async Task<DataModel> ReadObjectsAsync(DataSource source, IReadOnlyList<DbObject> items)
+    {
+        var services = Document.Services;
+        await using var connection = await services.Connections.OpenAsync(source, services.DataSources).ConfigureAwait(true);
+        if (await Document.Sql.ReadObjectsAsync(connection.Session, items).ConfigureAwait(true) is { } read)
+        {
+            return read;
+        }
+
+        var model = new DataModel { Name = source.Name, Engine = Document.Model.Engine, Schemas = [] };
+        CatalogImport.Import(model, items, ConflictRule.Overwrite);
+        return model;
+    }
+
+    /// <summary>Runs a script on a data source in auto-commit mode, batch by batch (GO on SQL Server); the first error stops it.</summary>
     protected async Task RunScriptAsync(DataSource source, string script)
     {
         var services = Document.Services;
         await using var connection = await services.Connections.OpenAsync(source, services.DataSources).ConfigureAwait(true);
         await connection.Session.SetTransactionModeAsync(TransactionMode.Auto).ConfigureAwait(true);
-        await foreach (var e in connection.Session.ExecuteAsync(script, new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
+        foreach (var batch in DesignDocumentViewModel.Batches(script, services.Drivers.Get(source.DriverId).Dialect))
         {
-            if (e is RequestCompleted { Error: { } error })
+            await foreach (var e in connection.Session.ExecuteAsync(batch, new ExecutionOptions { MaxRows = 1 }).ConfigureAwait(true))
             {
-                throw new InvalidOperationException(error.Text);
+                if (e is RequestCompleted { Error: { } error })
+                {
+                    throw new InvalidOperationException(error.Text);
+                }
             }
         }
 
@@ -111,7 +144,8 @@ public sealed partial class ForwardEngineerViewModel : ModelTaskViewModel
         var model = document.Model;
         foreach (var schema in model.Schemas)
         {
-            foreach (var name in schema.Tables.Select(t => t.Name).Concat(schema.Views.Select(v => v.Name)).Concat(schema.Routines.Select(r => r.Name)))
+            foreach (var name in schema.Tables.Select(t => t.Name).Concat(schema.Views.Select(v => v.Name)).Concat(schema.Routines.Select(r => r.Name))
+                .Concat(schema.Sequences.Select(q => q.Name)).Concat(schema.Synonyms.Select(y => y.Name)))
             {
                 Add(new ObjectChoice($"{schema.Name}.{name}", $"{schema.Name}.{name}"));
             }
@@ -179,6 +213,21 @@ public sealed partial class ForwardEngineerViewModel : ModelTaskViewModel
     [ObservableProperty]
     public partial bool IncludeTriggers { get; set; } = true;
 
+    [ObservableProperty]
+    public partial bool IncludeComments { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool IncludeStorage { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool IncludeSequences { get; set; } = true;
+
+    /// <summary>The engine's script has USE and inline-or-separate indexes (MySQL, MariaDB).</summary>
+    public bool HasUseAndInlineIndexes => Document.Sql.Features.HasFlag(ModelFeatures.StorageEngines);
+
+    /// <summary>The engine keeps comments apart, places tables in storage and has sequences and synonyms (SQL Server).</summary>
+    public bool HasStorageOptions => Document.Sql.Features.HasFlag(ModelFeatures.Filegroups);
+
     /// <summary>The objects to include (cleared ones are left out of the script).</summary>
     public ObservableCollection<ObjectChoice> Objects { get; } = [];
 
@@ -226,6 +275,9 @@ public sealed partial class ForwardEngineerViewModel : ModelTaskViewModel
             IncludeViews = IncludeViews,
             IncludeRoutines = IncludeRoutines,
             IncludeTriggers = IncludeTriggers,
+            IncludeComments = IncludeComments,
+            IncludeStorage = IncludeStorage,
+            IncludeSequences = IncludeSequences,
             UseDelimiters = delimiters,
         };
         options.Excluded.UnionWith(Objects.Where(o => !o.IsChosen).Select(o => o.Key));
@@ -319,7 +371,13 @@ public sealed partial class ReverseEngineerViewModel : ModelTaskViewModel
         IsBusy = true;
         try
         {
-            _found = [.. CatalogImport.Importable(await ReadDatabaseAsync(source).ConfigureAwait(true))];
+            var root = await ReadDatabaseAsync(source).ConfigureAwait(true);
+            if (source.DriverId != Document.Model.Engine)
+            {
+                Document.UseEngine(source.DriverId); // an empty model takes the database's engine
+            }
+
+            _found = [.. Importable(root)];
             Objects.Clear();
             foreach (var item in _found)
             {
@@ -358,21 +416,39 @@ public sealed partial class ReverseEngineerViewModel : ModelTaskViewModel
 
     /// <summary>Imports the chosen objects into the model.</summary>
     [RelayCommand]
-    public void Import()
+    public async Task Import()
     {
         var chosen = Objects.Where(o => o.IsChosen).Select(o => o.Key).ToHashSet(StringComparer.Ordinal);
         var items = _found.Where(o => chosen.Contains(Key(o))).ToList();
-        ImportSummary? summary = null;
-        Document.Change(Loc.Instance["Model.ReverseEngineer"], () =>
+        if (Source is not { } source || items.Count == 0)
         {
-            var before = Document.Model.AllTables().Select(t => t.Table.Id).ToHashSet(StringComparer.Ordinal);
-            summary = CatalogImport.Import(Document.Model, items, Enum.Parse<ConflictRule>(Rule));
-            if (PlaceOnDiagram)
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var imported = await ReadObjectsAsync(source, items).ConfigureAwait(true);
+            ImportSummary? summary = null;
+            Document.Change(Loc.Instance["Model.ReverseEngineer"], () =>
             {
-                PlaceOnNewDiagram([.. Document.Model.AllTables().Select(t => t.Table.Id).Where(id => !before.Contains(id))]);
-            }
-        });
-        Say(Loc.Instance.Format("Model.Imported", summary!.Added, summary.Replaced, summary.Skipped));
+                var before = Document.Model.AllTables().Select(t => t.Table.Id).ToHashSet(StringComparer.Ordinal);
+                summary = CatalogImport.Merge(Document.Model, imported, Enum.Parse<ConflictRule>(Rule));
+                if (PlaceOnDiagram)
+                {
+                    PlaceOnNewDiagram([.. Document.Model.AllTables().Select(t => t.Table.Id).Where(id => !before.Contains(id))]);
+                }
+            });
+            Say(Loc.Instance.Format("Model.Imported", summary!.Added, summary.Replaced, summary.Skipped));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Say(Loc.Instance.Format("Backup.Failed", e.Message), true);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 }
 
@@ -383,7 +459,7 @@ public sealed partial class ImportScriptViewModel(ModelDocumentViewModel documen
     public partial string Script { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string DefaultSchema { get; set; } = document.Model.Schemas.FirstOrDefault()?.Name ?? "mydb";
+    public partial string DefaultSchema { get; set; } = document.Model.Schemas.FirstOrDefault()?.Name ?? document.Sql.DefaultSchema;
 
     [ObservableProperty]
     public partial string Rule { get; set; } = nameof(ConflictRule.Skip);
@@ -412,7 +488,17 @@ public sealed partial class ImportScriptViewModel(ModelDocumentViewModel documen
     [RelayCommand]
     public void Import()
     {
-        var imported = Document.Sql.ImportScript(Script, DefaultSchema.Trim().Length == 0 ? "mydb" : DefaultSchema.Trim());
+        DataModel imported;
+        try
+        {
+            imported = Document.Sql.ImportScript(Script, DefaultSchema.Trim().Length == 0 ? Document.Sql.DefaultSchema : DefaultSchema.Trim());
+        }
+        catch (InvalidDataException e)
+        {
+            Say(e.Message, true); // the script does not parse (SQL Server names the line)
+            return;
+        }
+
         ImportSummary? summary = null;
         Document.Change(Loc.Instance["Model.ImportScript"], () =>
         {
@@ -450,7 +536,7 @@ public sealed partial class ValidationViewModel(ModelDocumentViewModel document)
     public void Run()
     {
         Issues.Clear();
-        foreach (var issue in ModelValidation.Validate(Document.Model, Document.Sql.DataTypes))
+        foreach (var issue in ModelValidation.Validate(Document.Model, Document.Sql.DataTypesFor(Document.Model.Options.TargetVersion), Document.Sql.MaxNameLength))
         {
             Issues.Add(new IssueRow(
                 Loc.Instance["Model.Issue." + issue.Category],

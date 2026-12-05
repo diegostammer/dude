@@ -52,10 +52,20 @@ public partial class ModelView : UserControl
     private static CatalogNode? NodeAt(object? source) =>
         ((Visual)source!).GetSelfAndVisualAncestors().OfType<TreeViewItem>().FirstOrDefault()?.DataContext as CatalogNode;
 
+    /// <summary>
+    /// A press on a catalog object may start a drag; a second one opens its editor (the row's look changes once it is
+    /// selected, so the second press may land on another part of the same row).
+    /// </summary>
     private void OnCatalogPressed(object? sender, PointerPressedEventArgs e)
     {
-        _pressed = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && NodeAt(e.Source) is { Id: not null } ? e : null;
+        var left = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed;
+        _pressed = left && NodeAt(e.Source) is { Id: not null } ? e : null;
         _pressedAt = e.GetPosition(this);
+        if (left && e.ClickCount == 2 && NodeAt(e.Source) is { Id: { } id })
+        {
+            _pressed = null;
+            Model!.Edit(id);
+        }
     }
 
     /// <summary>Dragging a catalog object starts a drag the diagram canvas takes.</summary>
@@ -72,15 +82,6 @@ public partial class ModelView : UserControl
         var data = new DataTransfer();
         data.Add(item);
         await DragDrop.DoDragDropAsync(pressed, data, DragDropEffects.Copy).ConfigureAwait(true);
-    }
-
-    /// <summary>A double click on a catalog object opens its editor.</summary>
-    private void OnCatalogDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (NodeAt(e.Source) is { Id: { } id })
-        {
-            Model!.Edit(id);
-        }
     }
 
     private void OnDiagramScrolled(object? sender, ScrollChangedEventArgs e) =>

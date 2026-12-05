@@ -9,7 +9,7 @@ public sealed class InspectorUnitTests
     /// <summary>A sys.objects row of LoadSchemaContentsAsync: id, schema, name, type, then the table facts, description, determinism, ledger view.</summary>
     private static object?[] ObjectRow(string type, Action<object?[]>? set = null)
     {
-        var r = new object?[21];
+        var r = new object?[22];
         r[0] = 7;
         r[1] = "dbo";
         r[2] = "thing";

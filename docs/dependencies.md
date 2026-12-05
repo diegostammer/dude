@@ -39,7 +39,7 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | Microsoft.Testing.Extensions.CodeCoverage, TrxReport | 18.12.0, 2.5.0 | MIT | coverage and test reports |
 | dotnet-reportgenerator-globaltool | 5.5.11 | Apache-2.0 | coverage reports (build tool) |
 | Microsoft.Data.SqlClient | 8.0.0 | MIT | SQL Server connections of the SQL Server tools (projects, compare, data-tier tasks) |
-| Microsoft.SqlServer.TransactSql.ScriptDom | 180.154.0 | MIT | T-SQL parsing: project table files, problem locations, upgrade assessment |
+| Microsoft.SqlServer.TransactSql.ScriptDom | 180.154.0 | MIT | T-SQL parsing: project table files, problem locations, upgrade assessment, models read from T-SQL scripts |
 | Microsoft.ICU.ICU4C.Runtime | 72.1.0.3 | Unicode/ICU (permissive) | app-local ICU for the SQL Server tests on machines with invariant globalization (tests only) |
 
 ## Downloaded on first use (Microsoft licence, not shipped)

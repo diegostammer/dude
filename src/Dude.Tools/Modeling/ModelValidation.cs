@@ -24,11 +24,14 @@ public sealed record ModelIssue(IssueCategory Category, bool IsError, string Cod
 /// <summary>Checks a model for consistency, duplicates, empty content, integrity, logic, syntax and efficiency problems.</summary>
 public static partial class ModelValidation
 {
-    [GeneratedRegex(@"^\s*([A-Za-z][A-Za-z ]*?)\s*(\(.*\))?\s*$")]
+    [GeneratedRegex(@"^\s*([A-Za-z][A-Za-z0-9_. ]*?)\s*(\(.*\))?\s*$")]
     private static partial Regex TypeShape();
 
-    /// <summary>Runs every check; <paramref name="types"/> are the engine's data types (their names before any "(").</summary>
-    public static IReadOnlyList<ModelIssue> Validate(DataModel model, IEnumerable<string> types)
+    /// <summary>
+    /// Runs every check; <paramref name="types"/> are the engine's data types (their names before any "("), and names may
+    /// be up to <paramref name="maxNameLength"/> characters long (64 on MySQL, 128 on SQL Server).
+    /// </summary>
+    public static IReadOnlyList<ModelIssue> Validate(DataModel model, IEnumerable<string> types, int maxNameLength = 64)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(types);
@@ -46,7 +49,7 @@ public static partial class ModelValidation
 
         foreach (var schema in model.Schemas)
         {
-            if (schema.Tables.Count + schema.Views.Count + schema.Routines.Count == 0)
+            if (schema.Tables.Count + schema.Views.Count + schema.Routines.Count + schema.Sequences.Count + schema.Synonyms.Count == 0)
             {
                 Add(IssueCategory.EmptyContent, false, "EmptySchema", schema.Id, schema.Name);
             }
@@ -64,7 +67,7 @@ public static partial class ModelValidation
 
             foreach (var table in schema.Tables)
             {
-                CheckTable(model, schema, table, known, Add);
+                CheckTable(model, schema, table, known, maxNameLength, Add);
             }
 
             foreach (var view in schema.Views)
@@ -78,7 +81,7 @@ public static partial class ModelValidation
                     Add(IssueCategory.Syntax, true, "ViewNotQuery", view.Id, view.Name);
                 }
 
-                Name(view.Name, view.Id, Add);
+                Name(view.Name, view.Id, maxNameLength, Add);
             }
 
             foreach (var routine in schema.Routines.Where(r => !Regex.IsMatch(r.Definition, @"^\s*CREATE\b", RegexOptions.IgnoreCase)))
@@ -116,17 +119,17 @@ public static partial class ModelValidation
         return issues;
     }
 
-    private static void Name(string name, string id, Action<IssueCategory, bool, string, string?, string[]> add)
+    private static void Name(string name, string id, int max, Action<IssueCategory, bool, string, string?, string[]> add)
     {
-        if (name.Trim().Length == 0 || name.Length > 64 || name != name.Trim())
+        if (name.Trim().Length == 0 || name.Length > max || name != name.Trim())
         {
             add(IssueCategory.Syntax, true, "InvalidName", id, [name]);
         }
     }
 
-    private static void CheckTable(DataModel model, ModelSchema schema, ModelTable table, HashSet<string> known, Action<IssueCategory, bool, string, string?, string[]> add)
+    private static void CheckTable(DataModel model, ModelSchema schema, ModelTable table, HashSet<string> known, int max, Action<IssueCategory, bool, string, string?, string[]> add)
     {
-        Name(table.Name, table.Id, add);
+        Name(table.Name, table.Id, max, add);
         if (table.Columns.Count == 0)
         {
             add(IssueCategory.EmptyContent, true, "EmptyTable", table.Id, [table.Name]);

@@ -105,6 +105,8 @@ public sealed class SqlServerDriver : IDriver
 
     public Sdk.Design.IObjectDesigner Designer => SqlServerDesigner.Instance;
 
+    public Sdk.Modeling.IModelSql ModelSql => SqlServerModelSql.Instance;
+
     public ConnectionSettings ParseUrl(string url) => SqlServerUrl.Parse(url);
 
     public string BuildUrl(ConnectionSettings settings) => SqlServerUrl.Build(settings);
