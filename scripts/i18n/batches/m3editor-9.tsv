@@ -1,0 +1,60 @@
+@keys Files.Scope,Files.ScopeAll,Files.ScopeWorkspace,Files.ScopeQueries,Files.ReplaceWith,Files.Replace,Files.ReplaceAll,Files.Replaced
+en	Where to search	All files	Workspace {0}	Query files of {0}	Replace with	Replace	Replace all	{0} replaced in {1} files.
+de	Suchbereich	Alle Dateien	Arbeitsbereich {0}	Abfragedateien von {0}	Ersetzen durch	Ersetzen	Alle ersetzen	{0} in {1} Dateien ersetzt.
+fr	Où chercher	Tous les fichiers	Espace de travail {0}	Fichiers de requêtes de {0}	Remplacer par	Remplacer	Tout remplacer	{0} remplacements dans {1} fichiers.
+es	Dónde buscar	Todos los archivos	Espacio de trabajo {0}	Archivos de consultas de {0}	Reemplazar por	Reemplazar	Reemplazar todo	{0} reemplazos en {1} archivos.
+it	Dove cercare	Tutti i file	Area di lavoro {0}	File di query di {0}	Sostituisci con	Sostituisci	Sostituisci tutto	{0} sostituzioni in {1} file.
+pt-BR	Onde pesquisar	Todos os arquivos	Espaço de trabalho {0}	Arquivos de consulta de {0}	Substituir por	Substituir	Substituir tudo	{0} substituições em {1} arquivos.
+pt-PT	Onde pesquisar	Todos os ficheiros	Área de trabalho {0}	Ficheiros de consulta de {0}	Substituir por	Substituir	Substituir tudo	{0} substituições em {1} ficheiros.
+nl	Waar zoeken	Alle bestanden	Werkruimte {0}	Querybestanden van {0}	Vervangen door	Vervangen	Alles vervangen	{0} vervangen in {1} bestanden.
+sv	Var du söker	Alla filer	Arbetsyta {0}	Frågefiler för {0}	Ersätt med	Ersätt	Ersätt alla	{0} ersatta i {1} filer.
+da	Hvor der søges	Alle filer	Arbejdsområde {0}	Forespørgselsfiler for {0}	Erstat med	Erstat	Erstat alle	{0} erstattet i {1} filer.
+nb	Hvor det søkes	Alle filer	Arbeidsområde {0}	Spørringsfiler for {0}	Erstatt med	Erstatt	Erstatt alle	{0} erstattet i {1} filer.
+fi	Mistä haetaan	Kaikki tiedostot	Työtila {0}	Kohteen {0} kyselytiedostot	Korvaa tekstillä	Korvaa	Korvaa kaikki	{0} korvattu {1} tiedostossa.
+is	Hvar á að leita	Allar skrár	Vinnusvæði {0}	Fyrirspurnaskrár {0}	Skipta út fyrir	Skipta út	Skipta öllu út	{0} skipt út í {1} skrám.
+fo	Hvar leitast skal	Allar fílur	Arbeiðsøki {0}	Fyrispurningsfílur hjá {0}	Skift út við	Skift út	Skift alt út	{0} skift út í {1} fílum.
+pl	Gdzie szukać	Wszystkie pliki	Obszar roboczy {0}	Pliki zapytań {0}	Zamień na	Zamień	Zamień wszystko	Zamieniono {0} w {1} plikach.
+cs	Kde hledat	Všechny soubory	Pracovní prostor {0}	Soubory dotazů {0}	Nahradit textem	Nahradit	Nahradit vše	Nahrazeno {0} v {1} souborech.
+sk	Kde hľadať	Všetky súbory	Pracovný priestor {0}	Súbory dopytov {0}	Nahradiť textom	Nahradiť	Nahradiť všetko	Nahradené {0} v {1} súboroch.
+sl	Kje iskati	Vse datoteke	Delovni prostor {0}	Datoteke poizvedb za {0}	Zamenjaj z	Zamenjaj	Zamenjaj vse	{0} zamenjav v {1} datotekah.
+hr	Gdje tražiti	Sve datoteke	Radni prostor {0}	Datoteke upita za {0}	Zamijeni s	Zamijeni	Zamijeni sve	Zamijenjeno {0} u {1} datoteka.
+bs	Gdje tražiti	Sve datoteke	Radni prostor {0}	Datoteke upita za {0}	Zamijeni sa	Zamijeni	Zamijeni sve	Zamijenjeno {0} u {1} datoteka.
+sr-Cyrl	Где тражити	Све датотеке	Радни простор {0}	Датотеке упита за {0}	Замени са	Замени	Замени све	Замењено {0} у {1} датотека.
+mk	Каде да се бара	Сите датотеки	Работен простор {0}	Датотеки со барања за {0}	Замени со	Замени	Замени сè	Заменети {0} во {1} датотеки.
+bg	Къде да се търси	Всички файлове	Работно пространство {0}	Файлове със заявки на {0}	Замяна с	Замени	Замени всички	Заменени {0} в {1} файла.
+ru	Где искать	Все файлы	Рабочая область {0}	Файлы запросов {0}	Заменить на	Заменить	Заменить все	Заменено {0} в {1} файлах.
+uk	Де шукати	Усі файли	Робоча область {0}	Файли запитів {0}	Замінити на	Замінити	Замінити все	Замінено {0} у {1} файлах.
+be	Дзе шукаць	Усе файлы	Працоўная вобласць {0}	Файлы запытаў {0}	Замяніць на	Замяніць	Замяніць усё	Заменена {0} у {1} файлах.
+et	Kust otsida	Kõik failid	Tööruum {0}	Andmeallika {0} päringufailid	Asenda tekstiga	Asenda	Asenda kõik	{0} asendatud {1} failis.
+lv	Kur meklēt	Visi faili	Darbvieta {0}	{0} vaicājumu faili	Aizstāt ar	Aizstāt	Aizstāt visu	Aizstāti {0} {1} failos.
+lt	Kur ieškoti	Visi failai	Darbo sritis {0}	{0} užklausų failai	Pakeisti į	Pakeisti	Pakeisti viską	Pakeista {0} {1} failuose.
+hu	Hol keressen	Minden fájl	Munkaterület: {0}	{0} lekérdezésfájljai	Csere erre	Csere	Összes cseréje	{0} csere {1} fájlban.
+ro	Unde se caută	Toate fișierele	Spațiul de lucru {0}	Fișierele de interogări ale {0}	Înlocuiește cu	Înlocuiește	Înlocuiește tot	{0} înlocuiri în {1} fișiere.
+sq	Ku të kërkohet	Të gjithë skedarët	Hapësira e punës {0}	Skedarët e pyetësorëve të {0}	Zëvendëso me	Zëvendëso	Zëvendëso të gjitha	{0} të zëvendësuara në {1} skedarë.
+el	Πού να γίνει αναζήτηση	Όλα τα αρχεία	Χώρος εργασίας {0}	Αρχεία ερωτημάτων του {0}	Αντικατάσταση με	Αντικατάσταση	Αντικατάσταση όλων	{0} αντικαταστάσεις σε {1} αρχεία.
+tr	Nerede aranacak	Tüm dosyalar	Çalışma alanı {0}	{0} sorgu dosyaları	Şununla değiştir	Değiştir	Tümünü değiştir	{1} dosyada {0} değiştirildi.
+az	Harada axtarılsın	Bütün fayllar	İş sahəsi {0}	{0} sorğu faylları	Bununla əvəz et	Əvəz et	Hamısını əvəz et	{1} faylda {0} əvəz edildi.
+hy	Որտեղ որոնել	Բոլոր ֆայլերը	Աշխատատարածք {0}	{0}-ի հարցումների ֆայլերը	Փոխարինել հետևյալով	Փոխարինել	Փոխարինել բոլորը	{0} փոխարինվեց {1} ֆայլում։
+ka	სად ვეძებოთ	ყველა ფაილი	სამუშაო სივრცე {0}	{0}-ის მოთხოვნების ფაილები	ჩანაცვლება ამით	ჩანაცვლება	ყველას ჩანაცვლება	{0} ჩანაცვლდა {1} ფაილში.
+ar	أين يتم البحث	كل الملفات	مساحة العمل {0}	ملفات استعلامات {0}	الاستبدال بـ	استبدال	استبدال الكل	تم استبدال {0} في {1} ملفات.
+ur	کہاں تلاش کریں	تمام فائلیں	ورک اسپیس {0}	{0} کی کوئری فائلیں	اس سے بدلیں	بدلیں	سب بدلیں	{1} فائلوں میں {0} بدلے گئے۔
+hi	कहाँ खोजें	सभी फ़ाइलें	कार्यक्षेत्र {0}	{0} की क्वेरी फ़ाइलें	इससे बदलें	बदलें	सभी बदलें	{1} फ़ाइलों में {0} बदले गए।
+mr	कुठे शोधायचे	सर्व फायली	कार्यक्षेत्र {0}	{0} च्या क्वेरी फायली	याने बदला	बदला	सर्व बदला	{1} फायलींमध्ये {0} बदलले.
+bn	কোথায় খুঁজবেন	সব ফাইল	ওয়ার্কস্পেস {0}	{0}-এর কোয়েরি ফাইল	এটি দিয়ে প্রতিস্থাপন	প্রতিস্থাপন	সব প্রতিস্থাপন	{1}টি ফাইলে {0}টি প্রতিস্থাপিত।
+ta	எங்கே தேடுவது	எல்லாக் கோப்புகளும்	பணியிடம் {0}	{0} இன் வினவல் கோப்புகள்	இதனால் மாற்று	மாற்று	அனைத்தையும் மாற்று	{1} கோப்புகளில் {0} மாற்றப்பட்டன.
+te	ఎక్కడ వెతకాలి	అన్ని ఫైళ్లు	వర్క్‌స్పేస్ {0}	{0} క్వెరీ ఫైళ్లు	దీనితో మార్చు	మార్చు	అన్నీ మార్చు	{1} ఫైళ్లలో {0} మార్చబడ్డాయి.
+vi	Tìm ở đâu	Tất cả tệp	Không gian làm việc {0}	Tệp truy vấn của {0}	Thay bằng	Thay	Thay tất cả	Đã thay {0} trong {1} tệp.
+id	Tempat mencari	Semua file	Ruang kerja {0}	File kueri {0}	Ganti dengan	Ganti	Ganti semua	{0} diganti di {1} file.
+ja	検索する場所	すべてのファイル	ワークスペース {0}	{0} のクエリファイル	置換後の文字列	置換	すべて置換	{1} 個のファイルで {0} 件置換しました。
+ko	검색할 위치	모든 파일	작업 공간 {0}	{0}의 쿼리 파일	바꿀 내용	바꾸기	모두 바꾸기	{1}개 파일에서 {0}개를 바꿨습니다.
+zh-Hans	搜索范围	所有文件	工作区 {0}	{0} 的查询文件	替换为	替换	全部替换	已在 {1} 个文件中替换 {0} 处。
+zh-Hant	搜尋範圍	所有檔案	工作區 {0}	{0} 的查詢檔案	取代為	取代	全部取代	已在 {1} 個檔案中取代 {0} 處。
+ca	On cercar	Tots els fitxers	Espai de treball {0}	Fitxers de consultes de {0}	Substitueix per	Substitueix	Substitueix-ho tot	{0} substitucions en {1} fitxers.
+eu	Non bilatu	Fitxategi guztiak	Laneko eremua {0}	{0}(r)en kontsulta-fitxategiak	Ordeztu honekin	Ordeztu	Ordeztu guztiak	{0} ordeztu dira {1} fitxategitan.
+gl	Onde buscar	Todos os ficheiros	Espazo de traballo {0}	Ficheiros de consultas de {0}	Substituír por	Substituír	Substituír todo	{0} substitucións en {1} ficheiros.
+cy	Ble i chwilio	Pob ffeil	Gweithle {0}	Ffeiliau ymholiad {0}	Rhoi yn lle	Amnewid	Amnewid y cyfan	Amnewidiwyd {0} mewn {1} ffeil.
+ga	Cá háit le cuardach	Gach comhad	Spás oibre {0}	Comhaid cheisteanna {0}	Cuir ina áit	Ionadaigh	Ionadaigh gach ceann	{0} ionadaithe i {1} comhad.
+mt	Fejn tfittex	Il-fajls kollha	Spazju tax-xogħol {0}	Fajls tal-mistoqsijiet ta' {0}	Ibdel b'	Ibdel	Ibdel kollox	{0} mibdula f'{1} fajls.
+lb	Wou sichen	All Fichieren	Aarbechtsberäich {0}	Ufrofichiere vun {0}	Ersetze mat	Ersetzen	Alles ersetzen	{0} an {1} Fichieren ersat.
+rm	Nua tschertgar	Tut las datotecas	Spazi da lavur {0}	Datotecas da dumondas da {0}	Remplazzar cun	Remplazzar	Remplazzar tut	{0} remplazzà en {1} datotecas.
+pcm	Where to search	All files	Workspace {0}	Query files of {0}	Change am to	Change	Change all	{0} don change for {1} files.

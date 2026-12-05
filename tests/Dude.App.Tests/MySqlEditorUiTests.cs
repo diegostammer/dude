@@ -628,4 +628,66 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         reopened.Target.Selected!.Value.ShouldBe(console.Source.Id, "the script stays attached to its data source");
         await h.Services.Connections.DisconnectAllAsync();
     }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0060")]
+    public Task Mysql_scripts_of_a_data_source_are_searched_and_replaced_in_place() => ReplaceInFilesAsync(MySqlConsoleServers.MySqlImage, "My shop");
+
+    [AvaloniaFact]
+    [Feature("EDIT-0060")]
+    public Task Mariadb_scripts_of_a_data_source_are_searched_and_replaced_in_place() => ReplaceInFilesAsync(MySqlConsoleServers.MariaDbImage, "Maria shop");
+
+    private async Task ReplaceInFilesAsync(string image, string name)
+    {
+        var (h, u, console) = await ConsoleAsync(image, name);
+        using var _ = h;
+        var other = servers.Add(h, "Other shop");
+        var table = "t_" + Guid.NewGuid().ToString("N")[..8];
+        var mine = Directory.CreateDirectory(h.Services.FilesFolderOf(console.Source)).FullName;
+        var theirs = Directory.CreateDirectory(h.Services.FilesFolderOf(other)).FullName;
+        var tables = Path.Combine(mine, "tables.sql");
+        var more = Path.Combine(mine, "more.sql");
+        File.WriteAllText(tables, "CREATE TABLE a (id int) ENGINE=MyISAM;\nCREATE TABLE b (id int) ENGINE=MyISAM;\n");
+        File.WriteAllText(more, $"CREATE TABLE {table} (id int) ENGINE=MyISAM;\n");
+        File.WriteAllText(Path.Combine(theirs, "other.sql"), "CREATE TABLE c (id int) ENGINE=MyISAM;\n");
+
+        // Only this data source's query files are searched.
+        u.Click(u.Find<Avalonia.Controls.Primitives.ToggleButton>(T("Files.Title")));
+        u.Click(u.Find<Button>(T("Files.Find")));
+        var find = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FindInFilesViewModel>();
+        u.TypeInto(u.Find<TextBox>(T("Files.FindText")), "ENGINE=MyISAM");
+        u.Pick(T("Files.Scope"), Loc("Files.ScopeQueries", name));
+        u.Click(u.Find<Button>(T("Files.Search")));
+        await Until(() => find.Results.Count == 3, "the three matches of this data source");
+
+        // One match, then all of them.
+        u.TypeInto(u.Find<TextBox>(T("Files.ReplaceWith")), "ENGINE=InnoDB");
+        u.Click(u.Find<TextBlock>("tables.sql:1"));
+        u.Click(u.Find<Button>(T("Files.Replace")));
+        await Until(() => find.Results.Count == 2, "one match replaced");
+        File.ReadAllText(tables).ShouldBe("CREATE TABLE a (id int) ENGINE=InnoDB;\nCREATE TABLE b (id int) ENGINE=MyISAM;\n");
+        u.Click(u.Find<Button>(T("Files.ReplaceAll")));
+        await Until(() => find.Results.Count == 0, "every match replaced");
+        find.Status.ShouldBe(Loc("Files.Replaced", 2, 2));
+        File.ReadAllText(Path.Combine(theirs, "other.sql")).ShouldContain("MyISAM", customMessage: "another data source's files are left alone");
+
+        // With a regular expression, groups carry over.
+        u.Check(T("Files.Regex"));
+        u.TypeInto(u.Find<TextBox>(T("Files.FindText")), @"ENGINE=(\w+);");
+        u.TypeInto(u.Find<TextBox>(T("Files.ReplaceWith")), "ENGINE=$1 ROW_FORMAT=DYNAMIC;");
+        u.Click(u.Find<Button>(T("Files.Search")));
+        await Until(() => find.Results.Count == 3, "the regex matches");
+        u.Click(u.Find<Button>(T("Files.ReplaceAll")));
+        await Until(() => find.Results.Count == 0, "the regex replaced");
+        File.ReadAllText(more).ShouldBe($"CREATE TABLE {table} (id int) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;\n");
+        h.Screenshot(console.Dialect.Product == "MariaDB" ? "mariadb-replace-in-files" : "mysql-replace-in-files");
+
+        // The changed script runs on the server as it now reads.
+        u.Click(u.TabHeader(h, console));
+        u.Write(h, console, File.ReadAllText(more) + $"SELECT ENGINE, ROW_FORMAT FROM information_schema.TABLES WHERE TABLE_NAME = '{table}';\nDROP TABLE {table};");
+        u.RunFromPalette(T("Console.RunScript"));
+        await Until(() => !console.IsRunning && console.Results.Any(r => r.Columns.Count == 2 && r.Columns[0].Name.Equals("ENGINE", StringComparison.OrdinalIgnoreCase)), "the table's engine");
+        console.Results.Last(r => r.Columns.Count == 2).Rows.ShouldHaveSingleItem().Select(v => v?.ToString()).ShouldBe(["InnoDB", "Dynamic"]);
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }
