@@ -94,6 +94,7 @@ public sealed class SqlServerDialect : SqlDialect
     public override string Literal(object? value) => value switch
     {
         bool b => b ? "1" : "0",
+        System.Data.SqlTypes.INullable { IsNull: true } => "NULL",
         DateTime dt => StringLiteral(dt.ToString(dt.TimeOfDay == TimeSpan.Zero && dt.Kind == DateTimeKind.Unspecified ? "yyyy-MM-dd" : "yyyy-MM-ddTHH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture)),
         DateTimeOffset dto => StringLiteral(dto.ToString("yyyy-MM-ddTHH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture)),
         _ => base.Literal(value),

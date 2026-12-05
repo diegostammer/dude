@@ -200,9 +200,9 @@ public sealed class SqlServerDataEditorUiTests(SqlServerUi ms)
               data nvarchar(max) CHECK (ISJSON(data) = 1), node hierarchyid, extra nvarchar(20) SPARSE NULL);
             INSERT dbo.typed VALUES (1, '6F9619FF-8B86-D011-B42D-00C04FC964FF', '2026-01-02T03:04:05.678+02:00', 12.3456, N'<a><b>1</b></a>', N'{"a": [1, 2]}', '/1/2/', NULL),
               (2, NULL, NULL, NULL, NULL, NULL, '/1/', N'sparse');
-            CREATE TABLE dbo.shapes (id int PRIMARY KEY, place geography, shape geometry);
-            INSERT dbo.shapes VALUES (1, geography::Point(47.6, -122.3, 4326), geometry::STGeomFromText('POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))', 0)),
-              (2, geography::STGeomFromText('LINESTRING (-122.36 47.65, -122.34 47.66)', 4326), NULL);
+            CREATE TABLE dbo.shapes (id int PRIMARY KEY, place geography, shape geometry, raw varbinary(8));
+            INSERT dbo.shapes VALUES (1, geography::Point(47.6, -122.3, 4326), geometry::STGeomFromText('POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))', 0), 0x0102),
+              (2, geography::STGeomFromText('LINESTRING (-122.36 47.65, -122.34 47.66)', 4326), NULL, NULL);
             """);
         try
         {
@@ -223,10 +223,14 @@ public sealed class SqlServerDataEditorUiTests(SqlServerUi ms)
             h.Screenshot("mssql-map");
             u.Toggle(T("Table.Map"));
             u.EditCell(grid, 0, "place", "POINT (2 1)");
+
+            // NULL into a binary column goes as a binary NULL (SQL Server does not convert an untyped one).
+            u.ClickCell(grid, 0, "raw");
+            u.Press(PhysicalKey.N, RawInputModifiers.Control | RawInputModifiers.Alt);
             u.Button(T("Table.Submit"));
             await Until(() => !shapes.HasChanges && !shapes.IsBusy, "the shape submit");
             shapes.StatusIsError.ShouldBeFalse(shapes.Status);
-            (await ms.ScalarAsync("SELECT CONCAT(place.Long, ' ', place.Lat) FROM dbo.shapes WHERE id = 1", db)).ShouldBe("2 1");
+            (await ms.ScalarAsync("SELECT CONCAT(place.Long, ' ', place.Lat, ' ', COALESCE(CONVERT(varchar(10), raw, 2), 'null')) FROM dbo.shapes WHERE id = 1", db)).ShouldBe("2 1 null");
 
             // What SQL Server holds, shown as text: the GUID, the offset, money, the hierarchy path, a sparse column.
             var editor = await u.OpenTable(h, "dbo", "typed");

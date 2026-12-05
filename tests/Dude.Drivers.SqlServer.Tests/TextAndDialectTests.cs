@@ -139,4 +139,31 @@ public sealed class TextAndDialectTests
         builder.Build(new RowChange(ChangeKind.Insert, table) { KeyIsUnique = false, Values = [new("a", 1)] }).Sql.ShouldStartWith("INSERT INTO ");
         Should.Throw<ArgumentNullException>(() => builder.Build(null!));
     }
+
+    [Fact]
+    public void Null_into_a_binary_column_is_sent_as_a_binary_null()
+    {
+        var builder = new SqlServerDmlBuilder();
+        var change = new RowChange(ChangeKind.Update, new TableRef("dbo", "t"))
+        {
+            Key = [new("id", 1)],
+            Values =
+            [
+                new("photo", null) { TypeName = "varbinary" },
+                new("thumb", null) { TypeName = "IMAGE" },
+                new("note", null) { TypeName = "nvarchar" },
+                new("raw", new byte[] { 1 }) { TypeName = "binary" },
+                new("other", null),
+                CellAssignment.Default("stamp") with { TypeName = "varbinary" },
+                CellAssignment.Sql("hash", "HASHBYTES('MD5', N'x')") with { TypeName = "varbinary" },
+            ],
+        };
+        var statement = builder.Build(change);
+        statement.Parameters.Select(p => p.Value).ShouldBe([System.Data.SqlTypes.SqlBinary.Null, System.Data.SqlTypes.SqlBinary.Null, null, new byte[] { 1 }, null, 1]);
+        statement.Preview.ShouldStartWith("UPDATE dbo.t SET photo = NULL, thumb = NULL, note = NULL, raw = 0x01, other = NULL, stamp = DEFAULT, hash = HASHBYTES");
+        SqlServerDmlBuilder.IsBinary("rowversion").ShouldBeTrue();
+        SqlServerDmlBuilder.IsBinary("timestamp").ShouldBeTrue();
+        SqlServerDmlBuilder.IsBinary(null).ShouldBeFalse();
+        SqlServerDialect.Instance.Literal(new System.Data.SqlTypes.SqlBinary([2])).ShouldNotBe("NULL");
+    }
 }
