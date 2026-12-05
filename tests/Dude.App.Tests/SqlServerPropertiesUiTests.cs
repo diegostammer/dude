@@ -221,6 +221,9 @@ public sealed class SqlServerPropertiesUiTests(SqlServerUi ms)
             grid.Scope.ShouldBe(db);
             grid.Principal.ShouldBe("clerk");
             grid.Securable.ShouldBe("DATABASE");
+            u.Click(u.Find<Button>(T("Monitor.Refresh")));
+            await Until(() => !grid.IsBusy && grid.Permissions.Count > 0, "the permissions read again");
+            u.Click(u.Find<TextBox>(T("Ms.ScriptPreview")));
 
             // On a table found by search: SELECT with grant option, DELETE denied.
             u.Fill(T("MsPermissions.Search"), "ord");

@@ -38,8 +38,12 @@ public sealed class SqlServerSecurityUiTests(SqlServerUi ms)
             u.Fill("IDENTITY", "svc_account");
             u.Fill("SECRET", "s3cret!");
             admin.Task!.Script.ShouldBe($"CREATE CREDENTIAL [{credential}] WITH IDENTITY = N'svc_account', SECRET = N's3cret!';");
+            u.Click(u.Find<TextBox>(T("Ms.ScriptPreview"))); // the script can be read and selected, not edited
+            u.Find<TextBox>(T("Ms.ScriptPreview")).IsReadOnly.ShouldBeTrue();
             await u.RunForm(admin);
             admin.Objects.Select(o => o.Name).ShouldContain(credential);
+            u.Click(u.Find<Button>(T("Monitor.Refresh")));
+            await Until(() => !admin.IsBusy && admin.Objects.Any(o => o.Name == credential), "the credentials read again");
             u.Select(admin, credential);
             await u.Act(admin, "Properties.Title");
             u.Fill("IDENTITY", "svc_other");

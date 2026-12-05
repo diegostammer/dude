@@ -330,6 +330,8 @@ public sealed class SqlServerNativeBackupUiTests(SqlServerUi ms)
     public async Task The_administration_tab_opens_backup_and_restore_of_a_database_and_a_database_starts_on_its_users()
     {
         var db = await ms.NewDatabaseAsync("bkadm", Setup);
+        var url = $"https://account.blob.core.windows.net/{db}";
+        await ms.SqlAsync($"CREATE CREDENTIAL [{url}] WITH IDENTITY = N'SHARED ACCESS SIGNATURE', SECRET = N'sv=2026';", "master");
         try
         {
             using var h = new Harness();
@@ -347,21 +349,57 @@ public sealed class SqlServerNativeBackupUiTests(SqlServerUi ms)
             await Until(() => backup.Databases.Count > 0 && !backup.IsBusy, "the backup tab");
             backup.Database.ShouldBe(db);
             await Run(u, backup);
+            u.Pick("TO", "URL");
+            u.Fill("URL", $"{url}/{db}.bak");
+            u.Pick("CREDENTIAL", url);
+            backup.Statements[0].ShouldContain($"CREDENTIAL = N'{url}'");
+            u.Click(u.Find<TextBox>(T("Ms.ScriptPreview")));
+            u.Pick("TO", "DISK");
             u.Pick(T("Console.Database"), "master");
             await Until(() => backup.Files.StartsWith($"{Folder}master_full_", StringComparison.Ordinal) && !backup.IsBusy, "the backup of master");
+            await Run(u, backup);
+            u.Click(u.Find<Button>(T("Monitor.Refresh")));
+            await Until(() => !backup.IsBusy && backup.History.Rows.Count > 0, "the history read again");
+            u.Pick(T("Console.Database"), db);
+            await Until(() => backup.Database == db && !backup.IsBusy, "the database again");
             u.Click(u.TabHeader(h, admin));
             await u.Act(admin, "Explorer.Restore");
             var restore = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MsRestoreViewModel>();
             await Until(() => !restore.IsBusy, "the restore tab");
             restore.SourceDatabase.ShouldBe(db);
             await Until(() => restore.Sets.Count > 0, "the backup just taken");
+
+            // The options a restore over the database itself can take, shown in its script (not run).
+            u.Check("REPLACE");
+            u.Check("KEEP_REPLICATION");
+            u.Check(T("MsRestore.CloseConnections"), false);
+            u.Check(T("MsRestore.TailLog"));
+            u.Fill(T("MsRestore.TailFile"), $"{Folder}{db}_tail.trn");
+            restore.Statements[0].ShouldBe("USE master;");
+            restore.Statements[1].ShouldBe($"BACKUP LOG [{db}] TO DISK = N'{Folder}{db}_tail.trn' WITH INIT, NORECOVERY;");
+            restore.Statements[2].ShouldContain(", REPLACE, NORECOVERY");
+            restore.Statements[^1].ShouldBe($"RESTORE LOG [{db}] FROM DISK = N'{Folder}{db}_tail.trn' WITH RECOVERY, KEEP_REPLICATION;");
+            u.Click(u.Find<TextBox>(T("Ms.ScriptPreview")));
             u.Click(u.Find<Button>(T("File.OpenInConsole")));
             h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Text.ShouldBe(restore.Script);
+            u.Click(u.TabHeader(h, restore));
+            u.Pick(T("MsRestore.What"), "PAGE");
+            await Until(() => !restore.IsBusy, "the suspect pages");
+            u.Fill("PAGE", "1:9");
+            restore.Statements.ShouldContain(s => s.StartsWith($"RESTORE DATABASE [{db}] PAGE = N'1:9' FROM", StringComparison.Ordinal));
+            u.Pick(T("MsRestore.What"), "DATABASE");
+            await Until(() => !restore.IsBusy, "the whole database again");
+            var other = restore.SourceDatabases.First(d => d != db); // the first entries are on screen when the drop-down opens
+            u.Pick(T("MsRestore.SourceDatabase"), other);
+            await Until(() => !restore.IsBusy && restore.TargetDatabase == other, "the backups of another database");
+            u.Click(u.Find<Button>(T("Monitor.Refresh")));
+            await Until(() => !restore.IsBusy && restore.Sets.Count > 0, "its backups read again");
             await h.Services.Connections.DisconnectAllAsync();
         }
         finally
         {
             await ms.DropDatabaseAsync(db);
+            await ms.SqlAsync($"DROP CREDENTIAL [{url}];", "master");
         }
     }
 }

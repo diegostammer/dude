@@ -175,6 +175,7 @@ public sealed class SqlServerScriptsUiTests(SqlServerUi ms)
             scripts.Items.Count.ShouldBe(4, "the whole database is offered");
             scripts.Script.ShouldContain("CREATE TABLE dbo.customers");
             scripts.Script.ShouldNotContain("orders");
+            u.Click(u.Find<TextBox>(T("Ms.ScriptPreview")));
             await Regenerated(u, scripts, () => u.Pick(T("MsScripts.Statement"), "SELECT"));
             scripts.Script.ShouldBe($"USE [{db}];\nGO\nSELECT [id], [name], [order]\nFROM [dbo].[customers];\n");
             await h.Services.Connections.DisconnectAllAsync();

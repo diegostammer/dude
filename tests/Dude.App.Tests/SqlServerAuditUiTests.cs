@@ -192,6 +192,9 @@ public sealed class SqlServerAuditUiTests(SqlServerUi ms)
             u.Fill(T("MsLog.AuditFiles"), "/var/opt/mssql/data/*.sqlaudit");
             u.Click(u.Find<Button>(T("MsLog.Find")));
             await Until(() => !log.IsBusy && log.Table.Rows.Any(r => r[1].Trim() == "SL"), "the merged files");
+            u.Pick(T("MsLog.Audit"), audit);
+            u.Click(u.Find<Button>(T("Monitor.Refresh")));
+            await Until(() => !log.IsBusy && log.Table.Rows.Count > 0, "the audit read again");
             h.Screenshot("mssql-audit-log");
             u.Click(u.TabHeader(h, admin));
 
