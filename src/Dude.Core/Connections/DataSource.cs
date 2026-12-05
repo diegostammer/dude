@@ -475,6 +475,9 @@ public sealed record DataSource
     /// <summary>Statement guard; null uses the connection type's.</summary>
     public SafeModeLevel? SafeMode { get; init; }
 
+    /// <summary>The data source's own watermark, over its connection type's; null takes the type's.</summary>
+    public WatermarkOverride? Watermark { get; init; }
+
     /// <summary>Read-only flag (toolbar toggle); stricter than any safe mode.</summary>
     public bool ReadOnly { get; init; }
 
@@ -569,6 +572,25 @@ public sealed record ConnectionRestrictions
     public bool NoScripts { get; init; }
 
     public bool NoImport { get; init; }
+}
+
+/// <summary>
+/// A data source's own watermark: shown or hidden whatever its connection type says, with its own text, size and
+/// colour (each left empty takes the type's).
+/// </summary>
+public sealed record WatermarkOverride
+{
+    /// <summary>Show a watermark (true) or none (false).</summary>
+    public bool Show { get; init; } = true;
+
+    /// <summary>The text; null takes the type's watermark text (or its name).</summary>
+    public string? Text { get; init; }
+
+    /// <summary>Font size; null takes the type's.</summary>
+    public double? Size { get; init; }
+
+    /// <summary>Colour (#RRGGBB); null takes the type's watermark colour (or its colour).</summary>
+    public string? Color { get; init; }
 }
 
 /// <summary>The EXPLAIN options a console starts with on a connection.</summary>

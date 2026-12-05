@@ -129,6 +129,77 @@ public sealed partial class DataSourceEditorViewModel
 
     partial void OnQualificationChanged(Option<SchemaQualification> value) => OnPropertyChanged(nameof(NamePreview));
 
+    // ---- Watermark ----------------------------------------------------------------------------------
+
+    /// <summary>The connection type's watermark, the choice that shows a watermark of its own, and the one that hides it.</summary>
+    public IReadOnlyList<Option<bool?>> WatermarkModes { get; } =
+        [new(null, Loc.Instance["DataSource.WatermarkInherit"]), new(true, Loc.Instance["DataSource.WatermarkShow"]), new(false, Loc.Instance["DataSource.WatermarkHide"])];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasOwnWatermark))]
+    public partial Option<bool?> WatermarkMode { get; set; } = null!;
+
+    /// <summary>The data source shows a watermark of its own: its text, size and colour can be set.</summary>
+    public bool HasOwnWatermark => WatermarkMode.Value == true;
+
+    [ObservableProperty] public partial string WatermarkText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string WatermarkSize { get; set; } = string.Empty;
+    [ObservableProperty] public partial string WatermarkColor { get; set; } = string.Empty;
+
+    /// <summary>The connection type's watermark (what empty fields take), shown as hints.</summary>
+    public WatermarkLook TypeWatermark
+    {
+        get
+        {
+            var type = ConnectionTypes.Find(ConnectionType, _services.DataSources.ConnectionTypes);
+            return new WatermarkLook(type.WatermarkText ?? type.Name, type.WatermarkSize, type.WatermarkColor ?? type.Color);
+        }
+    }
+
+    private void LoadWatermark(WatermarkOverride? watermark)
+    {
+        WatermarkMode = WatermarkModes.First(m => m.Value == watermark?.Show);
+        WatermarkText = watermark?.Text ?? string.Empty;
+        WatermarkSize = watermark?.Size is { } size ? size.ToString("0", System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+        WatermarkColor = watermark?.Color ?? string.Empty;
+    }
+
+    /// <summary>The form's watermark (null takes the type's); false after reporting an invalid size or colour.</summary>
+    private bool TryBuildWatermark(out WatermarkOverride? watermark)
+    {
+        watermark = null;
+        if (WatermarkMode.Value is not { } show)
+        {
+            return true;
+        }
+
+        int? size = null;
+        if (WatermarkSize.Trim().Length > 0)
+        {
+            if (NetworkSettingsEditor.Number(WatermarkSize, "DataSource.WatermarkSize", Fail, 12) is not { } value)
+            {
+                return false;
+            }
+
+            size = Math.Min(value, 200);
+        }
+
+        if (!AppearanceViewModel.IsHex(WatermarkColor))
+        {
+            Fail(Loc.Instance["DataSource.WatermarkColorBad"]);
+            return false;
+        }
+
+        watermark = new WatermarkOverride
+        {
+            Show = show,
+            Text = NetworkSettingsEditor.Blank(WatermarkText),
+            Size = size,
+            Color = NetworkSettingsEditor.Blank(WatermarkColor)?.ToUpperInvariant(),
+        };
+        return true;
+    }
+
     // ---- Cloud sign-in ----------------------------------------------------------------------------
 
     public bool UsesAws => PasswordSourceChoice.Value == PasswordSource.AwsIam;
@@ -214,6 +285,7 @@ public sealed partial class DataSourceEditorViewModel
         AzureClientId = source.Cloud.AzureClientId;
         AzureBrowser = source.Cloud.AzureBrowser;
         GoogleCredentialsFile = source.Cloud.GoogleCredentialsFile;
+        LoadWatermark(source.Watermark);
     }
 
     private DataSource WithExtras(DataSource source) => source with

@@ -336,6 +336,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     {
         OnPropertyChanged(nameof(PreviewColor));
         OnPropertyChanged(nameof(PreviewIcon));
+        OnPropertyChanged(nameof(TypeWatermark));
     }
 
     /// <summary>Opens the colour and icon picker for this data source.</summary>
@@ -494,6 +495,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
     private void OnStoreChanged()
     {
         OnPropertyChanged(nameof(ConnectionTypeNames));
+        OnPropertyChanged(nameof(TypeWatermark));
         var network = NetworkProfile.Value;
         var credentials = CredentialProfile.Value;
         OnPropertyChanged(nameof(NetworkProfiles));
@@ -523,6 +525,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             || NetworkSettingsEditor.Number(QueryTimeout, "DataSource.QueryTimeout", Fail) is not { } queryTimeout
             || (Port.Trim().Length > 0 && NetworkSettingsEditor.Number(Port, "DataSource.Port", Fail, 1) is null)
             || NetworkSettingsEditor.Number(IndentSize, "DataSource.IndentSize", Fail) is not { } indent
+            || !TryBuildWatermark(out var watermark)
             || Network.Build(Fail) is not { } network)
         {
             return null;
@@ -605,6 +608,7 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
             Restrictions = new ConnectionRestrictions { NoDataEdits = NoDataEdits, NoStructureChanges = NoStructureChanges, NoScripts = NoScripts, NoImport = NoImport },
             Explain = new ExplainDefaults { Buffers = ExplainBuffers, Verbose = ExplainVerbose, Settings = ExplainSettings },
             SafeMode = SafeMode.Value,
+            Watermark = watermark,
             TransactionMode = TransactionMode.Value,
             IsolationLevel = IsolationLevel,
             DefaultSchema = NetworkSettingsEditor.Blank(DefaultSchema),

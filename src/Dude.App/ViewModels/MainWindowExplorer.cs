@@ -77,6 +77,7 @@ public sealed partial class MainWindowViewModel
             : folder ? (await dialogs.OpenFolderAsync(Localization.Loc.Instance["Files.ImportFolder"]).ConfigureAwait(true) is { } chosen ? [chosen] : [])
             : await dialogs.OpenFilesAsync(Localization.Loc.Instance["Files.ImportFiles"], multiple: true).ConfigureAwait(true);
         files.Import = (source, paths) => ImportSqlFiles(source, paths);
+        files.ExportFiles = ExportScriptsAsync;
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(WorkspaceName))

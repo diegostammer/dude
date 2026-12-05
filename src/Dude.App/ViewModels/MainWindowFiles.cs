@@ -24,6 +24,7 @@ public partial class MainWindowViewModel
             ? _services.Drivers.Get(source.DriverId).Dialect
             : _services.OfflineDialect;
         file.Renamed += (_, renamed) => _services.ScriptAttachments.Move(renamed.From, renamed.To);
+        file.ExportFiles = ExportScriptsAsync;
         // A new tab is not attached yet: the attachment remembered for the file, its header, or its folder decides.
         if (file.Path is { } path
             && (_services.ScriptAttachments.Get(path)
@@ -40,7 +41,43 @@ public partial class MainWindowViewModel
                 _services.ScriptAttachments.Set(saved, file.Target.Selected?.Value);
             }
         };
+        UsePowerShellEditor(file);
+        file.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FileDocumentViewModel.Path))
+            {
+                UsePowerShellEditor(file);
+            }
+        };
         StartFileTimer();
+    }
+
+    /// <summary>
+    /// The database and schema a file's header names (a SQL bookmark's), used when it runs on the data source the header
+    /// names (or on any, when it names none); the database only when it is not the data source's own.
+    /// </summary>
+    internal static (string? Database, string? Schema) BookmarkLocation(FileDocumentViewModel file, DataSource source)
+    {
+        var header = file.FrontMatter;
+        if (header.DataSource is { } name && !string.Equals(name, source.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            return (null, null);
+        }
+
+        return (header.Database is { Length: > 0 } database && database != source.Database ? database : null, header.Schema is { Length: > 0 } schema ? schema : null);
+    }
+
+    /// <summary>A PowerShell script gets the PowerShell editor (again after its name changed); other files lose it.</summary>
+    private void UsePowerShellEditor(FileDocumentViewModel file)
+    {
+        file.PowerShell?.Close();
+        file.PowerShell = PowerShellScriptViewModel.IsScript(file.Path)
+            ? new PowerShellScriptViewModel(file, _services, (pwsh, lines) =>
+            {
+                ShowTool("terminal");
+                Factory.Terminal.Run(pwsh, lines);
+            })
+            : null;
     }
 
     private static bool IsInside(string file, string folder) =>
@@ -148,6 +185,41 @@ public partial class MainWindowViewModel
         return count;
     }
 
+    // ---- Exporting scripts ----------------------------------------------------------------------
+
+    /// <summary>
+    /// Exports scripts to a folder the user picks: their files are copied there (an open tab's unsaved text is
+    /// written instead); a name already taken asks to overwrite, keep both or skip. Returns how many were exported.
+    /// </summary>
+    public async Task<int> ExportScriptsAsync(IReadOnlyList<string> paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        var title = Loc.Instance["Files.ExportToFolder"];
+        if (FileDialogs is not { } dialogs || await dialogs.OpenFolderAsync(title).ConfigureAwait(true) is not { } folder)
+        {
+            return 0;
+        }
+
+        string[] answers = [Loc.Instance["Files.Overwrite"], Loc.Instance["Files.KeepBoth"], Loc.Instance["Files.Skip"]];
+        var report = await ScriptExport.ExportAsync(paths, folder,
+            async name => (ExportClash)await Choice.AskAsync(title, Loc.Instance.Format("Files.ExportClash", name), answers).ConfigureAwait(true),
+            UnsavedText).ConfigureAwait(true);
+        var message = Loc.Instance.Format("Files.Exported", report.Exported.Count, paths.Count, folder);
+        if (report.Failed.Count > 0)
+        {
+            message += Environment.NewLine + string.Join(Environment.NewLine, report.Failed.Select(f => $"{Path.GetFileName(f.Script)}: {f.Error}"));
+        }
+
+        _services.Notifications.Post(title, message, report.Failed.Count > 0 ? NotificationSeverity.Warning : NotificationSeverity.Success, "files");
+        return report.Exported.Count;
+    }
+
+    /// <summary>Writes an open tab's unsaved text for a file (in the tab's encoding); null when no tab has unsaved changes to it.</summary>
+    private Action<string>? UnsavedText(string path) =>
+        Factory.OpenDocuments.OfType<FileDocumentViewModel>().FirstOrDefault(f => f is { IsModified: true, IsTruncated: false } && f.Path == path) is { } file
+            ? destination => Core.Text.TextEncodings.WriteAllText(destination, file.Text, file.EncodingName, _services.Settings.Current.Text.WriteBom)
+            : null;
+
     // ---- Quick Load ---------------------------------------------------------------------------
 
     /// <summary>
@@ -171,19 +243,22 @@ public partial class MainWindowViewModel
             }
         }
 
-        void AddFiles(string folder, string kind)
+        void AddFiles(string folder, Func<string, string> detail)
         {
             if (Directory.Exists(folder))
             {
                 items.AddRange(Directory.EnumerateFiles(folder).Order(StringComparer.Ordinal)
-                    .Select(f => new SearchResult(SearchResultKind.File, Path.GetFileNameWithoutExtension(f), kind, 0, () => Load(File.ReadAllText(f)))));
+                    .Select(f => new SearchResult(SearchResultKind.File, Path.GetFileNameWithoutExtension(f), detail(f), 0, () => Load(File.ReadAllText(f)))));
             }
         }
 
-        AddFiles(_services.SqlBookmarksFolder, Loc.Instance["QuickLoad.Bookmark"]);
+        // A SQL bookmark says where it runs: its data source, database and schema.
+        AddFiles(_services.SqlBookmarksFolder, f => FrontMatter.Parse(File.ReadAllText(f)).Location is { } location
+            ? Loc.Instance.Format("QuickLoad.BookmarkOn", location)
+            : Loc.Instance["QuickLoad.Bookmark"]);
         items.AddRange(_services.Settings.Current.Files.Bookmarks.Where(File.Exists)
             .Select(f => new SearchResult(SearchResultKind.File, Path.GetFileName(f), Loc.Instance["QuickLoad.File"], 0, () => Load(File.ReadAllText(f)))));
-        AddFiles(Factory.Files.MonitorsFolder, Loc.Instance["QuickLoad.Monitor"]);
+        AddFiles(Factory.Files.MonitorsFolder, _ => Loc.Instance["QuickLoad.Monitor"]);
         items.AddRange(_services.History.Search(new Core.History.HistoryQuery { Limit = 30 })
             .Select(h => new SearchResult(SearchResultKind.Action, h.Sql.ReplaceLineEndings(" "), Loc.Instance.Format("QuickLoad.History", h.DataSourceName ?? string.Empty), 0, () => Load(h.Sql))));
         Palette.OpenQuickList(Loc.Instance["Cmd.QuickLoad"], items);
@@ -208,7 +283,7 @@ public partial class MainWindowViewModel
 
     // ---- SQL bookmarks ----------------------------------------------------------------------------
 
-    /// <summary>Keeps the active console's SQL as a bookmark script, with its data source, database and schema in a header.</summary>
+    /// <summary>Keeps the active console's SQL as a bookmark script, with its data source, database and (current) schema in a header.</summary>
     public async Task BookmarkSqlAsync()
     {
         if (Factory.ActiveDocument is not QueryConsoleViewModel console || console.Text.Trim().Length == 0
@@ -225,7 +300,7 @@ public partial class MainWindowViewModel
             new("title", name.Trim()),
             new("datasource", console.Source.Name),
             new("database", console.Source.Database),
-            new("schema", console.Source.DefaultSchema),
+            new("schema", console.CurrentSchema ?? console.Source.DefaultSchema),
         ]);
         await File.WriteAllTextAsync(path, header + console.Text).ConfigureAwait(true);
         _services.ScriptAttachments.Set(path, console.Source.Id);

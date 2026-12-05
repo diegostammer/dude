@@ -107,6 +107,31 @@ public sealed class User
         Harness.Pump();
     });
 
+    /// <summary>Clicks <paramref name="control"/> at <paramref name="at"/> (in the control's own coordinates), such as a line of a gutter.</summary>
+    public void ClickAt(Control control, Point at) => Operate(() =>
+    {
+        Harness.Pump();
+        var surface = TopLevel.GetTopLevel(control) ?? throw new InvalidOperationException("The control is not on screen.");
+        Shown(control).ShouldBeTrue($"{control.GetType().Name} is not visible or not enabled");
+        var point = control.TranslatePoint(at, surface) ?? throw new InvalidOperationException("The control has no position on screen.");
+        UiCoverage.RecordControl(control);
+        surface.MouseMove(point);
+        surface.MouseDown(point, MouseButton.Left);
+        surface.MouseUp(point, MouseButton.Left);
+        Harness.Pump();
+    });
+
+    /// <summary>Moves the mouse onto <paramref name="control"/> at <paramref name="at"/> and leaves it there (hover help appears).</summary>
+    public void Hover(Control control, Point at) => Operate(() =>
+    {
+        Harness.Pump();
+        var surface = TopLevel.GetTopLevel(control) ?? throw new InvalidOperationException("The control is not on screen.");
+        var point = control.TranslatePoint(at, surface) ?? throw new InvalidOperationException("The control has no position on screen.");
+        UiCoverage.RecordControl(control);
+        surface.MouseMove(point);
+        Harness.Pump();
+    });
+
     /// <summary>Clicks the visible control named <paramref name="name"/> (button, menu item, text…).</summary>
     public void Click(string name) => Click(Find<Control>(name));
 
@@ -199,6 +224,25 @@ public sealed class User
         Window.KeyReleaseQwerty(key, modifiers);
         Harness.Pump();
     });
+
+    /// <summary>
+    /// Closes menus left open before choosing again. Escape closes the focused menu; when a swallowed click left a menu
+    /// open with nothing focused, Escape goes nowhere and a user would click away, so the remaining menus are closed.
+    /// </summary>
+    public void CloseMenus()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            Press(PhysicalKey.Escape);
+        }
+
+        foreach (var menu in Window.GetVisualDescendants().OfType<ContextMenu>().Where(m => m.IsOpen).ToList())
+        {
+            menu.Close();
+        }
+
+        Harness.Pump();
+    }
 
     /// <summary>Opens the combo box and clicks the entry showing <paramref name="text"/>.</summary>
     public void Pick(ComboBox combo, string text)

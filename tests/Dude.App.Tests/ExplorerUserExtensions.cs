@@ -79,10 +79,7 @@ internal static class ExplorerUserExtensions
             }
             catch (InvalidOperationException e) when (attempt < 3 && e.Message.Contains(" is covered by ", StringComparison.Ordinal))
             {
-                for (var i = 0; i < 3; i++)
-                {
-                    u.Press(PhysicalKey.Escape);
-                }
+                u.CloseMenus();
             }
         }
     }

@@ -42,6 +42,18 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 |---|---|
 | Svg.Skia (MIT) | depends on Svg.Custom, which is MS-PL (outside the policy above). SVG cell previews use a small in-house renderer instead (`src/Dude.App/Controls/SvgImage.cs`: shapes, groups, transforms, plain colours). |
 
+| OmniSharp.Extensions.LanguageClient / DebugAdapter.Client (MIT) | checked for the PowerShell editor's LSP and DAP clients: licence fits, but they pull in a large dependency tree (Reactive Extensions, MediatR, DryIoc, Newtonsoft.Json…) for the few requests DUDE sends. |
+| StreamJsonRpc (MIT) with Microsoft.VisualStudio.LanguageServer.Protocol | checked too: StreamJsonRpc brings its own dependencies (MessagePack, Nerdbank.Streams…), the protocol types are made for Visual Studio, and neither covers DAP. DUDE has its own small JSON-RPC client over stdio (`src/Dude.Core/Scripting`: Content-Length framing, LSP and DAP requests with System.Text.Json). |
+
+## External tools (not bundled)
+
+DUDE starts these when the user has them; it does not ship them. The tests download them (`scripts/fetch-powershell.sh`).
+
+| Tool | Version tested | Licence | Use |
+|---|---|---|---|
+| PowerShell 7 (`pwsh`) | 7.7.0 | MIT | running scripts in the terminal; host of PowerShell Editor Services |
+| PowerShell Editor Services | 4.7.0 (with PSReadLine 2.4.5, BSD-2-Clause, and PSScriptAnalyzer 1.25.0, MIT) | MIT | completion, hover help, problems (LSP) and debugging (DAP) in the PowerShell editor |
+
 ## Bundled assets
 
 | Asset | Version | Licence | Use |

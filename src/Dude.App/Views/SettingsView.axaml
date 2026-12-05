@@ -164,6 +164,15 @@
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{l:Tr Settings.TerminalProfilesHelp}" />
           <TextBox AutomationProperties.Name="{l:Tr Settings.TerminalProfiles}" c:SettingLock.Path="terminal.profiles" Text="{Binding TerminalCustomProfiles}" AcceptsReturn="True" Height="90" Width="520"
                    HorizontalAlignment="Left" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="pwsh = pwsh -NoLogo -NoProfile -Command -" />
+          <!-- The PowerShell editor: PowerShell 7 and PowerShell Editor Services -->
+          <TextBlock Classes="section" Text="{l:Tr Settings.PowerShell}" Margin="0,8,0,0" />
+          <TextBlock Text="{l:Tr Settings.PowerShellPath}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.PowerShellPath}" c:SettingLock.Path="powerShell.executable" Text="{Binding PowerShellExecutable, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" PlaceholderText="{l:Tr Settings.PowerShellOnPath}" />
+          <TextBlock Text="{l:Tr Settings.EditorServicesPath}" />
+          <TextBox AutomationProperties.Name="{l:Tr Settings.EditorServicesPath}" c:SettingLock.Path="powerShell.editorServices" Text="{Binding PowerShellEditorServices, UpdateSourceTrigger=LostFocus}"
+                   Width="520" HorizontalAlignment="Left" />
+          <SelectableTextBlock Name="PowerShellStatus" Classes="muted" FontSize="12" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{Binding PowerShellStatus}" />
         </StackPanel>
 
         <!-- Permissions -->

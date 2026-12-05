@@ -34,6 +34,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk fonts-noto-core libice6 libsm6
       - name: Format check
         run: dotnet format Dude.slnx --verify-no-changes --severity warn
+      - name: PowerShell Editor Services for the PowerShell editor tests (pwsh is on the runner)
+        run: scripts/fetch-powershell.sh
       - name: Tests with coverage (100% gate on the core libraries)
         run: scripts/coverage.sh
       - name: Feature traceability gate (M1)
@@ -90,6 +92,8 @@ jobs:
       - name: Linux libraries for the window
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libice6 libsm6 xvfb fonts-noto-cjk
+      - name: PowerShell Editor Services for the PowerShell editor tests (pwsh is on the runner)
+        run: scripts/fetch-powershell.sh
       - name: Tests on this OS and CPU
         run: scripts/coverage.sh --no-gate
       - name: Version

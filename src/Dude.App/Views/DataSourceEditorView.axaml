@@ -282,6 +282,26 @@
                        AutomationProperties.Name="{l:Tr DataSource.Startup}" />
             </Grid>
 
+            <!-- The data source's own watermark, over its connection type's -->
+            <TextBlock Classes="section" Text="{l:Tr DataSource.WatermarkSection}" />
+            <Grid ColumnDefinitions="300,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+              <TextBlock Classes="label" Text="{l:Tr DataSource.Watermark}" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding WatermarkModes}" SelectedItem="{Binding WatermarkMode}" HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="{l:Tr DataSource.Watermark}" />
+              <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr DataSource.WatermarkText}" />
+              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding WatermarkText}" PlaceholderText="{Binding TypeWatermark.Text}" IsEnabled="{Binding HasOwnWatermark}"
+                       AutomationProperties.Name="{l:Tr DataSource.WatermarkText}" />
+              <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr DataSource.WatermarkSize}" />
+              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding WatermarkSize}" PlaceholderText="{Binding TypeWatermark.Size}" IsEnabled="{Binding HasOwnWatermark}"
+                       Width="120" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr DataSource.WatermarkSize}" />
+              <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr DataSource.WatermarkColor}" />
+              <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="Auto,*">
+                <TextBox Text="{Binding WatermarkColor}" PlaceholderText="{Binding TypeWatermark.Color}" IsEnabled="{Binding HasOwnWatermark}" Width="140"
+                         AutomationProperties.Name="{l:Tr DataSource.WatermarkColor}" />
+                <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{l:Tr DataSource.WatermarkHint}" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </Grid>
+            </Grid>
+
             <TextBlock Classes="section" Text="{l:Tr DataSource.Sessions}" />
             <Grid ColumnDefinitions="300,*">
               <TextBlock Classes="label" Text="{l:Tr DataSource.SessionMode}" />

@@ -323,6 +323,17 @@ public sealed partial class FileDocumentViewModel : DudeDocument
     /// <summary>The SQL dialect for formatting (the attached data source's, or the dialect for unattached files); set by the window.</summary>
     public Func<Dude.Sdk.Dialects.SqlDialect>? Dialect { get; set; }
 
+    /// <summary>The PowerShell editor of a script (.ps1, .psm1, .psd1); null for other files. Set by the window.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPlainText), nameof(PlainText))]
+    public partial PowerShellScriptViewModel? PowerShell { get; set; }
+
+    /// <summary>The file is edited as plain text (not as a PowerShell script).</summary>
+    public bool IsPlainText => PowerShell is null;
+
+    /// <summary>The tab for the plain text editor; null while the PowerShell editor has the text, so that only one editor is bound to it.</summary>
+    public FileDocumentViewModel? PlainText => PowerShell is null ? this : null;
+
     /// <summary>A SQL file (or a new file).</summary>
     public bool IsSql => Path is null || Path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase);
 
@@ -493,6 +504,13 @@ public sealed partial class FileDocumentViewModel : DudeDocument
         OnPropertyChanged(nameof(Path));
         Renamed?.Invoke(this, (from, target));
     }
+
+    /// <summary>Exports files to a folder the user picks; set by the window.</summary>
+    public Func<IReadOnlyList<string>, Task>? ExportFiles { get; set; }
+
+    /// <summary>Exports the file (with the changes not saved yet) to a folder the user picks.</summary>
+    [RelayCommand]
+    public Task ExportToFolder() => Path is { } path && ExportFiles is { } export ? export([path]) : Task.CompletedTask;
 
     // ---- Markdown and reader mode -----------------------------------------------------------------
 

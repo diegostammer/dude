@@ -438,6 +438,11 @@ public sealed class DockFactory(AppServices services) : Dock.Model.Mvvm.Factory
             _ = admin.CloseConnectionAsync().AsTask();
         }
 
+        if (dockable is FileDocumentViewModel { PowerShell: { } script })
+        {
+            script.Close(); // it opens again when the tab comes back
+        }
+
         if (dockable is DudeDocument document)
         {
             DocumentClosed?.Invoke(this, document);

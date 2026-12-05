@@ -313,15 +313,15 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// <summary>The colour of the data source, shown on the tab and the editor border.</summary>
     public string Color => DataSourceLook.Color(_services, Source);
 
-    /// <summary>The connection type's name when the type asks for a watermark, drawn behind the editor and the results.</summary>
-    public string? Watermark => WatermarkType is { } type ? type.WatermarkText ?? type.Name : null;
+    /// <summary>The watermark drawn behind the editor and the results: the data source's own, else its connection type's; null for none.</summary>
+    public string? Watermark => WatermarkLook?.Text;
 
-    private ConnectionType? WatermarkType => ConnectionTypes.Find(Source.ConnectionType, _services.DataSources.ConnectionTypes) is { Watermark: true } type ? type : null;
+    private WatermarkLook? WatermarkLook => ConnectionTypes.WatermarkOf(Source, _services.DataSources.ConnectionTypes);
 
-    public double WatermarkSize => WatermarkType?.WatermarkSize ?? 44;
+    public double WatermarkSize => WatermarkLook?.Size ?? 44;
 
-    /// <summary>The watermark's colour: its own, else the type's.</summary>
-    public string WatermarkColor => WatermarkType is { } type ? type.WatermarkColor ?? type.Color : ConnectionTypes.NeutralColor;
+    /// <summary>The watermark's colour: the data source's, else the type's watermark colour, else the type's colour.</summary>
+    public string WatermarkColor => WatermarkLook?.Color ?? ConnectionTypes.NeutralColor;
 
     /// <summary>The effective safe mode of the data source (its own, its type's, or read-only).</summary>
     public SafeModeLevel SafeMode => _services.Unlocks.Effective(Source, _services.DataSources.ConnectionTypes);

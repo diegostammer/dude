@@ -202,10 +202,7 @@ internal static class GridUserExtensions
             }
             catch (InvalidOperationException) when (attempt < 3)
             {
-                for (var i = 0; i < 3; i++)
-                {
-                    u.Press(Avalonia.Input.PhysicalKey.Escape);
-                }
+                u.CloseMenus();
             }
         }
     }

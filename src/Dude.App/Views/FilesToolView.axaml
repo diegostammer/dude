@@ -47,7 +47,8 @@
       <TextBox Text="{Binding Filter}" PlaceholderText="{l:Tr Files.Filter}" AutomationProperties.Name="{l:Tr Files.Filter}"
                BorderThickness="0" Background="Transparent" />
     </Border>
-    <TreeView x:Name="FileTree" AutoScrollToSelectedItem="False" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Files.Title}">
+    <TreeView x:Name="FileTree" AutoScrollToSelectedItem="False" ItemsSource="{Binding Roots}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:Tr Files.Title}"
+              SelectionMode="Multiple">
       <TreeView.Styles>
         <Style Selector="TreeViewItem" x:DataType="vm:ExplorerNode">
           <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
@@ -61,6 +62,7 @@
           <MenuItem Header="{l:Tr Files.OpenExternally}" Command="{Binding OpenExternallyCommand}" IsVisible="{Binding IsFileSelected}" />
           <MenuItem Header="{l:Tr Files.ImportDump}" Command="{Binding ImportDumpCommand}" IsVisible="{Binding IsSqlFileSelected}" />
           <MenuItem Header="{l:Tr Files.Reveal}" Command="{Binding RevealCommand}" />
+          <MenuItem Header="{l:Tr Files.ExportToFolder}" Command="{Binding ExportToFolderCommand}" IsVisible="{Binding CanExport}" />
           <Separator />
           <MenuItem Header="{l:Tr Files.NewFile}" Command="{Binding NewFileCommand}" IsVisible="{Binding IsFolderSelected}" />
           <MenuItem Header="{l:Tr Files.NewFolder}" Command="{Binding NewFolderCommand}" IsVisible="{Binding IsFolderSelected}" />

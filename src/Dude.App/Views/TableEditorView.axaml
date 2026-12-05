@@ -522,7 +522,8 @@
           </DataGrid.ContextMenu>
         </DataGrid>
         <TextBlock Text="{Binding Watermark}" IsVisible="{Binding Watermark, Converter={x:Static ObjectConverters.IsNotNull}}" IsHitTestVisible="False"
-                   FontSize="44" FontWeight="Bold" Opacity="0.09" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,12" />
+                   FontSize="{Binding WatermarkSize}" Foreground="{Binding WatermarkColor}" FontWeight="Bold" Opacity="0.09" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,12"
+                   Name="TableWatermark" />
         <DockPanel IsVisible="{Binding IsTextView}" Background="{DynamicResource DudeFieldBrush}">
           <ComboBox DockPanel.Dock="Top" Margin="8,6" ItemsSource="{Binding TextFormats}" SelectedItem="{Binding TextFormat}" AutomationProperties.Name="{l:Tr Table.TextFormat}">
             <ComboBox.ItemTemplate>

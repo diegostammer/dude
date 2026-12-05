@@ -98,6 +98,28 @@ public sealed partial class TerminalToolViewModel : Tool
         _process.StandardInput.Flush();
     }
 
+    /// <summary>
+    /// Runs <paramref name="lines"/> in PowerShell 7 (<paramref name="pwsh"/>), as typed commands: the terminal
+    /// switches to that shell first when it runs another one.
+    /// </summary>
+    public void Run(string pwsh, IReadOnlyList<string> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        var profile = Profiles.FirstOrDefault(p => p.Command == pwsh);
+        if (profile is null)
+        {
+            profile = new TerminalProfile { Name = Profiles.Any(p => p.Name == "PowerShell 7") ? pwsh : "PowerShell 7", Command = pwsh, Arguments = "-NoLogo -NoProfile -Command -" };
+            Profiles.Add(profile);
+        }
+
+        Profile = profile;
+        foreach (var line in lines)
+        {
+            Input = line;
+            Send();
+        }
+    }
+
     /// <summary>Starts the chosen shell in the workspace folder (or the home folder).</summary>
     private bool Start()
     {
@@ -116,6 +138,7 @@ public sealed partial class TerminalToolViewModel : Tool
             CreateNoWindow = true,
             WorkingDirectory = _services.Workspaces.Current?.Directory ?? _services.Platform.HomeDirectory,
         };
+        info.Environment["TERM"] = "dumb"; // no terminal control sequences: the output is plain text
         foreach (var argument in profile.Arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             info.ArgumentList.Add(argument);
