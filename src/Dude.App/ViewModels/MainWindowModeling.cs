@@ -31,7 +31,6 @@ public partial class MainWindowViewModel
         Directory.CreateDirectory(folder);
         var document = OpenModel(Path.Combine(folder, name + ModelFile.Extension), target.DriverId);
         document.LiveSource = target;
-        document.SelectedPage = document.Pages.OfType<DiagramViewModel>().FirstOrDefault() ?? document.SelectedPage;
         await document.ShowTablesAsync(tables, related: false).ConfigureAwait(true);
         return document;
     }

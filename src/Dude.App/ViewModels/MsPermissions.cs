@@ -282,13 +282,13 @@ public sealed partial class MsPermissionsViewModel : AdminDocument
             List<string> statements = [];
             foreach (var p in Permissions.Where(p => p.Wanted != p.State))
             {
-                statements.Add((p.State, p.Wanted) switch
+                statements.Add(p.Wanted switch
                 {
-                    (_, "") => $"REVOKE {p.Name}{on} FROM {to}{(p.State == "W" ? " CASCADE" : string.Empty)};",
-                    (_, "D") => $"DENY {p.Name}{on} TO {to}{(p.State == "W" ? " CASCADE" : string.Empty)};",
-                    ("W", "G") => $"REVOKE GRANT OPTION FOR {p.Name}{on} FROM {to} CASCADE;",
-                    (_, "G") => $"GRANT {p.Name}{on} TO {to};",
-                    _ => $"GRANT {p.Name}{on} TO {to} WITH GRANT OPTION;",
+                    "D" => $"DENY {p.Name}{on} TO {to}{(p.State == "W" ? " CASCADE" : string.Empty)};",
+                    "G" when p.State == "W" => $"REVOKE GRANT OPTION FOR {p.Name}{on} FROM {to} CASCADE;",
+                    "G" => $"GRANT {p.Name}{on} TO {to};",
+                    "W" => $"GRANT {p.Name}{on} TO {to} WITH GRANT OPTION;",
+                    _ => $"REVOKE {p.Name}{on} FROM {to}{(p.State == "W" ? " CASCADE" : string.Empty)};",
                 });
             }
 

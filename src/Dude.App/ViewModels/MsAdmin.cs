@@ -398,7 +398,7 @@ public sealed partial class MsAdminViewModel : AdminDocument
     }
 
     /// <summary>"USE [database]" for the category's scope, first in every batch the tab runs.</summary>
-    public string Use(string? database = null) => $"USE {MsSql.Q(database ?? (InDatabase ? Database ?? "master" : "master"))};";
+    public string Use(string? database = null) => $"USE {MsSql.Q(database ?? (InDatabase ? Database : null) ?? "master")};";
 
     /// <summary>The rows of a query run in the chosen database (or master for server objects).</summary>
     public async Task<TextTable> TableAsync(string sql, string? database = null) =>

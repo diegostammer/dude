@@ -439,10 +439,13 @@ public sealed partial class MsScriptsViewModel : AdminDocument
         TimeSpan span => $"'{span:c}'",
         Guid guid => $"'{guid}'",
         IFormattable number => number.ToString(null, CultureInfo.InvariantCulture),
-        _ => S(value.ToString() ?? string.Empty),
+        _ => S(string.Create(CultureInfo.InvariantCulture, $"{value}")),
     };
 
-    private Encoding Encoder => FileEncoding switch
+    private Encoding Encoder => EncodingOf(FileEncoding);
+
+    /// <summary>The encoding a file is written in: UTF-8 with or without its byte order mark, or UTF-16.</summary>
+    internal static Encoding EncodingOf(string name) => name switch
     {
         "UTF-8 BOM" => new UTF8Encoding(true),
         "UTF-16" => Encoding.Unicode,

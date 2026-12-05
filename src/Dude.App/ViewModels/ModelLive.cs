@@ -45,6 +45,8 @@ public sealed partial class ModelDocumentViewModel
             return 0;
         }
 
+        SelectedPage = Diagram ?? Pages.OfType<DiagramViewModel>().First(); // the tables go onto the diagram shown, or the first
+        var diagram = Diagram!.Diagram;
         var wanted = tables.ToHashSet(StringComparer.OrdinalIgnoreCase);
         try
         {
@@ -77,18 +79,15 @@ public sealed partial class ModelDocumentViewModel
             if (items.Count > 0)
             {
                 var imported = await ReadAsync(connection, items).ConfigureAwait(true);
-                Change(Loc.Instance["MsDiagram.AddTables"], () => count = Place(imported));
+                Change(Loc.Instance["MsDiagram.AddTables"], () => count = Place(imported, diagram));
             }
 
             // Tables already in the model but not on this diagram come onto it as well.
-            if (Diagram?.Diagram is { } diagram)
+            var missing = Model.AllTables().Where(t => wanted.Contains(Key(t.Schema.Name, t.Table.Name)) && !diagram.Figures.Any(f => f.ObjectId == t.Table.Id)).ToList();
+            if (missing.Count > 0)
             {
-                var missing = Model.AllTables().Where(t => wanted.Contains(Key(t.Schema.Name, t.Table.Name)) && !diagram.Figures.Any(f => f.ObjectId == t.Table.Id)).ToList();
-                if (missing.Count > 0)
-                {
-                    Change(Loc.Instance["MsDiagram.AddTables"], () => PlaceFigures(diagram, [.. missing.Select(t => t.Table.Id)]));
-                    count += missing.Count;
-                }
+                Change(Loc.Instance["MsDiagram.AddTables"], () => PlaceFigures(diagram, [.. missing.Select(t => t.Table.Id)]));
+                count += missing.Count;
             }
 
             Status = Loc.Instance.Format("MsDiagram.Added", count);
@@ -116,23 +115,31 @@ public sealed partial class ModelDocumentViewModel
     }
 
     /// <summary>The tables as a model of their own, read from their definitions.</summary>
-    private async Task<DataModel> ReadAsync(Connection connection, IReadOnlyList<DbObject> items) =>
-        await Sql.ReadObjectsAsync(connection.Session, items).ConfigureAwait(true) ?? CatalogModel(items);
+    private Task<DataModel> ReadAsync(Connection connection, IReadOnlyList<DbObject> items) => ReadTablesAsync(Sql, connection.Session, items, Model);
 
-    private DataModel CatalogModel(IReadOnlyList<DbObject> items)
+    /// <summary>
+    /// Tables of a database as a model of their own: from their definitions when the engine reads them so (SQL Server,
+    /// through its parser), else from the catalog's details.
+    /// </summary>
+    internal static async Task<DataModel> ReadTablesAsync(IModelSql sql, IDbSession session, IReadOnlyList<DbObject> items, DataModel model)
     {
-        var model = new DataModel { Name = Model.Name, Engine = Model.Engine, Schemas = [] };
-        CatalogImport.Import(model, items, ConflictRule.Overwrite);
-        return model;
+        if (await sql.ReadObjectsAsync(session, items).ConfigureAwait(true) is { } read)
+        {
+            return read;
+        }
+
+        var catalog = new DataModel { Name = model.Name, Engine = model.Engine, Schemas = [] };
+        CatalogImport.Import(catalog, items, ConflictRule.Overwrite);
+        return catalog;
     }
 
     /// <summary>Merges tables read from the database into the model and puts the new ones on the diagram shown.</summary>
-    private int Place(DataModel imported)
+    private int Place(DataModel imported, ModelDiagram diagram)
     {
         var before = Model.AllTables().Select(t => t.Table.Id).ToHashSet(StringComparer.Ordinal);
         CatalogImport.Merge(Model, imported, ConflictRule.Skip);
         var added = Model.AllTables().Select(t => t.Table.Id).Where(id => !before.Contains(id)).ToList();
-        PlaceFigures(Diagram?.Diagram ?? Model.Diagrams[0], added);
+        PlaceFigures(diagram, added);
         return added.Count;
     }
 

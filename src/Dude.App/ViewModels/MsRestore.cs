@@ -447,7 +447,7 @@ public sealed partial class MsRestoreViewModel : AdminDocument
         _ => "LOG",
     };
 
-    private static decimal Lsn(string text) => decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var lsn) ? lsn : 0;
+    internal static decimal Lsn(string text) => decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var lsn) ? lsn : 0;
 
     /// <summary>
     /// The sets a restore to <paramref name="stopAt"/> (or to the end) needs: the latest full backup finished by then,

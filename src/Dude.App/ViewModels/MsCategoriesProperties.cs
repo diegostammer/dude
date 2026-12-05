@@ -195,7 +195,7 @@ public static partial class MsCategories
     /// <summary>Scoped configurations that take a number; the others shown as 0 or 1 are switches.</summary>
     private static readonly string[] NumericScoped = ["MAXDOP", "PAUSED_RESUMABLE_INDEX_ABORT_DURATION_MINUTES"];
 
-    private static MsTask Scoped(MsAdminViewModel vm, MsRow row)
+    internal static MsTask Scoped(MsAdminViewModel vm, MsRow row)
     {
         var isSwitch = row["value"] is "0" or "1" && !NumericScoped.Contains(row.Name);
         return new MsTask(string.Empty, vm.Database, t => t["value"].Length == 0 ? [] :

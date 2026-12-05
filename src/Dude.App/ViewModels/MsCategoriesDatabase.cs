@@ -646,15 +646,21 @@ public static partial class MsCategories
     internal static string TypeOf(string[] column)
     {
         var (type, length, precision, scale) = (column[1], Number(column[2], 0), column[3], column[4]);
-        return type switch
-        {
-            "varchar" or "char" or "varbinary" or "binary" => $"{type}({(length < 0 ? "max" : length.ToString(System.Globalization.CultureInfo.InvariantCulture))})",
-            "nvarchar" or "nchar" => $"{type}({(length < 0 ? "max" : (length / 2).ToString(System.Globalization.CultureInfo.InvariantCulture))})",
-            "decimal" or "numeric" => $"{type}({precision}, {scale})",
-            "datetime2" or "time" or "datetimeoffset" => $"{type}({scale})",
-            _ => type,
-        };
+        var size = length < 0 ? "max" : (UnicodeTypes.Contains(type) ? length / 2 : length).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return SizedTypes.Contains(type) || UnicodeTypes.Contains(type) ? $"{type}({size})"
+            : ExactTypes.Contains(type) ? $"{type}({precision}, {scale})"
+            : ScaledTypes.Contains(type) ? $"{type}({scale})"
+            : type;
     }
+
+    private static readonly string[] SizedTypes = ["varchar", "char", "varbinary", "binary"];
+
+    /// <summary>Types whose length the catalog gives in bytes, two a character.</summary>
+    private static readonly string[] UnicodeTypes = ["nvarchar", "nchar"];
+
+    private static readonly string[] ExactTypes = ["decimal", "numeric"];
+
+    private static readonly string[] ScaledTypes = ["datetime2", "time", "datetimeoffset"];
 
     private static readonly string[] IndexKinds = ["NONCLUSTERED", "CLUSTERED", "NONCLUSTERED COLUMNSTORE", "CLUSTERED COLUMNSTORE", "PRIMARY XML", "XML", "SPATIAL", "JSON", "VECTOR"];
 
@@ -709,17 +715,39 @@ public static partial class MsCategories
         }
 
         var with = options.Count > 0 ? $" WITH ({string.Join(", ", options)})" : string.Empty;
-        return kind switch
+        if (kind is "NONCLUSTERED" or "CLUSTERED")
         {
-            "NONCLUSTERED" or "CLUSTERED" => [$"CREATE {(t.On("unique") ? "UNIQUE " : string.Empty)}{kind} INDEX {on}{columns}{(t["include"].Length > 0 && kind == "NONCLUSTERED" ? $" INCLUDE ({t["include"]})" : string.Empty)}{(kind == "NONCLUSTERED" ? where : string.Empty)}{with};"],
-            "CLUSTERED COLUMNSTORE" => [$"CREATE CLUSTERED COLUMNSTORE INDEX {on};"],
-            "NONCLUSTERED COLUMNSTORE" => [$"CREATE NONCLUSTERED COLUMNSTORE INDEX {on}{columns}{where};"],
-            "PRIMARY XML" => [$"CREATE PRIMARY XML INDEX {on}{columns};"],
-            "XML" => [$"CREATE XML INDEX {on}{columns} USING XML INDEX {t["using"]};"],
-            "SPATIAL" => [$"CREATE SPATIAL INDEX {on}{columns} USING {t["grid"]}{(t["grid"] == "GEOMETRY_AUTO_GRID" ? $" WITH (BOUNDING_BOX = ({t["bounding_box"]}))" : string.Empty)};"],
-            "JSON" => [$"CREATE JSON INDEX {on}{columns}{(t["paths"].Length > 0 ? $" FOR ({t["paths"]})" : string.Empty)};"],
-            _ => [$"CREATE VECTOR INDEX {on}{columns} WITH (METRIC = '{t["metric"]}', TYPE = 'DiskANN');"],
-        };
+            return [$"CREATE {(t.On("unique") ? "UNIQUE " : string.Empty)}{kind} INDEX {on}{columns}{(t["include"].Length > 0 && kind == "NONCLUSTERED" ? $" INCLUDE ({t["include"]})" : string.Empty)}{(kind == "NONCLUSTERED" ? where : string.Empty)}{with};"];
+        }
+
+        if (kind == "CLUSTERED COLUMNSTORE")
+        {
+            return [$"CREATE CLUSTERED COLUMNSTORE INDEX {on};"];
+        }
+
+        if (kind == "NONCLUSTERED COLUMNSTORE")
+        {
+            return [$"CREATE NONCLUSTERED COLUMNSTORE INDEX {on}{columns}{where};"];
+        }
+
+        if (kind == "PRIMARY XML")
+        {
+            return [$"CREATE PRIMARY XML INDEX {on}{columns};"];
+        }
+
+        if (kind == "XML")
+        {
+            return [$"CREATE XML INDEX {on}{columns} USING XML INDEX {t["using"]};"];
+        }
+
+        if (kind == "SPATIAL")
+        {
+            return [$"CREATE SPATIAL INDEX {on}{columns} USING {t["grid"]}{(t["grid"] == "GEOMETRY_AUTO_GRID" ? $" WITH (BOUNDING_BOX = ({t["bounding_box"]}))" : string.Empty)};"];
+        }
+
+        return kind == "JSON"
+            ? [$"CREATE JSON INDEX {on}{columns}{(t["paths"].Length > 0 ? $" FOR ({t["paths"]})" : string.Empty)};"]
+            : [$"CREATE VECTOR INDEX {on}{columns} WITH (METRIC = '{t["metric"]}', TYPE = 'DiskANN');"];
     }
 
     private static MsTask Rebuild(MsAdminViewModel vm, MsRow row) =>

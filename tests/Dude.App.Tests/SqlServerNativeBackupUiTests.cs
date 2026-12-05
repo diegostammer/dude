@@ -1,5 +1,5 @@
-using Avalonia.Controls;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Dude.App.ViewModels;
@@ -347,11 +347,16 @@ public sealed class SqlServerNativeBackupUiTests(SqlServerUi ms)
             await Until(() => backup.Databases.Count > 0 && !backup.IsBusy, "the backup tab");
             backup.Database.ShouldBe(db);
             await Run(u, backup);
+            u.Pick(T("Console.Database"), "master");
+            await Until(() => backup.Files.StartsWith($"{Folder}master_full_", StringComparison.Ordinal) && !backup.IsBusy, "the backup of master");
             u.Click(u.TabHeader(h, admin));
             await u.Act(admin, "Explorer.Restore");
             var restore = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MsRestoreViewModel>();
             await Until(() => !restore.IsBusy, "the restore tab");
             restore.SourceDatabase.ShouldBe(db);
+            await Until(() => restore.Sets.Count > 0, "the backup just taken");
+            u.Click(u.Find<Button>(T("File.OpenInConsole")));
+            h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Text.ShouldBe(restore.Script);
             await h.Services.Connections.DisconnectAllAsync();
         }
         finally
