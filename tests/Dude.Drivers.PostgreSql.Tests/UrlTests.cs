@@ -317,6 +317,8 @@ public class UrlTests
         old.Query.ShouldBe("SELECT NULL::text, start_value, increment_by, min_value, max_value, cache_value, is_cycled FROM s.n");
         old.Parameters.ShouldBeEmpty();
         PostgresSession.SequenceQuery(new Dude.Sdk.Servers.ServerProfile { Product = "PostgreSQL", Version = new Version(10, 0) }, seq).Parameters.ShouldBe(["s", "n"]);
+        PostgresSession.SequenceQuery(new Dude.Sdk.Servers.ServerProfile { Product = "PostgreSQL", Version = new Version(10, 0) },
+            new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Sequence, "loose")).Parameters.ShouldBe(["public", "loose"], "a sequence outside a schema is looked up in public");
         PostgresSession.SequenceDdl("s.n", null, 1L, 1L, 1L, 9L, 1L, cycle: true).ShouldBe("CREATE SEQUENCE s.n INCREMENT BY 1 MINVALUE 1 MAXVALUE 9 START WITH 1 CACHE 1 CYCLE;\n");
         PostgresSession.SequenceDdl("s.n", "integer", 1L, 1L, 1L, 9L, 1L, cycle: false).ShouldBe("CREATE SEQUENCE s.n AS integer INCREMENT BY 1 MINVALUE 1 MAXVALUE 9 START WITH 1 CACHE 1;\n");
         var now = DateTimeOffset.UtcNow;
