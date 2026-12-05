@@ -6,6 +6,7 @@
              xmlns:c="using:Dude.App.Controls"
              xmlns:ae="using:AvaloniaEdit"
              xmlns:h="using:Dude.Core.History"
+             xmlns:s="using:Dude.App.Services"
              x:Class="Dude.App.Views.QueryConsoleView"
              x:DataType="vm:QueryConsoleViewModel">
   <UserControl.Styles>
@@ -143,6 +144,10 @@
                       ToolTip.Tip="{l:Tr Console.SeveralTargets}" AutomationProperties.Name="{l:Tr Console.SeveralTargets}">
           <c:Icon Kind="Layers" />
         </ToggleButton>
+        <ToggleButton Classes="icon" Width="26" Height="26" Padding="4" Margin="6,0,0,0" IsChecked="{Binding ShowHelp}" IsVisible="{Binding HasServerHelp}"
+                      ToolTip.Tip="{l:Tr Console.HelpPanel}" AutomationProperties.Name="{l:Tr Console.HelpPanel}">
+          <c:Icon Kind="CircleQuestionMark" />
+        </ToggleButton>
         <ToggleButton Classes="icon" Width="26" Height="26" Padding="4" Margin="6,0,0,0" IsChecked="{Binding ShowOptions}"
                       ToolTip.Tip="{l:Tr Console.Options}" AutomationProperties.Name="{l:Tr Console.Options}">
           <c:Icon Kind="SlidersHorizontal" />
@@ -267,6 +272,44 @@
       <Border BorderThickness="{Binding ShowColorBorder, Converter={x:Static vm:ConsoleLook.Stripe}}" BorderBrush="{Binding Color}" Name="EditorArea">
         <Panel Background="{Binding EditorTint}">
           <DockPanel>
+          <!-- Context help: the server's reference for the keyword or function at the caret -->
+          <Border DockPanel.Dock="Right" Width="380" IsVisible="{Binding ShowHelp}" Name="HelpPanel" BorderThickness="1,0,0,0"
+                  BorderBrush="{DynamicResource DudeBorderBrush}" Background="{DynamicResource DudeSurfaceBrush}">
+            <DockPanel Margin="8,4">
+              <StackPanel DockPanel.Dock="Top" Spacing="4">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Classes="icon" Width="22" Height="22" Padding="3" Command="{Binding CloseHelpCommand}"
+                          ToolTip.Tip="{l:Tr Console.CloseHelp}" AutomationProperties.Name="{l:Tr Console.CloseHelp}">
+                    <c:Icon Kind="X" />
+                  </Button>
+                  <TextBlock Text="{Binding HelpStatus}" Classes="muted" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" Name="HelpStatus" />
+                </DockPanel>
+                <WrapPanel ItemSpacing="6" LineSpacing="4">
+                  <CheckBox IsChecked="{Binding HelpFollowsCaret}" Content="{l:Tr Console.HelpFollowsCaret}" />
+                  <Button Padding="8,2" Content="{l:Tr Console.ContextHelp}" Command="{Binding ShowHelpAtCaretCommand}" AutomationProperties.Name="{l:Tr Console.ContextHelp}" />
+                  <Button Padding="8,2" Content="{l:Tr Help.Browse}" Command="{Binding BrowseHelpCommand}" AutomationProperties.Name="{l:Tr Help.Browse}" />
+                </WrapPanel>
+              </StackPanel>
+              <!-- The server's text keeps its own line breaks (about 80 columns): scrolled, not wrapped -->
+              <ScrollViewer Margin="0,6,0,0" HorizontalScrollBarVisibility="Auto">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding HelpPage.Topic, FallbackValue={x:Null}}" FontWeight="SemiBold" FontSize="14" Name="HelpTopic" />
+                  <SelectableTextBlock Text="{Binding HelpPage.Description, FallbackValue={x:Null}}" FontSize="11"
+                                       FontFamily="{DynamicResource DudeEditorFontFamily}" Name="HelpDescription" />
+                  <SelectableTextBlock Text="{Binding HelpPage.Example, FallbackValue={x:Null}}" FontSize="11" Classes="muted"
+                                       FontFamily="{DynamicResource DudeEditorFontFamily}" Name="HelpExample" />
+                  <ItemsControl ItemsSource="{Binding HelpPage.Entries, FallbackValue={x:Null}}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="s:HelpEntry">
+                        <Button Content="{Binding Name}" Padding="6,1" Margin="0,1" Background="Transparent" AutomationProperties.Name="{Binding Name}"
+                                Command="{Binding $parent[UserControl].((vm:QueryConsoleViewModel)DataContext).ShowHelpTopicCommand}" CommandParameter="{Binding Name}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
           <!-- Breadcrumbs: the caret's path through the statement -->
           <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Crumbs}" Margin="6,1" MinHeight="20" Name="Crumbs">
             <ItemsControl.ItemsPanel>

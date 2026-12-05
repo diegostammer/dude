@@ -96,6 +96,9 @@ public sealed class EditorSettings
 
     /// <summary>Title of console tabs: {datasource}, {database} and {n} (the console number) are replaced.</summary>
     public string ConsoleTitle { get; set; } = "{datasource}";
+
+    /// <summary>The context help panel follows the caret; off, it changes only when asked (Shift+F1 or its button).</summary>
+    public bool ContextHelpFollowsCaret { get; set; } = true;
 }
 
 /// <summary>Defaults of how consoles run SQL; each console can change them for itself.</summary>

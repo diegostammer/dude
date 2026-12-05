@@ -186,6 +186,7 @@ public static class KeymapPresets
         (ConsoleCommandIds.SelectNextOccurrence, ["Alt+J"]),
         (ConsoleCommandIds.ShowHistory, ["Ctrl+Alt+H"]),
         (ConsoleCommandIds.Complete, ["Ctrl+Space"]),
+        (ConsoleCommandIds.ContextHelp, ["Shift+F1"]),
         (ConsoleCommandIds.Find, ["Ctrl+F"]),
         (ConsoleCommandIds.ToggleComment, ["Ctrl+Slash"]),
         (ConsoleCommandIds.UpperCase, ["Ctrl+Shift+U"]),

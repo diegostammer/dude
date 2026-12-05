@@ -256,4 +256,120 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         updates.ShouldBeEmpty();
         await h.Services.Connections.DisconnectAllAsync();
     }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0150", "EDIT-0151")]
+    public Task Mysql_context_help_follows_the_caret_or_waits_to_be_asked() => ContextHelpAsync(MySqlConsoleServers.MySqlImage, "My shop");
+
+    [AvaloniaFact]
+    [Feature("EDIT-0150", "EDIT-0151")]
+    public Task Mariadb_context_help_follows_the_caret_or_waits_to_be_asked() => ContextHelpAsync(MySqlConsoleServers.MariaDbImage, "Maria shop");
+
+    private async Task ContextHelpAsync(string image, string name)
+    {
+        var (h, u, console) = await ConsoleAsync(image, name);
+        using var _ = h;
+        var product = console.Dialect.Product!;
+        const string Script = "SELECT CONCAT(note, 'x') FROM orders;\nALTER TABLE orders COMMENT 'x';";
+        u.Write(h, console, Script);
+        u.CaretTo(Script.IndexOf("CONCAT", StringComparison.Ordinal) + 2);
+
+        // The panel opens on the function at the caret, from this server's own help.
+        u.Click(h.In<Avalonia.Controls.Primitives.ToggleButton>(console, T("Console.HelpPanel")));
+        await Until(() => console.HelpPage?.Topic == "CONCAT", "the help for CONCAT");
+        h.In<TextBlock>(console, "HelpStatus").Text.ShouldBe(Loc("Help.Reference", product, console.Dialect.ServerVersion!));
+        h.In<SelectableTextBlock>(console, "HelpDescription").Text!.ShouldContain("CONCAT(str1,str2,...)");
+        h.Screenshot(product == "MariaDB" ? "mariadb-context-help" : "mysql-context-help");
+
+        // It follows the caret: keywords and statements too.
+        u.Click(h.EditorOf(console));
+        u.CaretTo(2);
+        await Until(() => console.HelpPage?.Topic == "SELECT", "the help for SELECT");
+        u.CaretTo(Script.IndexOf("TABLE", StringComparison.Ordinal) + 1);
+        await Until(() => console.HelpPage?.Topic == "ALTER TABLE", "the help for ALTER TABLE");
+        u.CaretTo(Script.LastIndexOf("orders", StringComparison.Ordinal) + 1);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        Harness.Pump();
+        console.HelpPage!.Topic.ShouldBe("ALTER TABLE", "a table name has no help: the page stays");
+
+        // Asked only: moving the caret changes nothing until Shift+F1 or the button.
+        u.Check(T("Console.HelpFollowsCaret"), false);
+        h.Services.Settings.Current.Editor.ContextHelpFollowsCaret.ShouldBeFalse();
+        u.Click(h.EditorOf(console));
+        u.CaretTo(Script.IndexOf("CONCAT", StringComparison.Ordinal));
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        Harness.Pump();
+        console.HelpPage!.Topic.ShouldBe("ALTER TABLE");
+        u.Press(PhysicalKey.F1, RawInputModifiers.Shift);
+        await Until(() => console.HelpPage?.Topic == "CONCAT", "the help asked for");
+        u.CaretTo(2);
+        u.Click(h.In<Button>(console, T("Console.ContextHelp")));
+        await Until(() => console.HelpPage?.Topic == "SELECT", "the help asked with the button");
+
+        // A word with several topics lists them; picking one shows it.
+        u.Write(h, console, "DROP");
+        u.Click(h.In<Button>(console, T("Console.ContextHelp")));
+        await Until(() => console.HelpPage is { IsTopic: false, HasEntries: true }, "the DROP topics");
+        u.Click(h.In<Button>(console, "DROP DATABASE"));
+        await Until(() => console.HelpPage?.Topic == "DROP DATABASE", "the picked topic");
+
+        // Each answer is kept for this server version: asked again, it needs no server.
+        Directory.EnumerateFiles(h.Services.ServerHelp.CacheFolder(product, console.Dialect.ServerVersion!)).ShouldNotBeEmpty();
+        var offline = console.Source with { Port = 1 };
+        (await h.Services.ServerHelp.LookUpAsync(offline, product, console.Dialect.ServerVersion, "concat")).Topic.ShouldBe("CONCAT");
+        File.WriteAllText(Directory.EnumerateFiles(h.Services.ServerHelp.CacheFolder(product, console.Dialect.ServerVersion!)).First(), "{ broken");
+        u.Write(h, console, "SELECT 1;");
+        u.CaretTo(2);
+        u.Click(h.In<Button>(console, T("Console.ContextHelp")));
+        await Until(() => console.HelpPage?.Topic == "SELECT", "SELECT read again");
+
+        // An unreachable server without a kept copy: the panel says so. Then the browser, and closing.
+        h.Services.Settings.Current.Editor.ContextHelpFollowsCaret = true;
+        u.Click(h.In<Button>(console, T("Help.Browse")));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ServerHelpViewModel>();
+        u.Click(u.TabHeader(h, console));
+        u.Click(h.In<Button>(console, T("Console.CloseHelp")));
+        console.ShowHelp.ShouldBeFalse();
+        await h.Services.Connections.DisconnectAllAsync();
+    }
+
+    [AvaloniaFact]
+    [Feature("CODE-0153")]
+    public Task Mariadb_help_topics_are_browsed_by_category_and_search() => HelpBrowserAsync(MySqlConsoleServers.MariaDbImage, "Maria shop");
+
+    [AvaloniaFact]
+    [Feature("CODE-0153")]
+    public Task Mysql_help_topics_are_browsed_by_category_and_search() => HelpBrowserAsync(MySqlConsoleServers.MySqlImage, "My shop");
+
+    private async Task HelpBrowserAsync(string image, string name)
+    {
+        var (h, u, console) = await ConsoleAsync(image, name);
+        using var _ = h;
+        u.RunFromPalette(T("Help.Browse"));
+        var browser = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ServerHelpViewModel>();
+        await Until(() => browser.Entries.Any(e => e.Name == "Data Types"), "the categories");
+        var list = u.Find<ListBox>(T("Help.Topics"));
+        u.ClickRow(list, "Data Types");
+        await Until(() => browser.Entries.Any(e => e.Name == "VARCHAR"), "the data types");
+        browser.Location.ShouldBe("contents › Data Types");
+        u.ClickRow(u.Find<ListBox>(T("Help.Topics")), "VARCHAR");
+        await Until(() => browser.Topic?.Topic == "VARCHAR", "the VARCHAR topic");
+        u.Find<SelectableTextBlock>("HelpDescription").Text!.ShouldContain("VARCHAR");
+        h.Screenshot(console.Dialect.Product == "MariaDB" ? "mariadb-help-browser" : "mysql-help-browser");
+
+        u.Click(u.Find<Button>(T("Help.Back")));
+        await Until(() => browser.Entries.Any(e => e.Name == "Functions"), "the categories again");
+        browser.CanGoBack.ShouldBeFalse();
+        u.TypeInto(u.Find<TextBox>(T("Help.Search")), "CONCAT%");
+        u.Click(u.Find<Button>(T("Help.Find")));
+        await Until(() => browser.Entries.Any(e => e.Name == "CONCAT_WS"), "the matching topics");
+        u.ClickRow(u.Find<ListBox>(T("Help.Topics")), "CONCAT_WS");
+        await Until(() => browser.Topic?.Topic == "CONCAT_WS", "the CONCAT_WS topic");
+        u.TypeInto(u.Find<TextBox>(T("Help.Search")), "nothing_like_this");
+        u.Click(u.Find<Button>(T("Help.Find")));
+        await Until(() => browser.Status == Loc("Help.NothingFound", "nothing_like_this"), "nothing found");
+        u.Click(u.Find<Button>(T("Help.Contents")));
+        await Until(() => browser.Location == "contents", "the contents");
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }

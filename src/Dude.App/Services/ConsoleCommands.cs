@@ -64,6 +64,12 @@ public static class ConsoleCommands
         Db(Ids.RunInNewTab, "Console.RunNewTab", c => c.RunInNewTabCommand.Execute(null), "execute", "keep results");
         Db(Ids.RunAndAdvance, "Console.RunAndAdvance", c => c.RunAndAdvanceCommand.Execute(null), "execute", "step");
         Db(Ids.RunChoose, "Console.RunChoose", c => c.ChooseAndRunCommand.Execute(null), "execute", "subquery", "current statement", "choose");
+        Register(Ids.ContextHelp, "Console.ContextHelp", c => c.HasServerHelp, c => _ = c.ShowHelpAtCaretAsync(), ["documentation", "reference", "quick doc", "manual"]);
+        services.Commands.Register(new CommandDefinition(Ids.ServerHelp, loc["Help.Browse"], loc["Cat.Help"], () => active().OpenServerHelp(SourceOf()!))
+        {
+            Keywords = ["documentation", "reference", "manual", "mysql", "mariadb", "topics"],
+            CanExecute = () => SourceOf() is { } source && ServerHelp.Supports(source),
+        });
         Db(Ids.Explain, "Console.Explain", c => c.ExplainCommand.Execute(null), "plan", "explain");
         Db(Ids.ExplainAnalyze, "Console.ExplainAnalyze", c => c.ExplainAnalyzeCommand.Execute(null), "plan", "analyze", "profile");
         Db(Ids.PreviewChanges, "Console.PreviewChanges", c => c.PreviewChangesCommand.Execute(null), "dry run", "update", "delete");

@@ -267,6 +267,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [SchemaScopeViewModel.KindName] = id => DataSourceFor(id) is { } source ? new SchemaScopeViewModel(_services, Factory.Explorer, source, id) : null,
         [ServerStatusViewModel.KindName] = id => DataSourceFor(id) is { } source ? new ServerStatusViewModel(_services, source, id) : null,
         [ServerVariablesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Variables(source, id) : null,
+        [ServerHelpViewModel.KindName] = id => DataSourceFor(id) is { } source ? ServerHelp(source, id) : null,
         [PerformanceDashboardViewModel.KindName] = id => DataSourceFor(id) is { } source ? new PerformanceDashboardViewModel(_services, source, id) : null,
         [MySqlReportsViewModel.KindName] = id => DataSourceFor(id) is { } source ? Reports(source, id) : null,
         [MySqlServerControlViewModel.KindName] = id => DataSourceFor(id) is { } source ? ServerControl(source, id) : null,
@@ -523,6 +524,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 _ => null,
             }).OfType<CompareChoice>(),
         };
+        console.HelpBrowserRequested += (_, _) => OpenServerHelp(console.Source);
         return console;
     }
 

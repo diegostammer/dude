@@ -57,6 +57,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(VirtualRulesViewModel)] = () => new VirtualRulesView(),
         [typeof(FilesToolViewModel)] = () => new FilesToolView(),
         [typeof(FindInFilesViewModel)] = () => new FindInFilesView(),
+        [typeof(ServerHelpViewModel)] = () => new ServerHelpView(),
         [typeof(ImageDocumentViewModel)] = () => new ImageDocumentView(),
         [typeof(FileScopesViewModel)] = () => new FileScopesView(),
         [typeof(CliConsoleViewModel)] = () => new CliConsoleView(),

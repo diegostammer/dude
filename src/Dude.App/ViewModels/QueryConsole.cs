@@ -1159,7 +1159,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     partial void OnTextChanged(string value) => Analyze();
 
-    partial void OnCaretChanged(int value) => FollowCaret();
+    partial void OnCaretChanged(int value)
+    {
+        FollowCaret();
+        HelpCaretMoved();
+    }
 
     partial void OnCaretStatementChanged(CaretStatementMode value) => FollowCaret();
 
