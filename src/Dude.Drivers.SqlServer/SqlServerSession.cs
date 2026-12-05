@@ -25,6 +25,7 @@ public sealed partial class SqlServerSession : IDbSession
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly object _pendingLock = new();
     private readonly List<ExecutionEvent> _pending = [];
+    private ChannelWriter<ExecutionEvent>? _output;
     private SqlCommand? _running;
     private bool _collecting;
     private bool _inResult;
@@ -183,7 +184,8 @@ public sealed partial class SqlServerSession : IDbSession
             error = new ServerMessage(MessageSeverity.Error, e.Message);
         }
 
-        cancelled |= _cancelRequested && error is null;
+        // CancelAsync's attention ends the batch with "Operation cancelled by user".
+        cancelled |= _cancelRequested;
         if (cancelled)
         {
             error = new ServerMessage(MessageSeverity.Error, "Cancelled.") { Code = "cancelled" };
@@ -246,6 +248,7 @@ public sealed partial class SqlServerSession : IDbSession
 
         // Errors of severity 11-16 arrive as messages so the rest of the batch runs and reports, as SQL Server's tools show it.
         _connection.FireInfoMessageEventOnUserErrors = true;
+        _output = output;
         _collecting = true;
         _running = command;
         try
@@ -261,7 +264,7 @@ public sealed partial class SqlServerSession : IDbSession
                     continue;
                 }
 
-                var shape = SqlServerValues.Shape(await reader.GetColumnSchemaAsync(cancellationToken).ConfigureAwait(false));
+                var shape = SqlServerValues.Shape(await reader.GetSchemaTableAsync(cancellationToken).ConfigureAwait(false));
                 await output.WriteAsync(new ResultSetStarted(resultIndex, shape.Columns), cancellationToken).ConfigureAwait(false);
                 long count = 0;
                 var truncated = false;
@@ -302,17 +305,26 @@ public sealed partial class SqlServerSession : IDbSession
             _inResult = false;
             _connection.FireInfoMessageEventOnUserErrors = false;
             _collecting = false;
+            _output = null;
         }
 
         await FlushAsync(output, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Keeps an event raised inside the client library until the request writes its events in order.</summary>
+    /// <summary>
+    /// Passes on an event raised inside the client library (a message, a row count) as it happens, so a message the
+    /// server flushes early (RAISERROR … WITH NOWAIT) shows while the batch runs; when the reader is behind, it waits
+    /// in order for the next flush.
+    /// </summary>
     private void Buffer(ExecutionEvent item)
     {
         lock (_pendingLock)
         {
             _pending.Add(item);
+            while (_pending.Count > 0 && _output is { } output && output.TryWrite(_pending[0]))
+            {
+                _pending.RemoveAt(0);
+            }
         }
     }
 
@@ -539,7 +551,7 @@ public sealed partial class SqlServerSession : IDbSession
     internal static ServerMessage ToMessage(SqlException e, string sql)
     {
         var first = e.Errors.Count > 0 ? e.Errors[0] : null;
-        return new ServerMessage(MessageSeverity.Error, first?.Message ?? e.Message)
+        return new ServerMessage(MessageSeverity.Error, e.Message)
         {
             Code = e.Number.ToString(CultureInfo.InvariantCulture),
             Detail = first is null ? null : Detail(first.Class, first.State, first.LineNumber, first.Procedure),

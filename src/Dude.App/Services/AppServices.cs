@@ -11,6 +11,7 @@ using Dude.Core.Tasks;
 using Dude.Core.Workspaces;
 using Dude.Drivers.MySql;
 using Dude.Drivers.PostgreSql;
+using Dude.Drivers.SqlServer;
 using Microsoft.Extensions.Logging;
 
 namespace Dude.App.Services;
@@ -183,7 +184,7 @@ public sealed class AppServices : IDisposable
     public ISecretStore SessionSecrets { get; } = new SessionSecretStore();
 
     /// <summary>Database drivers; PostgreSQL is built in.</summary>
-    public DriverRegistry Drivers { get; } = new DriverRegistry().Register(PostgresDriver.Instance).Register(MySqlDriver.Instance);
+    public DriverRegistry Drivers { get; } = new DriverRegistry().Register(PostgresDriver.Instance).Register(MySqlDriver.Instance).Register(SqlServerDriver.Instance);
 
     /// <summary>The user's saved data sources.</summary>
     public DataSourceStore DataSources { get; }

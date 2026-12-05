@@ -1,4 +1,4 @@
-using System.Data.Common;
+using System.Data;
 using Dude.Sdk.Sessions;
 using Microsoft.Data.SqlClient;
 
@@ -10,44 +10,57 @@ internal sealed record ResultShape(IReadOnlyList<ColumnInfo> Columns, IReadOnlyL
 /// <summary>Result columns (with the source table of each, which editable results need) and row values.</summary>
 internal static class SqlServerValues
 {
-    public static ResultShape Shape(IReadOnlyList<DbColumn> schema)
+    /// <summary>
+    /// The visible columns of a result from its schema table (GetSchemaTable, which names the base column where
+    /// GetColumnSchema does not): key information adds hidden key columns, which are left out.
+    /// </summary>
+    public static ResultShape Shape(DataTable? schema)
     {
-        var columns = new List<ColumnInfo>(schema.Count);
-        var ordinals = new List<int>(schema.Count);
-        for (var i = 0; i < schema.Count; i++)
+        var columns = new List<ColumnInfo>();
+        var ordinals = new List<int>();
+        var rows = schema?.Rows.Cast<DataRow>().ToList() ?? [];
+        for (var i = 0; i < rows.Count; i++)
         {
-            var column = schema[i];
-            if (column.IsHidden == true)
+            if (Get<bool>(rows[i], "IsHidden"))
             {
                 continue;
             }
 
             ordinals.Add(i);
-            columns.Add(Column(column, columns.Count));
+            columns.Add(Column(rows[i], columns.Count));
         }
 
         return new ResultShape(columns, ordinals);
     }
 
-    internal static ColumnInfo Column(DbColumn column, int ordinal) => new()
+    internal static ColumnInfo Column(DataRow column, int ordinal)
     {
-        Ordinal = ordinal,
-        Name = column.ColumnName,
-        TypeName = TypeName(column.DataTypeName),
-        ClrType = column.DataType ?? typeof(object),
-        IsNullable = column.AllowDBNull,
-        Source = string.IsNullOrEmpty(column.BaseTableName) || string.IsNullOrEmpty(column.BaseColumnName)
-            ? null
-            : new ColumnSource(column.BaseSchemaName, column.BaseTableName, column.BaseColumnName),
-        IsKey = column.IsKey == true,
+        var table = Get<string>(column, "BaseTableName");
+        var baseColumn = Get<string>(column, "BaseColumnName");
+        var size = Get<int>(column, "ColumnSize");
+        var precision = Get<short>(column, "NumericPrecision");
+        var scale = Get<short>(column, "NumericScale");
+        return new ColumnInfo
+        {
+            Ordinal = ordinal,
+            Name = Get<string>(column, "ColumnName") ?? string.Empty,
+            TypeName = TypeName(Get<string>(column, "DataTypeName")),
+            ClrType = Get<Type>(column, "DataType") ?? typeof(object),
+            IsNullable = Get<bool>(column, "AllowDBNull"),
+            Source = string.IsNullOrEmpty(table) || string.IsNullOrEmpty(baseColumn) ? null : new ColumnSource(Get<string>(column, "BaseSchemaName"), table, baseColumn),
+            IsKey = Get<bool>(column, "IsKey"),
 
-        // Identity, rowversion and computed columns are read-only: edits leave them to the server.
-        IsGenerated = column.IsReadOnly == true && !string.IsNullOrEmpty(column.BaseTableName),
-        IsAutoIncrement = column.IsAutoIncrement == true || column.IsIdentity == true,
-        Length = column.ColumnSize is > 0 and < int.MaxValue ? column.ColumnSize : null,
-        Precision = column.NumericPrecision is > 0 and < 255 ? column.NumericPrecision : null,
-        Scale = column.NumericScale is >= 0 and < 255 && column.NumericPrecision is > 0 and < 255 ? column.NumericScale : null,
-    };
+            // Identity, rowversion and computed columns of a table are read-only: edits leave them to the server.
+            IsGenerated = Get<bool>(column, "IsReadOnly") && !string.IsNullOrEmpty(table),
+            IsAutoIncrement = Get<bool>(column, "IsAutoIncrement") || Get<bool>(column, "IsIdentity"),
+            Length = size is > 0 and < int.MaxValue ? size : null,
+            Precision = precision is > 0 and < 255 ? precision : null,
+            Scale = precision is > 0 and < 255 && scale is >= 0 and < 255 ? scale : null,
+        };
+    }
+
+    /// <summary>A schema table value of type <typeparamref name="T"/>, or the default when the column is missing or null.</summary>
+    internal static T? Get<T>(DataRow row, string name) => row.Table.Columns.Contains(name) && row[name] is T value ? value : default;
 
     /// <summary>The type as T-SQL writes it: user-defined CLR types (geography, hierarchyid) come as "db.sys.geography".</summary>
     internal static string TypeName(string? dataTypeName)

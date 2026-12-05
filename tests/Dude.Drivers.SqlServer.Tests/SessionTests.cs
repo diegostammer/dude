@@ -1,0 +1,498 @@
+using System.Globalization;
+using Dude.Sdk.Connections;
+using Dude.Sdk.Editing;
+using Dude.Sdk.Sessions;
+using Microsoft.Data.SqlClient;
+using static Dude.Drivers.SqlServer.Tests.SqlServerFixture;
+
+namespace Dude.Drivers.SqlServer.Tests;
+
+/// <summary>Sessions against a live server: profile, results, messages, errors, cancel, timeouts, transactions and edits.</summary>
+[Collection(SqlServerCollection.Name)]
+public sealed class SessionTests(SqlServerFixture server)
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    [Feature("CONN-0303")]
+    public async Task Connects_and_profiles_the_server()
+    {
+        await using var session = await server.OpenAsync();
+        session.IsOpen.ShouldBeTrue();
+        var profile = session.Server;
+        profile.Product.ShouldBe("SQL Server");
+        if (Major > 0)
+        {
+            profile.Version.Major.ShouldBe(Major);
+            profile.VersionText.ShouldStartWith(Release.ToString(CultureInfo.InvariantCulture));
+        }
+
+        profile.Flavor.ShouldBeNull();
+        profile.Edition!.ShouldContain("Developer");
+        profile.Settings["engine_edition"].ShouldBe("3");
+        profile.Settings["collation"].ShouldNotBeNullOrEmpty();
+        profile.Settings["compatibility_level"].ShouldBe((profile.Version.Major * 10).ToString(CultureInfo.InvariantCulture));
+        profile.Settings["host_platform"].ShouldBe("Linux");
+        profile.Settings["hadr_enabled"].ShouldBe("0");
+        profile.Settings["containment"].ShouldBe("NONE");
+        profile.Supports("agent").ShouldBeTrue();
+        profile.Supports("server-objects").ShouldBeTrue();
+        profile.Supports("sequences").ShouldBeTrue();
+        profile.Supports("temporal-tables").ShouldBeTrue();
+        profile.Supports("graph-tables").ShouldBeTrue();
+        profile.Supports("ledger").ShouldBe(profile.AtLeast(16));
+        profile.Supports("json-type").ShouldBe(profile.AtLeast(17));
+        profile.Supports("sysadmin").ShouldBeTrue();
+        profile.Supports("hadr").ShouldBeFalse();
+        profile.DisplayName.ShouldStartWith("SQL Server ");
+        session.CurrentDatabase.ShouldBe("shop");
+        session.CurrentSchema.ShouldBe("dbo");
+        int.Parse(session.SessionId, CultureInfo.InvariantCulture).ShouldBeGreaterThan(0);
+        (await session.PingAsync(Ct)).ShouldBeTrue();
+        session.Settings.Database.ShouldBe("shop");
+        (await RowsAsync(session, "SELECT @@SPID"))[0][0]!.ToString().ShouldBe(session.SessionId);
+    }
+
+    [Fact]
+    public async Task Wrong_password_fails_with_the_server_error()
+    {
+        var e = await Should.ThrowAsync<SqlException>(() => server.OpenAsync(server.Settings with { Password = "wrong" }));
+        e.Number.ShouldBe(18456);
+    }
+
+    [Fact]
+    public async Task Streams_messages_and_result_sets_in_the_order_the_server_sends_them()
+    {
+        await using var session = await server.OpenAsync();
+        var events = await OkAsync(session, "PRINT 'first'; SELECT 1 AS a; RAISERROR('note %d', 10, 1, 7); SELECT 2 AS b, N'x' AS c");
+        var kinds = events.Select(e => e switch
+        {
+            MessageEvent m => "message:" + m.Message.Text,
+            ResultSetStarted r => "result:" + string.Join(",", r.Columns.Select(c => c.Name)),
+            RowsChunk c => "rows:" + c.Rows.Count,
+            ResultSetCompleted c => "done:" + c.RowCount,
+            RequestCompleted => "completed",
+            _ => e.GetType().Name,
+        }).ToList();
+        kinds.ShouldBe(["message:first", "result:a", "rows:1", "done:1", "message:note 7", "result:b,c", "rows:1", "done:1", "completed"]);
+        var print = events.OfType<MessageEvent>().First().Message;
+        print.Severity.ShouldBe(MessageSeverity.Info);
+        print.Code.ShouldBe("0");
+        print.Detail.ShouldBe("Severity 0, state 1, line 1");
+        events.OfType<MessageEvent>().Last().Message.Code.ShouldBe("50000");
+        var started = events.OfType<ResultSetStarted>().Last();
+        started.Index.ShouldBe(1);
+        started.Columns[1].TypeName.ShouldBe("nvarchar");
+        started.Columns[1].ClrType.ShouldBe(typeof(string));
+        started.Columns[0].Source.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Row_counts_of_each_statement_are_reported_unless_NOCOUNT_is_on()
+    {
+        await using var session = await server.OpenAsync();
+        var events = await OkAsync(session,
+            "CREATE TABLE #counts (v int); INSERT #counts VALUES (1), (2), (3); UPDATE #counts SET v = v + 1 WHERE v > 1; SELECT * FROM #counts; DELETE #counts WHERE v = 1");
+        var counts = events.OfType<RowsAffected>().ToList();
+        counts.Select(c => c.Count).ShouldBe([3, 2, 1]);
+        counts[0].CommandTag.ShouldBe("(3 rows affected)");
+        counts[2].CommandTag.ShouldBe("(1 row affected)");
+        events.OfType<ResultSetCompleted>().Single().RowCount.ShouldBe(3);
+        var quiet = await OkAsync(session, "SET NOCOUNT ON; INSERT #counts VALUES (9); SET NOCOUNT OFF");
+        quiet.OfType<RowsAffected>().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task An_error_does_not_stop_the_batch_and_the_first_one_is_the_requests()
+    {
+        await using var session = await server.OpenAsync();
+        const string sql = "SELECT 1 AS a;\nRAISERROR('first failure', 16, 1);\nSELECT 2 AS b;\nSELECT 1/0;\nSELECT 3 AS c";
+        var events = await RunAsync(session, sql);
+        events.OfType<ResultSetStarted>().Select(r => r.Columns[0].Name).ShouldBe(["a", "b", string.Empty, "c"]);
+        var done = events.OfType<RequestCompleted>().Single();
+        done.Succeeded.ShouldBeFalse();
+        done.Cancelled.ShouldBeFalse();
+        done.Error!.Text.ShouldBe("first failure");
+        done.Error.Code.ShouldBe("50000");
+        done.Error.Detail.ShouldBe("Severity 16, state 1, line 2");
+        done.Error.Position.ShouldBe(sql.IndexOf("RAISERROR", StringComparison.Ordinal) + 1);
+        var second = events.OfType<MessageEvent>().Single().Message;
+        second.Severity.ShouldBe(MessageSeverity.Error);
+        second.Code.ShouldBe("8134");
+        second.Position.ShouldBe(sql.IndexOf("SELECT 1/0", StringComparison.Ordinal) + 1);
+    }
+
+    [Fact]
+    public async Task A_compile_error_fails_the_whole_batch_at_its_line()
+    {
+        await using var session = await server.OpenAsync();
+        var events = await RunAsync(session, "SELECT 1;\nSELECT FROM WHERE");
+        events.OfType<ResultSetStarted>().ShouldBeEmpty();
+        var error = events.OfType<RequestCompleted>().Single().Error!;
+        error.Code.ShouldBe("156");
+        error.Position.ShouldBe(11);
+        error.Detail!.ShouldContain("line 2");
+    }
+
+    [Fact]
+    public async Task A_severe_error_ends_the_request_with_the_exception()
+    {
+        await using var session = await server.OpenAsync();
+        var events = await RunAsync(session, "PRINT 'before'; RAISERROR('fatal', 20, 1) WITH LOG");
+        var error = events.OfType<RequestCompleted>().Single().Error!;
+        error.Text.ShouldContain("severity 20");
+        events.OfType<MessageEvent>().Select(m => m.Message.Text).Append(error.Text).ShouldContain(t => t.Contains("fatal", StringComparison.Ordinal));
+        session.IsOpen.ShouldBeFalse();
+        (await session.PingAsync(Ct)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Severe_errors_after_a_survived_one_are_reported_as_messages()
+    {
+        await using var session = await server.OpenAsync();
+        var events = await RunAsync(session, "RAISERROR('survived', 16, 1); RAISERROR('fatal', 20, 1) WITH LOG");
+        events.OfType<RequestCompleted>().Single().Error!.Text.ShouldBe("survived");
+        events.OfType<MessageEvent>().ShouldContain(m => m.Message.Text.Contains("fatal", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Max_rows_truncates_and_chunks_split_the_rows()
+    {
+        await using var session = await server.OpenAsync();
+        var events = await OkAsync(session, "SELECT TOP (25) ROW_NUMBER() OVER (ORDER BY (SELECT 1)) AS n FROM sys.all_objects; SELECT 1 AS after",
+            new ExecutionOptions { MaxRows = 10, ChunkSize = 4 });
+        events.OfType<RowsChunk>().Where(c => c.ResultIndex == 0).Select(c => c.Rows.Count).ShouldBe([4, 4, 2]);
+        var first = events.OfType<ResultSetCompleted>().First();
+        first.RowCount.ShouldBe(10);
+        first.Truncated.ShouldBeTrue();
+        events.OfType<ResultSetCompleted>().Last().Truncated.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Long_values_are_cut_to_the_preview_length()
+    {
+        await using var session = await server.OpenAsync();
+        var rows = (await OkAsync(session, "SELECT REPLICATE(N'a', 100) AS t, CAST(REPLICATE('b', 50) AS varbinary(max)) AS b, N'short' AS s",
+            new ExecutionOptions { MaxValueLength = 10 })).OfType<RowsChunk>().Single().Rows;
+        var text = rows[0][0].ShouldBeOfType<TruncatedValue>();
+        text.Length.ShouldBe(100);
+        text.Preview.ShouldBe(new string('a', 10));
+        rows[0][1].ShouldBeOfType<TruncatedValue>().Length.ShouldBe(50);
+        rows[0][2].ShouldBe("short");
+    }
+
+    [Fact]
+    public async Task Reads_every_value_type()
+    {
+        await using var session = await server.OpenAsync();
+        var spatial = await OkAsync(session,
+            "SELECT CAST(1 AS bit) AS b, CAST(2 AS tinyint) AS ti, CAST(3 AS smallint) AS si, CAST(4 AS bigint) AS bi, CAST(1.5 AS decimal(10, 2)) AS d, " +
+            "CAST(2.25 AS money) AS m, CAST(1.5 AS real) AS r, CAST(2.5 AS float) AS f, CAST('2024-02-03' AS date) AS dt, CAST('12:34:56.1234567' AS time) AS tm, " +
+            "CAST('2024-02-03T04:05:06.1234567' AS datetime2) AS dt2, CAST('2024-02-03T04:05:06+02:00' AS datetimeoffset) AS dto, " +
+            "CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS g, CAST(0x0102 AS varbinary(2)) AS vb, CAST('<a>1</a>' AS xml) AS x, " +
+            "CAST(5 AS sql_variant) AS v, CAST(NULL AS int) AS n, geography::Point(47.6, -122.3, 4326) AS geo, hierarchyid::Parse('/1/2/') AS h, " +
+            "CAST(12345678901234567890123456789.123456789 AS decimal(38, 9)) AS huge");
+        var columns = spatial.OfType<ResultSetStarted>().Single().Columns;
+        var row = spatial.OfType<RowsChunk>().Single().Rows[0];
+        object? Value(string name) => row[columns.Single(c => c.Name == name).Ordinal];
+        Value("b").ShouldBe(true);
+        Value("ti").ShouldBe((byte)2);
+        Value("si").ShouldBe((short)3);
+        Value("bi").ShouldBe(4L);
+        Value("d").ShouldBe(1.50m);
+        Value("m").ShouldBe(2.25m);
+        Value("r").ShouldBe(1.5f);
+        Value("f").ShouldBe(2.5d);
+        Value("dt").ShouldBe(new DateTime(2024, 2, 3));
+        Value("tm").ShouldBe(new TimeSpan(0, 12, 34, 56) + TimeSpan.FromTicks(1234567));
+        Value("dto").ShouldBe(new DateTimeOffset(2024, 2, 3, 4, 5, 6, TimeSpan.FromHours(2)));
+        Value("g").ShouldBe(Guid.Parse("6F9619FF-8B86-D011-B42D-00C04FC964FF"));
+        Value("vb").ShouldBe(new byte[] { 1, 2 });
+        Value("x").ShouldBe("<a>1</a>");
+        Value("v").ShouldBe(5);
+        Value("n").ShouldBeNull();
+        Value("geo").ShouldBeOfType<byte[]>().Length.ShouldBeGreaterThan(10);
+        Value("h").ShouldBeOfType<byte[]>();
+        columns.Single(c => c.Name == "geo").TypeName.ShouldBe("geography");
+        columns.Single(c => c.Name == "h").TypeName.ShouldBe("hierarchyid");
+        Value("huge").ShouldBe("12345678901234567890123456789.123456789");
+        columns.Single(c => c.Name == "d").Precision.ShouldBe((short)10);
+        columns.Single(c => c.Name == "d").Scale.ShouldBe((short)2);
+    }
+
+    [Fact]
+    public async Task Query_columns_name_their_table_key_identity_and_computed_columns()
+    {
+        await using var session = await server.OpenAsync();
+        await OkAsync(session, "DROP TABLE IF EXISTS dbo.editable; CREATE TABLE dbo.editable (id int IDENTITY PRIMARY KEY, name nvarchar(20) NOT NULL, " +
+            "twice AS LEN(name) * 2, version rowversion, note varchar(10) NULL); INSERT dbo.editable (name) VALUES (N'one'), (N'two')");
+        var events = await OkAsync(session, "SELECT name, twice, version, note FROM dbo.editable ORDER BY id");
+        var columns = events.OfType<ResultSetStarted>().Single().Columns;
+        columns.Select(c => c.Name).ShouldBe(["name", "twice", "version", "note"], "the key the server adds for key information stays hidden");
+        columns[0].Source.ShouldBe(new ColumnSource("dbo", "editable", "name"));
+        columns[0].IsGenerated.ShouldBeFalse();
+        columns[0].IsNullable.ShouldBe(false);
+        columns[0].Length.ShouldBe(20);
+        columns[1].IsGenerated.ShouldBeTrue();
+        columns[2].IsGenerated.ShouldBeTrue();
+        columns[2].TypeName.ShouldBe("timestamp");
+        events.OfType<RowsChunk>().Single().Rows.Select(r => r.Length).ShouldAllBe(n => n == 4);
+        var all = (await OkAsync(session, "SELECT * FROM dbo.editable")).OfType<ResultSetStarted>().Single().Columns;
+        all[0].IsKey.ShouldBeTrue();
+        all[0].IsAutoIncrement.ShouldBeTrue();
+        all[0].IsGenerated.ShouldBeTrue();
+        await OkAsync(session, "DROP TABLE dbo.editable");
+    }
+
+    [Fact]
+    public async Task Binds_positional_and_named_parameters()
+    {
+        await using var session = await server.OpenAsync();
+        var rows = (await OkAsync(session, "SELECT @p1 + 1, @p2, @name",
+            new ExecutionOptions { Parameters = [new QueryParameter(null, 41), new QueryParameter(null, null), new QueryParameter("name", "x")] }))
+            .OfType<RowsChunk>().Single().Rows;
+        rows[0].ShouldBe([42, null, "x"]);
+        var named = (await OkAsync(session, "SELECT @v", new ExecutionOptions { Parameters = [new QueryParameter("@v", 7)] })).OfType<RowsChunk>().Single().Rows;
+        named[0][0].ShouldBe(7);
+    }
+
+    [Fact]
+    public async Task Edits_rows_with_the_generated_statements()
+    {
+        await using var session = await server.OpenAsync();
+        await OkAsync(session, "DROP TABLE IF EXISTS dbo.edits; CREATE TABLE dbo.edits (id int IDENTITY PRIMARY KEY, name nvarchar(20) NOT NULL DEFAULT N'none', v int NULL)");
+        var builder = SqlServerDriver.Instance.CreateDmlBuilder();
+        var table = new TableRef("dbo", "edits");
+        async Task RunAsync(RowChange change)
+        {
+            var statement = builder.Build(change);
+            await OkAsync(session, statement.Sql, new ExecutionOptions { Parameters = statement.Parameters });
+        }
+
+        await RunAsync(new RowChange(ChangeKind.Insert, table) { Values = [new("name", "Zoë"), new("v", 1)] });
+        await RunAsync(new RowChange(ChangeKind.Insert, table));
+        await RunAsync(new RowChange(ChangeKind.Insert, table) { Values = [new("name", "twin"), new("v", 5)] });
+        await RunAsync(new RowChange(ChangeKind.Insert, table) { Values = [new("name", "twin"), new("v", 5)] });
+        await RunAsync(new RowChange(ChangeKind.Update, table) { Key = [new("id", 1)], Values = [new("v", 2)] });
+        await RunAsync(new RowChange(ChangeKind.Update, table) { Key = [new("name", "twin"), new("v", 5)], KeyIsUnique = false, Values = [new("v", 6)] });
+        await RunAsync(new RowChange(ChangeKind.Delete, table) { Key = [new("name", "twin"), new("v", 5)], KeyIsUnique = false });
+        var rows = await RowsAsync(session, "SELECT id, name, v FROM dbo.edits ORDER BY id");
+        rows.Select(r => $"{r[0]}:{r[1]}:{r[2]}").ShouldBe(["1:Zoë:2", "2:none:", "3:twin:6"]);
+        await RunAsync(new RowChange(ChangeKind.Delete, table) { Key = [new("v", null), new("name", "none")], KeyIsUnique = false });
+        (await RowsAsync(session, "SELECT COUNT(*) FROM dbo.edits"))[0][0].ShouldBe(2);
+        await OkAsync(session, "DROP TABLE dbo.edits");
+    }
+
+    [Fact]
+    public async Task Cancel_stops_the_running_batch_and_the_session_stays_usable()
+    {
+        await using var session = await server.OpenAsync();
+        var events = new List<ExecutionEvent>();
+        var run = Task.Run(async () =>
+        {
+            await foreach (var e in session.ExecuteAsync("SELECT 1 AS started; RAISERROR('flush', 0, 1) WITH NOWAIT; WAITFOR DELAY '00:00:30'; SELECT 2", null, Ct))
+            {
+                events.Add(e);
+            }
+        }, Ct);
+        await WaitUntilAsync(() => events.OfType<MessageEvent>().Any());
+        await session.CancelAsync();
+        await run;
+        var done = events.OfType<RequestCompleted>().Single();
+        done.Cancelled.ShouldBeTrue();
+        done.Error!.Code.ShouldBe("cancelled");
+        done.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20));
+        (await RowsAsync(session, "SELECT 5"))[0][0].ShouldBe(5);
+        await session.CancelAsync(); // nothing running: nothing happens
+    }
+
+    [Fact]
+    public async Task Cancelling_the_token_or_leaving_early_stops_the_batch()
+    {
+        await using var session = await server.OpenAsync();
+        using var source = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var events = new List<ExecutionEvent>();
+        await foreach (var e in session.ExecuteAsync("SELECT 1 AS a; RAISERROR('flush', 0, 1) WITH NOWAIT; WAITFOR DELAY '00:00:30'", null, source.Token))
+        {
+            events.Add(e);
+            if (e is MessageEvent)
+            {
+                await source.CancelAsync();
+            }
+        }
+
+        events.OfType<RequestCompleted>().Single().Cancelled.ShouldBeTrue();
+        await foreach (var e in session.ExecuteAsync("SELECT 1 AS a; WAITFOR DELAY '00:00:30'; SELECT 2", null, Ct))
+        {
+            if (e is ResultSetStarted)
+            {
+                break;
+            }
+        }
+
+        (await RowsAsync(session, "SELECT 6"))[0][0].ShouldBe(6);
+    }
+
+    [Fact]
+    public async Task A_timeout_cancels_the_batch_with_a_message()
+    {
+        await using var session = await server.OpenAsync(server.Settings with { CommandTimeoutSeconds = 1 });
+        var done = (await RunAsync(session, "WAITFOR DELAY '00:00:10'")).OfType<RequestCompleted>().Single();
+        done.Cancelled.ShouldBeFalse();
+        done.Error!.Code.ShouldBe("timeout");
+        done.Error.Text.ShouldContain("1 s");
+        (await RowsAsync(session, "SELECT 7"))[0][0].ShouldBe(7);
+    }
+
+    [Fact]
+    public async Task Manual_transactions_begin_with_the_first_statement_and_end_with_commit_or_rollback()
+    {
+        await using var session = await server.OpenAsync();
+        await OkAsync(session, "DROP TABLE IF EXISTS dbo.tx; CREATE TABLE dbo.tx (v int)");
+        await session.SetTransactionModeAsync(TransactionMode.Manual, Ct);
+        session.TransactionMode.ShouldBe(TransactionMode.Manual);
+        var events = await OkAsync(session, "INSERT dbo.tx VALUES (1)");
+        events.OfType<TransactionChanged>().Single().Status.ShouldBe(TransactionStatus.Active);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        await session.RollbackAsync(Ct);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        (await RowsAsync(session, "SELECT COUNT(*) FROM dbo.tx"))[0][0].ShouldBe(0);
+        await session.RollbackAsync(Ct);
+        await OkAsync(session, "INSERT dbo.tx VALUES (2)");
+        await OkAsync(session, "BEGIN TRANSACTION; INSERT dbo.tx VALUES (3)");
+        await session.CommitAsync(Ct);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        await session.SetTransactionModeAsync(TransactionMode.Auto, Ct);
+        (await RowsAsync(session, "SELECT COUNT(*) FROM dbo.tx"))[0][0].ShouldBe(2);
+        await OkAsync(session, "DROP TABLE dbo.tx");
+    }
+
+    [Fact]
+    public async Task Smart_mode_opens_a_transaction_for_changes_only_and_auto_mode_commits_it()
+    {
+        await using var session = await server.OpenAsync();
+        await OkAsync(session, "DROP TABLE IF EXISTS dbo.smart; CREATE TABLE dbo.smart (v int)");
+        await session.SetTransactionModeAsync(TransactionMode.Smart, Ct);
+        await OkAsync(session, "SELECT 1");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        await OkAsync(session, "USE shop");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        await OkAsync(session, "INSERT dbo.smart VALUES (1)");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        await session.SetTransactionModeAsync(TransactionMode.Auto, Ct);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        (await RowsAsync(session, "SELECT COUNT(*) FROM dbo.smart"))[0][0].ShouldBe(1);
+        await OkAsync(session, "DROP TABLE dbo.smart");
+    }
+
+    [Fact]
+    public async Task User_transactions_and_doomed_ones_are_tracked()
+    {
+        await using var session = await server.OpenAsync();
+        var begin = await OkAsync(session, "BEGIN TRAN");
+        begin.OfType<TransactionChanged>().Single().Status.ShouldBe(TransactionStatus.Active);
+        var failed = await RunAsync(session, "SET XACT_ABORT ON; SELECT CAST('x' AS int)");
+        failed.OfType<RequestCompleted>().Single().Succeeded.ShouldBeFalse();
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle, "XACT_ABORT rolls the whole transaction back");
+        (await RunAsync(session, "SET XACT_ABORT OFF; BEGIN TRAN; SELECT 1 / 0")).OfType<RequestCompleted>().Single().Error!.Code.ShouldBe("8134");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active, "a statement error leaves the transaction open");
+        await session.RollbackAsync(Ct);
+        await OkAsync(session, "BEGIN TRAN");
+        var doomed = await RunAsync(session, "BEGIN TRY SELECT CAST('x' AS int); END TRY BEGIN CATCH SELECT XACT_STATE() AS state; END CATCH");
+        doomed.OfType<RowsChunk>().Single().Rows[0][0].ShouldBe((short)-1);
+        doomed.OfType<RequestCompleted>().Single().Error!.Code.ShouldBe("3998", "a doomed transaction is rolled back when the batch ends");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+    }
+
+    [Fact]
+    public async Task Implicit_transactions_are_followed_after_the_option_is_set()
+    {
+        await using var session = await server.OpenAsync();
+        await OkAsync(session, "SET IMPLICIT_TRANSACTIONS ON");
+        await OkAsync(session, "SELECT * FROM sys.objects WHERE 1 = 0");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        await session.CommitAsync(Ct);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        await OkAsync(session, "SET IMPLICIT_TRANSACTIONS OFF");
+    }
+
+    [Fact]
+    public async Task Isolation_levels_are_set_for_the_session()
+    {
+        await using var session = await server.OpenAsync();
+        async Task<string> LevelAsync() => (string)(await RowsAsync(session, "SELECT CASE transaction_isolation_level WHEN 1 THEN 'RU' WHEN 2 THEN 'RC' WHEN 3 THEN 'RR' " +
+            "WHEN 4 THEN 'S' WHEN 5 THEN 'SN' END FROM sys.dm_exec_sessions WHERE session_id = @@SPID"))[0][0]!;
+        await session.SetIsolationLevelAsync(Sdk.Sessions.IsolationLevel.ReadUncommitted, Ct);
+        (await LevelAsync()).ShouldBe("RU");
+        await session.SetIsolationLevelAsync(Sdk.Sessions.IsolationLevel.RepeatableRead, Ct);
+        (await LevelAsync()).ShouldBe("RR");
+        await session.SetIsolationLevelAsync(Sdk.Sessions.IsolationLevel.Serializable, Ct);
+        (await LevelAsync()).ShouldBe("S");
+        await session.SetIsolationLevelAsync(Sdk.Sessions.IsolationLevel.Snapshot, Ct);
+        (await LevelAsync()).ShouldBe("SN");
+        await session.SetIsolationLevelAsync(Sdk.Sessions.IsolationLevel.Default, Ct);
+        (await LevelAsync()).ShouldBe("RC");
+    }
+
+    [Fact]
+    public async Task The_database_follows_USE_and_the_schema_is_chosen_for_DUDE()
+    {
+        await server.AdminAsync("IF SCHEMA_ID('sales') IS NULL EXEC('CREATE SCHEMA sales')", "shop");
+        await using var session = await server.OpenAsync();
+        await OkAsync(session, "USE master");
+        session.CurrentDatabase.ShouldBe("master");
+        session.CurrentSchema.ShouldBe("dbo");
+        await OkAsync(session, "USE shop");
+        await session.SetCurrentSchemaAsync("sales", Ct);
+        session.CurrentSchema.ShouldBe("sales");
+        await Should.ThrowAsync<ArgumentException>(() => session.SetCurrentSchemaAsync("nope", Ct));
+        await OkAsync(session, "SELECT 1");
+        session.CurrentSchema.ShouldBe("sales");
+    }
+
+    [Fact]
+    public async Task Server_messages_outside_a_request_are_raised_as_events()
+    {
+        await using var session = await server.OpenAsync();
+        var messages = new List<ServerMessage>();
+        session.MessageReceived += (_, m) => messages.Add(m);
+        await session.RunSilentAsync("PRINT 'outside'", Ct);
+        messages.ShouldContain(m => m.Text == "outside");
+    }
+
+    [Fact]
+    public async Task Ping_reports_a_busy_session_as_alive_and_a_disposed_one_as_closed()
+    {
+        var session = await server.OpenAsync();
+        var running = Task.Run(async () => await RunAsync(session, "WAITFOR DELAY '00:00:02'"), Ct);
+        await Task.Delay(500, Ct);
+        (await session.PingAsync(Ct)).ShouldBeTrue();
+        await running;
+        await session.DisposeAsync();
+        await session.DisposeAsync();
+        session.IsOpen.ShouldBeFalse();
+        session.CurrentDatabase.ShouldBeNull();
+        (await session.PingAsync(Ct)).ShouldBeFalse();
+        await Should.ThrowAsync<ObjectDisposedException>(async () => await RunAsync(session, "SELECT 1"));
+    }
+
+    [Fact]
+    public async Task Session_setup_properties_run_after_connecting()
+    {
+        var settings = server.Settings.WithProperty(SqlServerDriver.LockTimeout, "1500").WithProperty(SqlServerDriver.InitCommand, "SET DATEFIRST 3");
+        await using var session = await server.OpenAsync(settings);
+        var row = (await RowsAsync(session, "SELECT @@LOCK_TIMEOUT, @@DATEFIRST"))[0];
+        row[0].ShouldBe(1500);
+        row[1].ShouldBe((byte)3);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 200 && !condition(); i++)
+        {
+            await Task.Delay(50, Ct);
+        }
+
+        condition().ShouldBeTrue();
+    }
+}
