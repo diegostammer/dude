@@ -207,4 +207,45 @@ public sealed class SqlServerConsoleUiTests(SqlServerUi ms)
             await ms.DropDatabaseAsync(db);
         }
     }
+
+    [AvaloniaFact]
+    [Feature("GRID-0223", "GRID-0224")]
+    public async Task Results_go_to_text_or_to_a_file()
+    {
+        var db = await ms.NewDatabaseAsync("cout", Numbers);
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var dialogs = new FakeFileDialogs();
+            h.ViewModel.FileDialogs = dialogs;
+            var console = h.ViewModel.OpenConsole(ms.Add(h, database: db));
+
+            // Results to text: each batch's rows printed in the output.
+            u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+            u.Check(T("Console.ResultsAsText"));
+            u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+            await Run(u, h, console, "SELECT label FROM dbo.nums WHERE n = 3;\nGO\nSELECT N'ünï' AS word;");
+            console.Output.ShouldContain(line => line.Contains("three", StringComparison.Ordinal));
+            console.Output.ShouldContain(line => line.Contains("ünï", StringComparison.Ordinal));
+            u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+            u.Check(T("Console.ResultsAsText"), false);
+            u.Click(h.In<ToggleButton>(console, T("Console.Options")));
+
+            // Results to a file: every row, in the format of the file's extension.
+            u.Write(h, console, "SELECT n, label FROM dbo.nums ORDER BY n");
+            var file = Path.Combine(h.Root, "nums.csv");
+            dialogs.SaveAs.Enqueue(file);
+            u.ChooseFromMenu(h.EditorOf(console), T("Console.RunToFile"));
+            await Settled(console, () => console.Output.Any(o => o == Loc("Console.WrittenToFile", 5, file)), "the file");
+            var lines = await File.ReadAllLinesAsync(file, TestContext.Current.CancellationToken);
+            lines.Length.ShouldBe(6);
+            lines[^1].ShouldBe("5,five");
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await ms.DropDatabaseAsync(db);
+        }
+    }
 }
