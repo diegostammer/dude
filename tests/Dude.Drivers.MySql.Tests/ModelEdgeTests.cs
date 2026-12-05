@@ -86,7 +86,7 @@ public sealed class ModelEdgeTests
         D.EditForm(new DbObject(ObjectKind.Function, "f")).ShouldBeNull();
         D.EditForm(new DbObject(ObjectKind.Index, "i")).ShouldBeNull();
         var editable = Enum.GetValues<ObjectKind>().Where(k => D.EditForm(new DbObject(k, "x") { Subtype = "event" }) is not null).ToList();
-        editable.ShouldBe([ObjectKind.Schema, ObjectKind.View, ObjectKind.Trigger, ObjectKind.Job], ignoreOrder: true);
+        editable.ShouldBe([ObjectKind.Schema, ObjectKind.Table, ObjectKind.View, ObjectKind.Trigger, ObjectKind.Job], ignoreOrder: true);
         var odd = schema.Add(new DbObject(ObjectKind.View, "v"));
         odd.Properties["security"] = "SOMEONE";
         var security = D.EditForm(odd)!.Fields.Single(f => f.Id == "security");

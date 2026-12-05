@@ -92,6 +92,7 @@ public sealed class MySqlDesigner : IObjectDesigner
             ObjectKind.Trigger => TriggerFields(target.Name, target.Properties.GetValueOrDefault("timing") ?? "BEFORE", target.Properties.GetValueOrDefault("event") ?? "INSERT",
                 "NONE", string.Empty, TriggerBody(target.Source)),
             ObjectKind.Job when target.Subtype == "event" => EventFieldsOf(target),
+            ObjectKind.Table => [Name(target.Name)],
             ObjectKind.Index when target.Index is { IsPrimary: false } index => IndexFields(target.Name,
                 index.Method is "fulltext" ? "FULLTEXT" : index.Method is "spatial" ? "SPATIAL" : index.Unique ? "UNIQUE" : "INDEX",
                 string.Join(", ", index.Columns), index.Method is "hash" ? "HASH" : "DEFAULT", string.Empty, string.Empty, target.Comment ?? string.Empty,
@@ -106,6 +107,7 @@ public sealed class MySqlDesigner : IObjectDesigner
             ObjectKind.Function => Function,
             ObjectKind.Trigger => Trigger,
             ObjectKind.Job => Event,
+            ObjectKind.Table => Table,
             _ => Index,
         };
         return fields is null ? null : new DesignForm(kind, fields) { Target = target, Context = target.Parent };
@@ -346,6 +348,12 @@ public sealed class MySqlDesigner : IObjectDesigner
                 AppendIf(sql, V("maxValue"), " MAXVALUE ");
                 AppendIf(sql, V("cache"), " CACHE ");
                 sql.Append(On("cycle") ? " CYCLE;" : " NOCYCLE;");
+                break;
+            case Table when form.Target is { } existing:
+                sql.Append(existing.Name == name ? string.Empty : $"RENAME TABLE {Qualified(existing.Name)} TO {Qualified(name)};");
+                break;
+            case Table:
+                sql.Append("CREATE TABLE ").Append(Qualified(name)).Append(" (\n    `id` INT NOT NULL AUTO_INCREMENT,\n    PRIMARY KEY (`id`)\n);");
                 break;
             case User:
                 sql.Append("CREATE USER ").Append(D.StringLiteral(name)).Append('@').Append(D.StringLiteral(V("host").Length == 0 ? "%" : V("host")));

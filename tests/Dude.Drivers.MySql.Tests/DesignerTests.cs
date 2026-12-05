@@ -192,7 +192,11 @@ public sealed class DesignerTests
         D.NewForm(MySqlDesigner.Table, shop).Fields.Single().Id.ShouldBe("name");
         Should.Throw<ArgumentException>(() => D.NewForm("rocket", null));
         D.CreatableIn(shop.Children[0].Children[0]).ShouldBeEmpty();
-        D.EditForm(shop.Children[0]).ShouldBeNull();
+        var table = D.EditForm(shop.Children[0])!;
+        table.Kind.ShouldBe(MySqlDesigner.Table);
+        Sql(table).ShouldBeEmpty();
+        Sql(table, ("name", "purchases")).ShouldBe("RENAME TABLE `shop`.`orders` TO `shop`.`purchases`;");
+        Sql(D.NewForm(MySqlDesigner.Table, shop), ("name", "t")).ShouldBe("CREATE TABLE `shop`.`t` (\n    `id` INT NOT NULL AUTO_INCREMENT,\n    PRIMARY KEY (`id`)\n);");
     }
 
     [Fact]
