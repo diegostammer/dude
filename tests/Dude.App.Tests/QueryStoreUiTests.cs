@@ -133,7 +133,7 @@ public sealed class QueryStoreUiTests(SqlServerTestServer server) : SqlServerToo
 
                 // Top consumers: two plans, six executions.
                 u.Pick(T("QueryStore.Report"), T("QueryStore.Report.Top"));
-                await Shown(qs, () => qs.Table.Rows.Any(IsOurs), "the top consuming query");
+                await Shown(qs, () => qs.Table.Columns[^1] != T("QueryStore.Before") && qs.Table.Rows.Any(IsOurs), "the top consuming query"); // not the regressed table still shown
                 var top = qs.Table.Rows.First(IsOurs);
                 (top[3], top[4]).ShouldBe(("2", "6"));
                 h.Screenshot("sqlserver-query-store");

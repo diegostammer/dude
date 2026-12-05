@@ -43,10 +43,13 @@ public abstract partial class SqlServerToolDocument : AdminDocument
     /// <summary>The first result set of a query as text.</summary>
     protected async Task<TextTable> TableAsync(string sql) => await MySqlQueries.TableAsync(await SessionAsync().ConfigureAwait(true), sql).ConfigureAwait(true);
 
-    /// <summary>Runs work, reporting a failure in the status line; true when it worked.</summary>
+    private int _busy;
+
+    /// <summary>Runs work, reporting a failure in the status line; true when it worked. Busy until every work that overlaps is done.</summary>
     protected async Task<bool> TryAsync(Func<Task> work, string? done = null)
     {
         ArgumentNullException.ThrowIfNull(work);
+        _busy++;
         IsBusy = true;
         try
         {
@@ -67,7 +70,7 @@ public abstract partial class SqlServerToolDocument : AdminDocument
         }
         finally
         {
-            IsBusy = false;
+            IsBusy = --_busy > 0; // busy until the last of the works that overlap is done
         }
     }
 
