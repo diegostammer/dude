@@ -175,6 +175,32 @@
           <SelectableTextBlock Name="PowerShellStatus" Classes="muted" FontSize="12" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{Binding PowerShellStatus}" />
         </StackPanel>
 
+        <!-- Modeling -->
+        <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=modeling}">
+          <TextBlock Text="{l:Tr Settings.ModelUndoSteps}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ModelUndoSteps}" c:SettingLock.Path="modeling.undoSteps" Value="{Binding ModelUndoSteps}" Minimum="1" Maximum="10000" Width="160" HorizontalAlignment="Left" />
+          <TextBlock Text="{l:Tr Settings.ModelAutoSave}" />
+          <NumericUpDown AutomationProperties.Name="{l:Tr Settings.ModelAutoSave}" c:SettingLock.Path="modeling.autoSaveSeconds" Value="{Binding ModelAutoSaveSeconds}" Minimum="0" Maximum="3600" Width="160" HorizontalAlignment="Left" />
+          <TextBlock Text="{l:Tr Settings.AlterAlgorithm}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.AlterAlgorithm}" c:SettingLock.Path="modeling.alterAlgorithm" ItemsSource="{x:Static vm:SettingsDocumentViewModel.AlterAlgorithms}" SelectedItem="{Binding ModelAlterAlgorithm}" MinWidth="160" />
+          <TextBlock Text="{l:Tr Settings.AlterLock}" />
+          <ComboBox AutomationProperties.Name="{l:Tr Settings.AlterLock}" c:SettingLock.Path="modeling.alterLock" ItemsSource="{x:Static vm:SettingsDocumentViewModel.AlterLocks}" SelectedItem="{Binding ModelAlterLock}" MinWidth="160" />
+          <TextBlock Classes="section" Text="{l:Tr Settings.TableTemplates}" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.TableTemplatesHelp}" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ComboBox AutomationProperties.Name="{l:Tr Settings.TableTemplates}" c:SettingLock.Path="modeling.tableTemplates" ItemsSource="{Binding TableTemplates}" SelectedItem="{Binding SelectedTableTemplate}" MinWidth="200" />
+            <Button Content="{l:Tr Settings.AddTableTemplate}" Command="{Binding AddTableTemplateCommand}" />
+            <Button Content="{l:Tr Settings.RemoveTableTemplate}" Command="{Binding RemoveTableTemplateCommand}" IsEnabled="{Binding HasTableTemplate}" />
+          </StackPanel>
+          <StackPanel Spacing="6" IsVisible="{Binding HasTableTemplate}">
+            <TextBlock Text="{l:Tr Settings.TemplateName}" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.TemplateName}" Text="{Binding TemplateName, UpdateSourceTrigger=LostFocus}" Width="260" HorizontalAlignment="Left" />
+            <TextBlock Text="{l:Tr Settings.TemplateColumns}" />
+            <TextBox AutomationProperties.Name="{l:Tr Settings.TemplateColumns}" Text="{Binding TemplateColumns, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="110" Width="520"
+                     HorizontalAlignment="Left" FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="id BIGINT PK AI UN" />
+          </StackPanel>
+        </StackPanel>
+
         <!-- Permissions -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=permissions}">
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Settings.PermissionsHelp}" />

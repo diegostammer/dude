@@ -62,6 +62,7 @@
           <MenuItem Header="{l:Tr Cmd.OpenWorkspace}" Command="{Binding RunCommandCommand}" CommandParameter="file.openWorkspace" />
           <MenuItem Header="{l:Tr Cmd.OpenFile}" Command="{Binding RunCommandCommand}" CommandParameter="file.open" />
           <MenuItem Header="{l:Tr Cmd.NewFile}" Command="{Binding RunCommandCommand}" CommandParameter="file.new" />
+          <MenuItem Header="{l:Tr Cmd.NewModel}" Command="{Binding RunCommandCommand}" CommandParameter="model.new" />
           <MenuItem Header="{l:Tr Cmd.SaveFile}" Command="{Binding RunCommandCommand}" CommandParameter="file.save" />
           <MenuItem Header="{l:Tr Cmd.SaveFileAs}" Command="{Binding RunCommandCommand}" CommandParameter="file.saveAs" />
           <Separator />

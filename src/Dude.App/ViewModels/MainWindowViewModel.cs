@@ -275,6 +275,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [CliConsoleViewModel.KindName] = id => null, // a client that ended is not started again by itself
         [FileScopesViewModel.KindName] = id => new FileScopesViewModel(Factory.Files, id),
         [ImageDocumentViewModel.KindName] = id => id[(ImageDocumentViewModel.KindName.Length + 1)..] is var image && File.Exists(image) ? new ImageDocumentViewModel(Factory.Files, image) : null,
+        [ModelDocumentViewModel.KindName] = id => ModelDocumentViewModel.PathOf(id) is { } model && File.Exists(model) ? Model(model, id) : null,
+        [TableDesignDocumentViewModel.KindName] = id => DataSourceFor(id) is { } source && TableDesignDocumentViewModel.TableOf(id) is var (schema, table) ? TableDesign(source, schema, table, id) : null,
         [VirtualRulesViewModel.KindName] = id => DataSourceFor(id) is { } source && DataSourceNodeOf(source) is { } node ? new VirtualRulesViewModel(_services, Factory.Explorer, node) : null,
     };
 
@@ -857,6 +859,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 Settings.ImportTheme(path);
                 Settings.Open("appearance");
+            }
+            else if (File.Exists(path) && path.EndsWith(Dude.Tools.Modeling.ModelFile.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                OpenModel(path);
             }
             else if (File.Exists(path) && CsvTableViewModel.Handles(path))
             {
