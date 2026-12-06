@@ -214,7 +214,7 @@ public sealed class ShowplanUiTests(SqlServerTestServer server) : SqlServerToolU
         {
             await using var runner = new SqlConnection(new SqlConnectionStringBuilder(Server.ConnectionString(db)) { ApplicationName = app }.ConnectionString);
             await runner.OpenAsync(ct);
-            await using var endless = new SqlCommand("SELECT COUNT_BIG(*) FROM dbo.big a CROSS JOIN dbo.big b CROSS JOIN dbo.big c OPTION (MAXDOP 1)", runner) { CommandTimeout = 0 };
+            await using var endless = new SqlCommand("SELECT COUNT_BIG(*) FROM dbo.big a CROSS JOIN dbo.big b CROSS JOIN dbo.big c WHERE a.n + b.n + c.n < 0 OPTION (MAXDOP 1)", runner) { CommandTimeout = 0 };
             var running = endless.ExecuteScalarAsync(ct);
             var (h, u, _) = Open(db);
             using (h)
@@ -234,7 +234,8 @@ public sealed class ShowplanUiTests(SqlServerTestServer server) : SqlServerToolU
 
                 // It reads itself again while shown.
                 var shown = live.Plan;
-                await Until(() => live.Plan != shown, "the plan to be read again");
+                await Until(() => live.Plan != shown || !live.IsLive, "the plan to be read again");
+                live.IsLive.ShouldBeTrue(live.Status);
                 live.Plan.All.ShouldContain(r => r.Node.Relation == "dbo.big");
                 h.Screenshot("sqlserver-showplan-live");
 
