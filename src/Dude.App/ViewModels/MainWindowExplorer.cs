@@ -76,6 +76,7 @@ public sealed partial class MainWindowViewModel
         explorer.VirtualRulesRequested += (_, node) => Factory.OpenDocument(new VirtualRulesViewModel(_services, explorer, node));
         explorer.Choose = Choice.AskAsync;
         explorer.FoundRequested += (_, found) => ShowFound(found.Where, found.Found);
+        explorer.OpenFilesRequested += (_, files) => OpenFiles(files);
         explorer.CatalogRequested += (_, _) => OpenCatalog();
         explorer.NewWindowRequested += (_, source) => OpenInNewWindow(source);
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;

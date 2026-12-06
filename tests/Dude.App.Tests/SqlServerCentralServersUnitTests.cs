@@ -1,4 +1,6 @@
+using Avalonia.Headless.XUnit;
 using Dude.App.Services;
+using Dude.App.ViewModels;
 using Dude.Core.Connections;
 
 namespace Dude.App.Tests;
@@ -34,5 +36,21 @@ public sealed class SqlServerCentralServersUnitTests
         Should.Throw<ArgumentNullException>(() => CentralServers.Servers(central, groups, null!, null));
         Should.Throw<ArgumentNullException>(() => CentralServers.Address(null!));
         Should.Throw<ArgumentNullException>(() => CentralServers.RegisterSql(1, null!));
+    }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0011")]
+    public async Task A_console_without_a_view_still_says_when_there_is_no_definition()
+    {
+        using var h = new Harness();
+        var console = new QueryConsoleViewModel(h.Services, new DataSource { Name = "x", DriverId = "sqlserver" }, () => null)
+        {
+            FindDefinition = (_, _, _, _) => Task.FromResult<string?>(null),
+            Text = "orders",
+            Caret = 6,
+        };
+        await console.GoToDefinitionAsync(peek: true);
+        console.Output.ShouldBe([Localization.Loc.Instance["Console.NoDefinition"]]);
+        console.PeekText.ShouldBeNull();
     }
 }

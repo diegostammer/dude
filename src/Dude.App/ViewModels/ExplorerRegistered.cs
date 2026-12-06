@@ -103,6 +103,37 @@ public sealed partial class ExplorerToolViewModel
         })).ConfigureAwait(true);
     }
 
+    /// <summary>Raised to open files in the editor (a server's log files read from disk).</summary>
+    public event EventHandler<IReadOnlyList<string>> OpenFilesRequested = delegate { };
+
+    /// <summary>Where SQL Server on Linux and in containers writes its error logs: the folder first suggested.</summary>
+    public const string SqlServerLogFolder = "/var/opt/mssql/log";
+
+    /// <summary>
+    /// Opens the selected SQL Server's error log files from a folder this machine reaches (its log directory, a share
+    /// or a mounted volume) without connecting: they open while the instance is stopped too.
+    /// </summary>
+    [RelayCommand]
+    public async Task OpenOfflineLogs()
+    {
+        var title = Loc.Instance["MsLog.OpenOffline"];
+        if (await AskText!(title, SqlServerLogFolder, null).ConfigureAwait(true) is not { Length: > 0 } folder)
+        {
+            return;
+        }
+
+        var files = Directory.Exists(folder)
+            ? Directory.GetFiles(folder, "errorlog*", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).Order(StringComparer.OrdinalIgnoreCase).ToList()
+            : [];
+        if (files.Count == 0)
+        {
+            Notify(title, Loc.Instance.Format("MsLog.NoLogFiles", folder), NotificationSeverity.Warning);
+            return;
+        }
+
+        OpenFilesRequested(this, files);
+    }
+
     /// <summary>Lists the servers registered in the selected SQL Server as a Central Management Server, to add as data sources.</summary>
     [RelayCommand]
     public async Task ShowCentralServers()

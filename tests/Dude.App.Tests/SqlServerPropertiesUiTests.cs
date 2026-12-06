@@ -55,7 +55,7 @@ public sealed class SqlServerPropertiesUiTests(SqlServerUi ms)
     }
 
     [AvaloniaFact]
-    [Feature("ADMN-0116", "ADMN-0117")]
+    [Feature("ADMN-0116", "ADMN-0117", "EXPL-0206")]
     public async Task A_databases_options_files_filegroups_scoped_configuration_and_extended_properties_are_edited()
     {
         var db = await ms.NewDatabaseAsync("props");

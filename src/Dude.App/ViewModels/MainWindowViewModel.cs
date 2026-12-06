@@ -561,6 +561,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null),
             CopyImage = CopyImageToClipboard,
             RevealObject = RevealObject,
+            FindDefinition = DefinitionInExplorerAsync,
             AskText = (title, text) => Prompt.AskAsync(title, text),
             Export = request => OpenExport(request),
             OpenResultTab = result => Factory.OpenDocument(new ResultDocumentViewModel(result, source.Name)),
@@ -1179,6 +1180,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>Selects a database object of a data source in the explorer (its schema, when given, must match); false when it is not loaded there.</summary>
+    /// <summary>
+    /// The DDL of an object the explorer has loaded (found by name as in <see cref="RevealObject"/>), opened in a tab unless
+    /// only peeked at; null when it is not there or the server gives no DDL.
+    /// </summary>
+    internal async Task<string?> DefinitionInExplorerAsync(DataSource source, string? schema, string name, bool peek)
+    {
+        var node = DataSourceNodeOf(source);
+        var found = node?.Model is { } model
+            ? Descendants(model).FirstOrDefault(o => !NotSearched.Contains(o.Kind) && string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)
+                && (schema is null || string.Equals(o.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, schema, StringComparison.OrdinalIgnoreCase)))
+            : null;
+        var ddl = found is null ? null : await Factory.Explorer.DdlOf(new ObjectNode(node!, null, found)).ConfigureAwait(true);
+        if (ddl is not null && !peek)
+        {
+            Factory.OpenDocument(Definition(source, found!.Name, ddl));
+        }
+
+        return ddl;
+    }
+
     public bool RevealObject(DataSource source, string? schema, string name)
     {
         ArgumentNullException.ThrowIfNull(source);

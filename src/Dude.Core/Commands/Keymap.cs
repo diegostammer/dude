@@ -198,6 +198,8 @@ public static class KeymapPresets
         (ConsoleCommandIds.WordPartLeft, ["Alt+Left"]),
         (ConsoleCommandIds.WordPartRight, ["Alt+Right"]),
         (ConsoleCommandIds.LookUpObject, ["F12"]),
+        (ConsoleCommandIds.GoToDefinition, ["Ctrl+F12"]),
+        (ConsoleCommandIds.PeekDefinition, ["Ctrl+Alt+F12"]),
         (ConsoleCommandIds.InsertTemplate, ["Ctrl+Alt+J"]),
         (ConsoleCommandIds.PasteFromStack, ["Ctrl+Shift+V"]),
         (ConsoleCommandIds.ToggleResults, ["Ctrl+Alt+R"]),

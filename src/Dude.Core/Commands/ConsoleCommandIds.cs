@@ -52,6 +52,8 @@ public static class ConsoleCommandIds
     public const string WordPartLeft = "editor.wordPartLeft";
     public const string WordPartRight = "editor.wordPartRight";
     public const string LookUpObject = "editor.lookUpObject";
+    public const string GoToDefinition = "editor.goToDefinition";
+    public const string PeekDefinition = "editor.peekDefinition";
     public const string InsertTemplate = "editor.insertTemplate";
     public const string PrintScript = "db.printScript";
     public const string RunToFile = "db.runToFile";

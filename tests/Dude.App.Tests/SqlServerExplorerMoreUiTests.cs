@@ -326,7 +326,7 @@ public sealed class SqlServerExplorerMoreUiTests(SqlServerUi ms)
     }
 
     [AvaloniaFact]
-    [Feature("EXPL-0195", "EXPL-0196", "EXPL-0197", "EXPL-0198", "EXPL-0199")]
+    [Feature("EXPL-0195", "EXPL-0196", "EXPL-0197", "EXPL-0198", "EXPL-0199", "EXPL-0010")]
     public async Task The_details_list_shows_a_nodes_children_moves_around_finds_and_acts_on_several_rows()
     {
         var db = await ms.NewDatabaseAsync("details", """

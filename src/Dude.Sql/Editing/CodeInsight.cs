@@ -199,6 +199,19 @@ public static class CodeInsight
     }
 
     /// <summary>
+    /// The name at <paramref name="offset"/> (the caret on it or just after it), with the qualifiers before it unquoted
+    /// ("schema", "name"); null when there is no name there.
+    /// </summary>
+    public static IReadOnlyList<string>? NameAt(string script, int offset, SqlDialect dialect)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        ArgumentNullException.ThrowIfNull(dialect);
+        var tokens = SqlLexer.Significant(script, dialect);
+        var at = tokens.ToList().FindIndex(t => t.Start <= offset && offset <= t.End && t.Kind is TokenKind.Identifier or TokenKind.QuotedIdentifier);
+        return Name(tokens, at, dialect);
+    }
+
+    /// <summary>
     /// Quick info about the name at <paramref name="offset"/>: a variable's declared type, a table's or view's
     /// columns, a column's type (through the statement's aliases), or a routine's signature.
     /// </summary>
