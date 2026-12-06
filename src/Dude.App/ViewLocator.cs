@@ -86,6 +86,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(PrivilegesViewModel)] = () => new PrivilegesView(),
         [typeof(HealthViewModel)] = () => new HealthView(),
         [typeof(ObjectListViewModel)] = () => new ObjectListView(),
+        [typeof(PolicyGroupEvaluationViewModel)] = () => new PolicyGroupEvaluationView(),
         [typeof(ColumnUsagesViewModel)] = () => new ColumnUsagesView(),
         [typeof(FilterSetsViewModel)] = () => new FilterSetsView(),
         [typeof(VirtualRulesViewModel)] = () => new VirtualRulesView(),

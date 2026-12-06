@@ -231,6 +231,11 @@ public sealed partial class ExplorerToolViewModel
         node.Tokens = now;
         node.Adopt(Snapshot(model));
         ApplyVirtual(node);
+        if (node.IsSqlServer && Options.ShowPolicyHealth)
+        {
+            await node.ReadPolicyHealthAsync(connection.Session).ConfigureAwait(true); // the health state changes with each evaluation
+        }
+
         node.Regroup();
         MarkOpenObjects();
         Services.LoggerFactory.CreateLogger("Explorer").LogInformation("Explorer refreshed {DataSource}: {Changed} objects changed", node.Source.Name, changed);

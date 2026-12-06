@@ -162,6 +162,15 @@ public sealed partial class DataSourceNode : ExplorerNode
         Owner.ApplyVirtual(this);
         LoadedDatabases.Clear();
         _databases = Source.SingleDatabase ? [] : await inspector.ListDatabasesAsync().ConfigureAwait(true);
+        if (IsSqlServer && Owner.Options.ShowPolicyHealth)
+        {
+            await ReadPolicyHealthAsync(connection.Session).ConfigureAwait(true);
+        }
+        else
+        {
+            PolicyHealth = [];
+        }
+
         LoadTime = clock.Elapsed;
         Owner.Services.LoggerFactory.CreateLogger("Explorer").LogInformation("Explorer loaded {DataSource} in {Milliseconds} ms ({Schemas} schemas, {Objects} objects)",
             Source.Name, (long)clock.Elapsed.TotalMilliseconds, Model.ChildrenOf(ObjectKind.Schema).Count(), Model.Descendants().Count());
@@ -194,7 +203,7 @@ public sealed partial class DataSourceNode : ExplorerNode
         if (Source.SingleDatabase || SchemasAreDatabases)
         {
             result.AddRange(ObjectNode.Groups(this, null, model, ObjectLevel.All));
-            return result;
+            return WithManagement(result);
         }
 
         var databases = _databases
@@ -204,6 +213,18 @@ public sealed partial class DataSourceNode : ExplorerNode
                 : new DatabaseNode(this, d, LoadedDatabases.GetValueOrDefault(d.Name), isCurrent: false));
         result.Add(new GroupNode(Loc.Instance["Explorer.Databases"], "Database", Owner.VirtualFolders(this, ExplorerToolViewModel.DatabasesContainer, [.. databases])) { IsExpanded = true }.Fill());
         result.AddRange(ObjectNode.Groups(this, null, model, ObjectLevel.Server));
+        return WithManagement(result);
+    }
+
+    /// <summary>SQL Server's "Management" (Policy Management) last, and the policy health marks on the nodes.</summary>
+    private List<ExplorerNode> WithManagement(List<ExplorerNode> result)
+    {
+        if (IsSqlServer)
+        {
+            result.Add(new GroupNode(Loc.Instance["Explorer.Management"], "Wrench", [new PolicyManagementNode(this)]).Fill());
+            ShowPolicyHealth(result);
+        }
+
         return result;
     }
 

@@ -214,12 +214,14 @@ public static class PolicyManagement
     }
 
     /// <summary>
-    /// An evaluation that the server records in the policy history: the run started, a detail per target, the run
-    /// ended (passed when every target did), and the results returned.
+    /// An evaluation that the server records in the policy history: the run started, a detail per target (named as a
+    /// path and, for the health state, as Server/Level[@Name='target']), the run ended (passed when every target did),
+    /// and the results returned. Ending the run updates the server's health state of enabled policies.
     /// </summary>
-    public static string LoggedEvaluation(string evaluation, int policyId, bool fullRun) => string.Create(CultureInfo.InvariantCulture, $"""
+    public static string LoggedEvaluation(string evaluation, int policyId, bool fullRun, string level = "Database") => string.Create(CultureInfo.InvariantCulture, $"""
         SET NOCOUNT ON;
         DECLARE @history bigint, @target sysname, @value nvarchar(max), @result varchar(4), @all bit = 1;
+        DROP TABLE IF EXISTS #evaluation; -- the tab's session keeps it from the last evaluation
         CREATE TABLE #evaluation (target sysname NOT NULL, value nvarchar(max) NULL, result varchar(4) NOT NULL);
         INSERT #evaluation {evaluation};
         EXEC msdb.dbo.sp_syspolicy_log_policy_execution_start @policy_id = {policyId}, @is_full_run = {(fullRun ? 1 : 0)}, @history_id = @history OUTPUT;
@@ -229,14 +231,16 @@ public static class PolicyManagement
         WHILE @@FETCH_STATUS = 0
         BEGIN
           IF @result = 'FAIL' SET @all = 0;
-          DECLARE @expression nvarchar(max) = N'SQLSERVER:\' + @target, @passed bit = IIF(@result = 'PASS', 1, 0);
+          DECLARE @expression nvarchar(max) = N'SQLSERVER:\' + @target, @passed bit = IIF(@result = 'PASS', 1, 0),
+            @urn nvarchar(max) = N'Server/{level}[@Name=''' + REPLACE(@target, N'''', N'''''') + N''']';
           EXEC msdb.dbo.sp_syspolicy_log_policy_execution_detail @history_id = @history, @target_query_expression = @expression,
-            @target_query_expression_with_id = @expression, @result = @passed, @result_detail = @value, @exception_message = N'', @exception = N'';
+            @target_query_expression_with_id = @urn, @result = @passed, @result_detail = @value, @exception_message = N'', @exception = N'';
           FETCH NEXT FROM targets INTO @target, @value, @result;
         END;
         CLOSE targets;
         EXEC msdb.dbo.sp_syspolicy_log_policy_execution_end @history_id = @history, @result = @all, @exception_message = N'', @exception = N'';
         SELECT target, value, result FROM #evaluation ORDER BY target;
+        DROP TABLE #evaluation;
         """);
 
     /// <summary>
@@ -296,4 +300,58 @@ public static class PolicyManagement
     ];
 
     public static string DropCondition(string name) => $"EXEC msdb.dbo.sp_syspolicy_delete_condition @name = {TSql.Literal(name)};";
+
+    /// <summary>Changes a condition's expression (on the same facet) and description.</summary>
+    public static string UpdateCondition(string name, PolicyFacet facet, PolicyCondition condition, string description) =>
+        $"EXEC msdb.dbo.sp_syspolicy_update_condition @name = {TSql.Literal(name)}, @expression = {TSql.Literal(Expression(facet, condition))}, @description = {TSql.Literal(description)};";
+
+    /// <summary>A policy evaluated when asked (it cannot be enabled), as the server numbers the mode.</summary>
+    public const int OnDemand = 0;
+
+    /// <summary>A policy evaluated on an Agent schedule; enabled, its failures make the server's health state.</summary>
+    public const int OnSchedule = 4;
+
+    /// <summary>The schedule choice that makes a schedule for the policy itself (daily at midnight).</summary>
+    public const string NewSchedule = "NEW DAILY";
+
+    /// <summary>
+    /// Changes a policy: its condition, category and description, and how it is evaluated: on demand (never enabled)
+    /// or on an Agent schedule (an existing one by name, or <see cref="NewSchedule"/>), enabled or not. On demand, it
+    /// is disabled and leaves its schedule (the server drops the policy's job).
+    /// </summary>
+    public static IReadOnlyList<string> UpdatePolicy(string name, string condition, string category, string description, int mode, string? schedule, bool enabled)
+    {
+        var policy = TSql.Literal(name);
+        var common = $"@condition_name = {TSql.Literal(condition)}, @policy_category = {TSql.Literal(category)}, @description = {TSql.Literal(description)}";
+        if (mode != OnSchedule || string.IsNullOrEmpty(schedule))
+        {
+            return [$"EXEC msdb.dbo.sp_syspolicy_update_policy @name = {policy}, {common}, @execution_mode = {OnDemand}, @schedule_uid = '00000000-0000-0000-0000-000000000000', @is_enabled = 0;"];
+        }
+
+        var uid = schedule == NewSchedule
+            ? $"DECLARE @schedule uniqueidentifier;\nEXEC msdb.dbo.sp_add_schedule @schedule_name = {TSql.Literal(name + "_Schedule")}, @freq_type = 4, @freq_interval = 1, @active_start_time = 0, @schedule_uid = @schedule OUTPUT;"
+            : $"DECLARE @schedule uniqueidentifier = (SELECT TOP (1) schedule_uid FROM msdb.dbo.sysschedules WHERE name = {TSql.Literal(schedule)});";
+        return [$"{uid}\nEXEC msdb.dbo.sp_syspolicy_update_policy @name = {policy}, {common}, @execution_mode = {OnSchedule}, @schedule_uid = @schedule, @is_enabled = {(enabled ? 1 : 0)};"];
+    }
+
+    /// <summary>
+    /// The server's health state: each failing target of an enabled policy at its last evaluation (policy, target as
+    /// Server/Level[@Name='…'], target path).
+    /// </summary>
+    public const string HealthQuery = """
+        SELECT p.name AS policy, ISNULL(h.target_query_expression_with_id, N'') AS target, ISNULL(h.target_query_expression, N'') AS path
+        FROM msdb.dbo.syspolicy_system_health_state h JOIN msdb.dbo.syspolicy_policies p ON p.policy_id = h.policy_id
+        ORDER BY p.name, h.target_query_expression
+        """;
+
+    /// <summary>
+    /// The object a health-state target names, from its Server/Level[@Name='name'] expression (the server's own
+    /// expressions name the server too: Server[@Name='x']/Database[@Name='y']); null when it names the server only.
+    /// </summary>
+    public static (string Level, string Name)? HealthTarget(string expression)
+    {
+        ArgumentNullException.ThrowIfNull(expression);
+        var match = System.Text.RegularExpressions.Regex.Match(expression, @"/(\w+)\[@Name='((?:[^']|'')*)'\]$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
+        return match.Success ? (match.Groups[1].Value, match.Groups[2].Value.Replace("''", "'", StringComparison.Ordinal)) : null;
+    }
 }

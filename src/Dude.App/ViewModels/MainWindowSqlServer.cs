@@ -70,6 +70,14 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
+    /// <summary>Opens the administration tab at a policy or condition the explorer chose, and starts the action asked.</summary>
+    internal MsAdminViewModel OpenPolicy(PolicyActionRequest request)
+    {
+        var document = (MsAdminViewModel)Factory.OpenDocument(MsAdmin(request.Source, null, request.Category));
+        document.Open(request.Category, request.Row, request.Action);
+        return document;
+    }
+
     private MsLogViewModel MsLog(DataSource source, MsLogKind kind = MsLogKind.ErrorLog, string? audit = null, string? id = null)
     {
         var document = Admin(new MsLogViewModel(_services, source, kind, audit, id));

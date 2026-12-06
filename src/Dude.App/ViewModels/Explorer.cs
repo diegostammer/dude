@@ -41,6 +41,13 @@ public abstract partial class ExplorerNode : ObservableObject
     [ObservableProperty]
     public partial bool IsLoading { get; set; }
 
+    /// <summary>The failing policies of the server's health state on this node (shown with the policy health option), or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHealthIssue))]
+    public partial string? HealthIssue { get; set; }
+
+    public bool HasHealthIssue => HealthIssue is not null;
+
     /// <summary>Error from the last load, shown as a child node.</summary>
     [ObservableProperty]
     public partial string? Error { get; set; }
@@ -312,7 +319,7 @@ public sealed partial class ExplorerToolViewModel : Tool
             nameof(HasObjectFilters), nameof(CanEditPrivileges), nameof(IsColumnSelected), nameof(CanListObjects),
             nameof(IsFileSelected), nameof(HasDatabaseFile), nameof(CanOpenCli), nameof(CanOpenMySqlCli), nameof(CanAddVirtual), nameof(HasVirtualMenu), nameof(CanAddVirtualView), nameof(IsVirtualSelected), nameof(HasVirtualColumns), nameof(CanGoToReferenced),
             nameof(CanFilterHere), nameof(CanInspect), nameof(CanCompareSchemas), nameof(CanImportShapefile), nameof(HasLabel), nameof(CanGroup), nameof(IsVirtualFolderSelected),
-            nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsTableLikeSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment), nameof(HasChangeMenu),
+            nameof(IsPolicyFolderSelected), nameof(IsPolicySelected), nameof(IsPolicyItemSelected), nameof(CanFindInData), nameof(IsRoutineSelected), nameof(IsTableSelected), nameof(IsTableLikeSelected), nameof(IsSchemaSelected), nameof(CanRenameObject), nameof(CanDropObject), nameof(CanEditComment), nameof(HasChangeMenu),
         })
         {
             OnPropertyChanged(name);
