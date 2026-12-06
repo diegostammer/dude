@@ -23,6 +23,9 @@ public sealed class DacFxLibrary
     /// <summary>Microsoft's licence terms of the DacFx package.</summary>
     public const string LicenseUrl = "https://www.nuget.org/packages/Microsoft.SqlServer.DacFx/170.6.60/License";
 
+    /// <summary>The environment variable DacFx reads to stay quiet whatever its host asks for.</summary>
+    public const string TelemetryOptOut = "DACFX_TELEMETRY_OPTOUT";
+
     private readonly string _feed;
     private readonly HttpClient? _http;
     private readonly bool _useBundled;
@@ -53,7 +56,11 @@ public sealed class DacFxLibrary
     /// <summary>The packages this library installs.</summary>
     public IReadOnlyList<VendorPackage> Packages { get; }
 
-    /// <summary>The packages DacFx needs that DUDE does not ship (DacFx itself and its dependencies).</summary>
+    /// <summary>
+    /// The packages DacFx needs that DUDE does not ship (DacFx itself and its dependencies). Not its telemetry
+    /// library (Microsoft.ApplicationInsights): DacFx's telemetry is off (<see cref="Activate"/>), and DacFx never
+    /// loads that library while it is.
+    /// </summary>
     public static IReadOnlyList<VendorPackage> DacFxPackages { get; } =
     [
         new("Microsoft.SqlServer.DacFx", "170.6.60", "xbs9Vgl8PDMp0joytMQBfP1BWnL3fbsUdc3Yo+dwLEYvO5xgu2FeqaqkqGIGY1mL3/9NQRvwyeg6YzJlvjaKRQ==",
@@ -66,7 +73,6 @@ public sealed class DacFxLibrary
         new("Azure.Core", "1.35.0", "hENcx03Jyuqv05F4RBEPbxz29UrM3Nbhnr6Wl6NQpoU9BCIbL3XLentrxDCTrH54NLS11Exxi/o8MYgT/cnKFA==", ["lib/net6.0/Azure.Core.dll"]),
         new("Azure.Storage.Blobs", "12.18.0", "IUqHRXnabXCzmmvkzqPK4FuGzLxmKSugDEt5Hm5B/JlJFR+aHDsPW4nCLbG0txThqBSKPqcBBU/oA6c5TaFJgA==", ["lib/net6.0/Azure.Storage.Blobs.dll"]),
         new("Azure.Storage.Common", "12.17.0", "/h8SpUkxMuQy/MbNFeJQGmhYt3JnYfEiGeDojtNgLNzzhyDnRYgjF3ZKYgjORYQpn0Spr+4+v2MZy+0GNJBLrg==", ["lib/net6.0/Azure.Storage.Common.dll"]),
-        new("Microsoft.ApplicationInsights", "2.23.0", "nWArUZTdU7iqZLycLKWe0TDms48KKGE6pONH2terYNa8REXiqixrMOkf1sk5DHGMaUTqONU2YkS4SAXBhLStgw==", ["lib/netstandard2.0/Microsoft.ApplicationInsights.dll"]),
         new("Microsoft.Bcl.AsyncInterfaces", "1.1.1", "yuvf07qFWFqtK3P/MRkEKLhn5r2UbSpVueRziSqj0yJQIKFwG1pq9mOayK3zE5qZCTs0CbrwL9M6R8VwqyGy2w==", ["lib/netstandard2.1/Microsoft.Bcl.AsyncInterfaces.dll"]),
         new("System.ComponentModel.Composition", "8.0.0", "bGhUX5BTivJ9Wax0qnJy7uGq7dn/TQkEpJ2Fpu1etg8dbPwyDkUzNPc1d3I2/jUr9y4wDI3a1dkSmi8X21Pzbw==", ["lib/net8.0/System.ComponentModel.Composition.dll"]),
         new("System.IO.Hashing", "6.0.0", "Rfm2jYCaUeGysFEZjDe7j1R4x6Z6BzumS/vUT5a1AA/AWJuGX71PoGB0RmpyX3VmrGqVnAwtfMn39OHR8Y/5+g==", ["lib/net6.0/System.IO.Hashing.dll"]),
@@ -128,7 +134,10 @@ public sealed class DacFxLibrary
             ? folder
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
 
-    /// <summary>Lets .NET load DacFx's assemblies from <see cref="Folder"/> when they are not next to DUDE.</summary>
+    /// <summary>
+    /// Lets .NET load DacFx's assemblies from <see cref="Folder"/> when they are not next to DUDE, and turns DacFx's
+    /// telemetry off: DUDE collects nothing, so DacFx must not either.
+    /// </summary>
     public void Activate()
     {
         if (!_active)
@@ -136,6 +145,20 @@ public sealed class DacFxLibrary
             _active = true;
             AssemblyLoadContext.Default.Resolving += (context, name) => Resolve(context, name);
         }
+
+        DisableTelemetry();
+    }
+
+    /// <summary>
+    /// DacFx sends usage data only when its host turns it on (DUDE never does). It is switched off here as well, and
+    /// opted out of by its environment variable, so that it stays off; DacFx then never loads the telemetry library,
+    /// which DUDE does not download. A method of its own, so that it runs after <see cref="Activate"/> has made DacFx loadable.
+    /// </summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void DisableTelemetry()
+    {
+        Environment.SetEnvironmentVariable(TelemetryOptOut, "1");
+        Microsoft.SqlServer.Dac.DacServices.DisableTelemetry();
     }
 
     /// <summary>The assembly of <paramref name="name"/> from <see cref="Folder"/>, or null when it is not one of the downloaded ones.</summary>

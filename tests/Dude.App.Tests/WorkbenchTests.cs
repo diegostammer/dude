@@ -749,7 +749,10 @@ public class SettingsPagesTests
         // No telemetry or crash-reporting library is part of DUDE.
         string[] banned = ["ApplicationInsights", "Sentry", "OpenTelemetry", "Segment", "Mixpanel", "Bugsnag", "Raygun", "AppCenter"];
         // Walk everything DUDE's assemblies reference, transitively (the test host's own libraries are not part of DUDE).
+        // What is loaded counts: DacFx (downloaded on first use, next to the tests here) refers to its telemetry library,
+        // which DUDE never downloads or deploys and DacFx never loads, since its telemetry is off (DacFxLibrary.Activate).
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var loaded = new List<string>();
         var queue = new Queue<System.Reflection.Assembly>([typeof(App).Assembly, typeof(Dude.Core.Settings.AppSettings).Assembly]);
         while (queue.TryDequeue(out var assembly))
         {
@@ -757,7 +760,9 @@ public class SettingsPagesTests
             {
                 try
                 {
-                    queue.Enqueue(System.Reflection.Assembly.Load(reference));
+                    var dependency = System.Reflection.Assembly.Load(reference);
+                    loaded.Add(dependency.GetName().Name!);
+                    queue.Enqueue(dependency);
                 }
                 catch (FileNotFoundException)
                 {
@@ -766,8 +771,9 @@ public class SettingsPagesTests
             }
         }
 
-        seen.Count.ShouldBeGreaterThan(20);
-        seen.ShouldAllBe(n => !banned.Any(b => n.Contains(b, StringComparison.OrdinalIgnoreCase)));
+        loaded.Count.ShouldBeGreaterThan(20);
+        loaded.ShouldAllBe(n => !banned.Any(b => n.Contains(b, StringComparison.OrdinalIgnoreCase)));
+        AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName().Name!).ShouldNotContain(n => n.Contains("ApplicationInsights", StringComparison.OrdinalIgnoreCase));
     }
 
     [AvaloniaFact]

@@ -44,6 +44,8 @@
     <!-- DacFx is Microsoft-licensed (not open source): DUDE compiles against it but does not ship it; it is downloaded
          on first use after the user accepts Microsoft's licence (src/Dude.Tools/SqlServer/DacFxLibrary.cs). -->
     <PackageVersion Include="Microsoft.SqlServer.DacFx" Version="170.6.60" />
+    <!-- DacFx's telemetry library: the test projects exclude it, as DUDE does not download it (DacFxLibrary.cs). -->
+    <PackageVersion Include="Microsoft.ApplicationInsights" Version="2.23.0" />
     <PackageVersion Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="180.154.0" />
   </ItemGroup>
   <ItemGroup Label="Tests">

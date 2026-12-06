@@ -12,6 +12,10 @@
     <RuntimeHostConfigurationOption Include="System.Globalization.AppLocalIcu" Value="72.1.0.3" />
     <!-- The tests load DacFx from their own output (the app downloads it on first use). -->
     <PackageReference Include="Microsoft.SqlServer.DacFx" />
+    <!-- DacFx's telemetry library stays out, as in the app (DacFxLibrary.cs): DacFx runs without it while its
+         telemetry is off, and the test platform's own telemetry is not registered. -->
+    <PackageReference Include="Microsoft.ApplicationInsights" ExcludeAssets="all" PrivateAssets="all" />
+    <TestingPlatformBuilderHook Remove="98058041-B5B6-4A75-9834-58E6DF796A22" />
     <PackageReference Include="Testcontainers" />
     <!-- The real system dacpac a project's master reference resolves to (restored into the NuGet packages folder). -->
     <PackageDownload Include="Microsoft.SqlServer.Dacpacs.Master" Version="[160.2.9]" />

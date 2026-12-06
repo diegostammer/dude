@@ -402,6 +402,12 @@ public sealed class DacFxLibraryTests
         var library = new DacFxLibrary(temp.Path);
         library.Activate();
         library.Activate();
+
+        // DacFx's telemetry is off, and its telemetry library is never downloaded.
+        Environment.GetEnvironmentVariable(DacFxLibrary.TelemetryOptOut).ShouldBe("1");
+        var session = Type.GetType("Microsoft.Data.Tools.Schema.Common.Telemetry.TelemetrySession, Microsoft.Data.Tools.Utilities", throwOnError: true)!;
+        session.GetProperty("Enabled")!.GetValue(null).ShouldBe(false);
+        DacFxLibrary.DacFxPackages.ShouldNotContain(p => p.Id.Contains("ApplicationInsights", StringComparison.Ordinal));
         Directory.CreateDirectory(library.Folder);
         var shouldly = typeof(Should).Assembly;
         File.Copy(shouldly.Location, Path.Combine(library.Folder, "Shouldly.dll"));

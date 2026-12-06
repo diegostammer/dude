@@ -53,12 +53,16 @@ DacFx is not open source; DUDE uses it under the additional permission for vendo
 data-tier task needs it, after the user accepts Microsoft's licence. Every package is pinned to a version and checked
 against its SHA-512 before it is loaded. The test projects reference DacFx directly.
 
+DacFx can send usage data (Application Insights) when its host turns that on. DUDE never does: `DacFxLibrary.Activate`
+also switches it off and sets `DACFX_TELEMETRY_OPTOUT`, and DacFx's telemetry library, Microsoft.ApplicationInsights, is
+neither downloaded nor in the test projects' output (DacFx does not load it while its telemetry is off).
+
 | Package | Version | Licence | Use |
 |---|---|---|---|
 | Microsoft.SqlServer.DacFx | 170.6.60 | Microsoft (proprietary; [licence](https://www.nuget.org/packages/Microsoft.SqlServer.DacFx/170.6.60/License)) | building .sqlproj projects to .dacpac, schema compare, DACPAC/BACPAC extract, deploy, export, import, registration |
 | Microsoft.SqlServer.Types | 170.1000.7 | Microsoft (proprietary) | spatial and hierarchy types DacFx loads |
 | Microsoft.Build, Microsoft.Build.Framework, Microsoft.Build.Utilities.Core | 15.9.20 | MIT | DacFx's dependencies, downloaded with it |
-| Azure.Core, Azure.Storage.Blobs, Azure.Storage.Common, Microsoft.ApplicationInsights | as pinned in DacFxLibrary.cs | MIT | DacFx's dependencies, downloaded with it |
+| Azure.Core, Azure.Storage.Blobs, Azure.Storage.Common | as pinned in DacFxLibrary.cs | MIT | DacFx's dependencies, downloaded with it |
 | Microsoft.SqlServer.Dacpacs.Master / Msdb / Azure.Master | as pinned in SqlPlatform.cs | Microsoft (proprietary) | system database references of SQL projects, downloaded when such a reference is added |
 
 ## Considered and not used

@@ -24,6 +24,10 @@
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
     <!-- DUDE downloads DacFx on first use; the tests have it next to them (it counts as installed). -->
     <PackageReference Include="Microsoft.SqlServer.DacFx" />
+    <!-- DacFx's telemetry library stays out, as in the app (DacFxLibrary.cs): DacFx runs without it while its
+         telemetry is off, and the test platform's own telemetry is not registered. -->
+    <PackageReference Include="Microsoft.ApplicationInsights" ExcludeAssets="all" PrivateAssets="all" />
+    <TestingPlatformBuilderHook Remove="98058041-B5B6-4A75-9834-58E6DF796A22" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Dude.App/Dude.App.csproj" />
