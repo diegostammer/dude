@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Dude.Sdk;
 using Renci.SshNet;
 using Renci.SshNet.Common;
 
@@ -100,6 +101,7 @@ public static class Tunnels
 
         var clients = new List<SshClient>();
         var forwards = new List<ForwardedPortLocal>();
+        var relays = new List<ITunnel>();
         ITunnel? relay = null;
         try
         {
@@ -110,6 +112,7 @@ public static class Tunnels
             if (request.Proxy.Kind != ProxyKind.None)
             {
                 relay = OpenProxy(request.Proxy, request.ProxyPassword, host, port);
+                relays.Add(relay);
                 (host, port) = (relay.Host, relay.Port);
             }
 
@@ -150,8 +153,7 @@ public static class Tunnels
                 // Each further hop is reached through a local forward on the previous one.
                 var next = i + 1 < hops.Count ? (hops[i + 1].Host, (uint)hops[i + 1].Port) : (targetHost, (uint)targetPort);
                 var last = i + 1 == hops.Count;
-                var bind = last && request.Settings.ExposeToNetwork ? "0.0.0.0" : "127.0.0.1";
-                var forward = new ForwardedPortLocal(bind, last ? (uint)request.Settings.LocalPort : 0, next.Item1, next.Item2);
+                var forward = new ForwardedPortLocal("127.0.0.1", last && !request.Settings.ExposeToNetwork ? (uint)request.Settings.LocalPort : 0, next.Item1, next.Item2);
                 client.AddForwardedPort(forward);
                 forward.Start();
                 forwards.Add(forward);
@@ -159,19 +161,28 @@ public static class Tunnels
                 port = (int)forward.BoundPort;
             }
 
-            var route = string.Join(" → ", hops.Select(h => h.Host));
-            var via = request.Proxy.Kind == ProxyKind.None ? string.Empty : $" (via {request.Proxy.Kind} proxy {request.Proxy.Host}:{request.Proxy.Port})";
-            return new SshTunnel(clients, forwards, relay, port, $"SSH {route} → {targetHost}:{targetPort}{via}");
-        }
-        catch
-        {
-            Close(clients, forwards);
-            if (relay is not null)
+            // SSH.NET resolves a forward's bound host by name, which refuses 0.0.0.0: a tunnel open to other machines
+            // listens on every interface through DUDE's own relay to the local forward.
+            if (request.Settings.ExposeToNetwork)
             {
-                await relay.DisposeAsync().ConfigureAwait(false);
+                var shared = OpenNetworkRelay(request.Settings.LocalPort, port);
+                relays.Add(shared);
+                port = shared.Port;
             }
 
-            throw;
+            var route = string.Join(" → ", hops.Select(h => h.Host));
+            var via = request.Proxy.Kind == ProxyKind.None ? string.Empty : $" (via {request.Proxy.Kind} proxy {request.Proxy.Host}:{request.Proxy.Port})";
+            return new SshTunnel(clients, forwards, relays, port, $"SSH {route} → {targetHost}:{targetPort}{via}");
+        }
+        catch (Exception e)
+        {
+            Close(clients, forwards);
+            foreach (var opened in relays)
+            {
+                await opened.DisposeAsync().ConfigureAwait(false);
+            }
+
+            throw e.Rethrow();
         }
     }
 
@@ -233,7 +244,7 @@ public static class Tunnels
         }
     }
 
-    private sealed class SshTunnel(List<SshClient> clients, List<ForwardedPortLocal> forwards, ITunnel? relay, int port, string description) : ITunnel
+    private sealed class SshTunnel(List<SshClient> clients, List<ForwardedPortLocal> forwards, List<ITunnel> relays, int port, string description) : ITunnel
     {
         private bool _disposed;
 
@@ -250,7 +261,7 @@ public static class Tunnels
         {
             _disposed = true;
             Close(clients, forwards);
-            if (relay is not null)
+            foreach (var relay in relays)
             {
                 await relay.DisposeAsync().ConfigureAwait(false);
             }
@@ -268,6 +279,9 @@ public static class Tunnels
 
         return new ProxyRelay(proxy, password, targetHost, targetPort);
     }
+
+    /// <summary>Relays connections to <paramref name="port"/> on every network interface (any free port when 0) to <paramref name="localPort"/> on this machine.</summary>
+    internal static ITunnel OpenNetworkRelay(int port, int localPort) => new ProxyRelay(new ProxySettings(), null, "127.0.0.1", localPort, IPAddress.Any, port);
 
     /// <summary>Starts a tunnel command and waits until its local port is ready.</summary>
     /// <param name="localPort">A fixed local port (0 or null takes any free port).</param>
@@ -375,18 +389,19 @@ public static class Tunnels
         }
     }
 
-    /// <summary>Accepts local connections and opens each one through the proxy.</summary>
+    /// <summary>Accepts local connections and opens each one through the proxy (straight to the target when there is none).</summary>
     private sealed class ProxyRelay : ITunnel
     {
-        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+        private readonly TcpListener _listener;
         private readonly CancellationTokenSource _stop = new();
         private readonly ProxySettings _proxy;
         private readonly string? _password;
         private readonly string _targetHost;
         private readonly int _targetPort;
 
-        public ProxyRelay(ProxySettings proxy, string? password, string targetHost, int targetPort)
+        public ProxyRelay(ProxySettings proxy, string? password, string targetHost, int targetPort, IPAddress? address = null, int port = 0)
         {
+            _listener = new TcpListener(address ?? IPAddress.Loopback, port);
             _proxy = proxy;
             _password = password;
             _targetHost = targetHost;
@@ -402,7 +417,9 @@ public static class Tunnels
 
         public bool IsAlive => !_stop.IsCancellationRequested;
 
-        public string Description => $"{_proxy.Kind} proxy {_proxy.Host}:{_proxy.Port} → {_targetHost}:{_targetPort}";
+        public string Description => _proxy.Kind == ProxyKind.None
+            ? $"Relay on port {Port} → {_targetHost}:{_targetPort}"
+            : $"{_proxy.Kind} proxy {_proxy.Host}:{_proxy.Port} → {_targetHost}:{_targetPort}";
 
         /// <summary>Why the last relayed connection failed, if it did.</summary>
         public string? LastError { get; private set; }
@@ -416,7 +433,8 @@ public static class Tunnels
 
         private async Task AcceptLoopAsync()
         {
-            while (!_stop.IsCancellationRequested)
+            // Disposing stops it: the accept below then throws, as the token is cancelled and the listener stopped.
+            while (true)
             {
                 TcpClient local;
                 try
@@ -440,13 +458,14 @@ public static class Tunnels
             {
                 try
                 {
-                    await remote.ConnectAsync(_proxy.Host, _proxy.Port, _stop.Token).ConfigureAwait(false);
+                    var direct = _proxy.Kind == ProxyKind.None;
+                    await remote.ConnectAsync(direct ? _targetHost : _proxy.Host, direct ? _targetPort : _proxy.Port, _stop.Token).ConfigureAwait(false);
                     var stream = remote.GetStream();
                     if (_proxy.Kind == ProxyKind.Socks5)
                     {
                         await ProxyHandshake.Socks5Async(stream, _targetHost, _targetPort, _proxy.User, _password, _stop.Token).ConfigureAwait(false);
                     }
-                    else
+                    else if (_proxy.Kind == ProxyKind.Http)
                     {
                         await ProxyHandshake.HttpConnectAsync(stream, _targetHost, _targetPort, _proxy.User, _password, _stop.Token).ConfigureAwait(false);
                     }

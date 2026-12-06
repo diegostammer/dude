@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using Dude.Core.Platform;
 using Dude.Core.Secrets;
+using Dude.Sdk;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Drivers;
 using Dude.Sdk.Sessions;
@@ -348,7 +349,7 @@ public sealed class ConnectionManager(
             // Driver and network failures (unreachable server, refused login) reach callers as one exception type.
             if (e is ConnectionException or OperationCanceledException)
             {
-                throw;
+                throw e.Rethrow();
             }
 
             throw new ConnectionException(e.Message, e);
@@ -373,14 +374,14 @@ public sealed class ConnectionManager(
         {
             return new ClientEndpoint(driver, await ResolveAsync(source, effective, variables, driver, tunnels, cancellationToken).ConfigureAwait(false), tunnels);
         }
-        catch
+        catch (Exception e)
         {
             foreach (var tunnel in tunnels)
             {
                 await tunnel.DisposeAsync().ConfigureAwait(false);
             }
 
-            throw;
+            throw e.Rethrow();
         }
     }
 
@@ -401,7 +402,7 @@ public sealed class ConnectionManager(
             tunnels.Add(tunnel);
             (host, port) = (tunnel.Host, tunnel.Port);
         }
-        else if (ProxyFor(source, effective, effective.Transport == Transport.Socket ? null : host) is { Proxy.Kind: not ProxyKind.None } proxy)
+        else if (ProxyFor(source, effective, effective.Transport == Transport.Socket ? null : host) is var proxy && proxy.Proxy.Kind != ProxyKind.None)
         {
             var tunnel = Tunnels.OpenProxy(proxy.Proxy, proxy.Password, host, port);
             tunnels.Add(tunnel);
@@ -434,21 +435,26 @@ public sealed class ConnectionManager(
         log.AppendLine(CultureInfo.InvariantCulture, $"OS: {System.Runtime.InteropServices.RuntimeInformation.OSDescription}; .NET {Environment.Version}");
         try
         {
-            await using var connection = await OpenNewAsync(source, store, trusted, SessionRole.Console, cancellationToken).ConfigureAwait(false);
-            foreach (var tunnel in connection.Tunnels)
+            ConnectionTestResult result;
+            await using (var connection = await OpenNewAsync(source, store, trusted, SessionRole.Console, cancellationToken).ConfigureAwait(false))
             {
-                log.AppendLine(CultureInfo.InvariantCulture, $"Tunnel: {tunnel.Description}");
+                foreach (var tunnel in connection.Tunnels)
+                {
+                    log.AppendLine(CultureInfo.InvariantCulture, $"Tunnel: {tunnel.Description}");
+                }
+
+                var server = connection.Session.Server;
+                log.AppendLine(CultureInfo.InvariantCulture, $"Server: {server.DisplayName}");
+                foreach (var (key, value) in server.Settings.OrderBy(p => p.Key, StringComparer.Ordinal))
+                {
+                    log.AppendLine(CultureInfo.InvariantCulture, $"  {key} = {value}");
+                }
+
+                log.AppendLine(CultureInfo.InvariantCulture, $"Connected in {clock.ElapsedMilliseconds} ms.");
+                result = new ConnectionTestResult(true, $"Connected to {server.DisplayName} in {clock.ElapsedMilliseconds} ms.", log.ToString());
             }
 
-            var server = connection.Session.Server;
-            log.AppendLine(CultureInfo.InvariantCulture, $"Server: {server.DisplayName}");
-            foreach (var (key, value) in server.Settings.OrderBy(p => p.Key, StringComparer.Ordinal))
-            {
-                log.AppendLine(CultureInfo.InvariantCulture, $"  {key} = {value}");
-            }
-
-            log.AppendLine(CultureInfo.InvariantCulture, $"Connected in {clock.ElapsedMilliseconds} ms.");
-            return new ConnectionTestResult(true, $"Connected to {server.DisplayName} in {clock.ElapsedMilliseconds} ms.", log.ToString());
+            return result;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

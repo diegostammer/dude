@@ -35,6 +35,11 @@ public class ExportTests
         public override string ToString() => "plain";
     }
 
+    private sealed class Broken
+    {
+        public override string ToString() => throw new InvalidOperationException("unreadable");
+    }
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -132,6 +137,44 @@ public class ExportTests
         await Should.ThrowAsync<ArgumentNullException>(() => RowExporter.ToTextAsync(wide, [], null!));
     }
 
+    [Fact]
+    [Feature("IOEX-0009")]
+    public async Task An_export_that_fails_midway_stops_reading_and_an_unknown_format_writes_text()
+    {
+        var one = new[] { new ColumnInfo { Ordinal = 0, Name = "v", TypeName = "text" } };
+        var read = 0;
+        IEnumerable<object?[]> Rows()
+        {
+            foreach (var value in new object[] { new Broken(), 1 })
+            {
+                read++;
+                yield return [value];
+            }
+        }
+
+        (await Should.ThrowAsync<InvalidOperationException>(() => RowExporter.ToTextAsync(one, Rows(), new ExportOptions { Format = ExportFormat.Csv }))).Message.ShouldBe("unreadable");
+        read.ShouldBe(1);
+        (await RowExporter.ToTextAsync(one, [[1]], new ExportOptions { Format = (ExportFormat)99 })).ShouldBe(await RowExporter.ToTextAsync(one, [[1]], new ExportOptions { Format = ExportFormat.Text }));
+    }
+
+    [Fact]
+    [Feature("IOEX-0009")]
+    public async Task Rows_that_arrive_one_at_a_time_from_the_server_are_written_as_they_come()
+    {
+        static async IAsyncEnumerable<object?[]> Arriving()
+        {
+            foreach (var row in Sample.Rows)
+            {
+                await Task.Yield();
+                yield return row;
+            }
+        }
+
+        using var output = new MemoryStream();
+        (await RowExporter.WriteAsync(output, Sample.Columns, Arriving(), new ExportOptions { Format = ExportFormat.Csv }, null, Ct)).ShouldBe(3);
+        Encoding.UTF8.GetString(output.ToArray()).ShouldBe(await Sample.Export(new ExportOptions { Format = ExportFormat.Csv }));
+    }
+
     private sealed class NonSeekable : Stream
     {
         public MemoryStream Written { get; } = new();
@@ -214,6 +257,7 @@ public class ReaderTests
         TabularReaders.DetectDelimiter("a\tb\tc\n1\t2\t3").ShouldBe('\t');
         TabularReaders.DetectDelimiter("a|b\n1|2").ShouldBe('|');
         TabularReaders.DetectDelimiter("single column\nvalue").ShouldBe(',');
+        TabularReaders.DetectDelimiter(" \n").ShouldBe(',', "nothing to count");
         Should.Throw<ArgumentNullException>(() => TabularReaders.DetectDelimiter(null!));
     }
 

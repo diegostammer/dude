@@ -148,6 +148,7 @@ public sealed class DesignerUnitTests
         var index = Designer.NewForm("index", table);
         index.Values()["indexColumns"].ShouldBe("[order id]");
         Designer.NewForm("index", null).Values()["indexColumns"].ShouldBeEmpty();
+        Designer.NewForm("index", new DbObject(ObjectKind.Table, "bare")).Values()["indexColumns"].ShouldBeEmpty("a table without columns");
         Build(index, ("name", "ix")).ShouldBe("CREATE NONCLUSTERED INDEX ix ON sales.orders ([order id]);");
         Build(index, ("name", "ix"), ("include", "total"), ("condition", "total > 0"), ("online", "true"))
             .ShouldBe("CREATE NONCLUSTERED INDEX ix ON sales.orders ([order id]) INCLUDE (total) WHERE total > 0 WITH (ONLINE = ON);");

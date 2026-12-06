@@ -301,13 +301,17 @@ public class BuiltInDumpTests(PostgresFixture pg) : IAsyncLifetime
             CREATE SEQUENCE public.{probe}_s;
             CREATE DOMAIN public.{probe}_d AS int;
             CREATE TYPE public.{probe}_t AS ENUM ('a');
+            CREATE TABLE public.{probe}_e ();
+            INSERT INTO public.{probe}_e DEFAULT VALUES;
             """);
         var script = await DumpAsync(new DumpOptions { File = "all.sql", ExcludeTables = ["cat.scratch"], NoOwner = true, Clean = true });
-        await PostgresFixture.OkAsync(Session, $"DROP TABLE public.{probe} CASCADE; DROP SEQUENCE public.{probe}_s; DROP DOMAIN public.{probe}_d; DROP TYPE public.{probe}_t;");
+        await PostgresFixture.OkAsync(Session, $"DROP TABLE public.{probe} CASCADE; DROP TABLE public.{probe}_e; DROP SEQUENCE public.{probe}_s; DROP DOMAIN public.{probe}_d; DROP TYPE public.{probe}_t;");
         script.ShouldContain("CREATE EXTENSION IF NOT EXISTS pgcrypto;");
         script.ShouldNotContain("CREATE UNLOGGED TABLE cat.scratch");
         script.ShouldContain("CREATE SCHEMA cat;");
         script.ShouldContain($"DROP TABLE public.{probe} CASCADE;");
+        script.ShouldContain($"CREATE TABLE public.{probe}_e");
+        script.ShouldNotContain($"INSERT INTO public.{probe}_e", Case.Sensitive, "a table without columns has no values to write");
         foreach (var (kind, suffix) in new[] { ("VIEW", "_v"), ("MATERIALIZED VIEW", "_m"), ("SEQUENCE", "_s"), ("DOMAIN", "_d"), ("TYPE", "_t") }.Where(k => materialized || k.Item2 != "_m"))
         {
             script.ShouldContain($"DROP {kind} public.{probe}{suffix} CASCADE;");

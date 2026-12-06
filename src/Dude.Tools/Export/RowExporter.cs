@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Xml;
@@ -22,7 +23,7 @@ public static class RowExporter
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(options);
         var selected = options.Columns ?? [.. Enumerable.Range(0, columns.Count)];
-        var limited = Limit(rows, options.MaxRows, cancellationToken);
+        var limited = Limit(rows.WithCancellation(cancellationToken).ConfigureAwait(false), options.MaxRows);
         if (options.Format == ExportFormat.Xlsx)
         {
             return await WriteXlsxAsync(output, columns, selected, limited, options).ConfigureAwait(false);
@@ -60,10 +61,11 @@ public static class RowExporter
         return options.Encoding.GetString(buffer.ToArray());
     }
 
-    private static async IAsyncEnumerable<object?[]> Limit(IAsyncEnumerable<object?[]> rows, long max, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    /// <summary>The first <paramref name="max"/> rows (all when 0); the caller's token already travels with <paramref name="rows"/>.</summary>
+    private static async IAsyncEnumerable<object?[]> Limit(ConfiguredCancelableAsyncEnumerable<object?[]> rows, long max)
     {
         long count = 0;
-        await foreach (var row in rows.WithCancellation(cancellationToken).ConfigureAwait(false))
+        await foreach (var row in rows)
         {
             if (max > 0 && count++ >= max)
             {
@@ -189,7 +191,7 @@ public static class RowExporter
 
     private static async Task<long> WriteMarkdownAsync(StreamWriter writer, IReadOnlyList<ColumnInfo> columns, IReadOnlyList<int> selected, IAsyncEnumerable<object?[]> rows, ExportOptions options)
     {
-        static string Cell(string? text) => (text ?? string.Empty).Replace("|", "\\|", StringComparison.Ordinal).Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", "<br>", StringComparison.Ordinal);
+        static string Cell(string text) => text.Replace("|", "\\|", StringComparison.Ordinal).Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", "<br>", StringComparison.Ordinal);
         await writer.WriteLineAsync("| " + string.Join(" | ", selected.Select(i => Cell(columns[i].Name))) + " |").ConfigureAwait(false);
         await writer.WriteLineAsync("|" + string.Concat(selected.Select(i => Numeric(columns[i]) ? "---:|" : "---|"))).ConfigureAwait(false);
         long count = 0;

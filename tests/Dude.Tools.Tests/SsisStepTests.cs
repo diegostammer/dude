@@ -58,6 +58,13 @@ public sealed class SsisStepTests
         step.PackageSource = SsisPackageSource.Catalog;
         step.Command.ShouldBe("""/ISSERVER "\"ignored while the step is T-SQL\"" /SERVER "\"x\"" /X86 /Par "\"a\"";"\"b\"" /CALLERINFO SQLAGENT /REPORTING E""");
         SqlAgent.AddStep(step, 1).ShouldNotContain("@server");
+        step.EnvironmentReference = "4";
+        step.Command.ShouldContain(" /ENVREFERENCE 4 ");
+        var withEnvironment = new JobStep();
+        withEnvironment.Load("SSIS", step.Command, null);
+        withEnvironment.EnvironmentReference.ShouldBe("4");
+        step.Server = null;
+        step.Command.ShouldContain("""/SERVER "\"\"" """);
 
         var loaded = new JobStep();
         loaded.Load("SSIS", """/SQL "\"\p\"" /SERVER "\"m\"" /REPORTING E""", null);

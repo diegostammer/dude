@@ -120,6 +120,9 @@ internal sealed class RecordingSession : IDbSession
 
     public Func<string, IReadOnlyList<QueryParameter>, string?> Fail { get; set; } = (_, _) => null;
 
+    /// <summary>Whether each statement also reports its affected rows, as servers do, before it completes.</summary>
+    public bool ReportsRows { get; set; }
+
     public ServerProfile Server { get; } = new() { Product = "Fake", Version = new Version(1, 0) };
 
     public string SessionId => "1";
@@ -142,6 +145,11 @@ internal sealed class RecordingSession : IDbSession
         Executed.Add((sql, parameters));
         await Task.Yield();
         var error = Fail(sql, parameters);
+        if (ReportsRows)
+        {
+            yield return new RowsAffected(1, null);
+        }
+
         yield return new RequestCompleted(TimeSpan.Zero, error is null ? null : new ServerMessage(MessageSeverity.Error, error), false);
     }
 
@@ -185,7 +193,7 @@ public class ImportRunnerTests
     [Feature("IOEX-0005", "IOEX-0074", "IOEX-0042", "IOEX-0024")]
     public async Task Inserts_in_batches_inside_one_transaction()
     {
-        var session = new RecordingSession();
+        var session = new RecordingSession { ReportsRows = true };
         var progress = new List<long>();
         var result = await ImportRunner.RunAsync(session, PostgresDialect.Instance, Data, Plan(ImportMode.TruncateFirst), new Progress(progress), Ct);
         result.Imported.ShouldBe(3);

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using Dude.Sdk;
 using Dude.Sdk.Dialects;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Sessions;
@@ -371,14 +372,14 @@ public static class ImportRunner
                 await Required(session, sql, cancellationToken).ConfigureAwait(false);
             }
         }
-        catch
+        catch (Exception e)
         {
             if (plan.SingleTransaction)
             {
                 await RunAsync(session, "ROLLBACK", [], CancellationToken.None).ConfigureAwait(false);
             }
 
-            throw;
+            throw e.Rethrow();
         }
 
         if (plan.SingleTransaction)

@@ -82,6 +82,7 @@ public sealed class WindowsClientTests
         SqlServerServices.FromPipe(@"\\db2\pipe\custom").ShouldBe(("db2", (string?)null));
         SqlServerServices.Query("MSSQL$O'Brien\\x").ShouldBe(@"SELECT Name, State, StartMode FROM Win32_Service WHERE Name = 'MSSQL$O\'Brien\\x'");
         SqlServerServices.Scope("db1").ShouldBe(@"\\db1\root\cimv2");
+        new ServiceStatus("MSSQL$SALES", "Running", "Auto").ShouldBe(new ServiceStatus("MSSQL$SALES", "Running", "Auto"));
         Should.Throw<ArgumentNullException>(() => SqlServerServices.Computer(null!));
         Should.Throw<ArgumentNullException>(() => SqlServerServices.FromPipe(null!));
         Should.Throw<ArgumentNullException>(() => SqlServerServices.FromHost(null!, null));

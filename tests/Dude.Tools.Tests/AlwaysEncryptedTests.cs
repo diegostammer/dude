@@ -178,6 +178,11 @@ public sealed class AlwaysEncryptedTests(SqlServerTestServer server) : IDisposab
             await Should.ThrowAsync<SqlException>(() => AlwaysEncrypted.MigrateAsync(connection, ghost, [new ColumnEncryptionTarget("name", "cek")]));
             (await server.ScalarAsync("SELECT COUNT(*) FROM sys.tables WHERE name = 'people_dude_ae'", db)).ShouldBe(0);
             (await server.ScalarAsync("SELECT COUNT(*) FROM dbo.people", db)).ShouldBe(2);
+
+            // A table without an identity column is copied as it is.
+            await server.ExecuteAsync("CREATE TABLE dbo.notes (n nvarchar(10) NULL); INSERT dbo.notes VALUES (N'x');", db);
+            var notes = AlwaysEncrypted.Shapes((await server.RowsAsync(AlwaysEncrypted.ShapeQuery, db)).Select(r => (IReadOnlyList<string>)[.. r.Select(v => TSql.Text(v) ?? string.Empty)])).Single(t => t.Table == "notes");
+            (await AlwaysEncrypted.MigrateAsync(connection, notes, [new ColumnEncryptionTarget("n", "cek")], TestContext.Current.CancellationToken)).ShouldBe(1);
         }
         finally
         {

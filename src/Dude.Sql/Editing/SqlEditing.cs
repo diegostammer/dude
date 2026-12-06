@@ -246,7 +246,8 @@ public static class SqlEditing
 
         var lines = builder.ToString().Split('\n').Select(l => l.TrimEnd()).ToList();
         var original = sql.Split('\n');
-        return string.Join('\n', lines.Where((l, i) => l.Length > 0 || (i < original.Length && original[i].Trim().Length == 0))).Trim('\n');
+        // Removing comments never adds lines: there are never more lines left than the original has.
+        return string.Join('\n', lines.Where((l, i) => l.Length > 0 || original[i].Trim().Length == 0)).Trim('\n');
     }
 
     /// <summary>SQL as a string literal of a programming language, one line per source line.</summary>

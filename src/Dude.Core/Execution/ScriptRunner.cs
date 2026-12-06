@@ -424,7 +424,8 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
             return "Structure changes are not allowed on this connection.";
         }
 
-        var changes = info.Modifies || (info.Kind == StatementKind.Other && !HarmlessOther.Contains(info.Verb ?? string.Empty));
+        // The analyzer gives every statement of kind Other its verb.
+        var changes = info.Modifies || (info.Kind == StatementKind.Other && !HarmlessOther.Contains(info.Verb!));
         switch (options.Permission?.Invoke(info))
         {
             case PermissionAction.Deny:

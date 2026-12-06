@@ -149,4 +149,45 @@ public class CloudDiscoveryTests
         var aws = new CloudAccount { Name = "a", Provider = CloudProvider.Aws, Regions = "r", SignIn = new CloudSignIn { AwsCredentials = AwsCredentialSource.Keys, AwsAccessKeyId = "A" } };
         (await Should.ThrowAsync<ConnectionException>(() => broken.DiscoverAsync(aws, _ => "s", NoCode, Ct))).Message.ShouldContain("a: cloud sign-in failed");
     }
+
+    [Fact]
+    [Feature("CONN-0316", "CONN-0086", "CONN-0084")]
+    public async Task Only_reachable_postgresql_databases_are_listed_across_every_page()
+    {
+        // AWS: clusters and instances of other engines, Aurora members, and a second page.
+        var (aws, awsHttp, _) = Discovery((_, body) => body switch
+        {
+            _ when body.Contains("DescribeDBClusters", StringComparison.Ordinal) && !body.Contains("Marker", StringComparison.Ordinal) =>
+                (HttpStatusCode.OK, "<R><DBCluster><DBClusterIdentifier>m</DBClusterIdentifier><Engine>aurora-mysql</Engine></DBCluster><DBCluster><DBClusterIdentifier>x</DBClusterIdentifier></DBCluster><Marker>p 2</Marker></R>"),
+            _ when body.Contains("DescribeDBClusters", StringComparison.Ordinal) =>
+                (HttpStatusCode.OK, "<R><DBCluster><DBClusterIdentifier>c</DBClusterIdentifier><Engine>aurora-postgresql</Engine><Endpoint>c.host</Endpoint><Port>6432</Port><IAMDatabaseAuthenticationEnabled>true</IAMDatabaseAuthenticationEnabled></DBCluster><Marker></Marker></R>"),
+            _ => (HttpStatusCode.OK, "<R><DBInstance><DBInstanceIdentifier>my</DBInstanceIdentifier><Engine>mysql</Engine><Endpoint><Address>my.host</Address></Endpoint></DBInstance>"
+                + "<DBInstance><DBInstanceIdentifier>member</DBInstanceIdentifier><Engine>postgres</Engine><DBClusterIdentifier>c</DBClusterIdentifier><Endpoint><Address>m.host</Address></Endpoint></DBInstance>"
+                + "<DBInstance><DBInstanceIdentifier>i</DBInstanceIdentifier><Engine>postgres</Engine><Endpoint><Address>i.host</Address><Port>5433</Port></Endpoint></DBInstance></R>"),
+        });
+        var account = new CloudAccount { Name = "a", Provider = CloudProvider.Aws, SignIn = new CloudSignIn { AwsCredentials = AwsCredentialSource.Keys, AwsAccessKeyId = "AKIA", AwsRegion = "eu-north-1" } };
+        var found = await aws.DiscoverAsync(account, _ => "secret", NoCode, Ct);
+        found.Select(d => (d.Name, d.Host, d.Port, d.CloudSignIn)).ShouldBe([("c", "c.host", 6432, true), ("i", "i.host", 5433, false)]);
+        awsHttp.Requests.Count(r => r.Body.Contains("Marker=p%202", StringComparison.Ordinal)).ShouldBe(1, "the second page is asked for with the first one's marker");
+
+        // Google: other engines, instances without a primary address, lists left out of an answer, and full AlloyDB names.
+        using var dir = new TempDir();
+        var adc = dir.Combine("adc.json");
+        File.WriteAllText(adc, """{"type":"authorized_user","client_id":"c","client_secret":"s","refresh_token":"r","token_uri":"https://token.local/"}""");
+        var (google, _, _) = Discovery((request, _) => request.RequestUri!.ToString() switch
+        {
+            var u when u.StartsWith("https://token.local", StringComparison.Ordinal) => (HttpStatusCode.OK, """{"access_token":"t"}"""),
+            var u when u.Contains("sqladmin", StringComparison.Ordinal) && u.Contains("/q/", StringComparison.Ordinal) => (HttpStatusCode.OK, "{}"),
+            var u when u.Contains("sqladmin", StringComparison.Ordinal) => (HttpStatusCode.OK, """
+                {"items":[{"name":"my","databaseVersion":"MYSQL_8_0","ipAddresses":[{"type":"PRIMARY","ipAddress":"9.9.9.9"}]},{"name":"old"},
+                          {"name":"private","databaseVersion":"POSTGRES_16","ipAddresses":[{"type":"PRIVATE","ipAddress":"10.0.0.1"}]},
+                          {"name":"iam","region":"europe-west1","databaseVersion":"POSTGRES_16","settings":{"databaseFlags":[{"name":"cloudsql.iam_authentication","value":"on"}]},"ipAddresses":[{"type":"PRIMARY","ipAddress":"4.4.4.4"}]}]}
+                """),
+            var u when u.Contains("/q/", StringComparison.Ordinal) => (HttpStatusCode.OK, "{}"),
+            _ => (HttpStatusCode.OK, """{"instances":[{"name":"projects/p/locations/r/clusters/c/instances/i","ipAddress":"5.5.5.5"},{"name":"no-address"}]}"""),
+        });
+        var googleAccount = new CloudAccount { Name = "g", Provider = CloudProvider.Google, Projects = "p, q", SignIn = new CloudSignIn { GoogleCredentialsFile = adc } };
+        (await google.DiscoverAsync(googleAccount, _ => null, NoCode, Ct)).Select(d => (d.Name, d.Region, d.CloudSignIn))
+            .ShouldBe([("iam", "europe-west1", true), ("c/i", "r", true)]);
+    }
 }

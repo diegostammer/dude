@@ -1,3 +1,4 @@
+using Dude.Sdk;
 using Dude.Sdk.Editing;
 using Dude.Sdk.Sessions;
 
@@ -577,33 +578,50 @@ public static class ChangeSubmitter
             await session.SetTransactionModeAsync(TransactionMode.Manual, cancellationToken).ConfigureAwait(false);
         }
 
+        // The mode is given back whether the run ends or throws (a catch and rethrow rather than an awaiting finally).
+        SubmitResult result;
         try
         {
-            var result = await RunAsync(session, builder, changes, own, executed, cancellationToken).ConfigureAwait(false);
-            if (!result.Succeeded)
-            {
-                if (own)
-                {
-                    await session.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                }
-
-                return result;
-            }
-
-            if (own || commit)
-            {
-                await session.CommitAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            return result;
+            result = await RunAndEndAsync(session, builder, changes, own, commit, executed, cancellationToken).ConfigureAwait(false);
         }
-        finally
+        catch (Exception e)
         {
             if (own)
             {
                 await session.SetTransactionModeAsync(mode, CancellationToken.None).ConfigureAwait(false);
             }
+
+            throw e.Rethrow();
         }
+
+        if (own)
+        {
+            await session.SetTransactionModeAsync(mode, CancellationToken.None).ConfigureAwait(false);
+        }
+
+        return result;
+    }
+
+    /// <summary>Runs the changes, then rolls back a failed run of DUDE's own transaction or commits a good one.</summary>
+    private static async Task<SubmitResult> RunAndEndAsync(IDbSession session, DmlBuilder builder, IReadOnlyList<RowChange> changes, bool own, bool commit, Action<StatementRun>? executed, CancellationToken cancellationToken)
+    {
+        var result = await RunAsync(session, builder, changes, own, executed, cancellationToken).ConfigureAwait(false);
+        if (!result.Succeeded)
+        {
+            if (own)
+            {
+                await session.RollbackAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            return result;
+        }
+
+        if (own || commit)
+        {
+            await session.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return result;
     }
 
     private static async Task<SubmitResult> RunAsync(IDbSession session, DmlBuilder builder, IReadOnlyList<RowChange> changes, bool own, Action<StatementRun>? executed, CancellationToken cancellationToken)

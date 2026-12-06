@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Dude.Sdk;
 using Microsoft.Data.SqlClient;
 
 namespace Dude.Tools.SqlServer;
@@ -274,25 +275,36 @@ public static partial class TuningAdvisor
     internal static async Task<XDocument> PlanAsync(SqlConnection connection, SqlTransaction? transaction, string batch, CancellationToken cancellation)
     {
         await RunAsync(connection, transaction, "SET SHOWPLAN_XML ON;", cancellation).ConfigureAwait(false);
+        XDocument plans;
         try
         {
-            var plans = new XElement("plans");
-            await using var command = new SqlCommand(batch, connection, transaction);
-            await using var reader = await command.ExecuteReaderAsync(cancellation).ConfigureAwait(false);
-            do
-            {
-                while (await reader.ReadAsync(cancellation).ConfigureAwait(false))
-                {
-                    plans.Add(XElement.Parse(reader.GetString(0)));
-                }
-            }
-            while (await reader.NextResultAsync(cancellation).ConfigureAwait(false));
-            return new XDocument(plans);
+            plans = await ReadPlansAsync(connection, transaction, batch, cancellation).ConfigureAwait(false);
         }
-        finally
+        catch (Exception e)
         {
             await RunAsync(connection, transaction, "SET SHOWPLAN_XML OFF;", CancellationToken.None).ConfigureAwait(false);
+            throw e.Rethrow();
         }
+
+        await RunAsync(connection, transaction, "SET SHOWPLAN_XML OFF;", CancellationToken.None).ConfigureAwait(false);
+        return plans;
+    }
+
+    /// <summary>The plans SHOWPLAN_XML returns for a batch, one per statement.</summary>
+    private static async Task<XDocument> ReadPlansAsync(SqlConnection connection, SqlTransaction? transaction, string batch, CancellationToken cancellation)
+    {
+        var plans = new XElement("plans");
+        await using var command = new SqlCommand(batch, connection, transaction);
+        await using var reader = await command.ExecuteReaderAsync(cancellation).ConfigureAwait(false);
+        do
+        {
+            while (await reader.ReadAsync(cancellation).ConfigureAwait(false))
+            {
+                plans.Add(XElement.Parse(reader.GetString(0)));
+            }
+        }
+        while (await reader.NextResultAsync(cancellation).ConfigureAwait(false));
+        return new XDocument(plans);
     }
 
     private static async Task RunAsync(SqlConnection connection, SqlTransaction? transaction, string sql, CancellationToken cancellation)

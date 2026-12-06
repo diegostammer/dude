@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Dude.Sdk;
 using Dude.Sdk.Connections;
 
 namespace Dude.Drivers.MySql;
@@ -74,10 +75,10 @@ internal static partial class MySqlKerberos
 
             return scope;
         }
-        catch
+        catch (Exception e)
         {
             await scope.DisposeAsync().ConfigureAwait(false);
-            throw;
+            throw e.Rethrow();
         }
     }
 

@@ -31,7 +31,7 @@ public sealed partial class PostgresSession : ISchemaInspector
     public Task<DbObject> InspectAsync(InspectionScope scope, CancellationToken cancellationToken = default) => LockedAsync(async () =>
     {
         ArgumentNullException.ThrowIfNull(scope);
-        var database = new DbObject(ObjectKind.Database, CurrentDatabase ?? Settings.Database ?? "postgres") { Level = scope.Level, RefreshedAt = DateTimeOffset.UtcNow };
+        var database = new DbObject(ObjectKind.Database, CurrentDatabase!) { Level = scope.Level, RefreshedAt = DateTimeOffset.UtcNow };
         var schemas = await LoadSchemasAsync(database, scope, cancellationToken).ConfigureAwait(false);
         await LoadSchemaContentsAsync(schemas, scope.Level, null, cancellationToken).ConfigureAwait(false);
         await LoadDatabaseObjectsAsync(database, cancellationToken).ConfigureAwait(false);
@@ -213,7 +213,8 @@ public sealed partial class PostgresSession : ISchemaInspector
                 relation.Children[^1].Properties["generated"] = "virtual";
             }
 
-            if ((string)r[6]! is { Length: > 0 } identityKind)
+            var identityKind = (string)r[6]!;
+            if (identityKind.Length > 0)
             {
                 relation.Children[^1].Properties["identity"] = identityKind == "a" ? "always" : "by default";
             }

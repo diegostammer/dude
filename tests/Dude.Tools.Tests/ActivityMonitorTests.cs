@@ -88,6 +88,11 @@ public sealed class ActivityMonitorTests(SqlServerTestServer server)
         queries[0].ShouldBe(new ExpensiveRow("SELECT 1", "shop", 900, 100, 2, 2, 20, 40, 2, "0x01"));
         queries[1].ShouldBe(new ExpensiveRow("SELECT 2", string.Empty, 0, 0, 0, 0, 0, 0, 1, "0x02")); // new, and never run to the end
         ActivityMonitor.Queries(before, before).Single().CpuMsPerSecond.ShouldBe(0); // the same moment counts as a millisecond
+
+        // Files and queries whose names the server did not give.
+        var bare = ActivityMonitor.Sample(Start, [0L, 0L, 0L, 0L], [], [["4:1", DBNull.Value, DBNull.Value, 0L, 0L, 0L, 0L]], [["0x03", DBNull.Value, DBNull.Value, 0L, 0L, 0L, 0L, 0L, 0L, 0L]]);
+        ActivityMonitor.Files(bare, bare).Single().ShouldBe(new FileIoRow(string.Empty, string.Empty, 0, 0, 0));
+        ActivityMonitor.Queries(bare, bare).Single().ShouldSatisfyAllConditions(q => q.Query.ShouldBeEmpty(), q => q.Database.ShouldBeEmpty());
     }
 
     [Fact]
