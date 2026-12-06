@@ -53,6 +53,8 @@ public static class ScriptCommand
             return Usage;
         }
 
+        services.Vault.TryOpen(); // saved passwords, as the window opens them at start-up (a master password vault stays locked)
+
         string script;
         try
         {
@@ -317,6 +319,7 @@ public static class ScriptCommand
     {
         DateTime time => time.ToString("O", CultureInfo.InvariantCulture),
         DateTimeOffset time => time.ToString("O", CultureInfo.InvariantCulture),
+        DateOnly date => date.ToString("O", CultureInfo.InvariantCulture), // ISO, as dates with a time: not the invariant culture's month first
         byte[] bytes => "\\x" + Convert.ToHexStringLower(bytes),
         IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString() ?? string.Empty,
