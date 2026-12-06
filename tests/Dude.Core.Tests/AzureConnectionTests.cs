@@ -97,7 +97,10 @@ public class AzureConnectionTests
             new CredentialResolver(new SessionSecretStore(), new SessionSecretStore(), platform, runner, null, tokens), runner, platform, new SessionSecretStore());
         var source = new DataSource
         {
-            Name = "az", DriverId = "sqlserver", Host = "contoso-sql.database.windows.net", PasswordSource = PasswordSource.AzureEntra,
+            Name = "az",
+            DriverId = "sqlserver",
+            Host = "contoso-sql.database.windows.net",
+            PasswordSource = PasswordSource.AzureEntra,
             Cloud = new CloudSignIn { AzureAccountId = Guid.NewGuid() },
         };
 
