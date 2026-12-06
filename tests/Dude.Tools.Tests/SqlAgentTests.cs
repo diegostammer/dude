@@ -355,7 +355,7 @@ public sealed class SqlAgentTests(SqlServerTestServer server)
         var row = SqlAgent.JobRow([Guid.Empty, "j", 0, null, null, null, 0, 0, null, null, null, null]);
         (row.CurrentStep, row.LastOutcome, row.LastRun, row.NextRun, row.Running).ShouldBe(((int?)null, (int?)null, (DateTime?)null, (DateTime?)null, false));
         var job = SqlAgent.Job(Guid.Empty, ["j", null, null, null, 0, null, null, null, null, null, null, null, null, null],
-            [new object?[] { "s", "TSQL", null, null, 1, null, 2, null, null, null, null, null, null }], []);
+            [new object?[] { "s", "TSQL", null, null, 1, null, 2, null, null, null, null, null, null, null }], []);
         (job.Description, job.StartStep, job.EmailLevel, job.Steps[0].Command, job.Steps[0].RetryAttempts).ShouldBe((string.Empty, 1, NotifyLevel.Never, string.Empty, 0));
         var empty = new JobDefinition { Name = "e", Id = Guid.Empty, LoadedName = "e" };
         var script = SqlAgent.SaveJob(empty);
