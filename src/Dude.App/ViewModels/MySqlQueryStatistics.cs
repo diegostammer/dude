@@ -71,7 +71,7 @@ internal sealed class MySqlQueryStatistics
             var total = stages.Sum(s => s.Seconds);
             var byStage = stages.GroupBy(s => s.Stage, StringComparer.Ordinal).Select(g => (g.Key, Ms: g.Sum(s => s.Seconds) * 1000)).ToList();
             tabs.Add(Tab("Console.Profile", ["Stage", "ms", "share__format__progress"],
-                byStage.Select(s => new object?[] { s.Key, Math.Round(s.Ms, 3), total > 0 ? Math.Round(s.Ms / 10 / total, 1) : 0d })));
+                byStage.Select(s => new object?[] { s.Key, Math.Round(s.Ms, 3), Math.Round(s.Ms / 10 / Math.Max(total, double.Epsilon), 1) }))); // no time at all: every share is 0
         }
 
         if (events.Count > 0)
@@ -83,7 +83,7 @@ internal sealed class MySqlQueryStatistics
                     "full joins", "full range joins", "range selects", "range checks", "full scans", "sort merge passes", "range sorts", "sorted rows",
                     "scan sorts", "no index", "no good index",
                 ],
-                events.Select(e => new object?[] { e[0], Number(e[1]), slowest > 0 ? Math.Round(Number(e[1]) * 100 / slowest, 1) : 0d }
+                events.Select(e => new object?[] { e[0], Number(e[1]), Math.Round(Number(e[1]) * 100 / Math.Max(slowest, double.Epsilon), 1) } // all 0 ms: all 0
                     .Concat(e.Skip(2).Take(EventId - 2).Select(v => (object?)Number(v))).ToArray())));
         }
 

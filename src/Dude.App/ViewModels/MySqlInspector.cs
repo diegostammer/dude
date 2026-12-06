@@ -149,9 +149,9 @@ public sealed partial class MySqlInspectorViewModel : AdminDocument
             var table = await MySqlQueries.TableAsync(session, sql).ConfigureAwait(true);
             tabs.Add(key switch
             {
-                "Ddl" => new InspectorTab(key, TextTable.Empty, table.Rows.FirstOrDefault()?[^1] ?? string.Empty),
+                "Ddl" => new InspectorTab(key, TextTable.Empty, string.Concat(table.Rows.Take(1).Select(r => r[^1]))), // empty text without a row
                 "Info" => new InspectorTab(key, new TextTable([Loc.Instance["Inspector.Property"], Loc.Instance["Inspector.Value"]],
-                    [.. table.Columns.Select((c, i) => new[] { c, table.Rows.FirstOrDefault()?[i] ?? string.Empty })])),
+                    [.. table.Columns.Select((c, i) => new[] { c, string.Concat(table.Rows.Take(1).Select(r => r[i])) })])),
                 _ => new InspectorTab(key, table),
             });
         }

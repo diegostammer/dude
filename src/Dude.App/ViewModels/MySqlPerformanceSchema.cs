@@ -75,7 +75,7 @@ public sealed partial class MySqlPerformanceSetupViewModel : AdminDocument
     {
         var session = await SessionAsync().ConfigureAwait(true);
         var on = (await MySqlQueries.TableAsync(session, "SHOW GLOBAL VARIABLES LIKE 'performance_schema'").ConfigureAwait(true)).Rows;
-        IsAvailable = on.Count == 1 && on[0][1] is "ON" or "1";
+        IsAvailable = on.Any(r => r[1] == "ON"); // SHOW VARIABLES spells the switch ON or OFF; no row without performance_schema
         var consumers = await MySqlQueries.TableAsync(session, "SELECT NAME, ENABLED FROM performance_schema.setup_consumers ORDER BY NAME").ConfigureAwait(true);
         var instruments = await MySqlQueries.TableAsync(session, "SELECT NAME, ENABLED, TIMED FROM performance_schema.setup_instruments ORDER BY NAME").ConfigureAwait(true);
         Consumers.Clear();

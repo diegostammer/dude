@@ -50,6 +50,7 @@ public class MySqlReportEdgeTests(MySqlUi my)
             await reports.RefreshAsync();
             reports.Report.ShouldBe(shown);
             reports.Status.ShouldNotBeNull().ShouldContain("denied");
+            reports.StatusIsError.ShouldBeTrue(); // the reload's own error keeps its flag
 
             // Exported nowhere when no file is chosen.
             reports.SaveFile = (_, _) => Task.FromResult<string?>(null);
@@ -117,5 +118,61 @@ public class MySqlReportEdgeTests(MySqlUi my)
         {
             await my.ExecuteAsync($"DROP USER IF EXISTS '{reader}'@'%'; DROP USER IF EXISTS '{nobody}'@'%'; DROP TABLE IF EXISTS shop.maint_edge");
         }
+    }
+
+    [AvaloniaFact]
+    [Feature("MONI-0038", "MONI-0050", "EXPL-0165")]
+    public async Task A_reader_gets_no_statement_statistics_and_may_not_analyze_a_table()
+    {
+        var user = await LowUser("SELECT ON shop.*");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var source = my.Add(h, "Low", user, Password);
+
+            // A profiled run: the stage profile is the session's own, performance_schema is not this account's to read.
+            var console = h.ViewModel.OpenConsole(source);
+            u.Click(h.In<Avalonia.Controls.Primitives.ToggleButton>(console, T("Console.Options")));
+            u.Click(h.In<Avalonia.Controls.CheckBox>(console, T("Console.QueryStatisticsOption")));
+            u.Write(h, console, "SELECT name FROM customers ORDER BY name;");
+            u.Click(h.In<Avalonia.Controls.Button>(console, T("Console.RunScript")));
+            await Until(() => !console.IsRunning && console.Results.Any(r => r.Title == T("Console.Profile")), "the profile");
+            console.Results.ShouldNotContain(r => r.Title == T("Console.QueryStatistics"));
+
+            // The table inspector shows the table; analyzing it is refused.
+            await u.ExpandSource(h, "Low");
+            u.Open("shop");
+            u.Open(T("Explorer.Tables"));
+            u.ChooseFromMenu(u.TreeRow("customers"), T("Inspector.Open"));
+            var inspector = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MySqlInspectorViewModel>();
+            await Until(() => inspector.Tabs.Count > 0 && !inspector.IsBusy, "the table inspector");
+            u.Click(u.Find<Avalonia.Controls.Button>(T("Inspector.Analyze")));
+            await Until(() => !inspector.IsBusy && inspector.StatusIsError, "the refusal");
+            inspector.Status.ShouldNotBeNull().ShouldContain("denied");
+        }
+        finally
+        {
+            await my.ExecuteAsync($"DROP USER IF EXISTS '{user}'@'%'");
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("MONI-0044")]
+    public async Task Tables_read_only_the_first_result_and_quote_what_csv_must_quote()
+    {
+        using var h = new Harness();
+        var source = my.Add(h);
+
+        // Nothing to export before a report is shown.
+        var reports = new MySqlReportsViewModel(h.Services, source) { SaveFile = (_, _) => throw new InvalidOperationException("not asked") };
+        await reports.ExportCommand.ExecuteAsync(null);
+
+        await using var connection = await h.Services.Connections.OpenAsync(source, h.Services.DataSources);
+        await my.ExecuteAsync("DROP PROCEDURE IF EXISTS two_sets; CREATE PROCEDURE two_sets() BEGIN SELECT 1 AS first; SELECT 2 AS second; END");
+        var table = await MySqlQueries.TableAsync(connection.Session, "CALL two_sets()", TestContext.Current.CancellationToken);
+        table.Columns.ShouldBe(["first"]);
+        table.Rows.Single().ShouldBe(["1"]);
+        new TextTable(["a,b", "plain"], [["say \"hi\"", "x"]]).ToCsv().ShouldBe("\"a,b\",plain\r\n\"say \"\"hi\"\"\",x\r\n");
     }
 }
