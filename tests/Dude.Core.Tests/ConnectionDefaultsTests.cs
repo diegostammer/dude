@@ -84,6 +84,22 @@ public class ConnectionDefaultsTests
     }
 
     [Fact]
+    [Feature("CONN-0069", "CONN-0070")]
+    public async Task A_key_password_of_the_data_source_wins_and_the_system_store_stays_out_when_turned_off()
+    {
+        var (manager, driver, secrets) = Manager();
+        await using (manager)
+        {
+            var source = Source() with { Tls = new TlsSettings { Mode = TlsMode.VerifyFull, ClientKeyPassword = "inline", UseSystemTrustStore = false } };
+            secrets.Set(ConnectionManager.TlsKeySecretKey(source), "stored");
+            await using var connection = await manager.OpenAsync(source, cancellationToken: TestContext.Current.CancellationToken);
+            var tls = driver.Opened.Single().Tls;
+            tls.ClientKeyPassword.ShouldBe("inline");
+            tls.UseSystemTrustStore.ShouldBeFalse();
+        }
+    }
+
+    [Fact]
     [Feature("CONN-0142", "CONN-0081")]
     public async Task The_default_proxy_applies_only_where_the_data_source_has_no_route_of_its_own()
     {
