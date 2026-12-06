@@ -103,6 +103,13 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
+    private MaintenanceDesignerViewModel MaintenanceDesigner(DataSource source, string? plan, string? id = null)
+    {
+        var document = Admin(new MaintenanceDesignerViewModel(_services, source, plan, id));
+        document.ScriptRequested += (_, sql) => OpenConsole(document.Source, sql);
+        return document;
+    }
+
     private MsPermissionsViewModel MsPermissions(DataSource source, string? database, string? principal, string? securable, string? id = null)
     {
         var document = Admin(new MsPermissionsViewModel(_services, source, database, principal, securable, id));
@@ -137,6 +144,7 @@ public sealed partial class MainWindowViewModel
             "restore" => MsRestore(source, name),
             "permissions" => MsPermissions(source, database, name, null),
             "schema-permissions" => MsPermissions(source, database, null, $"SCHEMA::{MsSql.Q(name)}"),
+            "maintenance-designer" => MaintenanceDesigner(source, name.Length == 0 ? null : name),
             _ => MsLog(source, MsLogKind.Mail),
         });
 

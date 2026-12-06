@@ -57,6 +57,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(MsDependenciesViewModel)] = () => new MsDependenciesView(),
         [typeof(ExplorerDetailsViewModel)] = () => new ExplorerDetailsView(),
         [typeof(MsBackupViewModel)] = () => new MsBackupView(),
+        [typeof(MaintenanceDesignerViewModel)] = () => new MaintenanceDesignerView(),
         [typeof(MsRestoreViewModel)] = () => new MsRestoreView(),
         [typeof(MsPermissionsViewModel)] = () => new MsPermissionsView(),
         [typeof(MsScriptsViewModel)] = () => new MsScriptsView(),

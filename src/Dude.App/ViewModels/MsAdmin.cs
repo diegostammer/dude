@@ -300,6 +300,9 @@ public sealed record MsTool(string Label)
     public Func<MsAdminViewModel, Task<MsTask>>? Form { get; init; }
 
     public Func<MsAdminViewModel, string>? Query { get; init; }
+
+    /// <summary>A tab to open (the kind the main window knows), with no object named.</summary>
+    public string? Opens { get; init; }
 }
 
 /// <summary>A kind of object: its list query, how to make a new one and what can be done to one.</summary>
@@ -629,6 +632,10 @@ public sealed partial class MsAdminViewModel : AdminDocument
                 var task = await form(this).ConfigureAwait(true);
                 task.Title = tool.Text;
                 Task = task;
+            }
+            else if (tool.Opens is { } kind)
+            {
+                OpenRequested!.Invoke(this, (kind, null, string.Empty)); // the main window listens to every administration tab
             }
             else
             {

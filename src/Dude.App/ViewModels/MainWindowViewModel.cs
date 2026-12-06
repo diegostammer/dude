@@ -324,6 +324,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [MsDependenciesViewModel.KindName] = id => DataSourceFor(id) is { } source && MsDependenciesViewModel.TargetOf(id) is var (database, schema, name)
             ? Admin(new MsDependenciesViewModel(_services, source with { Database = database }, schema, name, id)) : null,
         [MsBackupViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsBackup(source, null, id) : null,
+        [MaintenanceDesignerViewModel.KindName] = id => DataSourceFor(id) is { } source ? MaintenanceDesigner(source, MaintenanceDesignerViewModel.PlanOf(id), id) : null,
         [MsRestoreViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsRestore(source, null, id) : null,
         [MsPermissionsViewModel.KindName] = id => DataSourceFor(id) is { } source ? MsPermissions(source, null, null, null, id) : null,
         [RolesViewModel.KindName] = id => DataSourceFor(id) is { } source ? Roles(source, id) : null,

@@ -27,11 +27,13 @@ public static partial class MsCategories
             New = vm => Subplan(vm, null, null),
             Actions =
             [
+                new("Ms.A.DesignPlan") { Opens = "maintenance-designer" },
                 new("Ms.A.AddSubplan") { Form = (vm, r) => Subplan(vm, r.Name, null) },
                 new("Agent.Start") { Run = (_, r) => [MaintenancePlans.ForEachJob(r.Name, drop: false)] },
                 new("Agent.History") { Query = (_, r) => MaintenancePlans.History(r.Name) },
                 Drop with { Run = (_, r) => [MaintenancePlans.ForEachJob(r.Name, drop: true)] },
             ],
+            Tools = [new MsTool("Ms.A.PlanDesigner") { Opens = "maintenance-designer" }],
         },
         new("maintenance-subplans", false, MaintenancePlans.SubplansQuery)
         {
