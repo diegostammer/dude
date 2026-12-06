@@ -487,9 +487,14 @@ public sealed class ScriptRunner(IDbSession session, SqlDialect dialect, ScriptV
                     // psql spells it "\set name value".
                     Variables[name] = value.Trim();
                 }
-                else
+                else if (statement.Arguments.IndexOf('=', StringComparison.Ordinal) > 0)
                 {
                     Variables.Set(statement.Arguments);
+                }
+                else
+                {
+                    return new CommandOutcome(
+                        $"set: a variable needs a name and a value, as \"@set name = value\" or \"\\set name value\"; got \"{statement.Arguments.Trim()}\".", _onError != ErrorPolicy.Continue);
                 }
 
                 return new CommandOutcome(null, false);

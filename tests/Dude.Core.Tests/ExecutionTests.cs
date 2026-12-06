@@ -342,9 +342,15 @@ public class ScriptRunnerTests : IDisposable
     [Feature("EXEC-0081", "EXEC-0089")]
     public async Task Odd_statements_and_a_reader_that_stops_early()
     {
-        // psql's "\set name" without a value is not understood: it reads as "@set name", which needs "= value".
+        // A variable without a value ("\set name" or "@set = 1") says how to write it, and stops the script unless errors continue.
         var runner = new ScriptRunner(new FakeSession(), Dialect);
-        (await Should.ThrowAsync<FormatException>(() => Run(runner, "\\set alone\nSELECT 1;", new ScriptedHost()))).Message.ShouldContain("@set name = value");
+        var alone = await Run(runner, "\\set alone\nSELECT 1;", new ScriptedHost());
+        alone.OfType<ScriptMessage>().Single().Text.ShouldBe("set: a variable needs a name and a value, as \"@set name = value\" or \"\\set name value\"; got \"alone\".");
+        alone.OfType<ScriptFinished>().Single().Stopped.ShouldBeTrue();
+        runner.Variables["alone"].ShouldBeNull();
+        var unnamed = await Run(new ScriptRunner(new FakeSession(), Dialect), "@set = 1\nSELECT 1;", new ScriptedHost(), new RunOptions { OnError = ErrorPolicy.Continue });
+        unnamed.OfType<ScriptMessage>().Single().Text.ShouldEndWith("got \"= 1\".");
+        unnamed.OfType<ScriptFinished>().Single().Executed.ShouldBe(1);
 
         // Production protection lets a statement of nothing through: it has no verb to protect.
         var session = new FakeSession();
