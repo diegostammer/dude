@@ -195,7 +195,7 @@ public sealed partial class ConnectionProfilesViewModel : DudeDocument
     }
 
     private Task<bool> Ask(ProfileItem item) =>
-        Confirm?.Invoke(Loc.Instance["Profiles.Delete"], Loc.Instance.Format("Profiles.DeleteConfirm", item.Name, item.DataSources)) ?? Task.FromResult(true);
+        Confirm is { } confirm ? confirm(Loc.Instance["Profiles.Delete"], Loc.Instance.Format("Profiles.DeleteConfirm", item.Name, item.DataSources)) : Task.FromResult(true);
 
     private static string UniqueName(string name, IEnumerable<ProfileItem> existing)
     {

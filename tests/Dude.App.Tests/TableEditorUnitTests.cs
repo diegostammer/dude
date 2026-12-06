@@ -799,4 +799,148 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         ImportViewModel.TargetOf("a.").ShouldBeNull();
         ImportViewModel.TargetOf("").ShouldBeNull();
     }
+    [AvaloniaFact]
+    public async Task Listeners_maps_type_lines_and_the_value_panel_take_every_kind_of_cell()
+    {
+        var (h, source, editor) = await Loaded("ed_unit_listen", """
+            UPDATE ed_unit_listen.t SET name = NULL WHERE id = 1;
+            UPDATE ed_unit_listen.t SET name = 'GEOMETRYCOLLECTION EMPTY' WHERE id = 2;
+            UPDATE ed_unit_listen.t SET name = 'POINT (1 2)' WHERE id = 3;
+            COMMENT ON COLUMN ed_unit_listen.t.name IS 'the name';
+            """);
+        using var _ = h;
+
+        // Cells: an untouched NULL given a value of another type, or text, is an edit.
+        editor.Rows[0][1] = "typed";
+        editor.Rows[2][2] = 4.5m;
+        editor.HasChanges.ShouldBeTrue();
+        editor.RevertAll();
+
+        // A dropped file and the export go to whoever listens, every time.
+        var imported = new List<string>();
+        editor.ImportFile("before.csv");
+        editor.ImportFileRequested += (_, path) => imported.Add(path);
+        editor.ImportFile("rows.csv");
+        imported.ShouldBe(["rows.csv"]);
+        var exports = new List<ExportRequest>();
+        editor.Export();
+        editor.ExportRequested += (_, request) => exports.Add(request);
+        editor.Export();
+        editor.Export();
+        exports.Count.ShouldBe(2);
+        exports[0].Columns.Select(c => c.Ordinal).ShouldBe([0, 1, 2, 3, 4, 5, 6]);
+
+        // Wrapping needs a current column the manager knows.
+        editor.SelectedCells = [];
+        editor.ToggleWrapCurrentColumn();
+        editor.SelectedCells = [(editor.Rows[0], 99)];
+        editor.ToggleWrapCurrentColumn();
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        editor.ToggleWrapCurrentColumn();
+        editor.Wraps(1).ShouldBeTrue();
+
+        // The map takes the current column when one of its values is a shape (a NULL and an empty collection are not).
+        GeoMapViewModel? map = null;
+        editor.MapRequested += (_, m) => map = m;
+        editor.SelectedRows = [];
+        editor.ShowOnMap();
+        map.ShouldNotBeNull().Description.ShouldContain("name");
+        map = null;
+        editor.SelectedCells = [];
+        editor.ShowOnMap(); // no current column: the first spatial column, or latitude and longitude, of which there are none
+        map.ShouldBeNull();
+        editor.SelectedCells = [(editor.Rows[0], 0)];
+        map = null;
+        editor.ShowOnMap();
+        map.ShouldBeNull("no shape in the id column and no spatial or latitude column");
+
+        // The type line: with the column's comment, and for a column added after the model was read.
+        editor.Panel = EditorPanel.References;
+        await Until(() => editor.TypeLineOf("name").EndsWith("the name", StringComparison.Ordinal), "the column comment");
+        editor.TypeLineOf("id").ShouldBe(editor.Columns[0].TypeName);
+        await h.RunSql(source, "ALTER TABLE ed_unit_listen.t ADD COLUMN added int;");
+        await editor.ReloadAsync();
+        editor.TypeLineOf("added").ShouldBe(editor.Columns.Single(c => c.Name == "added").TypeName);
+
+        // A relation the metadata has no table for (a sequence read as rows) has no model: its type lines have no comments.
+        await h.RunSql(source, "CREATE SEQUENCE ed_unit_listen.counter;");
+        var sequence = new TableEditorViewModel(h.Services, source, new TableRef("ed_unit_listen", "counter"));
+        await sequence.ReloadAsync();
+        sequence.Rows.ShouldHaveSingleItem();
+        sequence.TypeLineOf("last_value").ShouldBe(sequence.Columns[0].TypeName);
+        await sequence.CloseConnectionAsync();
+
+        // Without shapes in the current column, the map takes the first spatial column.
+        await h.RunSql(source, """
+            CREATE DOMAIN ed_unit_listen.geometry_text AS text;
+            CREATE TABLE ed_unit_listen.places (id int PRIMARY KEY, shape ed_unit_listen.geometry_text);
+            INSERT INTO ed_unit_listen.places VALUES (1, 'POINT (1 2)');
+            """);
+        var places = new TableEditorViewModel(h.Services, source, new TableRef("ed_unit_listen", "places"));
+        await places.ReloadAsync();
+        GeoMapViewModel? placed = null;
+        places.MapRequested += (_, m) => placed = m;
+        places.SelectedCells = [(places.Rows[0], 0)];
+        places.ShowOnMap();
+        placed.ShouldNotBeNull().Description.ShouldContain("shape");
+        await places.CloseConnectionAsync();
+
+        // The value panel: highlighting and trees of NULLs and values, SET members without a cell or on read-only cells.
+        var panel = editor.Value;
+        editor.Panel = EditorPanel.Value;
+        var member = new SetMember(panel, "red", false);
+        member.IsChecked = true; // no cell
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        editor.SelectionChanged();
+        panel.Language = Tools.Values.CodeLanguage.Json;
+        panel.View = ValueView.Tree;
+        panel.View = ValueView.Highlighted;
+        editor.SelectedCells = [(editor.Rows[2], 1)];
+        editor.SelectionChanged();
+        panel.Language = Tools.Values.CodeLanguage.Css;
+        panel.View = ValueView.Tree;
+        panel.View = ValueView.Highlighted;
+        member.IsChecked = false;
+        editor.Rows[2][1].ShouldBe(string.Empty, "the ticked members (none) became the value");
+        editor.RevertAll();
+        editor.SelectedCells = [(editor.Rows[2], 6)];
+        editor.SelectionChanged();
+        member.IsChecked = true; // generated: read-only
+        editor.HasChanges.ShouldBeFalse();
+
+        // An import that ran can be cancelled afterwards (nothing left to stop).
+        var csv = Path.Combine(h.Root, "rows.csv");
+        File.WriteAllText(csv, "id,name\n10,ten\n");
+        var import = new ImportViewModel(h.Services, source, "ed_unit_listen", "t") { FilePath = csv };
+        await import.LoadAsync();
+        await import.ImportAsync();
+        import.Cancel();
+        new ImportViewModel(h.Services, source, "ed_unit_listen", "t").TableName.ShouldBe("ed_unit_listen.t");
+        await editor.CloseConnectionAsync();
+    }
+
+    [AvaloniaFact]
+    public void Export_options_and_CSV_rows_take_every_setting()
+    {
+        using var h = new Harness();
+        var request = new ExportRequest(Nowhere, "t", [new ColumnInfo { Ordinal = 0, Name = "a", TypeName = "text" }], _ => AsyncEnumerable.Empty<object?[]>());
+        var export = new ExportViewModel(h.Services, request) { LineEnding = "LF", DateFormat = "yyyy", TableName = "named" };
+        var options = export.Options().ShouldNotBeNull();
+        options.LineEnding.ShouldBe("\n");
+        options.DateTimeFormat.ShouldBe("yyyy");
+        options.TableName.ShouldBe("named");
+        var many = new ExportViewModel(h.Services, request with { More = [request] }) { TableName = "named", DateFormat = string.Empty, LineEnding = "CRLF" };
+        many.Options().ShouldNotBeNull().TableName.ShouldBe("t", "several tables keep their own names");
+        new ExportViewModel(h.Services, request) { TableName = string.Empty }.Options().ShouldNotBeNull().TableName.ShouldBe("t");
+
+        var changes = 0;
+        var row = new CsvRow(["a"], () => changes++);
+        row[0] = "b"; // nobody listening
+        var raised = new List<string?>();
+        row.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        row[0] = "c";
+        row[0] = "c";
+        raised.ShouldBe(["Item[]"]);
+        changes.ShouldBe(2);
+    }
 }
