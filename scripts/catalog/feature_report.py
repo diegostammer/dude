@@ -23,12 +23,25 @@ FEATURE_ATTR = re.compile(r'\[Feature\(([^)]*)\)\]')
 METHOD = re.compile(r'^\s*(?:public|private|internal|protected)\s+(?:static\s+)?(?:async\s+)?[\w<>\[\],? ]+\s+(\w+)\s*\(')
 
 
+CLASS = re.compile(r'^\s*(?:public|internal)\s+(?:(?:sealed|static|abstract|partial)\s+)*class\s+(\w+)')
+BASE = re.compile(r'\bclass\s+(\w+)\b[^:{;]*:\s*([\w.]+)')
+
+
 def features_by_test() -> dict[str, set[str]]:
-    """Maps 'Namespace.Class.Method' to the feature IDs tagged on it."""
+    """
+    Maps 'Namespace.Class.Method' to the feature IDs tagged on it. A test method of an abstract base class runs as a
+    test of each class derived from it (MySqlSessionTests and MariaDbSessionTests from SessionTests), so its tags count
+    under those names too.
+    """
     result: dict[str, set[str]] = defaultdict(set)
+    bases: dict[str, str] = {}
+    namespaces: dict[str, str] = {}
     for path in (ROOT / "tests").rglob("*.cs"):
         text = path.read_text(encoding="utf-8")
         namespace = (re.search(r'^namespace\s+([\w.]+)', text, re.M) or [None, ""])[1]
+        for derived, base in BASE.findall(text):
+            bases[derived] = base.rsplit(".", 1)[-1]
+            namespaces[derived] = namespace
         current_class = None
         pending: set[str] = set()
         # An attribute may wrap onto several lines: join it into one before reading.
@@ -40,7 +53,7 @@ def features_by_test() -> dict[str, set[str]]:
             lines.append(buffer)
             buffer = ""
         for line in lines:
-            cls = re.match(r'^\s*(?:public|internal)\s+(?:sealed\s+|static\s+)*class\s+(\w+)', line)
+            cls = CLASS.match(line)
             if cls:
                 current_class = cls.group(1)
                 pending.clear()
@@ -51,6 +64,23 @@ def features_by_test() -> dict[str, set[str]]:
             if method and pending and current_class:
                 result[f"{namespace}.{current_class}.{method.group(1)}"] |= pending
                 pending = set()
+
+    # Tags of a base class's methods also count for every class derived from it, directly or through others.
+    def ancestors(name: str):
+        seen = set()
+        while name in bases and name not in seen:
+            seen.add(name)
+            name = bases[name]
+            yield name
+
+    by_class: dict[str, list[tuple[str, set[str]]]] = defaultdict(list)
+    for key, ids in result.items():
+        _, cls, method = key.rsplit(".", 2)
+        by_class[cls].append((method, ids))
+    for derived, namespace in namespaces.items():
+        for base in ancestors(derived):
+            for method, ids in by_class.get(base, []):
+                result[f"{namespace}.{derived}.{method}"] |= ids
     return result
 
 
