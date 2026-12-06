@@ -26,6 +26,11 @@ public static class ConnectionCommands
     public const string TunnelsId = "connections.tunnels";
     public const string Manager = "connections.manager";
     public const string CloudExplorerId = "connections.cloudExplorer";
+    public const string AccountsId = "connections.accounts";
+    public const string AzureExplorerId = "connections.azureExplorer";
+    public const string DeployId = "connections.deploy";
+    public const string DeployToAzureId = "connections.deployToAzure";
+    public const string ManagedInstanceLinkId = "connections.managedInstanceLink";
 
     /// <summary>Notification group of the password vault.</summary>
     public const string Group = "vault";
@@ -51,6 +56,11 @@ public static class ConnectionCommands
         Add(TunnelsId, "Cmd.Tunnels", m => m.OpenTunnels(), "ssh", "port forwarding", "tunnel explorer");
         Add(Manager, "Cmd.DataSourcesManager", m => m.OpenDataSourcesManager(), "drivers", "templates", "data sources", "usages");
         Add(CloudExplorerId, "Cmd.CloudExplorer", m => m.OpenCloudExplorer(), "aws", "rds", "aurora", "google cloud sql", "alloydb", "azure", "import", "discover");
+        Add(AccountsId, "Cmd.Accounts", m => m.OpenAccounts(), "azure", "microsoft", "entra", "github", "sign in", "tenant", "cloud", "sovereign");
+        Add(AzureExplorerId, "Cmd.AzureExplorer", m => m.OpenAzureExplorer(), "azure", "subscription", "fabric", "power bi", "datamart", "synapse", "managed instance", "arc");
+        Add(DeployId, "Cmd.Deploy", m => m.OpenDeployment(), "container", "docker", "sql server", "azure sql", "emulator", "virtual machine", "sql edge", "arc");
+        Add(DeployToAzureId, "Cmd.DeployToAzure", m => m.OpenDeployToAzure(), "bacpac", "migrate", "azure sql", "export", "import");
+        Add(ManagedInstanceLinkId, "Cmd.ManagedInstanceLink", m => m.OpenManagedInstanceLink(), "azure", "managed instance", "availability group", "replicate", "failover");
         services.Vault.MasterPasswordNeeded += (_, _) => Dispatcher.UIThread.Post(() => _ = UnlockAsync(active()));
     }
 

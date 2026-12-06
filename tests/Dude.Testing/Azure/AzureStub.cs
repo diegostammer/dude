@@ -96,6 +96,30 @@ public sealed partial class AzureStub : IDisposable
     /// <summary>The tenant a bearer token was issued for.</summary>
     public static string? TenantOf(string? authorization) => authorization?.Split('|') is [_, var tenant, _, _] ? tenant : null;
 
+    /// <summary>Every URL a browser was asked to open (sign-in pages, portals).</summary>
+    public ConcurrentQueue<string> Browsed { get; } = new();
+
+    /// <summary>
+    /// The system browser: records the URL and, for a sign-in page of the stub's authority, follows its redirect back to
+    /// the local address the application listens on (as a user signing in would). False when <paramref name="works"/> is.
+    /// </summary>
+    public bool Browse(string url, bool works = true)
+    {
+        Browsed.Enqueue(url);
+        if (works && url.StartsWith(Authority, StringComparison.Ordinal))
+        {
+            _ = Task.Run(async () =>
+            {
+                using var http = new HttpClient(Router);
+                using var answer = await http.GetAsync(new Uri(url)).ConfigureAwait(false);
+                using var local = new HttpClient();
+                using var back = await local.GetAsync(answer.Headers.Location).ConfigureAwait(false);
+            });
+        }
+
+        return works;
+    }
+
     public void Dispose() => _listener.Close();
 
     private void Seed()

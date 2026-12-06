@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:v="using:Dude.App.Views"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:core="using:Dude.Core.Connections"
+             x:Class="Dude.App.Views.DeployToAzureView"
+             x:DataType="vm:DeployToAzureViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="24,12" Spacing="8" Width="900" HorizontalAlignment="Left">
+      <TextBlock Text="{l:Tr ToAzure.Title}" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Text="{l:Tr ToAzure.Intro}" Classes="muted" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Text="{l:Tr ToAzure.Source}" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" MinWidth="260" AutomationProperties.Name="{l:Tr ToAzure.Source}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:DataSource">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Grid.Row="1" Text="{l:Tr ToAzure.SourceDatabase}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SourceDatabase}" AutomationProperties.Name="{l:Tr ToAzure.SourceDatabase}" />
+        <TextBlock Grid.Row="2" Text="{l:Tr ToAzure.Target}" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Sources}" SelectedItem="{Binding Target}" MinWidth="260" AutomationProperties.Name="{l:Tr ToAzure.Target}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:DataSource">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Grid.Row="3" Text="{l:Tr ToAzure.TargetDatabase}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding TargetDatabase}" PlaceholderText="{l:Tr ToAzure.TargetDatabaseHint}" AutomationProperties.Name="{l:Tr ToAzure.TargetDatabase}" />
+        <TextBlock Grid.Row="4" Text="{l:Tr ToAzure.Bacpac}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding BacpacFile}" AutomationProperties.Name="{l:Tr ToAzure.Bacpac}" />
+      </Grid>
+      <CheckBox IsChecked="{Binding AddFirewallRule}" Content="{l:Tr ToAzure.AddFirewallRule}" AutomationProperties.Name="{l:Tr ToAzure.AddFirewallRule}" />
+      <StackPanel Spacing="6" IsVisible="{Binding AddFirewallRule}">
+        <v:AzureScopeView DataContext="{Binding Scope}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="{l:Tr ToAzure.ClientIp}" VerticalAlignment="Center" />
+          <TextBox Text="{Binding ClientIp}" Width="200" PlaceholderText="203.0.113.7" AutomationProperties.Name="{l:Tr ToAzure.ClientIp}" />
+        </StackPanel>
+      </StackPanel>
+      <Button Classes="accent" Content="{l:Tr ToAzure.Run}" Command="{Binding DeployCommand}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="{l:Tr ToAzure.Run}" />
+      <SelectableTextBlock Text="{Binding Status}" TextWrapping="Wrap" Classes.error="{Binding StatusIsError}" />
+      <SelectableTextBlock Text="{Binding Output}" TextWrapping="Wrap" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

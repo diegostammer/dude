@@ -59,6 +59,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.Explorer.ManageTypesRequested += (_, _) => OpenConnectionTypes();
         WireExplorer();
         WireTools();
+        WireAzure();
         services.DataSources.Changed += (_, _) => RefreshDataSourceTabs();
         Palette = new CommandPaletteViewModel(services.Search, () => AdvancedNumber("search.maxResults", 50));
         Switcher = new SwitcherViewModel(() => Factory.RecentlyUsed, Factory.Show);

@@ -193,12 +193,14 @@
               <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr Aws.Role}" />
               <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding AwsRoleArn}" PlaceholderText="arn:aws:iam::123456789012:role/db-reader" AutomationProperties.Name="{l:Tr Aws.Role}" />
             </Grid>
-            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" IsVisible="{Binding UsesAzure}">
-              <TextBlock Classes="label" Text="{l:Tr Azure.Tenant}" />
-              <TextBox Grid.Column="1" Text="{Binding AzureTenantId}" PlaceholderText="{l:Tr Azure.TenantHint}" AutomationProperties.Name="{l:Tr Azure.Tenant}" />
-              <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Azure.Client}" />
-              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AzureClientId}" PlaceholderText="{l:Tr Azure.ClientHint}" AutomationProperties.Name="{l:Tr Azure.Client}" />
-              <CheckBox Grid.Row="2" Grid.Column="1" IsChecked="{Binding AzureBrowser}" Content="{l:Tr Azure.Browser}" AutomationProperties.Name="{l:Tr Azure.Browser}" />
+            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" IsVisible="{Binding UsesAzure}">
+              <TextBlock Classes="label" Text="{l:Tr Azure.Account}" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding AzureAccounts}" SelectedItem="{Binding AzureAccount}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Azure.LinkedAccount}" />
+              <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Azure.Tenant}" />
+              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AzureTenantId}" PlaceholderText="{l:Tr Azure.TenantHint}" AutomationProperties.Name="{l:Tr Azure.Tenant}" />
+              <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Azure.Client}" IsVisible="{Binding UsesAzureChain}" />
+              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding AzureClientId}" PlaceholderText="{l:Tr Azure.ClientHint}" IsVisible="{Binding UsesAzureChain}" AutomationProperties.Name="{l:Tr Azure.Client}" />
+              <CheckBox Grid.Row="3" Grid.Column="1" IsChecked="{Binding AzureBrowser}" Content="{l:Tr Azure.Browser}" IsVisible="{Binding UsesAzureChain}" AutomationProperties.Name="{l:Tr Azure.Browser}" />
             </Grid>
             <Grid ColumnDefinitions="170,*,Auto" IsVisible="{Binding UsesGoogle}">
               <TextBlock Classes="label" Text="{l:Tr DataSource.GoogleFile}" />

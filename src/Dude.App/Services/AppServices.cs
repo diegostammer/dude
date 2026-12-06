@@ -50,7 +50,10 @@ public sealed class AppServices : IDisposable
             source is null ? Localization.Loc.Instance["Policy.DataSourceEditing"] : Localization.Loc.Instance.Format("Policy.Managed", source.Name),
             Core.Notifications.NotificationSeverity.Warning,
             "policy");
-        Cloud = new Core.Connections.Cloud.CloudTokens(platform, new ShellCommandRunner(platform));
+        Cloud = new Core.Connections.Cloud.CloudTokens(platform, new ShellCommandRunner(platform))
+        {
+            AccountToken = (account, tenant, driver, cancellationToken) => Azure.DatabaseTokenAsync(account, tenant, driver, cancellationToken),
+        };
         History = new QueryHistory(Path.Combine(paths.Data, "history.db")) { MaxStatementLength = () => Settings.Current.Execution.MaxHistoryLength, MaxEntries = () => Settings.Current.Execution.MaxHistoryEntries };
         SavedTasks = new SavedTaskStore(Path.Combine(paths.Config, "tasks.json"));
         Commands_ = new ShellCommandRunner(platform);
@@ -58,6 +61,7 @@ public sealed class AppServices : IDisposable
         CommandRunner = new TrustingCommandRunner(Commands_, TrustedCommands, null, () => Settings.Current.Security.ConfirmShellCommands);
         Vault = new PasswordVault(paths, platform, () => Settings.Current.Security.PasswordStorage);
         _secrets = Restricted(Vault);
+        Docker = () => Core.Containers.DockerEngine.FromEnvironment(platform);
         Connections = CreateConnections();
         Monitor = new ConnectionMonitor(this);
         PowerShell = new PowerShellLanguage(this);
@@ -196,6 +200,57 @@ public sealed class AppServices : IDisposable
     /// <summary>Cloud sign-in tokens (AWS IAM, Microsoft Entra ID, Google Cloud); tests replace its clock, HTTP handler and Azure credential.</summary>
     public Core.Connections.Cloud.CloudTokens Cloud { get; }
 
+    /// <summary>HTTP of the Microsoft Entra ID, Azure, Fabric, Power BI and GitHub clients (tests route it to a local stub).</summary>
+    public HttpMessageHandler CloudHandler
+    {
+        get => _cloudHandler ??= new SocketsHttpHandler();
+        set
+        {
+            _cloudHandler = value;
+            _azure = null;
+            _entra = null;
+        }
+    }
+
+    private HttpMessageHandler? _cloudHandler;
+
+    /// <summary>Opens a URL in the system browser (sign-in pages, the Azure and Fabric portals); tests record it instead.</summary>
+    public Func<string, bool> Launch { get; set; } = ExternalLauncher.Open;
+
+    /// <summary>Waits between polls of sign-in and long-running cloud operations (tests wait no time).</summary>
+    public Func<TimeSpan, CancellationToken, Task> CloudDelay { get; set; } = Task.Delay;
+
+    /// <summary>Microsoft Entra ID sign-in (MSAL, its token cache in the secret store).</summary>
+    public Core.CloudServices.IEntraSignIn Entra
+    {
+        get => _entra ??= new Core.CloudServices.MsalSignIn(() => _secrets, CloudHandler, url => Launch(url));
+        set
+        {
+            _entra = value;
+            _azure = null;
+        }
+    }
+
+    private Core.CloudServices.IEntraSignIn? _entra;
+
+    /// <summary>The linked Microsoft and GitHub accounts, and the Azure, Fabric and Power BI clients they give.</summary>
+    public Core.CloudServices.AzureAccounts Azure => _azure ??= new Core.CloudServices.AzureAccounts(
+        () => Settings.Current.Connectivity.Accounts, Settings.Save, () => _secrets, Entra, new Core.CloudServices.GitHubSignIn(CloudHandler) { Delay = CloudDelay }, CloudHandler)
+    {
+        Delay = CloudDelay,
+    };
+
+    private Core.CloudServices.AzureAccounts? _azure;
+
+    /// <summary>The Docker engine (DOCKER_HOST, else the platform's socket); DUDE never starts Docker Desktop.</summary>
+    public Func<Core.Containers.DockerEngine> Docker { get; set; }
+
+    /// <summary>
+    /// Asks whether to add a firewall rule for a cloud server that refused this computer (set by the main window); true
+    /// when a rule was added and the connection is to be tried again.
+    /// </summary>
+    public Func<DataSource, Core.CloudServices.FirewallBlock, CancellationToken, Task<bool>>? FirewallPrompt { get; set; }
+
     /// <summary>The folder of the data source templates (the setting, else DUDE's settings folder).</summary>
     public string TemplatesFolder => Settings.Current.Connectivity.TemplatesFolder is { Length: > 0 } folder
         ? Core.Platform.PathInput.Expand(folder, Platform)
@@ -318,6 +373,8 @@ public sealed class AppServices : IDisposable
         KnownHostsFile = Path.Combine(Paths.Data, "known_hosts"),
         DefaultProxy = host => GlobalProxy.For(Settings.Current.Proxy, host) is { } proxy ? new ProxyChoice(proxy, _secrets.Get(GlobalProxy.SecretKey)) : null,
         Aliases = () => Settings.Current.Connectivity.ServerAliases,
+        AzureClouds = () => Azure.Clouds,
+        FirewallBlocked = (source, block, cancellationToken) => FirewallPrompt is { } ask ? ask(source, block, cancellationToken) : Task.FromResult(false),
     };
 
     /// <summary>~/.ssh/config, read once (host aliases, users, keys, jump hosts); the editor suggests its hosts.</summary>

@@ -363,7 +363,7 @@ public sealed class ConnectionManager(
     {
         ArgumentNullException.ThrowIfNull(source);
         source = source.WithActiveVariant();
-        var effective = Effective(source, store);
+        var effective = ServerAliases.Apply(Effective(source, store), Aliases());
         var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
         RequireTrust(effective, trusted);
         var driver = drivers.Get(effective.DriverId);
@@ -773,6 +773,12 @@ public sealed class ConnectionManager(
     {
         string? Path(string? value) => variables.Expand(value) is { } expanded && expanded.StartsWith('~') ? platform.HomeDirectory + expanded[1..] : variables.Expand(value);
         var properties = source.Properties.ToDictionary(p => p.Key, p => variables.Expand(p.Value)!, StringComparer.OrdinalIgnoreCase);
+        if (source.PasswordSource == PasswordSource.AzureEntra && source.DriverId == "sqlserver")
+        {
+            // The token DUDE got is the session's access token, not a SQL login's password.
+            properties.TryAdd("authentication", "entra-token");
+        }
+
         return new ConnectionSettings
         {
             DriverId = source.DriverId,

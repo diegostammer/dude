@@ -236,6 +236,22 @@ public sealed partial class DataSourceEditorViewModel
     [ObservableProperty] public partial string? AwsRoleArn { get; set; }
     [ObservableProperty] public partial string? AwsAccessKeyId { get; set; }
     [ObservableProperty] public partial string? AwsSecretAccessKey { get; set; }
+    /// <summary>The Microsoft accounts linked in DUDE, after "Azure's own sign-in" (the credential chain: az login, environment, managed identity).</summary>
+    public IReadOnlyList<Option<Guid?>> AzureAccounts => _azureAccounts ??=
+    [
+        new(null, Loc.Instance["Azure.ChainSignIn"]),
+        .. _services.Azure.All.Where(a => a.Kind == Core.CloudServices.AccountKind.Microsoft).Select(a => new Option<Guid?>(a.Id, a.ToString())),
+    ];
+
+    private IReadOnlyList<Option<Guid?>>? _azureAccounts;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UsesAzureChain))]
+    public partial Option<Guid?> AzureAccount { get; set; } = null!;
+
+    /// <summary>No linked account: the client id and browser options of Azure's chain apply.</summary>
+    public bool UsesAzureChain => AzureAccount.Value is null;
+
     [ObservableProperty] public partial string? AzureTenantId { get; set; }
     [ObservableProperty] public partial string? AzureClientId { get; set; }
     [ObservableProperty] public partial bool AzureBrowser { get; set; }
@@ -283,6 +299,7 @@ public sealed partial class DataSourceEditorViewModel
         AwsRoleArn = source.Cloud.AwsRoleArn;
         AwsAccessKeyId = source.Cloud.AwsAccessKeyId;
         AwsSecretAccessKey = _services.Secrets.Get(source.AwsSecretKey);
+        AzureAccount = AzureAccounts.FirstOrDefault(a => a.Value == source.Cloud.AzureAccountId) ?? AzureAccounts[0];
         AzureTenantId = source.Cloud.AzureTenantId;
         AzureClientId = source.Cloud.AzureClientId;
         AzureBrowser = source.Cloud.AzureBrowser;
@@ -306,6 +323,7 @@ public sealed partial class DataSourceEditorViewModel
             AwsRegion = NetworkSettingsEditor.Blank(AwsRegion),
             AwsRoleArn = NetworkSettingsEditor.Blank(AwsRoleArn),
             AwsAccessKeyId = NetworkSettingsEditor.Blank(AwsAccessKeyId),
+            AzureAccountId = AzureAccount.Value,
             AzureTenantId = NetworkSettingsEditor.Blank(AzureTenantId),
             AzureClientId = NetworkSettingsEditor.Blank(AzureClientId),
             AzureBrowser = AzureBrowser,

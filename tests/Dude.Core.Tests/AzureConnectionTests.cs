@@ -65,6 +65,68 @@ public class AzureConnectionTests
         (await tokens.TokenAsync(source with { Cloud = new CloudSignIn() }, PasswordSource.AzureEntra, null, _ => null, (_, _) => Task.FromResult<string?>(null), Ct)).ShouldBe("chain");
     }
 
+    private sealed class CapturingDriver(string id) : IDriver
+    {
+        public List<ConnectionSettings> Opened { get; } = [];
+
+        public DriverInfo Info { get; } = new() { Id = id, Name = id, DefaultPort = 1433 };
+
+        public SqlDialect Dialect { get; } = new() { Name = id };
+
+        public ConnectionSettings ParseUrl(string url) => new() { DriverId = id };
+
+        public string BuildUrl(ConnectionSettings settings) => id + "://";
+
+        public Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default)
+        {
+            Opened.Add(settings);
+            return Task.FromResult<IDbSession>(new FakeSession());
+        }
+    }
+
+    [Fact]
+    [Feature("CONN-0286")]
+    public async Task Sql_server_signs_in_with_the_token_as_its_access_token_other_engines_as_the_password()
+    {
+        var platform = new FakePlatform();
+        var runner = new ShellCommandRunner(platform);
+        var tokens = new CloudTokens(platform, new NoCommands()) { AccountToken = (_, _, driver, _) => Task.FromResult("token-for-" + driver) };
+        var sqlServer = new CapturingDriver("sqlserver");
+        var postgres = new CapturingDriver("postgresql");
+        await using var manager = new ConnectionManager(new DriverRegistry().Register(sqlServer).Register(postgres),
+            new CredentialResolver(new SessionSecretStore(), new SessionSecretStore(), platform, runner, null, tokens), runner, platform, new SessionSecretStore());
+        var source = new DataSource
+        {
+            Name = "az", DriverId = "sqlserver", Host = "contoso-sql.database.windows.net", PasswordSource = PasswordSource.AzureEntra,
+            Cloud = new CloudSignIn { AzureAccountId = Guid.NewGuid() },
+        };
+
+        await (await manager.OpenAsync(source, cancellationToken: Ct)).DisposeAsync();
+        sqlServer.Opened.Single().ShouldSatisfyAllConditions(s => s.Password.ShouldBe("token-for-sqlserver"), s => s.Properties["authentication"].ShouldBe("entra-token"));
+
+        // A method chosen in the data source stays; other engines take the token as the password.
+        await (await manager.OpenAsync(source with { Id = Guid.NewGuid(), Properties = new Dictionary<string, string> { ["authentication"] = "entra-default" } }, cancellationToken: Ct)).DisposeAsync();
+        sqlServer.Opened[^1].Properties["authentication"].ShouldBe("entra-default");
+        await (await manager.OpenAsync(source with { Id = Guid.NewGuid(), DriverId = "postgresql", User = "ada@contoso.com" }, cancellationToken: Ct)).DisposeAsync();
+        postgres.Opened.Single().ShouldSatisfyAllConditions(s => s.Password.ShouldBe("token-for-postgresql"), s => s.Properties.ShouldNotContainKey("authentication"));
+    }
+
+    [Fact]
+    [Feature("XFER-0049")]
+    public async Task Tool_endpoints_reach_the_server_an_alias_names()
+    {
+        var platform = new FakePlatform();
+        var runner = new ShellCommandRunner(platform);
+        await using var manager = new ConnectionManager(new DriverRegistry().Register(new CapturingDriver("sqlserver")),
+            new CredentialResolver(new SessionSecretStore(), new SessionSecretStore(), platform, runner), runner, platform, new SessionSecretStore())
+        {
+            Aliases = () => [new ServerAlias { Name = "contoso-sql.database.windows.net", Host = "127.0.0.1", Port = 14333 }],
+        };
+        var source = new DataSource { Name = "az", DriverId = "sqlserver", Host = "contoso-sql.database.windows.net", PasswordSource = PasswordSource.None };
+        await using var endpoint = await manager.OpenEndpointAsync(source, cancellationToken: Ct);
+        (endpoint.Settings.Host, endpoint.Settings.Port).ShouldBe(("127.0.0.1", 14333));
+    }
+
     private sealed class FirewalledDriver(int failures, Exception failure) : IDriver
     {
         public int Attempts { get; private set; }

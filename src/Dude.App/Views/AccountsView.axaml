@@ -1,0 +1,156 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.AccountsView"
+             x:DataType="vm:AccountsViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,10,0,2" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel Margin="24,12">
+    <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+      <TextBlock Text="{l:Tr Accounts.Title}" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Text="{l:Tr Accounts.Intro}" Classes="muted" TextWrapping="Wrap" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0" Text="{Binding Status}" TextWrapping="Wrap" Classes.error="{Binding StatusIsError}" />
+    <ScrollViewer>
+      <StackPanel Spacing="6" Width="900" HorizontalAlignment="Left">
+        <!-- Microsoft accounts -->
+        <TextBlock Classes="section" Text="{l:Tr Accounts.Microsoft}" />
+        <TextBlock Text="{l:Tr Accounts.NoMicrosoft}" Classes="muted" IsVisible="{Binding NoMicrosoftAccounts}" />
+        <ItemsControl ItemsSource="{Binding MicrosoftAccounts}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:LinkedAccountItem">
+              <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4" Padding="10,6" Margin="0,0,0,6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                      <TextBlock Text="{l:Tr Accounts.InUse}" Classes="muted" IsVisible="{Binding IsActive}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Detail}" Classes="muted" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Classes="label" Text="{l:Tr Accounts.DefaultTenant}" />
+                      <ComboBox ItemsSource="{Binding Tenants}" SelectedItem="{Binding DefaultTenant}" MinWidth="320" AutomationProperties.Name="{l:Tr Accounts.DefaultTenant}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Content="{l:Tr Accounts.Use}" AutomationProperties.Name="{l:Tr Accounts.Use}" IsEnabled="{Binding !IsActive}"
+                            Command="{Binding $parent[UserControl].((vm:AccountsViewModel)DataContext).UseAccountCommand}" CommandParameter="{Binding}" />
+                    <Button Content="{l:Tr Accounts.Refresh}" AutomationProperties.Name="{l:Tr Accounts.Refresh}"
+                            Command="{Binding $parent[UserControl].((vm:AccountsViewModel)DataContext).RefreshAccountCommand}" CommandParameter="{Binding}" />
+                    <Button Content="{l:Tr Accounts.Remove}" AutomationProperties.Name="{l:Tr Accounts.Remove}"
+                            Command="{Binding $parent[UserControl].((vm:AccountsViewModel)DataContext).RemoveAccountCommand}" CommandParameter="{Binding}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Classes="label" Text="{l:Tr Accounts.Cloud}" />
+          <ComboBox ItemsSource="{Binding Clouds}" SelectedItem="{Binding SignInCloud}" MinWidth="220" AutomationProperties.Name="{l:Tr Accounts.Cloud}" />
+          <TextBlock Classes="label" Text="{l:Tr Accounts.Method}" />
+          <ComboBox ItemsSource="{Binding Methods}" SelectedItem="{Binding Method}" MinWidth="180" AutomationProperties.Name="{l:Tr Accounts.Method}" />
+          <Button Classes="accent" Content="{l:Tr Accounts.SignInMicrosoft}" Command="{Binding SignInMicrosoftCommand}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="{l:Tr Accounts.SignInMicrosoft}" />
+        </StackPanel>
+
+        <!-- GitHub accounts -->
+        <TextBlock Classes="section" Text="{l:Tr Accounts.GitHub}" />
+        <TextBlock Text="{l:Tr Accounts.NoGitHub}" Classes="muted" IsVisible="{Binding NoGitHubAccounts}" />
+        <ItemsControl ItemsSource="{Binding GitHubAccounts}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:LinkedAccountItem">
+              <Border BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4" Padding="10,6" Margin="0,0,0,6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                      <TextBlock Text="{l:Tr Accounts.InUse}" Classes="muted" IsVisible="{Binding IsActive}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Detail}" Classes="muted" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Content="{l:Tr Accounts.Use}" AutomationProperties.Name="{l:Tr Accounts.UseGitHub}" IsEnabled="{Binding !IsActive}"
+                            Command="{Binding $parent[UserControl].((vm:AccountsViewModel)DataContext).UseAccountCommand}" CommandParameter="{Binding}" />
+                    <Button Content="{l:Tr Accounts.Refresh}" AutomationProperties.Name="{l:Tr Accounts.RefreshGitHub}"
+                            Command="{Binding $parent[UserControl].((vm:AccountsViewModel)DataContext).RefreshAccountCommand}" CommandParameter="{Binding}" />
+                    <Button Content="{l:Tr Accounts.Remove}" AutomationProperties.Name="{l:Tr Accounts.RemoveGitHub}"
+                            Command="{Binding $parent[UserControl].((vm:AccountsViewModel)DataContext).RemoveAccountCommand}" CommandParameter="{Binding}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Classes="label" Text="{l:Tr Accounts.GitHubHost}" />
+          <TextBox Text="{Binding GitHubHost}" MinWidth="260" AutomationProperties.Name="{l:Tr Accounts.GitHubHost}" />
+          <Button Classes="accent" Content="{l:Tr Accounts.SignInGitHub}" Command="{Binding SignInGitHubCommand}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="{l:Tr Accounts.SignInGitHub}" />
+        </StackPanel>
+
+        <!-- A sign-in in progress -->
+        <Border IsVisible="{Binding IsSigningIn}" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4" Padding="10,6">
+          <StackPanel Spacing="6">
+            <SelectableTextBlock Text="{Binding Code}" IsVisible="{Binding HasCode}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <Button Content="{l:Tr Accounts.CancelSignIn}" Command="{Binding CancelSignInCommand}" AutomationProperties.Name="{l:Tr Accounts.CancelSignIn}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Clouds -->
+        <TextBlock Classes="section" Text="{l:Tr Accounts.Clouds}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <ComboBox ItemsSource="{Binding Clouds}" SelectedItem="{Binding EditedCloud}" MinWidth="260" AutomationProperties.Name="{l:Tr Accounts.CloudList}" />
+          <Button Content="{l:Tr Accounts.NewCloud}" Command="{Binding NewCloudCommand}" AutomationProperties.Name="{l:Tr Accounts.NewCloud}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" IsEnabled="{Binding CanEditCloud}">
+          <TextBlock Classes="label" Text="{l:Tr Accounts.Field.Name}" />
+          <TextBox Grid.Column="1" Text="{Binding CloudName}" AutomationProperties.Name="{l:Tr Accounts.Field.Name}" />
+          <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Accounts.Field.Authority}" />
+          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Authority}" PlaceholderText="https://login.microsoftonline.com/" AutomationProperties.Name="{l:Tr Accounts.Field.Authority}" />
+          <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Accounts.Field.ResourceManager}" />
+          <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ResourceManager}" PlaceholderText="https://management.azure.com/" AutomationProperties.Name="{l:Tr Accounts.Field.ResourceManager}" />
+          <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Accounts.Field.Graph}" />
+          <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding GraphUrl}" PlaceholderText="https://graph.microsoft.com/" AutomationProperties.Name="{l:Tr Accounts.Field.Graph}" />
+          <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Accounts.Field.Fabric}" />
+          <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding FabricUrl}" PlaceholderText="https://api.fabric.microsoft.com/" AutomationProperties.Name="{l:Tr Accounts.Field.Fabric}" />
+          <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr Accounts.Field.PowerBi}" />
+          <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding PowerBiUrl}" PlaceholderText="https://api.powerbi.com/" AutomationProperties.Name="{l:Tr Accounts.Field.PowerBi}" />
+          <TextBlock Grid.Row="6" Classes="label" Text="{l:Tr Accounts.Field.Portal}" />
+          <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding PortalUrl}" PlaceholderText="https://portal.azure.com/" AutomationProperties.Name="{l:Tr Accounts.Field.Portal}" />
+          <TextBlock Grid.Row="7" Classes="label" Text="{l:Tr Accounts.Field.FabricPortal}" />
+          <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding FabricPortalUrl}" PlaceholderText="https://app.fabric.microsoft.com/" AutomationProperties.Name="{l:Tr Accounts.Field.FabricPortal}" />
+          <TextBlock Grid.Row="8" Classes="label" Text="{l:Tr Accounts.Field.SqlSuffix}" />
+          <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding SqlSuffix}" AutomationProperties.Name="{l:Tr Accounts.Field.SqlSuffix}" />
+          <TextBlock Grid.Row="9" Classes="label" Text="{l:Tr Accounts.Field.OpenSourceSuffix}" />
+          <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding OpenSourceSuffix}" AutomationProperties.Name="{l:Tr Accounts.Field.OpenSourceSuffix}" />
+          <TextBlock Grid.Row="10" Classes="label" Text="{l:Tr Accounts.Field.ClientId}" />
+          <TextBox Grid.Row="10" Grid.Column="1" Text="{Binding CloudClientId}" PlaceholderText="{l:Tr Accounts.ClientIdHint}" AutomationProperties.Name="{l:Tr Accounts.Field.ClientId}" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="{l:Tr Accounts.SaveCloud}" Command="{Binding SaveCloudCommand}" IsEnabled="{Binding CanEditCloud}" AutomationProperties.Name="{l:Tr Accounts.SaveCloud}" />
+          <Button Content="{l:Tr Accounts.RemoveCloud}" Command="{Binding RemoveCloudCommand}" IsEnabled="{Binding CanRemoveCloud}" AutomationProperties.Name="{l:Tr Accounts.RemoveCloud}" />
+        </StackPanel>
+
+        <!-- Applications -->
+        <TextBlock Classes="section" Text="{l:Tr Accounts.Applications}" />
+        <TextBlock Text="{l:Tr Accounts.ApplicationsHint}" Classes="muted" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+          <TextBlock Classes="label" Text="{l:Tr Accounts.EntraClientId}" />
+          <TextBox Grid.Column="1" Text="{Binding EntraClientId}" PlaceholderText="00000000-0000-0000-0000-000000000000" AutomationProperties.Name="{l:Tr Accounts.EntraClientId}" />
+          <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Accounts.GitHubClientId}" />
+          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding GitHubClientId}" AutomationProperties.Name="{l:Tr Accounts.GitHubClientId}" />
+        </Grid>
+        <Button Content="{l:Tr Accounts.SaveApplications}" Command="{Binding SaveApplicationsCommand}" AutomationProperties.Name="{l:Tr Accounts.SaveApplications}" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

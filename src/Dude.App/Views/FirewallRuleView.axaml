@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:v="using:Dude.App.Views"
+             xmlns:l="using:Dude.App.Localization"
+             x:Class="Dude.App.Views.FirewallRuleView"
+             x:DataType="vm:FirewallRuleViewModel">
+  <StackPanel Margin="24,12" Spacing="8" Width="760" HorizontalAlignment="Left">
+    <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
+    <TextBlock Text="{l:Tr Firewall.Intro}" Classes="muted" TextWrapping="Wrap" />
+    <TextBlock Text="{l:Tr Firewall.Retries}" TextWrapping="Wrap" IsVisible="{Binding Retries}" />
+    <v:AzureScopeView DataContext="{Binding Scope}" />
+    <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+      <TextBlock Text="{l:Tr Firewall.StartIp}" VerticalAlignment="Center" />
+      <TextBox Grid.Column="1" Text="{Binding StartIp}" PlaceholderText="203.0.113.7" AutomationProperties.Name="{l:Tr Firewall.StartIp}" />
+      <TextBlock Grid.Row="1" Text="{l:Tr Firewall.EndIp}" VerticalAlignment="Center" />
+      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding EndIp}" PlaceholderText="{l:Tr Firewall.EndIpHint}" AutomationProperties.Name="{l:Tr Firewall.EndIp}" />
+      <TextBlock Grid.Row="2" Text="{l:Tr Firewall.Description}" VerticalAlignment="Center" />
+      <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Description}" AutomationProperties.Name="{l:Tr Firewall.Description}" />
+      <TextBlock Grid.Row="3" Text="{l:Tr Firewall.RuleName}" VerticalAlignment="Center" />
+      <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding RuleName}" Classes="muted" />
+    </Grid>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Classes="accent" Content="{l:Tr Firewall.Add}" Command="{Binding AddRuleCommand}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="{l:Tr Firewall.Add}" />
+      <Button Content="{l:Tr Firewall.Cancel}" Command="{Binding CancelCommand}" AutomationProperties.Name="{l:Tr Firewall.Cancel}" />
+    </StackPanel>
+    <SelectableTextBlock Text="{Binding Status}" TextWrapping="Wrap" Classes.error="{Binding StatusIsError}" />
+  </StackPanel>
+</UserControl>
