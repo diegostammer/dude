@@ -36,7 +36,7 @@ public sealed partial class ExplorerToolView : UserControl
         tree.AddHandler(KeyDownEvent, OnTreeKeyDown, RoutingStrategies.Bubble);
         tree.SelectionChanged += (_, _) =>
         {
-            (DataContext as ExplorerToolViewModel)?.SetSelection(tree.SelectedItems?.OfType<ExplorerNode>() ?? []);
+            (DataContext as ExplorerToolViewModel)?.SetSelection(tree.SelectedItems.OfType<ExplorerNode>()); // a tree always has its list of selected items
             Dispatcher.UIThread.Post(() => ShowSelected(tree), DispatcherPriority.Loaded);
         };
     }

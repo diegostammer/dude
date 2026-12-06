@@ -424,7 +424,7 @@ public sealed partial class ImportViewModel : DudeDocument
                 Fail(Loc.Instance["Import.Cancelled"]);
                 break;
             default:
-                Fail(_task.Error ?? string.Empty);
+                Fail(_task.Error!); // a failed task always has its error
                 break;
         }
     }

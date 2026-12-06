@@ -160,7 +160,7 @@ public static class SqlGenerator
             root = parent;
         }
 
-        var keys = root.Descendants().Where(o => o.Kind == ObjectKind.ForeignKey && o.Key?.ReferencedTable is not null && o.Parent is not null).ToList();
+        var keys = root.Descendants().Where(o => o.Kind == ObjectKind.ForeignKey && o.Key?.ReferencedTable is not null).ToList(); // below the root, every object has its parent
         string Tuple(IReadOnlyList<string> columns) => columns.Count == 1 ? dialect.QuoteIfNeeded(columns[0]) : $"({string.Join(", ", columns.Select(dialect.QuoteIfNeeded))})";
         var result = new List<(DbObject, string)>();
         void Follow(DbObject parent, string where, List<DbObject> path)

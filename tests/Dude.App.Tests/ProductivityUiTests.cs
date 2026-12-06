@@ -86,6 +86,8 @@ public class ProductivityUiTests
         u.Press(PhysicalKey.H, Ctrl | Shift);
         u.Press(PhysicalKey.G, Ctrl);
         h.ViewModel.Prompt.IsOpen.ShouldBeFalse("only file tabs have lines to go to");
+        h.ViewModel.PromptGoToLine(); // asked for directly with no file tab active
+        h.ViewModel.Prompt.IsOpen.ShouldBeFalse();
     }
 
     [AvaloniaFact]
@@ -208,6 +210,13 @@ public class ProductivityUiTests
         h.Screenshot("62-open-link-chooser");
         u.Press(PhysicalKey.Digit1);
         f.Explorer.SelectedSource!.Source.Name.ShouldBe("Archive");
+
+        // A new data source from a link without a host is on this computer.
+        u.RunFromPalette(T("Cmd.OpenLink"));
+        u.SelectAllAndType("dude://open?kind=datasource&source=Archive");
+        u.Press(PhysicalKey.Enter);
+        u.Press(PhysicalKey.Digit3);
+        f.ActiveDocument.ShouldBeOfType<DataSourceEditorViewModel>().Host.ShouldBe("localhost");
         u.RunFromPalette(T("Cmd.OpenLink"));
         u.SelectAllAndType("dude://open?kind=datasource&source=Reports&host=reports.internal&port=6432&database=bi");
         u.Press(PhysicalKey.Enter);

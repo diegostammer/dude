@@ -163,6 +163,14 @@ public sealed class ActivityMonitorUiTests(SqlServerTestServer server) : SqlServ
                 var cached = (SqlPlanViewModel)h.ViewModel.Factory.ActiveDocument!;
                 cached.Title.ShouldBe(T("Plan.Title"));
                 cached.Plan.All.ShouldContain(r => r.Node.Operation.Contains("Nested Loops", StringComparison.Ordinal) || r.Node.Operation.Contains("Join", StringComparison.Ordinal));
+
+                // With no host to open a tab in (the tab was closed under it), the plan is read and nothing opens.
+                var open = monitor.OpenDocument;
+                monitor.OpenDocument = null;
+                var before = h.ViewModel.Factory.ActiveDocument;
+                await monitor.ShowPlanCommand.ExecuteAsync(null);
+                h.ViewModel.Factory.ActiveDocument.ShouldBe(before);
+                monitor.OpenDocument = open;
                 u.Click(u.TabHeader(h, monitor));
                 Harness.Pump();
                 h.Screenshot("sqlserver-activity-monitor");

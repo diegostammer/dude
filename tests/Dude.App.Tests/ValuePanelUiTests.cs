@@ -49,6 +49,69 @@ public class ValuePanelUiTests(PostgresUi pg) : IAsyncDisposable
     private static TextBox Box(User u, string key) => u.Find<TextBox>(T(key));
 
     [AvaloniaFact]
+    [Feature("DATA-0067")]
+    public async Task Values_are_saved_to_files_and_read_from_them()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        await Setup(h, pg);
+        var editor = await u.OpenTable(h, "ed_values", "cells");
+        var grid = h.Grid();
+        var panel = editor.Value;
+        var folder = Directory.CreateDirectory(Path.Combine(h.Root, "values")).FullName;
+        u.ClickCell(grid, 0, "txt");
+        u.Toggle(T("Table.ValuePanel"));
+
+        // No file dialog, or the dialog cancelled: nothing is written or read.
+        editor.PickFile = null;
+        u.Button(T("Value.SaveFile"));
+        u.Button(T("Value.LoadFile"));
+        panel.FileStatus.ShouldBeNull();
+        editor.PickFile = _ => Task.FromResult<string?>(null);
+        u.Button(T("Value.SaveFile"));
+        u.Button(T("Value.LoadFile"));
+        panel.FileStatus.ShouldBeNull();
+
+        // Text is written as text, bytes as they are; and read back the same way.
+        var answer = Path.Combine(folder, "txt.txt");
+        editor.PickFile = _ => Task.FromResult<string?>(answer);
+        u.Button(T("Value.SaveFile"));
+        await Until(() => panel.FileStatus is not null, "the saved text");
+        File.ReadAllText(answer).ShouldBe("hello");
+        File.WriteAllText(answer, "from a file");
+        u.Button(T("Value.LoadFile"));
+        await Until(() => editor.Rows[0][1] as string == "from a file", "the loaded text");
+        u.ClickCell(grid, 0, "data");
+        answer = Path.Combine(folder, "data.bin");
+        u.Button(T("Value.SaveFile"));
+        await Until(() => File.Exists(answer), "the saved bytes");
+        File.ReadAllBytes(answer).ShouldBe("Hello"u8.ToArray());
+        File.WriteAllBytes(answer, [1, 2, 3]);
+        u.Button(T("Value.LoadFile"));
+        await Until(() => editor.Rows[0][4] is byte[] { Length: 3 }, "the loaded bytes");
+
+        // A NULL has nothing to save.
+        u.ClickCell(grid, 0, "txt");
+        u.Button(T("Value.SetNull"));
+        answer = Path.Combine(folder, "null.txt");
+        u.Button(T("Value.SaveFile"));
+        File.Exists(answer).ShouldBeFalse();
+
+        // XML that is not well formed is not applied.
+        u.ClickCell(grid, 0, "x");
+        u.TypeInto(Box(u, "Value.Text"), "<a>");
+        u.Button(T("Value.Apply"));
+        panel.Problem.ShouldNotBeNull();
+
+        // An image cannot be set to NULL from the panel.
+        u.ClickCell(grid, 0, "pic");
+        panel.CanApply.ShouldBeFalse();
+        panel.SetNull();
+        editor.Rows[0][5].ShouldNotBeNull();
+        editor.RevertAll();
+    }
+
+    [AvaloniaFact]
     [Feature("DATA-0067", "GRID-0055", "GRID-0062", "GRID-0149", "GRID-0065", "GRID-0171", "GRID-0131", "GRID-0061", "GRID-0173", "GRID-0172", "GRID-0063", "GRID-0241", "GRID-0165", "DATA-0006", "DATA-0030", "DATA-0034", "DATA-0065", "DATA-0066", "DATA-0026", "DATA-0048", "DATA-0053", "DATA-0082", "DATA-0046")]
     public async Task The_value_panel_shows_and_edits_text_JSON_XML_binary_images_times_and_arrays()
     {

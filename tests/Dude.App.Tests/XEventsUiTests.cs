@@ -212,6 +212,14 @@ public sealed class XEventsUiTests(SqlServerTestServer server) : SqlServerToolUi
                 var merged = viewer.Table.Columns.ToList().IndexOf("text_and_app");
                 viewer.Table.Rows.First(r => r[1] == "sql_batch_completed")[merged].ShouldBe($"SELECT 1 AS one /* xl_first */ {app}");
 
+                // A merge needs a new name: none, or one already shown, adds nothing.
+                var shown = viewer.Table.Columns.Count;
+                u.TypeInto(u.Find<TextBox>(T("XEvents.MergeName")), "name");
+                u.Click(u.Find<Button>(T("XEvents.Merge")));
+                u.TypeInto(u.Find<TextBox>(T("XEvents.MergeName")), " ");
+                u.Click(u.Find<Button>(T("XEvents.Merge")));
+                viewer.Table.Columns.Count.ShouldBe(shown);
+
                 // Filtered to the batches.
                 u.Pick(T("XEvents.FilterColumn"), "name");
                 u.Pick(T("XEvents.FilterOperator"), T("XEvents.Op.Equals"));
@@ -244,6 +252,10 @@ public sealed class XEventsUiTests(SqlServerTestServer server) : SqlServerToolUi
                 u.TypeInto(u.Find<TextBox>(T("XEvents.Find")), "no such text");
                 u.Click(u.Find<Button>(T("XEvents.FindNext")));
                 viewer.Status.ShouldBe(Format("XEvents.NotFound", "no such text"));
+                viewer.Status = null;
+                u.TypeInto(u.Find<TextBox>(T("XEvents.Find")), string.Empty);
+                u.Click(u.Find<Button>(T("XEvents.FindNext")));
+                viewer.Status.ShouldBeNull("nothing to find");
 
                 // Exported as CSV, and saved to a table.
                 var csv = Path.Combine(h.Root, "events.csv");
@@ -278,6 +290,9 @@ public sealed class XEventsUiTests(SqlServerTestServer server) : SqlServerToolUi
 
                 viewer.Table.Columns[2].ShouldBe($"{T("XEvents.Agg.Sum")} duration");
                 viewer.Table.Rows.ShouldAllBe(r => r[2].Length > 0);
+                u.Pick(T("XEvents.AggregateColumn"), "batch_text");
+                viewer.Table.Rows.ShouldAllBe(r => r[2].Length == 0 || r[2] == "0", "text does not add up");
+                u.Pick(T("XEvents.AggregateColumn"), "duration");
                 u.Click(u.Find<Button>(T("XEvents.Ungroup")));
                 viewer.IsGrouped.ShouldBeFalse();
 
@@ -290,6 +305,15 @@ public sealed class XEventsUiTests(SqlServerTestServer server) : SqlServerToolUi
                 h.ViewModel.Factory.ActiveDocument!.Title.ShouldBe(Format("XEvents.PlanTitle", "query_post_execution_showplan", at));
                 u.Click(u.TabHeader(h, viewer));
                 Harness.Pump();
+
+                // With no tab host the plan opens nowhere.
+                var open = viewer.OpenDocument;
+                viewer.OpenDocument = null;
+                var before = h.ViewModel.Factory.ActiveDocument;
+                viewer.ShowPlan();
+                await Until(() => !viewer.IsBusy, "the plan read again");
+                h.ViewModel.Factory.ActiveDocument.ShouldBe(before);
+                viewer.OpenDocument = open;
 
                 // Cleared, then the session stopped.
                 u.Click(u.Find<Button>(T("XEvents.Clear")));
@@ -363,6 +387,15 @@ public sealed class XEventsUiTests(SqlServerTestServer server) : SqlServerToolUi
                 await u.AnswerPrompt(h, db);
                 await Until(() => viewer.Status == Format("XEvents.Replayed", 2, 0), "the replay");
                 (await Scalar("SELECT COUNT(*) FROM dbo.log WHERE v IN (1, 2)", db)).ShouldBe(4);
+
+                // A database that is not there: each batch fails; no answer replays nothing.
+                u.Click(u.Find<Button>(T("XEvents.Replay")));
+                await u.AnswerPrompt(h, "no_such_database_xe");
+                await Until(() => viewer.Status == Format("XEvents.Replayed", 2, 2), "the failed replay");
+                viewer.Status = null;
+                u.Click(u.Find<Button>(T("XEvents.Replay")));
+                await u.AnswerPrompt(h, string.Empty);
+                viewer.Status.ShouldNotBe(Format("XEvents.Replayed", 2, 2));
                 h.Screenshot("sqlserver-xevents-trace");
 
                 // Saved to a table in the database.

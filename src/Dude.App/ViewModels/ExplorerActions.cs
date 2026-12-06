@@ -298,13 +298,13 @@ public sealed partial class ExplorerToolViewModel
         if (fresh is null)
         {
             // Dropped since the last load.
-            model.Parent?.Remove(model);
+            model.Parent!.Remove(model); // below its database, every object has its parent
             container.Children.Remove(target);
             Notify(Loc.Instance["Explorer.RefreshObject"], Loc.Instance.Format("Explorer.ObjectGone", model.Name));
             return;
         }
 
-        model.Parent?.Replace(fresh);
+        model.Parent!.Replace(fresh); // below its database, every object has its parent
         if (node.Database is null)
         {
             ApplyVirtual(node.Source);

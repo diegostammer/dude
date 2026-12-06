@@ -155,7 +155,7 @@ public sealed partial class TransferDocumentViewModel : SourceDocument
         IsBusy = true;
         (Status, StatusIsError) = (Loc.Instance["Backup.Running"], false);
         ImportResult? result = null;
-        var task = Services.Tasks.Run(Title ?? KindName, async (progress, token) =>
+        var task = Services.Tasks.Run(Title!, async (progress, token) =>
         {
             await using var from = await Services.Connections.OpenAsync(Source, Services.DataSources, cancellationToken: token).ConfigureAwait(false);
             IReadOnlyList<ColumnInfo> types = [];
@@ -178,8 +178,9 @@ public sealed partial class TransferDocumentViewModel : SourceDocument
         await task.Completion.ConfigureAwait(true);
         IsRunning = false;
         IsBusy = false;
-        if (task.State == BackgroundTaskState.Completed && result is { } done)
+        if (task.State == BackgroundTaskState.Completed)
         {
+            var done = result!; // a completed copy always has its result
             Status = Loc.Instance.Format("Transfer.Done", done.Imported, done.Failed)
                 + (done.Errors.Count > 0 ? " " + done.Errors[0].Message : string.Empty);
             StatusIsError = !done.Completed || done.Failed > 0;

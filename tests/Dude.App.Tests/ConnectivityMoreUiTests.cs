@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
 using Dude.Sdk.Connections;
@@ -247,6 +248,21 @@ public class ConnectivityMoreUiTests
         u.Click(T("Certificates.Remove"));
         h.Services.Settings.Current.Security.TrustedCertificateFiles.ShouldBeEmpty();
         File.Exists(imported).ShouldBeFalse();
+
+        // Cancelled, a file that is not there, and no alias: nothing is imported.
+        u.Click(T("Certificates.Import"));
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the file question again");
+        u.Press(PhysicalKey.Escape);
+        u.Click(T("Certificates.Import"));
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the file question once more");
+        u.AnswerPrompt(Path.Combine(h.Root, "missing.crt"));
+        await Until(() => h.Services.Notifications.History.Any(n => n.Message.Contains("missing.crt", StringComparison.Ordinal)), "the missing file");
+        u.Click(T("Certificates.Import"));
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the file question a last time");
+        u.AnswerPrompt(file);
+        await Until(() => h.ViewModel.Prompt.IsOpen && h.ViewModel.Prompt.Title == T("Certificates.Alias"), "the alias question again");
+        u.AnswerPrompt("   ");
+        h.Services.Settings.Current.Security.TrustedCertificateFiles.ShouldBeEmpty();
     }
 
     [AvaloniaFact]

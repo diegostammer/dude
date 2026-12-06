@@ -347,6 +347,21 @@ public class DesignUiTests(PostgresUi pg)
         u.ChooseFromSubmenu(u.TreeRow("Shop"), T("Explorer.Templates"), T("Design.Template.function"));
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Text.ShouldStartWith("CREATE OR REPLACE FUNCTION public.function_name");
     }
+
+    [AvaloniaFact]
+    public async Task A_form_nobody_listens_to_still_runs()
+    {
+        using var h = new Harness();
+        var source = pg.Add(h);
+        var schema = Unique("ds_alone");
+        var designer = Dude.Drivers.PostgreSql.PostgresDesigner.Instance;
+        var design = new DesignDocumentViewModel(h.Services, source, designer, designer.NewForm(Dude.Drivers.PostgreSql.PostgresDesigner.Schema, null));
+        design.Fields.Single(f => f.Id == "name").Value = schema;
+        await design.RunCommand.ExecuteAsync(null);
+        design.StatusIsError.ShouldBeFalse(design.Status);
+        (await Scalar(pg, $"SELECT count(*) FROM pg_namespace WHERE nspname = '{schema}'")).ShouldBe(1L);
+        await h.RunSql(source, $"DROP SCHEMA {schema}");
+    }
 }
 
 [Collection(PostgresUiCollection.Name)]
