@@ -140,8 +140,11 @@ public sealed partial class ExplorerToolView : UserControl
         }
     }
 
-    private async Task<string?> ReadClipboardAsync() =>
-        TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard ? await clipboard.TryGetTextAsync().ConfigureAwait(true) : null;
+    private async Task<string?> ReadClipboardAsync()
+    {
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard; // none while the view is not shown
+        return clipboard is null ? null : await clipboard.TryGetTextAsync().ConfigureAwait(true);
+    }
 
     /// <summary>The platform's file chooser: a ZIP to write or to read.</summary>
     [ExcludeFromCodeCoverage(Justification = "Native file dialogs cannot open in the headless test window; tests answer through PickFile.")]
