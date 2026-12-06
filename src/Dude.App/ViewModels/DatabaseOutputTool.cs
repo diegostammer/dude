@@ -30,11 +30,11 @@ public sealed partial class DatabaseOutputToolViewModel : Tool
     [NotifyPropertyChangedFor(nameof(Messages), nameof(Log), nameof(Results), nameof(Following))]
     public partial QueryConsoleViewModel? Console { get; private set; }
 
-    public ObservableCollection<ServerOutputRow> Messages => Console?.ServerOutput ?? [];
+    public ObservableCollection<ServerOutputRow> Messages => Console is { } console ? console.ServerOutput : [];
 
-    public ObservableCollection<ConsoleLogRow> Log => Console?.Log ?? [];
+    public ObservableCollection<ConsoleLogRow> Log => Console is { } console ? console.Log : [];
 
-    public ObservableCollection<ResultTabViewModel> Results => Console?.Results ?? [];
+    public ObservableCollection<ResultTabViewModel> Results => Console is { } console ? console.Results : [];
 
     /// <summary>"Following: console title", or a hint when no console is active.</summary>
     public string Following => Console is { } console ? Loc.Instance.Format("DbOutput.Following", console.Title ?? console.Id) : Loc.Instance["DbOutput.NoConsole"];
