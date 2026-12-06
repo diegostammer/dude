@@ -17,6 +17,9 @@ internal sealed class ScriptedSqlServerDriver : IDriver
 {
     private readonly List<(string Contains, string[] Columns, object?[][] Rows, string? Error)> _rules = [];
 
+    /// <summary>The session refuses to change its isolation level or schema.</summary>
+    public bool RefuseSettings { get; set; }
+
     /// <summary>Every batch sent, in order.</summary>
     public List<string> Executed { get; } = [];
 
@@ -108,13 +111,15 @@ internal sealed class ScriptedSqlServerDriver : IDriver
 
         public Task SetTransactionModeAsync(TransactionMode mode, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-        public Task SetIsolationLevelAsync(IsolationLevel level, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task SetIsolationLevelAsync(IsolationLevel level, CancellationToken cancellationToken = default) =>
+            driver.RefuseSettings ? throw new InvalidOperationException("The isolation level cannot change.") : Task.CompletedTask;
 
         public Task CommitAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public Task RollbackAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-        public Task SetCurrentSchemaAsync(string schema, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task SetCurrentSchemaAsync(string schema, CancellationToken cancellationToken = default) =>
+            driver.RefuseSettings ? throw new InvalidOperationException("The schema cannot change.") : Task.CompletedTask;
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
