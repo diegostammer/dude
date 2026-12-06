@@ -41,6 +41,7 @@ public abstract class DumpTests(ServerFixture server)
 
         await OkAsync(session, "INSERT INTO dump_a.t VALUES (1, 'a''b', b'101', x'', '2026-01-02 03:04:05'), (2, NULL, NULL, x'01', NULL)");
         await OkAsync(session, "CREATE TABLE dump_b.other (id INT)");
+        await OkAsync(session, "INSERT INTO dump_b.other VALUES " + string.Join(", ", Enumerable.Range(1, MySqlSession.RowsPerInsert + 1).Select(i => $"({i})")));
         await OkAsync(session, "CREATE VIEW dump_a.v2 AS SELECT * FROM dump_a.t");
         await OkAsync(session, "CREATE VIEW dump_a.v1 AS SELECT * FROM dump_a.v2");
         var sequences = server.IsMariaDb && server.AtLeast(null, new Version(10, 3));
@@ -66,6 +67,7 @@ public abstract class DumpTests(ServerFixture server)
         script.ShouldContain("DROP DATABASE IF EXISTS dump_a;");
         script.ShouldContain("CREATE DATABASE IF NOT EXISTS `dump_a`");
         script.ShouldContain("USE dump_b;");
+        script.Split("INSERT INTO other ").Length.ShouldBe(3, "a statement holds at most RowsPerInsert rows");
         script.ShouldContain("INSERT INTO t (id, name, flags, data, at) VALUES\n(1, 'a''b', 5, X'', '2026-01-02 03:04:05'),\n(2, NULL, NULL, X'01', NULL);", customMessage: script[script.IndexOf("INSERT INTO t ", StringComparison.Ordinal)..]);
         if (generated)
         {

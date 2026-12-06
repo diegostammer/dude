@@ -112,15 +112,19 @@ public sealed partial class MySqlSession : IDbSession
         var literal = MySqlDialect.Instance.StringLiteral(password);
         try
         {
-            await using var alter = new MySqlCommand($"ALTER USER USER() IDENTIFIED BY {literal}", connection);
-            await alter.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await RunOnAsync(connection, $"ALTER USER USER() IDENTIFIED BY {literal}", cancellationToken).ConfigureAwait(false);
         }
         catch (MySqlException e) when (e.Number != MustChangePassword)
         {
             // Before ALTER USER … IDENTIFIED BY existed (MySQL 5.6), the expired password is replaced with SET PASSWORD.
-            await using var set = new MySqlCommand($"SET PASSWORD = PASSWORD({literal})", connection);
-            await set.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await RunOnAsync(connection, $"SET PASSWORD = PASSWORD({literal})", cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    private static async Task RunOnAsync(MySqlConnection connection, string sql, CancellationToken cancellationToken)
+    {
+        await using var command = new MySqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async IAsyncEnumerable<ExecutionEvent> ExecuteAsync(string sql, ExecutionOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -429,16 +433,21 @@ public sealed partial class MySqlSession : IDbSession
     {
         try
         {
-            await using var killer = _owned.OfType<MySqlDataSource>().First().CreateConnection();
-            await killer.OpenAsync().ConfigureAwait(false);
-            await using var kill = new MySqlCommand($"KILL QUERY {_connection.ServerThread}", killer);
-            await kill.ExecuteNonQueryAsync().ConfigureAwait(false);
+            await KillQueryAsync().ConfigureAwait(false);
             return true;
         }
         catch (Exception e) when (e is MySqlException or ObjectDisposedException or InvalidOperationException or IOException or System.Security.Authentication.AuthenticationException)
         {
             return false;
         }
+    }
+
+    private async Task KillQueryAsync()
+    {
+        await using var killer = _owned.OfType<MySqlDataSource>().First().CreateConnection();
+        await killer.OpenAsync().ConfigureAwait(false);
+        await using var kill = new MySqlCommand($"KILL QUERY {_connection.ServerThread}", killer);
+        await kill.ExecuteNonQueryAsync().ConfigureAwait(false);
     }
 
     public async Task<bool> PingAsync(CancellationToken cancellationToken = default)

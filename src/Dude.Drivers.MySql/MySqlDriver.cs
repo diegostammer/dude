@@ -1,4 +1,5 @@
 using System.Globalization;
+using Dude.Sdk;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Dialects;
 using Dude.Sdk.Drivers;
@@ -99,38 +100,34 @@ public sealed class MySqlDriver : IDriver
         try
         {
             var kerberos = await MySqlKerberos.PrepareAsync(settings, cancellationToken).ConfigureAwait(false);
-            try
+            await using (kerberos)
             {
-                await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (MySqlException e) when (e.Number == MySqlSession.MustChangePasswordLogin)
-            {
-                // The server (disconnect_on_expired_password = ON) closes sessions of expired accounts at login, so a new
-                // password cannot be set from here.
-                throw new PasswordExpiredException(
-                    $"The password of {settings.User} has expired and the server refuses to open a session to change it: ask an administrator to set a new one.", e);
-            }
-            catch (MySqlException e) when (e.Message.Contains($"'{MySqlCleartext.Plugin}' requires a secure connection", StringComparison.Ordinal))
-            {
-                throw new CleartextRefusedException(MySqlCleartext.InsecureMessage(settings.User), e);
-            }
-            catch (System.Security.Authentication.AuthenticationException e)
-            {
-                // GSSAPI (Kerberos) or SSPI refused: the library's own message names no cause.
-                throw new System.Security.Authentication.AuthenticationException(
-                    $"Kerberos sign-in of {settings.User} failed ({e.InnerException?.Message ?? e.Message}): check the ticket (kinit), the Kerberos configuration and server_spn (service/host, e.g. mariadb/db.example.com).", e);
-            }
-            finally
-            {
-                if (kerberos is not null)
+                try
                 {
-                    await kerberos.DisposeAsync().ConfigureAwait(false);
+                    await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch (MySqlException e) when (e.Number == MySqlSession.MustChangePasswordLogin)
+                {
+                    // The server (disconnect_on_expired_password = ON) closes sessions of expired accounts at login, so a new
+                    // password cannot be set from here.
+                    throw new PasswordExpiredException(
+                        $"The password of {settings.User} has expired and the server refuses to open a session to change it: ask an administrator to set a new one.", e);
+                }
+                catch (MySqlException e) when (e.Message.Contains($"'{MySqlCleartext.Plugin}' requires a secure connection", StringComparison.Ordinal))
+                {
+                    throw new CleartextRefusedException(MySqlCleartext.InsecureMessage(settings.User), e);
+                }
+                catch (System.Security.Authentication.AuthenticationException e)
+                {
+                    // GSSAPI (Kerberos) or SSPI refused: the library's own message names no cause. (A message is never null.)
+                    throw new System.Security.Authentication.AuthenticationException(
+                        $"Kerberos sign-in of {settings.User} failed ({(e.InnerException is { } inner ? inner.Message : e.Message)}): check the ticket (kinit), the Kerberos configuration and server_spn (service/host, e.g. mariadb/db.example.com).", e);
                 }
             }
 
             return await MySqlSession.CreateAsync(connection, settings, [dataSource, .. relay is null ? Array.Empty<IAsyncDisposable>() : [relay]], cancellationToken).ConfigureAwait(false);
         }
-        catch
+        catch (Exception e)
         {
             await connection.DisposeAsync().ConfigureAwait(false);
             await dataSource.DisposeAsync().ConfigureAwait(false);
@@ -139,7 +136,7 @@ public sealed class MySqlDriver : IDriver
                 await relay.DisposeAsync().ConfigureAwait(false);
             }
 
-            throw;
+            throw e.Rethrow();
         }
     }
 

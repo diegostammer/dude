@@ -61,6 +61,7 @@ public sealed class DesignerTests
         D.CreatableIn(shop).ShouldContain(MySqlDesigner.View);
         Sql(D.NewForm(MySqlDesigner.View, shop), ("name", "v"), ("checkOption", "LOCAL"))
             .ShouldBe("CREATE OR REPLACE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `shop`.`v` AS\nSELECT 1 AS id\nWITH LOCAL CHECK OPTION;");
+        Sql(D.NewForm(MySqlDesigner.View, null), ("name", "v")).ShouldContain("VIEW `v` AS", Case.Sensitive, "a view made outside a database goes to the session's one");
         var view = shop.Add(new DbObject(ObjectKind.View, "big")
         {
             Source = "select `shop`.`orders`.`id` AS `id`,count(0) AS `n` from (`shop`.`orders` left join `other`.`t` on((`shop`.`orders`.`id` = `other`.`t`.`id`))) "
