@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Dude.Sdk;
 using Dude.Sdk.Monitoring;
 using Dude.Sdk.Plans;
 using Dude.Sdk.Sessions;
@@ -52,20 +53,34 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
                 await RunSilentAsync(nested ? "SAVEPOINT dude_explain" : "BEGIN", cancellationToken).ConfigureAwait(false);
             }
 
-            try
-            {
-                await using var command = new NpgsqlCommand(explain, _connection);
-                var json = (string)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
-                return ParsePlan(json, options.Analyze);
-            }
-            finally
+            async Task UndoAsync()
             {
                 if (wrap && IsOpen)
                 {
                     await RunSilentAsync(nested ? "ROLLBACK TO SAVEPOINT dude_explain" : "ROLLBACK", CancellationToken.None).ConfigureAwait(false);
                 }
             }
+
+            string json;
+            try
+            {
+                json = await ReadPlanJsonAsync(explain, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                await UndoAsync().ConfigureAwait(false);
+                throw e.Rethrow();
+            }
+
+            await UndoAsync().ConfigureAwait(false);
+            return ParsePlan(json, options.Analyze);
         });
+    }
+
+    private async Task<string> ReadPlanJsonAsync(string explain, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(explain, _connection);
+        return (string)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
     }
 
     /// <summary>Parses PostgreSQL's JSON plan output.</summary>

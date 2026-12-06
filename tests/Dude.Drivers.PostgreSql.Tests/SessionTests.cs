@@ -1,5 +1,7 @@
 using Dude.Sdk.Connections;
+using Dude.Sdk.Editing;
 using Dude.Sdk.Sessions;
+using Npgsql;
 
 namespace Dude.Drivers.PostgreSql.Tests;
 
@@ -7,6 +9,101 @@ namespace Dude.Drivers.PostgreSql.Tests;
 public class SessionTests(PostgresFixture pg)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    [Feature("CONN-0019")]
+    public async Task Aurora_is_told_by_its_version_function()
+    {
+        await using (var admin = await pg.OpenAsync())
+        {
+            await PostgresFixture.OkAsync(admin, "DROP DATABASE IF EXISTS probe_flavors");
+            await PostgresFixture.OkAsync(admin, "CREATE DATABASE probe_flavors");
+        }
+
+        try
+        {
+            var builder = PostgresDriver.ConnectionString(pg.Settings with { Database = "probe_flavors" });
+            builder.Pooling = false;
+            await using var connection = new NpgsqlConnection(builder.ConnectionString);
+            await connection.OpenAsync(Ct);
+
+            async Task<string?> FlavorAfter(string sql)
+            {
+                await using (var command = new NpgsqlCommand(sql, connection))
+                {
+                    await command.ExecuteNonQueryAsync(Ct);
+                }
+
+                return (await ServerProbe.ReadAsync(connection, Ct)).Flavor;
+            }
+
+            (await FlavorAfter("SELECT 1")).ShouldBeNull();
+            (await FlavorAfter("CREATE FUNCTION aurora_version() RETURNS text AS $$ SELECT '1' $$ LANGUAGE sql")).ShouldBe("Amazon Aurora PostgreSQL");
+        }
+        finally
+        {
+            await using var admin = await pg.OpenAsync();
+            await PostgresFixture.OkAsync(admin, "DROP DATABASE probe_flavors");
+        }
+    }
+
+    [Fact]
+    [Feature("EXEC-0067")]
+    public async Task An_empty_search_path_has_no_current_schema_and_idle_commits_do_nothing()
+    {
+        await using var session = await pg.OpenAsync();
+        await PostgresFixture.OkAsync(session, "SET search_path = ''");
+        session.CurrentSchema.ShouldBeNull();
+        await session.CommitAsync(Ct);
+        await session.RollbackAsync(Ct);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+    }
+
+    [Fact]
+    public async Task Ping_answers_while_a_request_runs()
+    {
+        await using var session = await pg.OpenAsync();
+        var run = PostgresFixture.RunAsync(session, "SELECT pg_sleep(1)");
+        await Task.Delay(200, Ct);
+        (await session.PingAsync(Ct)).ShouldBeTrue("busy means alive");
+        await run;
+    }
+
+    [Fact]
+    [Feature("DBUG-0012")]
+    public async Task A_server_without_pldebugger_cannot_debug()
+    {
+        await using var session = await pg.OpenAsync();
+        await PostgresFixture.OkAsync(session, "CREATE OR REPLACE FUNCTION public.no_debug() RETURNS int LANGUAGE plpgsql AS $f$ BEGIN RETURN 1; END $f$");
+        var oid = (await PostgresFixture.RowsAsync(session, "SELECT 'public.no_debug'::regproc::oid"))[0][0]!.ToString();
+        var routine = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "public")
+            .Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Function, "no_debug") { Id = oid, Routine = new Dude.Sdk.Metadata.RoutineDetails(string.Empty, "int") { Language = "plpgsql" } });
+        var error = await Should.ThrowAsync<NotSupportedException>(() => PostgresDebugger.Instance.StartAsync(pg.Settings, routine, [], Ct));
+        error.Message.ShouldStartWith("The server has no PL/pgSQL debugger");
+        await PostgresFixture.OkAsync(session, "DROP FUNCTION public.no_debug()");
+    }
+
+    [Fact]
+    [Feature("GRID-0031")]
+    public async Task Edits_rows_with_typed_text_through_positional_parameters()
+    {
+        await using var session = await pg.OpenAsync();
+        var builder = PostgresDriver.Instance.CreateDmlBuilder();
+        builder.ParameterMarker(2).ShouldBe("$2");
+        await PostgresFixture.OkAsync(session, "DROP TABLE IF EXISTS public.edit_pg; CREATE TABLE public.edit_pg (id int PRIMARY KEY, amount numeric, note text)");
+        var table = new TableRef("public", "edit_pg");
+        var insert = builder.Build(new RowChange(ChangeKind.Insert, table) { Values = [new CellAssignment("id", 1), new CellAssignment("amount", "150"), new CellAssignment("note", null)] });
+        insert.Parameters.Select(p => p.TypeName).ShouldBe([null, "unknown", null], "only text goes untyped, for the server to convert");
+        await PostgresFixture.OkAsync(session, insert.Sql, new ExecutionOptions { Parameters = insert.Parameters });
+        (await PostgresFixture.RowsAsync(session, "SELECT amount + 1 FROM public.edit_pg"))[0][0].ShouldBe(151m);
+
+        // Parameters may also be named, null, or typed by name.
+        var named = await PostgresFixture.OkAsync(session, "SELECT @n::text IS NULL", new ExecutionOptions { Parameters = [new QueryParameter("n", null)] });
+        named.OfType<RowsChunk>().Single().Rows[0][0].ShouldBe(true);
+        var typed = await PostgresFixture.OkAsync(session, "SELECT pg_typeof($1)::text, $2::text IS NULL", new ExecutionOptions { Parameters = [new QueryParameter(null, 5L, "bigint"), new QueryParameter(null, null)] });
+        typed.OfType<RowsChunk>().Single().Rows[0].ShouldBe(["bigint", true]);
+        await PostgresFixture.OkAsync(session, "DROP TABLE public.edit_pg");
+    }
 
     [Fact]
     [Feature("CONN-0019")]
@@ -213,6 +310,12 @@ public class SessionTests(PostgresFixture pg)
         var message = await received.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
         message.Channel.ShouldBe("jobs");
         message.Text.ShouldBe("job 1 done");
+
+        // A session nobody listens to drops its notifications.
+        await using var unheard = await pg.OpenAsync();
+        await PostgresFixture.OkAsync(unheard, "LISTEN jobs");
+        await PostgresFixture.OkAsync(sender, "NOTIFY jobs, 'job 2 done'");
+        (await PostgresFixture.OkAsync(unheard, "SELECT 1")).OfType<RequestCompleted>().Single().Error.ShouldBeNull();
     }
 
     [Fact]

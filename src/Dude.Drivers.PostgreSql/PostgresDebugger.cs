@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Dude.Sdk;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Debugging;
 using Dude.Sdk.Metadata;
@@ -48,11 +49,11 @@ public sealed class PostgresDebugger : IRoutineDebugger
             await session.StartAsync(uint.Parse(routine.Id!, CultureInfo.InvariantCulture), call, cancellationToken).ConfigureAwait(false);
             return session;
         }
-        catch
+        catch (Exception e)
         {
             await target.DisposeAsync().ConfigureAwait(false);
             await proxy.DisposeAsync().ConfigureAwait(false);
-            throw;
+            throw e.Rethrow();
         }
     }
 

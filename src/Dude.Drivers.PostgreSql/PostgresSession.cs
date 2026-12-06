@@ -397,18 +397,23 @@ public sealed partial class PostgresSession : IDbSession
                 return await LegacyInTransactionBlockAsync().ConfigureAwait(false);
             }
 
-            await using (var mark = new NpgsqlCommand("SELECT set_config('dude.transaction_probe', 'open', true)", _connection))
-            {
-                await mark.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false);
-            }
-
-            await using var read = new NpgsqlCommand("SELECT current_setting('dude.transaction_probe')", _connection);
-            return await read.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false) is "open";
+            return await ReadTransactionProbeAsync().ConfigureAwait(false);
         }
         catch (PostgresException e) when (e.SqlState == "25P02")
         {
             return null;
         }
+    }
+
+    private async Task<bool> ReadTransactionProbeAsync()
+    {
+        await using (var mark = new NpgsqlCommand("SELECT set_config('dude.transaction_probe', 'open', true)", _connection))
+        {
+            await mark.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+
+        await using var read = new NpgsqlCommand("SELECT current_setting('dude.transaction_probe')", _connection);
+        return await read.ExecuteScalarAsync(CancellationToken.None).ConfigureAwait(false) is "open";
     }
 
     /// <summary>
@@ -470,8 +475,7 @@ public sealed partial class PostgresSession : IDbSession
 
         try
         {
-            await using var command = new NpgsqlCommand("SELECT 1", _connection) { CommandTimeout = 10 };
-            await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            await SelectOneAsync(cancellationToken).ConfigureAwait(false);
             return true;
         }
         catch (Exception e) when (e is NpgsqlException or InvalidOperationException or TimeoutException)
@@ -482,6 +486,12 @@ public sealed partial class PostgresSession : IDbSession
         {
             _gate.Release();
         }
+    }
+
+    private async Task SelectOneAsync(CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT 1", _connection) { CommandTimeout = 10 };
+        await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task SetTransactionModeAsync(TransactionMode mode, CancellationToken cancellationToken = default)
