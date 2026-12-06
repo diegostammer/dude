@@ -269,19 +269,15 @@ public sealed partial class MaintenanceSubplanDesign : ObservableObject
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(steps);
         var first = steps[0];
-        var schedule = first[9].Split(' ');
-        var report = first[8];
         var design = new MaintenanceSubplanDesign(first[0][(plan.Length + 1)..], databases, MaintenancePlans.DatabasesOf(first[3]))
         {
             LoadedJob = first[0],
         };
         var (folder, days) = MaintenancePlans.SettingsOf(steps.Select(s => s[3]));
-        var timed = first[9] != "ON DEMAND";
-        design.Schedule = timed ? schedule[0] : "ON DEMAND";
-        design.At = timed ? schedule[1][..5] : "02:00";
+        (design.Schedule, design.At) = MaintenancePlans.ScheduleOf(first[9]);
         design.BackupFolder = folder.Length > 0 ? folder : design.BackupFolder;
         design.KeepDays = days.ToString(CultureInfo.InvariantCulture);
-        design.ReportFolder = report.Length == 0 ? string.Empty : report[..Math.Max(0, report.LastIndexOfAny(['/', '\\']))];
+        design.ReportFolder = MaintenancePlans.FolderOf(first[8]);
         design.Operator = first[10];
         design.EmailOnFailure = first[11] == "2";
         foreach (var step in steps)

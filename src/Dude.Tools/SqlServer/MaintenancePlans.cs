@@ -54,7 +54,7 @@ public sealed record MaintenanceSubplan
     public string Job => MaintenancePlans.JobName(Plan, Name);
 
     /// <summary>The text report of the subplan's last run.</summary>
-    public string? Report => ReportFolder.Length == 0 ? null : $"{ReportFolder.TrimEnd('/', '\\')}/{Job}.txt";
+    public string? Report => ReportFolder.Length == 0 ? null : MaintenancePlans.Join(ReportFolder, Job + ".txt");
 }
 
 /// <summary>When an arrow of the designer is followed: after its task succeeds, fails, or either.</summary>
@@ -126,7 +126,7 @@ public static class MaintenancePlans
         ["REBUILD"] = Indexes,
         ["STATISTICS"] = (_, database, _, _) => $"EXEC {Q(database)}.sys.sp_updatestats;",
         ["BACKUP"] = (_, database, folder, _) => $"""
-            DECLARE @file nvarchar(4000) = {L(folder + "/" + database + "_")} + FORMAT(SYSDATETIME(), 'yyyyMMdd_HHmmss') + N'.bak';
+            DECLARE @file nvarchar(4000) = {L(Join(folder, database + "_"))} + FORMAT(SYSDATETIME(), 'yyyyMMdd_HHmmss') + N'.bak';
             BACKUP DATABASE {Q(database)} TO DISK = @file WITH CHECKSUM, INIT;
             """,
         ["BACKUP CLEANUP"] = (_, _, folder, days) => $"DECLARE @before datetime = DATEADD(DAY, -{days}, GETDATE());\nEXEC master.dbo.xp_delete_file 0, {L(folder)}, N'bak', @before;",
@@ -330,7 +330,7 @@ public static class MaintenancePlans
     {
         ArgumentNullException.ThrowIfNull(commands);
         var text = string.Join('\n', commands);
-        var folder = System.Text.RegularExpressions.Regex.Match(text, @"xp_delete_file 0, N'((?:[^']|'')*)'|DECLARE @file nvarchar\(4000\) = N'((?:[^']|'')*)/[^/']*_'");
+        var folder = System.Text.RegularExpressions.Regex.Match(text, @"xp_delete_file 0, N'((?:[^']|'')*)'|DECLARE @file nvarchar\(4000\) = N'((?:[^']|'')*)[/\\][^/\\']*_'");
         var days = System.Text.RegularExpressions.Regex.Match(text, @"DATEADD\(DAY, -(\d+), GETDATE\(\)\)");
         return (folder.Success ? (folder.Groups[1].Success ? folder.Groups[1].Value : folder.Groups[2].Value).Replace("''", "'", StringComparison.Ordinal) : string.Empty,
             days.Success ? int.Parse(days.Groups[1].Value, CultureInfo.InvariantCulture) : 28);
@@ -379,7 +379,45 @@ public static class MaintenancePlans
         WHERE {Of(null)} GROUP BY j.description ORDER BY 1
         """;
 
-    /// <summary>The subplans: their tasks in order with what a failure does, schedule, report and last outcome.</summary>
+    /// <summary>
+    /// A subplan's schedule as the lists show it ("ON DEMAND", "DAILY 02:30:00"): its kind and time of day (hh:mm). A
+    /// schedule made elsewhere (OTHER) reads as daily; one with no time, at 02:00.
+    /// </summary>
+    public static (string Schedule, string At) ScheduleOf(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (text is "ON DEMAND" or "")
+        {
+            return ("ON DEMAND", "02:00");
+        }
+
+        var parts = text.Split(' ', 2);
+        return (Schedules.Contains(parts[0]) ? parts[0] : "DAILY", parts.Length > 1 && parts[1].Length >= 5 ? parts[1][..5] : "02:00");
+    }
+
+    /// <summary>
+    /// A file in a folder, joined in the folder's own path style: a backslash for a Windows folder (C:\Backups,
+    /// \\server\share), else a slash.
+    /// </summary>
+    public static string Join(string folder, string file)
+    {
+        ArgumentNullException.ThrowIfNull(folder);
+        var windows = folder.Contains('\\', StringComparison.Ordinal) && !folder.Contains('/', StringComparison.Ordinal);
+        return folder.TrimEnd('/', '\\') + (windows ? "\\" : "/") + file;
+    }
+
+    /// <summary>The folder of a report file, in the server's own path style (/ on Linux, \ on Windows); empty for none.</summary>
+    public static string FolderOf(string file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        return file[..Math.Max(0, file.LastIndexOfAny(['/', '\\']))];
+    }
+
+    /// <summary>
+    /// The subplans: their tasks in order with what a failure does, schedule, report, last outcome, and whether their
+    /// steps are a straight list (LIST: each step goes on to the next, all failing the same way) or arrows only the
+    /// designer shows (ARROWS: a step that skips, quits early or fails differently).
+    /// </summary>
     public static string SubplansQuery => $"""
         SELECT j.name, SUBSTRING(j.description, {Marker.Length + 3}, 400) AS [plan],
           ISNULL(STUFF((SELECT N' > ' + s.step_name + CASE WHEN s.on_fail_action = 2 AND s.step_id < (SELECT MAX(x.step_id) FROM msdb.dbo.sysjobsteps x WHERE x.job_id = j.job_id) THEN N' (STOP ON FAILURE)' ELSE N'' END FROM msdb.dbo.sysjobsteps s WHERE s.job_id = j.job_id ORDER BY s.step_id FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 3, N''), N'') AS tasks,
@@ -387,8 +425,14 @@ public static class MaintenancePlans
             FROM msdb.dbo.sysjobschedules js JOIN msdb.dbo.sysschedules sc ON sc.schedule_id = js.schedule_id WHERE js.job_id = j.job_id), 'ON DEMAND') AS schedule,
           ISNULL((SELECT TOP (1) s.output_file_name FROM msdb.dbo.sysjobsteps s WHERE s.job_id = j.job_id ORDER BY s.step_id), '') AS report,
           ISNULL(o.name, '') AS [operator],
-          ISNULL((SELECT TOP (1) CASE run_status WHEN 1 THEN 'SUCCEEDED' WHEN 0 THEN 'FAILED' WHEN 3 THEN 'CANCELED' ELSE 'RUNNING' END FROM msdb.dbo.sysjobhistory WHERE job_id = j.job_id AND step_id = 0 ORDER BY instance_id DESC), '') AS outcome
+          ISNULL((SELECT TOP (1) CASE run_status WHEN 1 THEN 'SUCCEEDED' WHEN 0 THEN 'FAILED' WHEN 3 THEN 'CANCELED' ELSE 'RUNNING' END FROM msdb.dbo.sysjobhistory WHERE job_id = j.job_id AND step_id = 0 ORDER BY instance_id DESC), '') AS outcome,
+          CASE WHEN EXISTS (SELECT 1 FROM msdb.dbo.sysjobsteps s WHERE s.job_id = j.job_id AND (
+                (s.step_id < m.last AND (s.on_success_action <> 3 OR s.on_fail_action NOT IN (2, 3)))
+                OR (s.step_id = m.last AND (s.on_success_action <> 1 OR s.on_fail_action <> 2))))
+            OR (SELECT COUNT(DISTINCT s.on_fail_action) FROM msdb.dbo.sysjobsteps s WHERE s.job_id = j.job_id AND s.step_id < m.last) > 1
+          THEN 'ARROWS' ELSE 'LIST' END AS flow
         FROM msdb.dbo.sysjobs j LEFT JOIN msdb.dbo.sysoperators o ON o.id = j.notify_email_operator_id
+          OUTER APPLY (SELECT MAX(x.step_id) AS last FROM msdb.dbo.sysjobsteps x WHERE x.job_id = j.job_id) m
         WHERE {Of(null)} ORDER BY j.name
         """;
 

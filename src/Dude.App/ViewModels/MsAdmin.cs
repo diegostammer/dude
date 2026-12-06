@@ -289,6 +289,9 @@ public sealed record MsAction(string Label)
     /// <summary>A tab to open (the kind the main window knows: "permissions", "restore", "log").</summary>
     public string? Opens { get; init; }
 
+    /// <summary>The name the tab opens on, when it is not the object's (a subplan opens its plan).</summary>
+    public Func<MsRow, string>? OpensName { get; init; }
+
     public Func<MsRow, bool>? When { get; init; }
 }
 
@@ -602,7 +605,7 @@ public sealed partial class MsAdminViewModel : AdminDocument
             }
             else if (action.Opens is { } kind)
             {
-                OpenRequested?.Invoke(this, (kind, InDatabase ? Database : null, row.Name));
+                OpenRequested?.Invoke(this, (kind, InDatabase ? Database : null, action.OpensName?.Invoke(row) ?? row.Name));
             }
             else
             {

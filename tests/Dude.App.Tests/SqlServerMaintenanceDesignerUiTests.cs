@@ -299,4 +299,75 @@ public sealed class SqlServerMaintenanceDesignerUiTests(SqlServerTestServer serv
             }
         }
     }
+
+    [AvaloniaFact]
+    [Feature("AUTO-0076", "UIUX-0124")]
+    public async Task The_form_editor_reads_on_demand_and_windows_folders_and_leaves_arrows_to_the_designer()
+    {
+        var db = await Server.NewDatabaseAsync("mform");
+        var plan = Unique("dude_quirks");
+
+        // An on-demand subplan reporting to a Windows folder (a plan of a Windows server), and one with arrows.
+        var windows = new MaintenanceSubplan { Plan = plan, Name = "windows", Tasks = ["CHECKDB"], Databases = [db], ReportFolder = @"C:\Maintenance\Reports" };
+        var arrows = new MaintenanceSubplan
+        {
+            Plan = plan,
+            Name = "arrows",
+            Tasks = ["CHECKDB", "STATISTICS", "HISTORY CLEANUP"],
+            Databases = [db],
+            Links =
+            [
+                new("CHECKDB", "STATISTICS", MaintenanceLinkKind.Success),
+                new("CHECKDB", "HISTORY CLEANUP", MaintenanceLinkKind.Failure),
+                new("STATISTICS", "HISTORY CLEANUP", MaintenanceLinkKind.Completion),
+            ],
+        };
+        await Server.ExecuteAsync(SqlAgent.SaveJob(MaintenancePlans.Job(windows)), "msdb");
+        foreach (var statement in MaintenancePlans.Create(arrows))
+        {
+            await Server.ExecuteAsync(statement, "msdb");
+        }
+
+        try
+        {
+            var (h, u, _) = Open();
+            using (h)
+            {
+                var admin = await u.OpenMsAdminOn(h);
+                await u.Category(admin, "maintenance-subplans");
+
+                // Changed in the form: on demand, the time a schedule would get is 02:00; the report folder is the server's.
+                u.Select(admin, windows.Job);
+                admin.Selected!["flow"].ShouldBe("LIST");
+                await u.Act(admin, "Ms.A.EditSubplan");
+                u.Find<ComboBox>(T("Ms.F.Schedule")).SelectedItem.ShouldBe("ON DEMAND");
+                u.Find<TextBox>(T("Ms.F.ReportFolder")).Text.ShouldBe(@"C:\Maintenance\Reports");
+                u.Pick(T("Ms.F.Schedule"), "DAILY");
+                u.Find<TextBox>(T("Ms.F.At")).Text.ShouldBe("02:00");
+                admin.Task!.Script.ShouldContain(@"@output_file_name=N'C:\Maintenance\Reports\" + windows.Job + ".txt'");
+                u.Click(u.Find<Button>(T("Common.Cancel")));
+
+                // A subplan with arrows is not offered to the form (it would make them a straight list): the designer is.
+                u.Select(admin, arrows.Job);
+                admin.Selected!["flow"].ShouldBe("ARROWS");
+                u.TryFind<Button>(T("Ms.A.EditSubplan")).ShouldBeNull();
+                await u.Act(admin, "Ms.A.DesignPlan");
+                var designer = await Designer(h);
+                designer.PlanName.ShouldBe(plan);
+                designer.Subplans.Select(s => s.Name).ShouldBe(["arrows", "windows"]);
+                Arrows(designer).ShouldBe(
+                [
+                    ("CHECKDB", "HISTORY CLEANUP", MaintenanceLinkKind.Failure),
+                    ("CHECKDB", "STATISTICS", MaintenanceLinkKind.Success),
+                    ("STATISTICS", "HISTORY CLEANUP", MaintenanceLinkKind.Completion),
+                ]);
+                designer.Subplans[1].ReportFolder.ShouldBe(@"C:\Maintenance\Reports");
+                await h.Services.Connections.DisconnectAllAsync();
+            }
+        }
+        finally
+        {
+            await Server.ExecuteAsync(MaintenancePlans.ForEachJob(plan, drop: true), "msdb");
+        }
+    }
 }

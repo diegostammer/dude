@@ -39,7 +39,8 @@ public static partial class MsCategories
         {
             Actions =
             [
-                new("Ms.A.EditSubplan") { Form = (vm, r) => Subplan(vm, r["plan"], r) },
+                new("Ms.A.EditSubplan") { When = r => r["flow"] == "LIST", Form = (vm, r) => Subplan(vm, r["plan"], r) }, // arrows stay the designer's
+                new("Ms.A.DesignPlan") { Opens = "maintenance-designer", OpensName = r => r["plan"] },
                 new("Agent.Start") { Run = (_, r) => [$"EXEC msdb.dbo.sp_start_job @job_name = {S(r.Name)};"] },
                 new("Ms.A.Report") { When = r => r["report"].Length > 0, Query = (_, r) => MaintenancePlans.ReportQuery(r["report"]) },
                 Drop with { Run = (_, r) => [MaintenancePlans.Drop(r.Name)] },
@@ -170,7 +171,7 @@ public static partial class MsCategories
             """, "msdb").ConfigureAwait(true)).Rows;
         var tasks = steps.Select(s => s[0]).ToList();
         var chosen = steps.Count == 0 ? [] : MaintenancePlans.DatabasesOf(steps[0][1]);
-        var schedule = row?["schedule"].Split(' ') ?? [];
+        var (schedule, time) = MaintenancePlans.ScheduleOf(row?["schedule"] ?? string.Empty);
         var subplanName = row is null ? "Subplan_1" : row.Name[(plan!.Length + 1)..];
         return new MsTask(string.Empty, "msdb", t =>
         {
@@ -209,11 +210,11 @@ public static partial class MsCategories
             Items("tasks", "Ms.F.Tasks", MaintenancePlans.Tasks, tasks),
             Lines("order", "Ms.F.TaskOrder", string.Join('\n', tasks.Count > 0 ? tasks : MaintenancePlans.Tasks)),
             Choice("on_failure", "Ms.F.OnFailure", ["CONTINUE", "STOP"], steps.Any(s => s[2] == "2" && s != steps[^1]) ? "STOP" : "CONTINUE"),
-            Choice("schedule", "Ms.F.Schedule", MaintenancePlans.Schedules, schedule.Length > 0 && MaintenancePlans.Schedules.Contains(schedule[0]) ? schedule[0] : "ON DEMAND"),
-            Text("at", "Ms.F.At", schedule.Length > 1 ? schedule[1] : "02:00").When(t => t["schedule"] != "ON DEMAND"),
+            Choice("schedule", "Ms.F.Schedule", MaintenancePlans.Schedules, schedule),
+            Text("at", "Ms.F.At", time).When(t => t["schedule"] != "ON DEMAND"),
             Text("backups", "Ms.F.BackupFolder", "/var/opt/mssql/data/backups").When(t => t.Ticked("tasks").Any(i => i.Name.StartsWith("BACKUP", StringComparison.Ordinal))),
             Text("keep", "Ms.F.KeepDays", "28").When(t => t.Ticked("tasks").Any(i => i.Name.EndsWith("CLEANUP", StringComparison.Ordinal))),
-            Text("reports", "Ms.F.ReportFolder", row is null ? "/var/opt/mssql/log/maintenance" : Path.GetDirectoryName(row["report"])?.Replace('\\', '/') ?? string.Empty),
+            Text("reports", "Ms.F.ReportFolder", row is null ? "/var/opt/mssql/log/maintenance" : MaintenancePlans.FolderOf(row["report"])),
             Choice("operator", "Agent.EmailOperator", ["", .. operators], row?["operator"] ?? string.Empty),
             Check("email_failure", "Ms.F.EmailOnFailure").When(t => t["operator"].Length > 0),
         ])

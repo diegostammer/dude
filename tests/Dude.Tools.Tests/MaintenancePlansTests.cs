@@ -164,4 +164,30 @@ public sealed class MaintenancePlansTests
         MaintenancePlans.SettingsOf([MaintenancePlans.Command("BACKUP CLEANUP", subplan)]).ShouldBe(("/it's/backups", 9));
         Should.Throw<ArgumentNullException>(() => MaintenancePlans.SettingsOf(null!));
     }
+
+    [Fact]
+    public void Lists_read_back_the_schedule_the_report_folder_and_the_flow()
+    {
+        MaintenancePlans.ScheduleOf("ON DEMAND").ShouldBe(("ON DEMAND", "02:00"));
+        MaintenancePlans.ScheduleOf(string.Empty).ShouldBe(("ON DEMAND", "02:00"));
+        MaintenancePlans.ScheduleOf("WEEKLY 03:15:00").ShouldBe(("WEEKLY", "03:15"));
+        MaintenancePlans.ScheduleOf("OTHER 01:00:00").ShouldBe(("DAILY", "01:00"));
+        MaintenancePlans.ScheduleOf("ONCE").ShouldBe(("ONCE", "02:00"));
+        MaintenancePlans.ScheduleOf("DAILY 1").ShouldBe(("DAILY", "02:00"));
+        Should.Throw<ArgumentNullException>(() => MaintenancePlans.ScheduleOf(null!));
+        MaintenancePlans.FolderOf("/var/opt/mssql/log/p.s.txt").ShouldBe("/var/opt/mssql/log");
+        MaintenancePlans.FolderOf(@"C:\Maintenance\Reports\p.s.txt").ShouldBe(@"C:\Maintenance\Reports");
+        MaintenancePlans.FolderOf("p.s.txt").ShouldBeEmpty();
+        MaintenancePlans.FolderOf(string.Empty).ShouldBeEmpty();
+        Should.Throw<ArgumentNullException>(() => MaintenancePlans.FolderOf(null!));
+        MaintenancePlans.SubplansQuery.ShouldContain("THEN 'ARROWS' ELSE 'LIST' END AS flow");
+        MaintenancePlans.Join("/backups/", "a_").ShouldBe("/backups/a_");
+        MaintenancePlans.Join(@"C:\Backups\", "a_").ShouldBe(@"C:\Backups\a_");
+        MaintenancePlans.Join(@"\\server\share", "a_").ShouldBe(@"\\server\share\a_");
+        Should.Throw<ArgumentNullException>(() => MaintenancePlans.Join(null!, "a"));
+        var windows = Subplan("BACKUP") with { BackupFolder = @"D:\Backups", ReportFolder = @"C:\Reports\" };
+        windows.Report.ShouldBe(@"C:\Reports\p.s.txt");
+        MaintenancePlans.Command("BACKUP", windows).ShouldContain(@"DECLARE @file nvarchar(4000) = N'D:\Backups\a_' + FORMAT(");
+        MaintenancePlans.SettingsOf([MaintenancePlans.Command("BACKUP", windows)]).ShouldBe((@"D:\Backups", 28));
+    }
 }
