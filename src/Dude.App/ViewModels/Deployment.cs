@@ -75,9 +75,9 @@ public sealed partial class DeploymentViewModel : DudeDocument
     [ObservableProperty] public partial bool StatusIsError { get; set; }
 
     /// <summary>Opens a console on a data source (set by the main window).</summary>
-    public Action<DataSource> OpenSource { get; set; } = _ => { };
+    public Action<DataSource> OpenSource { get; set; } = null!;
 
-    public Func<string, string, Task<bool>> Confirm { get; set; } = (_, _) => Task.FromResult(true);
+    public Func<string, string, Task<bool>> Confirm { get; set; } = null!;
 
     // ---- Containers ----------------------------------------------------------------------------------
 

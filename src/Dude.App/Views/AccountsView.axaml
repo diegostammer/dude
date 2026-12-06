@@ -43,11 +43,11 @@
                     </StackPanel>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Button Content="{l:Tr Accounts.Use}" AutomationProperties.Name="{l:Tr Accounts.Use}" IsEnabled="{Binding !IsActive}"
+                    <Button Content="{l:Tr Accounts.Use}" AutomationProperties.Name="{l:Tr Accounts.UseMicrosoft}" IsEnabled="{Binding !IsActive}"
                             Command="{Binding $parent[UserControl].((vm:AccountsViewModel)DataContext).UseAccountCommand}" CommandParameter="{Binding}" />
-                    <Button Content="{l:Tr Accounts.Refresh}" AutomationProperties.Name="{l:Tr Accounts.Refresh}"
+                    <Button Content="{l:Tr Accounts.Refresh}" AutomationProperties.Name="{l:Tr Accounts.RefreshMicrosoft}"
                             Command="{Binding $parent[UserControl].((vm:AccountsViewModel)DataContext).RefreshAccountCommand}" CommandParameter="{Binding}" />
-                    <Button Content="{l:Tr Accounts.Remove}" AutomationProperties.Name="{l:Tr Accounts.Remove}"
+                    <Button Content="{l:Tr Accounts.Remove}" AutomationProperties.Name="{l:Tr Accounts.RemoveMicrosoft}"
                             Command="{Binding $parent[UserControl].((vm:AccountsViewModel)DataContext).RemoveAccountCommand}" CommandParameter="{Binding}" />
                   </StackPanel>
                 </Grid>

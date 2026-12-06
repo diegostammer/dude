@@ -54,7 +54,6 @@ public sealed partial class AzureNode(AzureNodeKind kind, string title, string d
 
     public bool IsFabricDatabase => Item?.Kind == FabricItemKind.SqlDatabase;
 
-    public override string ToString() => Title;
 }
 
 /// <summary>
@@ -123,23 +122,23 @@ public sealed partial class AzureExplorerViewModel : DudeDocument
     public partial bool StatusIsError { get; set; }
 
     /// <summary>Opens a console on a data source (set by the main window).</summary>
-    public Action<DataSource> OpenSource { get; set; } = _ => { };
+    public Action<DataSource> OpenSource { get; set; } = null!;
 
     /// <summary>Opens the firewall rule dialog for a server (set by the main window).</summary>
-    public Action<AzureResource, LinkedAccount, string?> OpenFirewall { get; set; } = (_, _, _) => { };
+    public Action<AzureResource, LinkedAccount, string?> OpenFirewall { get; set; } = null!;
 
     /// <summary>Opens the Managed Instance link wizard for an instance (set by the main window).</summary>
-    public Action<AzureResource, LinkedAccount, string?> OpenLink { get; set; } = (_, _, _) => { };
+    public Action<AzureResource, LinkedAccount, string?> OpenLink { get; set; } = null!;
 
     /// <summary>Opens the deployment wizard (set by the main window).</summary>
-    public Action OpenDeploy { get; set; } = () => { };
+    public Action OpenDeploy { get; set; } = null!;
 
     /// <summary>Opens Accounts (set by the main window).</summary>
-    public Action OpenAccounts { get; set; } = () => { };
+    public Action OpenAccounts { get; set; } = null!;
 
-    public Func<string, string, Task<bool>> Confirm { get; set; } = (_, _) => Task.FromResult(true);
+    public Func<string, string, Task<bool>> Confirm { get; set; } = null!;
 
-    public Func<string, string, Task<string?>> AskText { get; set; } = (_, _) => Task.FromResult<string?>(null);
+    public Func<string, string, Task<string?>> AskText { get; set; } = null!;
 
     partial void OnFilterChanged(Option<string> value) => Rebuild();
 
@@ -171,11 +170,6 @@ public sealed partial class AzureExplorerViewModel : DudeDocument
             var arm = Scope.Arm();
             foreach (var subscription in await arm.SubscriptionsAsync().ConfigureAwait(true))
             {
-                if (Scope.TenantId is { } tenant && subscription.TenantId.Length > 0 && subscription.TenantId != tenant)
-                {
-                    continue;
-                }
-
                 _found.Add((subscription, await arm.ResourcesAsync(subscription.Id, problems).ConfigureAwait(true)));
             }
 
@@ -276,7 +270,7 @@ public sealed partial class AzureExplorerViewModel : DudeDocument
 
     private static AzureNode ResourceNode(AzureResource resource) =>
         new(AzureNodeKind.Resource, resource.Name,
-            string.Join(" · ", new[] { Loc.Instance["AzureX.Kind." + resource.Kind], resource.Location, resource.Detail }.Where(t => t is { Length: > 0 })))
+            string.Join(" · ", new[] { Loc.Instance["AzureX.Kind." + resource.Kind], resource.Location, resource.Detail }.Where(t => !string.IsNullOrEmpty(t))))
         { Resource = resource };
 
     private bool Matches(string text) => Search.Trim().Length == 0 || text.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase);
@@ -315,7 +309,7 @@ public sealed partial class AzureExplorerViewModel : DudeDocument
         {
             foreach (var root in _cloudItems)
             {
-                var copy = new AzureNode(root.Kind, root.Title, root.Detail);
+                var copy = new AzureNode(root.Kind, root.Title, root.Detail) { IsExpanded = Search.Trim().Length > 0 };
                 foreach (var workspace in root.Children)
                 {
                     var items = workspace.Children.Where(i => Matches(i.Title) || Matches(workspace.Title)).ToList();
@@ -386,7 +380,7 @@ public sealed partial class AzureExplorerViewModel : DudeDocument
     // ---- Portals ---------------------------------------------------------------------------------------
 
     [RelayCommand]
-    public void OpenPortal() => Launch(AzureLinks.Portal(Scope.Cloud, Scope.TenantId ?? Scope.Account!.HomeTenantId, Selected!.Resource!.Id));
+    public void OpenPortal() => Launch(AzureLinks.Portal(Scope.Cloud, Scope.TenantId, Selected!.Resource!.Id));
 
     [RelayCommand]
     public void OpenInFabric() => Launch(AzureLinks.Fabric(Scope.Cloud, Selected!.Item!));

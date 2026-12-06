@@ -34,8 +34,6 @@ public sealed partial class LinkedAccountItem : ObservableObject
 
     public IReadOnlyList<AzureTenant> Tenants => Account.Tenants;
 
-    public bool IsMicrosoft => Account.Kind == AccountKind.Microsoft;
-
     [ObservableProperty]
     public partial bool IsActive { get; set; }
 
@@ -95,7 +93,7 @@ public sealed partial class AccountsViewModel : DudeDocument
     public bool NoGitHubAccounts => GitHubAccounts.Count == 0;
 
     /// <summary>Asks a yes/no question (title, message); set by the main window.</summary>
-    public Func<string, string, Task<bool>> Confirm { get; set; } = (_, _) => Task.FromResult(true);
+    public Func<string, string, Task<bool>> Confirm { get; set; } = null!;
 
     // ---- Signing in -------------------------------------------------------------------------------
 
@@ -139,7 +137,7 @@ public sealed partial class AccountsViewModel : DudeDocument
 
     /// <summary>Stops a sign-in that waits for the browser or the code.</summary>
     [RelayCommand]
-    public void CancelSignIn() => _signIn?.Cancel();
+    public void CancelSignIn() => _signIn!.Cancel(); // shown only while a sign-in runs
 
     private Task ShowCodeAsync(string text, CancellationToken cancellationToken)
     {
@@ -227,12 +225,10 @@ public sealed partial class AccountsViewModel : DudeDocument
     {
         MicrosoftAccounts.Clear();
         GitHubAccounts.Clear();
-        var activeMicrosoft = Azure.Settings.Active(AccountKind.Microsoft)?.Id;
-        var activeGitHub = Azure.Settings.Active(AccountKind.GitHub)?.Id;
+        var active = new HashSet<Guid?> { Azure.Settings.Active(AccountKind.Microsoft)?.Id, Azure.Settings.Active(AccountKind.GitHub)?.Id };
         foreach (var account in Azure.All)
         {
-            var microsoft = account.Kind == AccountKind.Microsoft;
-            (microsoft ? MicrosoftAccounts : GitHubAccounts).Add(new LinkedAccountItem(account, account.Id == (microsoft ? activeMicrosoft : activeGitHub), TenantChosen));
+            (account.Kind == AccountKind.Microsoft ? MicrosoftAccounts : GitHubAccounts).Add(new LinkedAccountItem(account, active.Contains(account.Id), TenantChosen));
         }
 
         OnPropertyChanged(nameof(NoMicrosoftAccounts));

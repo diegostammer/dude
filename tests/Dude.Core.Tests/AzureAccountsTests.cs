@@ -165,6 +165,20 @@ public class AzureAccountsTests
         var port = Dude.Core.Connections.Tunnels.FreePort();
         (await Should.ThrowAsync<CloudServiceException>(() => waiting.AcquireAuthorizationCodeAsync(new Uri("https://login/x"), new Uri($"http://localhost:{port}/"), Ct)))
             .Message.ShouldContain("did not finish");
+
+        // A sign-in the user cancels is cancelled, not timed out.
+        using var cancel = new CancellationTokenSource();
+        var pending = new MsalSignIn.LoopbackBrowser(_ => true, TimeSpan.FromMinutes(5))
+            .AcquireAuthorizationCodeAsync(new Uri("https://login/x"), new Uri($"http://localhost:{Dude.Core.Connections.Tunnels.FreePort()}/"), cancel.Token);
+        await cancel.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(() => pending);
+        using var stop = new CancellationTokenSource();
+        var opened = new TaskCompletionSource();
+        var signIn = new MsalSignIn(() => world.Secrets, world.Stub.Router, _ => opened.TrySetResult() || true)
+            .SignInAsync(AzureWorld.StubCloud with { ClientId = AzureStub.ClientId }, SignInMethod.Browser, AzureStub.ArmUrl + ".default", world.Show, stop.Token);
+        await Task.WhenAny(opened.Task, signIn).WaitAsync(TimeSpan.FromSeconds(60), Ct);
+        await stop.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(() => signIn);
         Should.Throw<ArgumentNullException>(() => MsalSignIn.CacheKey(null!));
         await Should.ThrowAsync<ArgumentNullException>(() => world.Entra.SignInAsync(AzureWorld.StubCloud, SignInMethod.DeviceCode, "s", null!, Ct));
         await world.Entra.SignOutAsync(accounts.CloudNamed("Stub"), "nobody.nowhere", Ct);

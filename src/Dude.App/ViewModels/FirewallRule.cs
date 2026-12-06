@@ -36,8 +36,7 @@ public sealed partial class FirewallRuleViewModel : DudeDocument
         : this(services, server.Host!, null, false)
     {
         _server = server;
-        Scope.Account = account;
-        Scope.Tenant = Scope.Tenants.FirstOrDefault(t => t.Id == tenant) ?? Scope.Tenant;
+        Scope.Choose(account, tenant);
     }
 
     public override string? TabIcon => "Cloud";
@@ -65,7 +64,7 @@ public sealed partial class FirewallRuleViewModel : DudeDocument
     public Task<bool> Result => _result.Task;
 
     /// <summary>Closes the tab (set by the main window).</summary>
-    public Action<FirewallRuleViewModel> Close { get; set; } = _ => { };
+    public Action<FirewallRuleViewModel> Close { get; set; } = null!;
 
     [RelayCommand]
     public async Task AddRule()

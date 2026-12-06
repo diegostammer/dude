@@ -68,6 +68,9 @@ public sealed partial class AzureStub : IDisposable
     /// <summary>The GitHub device flow answers "authorization_pending" this many times before the token.</summary>
     public int GitHubPending { get; set; } = 1;
 
+    /// <summary>The GitHub user the token belongs to.</summary>
+    public string GitHubLogin { get; set; } = "octo-ada";
+
     /// <summary>A handler that sends every request for a stubbed host to the stub (others pass through).</summary>
     public HttpMessageHandler Router => new StubRouter(this);
 
@@ -355,7 +358,7 @@ public sealed partial class AzureStub : IDisposable
                     : StubAnswer.Json(200, new JsonObject { ["access_token"] = "gho_stub", ["token_type"] = "bearer", ["scope"] = "read:user,gist" });
             case "/api/v3/user":
                 return r.Authorization == "Bearer gho_stub"
-                    ? StubAnswer.Json(200, new JsonObject { ["login"] = "octo-ada", ["id"] = 1 })
+                    ? StubAnswer.Json(200, new JsonObject { ["login"] = GitHubLogin, ["id"] = 1 })
                     : StubAnswer.Json(401, new JsonObject { ["message"] = "Bad credentials" });
             default:
                 return StubAnswer.Json(404, new JsonObject { ["message"] = "Not Found" });

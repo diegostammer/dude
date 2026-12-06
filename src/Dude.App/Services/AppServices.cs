@@ -221,15 +221,7 @@ public sealed class AppServices : IDisposable
     public Func<TimeSpan, CancellationToken, Task> CloudDelay { get; set; } = Task.Delay;
 
     /// <summary>Microsoft Entra ID sign-in (MSAL, its token cache in the secret store).</summary>
-    public Core.CloudServices.IEntraSignIn Entra
-    {
-        get => _entra ??= new Core.CloudServices.MsalSignIn(() => _secrets, CloudHandler, url => Launch(url));
-        set
-        {
-            _entra = value;
-            _azure = null;
-        }
-    }
+    public Core.CloudServices.IEntraSignIn Entra => _entra ??= new Core.CloudServices.MsalSignIn(() => _secrets, CloudHandler, url => Launch(url));
 
     private Core.CloudServices.IEntraSignIn? _entra;
 

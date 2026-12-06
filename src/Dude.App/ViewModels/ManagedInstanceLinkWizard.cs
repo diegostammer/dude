@@ -75,8 +75,7 @@ public sealed partial class ManagedInstanceLinkViewModel : DudeDocument
     public void Choose(AzureResource instance, LinkedAccount account, string? tenant)
     {
         ArgumentNullException.ThrowIfNull(instance);
-        Scope.Account = account;
-        Scope.Tenant = Scope.Tenants.FirstOrDefault(t => t.Id == tenant) ?? Scope.Tenant;
+        Scope.Choose(account, tenant);
         Instances.Clear();
         Instances.Add(instance);
         Instance = instance;

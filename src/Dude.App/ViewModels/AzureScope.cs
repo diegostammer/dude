@@ -15,66 +15,61 @@ public sealed partial class AzureScopeViewModel : ObservableObject
     public AzureScopeViewModel(AzureAccounts azure)
     {
         _azure = azure;
-        Reload();
+        foreach (var account in azure.All.Where(a => a.Kind == AccountKind.Microsoft))
+        {
+            Accounts.Add(account);
+        }
+
+        var active = azure.Settings.Active(AccountKind.Microsoft)?.Id;
+        Account = Accounts.FirstOrDefault(a => a.Id == active);
     }
 
+    /// <summary>The linked Microsoft accounts.</summary>
     public ObservableCollection<LinkedAccount> Accounts { get; } = [];
 
+    /// <summary>The directories of the account chosen (its home directory when it lists none).</summary>
     public ObservableCollection<AzureTenant> Tenants { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasAccount))]
     public partial LinkedAccount? Account { get; set; }
 
     [ObservableProperty]
     public partial AzureTenant? Tenant { get; set; }
 
-    public bool HasAccount => Account is not null;
-
+    /// <summary>No Microsoft account is linked: the dialogs say where to link one.</summary>
     public bool NoAccounts => Accounts.Count == 0;
 
-    /// <summary>The directory chosen (null: the account's default).</summary>
-    public string? TenantId => Tenant?.Id;
+    /// <summary>The directory chosen (set whenever an account is).</summary>
+    public string TenantId => Tenant!.Id;
 
     /// <summary>The cloud of the account chosen.</summary>
     public AzureCloud Cloud => _azure.CloudOf(Account!);
 
-    /// <summary>Raised when the account or the directory changed.</summary>
-    public event EventHandler? Changed;
-
-    /// <summary>Lists the Microsoft accounts again, keeping the one chosen when it is still linked.</summary>
-    public void Reload()
-    {
-        var keep = Account?.Id;
-        Accounts.Clear();
-        foreach (var account in _azure.All.Where(a => a.Kind == AccountKind.Microsoft))
-        {
-            Accounts.Add(account);
-        }
-
-        Account = Accounts.FirstOrDefault(a => a.Id == keep) ?? Accounts.FirstOrDefault(a => a.Id == _azure.Settings.Active(AccountKind.Microsoft)?.Id);
-        OnPropertyChanged(nameof(NoAccounts));
-    }
-
     partial void OnAccountChanged(LinkedAccount? value)
     {
         Tenants.Clear();
-        foreach (var tenant in value?.Tenants ?? [])
+        foreach (var tenant in value!.Tenants.DefaultIfEmpty(new AzureTenant(value.HomeTenantId, value.HomeTenantId)))
         {
             Tenants.Add(tenant);
         }
 
-        var preferred = value?.TenantOr(null);
-        Tenant = Tenants.FirstOrDefault(t => t.Id == preferred) ?? Tenants.FirstOrDefault();
-        Changed?.Invoke(this, EventArgs.Empty);
+        var preferred = value.TenantOr(null);
+        Tenant = Tenants.OrderByDescending(t => t.Id == preferred).First();
     }
 
-    partial void OnTenantChanged(AzureTenant? value) => Changed?.Invoke(this, EventArgs.Empty);
+    /// <summary>Chooses an account and, when it has it, a directory.</summary>
+    public void Choose(LinkedAccount account, string? tenant)
+    {
+        Account = Accounts.First(a => a.Id == account.Id);
+        Tenant = Tenants.OrderByDescending(t => t.Id == tenant).First();
+    }
 
-    /// <summary>Azure Resource Manager as the account chosen, in the directory chosen.</summary>
+    /// <summary>Resource Manager as the account in the directory chosen.</summary>
     public ArmClient Arm() => _azure.Arm(Account ?? throw new CloudServiceException(Localization.Loc.Instance["Azure.NoAccount"]), TenantId);
 
+    /// <summary>Fabric as the account (null where the cloud has no Fabric).</summary>
     public FabricClient? Fabric() => _azure.Fabric(Account!, TenantId);
 
+    /// <summary>Power BI as the account (null where the cloud has no Power BI).</summary>
     public PowerBiClient? PowerBi() => _azure.PowerBi(Account!, TenantId);
 }

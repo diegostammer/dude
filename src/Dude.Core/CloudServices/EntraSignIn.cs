@@ -89,6 +89,10 @@ public sealed class MsalSignIn(Func<ISecretStore> secrets, HttpMessageHandler ha
         {
             return await call().ConfigureAwait(false);
         }
+        catch (MsalException e) when (e.ErrorCode == MsalError.AuthenticationCanceledError)
+        {
+            throw new OperationCanceledException(e.Message, e); // the user cancelled: not a failure to report
+        }
         catch (MsalException e)
         {
             throw new CloudServiceException($"Microsoft Entra sign-in failed: {e.Message}", null, e);
@@ -167,6 +171,7 @@ public sealed class MsalSignIn(Func<ISecretStore> secrets, HttpMessageHandler ha
             }
             catch (Exception e) when (e is HttpListenerException or ObjectDisposedException)
             {
+                cancellationToken.ThrowIfCancellationRequested(); // the user cancelled, rather than the time running out
                 throw new CloudServiceException("The sign-in in the browser did not finish in time.", null, e);
             }
 

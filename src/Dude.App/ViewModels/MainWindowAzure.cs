@@ -63,10 +63,9 @@ public sealed partial class MainWindowViewModel
         var rule = await Dispatcher.UIThread.InvokeAsync(() =>
         {
             var document = new FirewallRuleViewModel(_services, block.Host, block.ClientIp, retries: true) { Close = d => Factory.CloseDockable(d) };
-            if (source.Cloud.AzureAccountId is { } id && document.Scope.Accounts.FirstOrDefault(a => a.Id == id) is { } account)
+            if (document.Scope.Accounts.FirstOrDefault(a => a.Id == source.Cloud.AzureAccountId) is { } account)
             {
-                document.Scope.Account = account;
-                document.Scope.Tenant = document.Scope.Tenants.FirstOrDefault(t => t.Id == source.Cloud.AzureTenantId) ?? document.Scope.Tenant;
+                document.Scope.Choose(account, source.Cloud.AzureTenantId);
             }
 
             _services.Notifications.Post(Loc.Instance["Firewall.Notice"], Loc.Instance.Format("Firewall.Blocked", source.Name, block.ClientIp ?? "?"),
