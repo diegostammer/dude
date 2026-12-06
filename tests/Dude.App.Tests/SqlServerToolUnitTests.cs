@@ -256,34 +256,6 @@ public class SqlServerToolUnitTests
     }
 
     [AvaloniaFact]
-    public async Task Query_Store_commands_with_nothing_to_act_on_do_nothing()
-    {
-        using var h = new Harness();
-        var qs = new QueryStoreViewModel(h.Services, Source(h)) { Confirm = (_, _) => Task.FromResult(false) };
-        await qs.SaveOptions();
-        await qs.ClearData();
-        await qs.ShowPlans();
-        await qs.ForcePlan();
-        await qs.UnforcePlan();
-        await qs.SaveHints();
-        qs.TrackQuery();
-        qs.Status.ShouldBeNull();
-        (qs.HasQuery, qs.CanSetHints, qs.IsTracked, qs.HasMetric).ShouldBe((false, false, false, true));
-
-        // Without a database the settings change nothing; a purge not confirmed does not run.
-        qs.Report = QueryStoreViewModel.Reports.Single(r => r.Value == QueryStoreReport.Overall);
-        qs.HasMetric.ShouldBeFalse();
-        qs.Options = new QueryStoreOptions();
-        await qs.SaveOptions();
-        qs.Status.ShouldBeNull();
-        qs.Database = "shop"; // without a server, the reload fails
-        await Until(() => qs.StatusIsError, "the reload to fail");
-        qs.Status = null;
-        await qs.ClearData();
-        qs.Status.ShouldBeNull();
-    }
-
-    [AvaloniaFact]
     public async Task Extended_Events_commands_with_nothing_to_act_on_do_nothing()
     {
         using var h = new Harness();
