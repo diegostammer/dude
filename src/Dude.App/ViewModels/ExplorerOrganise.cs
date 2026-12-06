@@ -65,7 +65,7 @@ public sealed partial class ExplorerToolViewModel
 
         var container = model.Parent is { } parent ? string.Join('.', parent.Path) : string.Empty;
         foreach (var filter in set.Filters.Where(f => (f.Kind is null || f.Kind == model.Kind.ToString())
-            && (f.DataSourceId is null || f.DataSourceId == source.Source.Id)
+            && (f.DataSourceId is not { } id || id == source.Source.Id)
             && (f.Container is null || container == f.Container || container.StartsWith(f.Container + ".", StringComparison.Ordinal))))
         {
             if ((filter.Include is { Length: > 0 } include && !MatchesMask(include, model.Name))

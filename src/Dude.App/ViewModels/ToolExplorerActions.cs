@@ -51,10 +51,12 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public async Task DebugRoutine()
     {
-        if (!CanDebug || Selected is not ObjectNode node || DesignSource is not { } source)
+        if (Selected is not ObjectNode node || Services.Drivers.Get(node.Source.Source.DriverId).Debugger?.CanDebug(node.Model) != true)
         {
             return;
         }
+
+        var source = node.EffectiveSource; // the selection's data source with its database
 
         var model = node.Model;
         if (model.Source is null)
@@ -161,11 +163,12 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public async Task EditObject()
     {
-        if (Selected is not ObjectNode node || SelectedDesigner is not { } designer || DesignSource is not { } source)
+        if (Selected is not ObjectNode node || SelectedDesigner is not { } designer)
         {
             return;
         }
 
+        var source = node.EffectiveSource; // the selection's data source with its database
         var model = node.Model;
         if (model.Source is null && LoadsSource(node))
         {

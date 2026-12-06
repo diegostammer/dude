@@ -60,10 +60,10 @@ public abstract partial class AdminDocument : SourceDocument
     public async Task RefreshAsync()
     {
         IsBusy = true;
+        StatusIsError = false; // before loading: an error the load reports itself keeps its flag
         try
         {
             await LoadAsync().ConfigureAwait(true);
-            StatusIsError = false;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

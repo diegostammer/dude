@@ -642,7 +642,7 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         // No listeners: nothing opens, saves or reads the clipboard.
         editor.SelectedCells = [(editor.Rows[0], 1)];
         await editor.OpenValueAsync();
-        await editor.OpenRowsInAsync(Tools.Export.ExportFormat.Csv);
+        await editor.OpenRowsInAsync(Dude.Tools.Export.ExportFormat.Csv);
         await editor.SaveValueAsync();
         await editor.SaveSelectionTextAsync();
         await editor.FilterPastedValuesAsync();
@@ -979,5 +979,94 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         row[0] = "c";
         raised.ShouldBe(["Item[]"]);
         changes.ShouldBe(2);
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0037", "GRID-0001", "GRID-0075", "GRID-0130")]
+    public async Task Going_finding_comparing_and_bulk_updates_handle_their_edges()
+    {
+        var (h, _, editor) = await Loaded("ed_unit_edges");
+        using var _h = h;
+        var requested = new List<(GridRow Row, int Column)>();
+        editor.CellRequested += (_, cell) => requested.Add(cell);
+
+        // Going to a row: without a current cell the first column, with one that column; a row on an earlier page;
+        // rows added locally are not counted.
+        editor.AddRow();
+        editor.SelectedCells = [];
+        editor.AskText = (_, _, _) => Task.FromResult<string?>("2");
+        await editor.GoToRowAsync();
+        requested[^1].Column.ShouldBe(editor.VisibleColumns[0].Ordinal);
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        await editor.GoToRowAsync();
+        requested[^1].Column.ShouldBe(1);
+        editor.RevertAll();
+        editor.PageSize = 1;
+        editor.AskText = (_, _, _) => Task.FromResult<string?>("3");
+        await editor.GoToRowAsync();
+        editor.Offset.ShouldBe(2);
+        editor.AskText = (_, _, _) => Task.FromResult<string?>("1");
+        await editor.GoToRowAsync();
+        editor.Offset.ShouldBe(0);
+        editor.PageSize = 500;
+        await editor.ReloadAsync();
+        var bare = new TableEditorViewModel(h.Services, Nowhere, new TableRef(null, "t")) { AskText = (_, _, _) => Task.FromResult<string?>("1") };
+        await bare.GoToRowAsync();
+        bare.StatusIsError.ShouldBeTrue("no rows read: there is no first row");
+
+        // Finding: a pattern that is no regular expression; within the selected cells only.
+        editor.FindRegex = true;
+        editor.FindText = "(";
+        editor.FindNext();
+        editor.FindStatus.ShouldBe(T("Table.BadPattern"));
+        editor.FindRegex = false;
+        editor.FindText = "b";
+        editor.SelectedCells = [(editor.Rows[1], 1)];
+        editor.FindInSelection = true;
+        editor.FindNext();
+        editor.FindStatus.ShouldBeNull();
+        editor.FindInSelection = false;
+
+        // Comparing with a table named with or without its schema, with nobody listening, then with a listener.
+        editor.AskText = (_, _, _) => Task.FromResult<string?>("other");
+        await editor.CompareWithAsync();
+        var compared = new List<TableRef>();
+        editor.CompareRequested += (_, table) => compared.Add(table);
+        await editor.CompareWithAsync();
+        editor.AskText = (_, _, _) => Task.FromResult<string?>("elsewhere.other");
+        await editor.CompareWithAsync();
+        compared.ShouldBe([new TableRef("ed_unit_edges", "other"), new TableRef("elsewhere", "other")]);
+
+        // Maps and the XML editor need a current row and column (and maps something to open them).
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        await editor.OpenOnlineMapAsync();
+        XmlEditorViewModel? xml = null;
+        editor.XmlEditorRequested += (_, document) => xml = document;
+        await editor.OpenXmlEditorAsync();
+        xml.ShouldNotBeNull();
+        editor.Launch = _ => throw new InvalidOperationException("nothing to open");
+        editor.SelectedCells = [];
+        editor.SelectedRows = [];
+        await editor.OpenOnlineMapAsync();
+        await editor.OpenXmlEditorAsync();
+        editor.SelectedRows = [editor.Rows[0]];
+        await editor.OpenOnlineMapAsync();
+        await editor.OpenXmlEditorAsync();
+
+        // A bulk update the server refuses says why; nothing is estimated without a connection.
+        editor.BulkColumn = "n";
+        editor.BulkIsExpression = true;
+        editor.BulkValue = "no_such_function()";
+        await editor.RunBulkAsync();
+        editor.BulkStatusIsError.ShouldBeTrue();
+        (await bare.EstimateBulkAsync()).ShouldBeNull();
+        bare.Launch = _ => Task.FromResult(true);
+        await bare.OpenRowsInAsync(Dude.Tools.Export.ExportFormat.Csv); // no rows read: an empty file
+        editor.BulkValue = "7";
+        editor.BulkIsExpression = false;
+        await editor.RunBulkAsync();
+        editor.BulkStatusIsError.ShouldBeFalse(editor.BulkStatus);
+        editor.BulkColumn = null;
+        await editor.RunBulkAsync(); // no column: nothing to run
     }
 }

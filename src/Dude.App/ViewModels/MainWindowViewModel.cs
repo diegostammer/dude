@@ -105,8 +105,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Stripe(Factory.DatabaseOutputTool, "Terminal", ConsoleCommandIds.ShowDatabaseOutput)];
         Factory.TodoTool.Tabs = () => Factory.OpenDocuments.Select<DudeDocument, (Dock.Model.Core.IDockable, string, string)?>(d => d switch
         {
-            QueryConsoleViewModel console => (console, console.Title ?? console.Id, console.Text),
-            FileDocumentViewModel { Path: var path } file when path is null || path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) => (file, file.Title ?? file.Id, file.Text),
+            QueryConsoleViewModel console => (console, console.Title, console.Text),
+            FileDocumentViewModel { Path: var path } file when path is null || path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) => (file, file.Title, file.Text),
             _ => null,
         }).OfType<(Dock.Model.Core.IDockable, string, string)>();
         Factory.TodoTool.Reveal = (tab, line) =>
@@ -575,8 +575,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             PickFile = async title => FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(title, false).ConfigureAwait(true) is [var file, ..] ? file : null,
             OtherTexts = () => Factory.OpenDocuments.Where(d => !ReferenceEquals(d, console)).Select(d => d switch
             {
-                QueryConsoleViewModel other => new CompareChoice(other.Title ?? other.Id, () => other.Text),
-                FileDocumentViewModel file => new CompareChoice(file.Title ?? file.Id, () => file.Text),
+                QueryConsoleViewModel other => new CompareChoice(other.Title, () => other.Text),
+                FileDocumentViewModel file => new CompareChoice(file.Title, () => file.Text),
                 _ => null,
             }).OfType<CompareChoice>(),
         };

@@ -381,7 +381,7 @@ public sealed partial class ReverseEngineerViewModel : ModelTaskViewModel
             Objects.Clear();
             foreach (var item in _found)
             {
-                var schema = item.Ancestor(ObjectKind.Schema)?.Name;
+                var schema = item.Ancestor(ObjectKind.Schema)!.Name; // only objects in a schema are importable
                 Objects.Add(new ObjectChoice(Key(item), $"{schema}.{item.Name} ({Loc.Instance["Model.ObjectKind." + item.Kind]})"));
             }
 

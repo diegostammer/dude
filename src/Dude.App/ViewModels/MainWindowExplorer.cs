@@ -28,7 +28,7 @@ public sealed partial class MainWindowViewModel
         explorer.FindObjectsRequested += (_, _) => Factory.OpenDocument(FindObjects());
         explorer.DetailsRequested += (_, _) =>
         {
-            var details = Factory.OpenDocument(Details()) as ExplorerDetailsViewModel ?? Details();
+            var details = (ExplorerDetailsViewModel)Factory.OpenDocument(Details()); // the open details pane (the only tabs with its key) or this one
             _ = details.SyncCommand.ExecuteAsync(null);
         };
         explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
