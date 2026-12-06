@@ -153,6 +153,10 @@ public class CodeInsightTests
         loose.Add(new DbObject(ObjectKind.Table, "t")).Add(new DbObject(ObjectKind.Column, "c"));
         CodeInsight.QuickInfoAt("SELECT c FROM t", 7, T, loose)!.Name.ShouldBe("t.c");
         loose.Add(new DbObject(ObjectKind.Function, "f"));
+        var alone = new DbObject(ObjectKind.Table, "t");
+        alone.Add(new DbObject(ObjectKind.Column, "c"));
+        CodeInsight.QuickInfoAt("SELECT * FROM t", 14, T, alone, "sales")!.Name.ShouldBe("t", "a table given on its own, outside any schema");
+        CodeInsight.QuickInfoAt("SELECT * FROM s.t", 16, T, alone).ShouldBeNull("it is in no schema s");
         CodeInsight.SignatureAt("SELECT f(", 9, T, loose)!.Signatures.Single().Text.ShouldBe("f()");
         Should.Throw<ArgumentNullException>(() => CodeInsight.QuickInfoAt(null!, 0, T, null));
         Should.Throw<ArgumentNullException>(() => CodeInsight.QuickInfoAt(string.Empty, 0, null!, null));
@@ -189,6 +193,8 @@ public class CodeInsightTests
         Pair("BEGIN SELECT 1", "BEGIN").ShouldBeNull();
         Pair("BEGIN; END", "BEGIN").ShouldBe(new TextPair(0, 5, 7, 3));
         Pair("SELECT 1 END", "END").ShouldBeNull();
+        Pair("SELECT 12 + x", "12", shift: 1).ShouldBeNull("numbers and operators pair with nothing");
+        Pair("SELECT 12 + x", "+").ShouldBeNull();
         Should.Throw<ArgumentNullException>(() => CodeInsight.PairAt(null!, 0, T));
         Should.Throw<ArgumentNullException>(() => CodeInsight.PairAt(string.Empty, 0, null!));
     }

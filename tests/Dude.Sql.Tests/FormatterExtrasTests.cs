@@ -111,5 +111,8 @@ public class FormatterExtrasTests
         F("insert into t values ('a very long value indeed', 1), ('b', 22);", new FormatOptions { AlignInsertValues = true, AlignedValueMaxWidth = 5 })
             .ShouldBe("INSERT INTO t\nVALUES ('a very long value indeed', 1),\n       ('b', 22);");
         F("insert into t values (a[1]), (b.c)", new FormatOptions { AlignInsertValues = true }).ShouldBe("INSERT INTO t\nVALUES (a[1]),\n       (b.c)");
+        F("insert into t values (1, 2), (33)", new FormatOptions { AlignInsertValues = true }).ShouldBe("INSERT INTO t\nVALUES (1,  2),\n       (33)");
+        F("do $$\nbegin\nperform 1;\n\nperform 2;\nend\n$$", lower).ShouldBe("do $$\nbegin\n\tperform 1;\n\n\tperform 2;\nend\n$$", "a blank line stays blank");
+        F("create function h(int, b text) returns int as 'select 1' language sql", parameters).ShouldStartWith("CREATE FUNCTION h(\n\tINT,\n\tb TEXT\n)");
     }
 }

@@ -142,6 +142,8 @@ public class TSqlSplitterTests
         pieces[2].Line.ShouldBe(4);
         Split(":setvar a 1\nSELECT 1", new SplitOptions { SqlCmdMode = false }).Single().Text.ShouldBe(":setvar a 1\nSELECT 1", "without SQLCMD mode the lines go to the server");
         Split("SELECT 1\n:setvar a 1\nSELECT 2", new SplitOptions { StripComments = true }).Last().Text.ShouldBe("SELECT 1\n\nSELECT 2");
+        Split("SELECT 1 -- one\n:setvar a 1\nSELECT 2", new SplitOptions { StripComments = true, SqlCmdMode = false }).Single().Text
+            .ShouldBe("SELECT 1  \n:setvar a 1\nSELECT 2", "without SQLCMD mode the command lines stay while comments go");
     }
 }
 
@@ -222,6 +224,8 @@ public class TSqlAnalyzerTests
         A("EXEC p SELECT 1").Verb.ShouldBe("exec");
         A("BEGIN TRAN UPDATE t SET a = 1 WHERE b = 2 COMMIT").Verb.ShouldBe("update");
         A("BEGIN TRAN SELECT 1").Kind.ShouldBe(StatementKind.Transaction);
+        A("INSERT INTO t VALUES (1) CREATE TABLE u (a int) SELECT 1").Verb.ShouldBe("create");
+        A("SELECT 1; (").Kind.ShouldBe(StatementKind.Query, "a statement of nothing but a parenthesis weighs least");
         A("BEGIN SELECT 1 END").Kind.ShouldBe(StatementKind.Query);
         A("BEGIN").Kind.ShouldBe(StatementKind.Other);
         A("BEGIN DISTRIBUTED TRANSACTION").Kind.ShouldBe(StatementKind.Transaction);

@@ -85,6 +85,7 @@ public class EditingTests
     {
         SqlEditing.ToInList("1\n2.5\nAda\n'Bob'\n\"O'Neil\"\n\n", Dialects.Pg).ShouldBe("(1, 2.5, 'Ada', 'Bob', 'O''Neil')");
         SqlEditing.ToInList("a, b\tc", Dialects.Pg).ShouldBe("('a', 'b', 'c')");
+        SqlEditing.ToInList("aba", Dialects.Pg).ShouldBe("('aba')", "only quotes around a value are removed");
         SqlEditing.StripComments("-- head\nSELECT 1 /* one */ -- end\n\nFROM t", Dialects.Pg).ShouldBe("SELECT 1\n\nFROM t");
     }
 

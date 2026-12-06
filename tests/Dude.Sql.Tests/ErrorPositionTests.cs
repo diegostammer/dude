@@ -29,6 +29,12 @@ public class ErrorPositionTests
         At("SELECT (1", "syntax error", position: 8).ShouldBe("(");
         At("SELECT 1", "x", position: 99).ShouldBe("SELECT 1");
         At("SELECT 1", "x", position: 0).ShouldBe("SELECT 1");
+        At("SELECT a_$@`\"'.9, 1", "x", position: 8).ShouldBe("a_$@`\"'.9", "letters, digits, _ $ @ ` \" ' and . make up a word");
+        At("SELECT 1 FROM 9.'\"`@$_a", Syntax + "'' at line 1").ShouldBe("9.'\"`@$_a", "read back over every word character");
+        foreach (var symbol in " !#%&()*+,-/:;<=>?[\\]^{|}~")
+        {
+            At($"a{symbol}b", "x", position: 1).ShouldBe("a", $"'{symbol}' ends a word");
+        }
         ErrorPositions.Locate(string.Empty, "x", null).ShouldBe((0, 0));
         Should.Throw<ArgumentNullException>(() => ErrorPositions.Locate(null!, "x", null));
         Should.Throw<ArgumentNullException>(() => ErrorPositions.Locate("x", null!, null));
