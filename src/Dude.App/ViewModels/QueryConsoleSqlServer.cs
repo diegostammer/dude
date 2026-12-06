@@ -174,14 +174,16 @@ public sealed partial class QueryConsoleViewModel
         }
 
         var sets = SqlServerSets();
-        if (SqlServerSetChanges(sets, _appliedSets.Session == session ? _appliedSets.Sets : DefaultSqlServerSets) is { Length: > 0 } changes)
+        var changes = SqlServerSetChanges(sets, _appliedSets.Session == session ? _appliedSets.Sets : DefaultSqlServerSets);
+        if (changes.Length > 0)
         {
             await RunQuietlyAsync(session, changes).ConfigureAwait(true);
         }
 
         _appliedSets = (session, sets);
 
-        if (SqlServerRunSets() is { Length: > 0 } run)
+        var run = SqlServerRunSets();
+        if (run.Length > 0)
         {
             await RunQuietlyAsync(session, run).ConfigureAwait(true);
         }
@@ -224,11 +226,20 @@ public sealed partial class QueryConsoleViewModel
     /// <summary>Reads the running statement's live statistics from a connection of its own until the run ends, keeping the last ones in a tab.</summary>
     private async Task PollLiveStatisticsAsync(int session, CancellationToken token)
     {
-        await using var monitor = await Services.Connections.OpenAsync(Source, Services.DataSources, cancellationToken: token).ConfigureAwait(true);
+        var monitor = await Services.Connections.OpenAsync(Source, Services.DataSources, cancellationToken: token).ConfigureAwait(true);
+        var reading = ReadLiveStatisticsAsync(monitor.Session, session, token);
+        await Task.WhenAny(reading).ConfigureAwait(true); // however the reading ends, the connection is closed first
+        await monitor.DisposeAsync().ConfigureAwait(true);
+        await reading.ConfigureAwait(true);
+    }
+
+    /// <summary>Reads the live statistics on the monitoring session until the run ends.</summary>
+    private async Task ReadLiveStatisticsAsync(IDbSession monitor, int session, CancellationToken token)
+    {
         while (!token.IsCancellationRequested)
         {
             var rows = new List<object?[]>();
-            await foreach (var e in monitor.Session.ExecuteAsync(LiveStatisticsQuery(session), new ExecutionOptions { SavepointOnError = false }, token).ConfigureAwait(true))
+            await foreach (var e in monitor.ExecuteAsync(LiveStatisticsQuery(session), new ExecutionOptions { SavepointOnError = false }, token).ConfigureAwait(true))
             {
                 if (e is RowsChunk chunk)
                 {
@@ -241,7 +252,7 @@ public sealed partial class QueryConsoleViewModel
                 ShowLiveStatistics(rows);
             }
 
-            await Task.Delay(LiveStatisticsInterval, token).ConfigureAwait(true);
+            await Task.WhenAny(Task.Delay(LiveStatisticsInterval, token)).ConfigureAwait(true); // a run that ends while waiting ends the loop
         }
     }
 

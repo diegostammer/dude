@@ -93,13 +93,14 @@ public sealed partial class QueryConsoleViewModel
                         current = index < merged.Count ? merged[index] : AddMerged(merged, set.Columns, script);
                         index++;
                         break;
-                    case StatementOutput { Event: RowsChunk chunk } when current is not null:
+                    case StatementOutput { Event: RowsChunk chunk }:
+                        var rows = current!; // a session sends rows only after their result set began
                         foreach (var row in chunk.Rows)
                         {
-                            current.Rows.Add([member.Name, .. row]);
+                            rows.Rows.Add([member.Name, .. row]);
                         }
 
-                        current.Refresh();
+                        rows.Refresh();
                         break;
                     case StatementOutput { Event: MessageEvent message }:
                         Output.Add($"{member.Name}: {message.Message.Text}");

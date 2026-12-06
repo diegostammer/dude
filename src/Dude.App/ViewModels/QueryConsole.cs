@@ -683,15 +683,11 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
 
         _sink = new ResultFileSink(file);
-        try
-        {
-            await ExecuteAsync(target.Text, target.Offset, keepResults: true).ConfigureAwait(true);
-        }
-        finally
-        {
-            await _sink.FinishAsync().ConfigureAwait(true);
-            _sink = null;
-        }
+        var run = ExecuteAsync(target.Text, target.Offset, keepResults: true);
+        await Task.WhenAny(run).ConfigureAwait(true); // however the run ends, the file is closed first
+        await _sink.FinishAsync().ConfigureAwait(true);
+        _sink = null;
+        await run.ConfigureAwait(true); // then its failure, if any, goes on
     }
 
     /// <summary>Runs the statement of an outline (structure) entry.</summary>
@@ -1171,10 +1167,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                     case ResultSetStarted set:
                         tab ??= new ResultTabViewModel(Loc.Instance.Format("Console.ParallelResult", number), set.Columns, sql);
                         break;
-                    case RowsChunk chunk when tab is not null:
+                    case RowsChunk chunk:
                         foreach (var row in chunk.Rows)
                         {
-                            tab.Rows.Add(row);
+                            tab!.Rows.Add(row); // a session sends rows only after their result set began
                         }
 
                         break;
@@ -1192,13 +1188,14 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             }
 
             Output.Add(Loc.Instance.Format("Console.ParallelDone", number, elapsed));
-            return tab;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             Output.Add(Loc.Instance.Format("Console.ParallelFailed", number, e.Message));
             return null;
         }
+
+        return tab;
     }
 
     /// <summary>Opens a result in a document tab of its own (set by the window).</summary>
@@ -1794,9 +1791,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                         Output.Add(Loc.Instance.Format("Console.Discarded", _discarded));
                         break;
                     case StatementOutput { Event: ResultSetStarted set }:
-                        current = new ResultTabViewModel(statement?.LeadingComment ?? ResultTitle(set.Columns), set.Columns, statement?.Text ?? script)
+                        // The runner starts every statement (StatementStarted) before handing over its output.
+                        current = new ResultTabViewModel(statement!.LeadingComment ?? ResultTitle(set.Columns), set.Columns, statement.Text)
                         {
-                            StatementEnd = statement is null ? null : _runOffset + statement.End,
+                            StatementEnd = _runOffset + statement.End,
                             Enums = Enums(),
                             Follow = FollowMagic,
                             WrapText = _services.Settings.Current.DataEditor.WrapCellText,
@@ -1845,7 +1843,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                             Output.Add(await ResultText(current).ConfigureAwait(true));
                         }
 
-                        if (statement?.Vertical == true)
+                        if (statement!.Vertical)
                         {
                             // The mysql client's \G: the rows vertically, in the output.
                             Output.Add(VerticalText(current));
@@ -1881,15 +1879,18 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                     case ScriptMessage message:
                         Output.Add(message.Text);
                         break;
-                    case ScriptFinished done:
-                        Output.Add(Loc.Instance.Format(done.Stopped ? "Console.SummaryStopped" : "Console.Summary", done.Executed, done.Failed, done.Blocked, done.Elapsed.TotalMilliseconds));
-                        RecordRun(done.Elapsed, rowsReturned + rowsAffected, done.Failed > 0 || done.Stopped);
+                    case StatementOutput:
+                        break; // other output (transactions, the request's end) shows elsewhere
+                    default: // the last kind of event a run has: its summary
+                        var summary = (ScriptFinished)e;
+                        Output.Add(Loc.Instance.Format(summary.Stopped ? "Console.SummaryStopped" : "Console.Summary", summary.Executed, summary.Failed, summary.Blocked, summary.Elapsed.TotalMilliseconds));
+                        RecordRun(summary.Elapsed, rowsReturned + rowsAffected, summary.Failed > 0 || summary.Stopped);
                         if (IsSqlServerConsole && ClientStatistics && !_parseOnly)
                         {
-                            RecordClientStatistics(new ClientRunStatistics(started, done.Executed, resultSets, rowsReturned, rowsAffected, done.Failed, done.Elapsed.TotalMilliseconds));
+                            RecordClientStatistics(new ClientRunStatistics(started, summary.Executed, resultSets, rowsReturned, rowsAffected, summary.Failed, summary.Elapsed.TotalMilliseconds));
                         }
 
-                        SettleChanges(connection, done.Failed == 0 && done.Blocked == 0 && !done.Stopped);
+                        SettleChanges(connection, summary.Failed == 0 && summary.Blocked == 0 && !summary.Stopped);
                         break;
                 }
             }
@@ -2314,7 +2315,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
                 error = e is RequestCompleted { Error: { } failure } ? failure.Text : error;
             }
 
-            Output.Add(error ?? $"{expression} = {Convert.ToString(value, CultureInfo.CurrentCulture) ?? "NULL"}");
+            Output.Add(error ?? $"{expression} = {(value is null ? "NULL" : Convert.ToString(value, CultureInfo.CurrentCulture))}");
             SyncSession(connection);
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -3230,7 +3231,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     public async Task PrintScriptAsync()
     {
         var text = SelectionLength > 0 ? Text.Substring(SelectionStart, SelectionLength) : Text;
-        await PrintAsync(Title ?? Source.Name, text).ConfigureAwait(true);
+        await PrintAsync(Title, text).ConfigureAwait(true);
     }
 
     /// <summary>Prints a result as a table of aligned columns to a PDF file (masked values stay masked).</summary>
@@ -3324,7 +3325,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             {
                 Dude.Tools.Editing.SubmitFailure.RowNotFound => string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.RowGone"], outcome.Error),
                 Dude.Tools.Editing.SubmitFailure.TooManyRows => string.Format(CultureInfo.CurrentCulture, Loc.Instance["Table.TooManyRows"], outcome.Error),
-                _ => outcome.Error ?? string.Empty,
+                _ => outcome.Error!, // a server error always comes with its text
             });
         }
     }
@@ -3433,7 +3434,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         {
             if (_runner?.RememberedParameters.TryGetValue(field.Name, out var previous) == true)
             {
-                field.Value = Convert.ToString(previous, CultureInfo.InvariantCulture) ?? string.Empty;
+                field.Value = string.Create(CultureInfo.InvariantCulture, $"{previous}");
             }
         }
 

@@ -140,10 +140,12 @@ public sealed partial class QueryConsoleViewModel
     {
         var body = SelectionLength > 0 ? Text.Substring(SelectionStart, SelectionLength) : Text;
         if (body.Trim().Length == 0 || AskText is not { } ask
-            || await ask(Loc.Instance["Console.TemplateName"], string.Empty).ConfigureAwait(true) is not { } answer || answer.Trim() is not { Length: > 0 } name)
+            || await ask(Loc.Instance["Console.TemplateName"], string.Empty).ConfigureAwait(true) is not { } answer || answer.Trim().Length == 0)
         {
             return;
         }
+
+        var name = answer.Trim();
 
         var templates = _services.Settings.Current.Templates;
         templates.RemoveAll(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase) && t.AppliesTo(Dialect.Name));
@@ -156,7 +158,8 @@ public sealed partial class QueryConsoleViewModel
     [RelayCommand]
     public async Task SaveSnippetAsync()
     {
-        if (SelectedSnippet is not { IsEditable: true } snippet || SnippetName.Trim() is not { Length: > 0 } name)
+        var name = SnippetName.Trim();
+        if (SelectedSnippet is not { IsEditable: true } snippet || name.Length == 0)
         {
             return;
         }
