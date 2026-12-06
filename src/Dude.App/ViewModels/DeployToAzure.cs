@@ -26,7 +26,7 @@ public sealed partial class DeployToAzureViewModel : DudeDocument
         Scope = new AzureScopeViewModel(services.Azure);
         Sources = SqlServerTools.Sources(services);
         Source = Sources.FirstOrDefault();
-        Target = Sources.FirstOrDefault(s => AzureFirewall.IsAzureHost(s.Host, services.Azure.Clouds)) ?? Source;
+        Target = Sources.OrderByDescending(s => AzureFirewall.IsAzureHost(s.Host, services.Azure.Clouds)).FirstOrDefault(); // the first on an Azure server
         BacpacFile = Path.Combine(services.Paths.Cache, "deploy-to-azure", "database.bacpac");
     }
 
@@ -49,7 +49,7 @@ public sealed partial class DeployToAzureViewModel : DudeDocument
     [ObservableProperty] public partial string? Status { get; set; }
     [ObservableProperty] public partial bool StatusIsError { get; set; }
 
-    partial void OnSourceChanged(DataSource? value) => SourceDatabase = value?.Database ?? string.Empty;
+    partial void OnSourceChanged(DataSource? value) => SourceDatabase = value!.Database ?? string.Empty; // the list never chooses "none"
 
     private void Step(string text) => Output += (Output.Length == 0 ? string.Empty : Environment.NewLine) + text;
 

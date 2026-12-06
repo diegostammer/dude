@@ -48,7 +48,9 @@ public class AzureResourcesTests
             r => r.ResourceGroup.ShouldBe("rg-data"));
         resources.Single(r => r.Name == "dwpool").Host.ShouldBe("contoso-syn.sql.azuresynapse.net");
         resources.Single(r => r.Name == "contoso-syn").Host.ShouldBe("contoso-syn-ondemand.sql.azuresynapse.net");
-        resources.Single(r => r.Name == "arc-sql").ShouldSatisfyAllConditions(r => r.Host.ShouldBe("10.0.0.4"), r => r.Port.ShouldBe(31433), r => r.Detail.ShouldBe("Ready"));
+        resources.Single(r => r.Name == "arc-sql").ShouldSatisfyAllConditions(r => r.Host.ShouldBe("10.0.0.4"), r => r.Port.ShouldBe(31433), r => r.Detail.ShouldBe("Ready"),
+            r => r.Endpoint.ShouldBe("10.0.0.4:31433"));
+        resources.Single(r => r.Name == "bare-syn").Endpoint.ShouldBeNull();
         resources.Single(r => r.Name == "arc-pg").ShouldSatisfyAllConditions(r => r.Host.ShouldBe("10.0.0.5"), r => r.Port.ShouldBe(5432));
         resources.Single(r => r.Name == "contoso-my").Database.ShouldBeNull();
         resources.Single(r => r.Name == "notes").Detail.ShouldBe("Online");

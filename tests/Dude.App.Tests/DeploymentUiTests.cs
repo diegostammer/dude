@@ -59,7 +59,7 @@ public class DeploymentUiTests
     }
 
     [AvaloniaFact]
-    [Feature("PLAT-0002", "XFER-0051")]
+    [Feature("PLAT-0001", "CONN-0309")]
     public async Task Sql_server_and_azure_sql_emulator_containers_are_deployed_started_stopped_connected_and_removed()
     {
         using var h = new Harness();
@@ -157,7 +157,7 @@ public class DeploymentUiTests
     }
 
     [AvaloniaFact]
-    [Feature("PLAT-0002", "XFER-0051", "CONN-0009")]
+    [Feature("PLAT-0001", "PLAT-0002", "CONN-0299")]
     public async Task Azure_sql_databases_virtual_machines_and_arc_data_services_are_deployed_through_resource_manager()
     {
         using var stub = new AzureStub();
@@ -298,7 +298,7 @@ public class DeploymentUiTests
     }
 
     [AvaloniaFact]
-    [Feature("PLAT-0002", "XFER-0051")]
+    [Feature("PLAT-0001", "CONN-0309")]
     public async Task A_missing_image_is_downloaded_first_and_a_container_connects_through_the_data_source_on_its_port()
     {
         var engine = new EngineWithoutImage();

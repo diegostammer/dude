@@ -15,7 +15,7 @@ public class AzureConnectionUiTests
     private const string Prod = "/subscriptions/sub-prod/resourceGroups/rg-data/providers";
 
     [AvaloniaFact]
-    [Feature("CONN-0299", "CONN-0310", "CONN-0009")]
+    [Feature("CONN-0010", "CONN-0297", "CONN-0008", "CONN-0299")]
     public async Task A_data_source_signs_in_with_a_linked_account_and_its_firewall_is_answered_from_the_test()
     {
         using var stub = new AzureStub();

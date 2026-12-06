@@ -189,6 +189,10 @@ public static class ManagedInstanceLink
         return script.ToString().TrimEnd();
     }
 
+    /// <remarks>
+    /// The distributed group starts asynchronous: SQL Server refuses synchronous commit for a Managed Instance's
+    /// initial secondary group. A synchronous link becomes so on Azure's side (the link's replication mode).
+    /// </remarks>
     internal static string GroupsScript(LinkSetup setup, string server)
     {
         var commit = setup.Synchronous ? "SYNCHRONOUS_COMMIT" : "ASYNCHRONOUS_COMMIT";
@@ -212,8 +216,8 @@ public static class ManagedInstanceLink
             REPLICA ON {Literal(server)} WITH (ENDPOINT_URL = {Literal(setup.SourceEndpoint)}, AVAILABILITY_MODE = {commit}, FAILOVER_MODE = MANUAL, SEEDING_MODE = AUTOMATIC);
             GO
             CREATE AVAILABILITY GROUP {Quote(setup.DistributedGroup)} WITH (DISTRIBUTED) AVAILABILITY GROUP ON
-                {Literal(setup.AvailabilityGroup)} WITH (LISTENER_URL = {Literal(setup.SourceEndpoint)}, AVAILABILITY_MODE = {commit}, FAILOVER_MODE = MANUAL, SEEDING_MODE = AUTOMATIC),
-                {Literal(setup.InstanceAvailabilityGroup)} WITH (LISTENER_URL = {Literal($"tcp://{setup.InstanceHost}:5022;Server=[{setup.InstanceName}]")}, AVAILABILITY_MODE = {commit}, FAILOVER_MODE = MANUAL, SEEDING_MODE = AUTOMATIC);
+                {Literal(setup.AvailabilityGroup)} WITH (LISTENER_URL = {Literal(setup.SourceEndpoint)}, AVAILABILITY_MODE = ASYNCHRONOUS_COMMIT, FAILOVER_MODE = MANUAL, SEEDING_MODE = AUTOMATIC),
+                {Literal(setup.InstanceAvailabilityGroup)} WITH (LISTENER_URL = {Literal($"tcp://{setup.InstanceHost}:5022;Server=[{setup.InstanceName}]")}, AVAILABILITY_MODE = ASYNCHRONOUS_COMMIT, FAILOVER_MODE = MANUAL, SEEDING_MODE = AUTOMATIC);
             """);
         return script.ToString().Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd();
     }

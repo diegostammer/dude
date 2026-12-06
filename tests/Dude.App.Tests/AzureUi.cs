@@ -1,3 +1,5 @@
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Dude.App.Services;
 using Dude.Core.CloudServices;
 using Dude.Testing.Azure;
@@ -38,6 +40,40 @@ internal static class AzureUi
             accounts.EntraClientId = AzureStub.ClientId;
             accounts.GitHubClientId = "gh-client";
         }
+    }
+
+    /// <summary>The Azure explorer's row showing <paramref name="label"/> (not the database explorer's).</summary>
+    public static TextBlock? FindAzureRow(this User u, string label)
+    {
+        var tree = u.Find<TreeView>(Localization.Loc.Instance["AzureX.Tree"]);
+        return tree.GetVisualDescendants().OfType<TreeViewItem>()
+            .Select(i => i.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Text == label && t.IsEffectivelyVisible && t.FindAncestorOfType<TreeViewItem>() == i))
+            .FirstOrDefault(t => t is not null);
+    }
+
+    public static bool HasAzureRow(this User u, string label) => u.FindAzureRow(label) is not null;
+
+    /// <summary>The row, scrolled into view as a user scrolls to it.</summary>
+    public static Control AzureRow(this User u, string label)
+    {
+        var row = u.FindAzureRow(label) ?? throw new InvalidOperationException($"The Azure explorer shows no row \"{label}\".");
+        row.BringIntoView();
+        Harness.Pump();
+        return row;
+    }
+
+    /// <summary>Right-clicks the row and chooses the item of its menu.</summary>
+    public static void AzureMenu(this User u, string label, string item)
+    {
+        u.CloseMenus();
+        u.ChooseFromMenu(u.AzureRow(label), item);
+    }
+
+    /// <summary>Selects the row and opens it with the right arrow key.</summary>
+    public static void AzureExpand(this User u, string label)
+    {
+        u.Click(u.AzureRow(label));
+        u.Press(Avalonia.Input.PhysicalKey.ArrowRight);
     }
 
     /// <summary>Links the stub's next user (setup for tests about something else than signing in).</summary>

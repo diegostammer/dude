@@ -87,7 +87,8 @@ public sealed class ManagedInstanceLinkTests(SqlServerTestServer server)
         script.ShouldContain("CREATE CERTIFICATE [contoso-mi_certificate] FROM BINARY = 0x3082ABCDEF;");
         script.ShouldContain("FOR DATABASE [sales]]db]");
         script.ShouldContain("REPLICA ON N'SQL01'");
-        script.ShouldContain("AVAILABILITY_MODE = SYNCHRONOUS_COMMIT");
+        script.ShouldContain("AVAILABILITY_MODE = SYNCHRONOUS_COMMIT, FAILOVER_MODE = MANUAL, SEEDING_MODE = AUTOMATIC);");
+        script.ShouldContain("Server=[contoso-mi]', AVAILABILITY_MODE = ASYNCHRONOUS_COMMIT", Case.Sensitive, "the distributed group starts asynchronous");
         script.ShouldContain("LISTENER_URL = N'tcp://contoso-mi.abc123.database.windows.net:5022;Server=[contoso-mi]'");
         ManagedInstanceLink.Script(setup with { InstanceCertificate = null, Synchronous = false }).ShouldSatisfyAllConditions(
             s => s.ShouldNotContain("FROM BINARY"),
@@ -116,6 +117,7 @@ public sealed class ManagedInstanceLinkTests(SqlServerTestServer server)
     }
 
     [Fact]
+    [Feature("XFER-0051")]
     public async Task Missing_setups_are_refused()
     {
         await Should.ThrowAsync<ArgumentNullException>(() => ManagedInstanceLink.CreateCertificateAsync(server.ConnectionString(), null!, Ct));

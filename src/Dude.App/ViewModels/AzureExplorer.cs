@@ -270,7 +270,7 @@ public sealed partial class AzureExplorerViewModel : DudeDocument
 
     private static AzureNode ResourceNode(AzureResource resource) =>
         new(AzureNodeKind.Resource, resource.Name,
-            string.Join(" · ", new[] { Loc.Instance["AzureX.Kind." + resource.Kind], resource.Location, resource.Detail }.Where(t => !string.IsNullOrEmpty(t))))
+            string.Join(" · ", new[] { Loc.Instance["AzureX.Kind." + resource.Kind], resource.Location, resource.Detail, resource.Endpoint }.Where(t => !string.IsNullOrEmpty(t))))
         { Resource = resource };
 
     private bool Matches(string text) => Search.Trim().Length == 0 || text.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase);
@@ -353,7 +353,6 @@ public sealed partial class AzureExplorerViewModel : DudeDocument
             User = driver == "sqlserver" ? null : account.UserName,
             PasswordSource = PasswordSource.AzureEntra,
             Cloud = new CloudSignIn { AzureAccountId = account.Id, AzureTenantId = Scope.TenantId },
-            Properties = new Dictionary<string, string>(driver == "sqlserver" ? [new("authentication", "entra-token")] : [], StringComparer.OrdinalIgnoreCase),
             Tls = new Sdk.Connections.TlsSettings { Mode = Sdk.Connections.TlsMode.Require },
             ReadOnly = node.Item?.Kind is FabricItemKind.Datamart or FabricItemKind.SqlEndpoint,
             Folder = folder,

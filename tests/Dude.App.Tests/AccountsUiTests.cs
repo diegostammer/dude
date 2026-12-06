@@ -11,7 +11,7 @@ namespace Dude.App.Tests;
 public class AccountsUiTests
 {
     [AvaloniaFact]
-    [Feature("CONN-0008", "CONN-0298", "CONN-0299", "CONN-0286", "CONN-0287")]
+    [Feature("CONN-0008", "CONN-0298", "CONN-0009", "CONN-0299")]
     public async Task Accounts_link_microsoft_accounts_of_a_custom_cloud_and_github_accounts()
     {
         using var stub = new AzureStub();

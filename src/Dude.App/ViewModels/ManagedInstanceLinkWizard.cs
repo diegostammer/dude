@@ -67,8 +67,8 @@ public sealed partial class ManagedInstanceLinkViewModel : DudeDocument
 
     partial void OnSourceChanged(DataSource? value)
     {
-        SourceEndpoint = value is null ? string.Empty : $"TCP://{value.Host}:5022";
-        Databases = value?.Database ?? string.Empty;
+        SourceEndpoint = $"TCP://{value!.Host}:5022"; // the list never chooses "none"
+        Databases = value.Database ?? string.Empty;
     }
 
     /// <summary>Chooses an instance found in the Azure explorer (and its account and directory).</summary>
@@ -90,7 +90,7 @@ public sealed partial class ManagedInstanceLinkViewModel : DudeDocument
         DistributedGroup = LinkName.Trim(),
         InstanceAvailabilityGroup = LinkName.Trim() + "_mi_ag",
         InstanceName = instance.Name,
-        InstanceHost = instance.Host ?? instance.Name,
+        InstanceHost = instance.Host!, // a managed instance listed by Resource Manager has its host
         SourceEndpoint = SourceEndpoint.Trim(),
         InstanceCertificate = instanceCertificate,
         MasterKeyPassword = MasterKeyPassword,

@@ -59,6 +59,9 @@ public sealed record AzureResource(AzureResourceKind Kind, string Id, string Nam
         _ => "sqlserver",
     };
 
+    /// <summary>Where clients connect, "host:port" (null while the service shows none, as an Arc instance still being created).</summary>
+    public string? Endpoint => CanConnect ? $"{Host}:{Port.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : null;
+
     /// <summary>Whether DUDE can open a connection to it (a host is known).</summary>
     public bool CanConnect => Host is { Length: > 0 };
 
