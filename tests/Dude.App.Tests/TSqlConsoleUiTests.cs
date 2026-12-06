@@ -36,6 +36,9 @@ internal sealed class FakeSqlServerDriver : IDriver
 
     public bool BreakCloses { get; set; } = true;
 
+    /// <summary>When set, new sessions are refused (the server is gone).</summary>
+    public bool RefuseConnections { get; set; }
+
     /// <summary>How many sessions were opened.</summary>
     public int Opened { get; private set; }
 
@@ -49,6 +52,11 @@ internal sealed class FakeSqlServerDriver : IDriver
 
     public Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default)
     {
+        if (RefuseConnections)
+        {
+            throw new InvalidOperationException("The server refused the connection.");
+        }
+
         Opened++;
         return Task.FromResult<IDbSession>(new Session(this));
     }
@@ -264,6 +272,12 @@ public class TSqlConsoleUiTests
         (driver.BreakCloses, breaks) = (false, 0);
         u.Click(h.In<Button>(console, T("Console.RunScript")));
         await Until(() => !console.IsRunning && console.Output[^1].StartsWith("BeginExecuteReader", StringComparison.Ordinal), "the failure");
+        driver.Opened.ShouldBe(2);
+
+        // Lost again, and the server is gone: the run connects once more, is refused, and says so.
+        (driver.BreakCloses, driver.RefuseConnections, breaks) = (true, true, 0);
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Output[^1] == "The server refused the connection.", "the refusal");
         driver.Opened.ShouldBe(2);
     }
 }
