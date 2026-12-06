@@ -134,9 +134,9 @@ public sealed partial class MainWindowViewModel
     /// <summary>Opens a new main window with a console on <paramref name="source"/>.</summary>
     public void OpenInNewWindow(DataSource source)
     {
-        if (Windows?.Open().DataContext is MainWindowViewModel window)
+        if (Windows is { } windows)
         {
-            window.OpenConsole(source);
+            ViewModelOf(windows.Open()).OpenConsole(source); // every main window has its view model
         }
     }
 
@@ -236,9 +236,47 @@ public sealed partial class MainWindowViewModel
     private async Task<string?> PickModelOrScript() =>
         FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(Loc.Instance["SchemaCompare.Browse"], false).ConfigureAwait(true) is [var file, ..] ? file : null;
 
-    /// <summary>Opens the administration tab the explorer asked for.</summary>
+    /// <summary>
+    /// The administration tabs by kind, each made from the window, the data source and the node it was asked from. A
+    /// table rather than a switch: a string switch this long dispatches on hashes, whose collision branches never run.
+    /// </summary>
+    private static readonly Dictionary<string, Func<MainWindowViewModel, DataSource, ExplorerNode, DudeDocument>> AdminTabs = new(StringComparer.Ordinal)
+    {
+        ["roles"] = (vm, source, _) => vm.Roles(source),
+        ["health"] = (vm, source, _) => vm.Admin(new HealthViewModel(vm._services, source)),
+        ["grants"] = (vm, source, node) => node switch
+        {
+            ObjectNode o => vm.Privileges(o.EffectiveSource, o.Model.Kind.ToString(), o.Model.Path),
+            _ => vm.Privileges(source, "Database", [((DatabaseNode)node).Info.Name]),
+        },
+        [ServerStatusViewModel.KindName] = (vm, source, _) => new ServerStatusViewModel(vm._services, source),
+        [ServerVariablesViewModel.KindName] = (vm, source, _) => vm.Variables(source),
+        [PerformanceDashboardViewModel.KindName] = (vm, source, _) => new PerformanceDashboardViewModel(vm._services, source),
+        [MySqlUsersViewModel.KindName] = (vm, source, _) => vm.Accounts(source),
+        [MySqlReportsViewModel.KindName] = (vm, source, _) => vm.Reports(source),
+        [MySqlInspectorViewModel.KindName] = (vm, source, node) => vm.Inspector(source, ((ObjectNode)node).Model.SchemaName!, // a database or a table in one
+            ((ObjectNode)node).Model.Kind == Sdk.Metadata.ObjectKind.Schema ? null : ((ObjectNode)node).Model.Name),
+        [ShapefileImportViewModel.KindName] = (vm, source, node) => vm.Admin(new ShapefileImportViewModel(vm._services, source, ((ObjectNode)node).Model.SchemaName!,
+            ((ObjectNode)node).Model.Kind == Sdk.Metadata.ObjectKind.Schema ? null : ((ObjectNode)node).Model.Name)
+        {
+            PickFile = async title => vm.FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(title, false).ConfigureAwait(true) is [var file, ..] ? file : null,
+        }),
+        [MySqlServerControlViewModel.KindName] = (vm, source, _) => vm.ServerControl(source),
+        [MySqlPerformanceSetupViewModel.KindName] = (vm, source, _) => vm.Admin(new MySqlPerformanceSetupViewModel(vm._services, source)),
+        [MySqlMaintenanceViewModel.KindName] = (vm, source, node) => vm.Admin(new MySqlMaintenanceViewModel(vm._services, source, node switch
+        {
+            DatabaseNode d => d.Info.Name,
+            ObjectNode o => o.Model.Path.FirstOrDefault(),
+            _ => null,
+        })
+        { AskText = (title, text) => vm.Prompt.AskAsync(title, text) }),
+        ["usages"] = (vm, _, node) => vm.Usages(((ObjectNode)node).EffectiveSource, ((ObjectNode)node).Model.Path),
+    };
+
+    /// <summary>Opens the administration tab the explorer asked for (the node's objects for a kind it does not know).</summary>
     public DudeDocument OpenAdmin(string kind, ExplorerNode node)
     {
+        ArgumentNullException.ThrowIfNull(kind);
         ArgumentNullException.ThrowIfNull(node);
         var explorer = Factory.Explorer;
         var source = explorer.SelectedSource?.Source ?? node switch
@@ -247,39 +285,7 @@ public sealed partial class MainWindowViewModel
             DatabaseNode d => d.Source.Source,
             _ => ((DataSourceNode)node).Source,
         };
-        DudeDocument document = kind switch
-        {
-            "roles" => Roles(source),
-            "health" => Admin(new HealthViewModel(_services, source)),
-            "grants" => node switch
-            {
-                ObjectNode o => Privileges(o.EffectiveSource, o.Model.Kind.ToString(), o.Model.Path),
-                _ => Privileges(source, "Database", [((DatabaseNode)node).Info.Name]),
-            },
-            ServerStatusViewModel.KindName => new ServerStatusViewModel(_services, source),
-            ServerVariablesViewModel.KindName => Variables(source),
-            PerformanceDashboardViewModel.KindName => new PerformanceDashboardViewModel(_services, source),
-            MySqlUsersViewModel.KindName => Accounts(source),
-            MySqlReportsViewModel.KindName => Reports(source),
-            MySqlInspectorViewModel.KindName => Inspector(source, ((ObjectNode)node).Model.SchemaName!, // a database or a table in one
-                ((ObjectNode)node).Model.Kind == Sdk.Metadata.ObjectKind.Schema ? null : ((ObjectNode)node).Model.Name),
-            ShapefileImportViewModel.KindName => Admin(new ShapefileImportViewModel(_services, source, ((ObjectNode)node).Model.SchemaName!,
-                ((ObjectNode)node).Model.Kind == Sdk.Metadata.ObjectKind.Schema ? null : ((ObjectNode)node).Model.Name)
-            {
-                PickFile = async title => FileDialogs is { } dialogs && await dialogs.OpenFilesAsync(title, false).ConfigureAwait(true) is [var file, ..] ? file : null,
-            }),
-            MySqlServerControlViewModel.KindName => ServerControl(source),
-            MySqlPerformanceSetupViewModel.KindName => Admin(new MySqlPerformanceSetupViewModel(_services, source)),
-            MySqlMaintenanceViewModel.KindName => Admin(new MySqlMaintenanceViewModel(_services, source, node switch
-            {
-                DatabaseNode d => d.Info.Name,
-                ObjectNode o => o.Model.Path.FirstOrDefault(),
-                _ => null,
-            })
-            { AskText = (title, text) => Prompt.AskAsync(title, text) }),
-            "usages" => Usages(((ObjectNode)node).EffectiveSource, ((ObjectNode)node).Model.Path),
-            _ => ObjectListViewModel.For(node),
-        };
+        var document = AdminTabs.TryGetValue(kind, out var open) ? open(this, source, node) : ObjectListViewModel.For(node);
         return Factory.OpenDocument(document);
     }
 }

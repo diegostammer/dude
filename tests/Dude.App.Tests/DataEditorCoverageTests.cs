@@ -217,6 +217,8 @@ public sealed class DataEditorCoverageTests(PostgresUi pg) : IAsyncDisposable
         h.ViewModel.Creators[GeoMapViewModel.KindName](opened.Id).ShouldBeNull();
         Should.Throw<ArgumentNullException>(() => new GeoMapViewModel("t", "d", null!));
         ShapeMap.HitTest([], new Avalonia.Size(10, 10), default).ShouldBeNull();
+        var point = Dude.Tools.Values.Geometry.Parse("POINT(1 2)")!.Select(s => new MapShape(s, false)).ToList();
+        ShapeMap.HitTest(point, new Avalonia.Size(100, 100), new Avalonia.Point(-500, -500)).ShouldBeNull("far from the only point");
         new ShapeMap { SelectedIndex = 2 }.SelectedIndex.ShouldBe(2);
     }
 }

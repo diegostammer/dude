@@ -363,6 +363,33 @@ public class ShellCoverageTests
 public class AppStartTests
 {
     [AvaloniaFact]
+    public void The_application_starts_without_command_line_options_or_without_light_edit()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dude-ui-tests", Guid.NewGuid().ToString("N"));
+        var platform = new Dude.Core.Platform.HostPlatform();
+        try
+        {
+            foreach (var options in new[] { null, new Dude.Core.Cli.CommandLineOptions() })
+            {
+                using var services = new AppServices(Dude.Core.Platform.AppPaths.Resolve(platform, Path.Combine(root, Guid.NewGuid().ToString("N"))), platform, "0.1.0-test");
+                App.StartupOptions = options;
+                var window = ((App)Application.Current!).Start(services, _ => { }, () => { });
+                ((MainWindowViewModel)window.DataContext!).IsLightEdit.ShouldBeFalse();
+                window.Close();
+            }
+        }
+        finally
+        {
+            App.StartupOptions = null;
+            Localization.Loc.Instance.SetLanguage("en");
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [AvaloniaFact]
     public async Task The_application_starts_its_windows_opens_the_command_line_and_takes_a_screenshot()
     {
         var root = Path.Combine(Path.GetTempPath(), "dude-ui-tests", Guid.NewGuid().ToString("N"));

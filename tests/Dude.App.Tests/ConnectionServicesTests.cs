@@ -134,6 +134,20 @@ public class ConnectionServicesTests
     }
 
     [Fact]
+    [Feature("CONN-0188")]
+    public void A_secret_saved_before_the_first_master_password_asks_for_one_when_someone_listens()
+    {
+        using var s = new Services();
+        var vault = new PasswordVault(s.Paths, new HostPlatform(), () => PasswordStorage.MasterPassword) { Protectors = TestKeychain.Protectors(s.Paths) };
+        vault.Set("a", "1"); // nobody listens yet
+        var asked = 0;
+        vault.MasterPasswordNeeded += (_, _) => asked++;
+        vault.Set("b", "2");
+        asked.ShouldBe(1);
+        vault.Get("a").ShouldBe("1");
+    }
+
+    [Fact]
     [Feature("CONN-0190")]
     public void A_vault_that_cannot_open_says_why_and_stops_asking()
     {

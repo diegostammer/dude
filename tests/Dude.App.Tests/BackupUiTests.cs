@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
+using Dude.Core.Connections;
 using Dude.Core.Tasks;
 using static Dude.App.Tests.BackupUserExtensions;
 using static Dude.App.Tests.ExplorerUserExtensions;
@@ -252,6 +253,7 @@ public class BackupUiTests(PostgresUi pg)
             await u.ExpandSource(h, "Shop");
             u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.BackUp"));
             var backup = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<BackupDocumentViewModel>();
+            backup.ServerProduct.ShouldNotBeNull("the connected server says what it is");
             u.Pick(T("Backup.Method"), T("Backup.BuiltIn"));
             u.Check(schema);
             u.Pick(T("Backup.Consistency"), T("Backup.Consistency.Lock"));
@@ -282,6 +284,17 @@ public class BackupUiTests(PostgresUi pg)
             u.Click(u.Find<Button>(T("Restore.Run")));
             restore.Status.ShouldBe(T("Restore.BuiltInPlainOnly"));
             restore.StatusIsError.ShouldBeTrue();
+
+            // A data source not connected yet, or not in the explorer at all, has no server to tell.
+            var idle = h.Services.DataSources.Save(new DataSource { Name = "Idle", Host = "127.0.0.1", Port = 1 });
+            h.ViewModel.Factory.Explorer.Rebuild();
+            h.ViewModel.Factory.CloseTab(backup); // one backup tab at a time
+            foreach (var other in new[] { idle, new DataSource { Name = "Elsewhere" } })
+            {
+                var unknown = h.ViewModel.OpenTool(new ToolRequest(ExplorerToolViewModel.BackupTool, other, null, null)).ShouldBeOfType<BackupDocumentViewModel>();
+                unknown.ServerProduct.ShouldBeNull(other.Name);
+                h.ViewModel.Factory.CloseTab(unknown);
+            }
         }
         finally
         {
