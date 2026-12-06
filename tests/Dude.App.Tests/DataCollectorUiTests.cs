@@ -140,6 +140,7 @@ public sealed class DataCollectorUiTests(SqlServerTestServer server) : SqlServer
             u.Click(u.Find<Button>(T("Collector.SaveWarehouse")));
             tool.Status.ShouldBe(T("Ms.Incomplete"));
             u.Fill(T("Collector.CacheWindow"), "2");
+            u.Fill(T("Collector.WarehouseServer"), serverName);
             u.Fill(T("Collector.CacheDirectory"), "/var/opt/mssql/data/dc");
             u.Click(u.Find<Button>(T("Collector.SaveWarehouse")));
             await Ran(u, tool, 4);
@@ -202,7 +203,15 @@ public sealed class DataCollectorUiTests(SqlServerTestServer server) : SqlServer
             u.Click(u.Find<Button>(T("Collector.Start")));
             await Ran(u, tool);
             (await JobsAsync()).ShouldContain("collection_set_2_collection");
-            u.Find<Button>(T("Collector.Upload")).IsEnabled.ShouldBe(tool.Set.IsRunning);
+
+            // Running (marked so: on Linux its collection job ends at once), its cached data is uploaded on demand.
+            await Server.ExecuteAsync("UPDATE msdb.dbo.syscollector_collection_sets_internal SET is_running = 1 WHERE collection_set_id = 2;");
+            u.Click(u.Find<Button>(T("Monitor.Refresh")));
+            await Until(() => !tool.IsBusy && tool.Set?.IsRunning == true, "the running set");
+            u.Click(u.Find<Button>(T("Collector.Upload")));
+            await Until(() => h.ViewModel.Confirm.IsOpen, "the confirmation");
+            h.ViewModel.Confirm.Message.ShouldContain("sp_syscollector_upload_collection_set @collection_set_id = 2;");
+            await Ran(u, tool);
             u.Click(u.Find<Button>(T("Collector.Stop")));
             await Ran(u, tool);
             tool.Set.IsRunning.ShouldBeFalse();
@@ -219,6 +228,7 @@ public sealed class DataCollectorUiTests(SqlServerTestServer server) : SqlServer
             tool.Waits.Columns[1].ShouldBe(T("MsReports.Col.wait_type"));
             tool.Counters.Rows.Single().ShouldBe(["dbhost", @"\SQLServer:General Statistics\User Connections", "20.00", "30.00"]);
             tool.Queries.Rows.Single().ShouldBe(["dbhost", "SELECT * FROM dbo.Orders", "12", "5000", "10000", "300", "3"]);
+            u.Click(u.Find<TabItem>(T("Collector.ServerActivity")));
             u.Click(u.Find<TabItem>(T("Collector.DiskUsage")));
             u.Find<Avalonia.Controls.DataGrid>(T("Collector.DiskUsage")).ShouldNotBeNull();
             u.Click(u.Find<TabItem>(T("Collector.QueryStatistics")));

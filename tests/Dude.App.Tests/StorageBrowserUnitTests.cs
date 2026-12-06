@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Avalonia.Headless.XUnit;
 using Dude.App.ViewModels;
 using Dude.Core.CloudServices;
+using Dude.Testing.Azure;
 using Dude.Tools.SqlServer;
 using static Dude.App.Tests.ConnectionUserExtensions;
 
@@ -202,6 +205,78 @@ public sealed class StorageBrowserUnitTests
         again.ViewModel.RestoreSession(session);
         Harness.Pump();
         again.ViewModel.Factory.OpenDocuments.OfType<AzureStorageViewModel>().ShouldHaveSingleItem();
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0312")]
+    public async Task The_subscription_storage_account_suffix_and_container_are_chosen_in_the_storage_tab()
+    {
+        using var stub = new AzureStub();
+        using var h = new Harness();
+        var u = new User(h);
+        h.Services.UseStub(stub);
+        JsonNode Account(string name, string suffix) => new JsonObject
+        {
+            ["id"] = "/subscriptions/sub-prod/resourceGroups/rg-data/providers/Microsoft.Storage/storageAccounts/" + name,
+            ["name"] = name,
+            ["properties"] = new JsonObject { ["primaryEndpoints"] = new JsonObject { ["blob"] = $"https://{name}.blob.{suffix}/" } },
+        };
+        stub.Overrides.Add(("GET", "arm.stub.test", new Regex("/providers/Microsoft.Storage/storageAccounts$"), _ => StubAnswer.Json(200, new JsonObject
+        {
+            ["value"] = new JsonArray(Account("acct", "core.windows.net"), Account("govacct", "core.usgovcloudapi.net")),
+        })));
+        stub.Overrides.Add(("POST", "arm.stub.test", new Regex("/listKeys$"), _ => StubAnswer.Json(200, new JsonObject
+        {
+            ["keys"] = new JsonArray(new JsonObject { ["keyName"] = "key1", ["value"] = Key }),
+        })));
+        var blobs = new Blobs(stub.Router);
+        h.Services.CloudHandler = blobs;
+        await h.Services.LinkAsync();
+
+        u.RunCommand("Cmd.AzureStorage");
+        var storage = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<AzureStorageViewModel>().Storage;
+        u.Pick(T("Storage.Auth"), T("Storage.Auth.MicrosoftAccount"));
+        await Until(() => storage.Scope.Tenant is not null, "the directories");
+        u.Click(u.Find<Avalonia.Controls.Button>(T("Deploy.LoadSubscriptions")));
+        await Until(() => !storage.IsBusy && storage.StorageAccount is not null, "the storage accounts");
+        u.Pick(T("Deploy.Subscription"), "Production (sub-prod)");
+        await Until(() => !storage.IsBusy && storage.StorageAccounts.Count == 2, "the storage accounts");
+
+        // Another cloud's account brings its storage suffix; the suffix can be typed too.
+        u.Pick(T("Storage.StorageAccounts"), "govacct");
+        storage.Account.ShouldBe("govacct");
+        storage.Suffix.ShouldBe("core.usgovcloudapi.net");
+        u.Pick(T("Storage.StorageAccounts"), "acct");
+        storage.Suffix.ShouldBe("core.windows.net");
+        u.Fill(T("Storage.Suffix"), "core.windows.net");
+
+        // Connected with the key listKeys gives, then a container chosen from the list shows its blobs.
+        u.Click(u.Find<Avalonia.Controls.Button>(T("Storage.Connect")));
+        await Until(() => !storage.IsBusy && storage.Containers.Count == 2, "the containers");
+        storage.AccountKey.ShouldBe(Key);
+        u.Pick(T("Backup.Container"), "c2");
+        await Until(() => !storage.IsBusy && storage.Items.Count == 1, "the blobs of c2");
+        blobs.Requests.Last().ShouldContain("/c2?");
+        storage.Items.Single().Name.ShouldBe("x.bak");
+    }
+
+    /// <summary>The blob service of every account (two containers, one blob each); the rest goes to the Azure stub.</summary>
+    private sealed class Blobs(HttpMessageHandler arm) : DelegatingHandler(arm)
+    {
+        public List<string> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (!request.RequestUri!.Host.Contains(".blob.", StringComparison.Ordinal))
+            {
+                return base.SendAsync(request, cancellationToken);
+            }
+
+            Requests.Add(request.RequestUri.PathAndQuery);
+            return Task.FromResult(request.RequestUri.Query.Contains("restype=container", StringComparison.Ordinal)
+                ? Xml("<EnumerationResults><Blobs><Blob><Name>x.bak</Name><Properties><Last-Modified>Sun, 06 Dec 2026 10:30:00 GMT</Last-Modified><Content-Length>3</Content-Length></Properties></Blob></Blobs></EnumerationResults>")
+                : Xml("<EnumerationResults><Containers><Container><Name>c1</Name></Container><Container><Name>c2</Name></Container></Containers></EnumerationResults>"));
+        }
     }
 
     private sealed class Scripted(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler

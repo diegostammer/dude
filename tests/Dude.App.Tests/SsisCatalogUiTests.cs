@@ -205,7 +205,7 @@ public sealed class SsisCatalogUiTests(SqlServerTestServer server) : SqlServerTo
             tool.Status.ShouldBe(T("Ms.Incomplete"));
             u.TypeInto(T("Ssis.VariableName"), "Server");
             u.TypeInto(T("Ssis.VariableValue"), "prod-sql");
-            u.TypeInto(T("Agent.Description"), "The production server");
+            u.TypeInto(u.Find<TextBox>(T("Agent.Description")), "The production server");
             u.Click(u.Find<Button>(T("Ssis.AddVariable")));
             await Until(() => h.ViewModel.Confirm.IsOpen, "the confirmation");
             h.ViewModel.Confirm.Message.ShouldContain("DECLARE @value sql_variant = CAST(N'prod-sql' AS nvarchar(4000));");
@@ -316,6 +316,7 @@ public sealed class SsisCatalogUiTests(SqlServerTestServer server) : SqlServerTo
             tool.Executions.Single().End.ShouldBeEmpty();
             tool.Executions.Single().ExecutedAs.ShouldBe("sa");
             u.Find<Button>(T("Agent.Stop")).IsEnabled.ShouldBeFalse();
+            u.Click(u.Find<TabItem>(T("Ssis.Executions")));
             var executions = u.Find<DataGrid>(T("Ssis.Executions"));
             u.ClickCell(executions, 0, T("Ssis.Package"));
             await Until(() => !tool.IsBusy && tool.Messages.Rows.Count == 1, "the messages");
@@ -339,6 +340,8 @@ public sealed class SsisCatalogUiTests(SqlServerTestServer server) : SqlServerTo
             await Until(() => !tool.IsBusy && tool.Executions.Count == 2, "the report");
             tool.Executions[0].Status.ShouldBe(T("Ssis.Status.7"));
             tool.Executions[0].End.ShouldNotBeEmpty();
+            u.Click(u.Find<Button>(T("Monitor.Refresh")));
+            await Until(() => !tool.IsBusy && tool.Executions.Count == 2, "the reload");
 
             // A catalog property: the retention window, then a name the catalog does not know.
             u.Click(u.Find<TabItem>(T("Properties.Title")));
