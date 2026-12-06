@@ -348,6 +348,12 @@ public class ConnectivityUiTests
         u.Click(T("Found.Add"));
         h.Services.DataSources.FindByName("Billing")!.Folder.ShouldBe("Imported");
 
+        // That list reopens with the session too, read again from its file.
+        h.ViewModel.Windows!.SaveSession();
+        var again = h.ViewModel.Windows.Open(h.Services.Session.Load().Windows.Single(), show: true);
+        ((MainWindowViewModel)again.DataContext!).Factory.OpenDocuments.OfType<FoundDatabasesViewModel>().ShouldContain(f => f.Items.Any(i => i.Name == "Billing"));
+        again.Close();
+
         // A folder that does not exist is reported; an empty one shows that nothing was found.
         u.RunCommand("Cmd.FindDatabases");
         u.AnswerPrompt(Path.Combine(h.Root, "nowhere"));
@@ -356,5 +362,22 @@ public class ConnectivityUiTests
         u.RunCommand("Cmd.FindDatabases");
         u.AnswerPrompt(empty);
         u.Find<TextBlock>(T("Found.None")).ShouldNotBeNull();
+    }
+
+    [AvaloniaFact]
+    public void A_problem_without_a_fix_no_connect_by_choice_and_no_usage_change_nothing()
+    {
+        using var h = new Harness();
+        var problem = new ProblemItem("text");
+        problem.HasFix.ShouldBeFalse();
+        problem.Fix();
+        var editor = new DataSourceEditorViewModel(h.Services, null) { UsesUrl = true };
+        editor.ConnectBy = null!;
+        editor.UsesUrl.ShouldBeFalse("no choice connects by the fields");
+        var shown = h.Services.DataSources.Save(new DataSource { Name = "Shown" });
+        var manager = new DataSourcesManagerViewModel(h.Services, x => new DataSourceEditorViewModel(h.Services, x));
+        manager.SelectedSource = manager.Sources.Single(x => x.Id == shown.Id);
+        manager.OpenUsage(null);
+        manager.SelectedSource.ShouldNotBeNull().Id.ShouldBe(shown.Id);
     }
 }
