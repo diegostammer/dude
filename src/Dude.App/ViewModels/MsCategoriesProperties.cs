@@ -225,9 +225,15 @@ public static partial class MsCategories
             SELECT SUSER_SNAME(owner_sid), recovery_model_desc, CAST(compatibility_level AS nvarchar(10)), page_verify_option_desc, user_access_desc,
               is_auto_close_on, is_auto_shrink_on, is_auto_create_stats_on, is_auto_update_stats_on, is_auto_update_stats_async_on, is_read_only,
               snapshot_isolation_state, is_read_committed_snapshot_on, is_trustworthy_on,
-              (SELECT COUNT(*) FROM sys.change_tracking_databases c WHERE c.database_id = d.database_id)
+              (SELECT COUNT(*) FROM sys.change_tracking_databases c WHERE c.database_id = d.database_id),
+              ISNULL(CAST(DATABASEPROPERTYEX(name, 'IsAutomaticIndexCompactionOn') AS nvarchar(5)), '')
             FROM sys.databases d WHERE name = {S(database)}
             """, "master").ConfigureAwait(true)).Rows[0];
+        var compaction = current[15]; // empty where the server has no automatic index compaction (before 2025)
+        var azure = vm.EngineEdition is 5 or 8;
+        var timeZone = await vm.ValueAsync("SELECT CAST(value AS nvarchar(128)) FROM sys.database_scoped_configurations WHERE name = 'TIME_ZONE'", database).ConfigureAwait(true);
+        var hasTimeZone = azure || timeZone.Length > 0; // a database time zone: Azure SQL Database and Managed Instance
+        var zones = hasTimeZone ? await vm.NamesAsync("SELECT name FROM sys.time_zone_info ORDER BY name", "master").ConfigureAwait(true) : [];
         var queryStore = vm.Major >= 13
             ? await vm.ValueAsync("SELECT actual_state_desc FROM sys.database_query_store_options", database).ConfigureAwait(true)
             : string.Empty;
@@ -275,6 +281,16 @@ public static partial class MsCategories
                 statements.Add($"ALTER DATABASE {name} SET QUERY_STORE = {OnOff(t.On("query_store"))};");
             }
 
+            if (compaction.Length > 0 && Changed(t, "compaction"))
+            {
+                statements.Add($"ALTER DATABASE {name} SET AUTOMATIC_INDEX_COMPACTION = {OnOff(t.On("compaction"))};");
+            }
+
+            if (hasTimeZone && Changed(t, "time_zone"))
+            {
+                statements.Add($"USE {name}; ALTER DATABASE SCOPED CONFIGURATION SET TIME_ZONE = {(t["time_zone"] == "LOCAL" ? "LOCAL" : S(t["time_zone"]))};");
+            }
+
             if (Changed(t, "read_only"))
             {
                 statements.Add($"ALTER DATABASE {name} SET {(t.On("read_only") ? "READ_ONLY" : "READ_WRITE")} WITH ROLLBACK IMMEDIATE;");
@@ -298,6 +314,8 @@ public static partial class MsCategories
             Check("change_tracking", "CHANGE_TRACKING", current[14] != "0"),
             Text("retention", "CHANGE_RETENTION (DAYS)", "2").When(t => t.On("change_tracking") && current[14] == "0"),
             Check("query_store", "QUERY_STORE", queryStore is "READ_WRITE" or "READ_ONLY").When(_ => vm.Major >= 13),
+            Check("compaction", "AUTOMATIC_INDEX_COMPACTION", compaction == "1").When(_ => compaction.Length > 0),
+            Choice("time_zone", "TIME_ZONE", ["LOCAL", .. zones], timeZone.Length > 0 ? timeZone : "LOCAL").When(_ => hasTimeZone),
         ]);
     }
 }

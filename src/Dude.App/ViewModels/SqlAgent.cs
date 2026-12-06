@@ -95,6 +95,10 @@ public sealed partial class SqlAgentViewModel : SqlServerToolDocument
 
     public static IReadOnlyList<string> Comparators { get; } = [">", "<", "="];
 
+    /// <summary>Where an Integration Services step's package is stored.</summary>
+    public static IReadOnlyList<Choice<SsisPackageSource>> PackageSources { get; } =
+        [.. Enum.GetValues<SsisPackageSource>().Select(a => new Choice<SsisPackageSource>(a, Loc.Instance["Agent.Package." + a]))];
+
     /// <summary>A moment as the lists show it (empty for none).</summary>
     internal static string When(DateTime? moment) => moment is { } m && m > DateTime.MinValue ? m.ToString("g", CultureInfo.CurrentCulture) : string.Empty;
 
@@ -542,6 +546,16 @@ public sealed partial class SqlAgentViewModel : SqlServerToolDocument
             await QueryAsync(SqlAgent.SaveAlert(alert)).ConfigureAwait(true);
             await RefreshAsync().ConfigureAwait(true);
         }, Loc.Instance.Format("Agent.Saved", alert.Name));
+
+    /// <summary>Opens the statements that save the selected alert in a console.</summary>
+    [RelayCommand]
+    public void ScriptAlert()
+    {
+        if (SelectedAlert is { } alert)
+        {
+            OpenConsole?.Invoke(SqlAgent.SaveAlert(alert));
+        }
+    }
 
     [RelayCommand]
     public Task DeleteAlert() => SelectedAlert is not { } alert ? Task.CompletedTask : Remove(alert.LoadedName, SqlAgent.DeleteAlert, () => Alerts.Remove(alert));

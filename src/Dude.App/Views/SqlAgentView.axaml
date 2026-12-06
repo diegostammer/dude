@@ -97,11 +97,33 @@
                 <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Agent.StepType}" />
                 <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).Subsystems}"
                           SelectedItem="{Binding Subsystem}" AutomationProperties.Name="{l:Tr Agent.StepType}" />
-                <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Agent.Database}" />
+                <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Agent.Database}" IsVisible="{Binding IsTsql}" />
                 <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).Databases}"
-                          SelectedItem="{Binding Database}" AutomationProperties.Name="{l:Tr Agent.Database}" />
+                          SelectedItem="{Binding Database}" IsVisible="{Binding IsTsql}" AutomationProperties.Name="{l:Tr Agent.Database}" />
+                <Grid Grid.Row="2" Grid.ColumnSpan="2" Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" IsVisible="{Binding IsAnalysis}">
+                  <TextBlock Classes="label" Text="{l:Tr Agent.AnalysisServer}" />
+                  <TextBox Grid.Column="1" Text="{Binding Server}" AutomationProperties.Name="{l:Tr Agent.AnalysisServer}" />
+                  <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Agent.AnalysisDatabase}" />
+                  <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Database}" AutomationProperties.Name="{l:Tr Agent.AnalysisDatabase}" />
+                </Grid>
+                <Grid Grid.Row="2" Grid.ColumnSpan="2" Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" IsVisible="{Binding IsSsis}">
+                  <TextBlock Classes="label" Text="{l:Tr Agent.PackageSource}" />
+                  <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:SqlAgentViewModel.PackageSources}" SelectedValueBinding="{ReflectionBinding Value}"
+                            SelectedValue="{Binding PackageSource}" MinWidth="220" AutomationProperties.Name="{l:Tr Agent.PackageSource}" />
+                  <TextBlock Grid.Row="1" Classes="label" Text="{l:Tr Agent.PackageServer}" />
+                  <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Server}" AutomationProperties.Name="{l:Tr Agent.PackageServer}" />
+                  <TextBlock Grid.Row="2" Classes="label" Text="{l:Tr Agent.PackagePath}" />
+                  <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding PackagePath}" PlaceholderText="\SSISDB\…\….dtsx" AutomationProperties.Name="{l:Tr Agent.PackagePath}" />
+                  <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Agent.EnvironmentReference}" IsVisible="{Binding IsCatalogPackage}" />
+                  <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding EnvironmentReference}" IsVisible="{Binding IsCatalogPackage}" Width="130" HorizontalAlignment="Left"
+                           AutomationProperties.Name="{l:Tr Agent.EnvironmentReference}" />
+                  <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Agent.PackageParameters}" VerticalAlignment="Top" IsVisible="{Binding IsCatalogPackage}" />
+                  <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding PackageParameters}" AcceptsReturn="True" Height="54" IsVisible="{Binding IsCatalogPackage}"
+                           FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="$Project::name=value" AutomationProperties.Name="{l:Tr Agent.PackageParameters}" />
+                  <CheckBox Grid.Row="5" Grid.Column="1" IsChecked="{Binding Use32Bit}" Content="{l:Tr Agent.Use32Bit}" AutomationProperties.Name="{l:Tr Agent.Use32Bit}" />
+                </Grid>
                 <TextBlock Grid.Row="3" Classes="label" Text="{l:Tr Agent.Command}" VerticalAlignment="Top" />
-                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Command}" AcceptsReturn="True" Height="70" TextWrapping="NoWrap"
+                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Command}" AcceptsReturn="True" Height="70" TextWrapping="NoWrap" IsReadOnly="{Binding IsSsis}"
                          FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Agent.Command}" />
                 <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr Agent.InsertToken}" />
                 <ComboBox Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static t:SqlAgent.Tokens}"
@@ -264,7 +286,7 @@
           </DockPanel>
           <ScrollViewer Grid.Column="2" IsVisible="{Binding HasAlert}">
             <StackPanel DataContext="{Binding SelectedAlert}" x:DataType="t:AgentAlert" Spacing="4">
-              <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+              <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Classes="label" Text="{l:Tr Agent.Name}" />
                 <TextBox Grid.Column="1" Text="{Binding Name}" AutomationProperties.Name="{l:Tr Agent.Name}" />
                 <CheckBox Grid.Row="1" Grid.Column="1" IsChecked="{Binding Enabled}" Content="{l:Tr Agent.Enabled}" AutomationProperties.Name="{l:Tr Agent.Enabled}" />
@@ -302,6 +324,11 @@
                 </WrapPanel>
                 <TextBlock Grid.Row="10" Classes="label" Text="{l:Tr Agent.AlertMessage}" />
                 <TextBox Grid.Row="10" Grid.Column="1" Text="{Binding Message}" AutomationProperties.Name="{l:Tr Agent.AlertMessage}" />
+                <TextBlock Grid.Row="11" Classes="label" Text="{l:Tr Agent.WmiNamespace}" IsVisible="{Binding IsWmi}" />
+                <TextBox Grid.Row="11" Grid.Column="1" Text="{Binding WmiNamespace}" IsVisible="{Binding IsWmi}" AutomationProperties.Name="{l:Tr Agent.WmiNamespace}" />
+                <TextBlock Grid.Row="12" Classes="label" Text="{l:Tr Agent.WmiQuery}" IsVisible="{Binding IsWmi}" />
+                <TextBox Grid.Row="12" Grid.Column="1" Text="{Binding WmiQuery}" IsVisible="{Binding IsWmi}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60"
+                         FontFamily="{DynamicResource DudeEditorFontFamily}" PlaceholderText="SELECT * FROM DEADLOCK_GRAPH" AutomationProperties.Name="{l:Tr Agent.WmiQuery}" />
               </Grid>
               <TextBlock Text="{l:Tr Agent.Notified}" FontWeight="SemiBold" />
               <ItemsControl ItemsSource="{Binding Notifications}">
@@ -315,8 +342,12 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Button Classes="bar" HorizontalAlignment="Left" Content="{l:Tr Agent.Save}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).SaveAlertCommand}"
-                      AutomationProperties.Name="{l:Tr Agent.Save}" />
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Classes="bar" Content="{l:Tr Agent.Save}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).SaveAlertCommand}"
+                        AutomationProperties.Name="{l:Tr Agent.Save}" />
+                <Button Classes="bar" Content="{l:Tr Agent.ScriptAlert}" Command="{Binding $parent[UserControl].((vm:SqlAgentViewModel)DataContext).ScriptAlertCommand}"
+                        AutomationProperties.Name="{l:Tr Agent.ScriptAlert}" />
+              </StackPanel>
             </StackPanel>
           </ScrollViewer>
         </Grid>

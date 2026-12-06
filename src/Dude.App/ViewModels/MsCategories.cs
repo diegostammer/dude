@@ -17,6 +17,12 @@ public static partial class MsCategories
 
     private static readonly string[] LoginKinds = ["WITH PASSWORD", "FROM WINDOWS", "FROM EXTERNAL PROVIDER", "FROM CERTIFICATE", "FROM ASYMMETRIC KEY"];
 
+    /// <summary>
+    /// The logins a managed instance makes: SQL logins, Windows accounts (through their Microsoft Entra identity, the
+    /// instance's stand-in for Active Directory) and Microsoft Entra principals.
+    /// </summary>
+    private static readonly string[] ManagedInstanceLoginKinds = ["WITH PASSWORD", "FROM WINDOWS", "FROM EXTERNAL PROVIDER"];
+
     /// <summary>Every category, server ones first.</summary>
     public static IReadOnlyList<MsCategory> All { get; } = [.. Server(), .. ServerProperties(), .. Availability(), .. Policies(), .. Replication(), .. Maintenance(), .. InDatabase(), .. Encryption(), .. DatabaseProperties(), .. Broker()];
 
@@ -273,9 +279,12 @@ public static partial class MsCategories
 
         var isNew = original is null;
         bool HasPassword(MsTask t) => isNew ? t["kind"] == "WITH PASSWORD" : row!["type"] == "SQL_LOGIN";
-        return new MsTask(string.Empty, "master", t => isNew ? CreateLogin(t) : AlterLogin(t, row!), [
+        var mi = vm.EngineEdition == 8;
+        return new MsTask(string.Empty, "master", t => isNew ? CreateLogin(t, mi) : AlterLogin(t, row!), [
             Text("name", "DataSource.Name", original ?? string.Empty),
-            Choice("kind", "Accounts.Plugin", LoginKinds).When(_ => isNew),
+            Choice("kind", "Accounts.Plugin", mi ? ManagedInstanceLoginKinds : LoginKinds).When(_ => isNew),
+            Text("entra_name", "Ms.F.EntraName").When(t => isNew && mi && t["kind"] == "FROM WINDOWS"),
+            Text("object_id", "OBJECT_ID").When(t => isNew && mi && t["kind"] == "FROM EXTERNAL PROVIDER"),
             Secret("password", "PASSWORD").When(HasPassword),
             Check("must_change", "MUST_CHANGE").When(t => isNew && HasPassword(t)),
             Check("check_policy", "CHECK_POLICY", policy).When(HasPassword),
@@ -290,16 +299,19 @@ public static partial class MsCategories
         ]);
     }
 
-    private static IEnumerable<string> CreateLogin(MsTask t)
+    private static IEnumerable<string> CreateLogin(MsTask t, bool mi)
     {
-        if (t["name"].Length == 0 || (t["kind"] == "WITH PASSWORD" && t["password"].Length == 0))
+        var windowsOnMi = mi && t["kind"] == "FROM WINDOWS";
+        if (t["name"].Length == 0 || (t["kind"] == "WITH PASSWORD" && t["password"].Length == 0) || (windowsOnMi && t["entra_name"].Length == 0))
         {
             yield break;
         }
 
-        var name = Q(t["name"]);
+        // On a managed instance a Windows account logs in as its Microsoft Entra identity: the login takes that name,
+        // and the database users migrated with the account are mapped to it.
+        var name = Q(windowsOnMi ? t["entra_name"] : t["name"]);
         var options = new List<string>();
-        if (t["kind"] is "WITH PASSWORD" or "FROM WINDOWS")
+        if (t["kind"] is "WITH PASSWORD" or "FROM WINDOWS" || (mi && t["kind"] == "FROM EXTERNAL PROVIDER"))
         {
             options.Add($"DEFAULT_DATABASE = {Q(t["default_database"])}");
             if (t["default_language"].Length > 0)
@@ -318,12 +330,19 @@ public static partial class MsCategories
             }
         }
 
+        if (mi && t["kind"] == "FROM EXTERNAL PROVIDER" && t["object_id"].Length > 0)
+        {
+            options.Insert(0, $"OBJECT_ID = '{t["object_id"].Replace("'", "''", StringComparison.Ordinal)}'");
+        }
+
         yield return t["kind"] switch
         {
             "WITH PASSWORD" => $"CREATE LOGIN {name} WITH PASSWORD = {S(t["password"])}{(t.On("must_change") ? " MUST_CHANGE" : string.Empty)}, {string.Join(", ", options)};",
+            "FROM WINDOWS" when mi => $"CREATE LOGIN {name} FROM EXTERNAL PROVIDER WITH {string.Join(", ", options)};",
             "FROM WINDOWS" => $"CREATE LOGIN {name} FROM WINDOWS WITH {string.Join(", ", options)};",
             "FROM CERTIFICATE" => $"CREATE LOGIN {name} FROM CERTIFICATE {Q(t["certificate"])};",
             "FROM ASYMMETRIC KEY" => $"CREATE LOGIN {name} FROM ASYMMETRIC KEY {Q(t["asymmetric_key"])};",
+            _ when mi => $"CREATE LOGIN {name} FROM EXTERNAL PROVIDER WITH {string.Join(", ", options)};",
             _ => $"CREATE LOGIN {name} FROM EXTERNAL PROVIDER;",
         };
         if (t["kind"] != "WITH PASSWORD" && t["credential"].Length > 0)
@@ -338,7 +357,9 @@ public static partial class MsCategories
 
         foreach (var database in t.Ticked("mappings"))
         {
-            yield return $"USE {Q(database.Name)}; CREATE USER {name} FOR LOGIN {name};";
+            yield return windowsOnMi
+                ? $"USE {Q(database.Name)}; ALTER USER {Q(t["name"])} WITH LOGIN = {name};"
+                : $"USE {Q(database.Name)}; CREATE USER {name} FOR LOGIN {name};";
         }
     }
 

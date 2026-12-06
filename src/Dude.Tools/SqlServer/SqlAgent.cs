@@ -51,6 +51,9 @@ public enum AlertKind
 
     /// <summary>A performance counter crossing a threshold.</summary>
     Performance,
+
+    /// <summary>A WMI event: a WQL query on a WMI namespace (SQL Server on Windows).</summary>
+    Wmi,
 }
 
 /// <summary>Days of the week as SQL Server Agent masks them (Sunday 1, Monday 2, … Saturday 64).</summary>
@@ -136,15 +139,120 @@ public sealed class JobStep : Observable
     private bool _outputToHistory;
     private string? _proxy;
 
+    private string? _server;
+    private SsisPackageSource _packageSource;
+    private string _packagePath = string.Empty;
+    private string _environment = string.Empty;
+    private string _parameters = string.Empty;
+    private bool _use32Bit;
+    private bool _loading;
+
     public string Name { get => _name; set => Set(ref _name, value); }
 
-    /// <summary>The subsystem: TSQL, CmdExec, PowerShell, ANALYSISCOMMAND, …</summary>
-    public string Subsystem { get => _subsystem; set => Set(ref _subsystem, value); }
+    /// <summary>The subsystem: TSQL, CmdExec, PowerShell, SSIS, ANALYSISCOMMAND, ANALYSISQUERY, …</summary>
+    public string Subsystem
+    {
+        get => _subsystem;
+        set
+        {
+            if (Set(ref _subsystem, value))
+            {
+                Changed(nameof(IsTsql));
+                Changed(nameof(IsSsis));
+                Changed(nameof(IsAnalysis));
+                Package();
+            }
+        }
+    }
+
+    public bool IsTsql => Subsystem == "TSQL";
+
+    /// <summary>An Integration Services package step: its command is built from the package fields.</summary>
+    public bool IsSsis => Subsystem == SsisStep.Subsystem;
+
+    /// <summary>An Analysis Services command (XMLA) or query (MDX) step: it names the Analysis Services server and database.</summary>
+    public bool IsAnalysis => SsisStep.IsAnalysis(Subsystem);
 
     public string Command { get => _command; set => Set(ref _command, value); }
 
-    /// <summary>The database a T-SQL step runs in.</summary>
+    /// <summary>The database a T-SQL step runs in, or the Analysis Services database of an Analysis Services step.</summary>
     public string? Database { get => _database; set => Set(ref _database, value); }
+
+    /// <summary>The server of an Analysis Services step, or of the catalog or msdb an Integration Services package is in.</summary>
+    public string? Server { get => _server; set => Package(Set(ref _server, value)); }
+
+    public SsisPackageSource PackageSource
+    {
+        get => _packageSource;
+        set
+        {
+            if (Set(ref _packageSource, value))
+            {
+                Changed(nameof(IsCatalogPackage));
+                Package();
+            }
+        }
+    }
+
+    /// <summary>The package is in the SSIS catalog: an environment and parameter values apply.</summary>
+    public bool IsCatalogPackage => PackageSource == SsisPackageSource.Catalog;
+
+    /// <summary>\SSISDB\folder\project\package.dtsx, the msdb package path, or the .dtsx file.</summary>
+    public string PackagePath { get => _packagePath; set => Package(Set(ref _packagePath, value)); }
+
+    /// <summary>The catalog environment reference (its number), empty for none.</summary>
+    public string EnvironmentReference { get => _environment; set => Package(Set(ref _environment, value)); }
+
+    /// <summary>Parameter values, one "name=value" a line.</summary>
+    public string PackageParameters { get => _parameters; set => Package(Set(ref _parameters, value)); }
+
+    /// <summary>Runs the package in the 32-bit runtime.</summary>
+    public bool Use32Bit { get => _use32Bit; set => Package(Set(ref _use32Bit, value)); }
+
+    /// <summary>Writes the command of an Integration Services step from its package fields.</summary>
+    private void Package(bool changed = true)
+    {
+        if (changed && IsSsis && !_loading)
+        {
+            Command = SsisStep.Command(new SsisPackage
+            {
+                Source = PackageSource,
+                Server = Server ?? string.Empty,
+                Path = PackagePath,
+                Environment = int.TryParse(EnvironmentReference, NumberStyles.Integer, CultureInfo.InvariantCulture, out var environment) ? environment : null,
+                Parameters = SsisStep.ParameterLines(PackageParameters),
+                X86 = Use32Bit,
+            });
+        }
+    }
+
+    /// <summary>Sets what a loaded step runs; an Integration Services step's package fields are read from its command.</summary>
+    public void Load(string subsystem, string command, string? server)
+    {
+        _loading = true;
+        try
+        {
+            Subsystem = subsystem;
+            Command = command;
+            Server = server;
+            if (!IsSsis)
+            {
+                return;
+            }
+
+            var package = SsisStep.Parse(command);
+            PackageSource = package.Source;
+            Server = package.Server;
+            PackagePath = package.Path;
+            EnvironmentReference = package.Environment?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+            PackageParameters = string.Join("\n", package.Parameters.Select(p => $"{p.Key}={p.Value}"));
+            Use32Bit = package.X86;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
 
     public StepAction OnSuccess { get => _onSuccess; set => Set(ref _onSuccess, value); }
 
@@ -401,6 +509,11 @@ public sealed class AgentAlert : Observable
     private bool _describeByEmail;
     private bool _describeByPager;
     private string _message = string.Empty;
+    private string _wmiNamespace = DefaultWmiNamespace;
+    private string _wmiQuery = string.Empty;
+
+    /// <summary>The WMI namespace of the default instance's server events.</summary>
+    public const string DefaultWmiNamespace = @"\\.\root\Microsoft\SqlServer\ServerEvents\MSSQLSERVER";
 
     /// <summary>The alert's name when it was loaded (null: a new alert).</summary>
     public string? LoadedName { get; set; }
@@ -409,7 +522,20 @@ public sealed class AgentAlert : Observable
 
     public bool Enabled { get => _enabled; set => Set(ref _enabled, value); }
 
-    public AlertKind Kind { get => _kind; set => Set(ref _kind, value); }
+    public AlertKind Kind
+    {
+        get => _kind;
+        set
+        {
+            if (Set(ref _kind, value))
+            {
+                Changed(nameof(IsWmi));
+            }
+        }
+    }
+
+    /// <summary>A WMI alert: its namespace and query are shown, not the event or counter fields.</summary>
+    public bool IsWmi => Kind == AlertKind.Wmi;
 
     /// <summary>The error number it fires on (0: by severity).</summary>
     public int MessageId { get => _messageId; set => Set(ref _messageId, value); }
@@ -445,6 +571,12 @@ public sealed class AgentAlert : Observable
 
     /// <summary>Extra text sent with notifications.</summary>
     public string Message { get => _message; set => Set(ref _message, value); }
+
+    /// <summary>The WMI namespace a WMI alert queries.</summary>
+    public string WmiNamespace { get => _wmiNamespace; set => Set(ref _wmiNamespace, value); }
+
+    /// <summary>The WQL query of the events a WMI alert fires on.</summary>
+    public string WmiQuery { get => _wmiQuery; set => Set(ref _wmiQuery, value); }
 
     public ObservableCollection<AlertNotification> Notifications { get; } = [];
 
@@ -662,7 +794,7 @@ public static class SqlAgent
     /// <summary>A job's steps in order.</summary>
     public static string StepsQuery(Guid id) => $"""
         SELECT s.step_name, s.subsystem, s.command, s.database_name, s.on_success_action, s.on_success_step_id, s.on_fail_action,
-          s.on_fail_step_id, s.retry_attempts, s.retry_interval, s.output_file_name, s.flags, p.name
+          s.on_fail_step_id, s.retry_attempts, s.retry_interval, s.output_file_name, s.flags, p.name, s.server
         FROM msdb.dbo.sysjobsteps s LEFT JOIN msdb.dbo.sysproxies p ON p.proxy_id = s.proxy_id
         WHERE s.job_id = {Id(id)} ORDER BY s.step_id
         """;
@@ -714,8 +846,6 @@ public static class SqlAgent
             var step = new JobStep
             {
                 Name = TSql.Text(r[0])!,
-                Subsystem = TSql.Text(r[1])!,
-                Command = TSql.Text(r[2]) ?? string.Empty,
                 Database = TSql.Text(r[3]),
                 OnSuccess = (StepAction)TSql.Number(r[4])!.Value,
                 OnSuccessStep = (int)(TSql.Number(r[5]) ?? 0),
@@ -726,6 +856,7 @@ public static class SqlAgent
                 OutputFile = TSql.Text(r[10]),
                 Proxy = TSql.Text(r[12]),
             };
+            step.Load(TSql.Text(r[1])!, TSql.Text(r[2]) ?? string.Empty, TSql.Text(r[13]));
             step.SetFlags((int)(TSql.Number(r[11]) ?? 0));
             definition.Steps.Add(step);
         }
@@ -839,8 +970,9 @@ public static class SqlAgent
 
     /// <summary>Every alert with the job it runs.</summary>
     public const string AlertsQuery = """
-        SELECT a.name, a.enabled, a.message_id, a.severity, a.database_name, a.event_description_keyword, a.performance_condition,
-          NULL, NULL, j.name, a.delay_between_responses, a.include_event_description, a.notification_message
+        SELECT a.name, a.enabled, a.message_id, a.severity, CASE WHEN a.event_id = 8 THEN NULL ELSE a.database_name END, a.event_description_keyword,
+          CASE WHEN a.event_id = 8 THEN NULL ELSE a.performance_condition END,
+          CASE WHEN a.event_id = 8 THEN a.database_name END, CASE WHEN a.event_id = 8 THEN a.performance_condition END, j.name, a.delay_between_responses, a.include_event_description, a.notification_message
         FROM msdb.dbo.sysalerts a LEFT JOIN msdb.dbo.sysjobs j ON j.job_id = a.job_id ORDER BY a.name
         """;
 
@@ -876,6 +1008,12 @@ public static class SqlAgent
         {
             alert.Kind = AlertKind.Performance;
             alert.SetCondition(condition);
+        }
+        else if (TSql.Text(r[8]) is { Length: > 0 } query)
+        {
+            alert.Kind = AlertKind.Wmi;
+            alert.WmiNamespace = TSql.Text(r[7]) ?? string.Empty;
+            alert.WmiQuery = query;
         }
 
         var methods = notifications.Where(n => TSql.Text(n[0]) == alert.Name).ToDictionary(n => TSql.Text(n[1])!, n => (int)(TSql.Number(n[2]) ?? 0), StringComparer.Ordinal);
@@ -1011,9 +1149,14 @@ public static class SqlAgent
     {
         var text = new StringBuilder(string.Create(CultureInfo.InvariantCulture,
             $"EXEC msdb.dbo.sp_add_jobstep @job_id=@job, @step_id={number}, @step_name={TSql.Literal(step.Name)}, @subsystem={TSql.Literal(step.Subsystem)}, @command={TSql.Literal(step.Command)}"));
-        if (step.Database is { Length: > 0 } database && step.Subsystem == "TSQL")
+        if (step.Database is { Length: > 0 } database && (step.IsTsql || step.IsAnalysis))
         {
             text.Append(CultureInfo.InvariantCulture, $", @database_name={TSql.Literal(database)}");
+        }
+
+        if (step.IsAnalysis)
+        {
+            text.Append(CultureInfo.InvariantCulture, $", @server={TSql.Literal(step.Server ?? string.Empty)}");
         }
 
         text.Append(CultureInfo.InvariantCulture, $", @on_success_action={(int)step.OnSuccess}, @on_fail_action={(int)step.OnFailure}");
@@ -1094,8 +1237,11 @@ public static class SqlAgent
                 arguments.Append(CultureInfo.InvariantCulture, $", @message_id={alert.MessageId}, @severity={(alert.MessageId > 0 ? 0 : alert.Severity)}");
                 arguments.Append(CultureInfo.InvariantCulture, $", @database_name={TSql.Literal(alert.Database ?? string.Empty)}, @event_description_keyword={TSql.Literal(alert.Keyword ?? string.Empty)}");
                 break;
-            default:
+            case AlertKind.Performance:
                 arguments.Append(CultureInfo.InvariantCulture, $", @performance_condition={TSql.Literal(alert.Condition)}");
+                break;
+            default:
+                arguments.Append(CultureInfo.InvariantCulture, $", @wmi_namespace={TSql.Literal(alert.WmiNamespace)}, @wmi_query={TSql.Literal(alert.WmiQuery)}");
                 break;
         }
 
