@@ -7,6 +7,28 @@ namespace Dude.Testing;
 /// </summary>
 public static class PowerShellForTests
 {
+    private const string InvariantVariable = "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT";
+
+    /// <summary>
+    /// The SQL Server test projects ship their own ICU and are run with DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0 so that
+    /// SqlClient gets culture data even where the machine has no ICU; pwsh, started by the tests, inherits that setting
+    /// but not the ICU, and stops at once ("Couldn't find a valid ICU package"). Where the machine has no ICU, the
+    /// processes the tests start run in invariant mode again (this process keeps the mode it started with).
+    /// </summary>
+    static PowerShellForTests()
+    {
+        if (OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable(InvariantVariable) == "0" && !SystemHasIcu())
+        {
+            Environment.SetEnvironmentVariable(InvariantVariable, "1");
+        }
+    }
+
+    /// <summary>Whether a system ICU (libicuuc) is installed where .NET looks for it.</summary>
+    private static bool SystemHasIcu() =>
+        new[] { "/usr/lib", "/usr/lib64", "/lib", "/lib64", "/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu", "/usr/local/lib" }
+            .Where(Directory.Exists)
+            .Any(folder => Directory.EnumerateFiles(folder, "libicuuc.so*").Any());
+
     /// <summary>The pwsh executable.</summary>
     public static string Pwsh => Find("DUDE_PWSH", Path.Combine("powershell", OperatingSystem.IsWindows() ? "pwsh.exe" : "pwsh"), onPath: true);
 
