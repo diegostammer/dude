@@ -27,4 +27,19 @@ public sealed class BackupUrlsTests
         BackupUrls.Credential(UrlCredentialKind.ManagedIdentity, Container, "-")[1].ShouldBe("CREATE CREDENTIAL [https://a.blob.core.windows.net/c'1] WITH IDENTITY = 'Managed Identity';");
         BackupUrls.Credential(UrlCredentialKind.S3AccessKey, "s3://minio:9000/b", "ak:s'k")[1].ShouldBe("CREATE CREDENTIAL [s3://minio:9000/b] WITH IDENTITY = 'S3 Access Key', SECRET = 'ak:s''k';");
     }
+
+    [Fact]
+    [Feature("BKUP-0004", "BKUP-0003")]
+    public void Urls_are_offered_where_the_server_uses_them_and_its_refusal_is_explained()
+    {
+        BackupUrls.CanBackUpToUrl(14, "Windows").ShouldBeTrue();
+        BackupUrls.CanBackUpToUrl(15, "Linux").ShouldBeFalse();
+        BackupUrls.CanBackUpToUrl(16, "Linux").ShouldBeTrue();
+        BackupUrls.CanRestoreFromUrl(14, "linux").ShouldBeFalse();
+        BackupUrls.CanRestoreFromUrl(14, "Windows").ShouldBeTrue();
+        BackupUrls.CanRestoreFromUrl(15, "Linux").ShouldBeTrue();
+        BackupUrls.Explained("Cannot open backup device 'x'. Operating system error 50(The request is not supported.).", "No URLs here.")
+            .ShouldBe("No URLs here. Cannot open backup device 'x'. Operating system error 50(The request is not supported.).");
+        BackupUrls.Explained("Operating system error 5(Access is denied.).", "No URLs here.").ShouldBe("Operating system error 5(Access is denied.).");
+    }
 }

@@ -36,6 +36,7 @@
         <TextBlock Text="TO" Width="200" VerticalAlignment="Center" />
         <ComboBox ItemsSource="{Binding Destinations}" SelectedItem="{Binding Destination}" MinWidth="220" HorizontalAlignment="Left" AutomationProperties.Name="TO" />
       </DockPanel>
+      <TextBlock Text="{Binding UrlNote}" IsVisible="{Binding UrlNote, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Classes="muted" Margin="200,0,0,0" />
       <DockPanel IsVisible="{Binding ToDisk}">
         <TextBlock Text="{l:Tr DataSource.Files}" Width="200" VerticalAlignment="Center" />
         <TextBox Text="{Binding Files}" AutomationProperties.Name="{l:Tr DataSource.Files}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" />

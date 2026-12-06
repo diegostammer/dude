@@ -7,6 +7,7 @@ using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.Core.Connections;
 using Dude.Core.Notifications;
+using Dude.Tools.SqlServer;
 using static Dude.App.ViewModels.MsSql;
 
 namespace Dude.App.ViewModels;
@@ -80,7 +81,13 @@ public sealed partial class MsBackupViewModel : AdminDocument
     [NotifyPropertyChangedFor(nameof(Script))]
     public partial bool CopyOnly { get; set; }
 
-    public IReadOnlyList<string> Destinations { get; } = ["DISK", "DEVICE", "URL"];
+    /// <summary>Disk, backup device, and URL where the server backs up to one (see <see cref="UrlNote"/>).</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> Destinations { get; private set; } = ["DISK", "DEVICE", "URL"];
+
+    /// <summary>Why URL is not offered: the server cannot back up to one (SQL Server 2017 and 2019 on Linux).</summary>
+    [ObservableProperty]
+    public partial string? UrlNote { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Script), nameof(ToDisk), nameof(ToDevice), nameof(ToUrl))]
@@ -350,8 +357,16 @@ public sealed partial class MsBackupViewModel : AdminDocument
                     UNION ALL SELECT CONCAT('SERVER ASYMMETRIC KEY = ', QUOTENAME(name)) COLLATE DATABASE_DEFAULT, 'encryptor' FROM master.sys.asymmetric_keys WHERE name NOT LIKE '##%'
                     UNION ALL SELECT COALESCE(CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000)), CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000))) COLLATE DATABASE_DEFAULT, 'folder'
                     UNION ALL SELECT CAST(SERVERPROPERTY('ProductMajorVersion') AS nvarchar(10)) COLLATE DATABASE_DEFAULT, 'major'
+                    UNION ALL SELECT (SELECT TOP (1) host_platform FROM sys.dm_os_host_info) COLLATE DATABASE_DEFAULT, 'platform'
                     """).ConfigureAwait(true);
-                Storage.AllowS3(Number(choices.Rows.First(r => r[1] == "major")[0], 0) >= 16); // backups to S3 from SQL Server 2022 on
+                var major = Number(choices.Rows.First(r => r[1] == "major")[0], 0);
+                Storage.AllowS3(major >= 16); // backups to S3 from SQL Server 2022 on
+                if (!BackupUrls.CanBackUpToUrl(major, choices.Rows.First(r => r[1] == "platform")[0]))
+                {
+                    Destinations = ["DISK", "DEVICE"];
+                    UrlNote = Loc.Instance["Ms.UrlBackupUnavailable"];
+                    Destination = ToUrl ? "DISK" : Destination;
+                }
                 Fill(Databases, choices, "db");
                 Fill(Devices, choices, "device");
                 Fill(Credentials, choices, "credential");
@@ -419,6 +434,7 @@ public sealed partial class MsBackupViewModel : AdminDocument
             }
             else if (StatusIsError)
             {
+                Status = BackupUrls.Explained(Status!, Loc.Instance["Ms.UrlRefused"]);
                 Services.Notifications.Post(Loc.Instance["MsBackup.Run"], Status ?? string.Empty, NotificationSeverity.Error, KindName);
             }
         }

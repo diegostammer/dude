@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Dude.App.Localization;
 using Dude.App.Services;
 using Dude.Core.Connections;
+using Dude.Tools.SqlServer;
 using static Dude.App.ViewModels.MsSql;
 
 namespace Dude.App.ViewModels;
@@ -105,7 +106,12 @@ public sealed partial class MsRestoreViewModel : AdminDocument
     protected override string? TitleFor(DataSource source) => Loc.Instance.Format("MsRestore.Title", source.Name);
 
     /// <summary>Where the backup sets come from: the server's backup history of a database, or backup files.</summary>
-    public IReadOnlyList<string> SourceKinds { get; } = ["HISTORY", "FILES", "URL"];
+    [ObservableProperty]
+    public partial IReadOnlyList<string> SourceKinds { get; private set; } = ["HISTORY", "FILES", "URL"];
+
+    /// <summary>Why URL is not offered: the server cannot restore from one (SQL Server 2017 on Linux).</summary>
+    [ObservableProperty]
+    public partial string? UrlNote { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FromHistory), nameof(FromUrl), nameof(FromFiles))]
@@ -323,8 +329,16 @@ public sealed partial class MsRestoreViewModel : AdminDocument
             if (SourceDatabases.Count == 0)
             {
                 var paths = await MySqlQueries.TableAsync(session, """
-                    SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000)), COALESCE(CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000)), CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000)))
+                    SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000)), COALESCE(CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000)), CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000))),
+                      CAST(SERVERPROPERTY('ProductMajorVersion') AS nvarchar(10)), (SELECT TOP (1) host_platform FROM sys.dm_os_host_info)
                     """).ConfigureAwait(true);
+                if (!BackupUrls.CanRestoreFromUrl(Number(paths.Rows[0][2], 0), paths.Rows[0][3]))
+                {
+                    SourceKinds = ["HISTORY", "FILES"];
+                    UrlNote = Loc.Instance["Ms.UrlRestoreUnavailable"];
+                    SourceKind = FromUrl ? "HISTORY" : SourceKind;
+                }
+
                 _folder = paths.Rows[0][0].TrimEnd('/', '\\') + MsCategories.Separator(paths.Rows[0][0]);
                 _backupFolder = paths.Rows[0][1].TrimEnd('/', '\\') + MsCategories.Separator(paths.Rows[0][1]);
                 foreach (var row in (await MySqlQueries.TableAsync(session, "SELECT DISTINCT database_name FROM msdb.dbo.backupset WHERE type IN ('D', 'I', 'L') ORDER BY database_name").ConfigureAwait(true)).Rows)
@@ -614,6 +628,10 @@ public sealed partial class MsRestoreViewModel : AdminDocument
             if (await RunAsync(Statements, "MsRestore.Run").ConfigureAwait(true))
             {
                 Status = Loc.Instance.Format("MsRestore.Done", TargetDatabase);
+            }
+            else if (StatusIsError)
+            {
+                Status = BackupUrls.Explained(Status!, Loc.Instance["Ms.UrlRefused"]);
             }
         }
         finally

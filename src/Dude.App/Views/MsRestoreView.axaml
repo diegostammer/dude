@@ -28,6 +28,7 @@
         <TextBlock Text="{l:Tr MsRestore.From}" Width="200" VerticalAlignment="Center" />
         <ComboBox ItemsSource="{Binding SourceKinds}" SelectedItem="{Binding SourceKind}" MinWidth="220" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr MsRestore.From}" />
       </DockPanel>
+      <TextBlock Text="{Binding UrlNote}" IsVisible="{Binding UrlNote, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Classes="muted" Margin="200,0,0,0" />
       <DockPanel IsVisible="{Binding FromHistory}">
         <TextBlock Text="{l:Tr Console.Database}" Width="200" VerticalAlignment="Center" />
         <ComboBox ItemsSource="{Binding SourceDatabases}" SelectedItem="{Binding SourceDatabase}" MinWidth="220" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr MsRestore.SourceDatabase}" />

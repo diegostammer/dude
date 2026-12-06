@@ -22,6 +22,24 @@ public static class BackupUrls
     /// <summary>An S3-compatible URL (s3://endpoint[:port]/bucket/object).</summary>
     public static bool IsS3(string url) => url.TrimStart().StartsWith("s3://", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Whether the server backs up to a URL: SQL Server on Windows does; on Linux, from SQL Server 2022 (2017 and 2019 on
+    /// Linux refuse with operating system error 50, even towards Azure itself).
+    /// </summary>
+    public static bool CanBackUpToUrl(int major, string platform) => major >= 16 || !IsLinux(platform);
+
+    /// <summary>Whether the server restores from a URL: SQL Server on Windows does; on Linux, from SQL Server 2019.</summary>
+    public static bool CanRestoreFromUrl(int major, string platform) => major >= 15 || !IsLinux(platform);
+
+    private static bool IsLinux(string platform) => platform.Equals("Linux", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The server's error, explained when it is the refusal of a URL the server cannot use (operating system error 50,
+    /// "the request is not supported").
+    /// </summary>
+    public static string Explained(string error, string explanation) =>
+        error.Contains("Operating system error 50(", StringComparison.Ordinal) ? $"{explanation} {error}" : error;
+
     /// <summary>A backup URL (Azure https:// or s3://), as RESTORE takes it from a list of files.</summary>
     public static bool IsUrl(string location) => IsS3(location) || location.TrimStart().StartsWith("http", StringComparison.OrdinalIgnoreCase);
 

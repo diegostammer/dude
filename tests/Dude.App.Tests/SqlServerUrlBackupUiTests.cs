@@ -1,7 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Dude.App.ViewModels;
 using Dude.Core.CloudServices;
+using Dude.Tools.SqlServer;
 using static Dude.App.Tests.ConnectionUserExtensions;
 
 namespace Dude.App.Tests;
@@ -45,7 +47,18 @@ public sealed class SqlServerUrlBackupUiTests(SqlServerUrlServer server) : SqlSe
         storage.Status.ShouldBe(Format("Storage.Created", name));
     }
 
-    private async Task<(Harness H, User U, MsBackupViewModel Backup)> OpenBackup(string db)
+    /// <summary>Where the server runs: Windows or Linux.</summary>
+    private async Task<string> PlatformAsync() => (string)(await server.ScalarAsync("SELECT TOP (1) host_platform FROM sys.dm_os_host_info"))!;
+
+    /// <summary>Skips a test of backups to URL where the server has none (SQL Server 2017 and 2019 on Linux).</summary>
+    private async Task SkipUnlessUrlBackups()
+    {
+        var platform = await PlatformAsync();
+        Assert.SkipUnless(BackupUrls.CanBackUpToUrl(server.Major, platform),
+            $"SQL Server {server.Major} on {platform} does not back up to URL (The_url_choice_follows_what_the_server_can_do covers it).");
+    }
+
+    private async Task<(Harness H, User U, MsBackupViewModel Backup)> OpenBackup(string db, bool toUrl = true)
     {
         var (h, u, _) = Open(db);
         h.Services.CloudHandler = server.Handler();
@@ -57,7 +70,11 @@ public sealed class SqlServerUrlBackupUiTests(SqlServerUrlServer server) : SqlSe
             u.Pick(T("Console.Database"), db);
         }
 
-        u.Pick("TO", "URL");
+        if (toUrl)
+        {
+            u.Pick("TO", "URL");
+        }
+
         return (h, u, backup);
     }
 
@@ -92,6 +109,7 @@ public sealed class SqlServerUrlBackupUiTests(SqlServerUrlServer server) : SqlSe
     [Feature("BKUP-0004", "BKUP-0003")]
     public async Task A_backup_goes_to_an_azure_container_with_a_credential_made_in_the_dialog_and_is_restored_from_the_blob()
     {
+        await SkipUnlessUrlBackups();
         var db = await server.NewDatabaseAsync("url", Setup);
         var copy = db + "_copy";
         var container = NewContainerName();
@@ -120,6 +138,14 @@ public sealed class SqlServerUrlBackupUiTests(SqlServerUrlServer server) : SqlSe
             u.Check("CHECKSUM");
             backup.Script.ShouldStartWith($"BACKUP DATABASE [{db}] TO URL = N'{url}' WITH FORMAT, CHECKSUM, STATS = 10;");
             h.Screenshot("mssql-backup-to-url");
+            if (server.Major >= 17)
+            {
+                // SQL Server 2025 first reads the blob's block list; Azurite answers a missing blob in a way 2025 takes for
+                // invalid data (OS error 13), so the blob is there already, as FORMAT overwrites it.
+                await using var placeholder = new MemoryStream([0]);
+                await server.Azure().UploadAsync(container, "full.bak", placeholder);
+            }
+
             await Run(u, backup);
             (await server.Azure().ItemsAsync(container)).Select(i => i.Name).ShouldBe(["full.bak"]);
 
@@ -162,9 +188,78 @@ public sealed class SqlServerUrlBackupUiTests(SqlServerUrlServer server) : SqlSe
     }
 
     [AvaloniaFact]
+    [Feature("BKUP-0004", "BKUP-0003")]
+    public async Task The_url_choice_follows_what_the_server_can_do()
+    {
+        var platform = await PlatformAsync();
+        var backsUp = BackupUrls.CanBackUpToUrl(server.Major, platform);
+        var restores = BackupUrls.CanRestoreFromUrl(server.Major, platform);
+        var db = await server.NewDatabaseAsync("urls", Setup);
+        try
+        {
+            var (h, u, backup) = await OpenBackup(db, toUrl: false);
+            using var _ = h;
+            bool Shown(string text) => h.Window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text && t.IsEffectivelyVisible);
+            u.Find<ComboBox>("TO").Items.Cast<string>().ShouldBe(backsUp ? ["DISK", "DEVICE", "URL"] : ["DISK", "DEVICE"]);
+            backup.UrlNote.ShouldBe(backsUp ? null : T("Ms.UrlBackupUnavailable"));
+            Shown(T("Ms.UrlBackupUnavailable")).ShouldBe(!backsUp);
+            if (!backsUp)
+            {
+                // Sent anyway (by a backup tab that does not know the server yet): the server's refusal says why.
+                h.Screenshot("mssql-backup-no-url");
+                var forced = new MsBackupViewModel(h.Services, backup.Source, null)
+                {
+                    Database = db,
+                    Destination = "URL",
+                    Url = $"https://{SqlServerUrlServer.AzureHost}/{NewContainerName()}/x.bak",
+                };
+                await forced.RefreshAsync();
+                forced.Destination.ShouldBe("DISK"); // URL given up once the tab knows the server
+                forced.Destinations.ShouldNotContain("URL");
+                forced.Destination = "URL";
+                await forced.BackUp();
+                forced.StatusIsError.ShouldBeTrue();
+                forced.Status.ShouldStartWith(T("Ms.UrlRefused") + " ");
+                forced.Status.ShouldContain("Operating system error 50(");
+            }
+
+            await server.ExecuteAsync($"BACKUP DATABASE [{db}] TO DISK = N'/var/opt/mssql/data/{db}.bak' WITH FORMAT");
+            u.ChooseFromSubmenu(u.TreeRow("Ms"), T("Explorer.AdminMenu"), T("MsRestore.Open"));
+            var restore = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MsRestoreViewModel>();
+            await Until(() => !restore.IsBusy, "the restore tab");
+            u.Find<ComboBox>(T("MsRestore.From")).Items.Cast<string>().ShouldBe(restores ? ["HISTORY", "FILES", "URL"] : ["HISTORY", "FILES"]);
+            restore.UrlNote.ShouldBe(restores ? null : T("Ms.UrlRestoreUnavailable"));
+            Shown(T("Ms.UrlRestoreUnavailable")).ShouldBe(!restores);
+            var forcedRestore = new MsRestoreViewModel(h.Services, backup.Source) { SourceKind = "URL" };
+            await forcedRestore.RefreshAsync();
+            forcedRestore.SourceKind.ShouldBe(restores ? "URL" : "HISTORY");
+
+            // A refusal that is not about the URL is shown as the server words it: the database is there and in use.
+            if (restore.SourceDatabase != db)
+            {
+                u.Pick(T("MsRestore.SourceDatabase"), db);
+            }
+
+            await Until(() => !restore.IsBusy && restore.Sets.Count > 0 && restore.SourceDatabase == db, "the backup sets");
+            u.Fill(T("MsRestore.Target"), db);
+            var before = restore.Completed;
+            u.Click(u.Find<Button>(T("MsRestore.Run")));
+            u.Click(u.Find<Button>("ConfirmYes"));
+            await Until(() => restore.Completed > before && !restore.IsBusy, "the restore", 180);
+            restore.StatusIsError.ShouldBeTrue(restore.Script);
+            restore.Status.ShouldNotStartWith(T("Ms.UrlRefused"));
+        }
+        finally
+        {
+            await server.DropDatabaseAsync(db);
+        }
+    }
+
+    [AvaloniaFact]
     [Feature("BKUP-0004")]
     public async Task A_managed_identity_credential_is_made_for_a_container_from_the_dialog()
     {
+        await SkipUnlessUrlBackups();
         var db = await server.NewDatabaseAsync("mi", Setup);
         var container = NewContainerName();
         try
@@ -190,6 +285,7 @@ public sealed class SqlServerUrlBackupUiTests(SqlServerUrlServer server) : SqlSe
     [Feature("BKUP-0004", "BKUP-0003")]
     public async Task A_backup_goes_to_an_s3_bucket_with_an_access_key_credential_and_is_restored_from_it()
     {
+        await SkipUnlessUrlBackups();
         var db = await server.NewDatabaseAsync("s3", Setup);
         var copy = db + "_copy";
         var bucket = NewContainerName();
