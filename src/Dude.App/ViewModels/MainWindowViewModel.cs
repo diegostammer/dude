@@ -83,6 +83,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Factory.CloseDockable(Factory.Welcome);
         }
 
+        if (!services.Settings.Current.Startup.ShowExplorerOnStartup)
+        {
+            Factory.HideTool(Factory.Explorer);
+        }
+
         foreach (var tool in Factory.ToolsOf("right").Concat(Factory.ToolsOf("bottom")).Append(Factory.Files).Append(Factory.SqlProjects))
         {
             Factory.HideTool(tool);

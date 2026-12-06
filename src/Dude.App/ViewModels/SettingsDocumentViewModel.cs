@@ -196,8 +196,8 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         Entry("modeling", "Settings.ModelUndoSteps"), Entry("modeling", "Settings.ModelAutoSave"), Entry("modeling", "Settings.AlterAlgorithm"), Entry("modeling", "Settings.AlterLock"), Entry("modeling", "Settings.TableTemplates"),
         Entry("passwords", "Settings.PasswordStorage"), Entry("passwords", "Settings.ConfirmShellCommands"), Entry("passwords", "Settings.EncryptDataSources"),
         Entry("network", "Settings.Proxy"), Entry("network", "Settings.Certificates"), Entry("network", "Settings.SystemCertificates"),
-        Entry("connections", "Settings.TemplatesFolder"), Entry("connections", "Settings.SharedFolders"), Entry("tabs", "Settings.FullDataSourceNames"),
-        Entry("startup", "Settings.ShowWelcome"), Entry("startup", "Settings.RestoreLayout"), Entry("startup", "Settings.MultipleInstances"),
+        Entry("connections", "Settings.TemplatesFolder"), Entry("connections", "Settings.SharedFolders"), Entry("connections", "Settings.ServerAliases"), Entry("tabs", "Settings.FullDataSourceNames"),
+        Entry("startup", "Settings.ShowWelcome"), Entry("startup", "Settings.ShowExplorer"), Entry("startup", "Settings.ConnectionsLayout"), Entry("startup", "Settings.SelectLastConnection"), Entry("startup", "Settings.RestoreLayout"), Entry("startup", "Settings.MultipleInstances"),
         Entry("startup", "Settings.ReopenWorkspace"), Entry("startup", "Settings.TrustedWorkspaces"), Entry("startup", "Settings.ClearRecentWorkspaces"),
         Entry("network", "Settings.ProxyUser"), Entry("advanced", "Settings.RuntimeExtra"),
         Entry("diagnostics", "Cmd.CopySystemInfo"), Entry("diagnostics", "Cmd.OpenLogFile"),
@@ -1278,6 +1278,27 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
     {
         get => S.Startup.ShowWelcomeOnStartup;
         set { S.Startup.ShowWelcomeOnStartup = value; Save(); OnPropertyChanged(); }
+    }
+
+    public bool ShowExplorerOnStartup
+    {
+        get => S.Startup.ShowExplorerOnStartup;
+        set { S.Startup.ShowExplorerOnStartup = value; Save(); OnPropertyChanged(); }
+    }
+
+    public IReadOnlyList<ConnectionsLayout> ConnectionsLayouts { get; } = Enum.GetValues<ConnectionsLayout>();
+
+    /// <summary>Whether the welcome page shows the connections as tiles (classic) or in sections with the recent and pinned ones (modern).</summary>
+    public ConnectionsLayout ConnectionsLayout
+    {
+        get => S.Startup.ConnectionsLayout;
+        set { S.Startup.ConnectionsLayout = value; Save(); OnPropertyChanged(); }
+    }
+
+    public bool SelectLastConnection
+    {
+        get => S.Startup.SelectLastConnection;
+        set { S.Startup.SelectLastConnection = value; Save(); OnPropertyChanged(); }
     }
 
     public bool RestoreLayout

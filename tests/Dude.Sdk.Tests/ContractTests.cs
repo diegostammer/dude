@@ -523,6 +523,15 @@ public class DriverContractTests
     }
 
     [Fact]
+    [Feature("CONN-0285")]
+    public async Task Drivers_find_no_servers_unless_their_engine_can_be_discovered()
+    {
+        IDriver driver = new Minimal();
+        (await driver.DiscoverAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken)).ShouldBeEmpty();
+        new DiscoveredServer("h", 1, "n", "d").Properties.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Drivers_get_the_generic_dml_builder_unless_they_provide_their_own()
     {
         IDriver driver = new Minimal();

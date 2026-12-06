@@ -27,6 +27,12 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
         _services = services;
         ShowOnStartup = services.Settings.Current.Startup.ShowWelcomeOnStartup;
         services.DataSources.Changed += (_, _) => ConnectionsChanged();
+        services.RecentConnectionsChanged += (_, _) =>
+        {
+            SelectedRecent = null; // the connection used last is selected again
+            RefreshConnections();
+        };
+        services.Settings.Changed += (_, _) => RefreshConnections();
         services.RecentModelsChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(RecentModels));
@@ -39,6 +45,7 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
                 OnPropertyChanged(nameof(Actions));
             }
         };
+        RefreshConnections();
     }
 
     public string Version => _services.Version;
@@ -118,6 +125,7 @@ public sealed partial class WelcomeDocumentViewModel : DudeDocument
     {
         OnPropertyChanged(nameof(ConnectionGroups));
         OnPropertyChanged(nameof(HasConnections));
+        RefreshConnections();
     }
 
     [RelayCommand]

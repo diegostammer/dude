@@ -181,6 +181,9 @@ public sealed class ConnectionManager(
     /// </summary>
     public Func<string, ProxyChoice?> DefaultProxy { get; init; } = _ => null;
 
+    /// <summary>The server aliases a data source's host can name.</summary>
+    public Func<IEnumerable<ServerAlias>> Aliases { get; init; } = () => [];
+
     public IReadOnlyList<Connection> Open
     {
         get
@@ -277,7 +280,7 @@ public sealed class ConnectionManager(
     private async Task<Connection> OpenNewAsync(DataSource source, DataSourceStore? store, bool trusted, SessionRole role, CancellationToken cancellationToken)
     {
         var driver = drivers.Get(source.DriverId);
-        var effective = FromUrl(Effective(source, store), driver, platform, WorkspaceDirectory);
+        var effective = ServerAliases.Apply(FromUrl(Effective(source, store), driver, platform, WorkspaceDirectory), Aliases());
         var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
         RequireTrust(effective, trusted);
         await RunHookAsync(effective.Hooks.BeforeConnect, variables, "before-connect", cancellationToken).ConfigureAwait(false);

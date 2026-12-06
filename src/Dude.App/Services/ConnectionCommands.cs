@@ -20,6 +20,7 @@ public static class ConnectionCommands
     public const string Catalog = "connections.catalog";
     public const string FindInWorkspace = "connections.findInWorkspace";
     public const string ImportFromTool = "connections.importFromTool";
+    public const string FindServersId = "connections.findServers";
     public const string TunnelsId = "connections.tunnels";
     public const string Manager = "connections.manager";
     public const string CloudExplorerId = "connections.cloudExplorer";
@@ -42,6 +43,7 @@ public static class ConnectionCommands
         Add(Catalog, "Cmd.ConnectionCatalog", m => m.OpenCatalog(), "new connection", "driver", "product", "cloud", "wizard");
         Add(FindInWorkspace, "Cmd.FindDatabases", m => _ = FindInFolderAsync(m), "scan", "docker compose", ".env", "appsettings", "project");
         Add(ImportFromTool, "Cmd.ImportConnections", m => _ = ImportFromToolAsync(m), "pgadmin", "dbeaver", "servers.json", "migrate");
+        Add(FindServersId, "Cmd.FindServers", m => _ = FindServersAsync(m), "browse", "network", "sql server browser", "instances", "discover");
         Add(Profiles, "Cmd.ConnectionProfiles", m => m.OpenConnectionProfiles(), "network profile", "credential profile", "ssh", "proxy", "shared");
         Add(TunnelsId, "Cmd.Tunnels", m => m.OpenTunnels(), "ssh", "port forwarding", "tunnel explorer");
         Add(Manager, "Cmd.DataSourcesManager", m => m.OpenDataSourcesManager(), "drivers", "templates", "data sources", "usages");
@@ -155,6 +157,33 @@ public static class ConnectionCommands
         }
 
         window.ShowFound(folder, Core.Connections.DatabaseFinder.Scan(folder, window.Services.Drivers));
+    }
+
+    /// <summary>How long the drivers listen for servers' answers.</summary>
+    internal static TimeSpan DiscoveryWait { get; set; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>Asks every driver for the servers of its engine on the network (SQL Server's browser service) and lists them, to add as data sources.</summary>
+    public static async Task FindServersAsync(MainWindowViewModel window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        var found = new List<Core.Connections.FoundDatabase>();
+        foreach (var driver in window.Services.Drivers.All)
+        {
+            foreach (var server in await driver.DiscoverAsync(DiscoveryWait).ConfigureAwait(true))
+            {
+                var source = new Core.Connections.DataSource
+                {
+                    Name = server.Name,
+                    DriverId = driver.Info.Id,
+                    Host = server.Host,
+                    Port = server.Port,
+                    Properties = new(server.Properties, StringComparer.OrdinalIgnoreCase),
+                };
+                found.Add(new Core.Connections.FoundDatabase(source, $"{driver.Info.Name} · {server.Detail}"));
+            }
+        }
+
+        window.ShowFound(Loc.Instance["Found.Network"], found); // restored with the session, it is no file: the list comes back empty
     }
 
     /// <summary>Reads another tool's connection list (pgAdmin servers.json, DBeaver data-sources.json) and lists its databases.</summary>

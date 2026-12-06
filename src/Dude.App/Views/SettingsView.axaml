@@ -466,11 +466,33 @@
           <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.SharedFoldersHelp}" />
           <CheckBox IsChecked="{Binding ConfirmCommandLineConnections}" Content="{l:Tr Settings.ConfirmCommandLineConnections}" c:SettingLock.Path="connectivity.confirmCommandLineConnections"
                     AutomationProperties.Name="{l:Tr Settings.ConfirmCommandLineConnections}" />
+          <TextBlock Text="{l:Tr Settings.ServerAliases}" />
+          <TextBox Text="{Binding ServerAliases}" AcceptsReturn="True" MinHeight="70" MaxWidth="640" HorizontalAlignment="Stretch" FontFamily="{DynamicResource DudeEditorFontFamily}"
+                   PlaceholderText="sqlserver:prod = db1\SQLEXPRESS,1433" c:SettingLock.Path="connectivity.serverAliases" AutomationProperties.Name="{l:Tr Settings.ServerAliases}" />
+          <TextBlock Text="{Binding AliasProblems}" Classes="error" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
+                     IsVisible="{Binding AliasProblems, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.ServerAliasesHelp}" />
         </StackPanel>
 
         <!-- Startup -->
         <StackPanel Spacing="12" IsVisible="{Binding SelectedPage.Id, Converter={x:Static vm:PageConverter.Is}, ConverterParameter=startup}">
           <CheckBox IsChecked="{Binding ShowWelcomeOnStartup}" Content="{l:Tr Settings.ShowWelcome}" c:SettingLock.Path="startup.showWelcomeOnStartup" />
+          <CheckBox IsChecked="{Binding ShowExplorerOnStartup}" Content="{l:Tr Settings.ShowExplorer}" c:SettingLock.Path="startup.showExplorerOnStartup"
+                    AutomationProperties.Name="{l:Tr Settings.ShowExplorer}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="{l:Tr Settings.ConnectionsLayout}" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding ConnectionsLayouts}" SelectedItem="{Binding ConnectionsLayout}" MinWidth="200" c:SettingLock.Path="startup.connectionsLayout"
+                      AutomationProperties.Name="{l:Tr Settings.ConnectionsLayout}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding Converter={x:Static c:DataConverters.EnumText}}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.ConnectionsLayoutHelp}" />
+          <CheckBox IsChecked="{Binding SelectLastConnection}" Content="{l:Tr Settings.SelectLastConnection}" c:SettingLock.Path="startup.selectLastConnection"
+                    AutomationProperties.Name="{l:Tr Settings.SelectLastConnection}" />
           <CheckBox IsChecked="{Binding RestoreLayout}" Content="{l:Tr Settings.RestoreLayout}" c:SettingLock.Path="startup.restoreLayout" />
           <CheckBox IsChecked="{Binding ReopenLastWorkspace}" Content="{l:Tr Settings.ReopenWorkspace}" c:SettingLock.Path="startup.reopenLastWorkspace" />
           <CheckBox IsChecked="{Binding AllowMultipleInstances}" Content="{l:Tr Settings.MultipleInstances}" c:SettingLock.Path="startup.allowMultipleInstances" />

@@ -71,6 +71,28 @@ public enum TabTarget
     DataSourceWindow,
 }
 
+/// <summary>How the welcome page lists the connections.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ConnectionsLayout>))]
+public enum ConnectionsLayout
+{
+    /// <summary>Tiles of every data source, by folder.</summary>
+    Classic,
+
+    /// <summary>Folding sections: pinned and recent connections, every data source, servers found on the network.</summary>
+    Modern,
+}
+
+/// <summary>The order of the recent connections.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<RecentSort>))]
+public enum RecentSort
+{
+    /// <summary>The latest first.</summary>
+    Date,
+
+    /// <summary>By name.</summary>
+    Name,
+}
+
 /// <summary>What the next start shows.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<StartupTabs>))]
 public enum StartupTabs
@@ -368,6 +390,17 @@ public sealed class StartupSettings
 {
     public bool ShowWelcomeOnStartup { get; set; } = true;
 
+    /// <summary>Whether the explorer is shown when DUDE starts.</summary>
+    public bool ShowExplorerOnStartup { get; set; } = true;
+
+    /// <summary>How the welcome page lists the connections.</summary>
+    public ConnectionsLayout ConnectionsLayout { get; set; }
+
+    /// <summary>The welcome page opens with the connection used last selected (Enter connects).</summary>
+    public bool SelectLastConnection { get; set; }
+
+    public RecentSort RecentSort { get; set; }
+
     public bool RestoreLayout { get; set; } = true;
 
     public bool AllowMultipleInstances { get; set; }
@@ -410,6 +443,9 @@ public sealed class ConnectivitySettings
 
     /// <summary>Shared folders (network drive, Git repository) whose data sources DUDE lists too.</summary>
     public List<string> SharedFolders { get; set; } = [];
+
+    /// <summary>Names that stand for servers (SQL Server's client aliases, for any engine): a data source's host can be one.</summary>
+    public List<Dude.Core.Connections.ServerAlias> ServerAliases { get; set; } = [];
 
     /// <summary>Cloud accounts the cloud explorer lists databases of.</summary>
     public List<Connections.Cloud.CloudAccount> CloudAccounts { get; set; } = [];
@@ -553,6 +589,9 @@ public sealed class AppSettings
     public List<QuickList> QuickLists { get; set; } = [];
 
     public List<string> RecentWorkspaces { get; set; } = [];
+
+    /// <summary>The data sources connected to lately, the latest first (at most <see cref="Dude.Core.Connections.RecentConnections.Limit"/>).</summary>
+    public List<Dude.Core.Connections.RecentConnection> RecentConnections { get; set; } = [];
 
     /// <summary>Script files opened or saved lately, the last one first.</summary>
     public List<string> RecentScripts { get; set; } = [];
