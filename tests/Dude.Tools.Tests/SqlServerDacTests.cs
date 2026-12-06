@@ -368,6 +368,8 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
             // Graph tables do not exist before SQL Server 2017.
             var older = await UpgradeAssessment.AssessAsync(Server, database, SqlPlatform.All[0], Ct);
             older.ShouldContain(i => i.Kind == AssessmentKind.Incompatible, string.Join("\n", older));
+            UpgradeAssessment.Incompatible("[dbo].[t]", "SQL", 71501, "m").ShouldBe(new AssessmentIssue(AssessmentKind.Incompatible, "[dbo].[t]", "SQL71501", "m"));
+            UpgradeAssessment.Incompatible(null, "SQL", 1, "m").Object.ShouldBeEmpty("an error without a source");
         }
         finally
         {

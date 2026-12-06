@@ -307,6 +307,20 @@ public static partial class TuningAdvisor
         return new XDocument(plans);
     }
 
+    /// <summary>Runs a statement and reads past every row of every result.</summary>
+    private static async Task DrainAsync(SqlConnection connection, SqlTransaction transaction, string sql, int timeout, CancellationToken cancellation)
+    {
+        await using var command = new SqlCommand(sql, connection, transaction) { CommandTimeout = timeout };
+        await using var reader = await command.ExecuteReaderAsync(cancellation).ConfigureAwait(false);
+        do
+        {
+            while (await reader.ReadAsync(cancellation).ConfigureAwait(false))
+            {
+            }
+        }
+        while (await reader.NextResultAsync(cancellation).ConfigureAwait(false));
+    }
+
     private static async Task RunAsync(SqlConnection connection, SqlTransaction? transaction, string sql, CancellationToken cancellation)
     {
         await using var command = new SqlCommand(sql, connection, transaction);
@@ -378,10 +392,13 @@ public static partial class TuningAdvisor
                     tuned.Add(new TunedStatement(number, text, cost, Cost(plan), IndexesUsed(plan, recommended)));
                 }
             }
-            finally
+            catch (Exception e)
             {
                 await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                throw e.Rethrow();
             }
+
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
         }
 
         return new TuningReport(tuned, recommended, stats, outOfTime);
@@ -412,33 +429,19 @@ public static partial class TuningAdvisor
                 var watch = Stopwatch.StartNew();
                 try
                 {
-                    await using var command = new SqlCommand(WithHint(statement, hint), connection, transaction)
-                    {
-                        CommandTimeout = Math.Max(1, (int)Math.Ceiling((budget - clock.Elapsed).TotalSeconds)),
-                    };
-                    await using (var reader = await command.ExecuteReaderAsync(cancellation).ConfigureAwait(false))
-                    {
-                        do
-                        {
-                            while (await reader.ReadAsync(cancellation).ConfigureAwait(false))
-                            {
-                            }
-                        }
-                        while (await reader.NextResultAsync(cancellation).ConfigureAwait(false));
-                    }
-
+                    await DrainAsync(connection, transaction, WithHint(statement, hint), Math.Max(1, (int)Math.Ceiling((budget - clock.Elapsed).TotalSeconds)), cancellation).ConfigureAwait(false);
                     best = Math.Min(best, watch.Elapsed.TotalMilliseconds);
                 }
                 catch (SqlException e)
                 {
                     error = e.Message;
                 }
-                finally
+
+                // Any other failure (cancellation) leaves through the await using, whose disposal rolls the transaction back.
+                // An error that ended the transaction on the server has already rolled it back.
+                if (transaction.Connection is not null)
                 {
-                    if (transaction.Connection is not null)
-                    {
-                        await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-                    }
+                    await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                 }
             }
 

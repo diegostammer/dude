@@ -165,6 +165,17 @@ public sealed class TuningAdvisorTests(SqlServerTestServer server)
             (timedOut.OutOfTime, timedOut.Trials.Count).ShouldBe((true, 0));
             await Should.ThrowAsync<ArgumentNullException>(() => TuningAdvisor.RecommendHintsAsync(null!, "SELECT 1", TimeSpan.Zero, cancellation: TestContext.Current.CancellationToken));
             await Should.ThrowAsync<ArgumentNullException>(() => TuningAdvisor.RecommendHintsAsync(connection, null!, TimeSpan.Zero, cancellation: TestContext.Current.CancellationToken));
+
+            // A server that refuses a recommended index mid-tuning fails the analysis and keeps nothing it tried.
+            await server.ExecuteAsync("CREATE TRIGGER no_indexes ON DATABASE FOR CREATE_INDEX AS RAISERROR (N'No new indexes here.', 16, 1);", db);
+            (await Should.ThrowAsync<SqlException>(() => TuningAdvisor.AnalyzeAsync(connection, workload, indexes: true, statistics: true, TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken)))
+                .Message.ShouldContain("No new indexes here.");
+            (await server.ScalarAsync("SELECT COUNT(*) FROM sys.indexes WHERE name LIKE N'dude_ix_%'", db)).ShouldBe(0);
+            await server.ExecuteAsync("DROP TRIGGER no_indexes ON DATABASE;", db);
+
+            // A hint whose error ends the transaction on the server leaves nothing to roll back.
+            var aborted = await TuningAdvisor.RecommendHintsAsync(connection, "SET XACT_ABORT ON; SELECT 1 / 0", TimeSpan.FromMinutes(1), runs: 1, TestContext.Current.CancellationToken);
+            aborted.Trials.ShouldAllBe(t => t.Error != null && t.Error.Contains("zero", StringComparison.OrdinalIgnoreCase));
         }
         finally
         {

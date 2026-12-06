@@ -83,8 +83,12 @@ public static class UpgradeAssessment
     {
         using var model = TSqlModel.LoadFromDatabase(connection, new ModelExtractOptions(), cancellationToken);
         return [.. model.CheckVersionCompatibility(Enum.Parse<SqlServerVersion>(target.ModelVersion), cancellationToken)
-            .Select(e => new AssessmentIssue(AssessmentKind.Incompatible, e.SourceName ?? string.Empty, e.Prefix + e.ErrorCode.ToString(CultureInfo.InvariantCulture), e.Message))];
+            .Select(e => Incompatible(e.SourceName, e.Prefix, e.ErrorCode, e.Message))];
     }
+
+    /// <summary>A DacFx compatibility error as a finding; DacFx does not promise the name of the source it was found in.</summary>
+    internal static AssessmentIssue Incompatible(string? source, string prefix, int code, string message) =>
+        new(AssessmentKind.Incompatible, source ?? string.Empty, prefix + code.ToString(CultureInfo.InvariantCulture), message);
 
     /// <summary>The newest compatibility level of each SQL Server version (the cloud platforms have 170).</summary>
     private static readonly Dictionary<string, int> Newest = new() { ["Sql130"] = 130, ["Sql140"] = 140, ["Sql150"] = 150, ["Sql160"] = 160 };
