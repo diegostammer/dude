@@ -9,7 +9,8 @@ namespace Dude.App.Tests;
 /// The Windows parts against a real SQL Server on Windows named by DUDE_TEST_MSSQL_WINDOWS (a connection string), run
 /// on a Windows computer: the registry's client aliases, the instance's service state through WMI and its error logs
 /// read through the administrative share; and the server's own policy job (its PowerShell step runs on Windows only)
-/// writing the health state DUDE marks the tree with. Skipped, with a message naming the variable, when it is not set.
+/// writing the health state DUDE marks the tree with; and Machine Learning Services (installed with Python) running a
+/// script and scoring a RevoScale model with PREDICT. Skipped, with a message naming the variable, when it is not set.
 /// </summary>
 public sealed class WindowsLiveTests
 {
@@ -128,6 +129,59 @@ public sealed class WindowsLiveTests
                 END;
                 """, "msdb");
             await Run($"IF DB_ID(N'{db}') IS NOT NULL BEGIN ALTER DATABASE [{db}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{db}]; END;", "master");
+        }
+    }
+
+    [Fact]
+    [Feature("AI-0002")]
+    public async Task A_python_script_runs_and_a_revoscale_model_is_scored_with_predict()
+    {
+        var server = AnyClient();
+        var db = $"mlwin_{Guid.NewGuid():N}"[..14];
+        async Task<List<object[]>> Rows(string sql, string catalog)
+        {
+            await using var connection = new SqlConnection(new SqlConnectionStringBuilder(server.ConnectionString) { InitialCatalog = catalog }.ConnectionString);
+            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            await using var command = new SqlCommand(sql, connection) { CommandTimeout = 300 };
+            await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+            var rows = new List<object[]>();
+            while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+            {
+                var row = new object[reader.FieldCount];
+                reader.GetValues(row);
+                rows.Add(row);
+            }
+
+            return rows;
+        }
+
+        var was = await ScalarAsync(server, MachineLearning.SettingQuery);
+        await Rows($"CREATE DATABASE [{db}]; {MachineLearning.Enable(true)}", "master");
+        try
+        {
+            var doubled = await Rows(MachineLearning.Execute("Python", "OutputDataSet = InputDataSet * 2", "SELECT 21 AS x", "InputDataSet", "OutputDataSet", "x int"), db);
+            doubled.ShouldHaveSingleItem()[0].ShouldBe(42);
+
+            foreach (var statement in MachineLearning.ImportModel("[dbo].[models]", "line", new ExternalContent(null, [0x00])))
+            {
+                await Rows(statement, db);
+            }
+
+            await Rows("""
+                DECLARE @model varbinary(max);
+                EXEC sp_execute_external_script @language = N'Python', @script = N'
+                from revoscalepy import rx_lin_mod, rx_serialize_model
+                model = rx_serialize_model(rx_lin_mod("y ~ x", data = InputDataSet), realtime = True)',
+                  @input_data_1 = N'SELECT CAST(x AS float) AS x, CAST(2 * x AS float) AS y FROM (VALUES (1), (2), (3), (4)) AS v(x)',
+                  @params = N'@model varbinary(max) OUTPUT', @model = @model OUTPUT;
+                UPDATE dbo.models SET model = @model WHERE name = N'line';
+                """, db);
+            var scored = await Rows(MachineLearning.Predict("SELECT model FROM dbo.models WHERE name = N'line'", "SELECT CAST(10 AS float) AS x", "y_Pred float"), db);
+            Convert.ToDouble(scored.ShouldHaveSingleItem()[1], System.Globalization.CultureInfo.InvariantCulture).ShouldBe(20, 0.001);
+        }
+        finally
+        {
+            await Rows($"{MachineLearning.Enable(was == "1")} IF DB_ID(N'{db}') IS NOT NULL BEGIN ALTER DATABASE [{db}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{db}]; END;", "master");
         }
     }
 }
