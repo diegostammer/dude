@@ -229,12 +229,14 @@ public class ScriptProtocolTests
         var (server, client, _) = await Language();
         await using var _ = client;
         var published = new List<PublishedDiagnostics>();
-        client.DiagnosticsPublished += (_, d) => published.Add(d);
 
+        // Diagnostics nobody listens to yet go nowhere; the answer to the next request shows they were read.
+        await server.Send(new JsonObject { ["method"] = "textDocument/publishDiagnostics", ["params"] = new JsonObject { ["uri"] = LanguageClient.UriOf(Path.Combine(Path.GetTempPath(), "early.ps1")) } });
         await server.Send(new JsonObject { ["id"] = "c1", ["method"] = "workspace/configuration", ["params"] = new JsonObject { ["items"] = new JsonArray(new JsonObject(), new JsonObject()) } });
         var answer = await server.Receive();
         answer["id"]!.GetValue<string>().ShouldBe("c1");
         answer["result"]!.AsArray().Count.ShouldBe(2);
+        client.DiagnosticsPublished += (_, d) => published.Add(d);
         await server.Send(new JsonObject { ["id"] = 7, ["method"] = "workspace/configuration" });
         (await server.Receive())["result"]!.AsArray().ShouldBeEmpty();
         await server.Send(new JsonObject { ["id"] = 8, ["method"] = "client/registerCapability", ["params"] = new JsonObject() });

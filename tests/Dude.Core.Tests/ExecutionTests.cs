@@ -338,6 +338,41 @@ public class ScriptRunnerTests : IDisposable
         await Run(new ScriptRunner(new FakeSession(), Dialect), "@include part.sql", new ScriptedHost(), new RunOptions());
     }
 
+    [Fact]
+    [Feature("EXEC-0081", "EXEC-0089")]
+    public async Task Odd_statements_and_a_reader_that_stops_early()
+    {
+        // psql's "\set name" without a value is not understood: it reads as "@set name", which needs "= value".
+        var runner = new ScriptRunner(new FakeSession(), Dialect);
+        (await Should.ThrowAsync<FormatException>(() => Run(runner, "\\set alone\nSELECT 1;", new ScriptedHost()))).Message.ShouldContain("@set name = value");
+
+        // Production protection lets a statement of nothing through: it has no verb to protect.
+        var session = new FakeSession();
+        var protect = await Run(new ScriptRunner(session, Dialect), "(;", new ScriptedHost(), new RunOptions { SafeMode = SafeModeLevel.ProtectData });
+        session.Executed.Select(e => e.Sql).ShouldBe(["("]);
+        protect.OfType<ScriptFinished>().Single().Blocked.ShouldBe(0);
+
+        // A reader that stops after the first event ends the run there.
+        var stopped = new FakeSession();
+        await foreach (var e in new ScriptRunner(stopped, Dialect).RunAsync("SELECT 1; SELECT 2;", new RunOptions(), new ScriptedHost(), Ct))
+        {
+            e.ShouldNotBeNull();
+            break;
+        }
+
+        stopped.Executed.Count.ShouldBeLessThan(2);
+
+        // A token given to the run and another to its enumeration: either one can cancel it.
+        using var other = new CancellationTokenSource();
+        var both = new List<ScriptEvent>();
+        await foreach (var e in new ScriptRunner(new FakeSession(), Dialect).RunAsync("SELECT 1;", new RunOptions(), new ScriptedHost(), Ct).WithCancellation(other.Token))
+        {
+            both.Add(e);
+        }
+
+        both.OfType<ScriptFinished>().Single().Executed.ShouldBe(1);
+    }
+
     /// <summary>Client commands of the tools: run with expanded arguments, and an active export takes the next results.</summary>
     private sealed class FakeCommands : IClientCommands
     {

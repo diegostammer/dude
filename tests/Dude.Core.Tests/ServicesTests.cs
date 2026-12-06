@@ -334,6 +334,35 @@ public class SingleInstanceTests
         (await received.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).ShouldBe(["ok"]);
     }
 
+    /// <summary>Sends a message and waits until the listener has handled it (it closes the connection then).</summary>
+    private static void SendAndWait(string socketPath, byte[] message)
+    {
+        using var client = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified) { ReceiveTimeout = 10_000 };
+        client.Connect(new System.Net.Sockets.UnixDomainSocketEndPoint(socketPath));
+        client.Send(message);
+        client.Shutdown(System.Net.Sockets.SocketShutdown.Send);
+        client.Receive(new byte[1]).ShouldBe(0);
+    }
+
+    [Fact]
+    [Feature("UIUX-0090")]
+    public async Task Messages_nobody_listens_to_and_empty_ones_are_handled_and_disposing_stops_the_listener()
+    {
+        using var temp = new TempDir();
+        var socket = SingleInstance.SocketPathFor(temp.Path);
+        var primary = SingleInstance.Acquire(temp.Path, []);
+        SendAndWait(socket, "[\"unheard\"]"u8.ToArray());
+        var received = new List<IReadOnlyList<string>>();
+        primary.ArgumentsReceived += (_, args) => received.Add(args);
+        SendAndWait(socket, "null"u8.ToArray());
+        received.ShouldHaveSingleItem().ShouldBeEmpty("a JSON null carries no arguments");
+
+        primary.Dispose();
+        await primary.Listening.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        using var next = SingleInstance.Acquire(temp.Path, []);
+        next.IsPrimary.ShouldBeTrue("the next launch becomes the primary");
+    }
+
     [Fact]
     public void Forward_without_listener_returns_false()
     {

@@ -21,6 +21,7 @@ public class LinkAndRecoveryTests
         bare.Port.ShouldBeNull();
         bare.Name.ShouldBe("order items");
         ObjectLink.For(shop).Kind.ShouldBe(ObjectLink.DataSourceKind);
+        ObjectLink.For(new DataSource { Name = "n", Host = "h" }).ToUri().ShouldBe("dude://open?kind=datasource&source=n&host=h", "a data source without a port leaves it out");
         ObjectLink.Parse("dude://open?kind=datasource&source=x&port=abc&bad&kind=table").ShouldBe(new ObjectLink("table", "x"));
         ObjectLink.Parse(null).ShouldBeNull();
         ObjectLink.Parse("not a link").ShouldBeNull();

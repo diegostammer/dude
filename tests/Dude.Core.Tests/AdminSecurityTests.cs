@@ -293,6 +293,8 @@ public class SecretManagerTests
         (await new SecretManagers(cli, platform, denied).GetAsync(vault, Ct).ShouldThrowAsync<ConnectionException>()).Message.ShouldContain("403");
         using var down = new FakeVault(_ => throw new HttpRequestException("connection refused"));
         (await new SecretManagers(cli, platform, down).GetAsync(vault, Ct).ShouldThrowAsync<ConnectionException>()).Message.ShouldContain("connection refused");
+        (await new SecretManagers(cli, platform).GetAsync(vault with { Location = "http://127.0.0.1:1" }, Ct).ShouldThrowAsync<ConnectionException>())
+            .Message.ShouldStartWith("HashiCorp Vault: ", Case.Sensitive, "its own HTTP client reaches no server there");
 
         // The address must be an http(s) address.
         platform.Environment.Remove("VAULT_ADDR");
@@ -429,7 +431,7 @@ public class ProtectedDataSourceTests : IDisposable
         store.Save(warehouse with { Host = "elsewhere" }).Host.ShouldBe("${env:WAREHOUSE_HOST}");
         store.Remove(warehouse.Id).ShouldBeFalse();
         store.Move(warehouse.Id, null, "Mine");
-        store.Update([warehouse.Id, mine.Id], s => s with { Starred = true });
+        store.Update([warehouse.Id, mine.Id, Guid.NewGuid()], s => s with { Starred = true });
         refused.Count.ShouldBe(4);
         refused.ShouldAllBe(s => s == warehouse);
         store.Find(mine.Id)!.Starred.ShouldBeTrue();

@@ -132,6 +132,10 @@ public class CloudSignInTests
             [profile sso-no-url]
             sso_account_id = 1
             sso_role_name = R
+            [profile sso-lost]
+            sso_session = gone
+            sso_account_id = 1
+            sso_role_name = R
             [profile sso-no-region]
             sso_start_url = https://x
             sso_account_id = 1
@@ -154,7 +158,7 @@ public class CloudSignInTests
         {
             AskCode = (_, _) => Task.FromResult(codes.Dequeue()),
         };
-        aws.ProfileNames.ShouldBe(["base", "default", "empty", "loop", "process", "role", "role-from-env", "sso", "sso-no-region", "sso-no-url", "sso-old"]);
+        aws.ProfileNames.ShouldBe(["base", "default", "empty", "loop", "process", "role", "role-from-env", "sso", "sso-lost", "sso-no-region", "sso-no-url", "sso-old"]);
         aws.Profile("default")["region"].ShouldBe("eu-west-1");
 
         (await aws.DefaultAsync(null, Ct)).ShouldBe(new AwsCredentials("AKIADEF", "def", "s"));
@@ -195,6 +199,7 @@ public class CloudSignInTests
         (await Should.ThrowAsync<ConnectionException>(() => aws.ProfileAsync("sso-old", null, Ct))).Message.ShouldContain("expired");
         (await Should.ThrowAsync<ConnectionException>(() => aws.ProfileAsync("sso-no-url", null, Ct))).Message.ShouldContain("sso_start_url");
         (await Should.ThrowAsync<ConnectionException>(() => aws.ProfileAsync("sso-no-region", null, Ct))).Message.ShouldContain("sso_region");
+        (await Should.ThrowAsync<ConnectionException>(() => aws.ProfileAsync("sso-lost", null, Ct))).Message.ShouldContain("sso_start_url", Case.Sensitive, "a session section that is not there has no settings");
         File.Delete(Cache("corp"));
         (await Should.ThrowAsync<ConnectionException>(() => aws.ProfileAsync("sso", null, Ct))).Message.ShouldContain("aws sso login");
         platform.Environment["AWS_ENDPOINT_URL_SSO"] = "https://portal.example/";
@@ -205,6 +210,8 @@ public class CloudSignInTests
         (await aws.ProfileAsync("process", null, Ct)).ShouldBe(new AwsCredentials("AKIAPROC", "proc"));
         var failing = new AwsProfiles(platform, new Commands(new CommandResult(1, string.Empty, "expired")), client, new Clock(Moment));
         (await Should.ThrowAsync<ConnectionException>(() => failing.ProfileAsync("process", null, Ct))).Message.ShouldContain("credential process of AWS profile process failed (exit code 1). expired");
+        var withToken = new AwsProfiles(platform, new Commands(new CommandResult(0, """{"AccessKeyId":"ASIAPROC","SecretAccessKey":"proc","SessionToken":"st"}""", string.Empty)), client, new Clock(Moment));
+        (await withToken.ProfileAsync("process", null, Ct)).ShouldBe(new AwsCredentials("ASIAPROC", "proc", "st"));
         var noKey = new AwsProfiles(platform, new Commands(new CommandResult(0, "{}", string.Empty)), client, new Clock(Moment));
         (await Should.ThrowAsync<ConnectionException>(() => noKey.ProfileAsync("process", null, Ct))).Message.ShouldContain("no AccessKeyId");
         (await Should.ThrowAsync<ConnectionException>(() => aws.ProfileAsync("empty", null, Ct))).Message.ShouldContain("no keys, role");
@@ -392,6 +399,23 @@ public class CloudSignInTests
             return Task.FromResult<PasswordAnswer?>(new PasswordAnswer("246810", true));
         });
         (await Should.ThrowAsync<ConnectionException>(() => codes.ResolveAsync(source, PasswordSource.GoogleCloud, "u", variables, Ct))).Message.ShouldContain("cloud sign-in is not available");
+
+        // An AWS role that needs MFA: the resolver asks for the code while it signs in.
+        using var dir = new TempDir();
+        var home = new FakePlatform { HomeDirectory = dir.Path };
+        Directory.CreateDirectory(dir.Combine(".aws"));
+        File.WriteAllText(dir.Combine(".aws", "config"), "[profile role]\nrole_arn = arn:aws:iam::1:role/r\nsource_profile = base\nmfa_serial = arn:aws:iam::1:mfa/ada\n");
+        File.WriteAllText(dir.Combine(".aws", "credentials"), "[base]\naws_access_key_id = AKIABASE\naws_secret_access_key = base\n");
+        var aws = new CloudTokens(home, new Commands(new CommandResult(0, string.Empty, string.Empty))) { Handler = new Http((_, _) => Http.Reply(StsAnswer)), Clock = new Clock(Moment) };
+        var mfaAsked = new List<PasswordRequest>();
+        var withMfa = new CredentialResolver(saved, new SessionSecretStore(), home, new ShellCommandRunner(home), (request, _) =>
+        {
+            mfaAsked.Add(request);
+            return Task.FromResult<PasswordAnswer?>(new PasswordAnswer("135790", false));
+        }, aws);
+        var rds = new DataSource { Name = "rds", Host = "db.example", Port = 5432, Cloud = new CloudSignIn { AwsCredentials = AwsCredentialSource.Profile, AwsProfile = "role", AwsRegion = "eu-west-1" } };
+        (await withMfa.ResolveAsync(rds, PasswordSource.AwsIam, "u", new ConnectionVariables(home, rds), Ct)).ShouldStartWith("db.example:5432/?");
+        mfaAsked.ShouldHaveSingleItem().Source.PasswordStorage.ShouldBe(PasswordStorage.Never, "a code is never saved");
         var mfa = typeof(CredentialResolver).GetMethod("AskCodeAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
         (await (Task<string?>)mfa.Invoke(codes, [source, "u", "MFA code for x", Ct])!).ShouldBe("246810");
         asked.Single().CanSave.ShouldBeFalse();
