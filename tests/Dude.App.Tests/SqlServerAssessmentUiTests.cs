@@ -90,6 +90,13 @@ public sealed class SqlServerAssessmentUiTests(SqlServerTestServer server) : Sql
                 tool.Findings.ShouldNotContain(r => r.Check == T("Assess.Rule.XpCmdShell"));
                 var found = tool.Findings.Count;
 
+                // A finding picked in the grid, to read its recommendation.
+                var grid = u.Find<DataGrid>(T("Health.Findings"));
+                var trustworthy = Row(tool, "Trustworthy", db);
+                u.ClickCell(grid, tool.Findings.IndexOf(trustworthy), T("Health.Check"));
+                grid.SelectedItem.ShouldBe(trustworthy);
+                trustworthy.Recommendation.ShouldBe(T("Assess.Fix.Trustworthy"));
+
                 // The findings approved: a run shows them approved, then another login without the policy is the one new finding.
                 u.Click(u.Find<Button>(T("Assess.Approve")));
                 File.ReadAllText(tool.BaselineFile).ShouldContain($"Trustworthy|{db}|TRUSTWORTHY ON");

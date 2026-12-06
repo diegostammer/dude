@@ -30,6 +30,16 @@ public class SqlServerAdmin2UnitTests
     }
 
     [AvaloniaFact]
+    public void Health_checks_are_the_assessment_on_sql_server_and_the_health_tab_elsewhere()
+    {
+        using var h = new Harness();
+        var explorer = h.ViewModel.Factory.Explorer;
+        explorer.Selected = null;
+        h.ViewModel.OpenAdmin("health", new DataSourceNode(explorer, Source(h))).ShouldBeOfType<AssessmentViewModel>();
+        h.ViewModel.OpenAdmin("health", new DataSourceNode(explorer, Source(h, "postgresql"))).ShouldBeOfType<HealthViewModel>();
+    }
+
+    [AvaloniaFact]
     public void A_tool_view_without_a_tool_shows_nothing()
     {
         foreach (var view in new Control[] { new InsightsView(), new TuningAdvisorView(), new AssessmentView() })
@@ -57,6 +67,7 @@ public class SqlServerAdmin2UnitTests
         (tuning.Workload, tuning.Database).ShouldBe(("SELECT 2", "kept"));
 
         // The insights: a database widget run on master without a database, nothing to open the admin tabs with.
+        new InsightsViewModel(h.Services, source).NewQuery(); // nobody listening
         var insights = new InsightsViewModel(h.Services, source) { OpenConsole = sql => tuning.Workload = sql };
         insights.BackUp();
         insights.Restore();
