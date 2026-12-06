@@ -418,7 +418,7 @@ public sealed partial class ExportViewModel : DudeDocument
                 TryDelete(path);
                 break;
             case BackgroundTaskState.Failed:
-                Finish(task.Error ?? string.Empty, true);
+                Finish(task.Error!, true); // a failed task always has its error
                 break;
         }
     }
