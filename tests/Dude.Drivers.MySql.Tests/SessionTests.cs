@@ -238,6 +238,7 @@ public abstract class SessionTests(ServerFixture server)
         var events = await run.WaitAsync(TimeSpan.FromSeconds(10), Ct);
         events.OfType<RequestCompleted>().Single().Cancelled.ShouldBeTrue();
         session.IsOpen.ShouldBeFalse();
+        (await session.KillAsync()).ShouldBeFalse("a closed session has no data source to open a second connection from");
     }
 
     [Fact]

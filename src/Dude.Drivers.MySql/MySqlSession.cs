@@ -36,6 +36,7 @@ public sealed partial class MySqlSession : IDbSession
     private bool _warned;
     private bool _autocommitOff;
     private bool _cancelRequested;
+    private Task _killing = Task.CompletedTask;
     private bool _diagnosticsDirty;
     private bool _disposed;
 
@@ -287,6 +288,9 @@ public sealed partial class MySqlSession : IDbSession
         }
 
         _running = command;
+
+        // Stopping (the user, a timeout or closing) kills the statement on the server through the session's own data source.
+        using var stopping = cancellationToken.Register(() => Kill());
         try
         {
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -342,6 +346,7 @@ public sealed partial class MySqlSession : IDbSession
         finally
         {
             _running = null;
+            await _killing.ConfigureAwait(false);
         }
 
         // MySqlConnector reports the warnings of statements without rows; those of a query are read here.
@@ -402,16 +407,38 @@ public sealed partial class MySqlSession : IDbSession
         _isolation = ((string)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!).Replace('-', ' ');
     }
 
-    public Task CancelAsync()
+    public async Task CancelAsync()
     {
-        if (_running is { } running)
+        if (_running is not null)
         {
             // MySQL ends some killed statements without an error (SLEEP returns 1), so the request remembers it was stopped.
             _cancelRequested = true;
-            running.Cancel();
+            await Kill().ConfigureAwait(false);
         }
+    }
 
-        return Task.CompletedTask;
+    /// <summary>Starts a kill the running request waits for, so a late kill cannot reach the next statement.</summary>
+    private Task Kill() => _killing = KillAsync();
+
+    /// <summary>
+    /// Stops the running statement with KILL QUERY on a second connection of the session's own data source, so with its
+    /// TLS settings and certificate checks. MySqlConnector's own cancel connection leaves them out and fails where the
+    /// server needs them (MySQL 5.7), which left the statement running. False when no second connection could be made.
+    /// </summary>
+    internal async Task<bool> KillAsync()
+    {
+        try
+        {
+            await using var killer = _owned.OfType<MySqlDataSource>().First().CreateConnection();
+            await killer.OpenAsync().ConfigureAwait(false);
+            await using var kill = new MySqlCommand($"KILL QUERY {_connection.ServerThread}", killer);
+            await kill.ExecuteNonQueryAsync().ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception e) when (e is MySqlException or ObjectDisposedException or InvalidOperationException or IOException or System.Security.Authentication.AuthenticationException)
+        {
+            return false;
+        }
     }
 
     public async Task<bool> PingAsync(CancellationToken cancellationToken = default)
