@@ -106,10 +106,44 @@ internal static class SqlServerValues
         return Truncate(Plain(value), maxValueLength);
     }
 
-    /// <summary>A value as the grid shows and edits it: a vector becomes the JSON array of its numbers, which the server takes back.</summary>
-    internal static object Plain(object value) => value is SqlVector<float> vector
-        ? "[" + string.Join(",", vector.Memory.ToArray().Select(v => v.ToString("R", CultureInfo.InvariantCulture))) + "]"
-        : value;
+    /// <summary>
+    /// A value as the grid shows and edits it: a vector becomes the JSON array of its numbers, which the server takes back.
+    /// geography, geometry and hierarchyid read the same whether or not Microsoft.SqlServer.Types can be loaded (DacFx
+    /// brings it): its objects are written back to the server's bytes and read like those, so a map, an export or a
+    /// transfer to another engine always gets their text.
+    /// </summary>
+    internal static object Plain(object value) => value switch
+    {
+        SqlVector<float> vector => "[" + string.Join(",", vector.Memory.ToArray().Select(v => v.ToString("R", CultureInfo.InvariantCulture))) + "]",
+        _ when ClrTypeName(value.GetType()) is { } typeName && Serialized(value) is { } bytes => SqlServerClrTypes.Text(typeName, bytes) ?? (object)bytes,
+        _ => value,
+    };
+
+    /// <summary>The SQL Server type of a Microsoft.SqlServer.Types object, or null for any other value.</summary>
+    internal static string? ClrTypeName(Type type) => type.Namespace == "Microsoft.SqlServer.Types" ? type.Name switch
+    {
+        "SqlGeography" => "geography",
+        "SqlGeometry" => "geometry",
+        "SqlHierarchyId" => "hierarchyid",
+        _ => null,
+    } : null;
+
+    /// <summary>The bytes a CLR type object writes (its IBinarySerialize.Write), which are the bytes the server sends.</summary>
+    private static byte[]? Serialized(object value)
+    {
+        if (value.GetType().GetMethod("Write", [typeof(BinaryWriter)]) is not { } write)
+        {
+            return null;
+        }
+
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream))
+        {
+            write.Invoke(value, [writer]);
+        }
+
+        return stream.ToArray();
+    }
 
     /// <summary>
     /// Values .NET cannot hold: decimals beyond System.Decimal become their exact digits; CLR types (geography, geometry,

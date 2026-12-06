@@ -324,7 +324,7 @@ public sealed class SqlServerAdminUnitTests(SqlServerUi ms)
         backup.Verify = true;
         backup.Checksum = false;
         backup.LogOption = string.Empty;
-        backup.Statements[0].ShouldBe("BACKUP LOG [shop] TO URL = N'https://account.blob.core.windows.net/b/shop.trn' WITH NOINIT, NO_CHECKSUM, CREDENTIAL = N'blob', STATS = 10;");
+        backup.Statements[0].ShouldBe("BACKUP LOG [shop] TO URL = N'https://account.blob.core.windows.net/b/shop.trn' WITH NO_CHECKSUM, CREDENTIAL = N'blob', STATS = 10;", "a blob is written whole: no NOINIT/INIT for URLs");
         backup.Statements[1].ShouldEndWith("RESTORE VERIFYONLY FROM URL = N'https://account.blob.core.windows.net/b/shop.trn' WITH FILE = @position, CREDENTIAL = N'blob';");
         backup.Credential = null;
         backup.Checksum = true;

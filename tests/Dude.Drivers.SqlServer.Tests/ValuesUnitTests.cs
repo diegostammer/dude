@@ -83,6 +83,19 @@ public sealed class ValuesUnitTests
         SqlServerValues.Shape(table).Columns.Single().ClrType.ShouldBe(typeof(string));
     }
 
+    [Fact]
+    public void Clr_type_objects_read_as_the_text_of_their_bytes_when_the_types_library_is_loaded()
+    {
+        SqlServerValues.Plain(new Microsoft.SqlServer.Types.SqlGeography(Hex("E6100000010C0000000000C047400000000000905EC0"))).ShouldBe("POINT (-122.25 47.5)");
+        SqlServerValues.Plain(new Microsoft.SqlServer.Types.SqlHierarchyId([0x0F])).ShouldBe(new byte[] { 0x0F }, "bytes that read as no path stay bytes");
+        SqlServerValues.Plain(new Microsoft.SqlServer.Types.SqlGeometry()).ShouldBeOfType<Microsoft.SqlServer.Types.SqlGeometry>("an object that cannot write itself stays as it is");
+        SqlServerValues.ClrTypeName(typeof(Microsoft.SqlServer.Types.SqlGeometry)).ShouldBe("geometry");
+        SqlServerValues.ClrTypeName(typeof(Microsoft.SqlServer.Types.SqlOther)).ShouldBeNull();
+        SqlServerValues.ClrTypeName(typeof(string)).ShouldBeNull();
+    }
+
+    private static byte[] Hex(string hex) => Convert.FromHexString(hex);
+
     [Theory]
 #pragma warning disable CS0618 // the deprecated password flow is still offered
     [InlineData(SqlServerAuth.EntraPassword, SqlAuthenticationMethod.ActiveDirectoryPassword)]

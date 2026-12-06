@@ -361,7 +361,8 @@ public sealed class SqlServerProjectsUiTests(SqlServerTestServer server) : SqlSe
         barePublish.Database.ShouldBe("Bare");
         barePublish.Source.ShouldBe(source);
 
-        // With no project open, the toolbar says so; the profile opens as text; a double click on nothing does nothing.
+        // With no project open, the toolbar says so; the profile opens as text (in the XML editor, as any .xml file); a
+        // double click on nothing does nothing.
         ShowProjects(h, u);
         u.ChooseFromMenu(u.TreeRow("Bare"), T("Common.Close"));
         u.ChooseFromMenu(u.TreeRow("Ledger"), T("Common.Close"));
@@ -371,7 +372,7 @@ public sealed class SqlServerProjectsUiTests(SqlServerTestServer server) : SqlSe
         u.DoubleClick(u.Find<TreeView>(T("SqlProj.Title")));
         u.RunCommand("Cmd.OpenFile");
         await u.AnswerPrompt(h, profilePath);
-        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<XmlEditorViewModel>();
 
         // The file pickers are the window's at the time of asking: none, nothing chosen.
         h.ViewModel.FileDialogs = null;
