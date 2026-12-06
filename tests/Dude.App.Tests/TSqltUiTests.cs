@@ -109,6 +109,14 @@ public sealed class TSqltUiTests(SqlServerTestServer server) : SqlServerToolUiTe
                 u.Click(u.TabHeader(h, tool));
                 Harness.Pump();
 
+                // With no console host the code is read and opens nowhere.
+                var consoles = tool.OpenConsole;
+                tool.OpenConsole = null;
+                var before = h.ViewModel.Factory.ActiveDocument;
+                await tool.EditTestCommand.ExecuteAsync(null);
+                h.ViewModel.Factory.ActiveDocument.ShouldBe(before);
+                tool.OpenConsole = consoles;
+
                 // Removed: the test classes stay.
                 u.Click(u.Find<Button>(T("TSqlt.Uninstall")));
                 h.ViewModel.Confirm.Message.ShouldBe(Format("TSqlt.UninstallConfirm", db));
@@ -132,6 +140,12 @@ public sealed class TSqltUiTests(SqlServerTestServer server) : SqlServerToolUiTe
                 await Until(() => !tool.IsBusy && tool.Status is not null && (tool.IsInstalled || tool.StatusIsError), "the install from the zip", 300);
                 tool.Status.ShouldBe(Format("TSqlt.Installed", other));
                 (await Scalar(TSqlt.VersionQuery, other)).ShouldBe(tool.Version);
+
+
+                // Removed again without the question (no one to ask).
+                tool.Confirm = null;
+                u.Click(u.Find<Button>(T("TSqlt.Uninstall")));
+                await Done(tool, Format("TSqlt.Uninstalled", other));
             }
         }
         finally
