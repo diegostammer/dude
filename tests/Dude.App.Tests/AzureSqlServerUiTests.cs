@@ -3,6 +3,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
 using Dude.Testing.Azure;
@@ -157,6 +158,7 @@ public sealed class AzureSqlServerUiTests(SqlServerTestServer server) : SqlServe
             (u.TextOf(T("MiLink.Databases")), u.TextOf(T("MiLink.Endpoint"))).ShouldBe((string.Empty, "TCP://sql.example:5022"));
             u.Pick(T("MiLink.Source"), "Ms");
             u.TextOf(T("MiLink.Endpoint")).ShouldBe($"TCP://{Server.Host}:5022");
+            u.FillField(T("MiLink.Endpoint"), $"TCP://{Server.Host}:5022 "); // trimmed when used
 
             // The instance comes from the account's subscriptions.
             u.Click(T("MiLink.ShowScript"));
@@ -196,6 +198,10 @@ public sealed class AzureSqlServerUiTests(SqlServerTestServer server) : SqlServe
                 s => s!.ShouldContain($"CREATE CERTIFICATE [contoso-mi_certificate] FROM BINARY = {blob};"),
                 s => s!.ShouldContain("SYNCHRONOUS_COMMIT"),
                 s => s!.ShouldContain($"FOR DATABASE [{database}]"));
+            var script = u.Find<TextBox>(T("MiLink.Script")); // the user selects the T-SQL to copy it
+            u.Click(script);
+            u.Press(PhysicalKey.A, RawInputModifiers.Control);
+            script.SelectedText.ShouldBe(script.Text);
 
             // Created: first Azure's side alone (the T-SQL run by hand), then both.
             u.FillField(T("MiLink.Databases"), " ");

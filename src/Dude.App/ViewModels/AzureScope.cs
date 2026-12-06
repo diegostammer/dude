@@ -20,8 +20,7 @@ public sealed partial class AzureScopeViewModel : ObservableObject
             Accounts.Add(account);
         }
 
-        var active = azure.Settings.Active(AccountKind.Microsoft)?.Id;
-        Account = Accounts.FirstOrDefault(a => a.Id == active);
+        Account = azure.Settings.Active(AccountKind.Microsoft); // one of the accounts listed
     }
 
     /// <summary>The linked Microsoft accounts.</summary>

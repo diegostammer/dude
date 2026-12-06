@@ -223,6 +223,7 @@ public class AzureExplorerUiTests
         });
         var u = new User(h);
         var ada = await h.Services.LinkAsync();
+        h.Services.DataSources.Save(new DataSource { Name = "pg by hand", DriverId = "postgresql", Host = "contoso-pg.postgres.database.azure.com", Database = "postgres", User = "admin" }); // no account: not reused
         stub.NextUser = ("bob@contoso.com", "bbbbbbbb-0000-0000-0000-000000000002", AzureStub.Contoso);
         var bob = await h.Services.Azure.AddMicrosoftAsync("Sovereign", SignInMethod.DeviceCode, (_, _) => Task.CompletedTask, TestContext.Current.CancellationToken);
         h.Services.Azure.SetActive(bob);
@@ -254,7 +255,11 @@ public class AzureExplorerUiTests
         u.HasAzureRow("Empty").ShouldBeFalse();
         u.AzureMenu("contoso-pg", T("AzureX.AddDataSource"));
         h.Services.DataSources.All.Where(d => d.Host == "contoso-pg.postgres.database.azure.com").Select(d => (d.User, d.Cloud.AzureAccountId))
-            .ShouldBe([("bob@contoso.com", bob.Id), ("ada@contoso.com", ada.Id)], ignoreOrder: true);
+            .ShouldBe([("admin", null), ("bob@contoso.com", bob.Id), ("ada@contoso.com", ada.Id)], ignoreOrder: true);
+
+        // A Fabric SQL database is a writable data source (unlike a datamart or a SQL endpoint).
+        u.AzureMenu("orders", T("AzureX.AddDataSource"));
+        h.Services.DataSources.All.Single(d => d.Name == "orders").ShouldSatisfyAllConditions(d => d.ReadOnly.ShouldBeFalse(), d => d.Folder.ShouldBe("Fabric/Sales"));
     }
 
     [AvaloniaFact]
