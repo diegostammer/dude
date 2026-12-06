@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3235 distinct features** · by status: equivalent 30, exception-candidate 28, out-of-scope 11, planned 3154, plugin-post-1.0 12
+**3235 distinct features** · by status: equivalent 30, exception-candidate 16, out-of-scope 11, planned 3166, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|

@@ -7,7 +7,7 @@ Features that depend on a vendor's own cloud service, server product, licensing 
 - **plugin-post-1.0**: needs a separate vendor server product. Optional plugin after 1.0.
 - **out-of-scope**: contradicts an owner decision, or the product no longer exists.
 
-Totals: equivalent 28, implement 36, out-of-scope 33, plugin-post-1.0 12, undecided 8
+Totals: equivalent 28, implement 48, out-of-scope 21, plugin-post-1.0 12, undecided 8
 
 | ID | Feature | Tools | Proposed | Reason | Decision |
 |---|---|---|---|---|---|
@@ -23,9 +23,9 @@ Totals: equivalent 28, implement 36, out-of-scope 33, plugin-post-1.0 12, undeci
 | CONN-0198 | Managed JRE per driver | DBX | out-of-scope | managed JRE per driver is Java-specific; .NET driver packages need no runtime. | proposed |
 | CONN-0204 | PHP HTTP tunnel | DBX | out-of-scope | PHP tunnel script on the web server; generic HTTP CONNECT and SOCKS proxies and tunnel commands are built. | proposed |
 | CONN-0215 | Selectable client library | HeidiSQL | equivalent | DUDE ships one managed client library (MySqlConnector, MIT) for MySQL and MariaDB, with every protocol option exposed; choosing a native libmysql/libmariadb is not needed. | proposed |
-| CONN-0229 | LDAP user/password authentication | MySQL Workbench | out-of-scope | LDAP simple authentication is a MySQL Enterprise server plugin: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against); the client side (cleartext over TLS) is CONN-0221. | proposed |
-| CONN-0230 | LDAP SASL Kerberos authentication | MySQL Workbench | out-of-scope | LDAP SASL/GSSAPI authentication is a MySQL Enterprise server plugin: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against). | proposed |
-| CONN-0231 | Native Kerberos authentication | MySQL Workbench | out-of-scope | Native Kerberos authentication (authentication_kerberos) is a MySQL Enterprise server plugin: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against); MariaDB's GSSAPI (Kerberos) plugin is built under CONN-0007. | proposed |
+| CONN-0229 | LDAP user/password authentication | MySQL Workbench | implement | LDAP simple authentication is a MySQL Enterprise server plugin: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
+| CONN-0230 | LDAP SASL Kerberos authentication | MySQL Workbench | implement | LDAP SASL/GSSAPI authentication is a MySQL Enterprise server plugin: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
+| CONN-0231 | Native Kerberos authentication | MySQL Workbench | implement | Native Kerberos authentication (authentication_kerberos) is a MySQL Enterprise server plugin: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
 | CONN-0248 | HTTP tunnel via uploaded server script | Navicat Premium | out-of-scope | HTTP tunnel through an uploaded PHP script; see CONN-0204. | proposed |
 | CONN-0250 | Oracle Basic and TNS connection types | Navicat Premium | implement | False positive: Basic/TNS connection types (M5). | approved |
 | CONN-0269 | Connections with OCI, Entra ID and Kerberos | Oracle SQL Developer | implement | False positive: OCI IAM, Entra ID and Kerberos auth are client-side features (M5/M4). | approved |
@@ -56,21 +56,21 @@ Totals: equivalent 28, implement 36, out-of-scope 33, plugin-post-1.0 12, undeci
 | XFER-0036 | HeatWave Migration Assistant | MySQL Workbench | plugin-post-1.0 | Requires an Oracle Cloud (OCI) account and HeatWave service. | approved |
 | XFER-0051 | Managed Instance link wizard | SSMS | implement | Managed Instance link uses T-SQL plus public Azure APIs (M4). | approved |
 | BKUP-0004 | Backup to URL | SSMS, Azure Data Studio | implement | BACKUP/RESTORE ... TO URL is T-SQL; needs the Azure Storage connection (M4). | approved |
-| BKUP-0030 | Enterprise Backup profiles | MySQL Workbench | out-of-scope | MySQL Enterprise Backup: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against); mysqldump, mariadb-dump and MySQL Shell dumps are built. | proposed |
-| BKUP-0031 | Partial backups and transportable tablespaces | MySQL Workbench | out-of-scope | MySQL Enterprise Backup: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against); mysqldump, mariadb-dump and MySQL Shell dumps are built. | proposed |
-| BKUP-0032 | Backup compression and redo-only incrementals | MySQL Workbench | out-of-scope | MySQL Enterprise Backup: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against); mysqldump, mariadb-dump and MySQL Shell dumps are built. | proposed |
-| BKUP-0033 | Backup to image file | MySQL Workbench | out-of-scope | MySQL Enterprise Backup: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against); mysqldump, mariadb-dump and MySQL Shell dumps are built. | proposed |
-| BKUP-0034 | Backup recovery wizard | MySQL Workbench | out-of-scope | MySQL Enterprise Backup: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against); mysqldump, mariadb-dump and MySQL Shell dumps are built. | proposed |
-| BKUP-0035 | Backup history and logs | MySQL Workbench | out-of-scope | MySQL Enterprise Backup: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against); mysqldump, mariadb-dump and MySQL Shell dumps are built. | proposed |
-| BKUP-0036 | Encrypted table backup password | MySQL Workbench | out-of-scope | MySQL Enterprise Backup: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against); mysqldump, mariadb-dump and MySQL Shell dumps are built. | proposed |
+| BKUP-0030 | Enterprise Backup profiles | MySQL Workbench | implement | MySQL Enterprise Backup: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
+| BKUP-0031 | Partial backups and transportable tablespaces | MySQL Workbench | implement | MySQL Enterprise Backup: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
+| BKUP-0032 | Backup compression and redo-only incrementals | MySQL Workbench | implement | MySQL Enterprise Backup: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
+| BKUP-0033 | Backup to image file | MySQL Workbench | implement | MySQL Enterprise Backup: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
+| BKUP-0034 | Backup recovery wizard | MySQL Workbench | implement | MySQL Enterprise Backup: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
+| BKUP-0035 | Backup history and logs | MySQL Workbench | implement | MySQL Enterprise Backup: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
+| BKUP-0036 | Encrypted table backup password | MySQL Workbench | implement | MySQL Enterprise Backup: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
 | ADMN-0006 | Big Data Cluster management | Azure Data Studio | out-of-scope | SQL Server Big Data Clusters were retired by Microsoft. | approved |
 | ADMN-0029 | Web administration interface (Team Premium) | DbGate | out-of-scope | web/team-edition server features of a hosted product; DUDE is desktop-only. | proposed |
 | ADMN-0030 | Multiple sign-in methods (Team Premium) | DbGate | out-of-scope | web/team-edition server features of a hosted product; DUDE is desktop-only. | proposed |
 | ADMN-0031 | Fine-grained database and table permissions (Team Premium) | DbGate | out-of-scope | web/team-edition server features of a hosted product; DUDE is desktop-only. | proposed |
 | ADMN-0032 | Environment-variable configuration for web deployments | DbGate | out-of-scope | web/team-edition server features of a hosted product; DUDE is desktop-only. | proposed |
 | ADMN-0045 | Web login with captcha and lockout | DBX | out-of-scope | web/team-edition server features of a hosted product; DUDE is desktop-only. | proposed |
-| ADMN-0067 | Audit Inspector | MySQL Workbench | out-of-scope | Audit Inspector reads MySQL Enterprise Audit logs: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against). | proposed |
-| ADMN-0068 | Enterprise Firewall management | MySQL Workbench | out-of-scope | MySQL Enterprise Firewall: needs a MySQL Enterprise server product (commercial, no free server or container to build and test against). | proposed |
+| ADMN-0067 | Audit Inspector | MySQL Workbench | implement | Audit Inspector reads MySQL Enterprise Audit logs: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
+| ADMN-0068 | Enterprise Firewall management | MySQL Workbench | implement | MySQL Enterprise Firewall: built and tested against a locally built MySQL Enterprise test image, never published; owner decision 2026-12-05 (M3). | approved |
 | ADMN-0140 | SSIS catalog management | SSMS | implement | SSISDB catalog folders, projects, environments and executions via T-SQL (M4). | approved |
 | ADMN-0141 | Analysis Services administration | SSMS | plugin-post-1.0 | Needs SQL Server Analysis Services; SSAS plugin. | approved |
 | ADMN-0142 | Reporting Services administration | SSMS | plugin-post-1.0 | Needs SQL Server Reporting Services; SSRS plugin. | approved |
