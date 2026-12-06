@@ -48,6 +48,8 @@ public class DiagnosticsUiTests(PostgresUi pg)
         (await h.ClipboardText()).ShouldNotBeNull().ShouldContain("- " + T("Diagnostics.Advice.password"));
 
         (await Diagnose(u, h, "Wants TLS")).Advice.ShouldContain(T("Diagnostics.Advice.tls"));
+        u.Click(T("Diagnostics.Copy"));
+        (await h.ClipboardText()).ShouldNotBeNull().ShouldContain("- " + T("Diagnostics.Advice.tls"));
         (await Diagnose(u, h, "Closed port")).Advice.ShouldContain(T("Diagnostics.Advice.refused"));
         (await Diagnose(u, h, "No database")).Advice.ShouldContain(T("Diagnostics.Advice.database"));
 
@@ -57,5 +59,14 @@ public class DiagnosticsUiTests(PostgresUi pg)
         u.Click(T("Diagnostics.Run"));
         await Until(() => !fixedTab.IsBusy && !fixedTab.Failed, "the second try");
         h.Services.DataSources.Find(shop.Id).ShouldNotBeNull();
+    }
+
+    [AvaloniaFact]
+    public void A_report_copied_with_nobody_listening_goes_nowhere()
+    {
+        using var h = new Harness();
+        var diagnosis = new ConnectionDiagnosticsViewModel(h.Services, new DataSource { Name = "Alone" });
+        diagnosis.CopyReport();
+        diagnosis.Report.ShouldBeEmpty("nothing was run");
     }
 }

@@ -12,6 +12,36 @@ namespace Dude.App.Tests;
 /// <summary>Edges of the file, terminal and permission code that the user-level tests do not reach.</summary>
 public class FilesUnitTests
 {
+    [AvaloniaFact]
+    public void A_database_file_is_not_revealed_without_the_files_window()
+    {
+        using var h = new Harness();
+        var explorer = new ExplorerToolViewModel(h.Services);
+        var file = Path.Combine(h.Root, "alone.db");
+        File.WriteAllText(file, string.Empty);
+        explorer.Selected = new DataSourceNode(explorer, new DataSource { Name = "Alone", Database = file });
+        explorer.HasDatabaseFile.ShouldBeTrue();
+        explorer.Files.ShouldBeNull();
+        explorer.RevealDatabaseFile(); // nothing to show it in
+        explorer.Selected = null;
+        explorer.HasDatabaseFile.ShouldBeFalse();
+        explorer.RevealDatabaseFile(); // nothing to show
+    }
+
+    [AvaloniaFact]
+    public void Only_a_folder_below_a_root_can_be_left_out()
+    {
+        using var h = new Harness();
+        var files = new FilesToolViewModel(h.Services);
+        files.Selected = null;
+        files.ToggleExcluded();
+        files.Selected = new FileNode(files, Path.Combine(h.Root, "a.sql"), false, h.Root);
+        files.ToggleExcluded();
+        files.Selected = new FileNode(files, h.Root, true, h.Root, FileRootKind.QueryFiles);
+        files.ToggleExcluded();
+        h.Services.Settings.Current.Files.Excluded.ShouldBeEmpty("neither a file nor a root folder is left out");
+    }
+
     [Fact]
     [Feature("EDIT-0012", "EDIT-0014")]
     public void Shells_are_found_on_the_path_of_each_system()

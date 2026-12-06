@@ -347,6 +347,43 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public void Enum_and_set_members_come_from_the_column_type_and_its_listed_values()
+    {
+        using var h = new Harness();
+        ColumnInfo Column(string name, ColumnSource? source = null) => new() { Ordinal = 0, Name = name, TypeName = "text", Source = source };
+        var editor = new TableEditorViewModel(h.Services, Nowhere, new TableRef("shop", "t"));
+        editor.SetMembersFor(Column("s")).ShouldBeNull("no metadata yet");
+
+        var table = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Table, "t");
+        Dude.Sdk.Metadata.DbObject Add(string name, string? type, string? values)
+        {
+            var column = table.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Column, name) { Column = type is null ? null : new Dude.Sdk.Metadata.ColumnDetails(type, true, 1) });
+            if (values is not null)
+            {
+                column.Properties["values"] = values;
+            }
+
+            return column;
+        }
+
+        Add("e", "enum('a','b')", "'a','b'");
+        Add("s", "set('x','it''s')", "'x','it''s'");
+        Add("bare", "set('x')", null);
+        Add("n", "int", null);
+        Add("untyped", null, null);
+        typeof(TableEditorViewModel).GetField("_model", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(editor, table);
+
+        editor.SetMembersFor(Column("s")).ShouldBe(["x", "it's"]);
+        editor.SetMembersFor(Column("alias", new ColumnSource("shop", "t", "s"))).ShouldBe(["x", "it's"], "a result column names the table column it shows");
+        editor.SetMembersFor(Column("e")).ShouldBeNull("an ENUM is not a SET");
+        editor.ChoicesFor(Column("e")).ShouldBe(["a", "b"]);
+        editor.SetMembersFor(Column("bare")).ShouldBeNull("no values listed");
+        editor.SetMembersFor(Column("n")).ShouldBeNull();
+        editor.SetMembersFor(Column("untyped")).ShouldBeNull();
+        editor.SetMembersFor(Column("missing")).ShouldBeNull();
+    }
+
+    [AvaloniaFact]
     public async Task More_edge_cases_of_the_editor_panels_files_and_views()
     {
         TableEditorViewModel.Recoverable(new IOException()).ShouldBeTrue();

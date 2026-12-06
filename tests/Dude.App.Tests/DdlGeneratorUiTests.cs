@@ -246,6 +246,16 @@ public class DdlScriptTests
         DdlScript.Safe("a/b").ShouldBe("a_b");
     }
 
+    [Fact]
+    public void MySql_ddl_takes_the_options_its_own_way()
+    {
+        var my = Dude.Drivers.MySql.MySqlDialect.Instance;
+        var table = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "shop").Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Table, "t"));
+        var sql = DdlScript.Apply(table, "CREATE TABLE `t` (\r\n  `id` int\r\n);", new DdlOptions(false, true, true, true, false) with { Drop = true, IfNotExists = true }, my);
+        sql.ShouldStartWith("DROP TABLE IF EXISTS ");
+        sql.ShouldContain("CREATE TABLE IF NOT EXISTS `t` (\n  `id` int\n);");
+    }
+
     [AvaloniaFact]
     public async Task The_generator_without_a_window_and_with_a_folder_it_cannot_write()
     {

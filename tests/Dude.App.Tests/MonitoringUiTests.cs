@@ -213,4 +213,15 @@ public class MonitoringUiTests(PostgresUi pg)
         restored.Close();
         u.Check(T("Monitor.AutoRefresh"), false);
     }
+
+    [AvaloniaFact]
+    public void Monitors_asked_for_from_an_explorer_nobody_listens_to_open_nothing()
+    {
+        using var h = new Harness();
+        var explorer = new ExplorerToolViewModel(h.Services);
+        explorer.Selected = new DataSourceNode(explorer, new Dude.Core.Connections.DataSource { Name = "Quiet" });
+        explorer.OpenSessions();
+        explorer.OpenDashboard();
+        h.ViewModel.Factory.OpenDocuments.OfType<MonitorDocument>().ShouldBeEmpty();
+    }
 }
