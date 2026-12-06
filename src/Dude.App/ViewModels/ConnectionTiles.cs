@@ -3,7 +3,14 @@ using Dude.Core.Connections;
 namespace Dude.App.ViewModels;
 
 /// <summary>A data source on the welcome page: its name, where it connects and with which driver.</summary>
-public sealed record ConnectionTile(DataSource Source, string Title, string Detail, string Driver);
+public sealed record ConnectionTile(DataSource Source, string Title, string Detail, string Driver)
+{
+    /// <summary>Pinned on the welcome page: the data source is starred.</summary>
+    public bool IsPinned => Source.Starred;
+
+    /// <summary>The pin button's accessible name ("Pin Shop" or "Unpin Shop").</summary>
+    public string PinName => Dude.App.Localization.Loc.Instance.Format(IsPinned ? "Welcome.Unpin" : "Welcome.Pin", Title);
+}
 
 /// <summary>Tiles under a heading: a folder, or the prefix of names such as "Team/Shop" ("" for the rest).</summary>
 public sealed record ConnectionTileGroup(string Title, IReadOnlyList<ConnectionTile> Tiles)

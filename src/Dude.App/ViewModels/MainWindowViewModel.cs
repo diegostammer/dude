@@ -83,6 +83,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Factory.CloseDockable(Factory.Welcome);
         }
 
+        if (!services.Settings.Current.Startup.ShowExplorerOnStartup)
+        {
+            Factory.HideTool(Factory.Explorer);
+        }
+
         foreach (var tool in Factory.ToolsOf("right").Concat(Factory.ToolsOf("bottom")).Append(Factory.Files).Append(Factory.SqlProjects))
         {
             Factory.HideTool(tool);
@@ -297,6 +302,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         [ShapefileImportViewModel.KindName] = id => null, // an import is a finished task, nothing to reopen
         [SchemaCompareViewModel.KindName] = id => null, // a comparison is read again by its Compare button; it is not reopened
         [GeoMapViewModel.KindName] = id => null, // a map is a snapshot of the rows chosen; it is not reopened
+        [XmlEditorViewModel.KindName] = id => XmlEditorViewModel.PathOf(id) is { } xml && File.Exists(xml) ? Wire(new XmlEditorViewModel(xml, id)) : null,
         [CsvTableViewModel.KindName] = id => CsvTableViewModel.PathOf(id) is { } csv && File.Exists(csv) ? new CsvTableViewModel(csv, id) : null,
         [FindObjectsViewModel.KindName] = id => FindObjects(id),
         [ExplorerDetailsViewModel.KindName] = id => Details(id),
@@ -553,7 +559,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             MaxRows = AdvancedNumber("grid.maxRows", (int)Math.Min(int.MaxValue, _services.Settings.Current.Execution.MaxRows)),
             SaveFile = (title, name) => FileDialogs?.SaveFileAsync(title, name) ?? Task.FromResult<string?>(null),
+            CopyImage = CopyImageToClipboard,
             RevealObject = RevealObject,
+            FindDefinition = DefinitionInExplorerAsync,
             AskText = (title, text) => Prompt.AskAsync(title, text),
             Export = request => OpenExport(request),
             OpenResultTab = result => Factory.OpenDocument(new ResultDocumentViewModel(result, source.Name)),
@@ -673,6 +681,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         var target = TargetFor(source);
         return (TableEditorViewModel)target.Factory.OpenDocument(target.TableEditor(source, table));
+    }
+
+    /// <summary>With preview tabs on (Settings › Tabs), a table or view the explorer selects opens in the preview tab.</summary>
+    public void PreviewObject(ExplorerNode? node)
+    {
+        if (_services.Settings.Current.Tabs.PreviewTabs && node is ObjectNode { IsVirtual: false } table && IsTableLike(table))
+        {
+            var target = TargetFor(table.EffectiveSource);
+            target.Factory.OpenPreview(target.TableEditor(table.EffectiveSource, new Sdk.Editing.TableRef(table.Model.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, table.Model.Name)));
+        }
     }
 
     /// <summary>Opens an explorer object: tables and views open in the data editor.</summary>
@@ -934,6 +952,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>The editor a file opens in when Settings or its extension chooses one: a table for CSV, the XML editor for XML.</summary>
+    private Dude.Core.Settings.FileEditorKind? EditorFor(string path) =>
+        Dude.Core.Settings.FileAssociations.For(_services.Settings.Current.Text.FileAssociations, path)
+        ?? (CsvTableViewModel.Handles(path) ? Dude.Core.Settings.FileEditorKind.Table : XmlEditorViewModel.Handles(path) ? Dude.Core.Settings.FileEditorKind.Xml : null);
+
     /// <summary>
     /// Opens dropped or chosen paths: a folder becomes the workspace, a theme file is imported, a settings
     /// export can be imported from Settings, and any other file opens in a text tab.
@@ -960,9 +983,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 // a SQL project, a comparison or a publish profile opened in its tool
             }
-            else if (File.Exists(path) && CsvTableViewModel.Handles(path))
+            else if (File.Exists(path) && EditorFor(path) == Dude.Core.Settings.FileEditorKind.Table)
             {
                 TargetFor(null).Factory.OpenDocument(new CsvTableViewModel(Path.GetFullPath(path)));
+            }
+            else if (File.Exists(path) && EditorFor(path) == Dude.Core.Settings.FileEditorKind.Xml)
+            {
+                TargetFor(null).Factory.OpenDocument(Wire(new XmlEditorViewModel(Path.GetFullPath(path))));
             }
             else if (File.Exists(path))
             {
@@ -1162,6 +1189,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>Selects a database object of a data source in the explorer (its schema, when given, must match); false when it is not loaded there.</summary>
+    /// <summary>
+    /// The DDL of an object the explorer has loaded (found by name as in <see cref="RevealObject"/>), opened in a tab unless
+    /// only peeked at; null when it is not there or the server gives no DDL.
+    /// </summary>
+    internal async Task<string?> DefinitionInExplorerAsync(DataSource source, string? schema, string name, bool peek)
+    {
+        var node = DataSourceNodeOf(source);
+        var found = node?.Model is { } model
+            ? Descendants(model).FirstOrDefault(o => !NotSearched.Contains(o.Kind) && string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase)
+                && (schema is null || string.Equals(o.Ancestor(Sdk.Metadata.ObjectKind.Schema)?.Name, schema, StringComparison.OrdinalIgnoreCase)))
+            : null;
+        var ddl = found is null ? null : await Factory.Explorer.DdlOf(new ObjectNode(node!, null, found)).ConfigureAwait(true);
+        if (ddl is not null && !peek)
+        {
+            Factory.OpenDocument(Definition(source, found!.Name, ddl));
+        }
+
+        return ddl;
+    }
+
     public bool RevealObject(DataSource source, string? schema, string name)
     {
         ArgumentNullException.ThrowIfNull(source);

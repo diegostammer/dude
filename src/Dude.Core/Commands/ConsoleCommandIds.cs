@@ -52,9 +52,20 @@ public static class ConsoleCommandIds
     public const string WordPartLeft = "editor.wordPartLeft";
     public const string WordPartRight = "editor.wordPartRight";
     public const string LookUpObject = "editor.lookUpObject";
+    public const string GoToDefinition = "editor.goToDefinition";
+    public const string PeekDefinition = "editor.peekDefinition";
     public const string InsertTemplate = "editor.insertTemplate";
     public const string PrintScript = "db.printScript";
     public const string RunToFile = "db.runToFile";
+    public const string ResultsToGrid = "db.resultsToGrid";
+    public const string ResultsToText = "db.resultsToText";
+    public const string ResultsToFile = "db.resultsToFile";
+
+    /// <summary>Most query shortcuts (1 to this).</summary>
+    public const int QueryShortcutCount = 9;
+
+    /// <summary>Runs the statement of query shortcut <paramref name="number"/> (1 to 9).</summary>
+    public static string QueryShortcut(int number) => "db.queryShortcut." + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
     public const string ToggleResults = "db.toggleResults";
     public const string MaximizeResults = "db.maximizeResults";
     public const string FocusResults = "db.focusResults";
@@ -62,6 +73,7 @@ public static class ConsoleCommandIds
     public const string RunWithClient = "db.runWithClient";
     public const string RunFile = "db.runFile";
     public const string SaveAsScript = "db.saveAsScript";
+    public const string ExportNotebook = "db.exportNotebook";
     public const string Morph = "editor.morph";
     public const string EditInsertValues = "editor.editInsertValues";
     public const string NewScratch = "file.newScratch";

@@ -117,6 +117,9 @@ public sealed class SqlServerDriver : IDriver
     /// <summary>Closes every idle pooled connection (sessions opened with the pooling property).</summary>
     public void ClearPools() => SqlConnection.ClearAllPools();
 
+    /// <summary>The instances SQL Server Browser services on the network and on this machine list.</summary>
+    public Task<IReadOnlyList<DiscoveredServer>> DiscoverAsync(TimeSpan wait, CancellationToken cancellationToken = default) => SqlServerBrowser.FindAsync(wait, cancellationToken);
+
     public async Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default)
     {
         var builder = ConnectionString(settings);

@@ -39,6 +39,27 @@ public sealed partial class SettingsDocumentViewModel
 
     // ---- Connections --------------------------------------------------------------------------------
 
+    private string? _aliasText;
+
+    /// <summary>The server aliases, one per line ("[driver:]name = host[,port]").</summary>
+    public string ServerAliases
+    {
+        get => _aliasText ?? Core.Connections.ServerAliases.Format(S.Connectivity.ServerAliases);
+        set
+        {
+            _aliasText = value;
+            var (aliases, problems) = Core.Connections.ServerAliases.Parse(value);
+            S.Connectivity.ServerAliases = [.. aliases];
+            Save();
+            AliasProblems = problems.Count == 0 ? null : Loc.Instance.Format("Settings.AliasProblems", string.Join(", ", problems));
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(AliasProblems));
+        }
+    }
+
+    /// <summary>The alias lines that could not be read.</summary>
+    public string? AliasProblems { get; private set; }
+
     public bool ConfirmCommandLineConnections
     {
         get => S.Connectivity.ConfirmCommandLineConnections;

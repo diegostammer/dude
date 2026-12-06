@@ -112,6 +112,8 @@ public static class ConsoleCommands
         Editor(Ids.WordPartLeft, "Console.WordPartLeft", c => c.MoveByWordPart(forward: false), "camel", "caret");
         Editor(Ids.WordPartRight, "Console.WordPartRight", c => c.MoveByWordPart(forward: true), "camel", "caret");
         Editor(Ids.LookUpObject, "Console.LookUp", c => c.LookUpObject(), "go to declaration", "find in explorer", "navigate");
+        Editor(Ids.GoToDefinition, "Console.GoToDefinition", c => _ = c.GoToDefinitionAsync(peek: false), "ddl", "source", "open definition", "navigate");
+        Editor(Ids.PeekDefinition, "Console.PeekDefinition", c => _ = c.GoToDefinitionAsync(peek: true), "ddl", "source", "inline", "navigate");
         Editor(Ids.AddCaretAbove, "Console.AddCaretAbove", c => c.AddCaretVertical(-1), "multiple carets", "multi-cursor");
         Editor(Ids.AddCaretBelow, "Console.AddCaretBelow", c => c.AddCaretVertical(1), "multiple carets", "multi-cursor");
         Editor(Ids.SelectNextOccurrence, "Console.SelectNextOccurrence", c => c.SelectNextOccurrence(), "multiple carets", "multi-cursor");
@@ -138,10 +140,24 @@ public static class ConsoleCommands
         Db(Ids.MaximizeResults, "Console.MaximizeResults", c => c.MaximizeResults(), "results pane", "full");
         Db(Ids.FocusResults, "Console.FocusResults", c => c.FocusResults(), "results pane", "keyboard");
         Db(Ids.RunToFile, "Console.RunToFile", c => c.RunToFileCommand.Execute(null), "csv", "stream", "save results");
+        Db(Ids.ResultsToGrid, "Console.ResultsToGrid", c => c.SetDestination(ResultDestination.Grid), "results", "destination", "grid");
+        Db(Ids.ResultsToText, "Console.ResultsToText", c => c.SetDestination(ResultDestination.Text), "results", "destination", "text");
+        Db(Ids.ResultsToFile, "Console.ResultsToFile", c => c.SetDestination(ResultDestination.File), "results", "destination", "file");
+        for (var number = 1; number <= Ids.QueryShortcutCount; number++)
+        {
+            var slot = number;
+            services.Commands.Register(new CommandDefinition(Ids.QueryShortcut(slot), loc.Format("Console.QueryShortcut", slot), loc["Cat.Database"], () => _ = Console()!.RunQueryShortcutAsync(slot))
+            {
+                Keywords = ["query shortcut", "macro", "stored statement"],
+                CanExecute = () => Console() is not null,
+            });
+        }
+
         Db(Ids.RunWithClient, "Console.RunWithClient", c => c.RunWithClientCommand.Execute(null), "psql", "native client", "command line");
         Db(Ids.RunParallel, "Console.RunParallel", c => c.RunParallelCommand.Execute(null), "concurrent", "parallel");
         Db(Ids.RunFile, "Console.RunFile", c => c.RunFileCommand.Execute(null), "large file", "script file");
         Db(Ids.SaveAsScript, "Console.SaveAsScript", c => c.SaveAsScriptCommand.Execute(null), "promote", "save console");
+        Db(Ids.ExportNotebook, "Console.ExportNotebook", c => c.ExportNotebookCommand.Execute(null), "notebook", "jupyter", "ipynb");
         Db(Ids.SelectFirstRows, "Console.SelectFirstRows", c => c.SelectFirstRowsCommand.Execute(null), "quick action", "top");
         Db(Ids.CountRows, "Console.CountRows", c => c.CountRowsCommand.Execute(null), "quick action", "count");
         Db(Ids.VisualizePlan, "Console.VisualizePlan", c => c.VisualizePlan(), "explain", "paste", "json");

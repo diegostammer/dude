@@ -305,7 +305,7 @@ public sealed partial class ExplorerToolViewModel : Tool
     {
         foreach (var name in new[]
         {
-            nameof(IsFolderSelected), nameof(IsDataSourceNodeSelected), nameof(ShowsTreeCommands), nameof(IsSourceSelected), nameof(IsMySqlSource), nameof(IsNotMySqlSource), nameof(IsSqlServerSource), nameof(CanViewDependencies), nameof(IsObjectSelected), nameof(CanTag),
+            nameof(IsFolderSelected), nameof(IsGroupOrSourceSelected), nameof(IsDataSourceNodeSelected), nameof(ShowsTreeCommands), nameof(IsSourceSelected), nameof(IsMySqlSource), nameof(IsNotMySqlSource), nameof(IsSqlServerSource), nameof(CanViewDependencies), nameof(IsObjectSelected), nameof(CanTag),
             nameof(CanChangeAppearance), nameof(CanMove), nameof(IsSingleDataSourceSelected), nameof(HasDefinition), nameof(IsStarredSelected),
             nameof(SelectedSourceNodes), nameof(CanCopyName), nameof(CanStar),
             nameof(IsPinnedSelected), nameof(CanPinObject), nameof(CanLocate), nameof(IsHiddenSelected), nameof(CanHide),
@@ -398,6 +398,7 @@ public sealed partial class ExplorerToolViewModel : Tool
             .Where(s => options.ShowHidden || !options.HiddenDataSources.Contains(s.Id))
             .Where(s => s.Project is null || s.Project == Services.Workspaces.Current?.Directory)
             .Where(s => !options.ShowConnectedOnly || Services.Connections.IsConnected(s.Id))
+            .Where(s => options.EngineFilter is null || s.DriverId == options.EngineFilter)
             .OrderBy(s => s.Starred ? 0 : 1) // starred first, each part in the user's order
             .ToList();
         var folders = new Dictionary<string, FolderNode>(StringComparer.Ordinal);
@@ -417,7 +418,7 @@ public sealed partial class ExplorerToolViewModel : Tool
 
         if (Filter.Length == 0 && !ShowOnlyFavourites && !options.ShowConnectedOnly)
         {
-            foreach (var folder in store.Folders)
+            foreach (var folder in store.Folders.Where(_ => options.EngineFilter is null)) // one engine shown: only its data sources' folders
             {
                 FolderFor(folder); // empty folders show too
             }
@@ -433,6 +434,7 @@ public sealed partial class ExplorerToolViewModel : Tool
         FoldersFirst(Roots);
         OnPropertyChanged(nameof(HasNoDataSources));
         OnPropertyChanged(nameof(ConnectionTypeChoices));
+        OnPropertyChanged(nameof(EngineChoices));
         SelectionChanged(); // starred and read-only state of the selection may have changed
     }
 

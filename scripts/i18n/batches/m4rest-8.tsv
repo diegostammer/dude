@@ -1,0 +1,60 @@
+@keys Settings.ScrollbarMap,Console.ScrollMap
+en	The vertical scrollbar shows a map of the script with changed lines and problems	Script map
+de	Die vertikale Bildlaufleiste zeigt eine Karte des Skripts mit geänderten Zeilen und Problemen	Skriptkarte
+fr	La barre de défilement verticale affiche une carte du script avec les lignes modifiées et les problèmes	Carte du script
+es	La barra de desplazamiento vertical muestra un mapa del script con las líneas cambiadas y los problemas	Mapa del script
+it	La barra di scorrimento verticale mostra una mappa dello script con righe modificate e problemi	Mappa dello script
+pt-BR	A barra de rolagem vertical mostra um mapa do script com linhas alteradas e problemas	Mapa do script
+pt-PT	A barra de deslocamento vertical mostra um mapa do script com linhas alteradas e problemas	Mapa do script
+nl	De verticale schuifbalk toont een kaart van het script met gewijzigde regels en problemen	Scriptkaart
+sv	Den lodräta rullningslisten visar en karta över skriptet med ändrade rader och problem	Skriptkarta
+da	Den lodrette rullepanel viser et kort over scriptet med ændrede linjer og problemer	Scriptkort
+nb	Det loddrette rullefeltet viser et kart over skriptet med endrede linjer og problemer	Skriptkart
+fi	Pystyvierityspalkki näyttää komentosarjan kartan muuttuneine riveineen ja ongelmineen	Komentosarjan kartta
+is	Lóðrétta skrunstikan sýnir kort af skriftunni með breyttum línum og vandamálum	Kort af skriftu
+fo	Loddrætta rullistongin vísir eitt kort av skriptinum við broyttum linjum og trupulleikum	Skriptkort
+pl	Pionowy pasek przewijania pokazuje mapę skryptu ze zmienionymi wierszami i problemami	Mapa skryptu
+cs	Svislý posuvník zobrazuje mapu skriptu se změněnými řádky a problémy	Mapa skriptu
+sk	Zvislý posúvač zobrazuje mapu skriptu so zmenenými riadkami a problémami	Mapa skriptu
+sl	Navpični drsnik prikazuje zemljevid skripta s spremenjenimi vrsticami in težavami	Zemljevid skripta
+hr	Okomita traka za pomicanje prikazuje kartu skripte s promijenjenim recima i problemima	Karta skripte
+bs	Vertikalna traka za pomicanje prikazuje mapu skripte s promijenjenim redovima i problemima	Mapa skripte
+sr-Cyrl	Вертикална трака за померање приказује мапу скрипте са промењеним редовима и проблемима	Мапа скрипте
+mk	Вертикалната лента за лизгање прикажува мапа на скриптата со изменети редови и проблеми	Мапа на скриптата
+bg	Вертикалната лента за превъртане показва карта на скрипта с променени редове и проблеми	Карта на скрипта
+ru	Вертикальная полоса прокрутки показывает карту скрипта с изменёнными строками и проблемами	Карта скрипта
+uk	Вертикальна смуга прокручування показує мапу скрипту зі зміненими рядками та проблемами	Мапа скрипту
+be	Вертыкальная паласа пракруткі паказвае карту скрыпту са змененымі радкамі і праблемамі	Карта скрыпту
+et	Püstine kerimisriba näitab skripti kaarti muudetud ridade ja probleemidega	Skripti kaart
+lv	Vertikālā ritjosla rāda skripta karti ar mainītajām rindām un problēmām	Skripta karte
+lt	Vertikali slinkties juosta rodo scenarijaus žemėlapį su pakeistomis eilutėmis ir problemomis	Scenarijaus žemėlapis
+hu	A függőleges görgetősáv a szkript térképét mutatja a módosított sorokkal és a hibákkal	Szkripttérkép
+ro	Bara de derulare verticală arată o hartă a scriptului cu rândurile modificate și problemele	Harta scriptului
+sq	Shiriti vertikal i lëvizjes shfaq një hartë të skriptit me rreshtat e ndryshuar dhe problemet	Harta e skriptit
+el	Η κάθετη γραμμή κύλισης δείχνει χάρτη του σεναρίου με τις αλλαγμένες γραμμές και τα προβλήματα	Χάρτης σεναρίου
+tr	Dikey kaydırma çubuğu, değişen satırlar ve sorunlarla betiğin haritasını gösterir	Betik haritası
+az	Şaquli sürüşdürmə zolağı dəyişmiş sətirlər və problemlərlə skriptin xəritəsini göstərir	Skript xəritəsi
+hy	Ուղղահայաց ոլորման գոտին ցույց է տալիս սցենարի քարտեզը՝ փոխված տողերով և խնդիրներով	Սցենարի քարտեզ
+ka	ვერტიკალური გადახვევის ზოლი აჩვენებს სკრიპტის რუკას შეცვლილი სტრიქონებითა და პრობლემებით	სკრიპტის რუკა
+ar	يعرض شريط التمرير العمودي خريطة للبرنامج النصي مع الأسطر المتغيرة والمشكلات	خريطة البرنامج النصي
+ur	عمودی اسکرول بار اسکرپٹ کا نقشہ تبدیل شدہ سطروں اور مسائل کے ساتھ دکھاتا ہے	اسکرپٹ کا نقشہ
+hi	ऊर्ध्वाधर स्क्रॉल बार बदली गई पंक्तियों और समस्याओं के साथ स्क्रिप्ट का नक्शा दिखाता है	स्क्रिप्ट का नक्शा
+mr	उभी स्क्रोल पट्टी बदललेल्या ओळी आणि समस्यांसह स्क्रिप्टचा नकाशा दाखवते	स्क्रिप्टचा नकाशा
+bn	উল্লম্ব স্ক্রলবার পরিবর্তিত লাইন ও সমস্যাসহ স্ক্রিপ্টের মানচিত্র দেখায়	স্ক্রিপ্টের মানচিত্র
+ta	செங்குத்து உருள்பட்டை மாற்றிய வரிகளுடனும் சிக்கல்களுடனும் ஸ்கிரிப்டின் வரைபடத்தைக் காட்டும்	ஸ்கிரிப்ட் வரைபடம்
+te	నిలువు స్క్రోల్ బార్ మారిన లైన్లు, సమస్యలతో స్క్రిప్ట్ మ్యాప్‌ను చూపుతుంది	స్క్రిప్ట్ మ్యాప్
+vi	Thanh cuộn dọc hiển thị bản đồ của script với các dòng đã đổi và các vấn đề	Bản đồ script
+id	Bilah gulir vertikal menampilkan peta skrip dengan baris yang berubah dan masalah	Peta skrip
+ja	垂直スクロール バーに、変更行と問題を示すスクリプトのマップを表示する	スクリプト マップ
+ko	세로 스크롤 막대에 변경된 줄과 문제가 표시된 스크립트 지도를 표시합니다	스크립트 지도
+zh-Hans	垂直滚动条显示脚本缩略图,并标出已更改的行和问题	脚本缩略图
+zh-Hant	垂直捲軸顯示指令碼縮圖,並標出已變更的行和問題	指令碼縮圖
+ca	La barra de desplaçament vertical mostra un mapa de l'script amb les línies canviades i els problemes	Mapa de l'script
+eu	Korritze-barra bertikalak scriptaren mapa erakusten du, aldatutako lerroekin eta arazoekin	Scriptaren mapa
+gl	A barra de desprazamento vertical mostra un mapa do script coas liñas cambiadas e os problemas	Mapa do script
+cy	Mae'r bar sgrolio fertigol yn dangos map o'r sgript gyda llinellau wedi'u newid a phroblemau	Map y sgript
+ga	Taispeánann an barra scrollaithe ingearach léarscáil den script le línte athraithe agus fadhbanna	Léarscáil na scripte
+mt	Il-bar tal-iscroll vertikali juri mappa tal-iskript bil-linji mibdula u l-problemi	Mappa tal-iskript
+lb	D'vertikal Scrollbar weist eng Kaart vum Skript mat geännerte Linnen a Problemer	Skriptkaart
+rm	La trav da scrollar verticala mussa ina charta dal script cun las lingias midadas ed ils problems	Charta dal script
+pcm	The up-down scrollbar go show map of the script with lines wey change and problems	Script map

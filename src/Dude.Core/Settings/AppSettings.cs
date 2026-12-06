@@ -71,6 +71,28 @@ public enum TabTarget
     DataSourceWindow,
 }
 
+/// <summary>How the welcome page lists the connections.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ConnectionsLayout>))]
+public enum ConnectionsLayout
+{
+    /// <summary>Tiles of every data source, by folder.</summary>
+    Classic,
+
+    /// <summary>Folding sections: pinned and recent connections, every data source, servers found on the network.</summary>
+    Modern,
+}
+
+/// <summary>The order of the recent connections.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<RecentSort>))]
+public enum RecentSort
+{
+    /// <summary>The latest first.</summary>
+    Date,
+
+    /// <summary>By name.</summary>
+    Name,
+}
+
 /// <summary>What the next start shows.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<StartupTabs>))]
 public enum StartupTabs
@@ -166,6 +188,12 @@ public sealed class TabSettings
     /// <summary>How many closed tabs "Reopen closed tab" remembers.</summary>
     public int ClosedTabHistory { get; set; } = 20;
 
+    /// <summary>
+    /// A single click on a table or view in the explorer opens it in a preview tab, which the next single click
+    /// reuses; opening it for good (a double click) or changing what it shows keeps the tab.
+    /// </summary>
+    public bool PreviewTabs { get; set; }
+
     /// <summary>Most tabs open at once (0 for no limit): opening one more closes the least recently used tab that is neither pinned nor holding unsaved work.</summary>
     public int MaxOpenTabs { get; set; }
 
@@ -217,6 +245,9 @@ public sealed class TextSettings
 
     /// <summary>The SQL dialect of files not attached to a data source ("postgresql", "mysql" or "sql").</summary>
     public string OfflineDialect { get; set; } = "postgresql";
+
+    /// <summary>Extensions (lower case, no dot) the user opens in a chosen editor; see <see cref="FileAssociations"/>.</summary>
+    public Dictionary<string, FileEditorKind> FileAssociations { get; set; } = [];
 }
 
 /// <summary>A shell the terminal can start.</summary>
@@ -359,6 +390,17 @@ public sealed class StartupSettings
 {
     public bool ShowWelcomeOnStartup { get; set; } = true;
 
+    /// <summary>Whether the explorer is shown when DUDE starts.</summary>
+    public bool ShowExplorerOnStartup { get; set; } = true;
+
+    /// <summary>How the welcome page lists the connections.</summary>
+    public ConnectionsLayout ConnectionsLayout { get; set; }
+
+    /// <summary>The welcome page opens with the connection used last selected (Enter connects).</summary>
+    public bool SelectLastConnection { get; set; }
+
+    public RecentSort RecentSort { get; set; }
+
     public bool RestoreLayout { get; set; } = true;
 
     public bool AllowMultipleInstances { get; set; }
@@ -401,6 +443,9 @@ public sealed class ConnectivitySettings
 
     /// <summary>Shared folders (network drive, Git repository) whose data sources DUDE lists too.</summary>
     public List<string> SharedFolders { get; set; } = [];
+
+    /// <summary>Names that stand for servers (SQL Server's client aliases, for any engine): a data source's host can be one.</summary>
+    public List<Dude.Core.Connections.ServerAlias> ServerAliases { get; set; } = [];
 
     /// <summary>Cloud accounts the cloud explorer lists databases of.</summary>
     public List<Connections.Cloud.CloudAccount> CloudAccounts { get; set; } = [];
@@ -544,6 +589,9 @@ public sealed class AppSettings
     public List<QuickList> QuickLists { get; set; } = [];
 
     public List<string> RecentWorkspaces { get; set; } = [];
+
+    /// <summary>The data sources connected to lately, the latest first (at most <see cref="Dude.Core.Connections.RecentConnections.Limit"/>).</summary>
+    public List<Dude.Core.Connections.RecentConnection> RecentConnections { get; set; } = [];
 
     /// <summary>Script files opened or saved lately, the last one first.</summary>
     public List<string> RecentScripts { get; set; } = [];

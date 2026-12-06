@@ -1,0 +1,60 @@
+@keys Import.Paste,Import.ClipboardEmpty,Import.AllowNullColumn,Import.KeyColumn,Import.AllowNullHeader,Import.KeyHeader
+en	Paste from clipboard	The clipboard holds no text to import.	{0} allows NULL	{0} is in the primary key	NULLs	Key
+de	Aus Zwischenablage einfügen	Die Zwischenablage enthält keinen Text zum Importieren.	{0} erlaubt NULL	{0} gehört zum Primärschlüssel	NULLs	Schlüssel
+fr	Coller depuis le presse-papiers	Le presse-papiers ne contient aucun texte à importer.	{0} accepte NULL	{0} fait partie de la clé primaire	NULL	Clé
+es	Pegar del portapapeles	El portapapeles no contiene texto para importar.	{0} admite NULL	{0} forma parte de la clave primaria	NULL	Clave
+it	Incolla dagli appunti	Gli appunti non contengono testo da importare.	{0} ammette NULL	{0} fa parte della chiave primaria	NULL	Chiave
+pt-BR	Colar da área de transferência	A área de transferência não tem texto para importar.	{0} permite NULL	{0} faz parte da chave primária	NULLs	Chave
+pt-PT	Colar da área de transferência	A área de transferência não tem texto para importar.	{0} permite NULL	{0} faz parte da chave primária	NULLs	Chave
+nl	Plakken van klembord	Het klembord bevat geen tekst om te importeren.	{0} staat NULL toe	{0} hoort bij de primaire sleutel	NULLs	Sleutel
+sv	Klistra in från urklipp	Urklipp innehåller ingen text att importera.	{0} tillåter NULL	{0} ingår i primärnyckeln	NULL	Nyckel
+da	Indsæt fra udklipsholder	Udklipsholderen indeholder ingen tekst at importere.	{0} tillader NULL	{0} indgår i den primære nøgle	NULL	Nøgle
+nb	Lim inn fra utklippstavlen	Utklippstavlen har ingen tekst å importere.	{0} tillater NULL	{0} er med i primærnøkkelen	NULL	Nøkkel
+fi	Liitä leikepöydältä	Leikepöydällä ei ole tuotavaa tekstiä.	{0} sallii NULL-arvon	{0} kuuluu perusavaimeen	NULL	Avain
+is	Líma af klippiborði	Klippiborðið inniheldur engan texta til að flytja inn.	{0} leyfir NULL	{0} er í aðallyklinum	NULL	Lykill
+fo	Set inn úr setiborðinum	Setiborðið hevur ongan tekst at innflyta.	{0} loyvir NULL	{0} er í høvuðslyklinum	NULL	Lykil
+pl	Wklej ze schowka	Schowek nie zawiera tekstu do zaimportowania.	{0} dopuszcza NULL	{0} należy do klucza głównego	NULL	Klucz
+cs	Vložit ze schránky	Schránka neobsahuje žádný text k importu.	{0} povoluje NULL	{0} je součástí primárního klíče	NULL	Klíč
+sk	Vložiť zo schránky	Schránka neobsahuje žiadny text na import.	{0} povoľuje NULL	{0} je súčasťou primárneho kľúča	NULL	Kľúč
+sl	Prilepi iz odložišča	Odložišče ne vsebuje besedila za uvoz.	{0} dovoli NULL	{0} je del primarnega ključa	NULL	Ključ
+hr	Zalijepi iz međuspremnika	Međuspremnik ne sadrži tekst za uvoz.	{0} dopušta NULL	{0} je dio primarnog ključa	NULL	Ključ
+bs	Zalijepi iz međuspremnika	Međuspremnik ne sadrži tekst za uvoz.	{0} dozvoljava NULL	{0} je dio primarnog ključa	NULL	Ključ
+sr-Cyrl	Налепи из оставе	Остава не садржи текст за увоз.	{0} дозвољава NULL	{0} је део примарног кључа	NULL	Кључ
+mk	Залепи од таблата со исечоци	Таблата со исечоци нема текст за увоз.	{0} дозволува NULL	{0} е дел од примарниот клуч	NULL	Клуч
+bg	Постави от клипборда	Клипбордът не съдържа текст за импортиране.	{0} допуска NULL	{0} е част от първичния ключ	NULL	Ключ
+ru	Вставить из буфера обмена	В буфере обмена нет текста для импорта.	{0} допускает NULL	{0} входит в первичный ключ	NULL	Ключ
+uk	Вставити з буфера обміну	У буфері обміну немає тексту для імпорту.	{0} допускає NULL	{0} входить до первинного ключа	NULL	Ключ
+be	Уставіць з буфера абмену	У буферы абмену няма тэксту для імпарту.	{0} дапускае NULL	{0} уваходзіць у першасны ключ	NULL	Ключ
+et	Kleebi lõikelaualt	Lõikelaual pole imporditavat teksti.	{0} lubab NULL-i	{0} kuulub primaarvõtmesse	NULL	Võti
+lv	Ielīmēt no starpliktuves	Starpliktuvē nav importējama teksta.	{0} pieļauj NULL	{0} ir primārajā atslēgā	NULL	Atslēga
+lt	Įklijuoti iš iškarpinės	Iškarpinėje nėra teksto importuoti.	{0} leidžia NULL	{0} priklauso pirminiam raktui	NULL	Raktas
+hu	Beillesztés vágólapról	A vágólapon nincs importálható szöveg.	{0} engedi a NULL-t	{0} az elsődleges kulcs része	NULL	Kulcs
+ro	Lipește din clipboard	Clipboardul nu conține text de importat.	{0} permite NULL	{0} face parte din cheia primară	NULL	Cheie
+sq	Ngjit nga kujtesa	Kujtesa nuk ka tekst për të importuar.	{0} lejon NULL	{0} është në çelësin primar	NULL	Çelës
+el	Επικόλληση από το πρόχειρο	Το πρόχειρο δεν περιέχει κείμενο για εισαγωγή.	Η {0} επιτρέπει NULL	Η {0} ανήκει στο πρωτεύον κλειδί	NULL	Κλειδί
+tr	Panodan yapıştır	Panoda içe aktarılacak metin yok.	{0} NULL kabul eder	{0} birincil anahtarda	NULL	Anahtar
+az	Mübadilə buferindən yapışdır	Buferdə idxal üçün mətn yoxdur.	{0} NULL qəbul edir	{0} əsas açardadır	NULL	Açar
+hy	Տեղադրել սեղմատախտակից	Սեղմատախտակում ներմուծելու տեքստ չկա։	{0}-ն թույլ է տալիս NULL	{0}-ն առաջնային բանալու մեջ է	NULL	Բանալի
+ka	ჩასმა ბუფერიდან	ბუფერში იმპორტისთვის ტექსტი არ არის.	{0} უშვებს NULL-ს	{0} პირველადი გასაღების ნაწილია	NULL	გასაღები
+ar	لصق من الحافظة	لا تحتوي الحافظة على نص لاستيراده.	{0} يقبل NULL	{0} جزء من المفتاح الأساسي	NULL	مفتاح
+ur	کلپ بورڈ سے چسپاں کریں	کلپ بورڈ میں درآمد کے لیے کوئی متن نہیں۔	{0} NULL کی اجازت دیتا ہے	{0} بنیادی کلید میں ہے	NULL	کلید
+hi	क्लिपबोर्ड से चिपकाएँ	क्लिपबोर्ड में आयात करने के लिए कोई पाठ नहीं है।	{0} NULL की अनुमति देता है	{0} प्राथमिक कुंजी में है	NULL	कुंजी
+mr	क्लिपबोर्डवरून चिकटवा	क्लिपबोर्डमध्ये आयात करण्यासाठी मजकूर नाही.	{0} NULL ला परवानगी देतो	{0} प्राथमिक कीमध्ये आहे	NULL	की
+bn	ক্লিপবোর্ড থেকে পেস্ট করুন	ক্লিপবোর্ডে আমদানি করার মতো কোনো লেখা নেই।	{0} NULL অনুমতি দেয়	{0} প্রাথমিক কী-তে আছে	NULL	কী
+ta	கிளிப்போர்டிலிருந்து ஒட்டு	கிளிப்போர்டில் இறக்குமதி செய்ய உரை இல்லை.	{0} NULL ஐ அனுமதிக்கிறது	{0} முதன்மை விசையில் உள்ளது	NULL	விசை
+te	క్లిప్‌బోర్డ్ నుండి అతికించు	క్లిప్‌బోర్డ్‌లో దిగుమతి చేయడానికి వచనం లేదు.	{0} NULL ని అనుమతిస్తుంది	{0} ప్రాథమిక కీలో ఉంది	NULL	కీ
+vi	Dán từ bộ nhớ tạm	Bộ nhớ tạm không có văn bản để nhập.	{0} cho phép NULL	{0} thuộc khóa chính	NULL	Khóa
+id	Tempel dari papan klip	Papan klip tidak berisi teks untuk diimpor.	{0} mengizinkan NULL	{0} termasuk kunci utama	NULL	Kunci
+ja	クリップボードから貼り付け	クリップボードにインポートするテキストがありません。	{0} は NULL を許可	{0} は主キーに含まれる	NULL	キー
+ko	클립보드에서 붙여넣기	클립보드에 가져올 텍스트가 없습니다.	{0} NULL 허용	{0} 기본 키에 포함	NULL	키
+zh-Hans	从剪贴板粘贴	剪贴板中没有可导入的文本。	{0} 允许 NULL	{0} 属于主键	NULL	键
+zh-Hant	從剪貼簿貼上	剪貼簿中沒有可匯入的文字。	{0} 允許 NULL	{0} 屬於主索引鍵	NULL	索引鍵
+ca	Enganxa del porta-retalls	El porta-retalls no conté text per importar.	{0} admet NULL	{0} forma part de la clau primària	NULL	Clau
+eu	Itsatsi arbeletik	Arbelak ez du inportatzeko testurik.	{0} zutabeak NULL onartzen du	{0} gako nagusian dago	NULL	Gakoa
+gl	Pegar do portapapeis	O portapapeis non ten texto para importar.	{0} admite NULL	{0} forma parte da clave primaria	NULL	Clave
+cy	Gludo o'r clipfwrdd	Does dim testun i'w fewnforio ar y clipfwrdd.	Mae {0} yn caniatáu NULL	Mae {0} yn yr allwedd gynradd	NULL	Allwedd
+ga	Greamaigh ón ngearrthaisce	Níl aon téacs le hiompórtáil sa ghearrthaisce.	Ceadaíonn {0} NULL	Tá {0} sa phríomheochair	NULL	Eochair
+mt	Waħħal mill-clipboard	Il-clipboard m'għandux test x'jimporta.	{0} jippermetti NULL	{0} huwa fiċ-ċavetta primarja	NULL	Ċavetta
+lb	Aus der Tëschenoflag apechen	An der Tëschenoflag ass keen Text fir z'importéieren.	{0} erlaabt NULL	{0} gehéiert zum Primärschlëssel	NULLen	Schlëssel
+rm	Encollar da l'archiv provisoric	L'archiv provisoric na cuntegna nagin text per importar.	{0} permetta NULL	{0} fa part da la clav primara	NULL	Clav
+pcm	Paste from clipboard	Clipboard no get text to import.	{0} fit take NULL	{0} dey inside primary key	NULLs	Key

@@ -72,6 +72,13 @@ public sealed partial class ResultTabViewModel : ObservableObject
     [ObservableProperty]
     public partial bool ShowFieldTypes { get; set; }
 
+    /// <summary>The tab draws its rows as a chart instead of the grid.</summary>
+    [ObservableProperty]
+    public partial bool ShowChart { get; set; }
+
+    /// <summary>The chart of the rows, made the first time it is shown.</summary>
+    public ResultChartViewModel? Chart { get; set; }
+
     /// <summary>Cell text wraps in every column and rows grow to fit (Settings › Data editor sets it for new results).</summary>
     [ObservableProperty]
     public partial bool WrapText { get; set; }
@@ -341,6 +348,7 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         ResultLayout = execution.ResultLayout;
         ResolveMode = execution.ResolveMode;
         ResultsBeside = execution.ResultsBeside;
+        ShowResultBar = execution.ShowResultBar;
         InlineResults = _services.Settings.Current.Editor.InlineResults;
         CommitMode = execution.CommitMode;
         Delimiter = execution.Delimiter;
@@ -637,6 +645,20 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     /// <summary>Also print each result as aligned text in Output, like a terminal.</summary>
     [ObservableProperty] public partial bool ResultsAsText { get; set; }
 
+    /// <summary>Runs write their rows to a file chosen at each run instead of the grid.</summary>
+    [ObservableProperty] public partial bool ResultsToFile { get; set; }
+
+    /// <summary>The bar above each result (pin, filter, export, close) is shown.</summary>
+    [ObservableProperty] public partial bool ShowResultBar { get; set; } = true;
+
+    /// <summary>Where the next runs send their results: the grid, text in Output, or a file.</summary>
+    public void SetDestination(ResultDestination destination)
+    {
+        ResultsAsText = destination == ResultDestination.Text;
+        ResultsToFile = destination == ResultDestination.File;
+        Output.Add(Loc.Instance.Format("Console.DestinationSet", Loc.Instance["Console.ResultsTo" + destination]));
+    }
+
     /// <summary>The line of the statement that runs now (the gutter turns its marker into a stop button).</summary>
     [ObservableProperty] public partial int? RunningLine { get; private set; }
 
@@ -645,7 +667,8 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     private async Task<string> ResultText(ResultTabViewModel result)
     {
-        object?[] Shown(object?[] row) => [.. row.Select((v, i) => result.IsHidden(row, i) ? ColumnMasking.Mask : v)];
+        var cap = _services.Settings.Current.Execution.MaxTextColumnLength;
+        object?[] Shown(object?[] row) => [.. row.Select((v, i) => result.IsHidden(row, i) ? ColumnMasking.Mask : cap > 0 && v is string text && text.Length > cap ? text[..cap] : v)];
         return await RowExporter.ToTextAsync(result.Columns, result.Rows.Select(Shown), ExportOptions.For(ExportFormat.Text), Dialect).ConfigureAwait(true);
     }
 
@@ -813,6 +836,22 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
             await File.WriteAllTextAsync(file, Text).ConfigureAwait(true);
             Output.Add(Loc.Instance.Format("Console.SavedAs", file));
             OpenFile?.Invoke(file);
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Saves the console's script as a notebook (Jupyter format): a code cell per statement, comments as text cells.</summary>
+    [RelayCommand]
+    public async Task ExportNotebookAsync()
+    {
+        if (SaveFile is not { } ask || await ask(Loc.Instance["Console.ExportNotebook"], "script.ipynb").ConfigureAwait(true) is not { Length: > 0 } file)
+        {
+            return;
+        }
+
+        await GuardedAsync(async () =>
+        {
+            await File.WriteAllTextAsync(file, NotebookExport.FromStatements(ScriptSplitter.Split(Text, Dialect, Split))).ConfigureAwait(true);
+            Output.Add(Loc.Instance.Format("Console.SavedAs", file));
         }).ConfigureAwait(true);
     }
 
@@ -1608,7 +1647,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     /// <summary>Runs the selection, or the statement at the caret.</summary>
     [RelayCommand]
-    public Task RunAsync() => SelectionLength == 0 && _services.Settings.Current.Execution.ChooseStatement ? ChooseAndRunAsync() : RunSelectionOrStatementAsync();
+    public Task RunAsync() => ResultsToFile ? RunToFileAsync() : RunHereAsync();
+
+    private Task RunHereAsync() => SelectionLength == 0 && _services.Settings.Current.Execution.ChooseStatement ? ChooseAndRunAsync() : RunSelectionOrStatementAsync();
 
     private Task RunSelectionOrStatementAsync() => Target(run: true) is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset) : Task.CompletedTask;
 
@@ -3122,8 +3163,23 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
     [RelayCommand]
     public void CloseShownQuery() => ShownQuery = null;
 
+    /// <summary>Puts a PNG picture on the clipboard (a chart of a result).</summary>
+    public Func<byte[], Task>? CopyImage { get; set; }
+
+    /// <summary>The chart of a result, made when it is first shown.</summary>
+    public ResultChartViewModel ChartOf(ResultTabViewModel result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        return result.Chart ??= new ResultChartViewModel(result.Title, result.Sql, result.Columns, [.. result.Rows]) { SaveFile = SaveFile, CopyPng = CopyImage };
+    }
+
     /// <summary>Characters of a value a result cell shows (Settings, 0 shows all).</summary>
     public int MaxShownValueLength => _services.Settings.Current.Execution.MaxShownValueLength;
+
+    /// <summary>Characters a result cell of a column shows: XML values have a limit of their own (Settings, 0 shows all).</summary>
+    public int MaxShownLength(ColumnInfo column) => column.TypeName.Equals("xml", StringComparison.OrdinalIgnoreCase)
+        ? _services.Settings.Current.Execution.MaxShownXmlLength
+        : MaxShownValueLength;
 
     /// <summary>Copies one value: as the grid shows it, or as an SQL literal of the console's dialect (NULL unquoted).</summary>
     public void CopyValue(object? value, bool quoted) =>

@@ -53,6 +53,8 @@
         <Button Classes="accent" Command="{Binding SaveCommand}" Content="{l:Tr DataSource.Save}" AutomationProperties.Name="{l:Tr DataSource.Save}" IsEnabled="{Binding !IsReadOnly}" />
         <Button Command="{Binding TestCommand}" Content="{l:Tr DataSource.Test}" AutomationProperties.Name="{l:Tr DataSource.Test}" />
         <Button Command="{Binding SaveAsTemplateCommand}" Content="{l:Tr DataSource.SaveAsTemplate}" AutomationProperties.Name="{l:Tr DataSource.SaveAsTemplate}" />
+        <Button Command="{Binding ResetConnectionCommand}" Content="{l:Tr DataSource.ResetConnection}" AutomationProperties.Name="{l:Tr DataSource.ResetConnection}"
+                ToolTip.Tip="{l:Tr DataSource.ResetConnectionHint}" IsEnabled="{Binding !IsReadOnly}" />
         <Button Command="{Binding CopyUrlCommand}" AutomationProperties.Name="{l:Tr DataSource.CopyUrl}" ToolTip.Tip="{l:Tr DataSource.CopyUrlHint}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <c:Icon Kind="Copy" />

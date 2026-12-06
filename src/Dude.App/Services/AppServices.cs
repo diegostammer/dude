@@ -34,6 +34,7 @@ public sealed class AppServices : IDisposable
         StartupMessage = Settings.Load();
         Logs = new DudeLoggerProvider(paths.Logs, Settings.Current.LogLevel);
         LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Trace).AddProvider(Logs));
+        ClientEvents = new ClientEventChannel(LoggerFactory.CreateLogger(ClientEventChannel.Category));
         Notifications = new NotificationCenter(() => Settings.Current.Notifications);
         Workspaces = new WorkspaceManager(Settings);
         Search = new SearchEverywhere([]);
@@ -109,6 +110,9 @@ public sealed class AppServices : IDisposable
     public DudeLoggerProvider Logs { get; }
 
     public ILoggerFactory LoggerFactory { get; }
+
+    /// <summary>The database client libraries' events, recorded in the log while switched on.</summary>
+    public ClientEventChannel ClientEvents { get; }
 
     public CommandRegistry Commands { get; } = new();
 
@@ -285,7 +289,14 @@ public sealed class AppServices : IDisposable
 
     private ShellCommandRunner Commands_ { get; }
 
-    private ConnectionManager CreateConnections() => new(
+    private ConnectionManager CreateConnections()
+    {
+        var connections = NewConnections();
+        connections.OpenChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => RememberConnections(connections));
+        return connections;
+    }
+
+    private ConnectionManager NewConnections() => new(
         Drivers,
         new CredentialResolver(_secrets, SessionSecrets, Platform, CommandRunner, (request, token) => PasswordPrompt is { } prompt ? prompt(request, token) : Task.FromResult<PasswordAnswer?>(null), Cloud)
         {
@@ -306,6 +317,7 @@ public sealed class AppServices : IDisposable
         UseSystemCertificates = () => Settings.Current.Security.UseSystemCertificates,
         KnownHostsFile = Path.Combine(Paths.Data, "known_hosts"),
         DefaultProxy = host => GlobalProxy.For(Settings.Current.Proxy, host) is { } proxy ? new ProxyChoice(proxy, _secrets.Get(GlobalProxy.SecretKey)) : null,
+        Aliases = () => Settings.Current.Connectivity.ServerAliases,
     };
 
     /// <summary>~/.ssh/config, read once (host aliases, users, keys, jump hosts); the editor suggests its hosts.</summary>
@@ -387,6 +399,31 @@ public sealed class AppServices : IDisposable
     /// <summary>PowerShell 7 and PowerShell Editor Services for the PowerShell editor.</summary>
     public PowerShellLanguage PowerShell { get; }
 
+    private HashSet<Guid> _openSources = [];
+
+    /// <summary>Raised after the recent connections changed.</summary>
+    public event EventHandler RecentConnectionsChanged = delegate { };
+
+    /// <summary>Puts the data sources just connected to first among the recent connections.</summary>
+    private void RememberConnections(ConnectionManager connections)
+    {
+        var open = connections.Open.Select(c => c.Source.Id).ToHashSet();
+        var opened = open.Except(_openSources).ToList();
+        _openSources = open;
+        if (opened.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var id in opened)
+        {
+            Core.Connections.RecentConnections.Touch(Settings.Current.RecentConnections, id, DateTimeOffset.Now);
+        }
+
+        Settings.Save();
+        RecentConnectionsChanged(this, EventArgs.Empty);
+    }
+
     /// <summary>Raised after the recent models changed (a model opened, engineered or synchronised, or one removed).</summary>
     public event EventHandler? RecentModelsChanged;
 
@@ -412,6 +449,7 @@ public sealed class AppServices : IDisposable
         Monitor.Dispose();
         Connections.DisposeAsync().AsTask().GetAwaiter().GetResult();
         History.Dispose();
+        ClientEvents.Dispose();
         LoggerFactory.Dispose();
         Logs.Dispose();
     }

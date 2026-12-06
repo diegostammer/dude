@@ -233,7 +233,7 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
     }
 
     [AvaloniaFact]
-    [Feature("CMPR-0082", "CMPR-0083", "CMPR-0084", "CMPR-0085", "XFER-0048", "XFER-0050", "XFER-0001")]
+    [Feature("CMPR-0082", "CMPR-0083", "CMPR-0084", "CMPR-0085", "XFER-0048", "XFER-0050", "XFER-0001", "IOEX-0085", "IOEX-0086")]
     public async Task Dacpacs_and_bacpacs_registrations_copies_and_upgrade_assessments_run_from_the_data_tier_tab()
     {
         var login = $"dude_{Guid.NewGuid():N}"[..13];

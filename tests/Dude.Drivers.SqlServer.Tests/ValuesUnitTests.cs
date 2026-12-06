@@ -1,6 +1,7 @@
 using System.Data;
 using Dude.Sdk.Sessions;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlTypes;
 
 namespace Dude.Drivers.SqlServer.Tests;
 
@@ -69,6 +70,17 @@ public sealed class ValuesUnitTests
         SqlServerValues.Truncate(new byte[] { 1 }, 2).ShouldBe(new byte[] { 1 });
         SqlServerValues.Truncate(5, 2).ShouldBe(5);
         SqlServerValues.TypeName("shop.sys.geography").ShouldBe("geography");
+    }
+
+    [Fact]
+    [Feature("DATA-0081")]
+    public void Vectors_are_shown_and_edited_as_json_arrays()
+    {
+        SqlServerValues.Plain(new SqlVector<float>(new float[] { 1, 2.5f, -3, 0.1f })).ShouldBe("[1,2.5,-3,0.1]");
+        SqlServerValues.Plain(5).ShouldBe(5);
+        var table = SchemaTable();
+        table.Rows.Add("v", "vector", typeof(byte[]), true, "dbo", "t", "v", false, false, false, false, 20, (short)255, (short)255, false);
+        SqlServerValues.Shape(table).Columns.Single().ClrType.ShouldBe(typeof(string));
     }
 
     [Theory]

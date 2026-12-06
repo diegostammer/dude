@@ -120,6 +120,13 @@ public interface IDriver
     /// <summary>Builds the statements that run functions and procedures with arguments, or null when the engine has none.</summary>
     Routines.IRoutineCaller? RoutineCaller => null;
 
+    /// <summary>
+    /// Servers of this engine found on this machine and the local network (SQL Server's browser service), listening for
+    /// <paramref name="wait"/>; none for engines that cannot be discovered.
+    /// </summary>
+    Task<IReadOnlyList<DiscoveredServer>> DiscoverAsync(TimeSpan wait, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<DiscoveredServer>>([]);
+
     /// <summary>Closes the idle server connections the driver keeps pooled for reuse (nothing for drivers without a pool).</summary>
     void ClearPools()
     {

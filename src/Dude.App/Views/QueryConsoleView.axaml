@@ -236,6 +236,7 @@
           <TextBlock Classes="label" Text="{l:Tr Console.Layout}" />
           <CheckBox IsChecked="{Binding ResultsBeside}" Content="{l:Tr Console.ResultsBeside}" />
           <CheckBox IsChecked="{Binding InlineResults}" Content="{l:Tr Console.InlineResults}" />
+          <CheckBox IsChecked="{Binding ShowResultBar}" Content="{l:Tr Console.ShowResultBar}" AutomationProperties.Name="{l:Tr Console.ShowResultBar}" />
           <Button Padding="8,2" Content="{l:Tr Console.MergeResults}" Command="{Binding MergeResultsCommand}" AutomationProperties.Name="{l:Tr Console.MergeResults}" />
         </StackPanel>
         <StackPanel>
@@ -270,6 +271,7 @@
             <CheckBox IsChecked="{Binding SingleBatch}" Content="{l:Tr Console.SingleBatch}" />
             <CheckBox IsChecked="{Binding ShowSentSql}" Content="{l:Tr Console.ShowSentSql}" />
             <CheckBox IsChecked="{Binding ResultsAsText}" Content="{l:Tr Console.ResultsAsText}" />
+            <CheckBox IsChecked="{Binding ResultsToFile}" Content="{l:Tr Console.ResultsToFile}" AutomationProperties.Name="{l:Tr Console.ResultsToFile}" />
             <CheckBox IsChecked="{Binding DiscardResults}" Content="{l:Tr Console.DiscardResults}" AutomationProperties.Name="{l:Tr Console.DiscardResults}" />
           </StackPanel>
         </StackPanel>
@@ -473,6 +475,8 @@
                 <MenuItem Header="{l:Tr Console.Find}" InputGesture="Ctrl+F" Tag="editor.find" />
                 <MenuItem Header="{l:Tr Console.FindInSelection}" Tag="editor.findInSelection" />
                 <MenuItem Header="{l:Tr Console.LookUp}" InputGesture="F12" Tag="editor.lookUpObject" />
+                <MenuItem Header="{l:Tr Console.GoToDefinition}" InputGesture="Ctrl+F12" Tag="editor.goToDefinition" />
+                <MenuItem Header="{l:Tr Console.PeekDefinition}" InputGesture="Ctrl+Alt+F12" Tag="editor.peekDefinition" />
                 <MenuItem Header="{l:Tr Console.VisualizePlan}" Tag="db.visualizePlan" />
                 <MenuItem Header="{l:Tr Tuning.AnalyzeMenu}" Tag="db.analyzeInTuningAdvisor" IsVisible="{Binding IsSqlServerConsole}" />
                 <MenuItem Header="{l:Tr Console.PrintScript}" Tag="db.printScript" />
@@ -481,6 +485,7 @@
                 <MenuItem Header="{l:Tr Console.RunWithClient}" Tag="db.runWithClient" />
                 <MenuItem Header="{l:Tr Console.RunFile}" Tag="db.runFile" />
                 <MenuItem Header="{l:Tr Console.SaveAsScript}" Tag="db.saveAsScript" />
+                <MenuItem Header="{l:Tr Console.ExportNotebook}" Tag="db.exportNotebook" />
                 <MenuItem Header="{l:Tr Console.MenuQuickActions}">
                   <MenuItem Header="{l:Tr Console.SelectFirstRows}" InputGesture="Ctrl+Alt+D1" Tag="db.selectFirstRows" />
                   <MenuItem Header="{l:Tr Console.CountRows}" InputGesture="Ctrl+Alt+D2" Tag="db.countRows" />
@@ -543,6 +548,8 @@
               </ContextMenu>
             </ae:TextEditor.ContextMenu>
           </ae:TextEditor>
+          <!-- The scrollbar as a map of the script (Settings › Editor) -->
+          <c:ScrollMapBar Name="ScrollMap" Width="56" HorizontalAlignment="Right" IsVisible="False" AutomationProperties.Name="{l:Tr Console.ScrollMap}" />
           <!-- Quick info about the name under the pointer (or at the caret), and the parameters of the call at the caret -->
           <Popup Name="QuickInfoPopup" PlacementTarget="{Binding #Editor}" Placement="Pointer">
             <Border Classes="card" Padding="8,6" MaxWidth="560">
@@ -587,7 +594,7 @@
       </Border>
       <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="{DynamicResource DudeBorderBrush}" Name="ResultsSplitter" />
       <!-- A question the script waits on (confirmation, parameters, error) -->
-      <Border Grid.Row="2" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding Question, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Grid.Row="2" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding Question, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
         <StackPanel Spacing="6" DataContext="{Binding Question}" x:DataType="vm:ConsoleQuestion">
           <SelectableTextBlock Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" Classes.error="{Binding IsError}"
                                FontFamily="{DynamicResource DudeEditorFontFamily}" />
@@ -614,7 +621,7 @@
         </StackPanel>
       </Border>
       <!-- Run what? A subquery around the caret, its statement or all statements -->
-      <Border Grid.Row="2" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding HasRunChoices}" Name="RunChoicesPanel">
+      <Border Grid.Row="2" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding HasRunChoices, FallbackValue=False}" Name="RunChoicesPanel">
         <DockPanel>
           <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="{l:Tr Common.Close}" Command="{Binding CloseRunChoicesCommand}"
                   AutomationProperties.Name="{l:Tr Console.CloseRunChoices}" />
@@ -633,7 +640,7 @@
         </DockPanel>
       </Border>
       <!-- The values of an INSERT statement as a table -->
-      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowInsertEditor}" Name="InsertPanel">
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowInsertEditor, FallbackValue=False}" Name="InsertPanel">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
             <Button Content="{l:Tr Console.InsertApply}" Command="{Binding ApplyInsertValuesCommand}" AutomationProperties.Name="{l:Tr Console.InsertApply}" />
@@ -646,7 +653,7 @@
         </DockPanel>
       </Border>
       <!-- Find and replace in the selection -->
-      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowSelectionFind}" Name="SelectionFindPanel">
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowSelectionFind, FallbackValue=False}" Name="SelectionFindPanel">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
             <Button Content="{l:Tr Console.FindNextInSelection}" Command="{Binding FindNextInSelectionCommand}" AutomationProperties.Name="{l:Tr Console.FindNextInSelection}" />
@@ -663,7 +670,7 @@
         </DockPanel>
       </Border>
       <!-- Morph selection: the selection as a quoted, delimited list -->
-      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowMorph}" Name="MorphPanel">
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowMorph, FallbackValue=False}" Name="MorphPanel">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
             <Button Content="{l:Tr Console.MorphApply}" Command="{Binding ApplyMorphCommand}" AutomationProperties.Name="{l:Tr Console.MorphApply}" />
@@ -683,7 +690,7 @@
         </DockPanel>
       </Border>
       <!-- Specify Values: the <name, type, value> parameters of a template, filled in all at once -->
-      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowTemplateValues}" Name="TemplateValuesPanel">
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShowTemplateValues, FallbackValue=False}" Name="TemplateValuesPanel">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
             <Button Content="{l:Tr Common.Ok}" Command="{Binding ApplyTemplateValuesCommand}" AutomationProperties.Name="{l:Tr Templates.ApplyValues}" />
@@ -711,13 +718,25 @@
         </DockPanel>
       </Border>
       <!-- The SQL behind a result -->
-      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShownQuery, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding ShownQuery, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="8,0,0,0">
             <Button Content="{l:Tr Console.CopyQuery}" Command="{Binding CopyShownQueryCommand}" AutomationProperties.Name="{l:Tr Console.CopyQuery}" />
             <Button Content="{l:Tr Common.Close}" Command="{Binding CloseShownQueryCommand}" AutomationProperties.Name="{l:Tr Console.CloseQuery}" />
           </StackPanel>
           <SelectableTextBlock Text="{Binding ShownQuery}" TextWrapping="Wrap" FontFamily="{DynamicResource DudeEditorFontFamily}" MaxHeight="160" />
+        </DockPanel>
+      </Border>
+      <!-- The definition of the object at the caret, peeked at without leaving the script -->
+      <Border Grid.Row="3" Classes="popup" Margin="6" Padding="10" IsVisible="{Binding PeekText, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <Button DockPanel.Dock="Right" Content="{l:Tr Common.Close}" Command="{Binding ClosePeekCommand}" AutomationProperties.Name="{l:Tr Console.ClosePeek}" />
+            <TextBlock Text="{l:Tr Console.PeekTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </DockPanel>
+          <ScrollViewer MaxHeight="240">
+            <SelectableTextBlock Text="{Binding PeekText}" FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Console.PeekTitle}" />
+          </ScrollViewer>
         </DockPanel>
       </Border>
       <Panel Grid.Row="4" Background="{Binding ResultsTint}" Name="ResultsPanel">

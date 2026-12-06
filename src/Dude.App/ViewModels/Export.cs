@@ -68,7 +68,7 @@ public sealed partial class ExportViewModel : DudeDocument
     public static IReadOnlyList<string> Encodings => ExportSettings.Encodings;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDelimited), nameof(IsDsv), nameof(IsSql), nameof(IsTextFile), nameof(HasPretty), nameof(HasHeader))]
+    [NotifyPropertyChangedFor(nameof(IsDelimited), nameof(IsDsv), nameof(IsSql), nameof(IsTextFile), nameof(HasPretty), nameof(HasHeader), nameof(IsExcel))]
     public partial ExportFormat Format { get; set; }
 
     public bool IsDelimited => Format is ExportFormat.Csv or ExportFormat.Tsv or ExportFormat.Dsv;
@@ -78,6 +78,16 @@ public sealed partial class ExportViewModel : DudeDocument
     public bool IsSql => Format == ExportFormat.SqlInsert;
 
     public bool IsTextFile => Format != ExportFormat.Xlsx;
+
+    /// <summary>The format is Excel's (its number format applies).</summary>
+    public bool IsExcel => Format == ExportFormat.Xlsx;
+
+    /// <summary>Excel's format of numeric cells ("#,##0.00"); empty keeps General.</summary>
+    [ObservableProperty]
+    public partial string NumberFormat { get; set; } = string.Empty;
+
+    /// <summary>Excel limits the last export went past.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentQueue<ExcelLimit> _limits = new();
 
     public bool HasPretty => Format is ExportFormat.Json or ExportFormat.Xml;
 
@@ -192,6 +202,7 @@ public sealed partial class ExportViewModel : DudeDocument
         Binary = options.Binary;
         Pretty = options.Pretty;
         RowsPerInsert = options.RowsPerInsert.ToString(CultureInfo.InvariantCulture);
+        NumberFormat = options.NumberFormat ?? string.Empty;
     }
 
     /// <summary>The options as chosen (null with a message when one is not valid).</summary>
@@ -223,6 +234,8 @@ public sealed partial class ExportViewModel : DudeDocument
             Binary = Binary,
             Pretty = Pretty,
             RowsPerInsert = perInsert,
+            NumberFormat = NumberFormat.Trim().Length == 0 ? null : NumberFormat.Trim(),
+            ExcelLimitReached = _limits.Enqueue,
             TableName = TableName.Length == 0 || _request.More.Count > 0 ? _request.Name : TableName,
         };
     }
@@ -322,9 +335,17 @@ public sealed partial class ExportViewModel : DudeDocument
                 count = await RowExporter.WriteAsync(file, _request.Columns, rows, options, dialect, cancellationToken).ConfigureAwait(false);
             }
 
-            Dispatcher.UIThread.Post(() => Finish(Loc.Instance.Format("Export.Done", count, path), false));
+            Dispatcher.UIThread.Post(() => Finish(Loc.Instance.Format("Export.Done", count, path) + Limits(), false));
         });
         _ = WatchAsync(_task, path);
+    }
+
+    /// <summary>The Excel limits the export went past, as sentences after its result (empty when none).</summary>
+    private string Limits()
+    {
+        var text = string.Concat(_limits.Distinct().Select(l => " " + Loc.Instance["Export.ExcelLimit." + l]));
+        _limits.Clear();
+        return text;
     }
 
     /// <summary>Writes each table to its own file, one after the other, in one background task.</summary>

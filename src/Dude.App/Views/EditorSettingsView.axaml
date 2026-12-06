@@ -47,6 +47,7 @@
     <CheckBox IsChecked="{Binding EditorVimMode}" Content="{l:Tr Settings.VimMode}" />
     <CheckBox IsChecked="{Binding EditorStickyLines}" Content="{l:Tr Settings.StickyLines}" />
     <CheckBox IsChecked="{Binding EditorScrollbarLens}" Content="{l:Tr Settings.ScrollbarLens}" />
+    <CheckBox IsChecked="{Binding EditorScrollbarMap}" Content="{l:Tr Settings.ScrollbarMap}" AutomationProperties.Name="{l:Tr Settings.ScrollbarMap}" />
     <CheckBox IsChecked="{Binding EditorInlineResults}" Content="{l:Tr Settings.InlineResults}" />
     <TextBlock Text="{l:Tr Settings.CaretAnimation}" />
     <ComboBox ItemsSource="{Binding CaretAnimations}" SelectedItem="{Binding EditorCaretAnimation}" MinWidth="200" AutomationProperties.Name="{l:Tr Settings.CaretAnimation}">

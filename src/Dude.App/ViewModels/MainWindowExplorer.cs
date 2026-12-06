@@ -75,10 +75,13 @@ public sealed partial class MainWindowViewModel
         Factory.DocumentClosed += (_, document) => (document as CliConsoleViewModel)?.Dispose();
         explorer.VirtualRulesRequested += (_, node) => Factory.OpenDocument(new VirtualRulesViewModel(_services, explorer, node));
         explorer.Choose = Choice.AskAsync;
+        explorer.FoundRequested += (_, found) => ShowFound(found.Where, found.Found);
+        explorer.OpenFilesRequested += (_, files) => OpenFiles(files);
         explorer.CatalogRequested += (_, _) => OpenCatalog();
         explorer.NewWindowRequested += (_, source) => OpenInNewWindow(source);
         explorer.AskSecret = async title => (await Prompt.AskSecretAsync(title, canSave: false).ConfigureAwait(true))?.Text;
         explorer.SelectedNodeChanged += (_, node) => Factory.Properties.ShowNode(node, explorer.SelectedReference);
+        explorer.SelectedNodeChanged += (_, node) => PreviewObject(node);
         Factory.ActiveChanged += (_, _) =>
         {
             MarkOpenObjects();

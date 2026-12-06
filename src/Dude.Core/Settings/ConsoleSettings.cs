@@ -39,6 +39,9 @@ public sealed class EditorSettings
     /// <summary>Hovering the scrollbar shows the lines at that position.</summary>
     public bool ScrollbarLens { get; set; } = true;
 
+    /// <summary>The vertical scrollbar is a small map of the script with its changed lines and problems marked.</summary>
+    public bool ScrollbarMap { get; set; }
+
     public CaretAnimation CaretAnimation { get; set; }
 
     /// <summary>New consoles show results under their statements in the editor.</summary>
@@ -179,6 +182,21 @@ public sealed class ExecutionSettings
 
     /// <summary>Characters of a value shown in a result cell (the rest is cut off, the value itself is kept); 0 shows all.</summary>
     public int MaxShownValueLength { get; set; }
+
+    /// <summary>Characters of an XML value shown in a result cell; 0 shows all.</summary>
+    public int MaxShownXmlLength { get; set; } = 2097152;
+
+    /// <summary>Characters of a value written per column when results go to text; 0 writes all.</summary>
+    public int MaxTextColumnLength { get; set; } = 256;
+
+    /// <summary>The bar above each result (pin, filter, export, close) is shown.</summary>
+    public bool ShowResultBar { get; set; } = true;
+
+    /// <summary>
+    /// Statements the query shortcuts run (Ctrl+Shift+1 … 9 by default), the first for shortcut 1; the editor's
+    /// selection, when there is one, goes after the statement as its argument.
+    /// </summary>
+    public List<string> QueryShortcuts { get; set; } = [];
 
     /// <summary>Statements longer than this (characters) are not kept in the query history; 0 keeps all.</summary>
     public int MaxHistoryLength { get; set; }

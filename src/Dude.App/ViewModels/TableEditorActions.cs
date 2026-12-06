@@ -162,6 +162,48 @@ public sealed partial class TableEditorViewModel
         await Launch(path).ConfigureAwait(true);
     }
 
+    /// <summary>Raised with an XML editor of the current cell's value.</summary>
+    public event EventHandler<XmlEditorViewModel>? XmlEditorRequested;
+
+    /// <summary>
+    /// Opens the current cell's value in the XML editor, checked against the column's XML schema collection on SQL
+    /// Server; what the editor applies goes back to the cell (unless the column cannot be edited or the value was cut).
+    /// </summary>
+    public async Task OpenXmlEditorAsync()
+    {
+        if (CurrentRow is not { } row || CurrentColumn is not { } column)
+        {
+            return;
+        }
+
+        var value = Masked(row.Row.Values)[column];
+        var name = CurrentColumnName;
+        var schemas = Source.DriverId == "sqlserver" ? await XmlSchemaCollectionAsync(name).ConfigureAwait(true) : [];
+        Action<string>? apply = CanEdit && !Buffer!.IsReadOnly(column) && !IsMasked(column) && value is not TruncatedValue ? xml => SetCell(row, column, xml) : null;
+        XmlEditorRequested?.Invoke(this, new XmlEditorViewModel($"{Title} · {name}", value is null ? string.Empty : GridRow.Text(value, CultureInfo.InvariantCulture), schemas, apply));
+    }
+
+    /// <summary>The XML schema collection a SQL Server xml column is typed with (none for untyped xml and other types).</summary>
+    private async Task<IReadOnlyList<XmlSchemaSource>> XmlSchemaCollectionAsync(string column)
+    {
+        var sql = "SELECT x.name, XML_SCHEMA_NAMESPACE(SCHEMA_NAME(x.schema_id), x.name) FROM sys.columns AS c "
+            + "JOIN sys.xml_schema_collections AS x ON x.xml_collection_id = c.xml_collection_id "
+            + $"WHERE c.object_id = OBJECT_ID({Dialect.StringLiteral(Table.ToSql(Dialect))}) AND c.name = {Dialect.StringLiteral(column)}";
+        var schemas = new List<XmlSchemaSource>();
+        if (await TryConnectAsync().ConfigureAwait(true) is { } connection)
+        {
+            await foreach (var e in connection.Session.ExecuteAsync(sql).ConfigureAwait(true))
+            {
+                if (e is RowsChunk chunk)
+                {
+                    schemas.AddRange(chunk.Rows.Select(r => new XmlSchemaSource((string)r[0]!, GridRow.Text(r[1], CultureInfo.InvariantCulture))));
+                }
+            }
+        }
+
+        return schemas;
+    }
+
     /// <summary>Reads a value that was cut at the length limit again, in full, by the row's key.</summary>
     public async Task LoadFullValueAsync()
     {

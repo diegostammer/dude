@@ -59,6 +59,7 @@ public sealed partial class QueryConsoleView : UserControl
         _decorations = new ConsoleDecorations(this);
         _editor.TextArea.TextView.BackgroundRenderers.Add(_decorations);
         InstallEditorExtras();
+        InstallTextTools();
         _tabs.SelectionChanged += (_, _) =>
         {
             if (_console is not null && _tabs.SelectedItem is TabItem { Tag: ResultTabViewModel result })
@@ -220,6 +221,7 @@ public sealed partial class QueryConsoleView : UserControl
             _console.SnippetInsertRequested -= OnSnippetInsert;
             _console.ProblemsRequested -= OnProblemsRequested;
             _console.QuickInfoRequested -= OnQuickInfoRequested;
+            UnregisterTextTools(_console.Id);
         }
 
         _console = DataContext as QueryConsoleViewModel;
@@ -231,6 +233,7 @@ public sealed partial class QueryConsoleView : UserControl
         _syncing = true;
         _editor.Text = _console.Text;
         _syncing = false;
+        RegisterTextTools(_console.Id);
         _editor.TextArea.TextView.LineTransformers.Clear();
         _editor.TextArea.TextView.LineTransformers.Add(new SqlColorizer(_console.Dialect));
         _console.PropertyChanged += OnConsoleChanged;
@@ -301,6 +304,7 @@ public sealed partial class QueryConsoleView : UserControl
         }
 
         _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+        ApplyScrollMap();
     }
 
     private void OnConsoleChanged(object? sender, PropertyChangedEventArgs e)
@@ -317,6 +321,7 @@ public sealed partial class QueryConsoleView : UserControl
                 or nameof(QueryConsoleViewModel.Problems):
                 _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
                 _margin.InvalidateVisual();
+                UpdateMap();
                 break;
             case nameof(QueryConsoleViewModel.Signature):
                 ShowSignature();
@@ -555,7 +560,7 @@ public sealed partial class QueryConsoleView : UserControl
             _menuOffset = view.GetPosition(e.GetPosition(view) + view.ScrollOffset) is { } at ? _editor.Document.GetOffset(at.Location) : null;
         }
 
-        if (_console is null || !e.GetCurrentPoint(_editor.TextArea).Properties.IsLeftButtonPressed)
+        if (_console is null || !e.GetCurrentPoint(_editor.TextArea).Properties.IsLeftButtonPressed || StartTextDrag(e))
         {
             return;
         }
@@ -581,6 +586,11 @@ public sealed partial class QueryConsoleView : UserControl
             e.DragEffects = DragDropEffects.Copy;
             e.Handled = true;
         }
+        else if (IsTextDrag(e))
+        {
+            e.DragEffects = e.DataTransfer.Contains(TextDragFormat) && !e.KeyModifiers.HasFlag(KeyModifiers.Control) ? DragDropEffects.Move : DragDropEffects.Copy;
+            e.Handled = true;
+        }
     }
 
     /// <summary>
@@ -589,6 +599,11 @@ public sealed partial class QueryConsoleView : UserControl
     /// </summary>
     private void OnDrop(object? sender, DragEventArgs e)
     {
+        if (DropText(e))
+        {
+            return;
+        }
+
         if (e.DataTransfer.TryGetValue(ExplorerToolView.NodeFormat) is not { } key || key.Split(':', 3) is not ["object", _, var name])
         {
             return;
@@ -937,7 +952,7 @@ public sealed partial class QueryConsoleView : UserControl
 
         result.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title) or nameof(ResultTabViewModel.ShowFieldTypes)
+            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title) or nameof(ResultTabViewModel.ShowFieldTypes) or nameof(ResultTabViewModel.ShowChart)
                 or nameof(ResultTabViewModel.WrapText) or nameof(ResultTabViewModel.WrappedColumns))
             {
                 Refresh(result, content: e.PropertyName is not (nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title)));
@@ -1111,12 +1126,17 @@ public sealed partial class QueryConsoleView : UserControl
         {
             body = FieldTypesGrid(result);
         }
+        else if (result.ShowChart)
+        {
+            body = new ResultChartView { DataContext = _console!.ChartOf(result) };
+        }
         else
         {
             body = result.Buffer is null ? BuildGrid(result) : BuildEditableGrid(result);
         }
 
         var bar = ResultBar(result);
+        bar.Bind(IsVisibleProperty, new Binding(nameof(QueryConsoleViewModel.ShowResultBar)) { Source = _console });
         DockPanel.SetDock(bar, Avalonia.Controls.Dock.Top);
         return new DockPanel { Children = { bar, body } };
     }
@@ -1159,7 +1179,11 @@ public sealed partial class QueryConsoleView : UserControl
             var wrap = new ToggleButton { Content = Loc.Instance["Console.WrapText"], Padding = new Thickness(8, 1), FontSize = 12 };
             wrap.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(ResultTabViewModel.WrapText)) { Source = result, Mode = BindingMode.TwoWay });
             AutomationProperties.SetName(wrap, Loc.Instance["Console.WrapText"]);
+            var chart = new ToggleButton { Content = Loc.Instance["Console.Chart"], Padding = new Thickness(8, 1), FontSize = 12 };
+            chart.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(ResultTabViewModel.ShowChart)) { Source = result, Mode = BindingMode.TwoWay });
+            AutomationProperties.SetName(chart, Loc.Instance["Console.Chart"]);
             bar.Children.Insert(1, filter);
+            bar.Children.Insert(2, chart);
             bar.Children.Insert(2, wrap);
             bar.Children.Insert(2, types);
             bar.Children.Insert(2, BarButton("Console.Export", console.ExportResultTabCommand, result));
@@ -1250,7 +1274,7 @@ public sealed partial class QueryConsoleView : UserControl
         grid.Bind(AutomationProperties.NameProperty, new Binding(nameof(ResultTabViewModel.Title)) { Source = result });
         foreach (var column in buffer.Columns)
         {
-            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name, maxLength: _console!.MaxShownValueLength,
+            var gridColumn = EditableGrid.Column(column, buffer.IsReadOnly(column.Ordinal), result.Columns[column.Ordinal].Name, maxLength: _console!.MaxShownLength(result.Columns[column.Ordinal]),
                 wrap: result.Wraps(column.Ordinal));
             if (result.Masked.Contains(column.Ordinal))
             {
@@ -1310,7 +1334,8 @@ public sealed partial class QueryConsoleView : UserControl
 
     private DataGrid BuildGrid(ResultTabViewModel result)
     {
-        var grid = ReadOnlyGrid(result, _console!.MaxShownValueLength);
+        var console = _console!;
+        var grid = ReadOnlyGrid(result, i => console.MaxShownLength(result.Columns[i]));
         grid.ContextMenu = CopyMenu(result, grid, r => (object?[])r);
         AddRevealItems(result, grid, r => (object?[])r, c => grid.Columns.IndexOf(c));
         return grid;
@@ -1358,7 +1383,7 @@ public sealed partial class QueryConsoleView : UserControl
     }
 
     /// <summary>The rows of a result, read-only; masked columns show the mask unless revealed.</summary>
-    private static DataGrid ReadOnlyGrid(ResultTabViewModel result, int maxLength = 0)
+    private static DataGrid ReadOnlyGrid(ResultTabViewModel result, Func<int, int>? maxLength = null)
     {
         var grid = new DataGrid
         {
@@ -1394,7 +1419,7 @@ public sealed partial class QueryConsoleView : UserControl
 
             var binding = result.Masked.Contains(i)
                 ? new Binding(".") { Converter = new FuncValueConverter<object?[], string>(r => r is not null && !result.IsHidden(r, ordinal) ? CellText.Text(r[ordinal]) : Dude.Core.Connections.ColumnMasking.Mask), Mode = BindingMode.OneWay }
-                : new Binding($"[{i}]") { Converter = maxLength > 0 ? new CellText { MaxLength = maxLength } : CellText.Instance, Mode = BindingMode.OneWay };
+                : new Binding($"[{i}]") { Converter = maxLength?.Invoke(i) is > 0 and var max ? new CellText { MaxLength = max } : CellText.Instance, Mode = BindingMode.OneWay };
             if (result.Wraps(i))
             {
                 // Wrapped text: the column stops growing at a readable width and the row grows instead.

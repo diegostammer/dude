@@ -192,4 +192,19 @@ public class CodeInsightTests
         Should.Throw<ArgumentNullException>(() => CodeInsight.PairAt(null!, 0, T));
         Should.Throw<ArgumentNullException>(() => CodeInsight.PairAt(string.Empty, 0, null!));
     }
+
+    [Fact]
+    [Feature("EXPL-0011")]
+    public void The_name_at_the_caret_is_found_on_it_or_just_after_it_with_its_qualifiers()
+    {
+        const string sql = "SELECT * FROM [dbo].orders o; EXEC p";
+        CodeInsight.NameAt(sql, sql.IndexOf("orders", StringComparison.Ordinal) + 6, T).ShouldBe(["dbo", "orders"]);
+        CodeInsight.NameAt(sql, sql.IndexOf("orders", StringComparison.Ordinal) + 2, T).ShouldBe(["dbo", "orders"]);
+        CodeInsight.NameAt(sql, sql.IndexOf("[dbo]", StringComparison.Ordinal) + 1, T).ShouldBe(["dbo"]);
+        CodeInsight.NameAt(sql, sql.Length, T).ShouldBe(["p"]);
+        CodeInsight.NameAt(sql, 1, T).ShouldBeNull("a keyword is no name");
+        CodeInsight.NameAt(string.Empty, 0, T).ShouldBeNull();
+        Should.Throw<ArgumentNullException>(() => CodeInsight.NameAt(null!, 0, T));
+        Should.Throw<ArgumentNullException>(() => CodeInsight.NameAt(sql, 0, null!));
+    }
 }

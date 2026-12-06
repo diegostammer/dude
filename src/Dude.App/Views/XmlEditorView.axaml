@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:ae="using:AvaloniaEdit"
+             x:Class="Dude.App.Views.XmlEditorView"
+             x:DataType="vm:XmlEditorViewModel">
+  <DockPanel>
+    <WrapPanel DockPanel.Dock="Top" Margin="6,4">
+      <Button Content="{l:Tr Xml.Validate}" Command="{Binding ValidateCommand}" AutomationProperties.Name="{l:Tr Xml.Validate}" Margin="0,0,6,0" />
+      <Button Content="{l:Tr Xml.Format}" Command="{Binding FormatCommand}" AutomationProperties.Name="{l:Tr Xml.Format}" Margin="0,0,6,0" />
+      <Button Content="{l:Tr Xml.AddSchema}" Command="{Binding AddSchemaCommand}" AutomationProperties.Name="{l:Tr Xml.AddSchema}" Margin="0,0,6,0" />
+      <Button Content="{Binding SaveLabel}" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" AutomationProperties.Name="{Binding SaveLabel}" Margin="0,0,12,0" />
+      <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center" Name="XmlStatus" />
+    </WrapPanel>
+    <!-- The schemas the XML is checked with -->
+    <DockPanel DockPanel.Dock="Top" Margin="6,0,6,4">
+      <TextBlock DockPanel.Dock="Left" Text="{l:Tr Xml.Schemas}" VerticalAlignment="Center" Margin="0,0,8,0" />
+      <TextBlock DockPanel.Dock="Left" Text="{l:Tr Xml.NoSchemas}" Classes="muted" VerticalAlignment="Center" IsVisible="{Binding !Schemas.Count}" />
+      <ItemsControl ItemsSource="{Binding Schemas}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:XmlSchemaSource">
+            <Border Classes="chip" Margin="0,0,6,0" Padding="6,2" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" CornerRadius="4">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <TextBlock Text="{Binding Display}" VerticalAlignment="Center" />
+                <Button Classes="icon" Content="×" Command="{Binding $parent[UserControl].((vm:XmlEditorViewModel)DataContext).RemoveSchemaCommand}" CommandParameter="{Binding}"
+                        AutomationProperties.Name="{l:Tr Xml.RemoveSchema}" ToolTip.Tip="{l:Tr Xml.RemoveSchema}" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DockPanel>
+    <!-- The problems: a click goes to the place -->
+    <ListBox DockPanel.Dock="Bottom" Name="XmlIssues" ItemsSource="{Binding Issues}" MaxHeight="160" AutomationProperties.Name="{l:Tr Xml.IssueList}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:XmlIssueItem">
+          <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <ae:TextEditor Name="XmlText" ShowLineNumbers="True" FontFamily="{DynamicResource DudeEditorFontFamily}" FontSize="{DynamicResource DudeEditorFontSize}"
+                   AutomationProperties.Name="{l:Tr Xml.Editor}" />
+  </DockPanel>
+</UserControl>

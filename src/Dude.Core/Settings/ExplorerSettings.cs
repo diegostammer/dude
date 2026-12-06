@@ -134,6 +134,9 @@ public sealed class ExplorerSettings
     /// <summary>Objects sharing a name prefix ("order_…") get a folder of their own.</summary>
     public bool GroupByPrefix { get; set; }
 
+    /// <summary>Only the data sources of this driver show (each engine's registrations apart); null for all.</summary>
+    public string? EngineFilter { get; set; }
+
     /// <summary>A folder holding one object shows the object instead.</summary>
     public bool CompactFolders { get; set; }
 

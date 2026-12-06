@@ -285,6 +285,21 @@ public class ConsoleExecutionTests : IDisposable
     }
 
     [Fact]
+    [Feature("EDIT-0211")]
+    public void Changed_lines_mark_new_and_edited_lines_and_where_lines_were_removed()
+    {
+        LocalHistory.ChangedLines("a\nb\nc", "a\nb\nc").ShouldBeEmpty();
+        LocalHistory.ChangedLines("a\nb\nc", "a\nX\nc").Order().ShouldBe([1]);
+        LocalHistory.ChangedLines("a\nb\nc", "a\nc").Order().ShouldBe([1]); // the line after the gap
+        LocalHistory.ChangedLines("a\nb", "a").Order().ShouldBe([0]); // removed at the end: the last line
+        LocalHistory.ChangedLines("a", "a\nb\nc").Order().ShouldBe([1, 2]);
+        LocalHistory.ChangedLines("a\nb", "c", maxLines: 1).ShouldBeEmpty("too long to compare");
+        LocalHistory.ChangedLines("a", "b\nc", maxLines: 1).ShouldBeEmpty();
+        Should.Throw<ArgumentNullException>(() => LocalHistory.ChangedLines(null!, "a"));
+        Should.Throw<ArgumentNullException>(() => LocalHistory.ChangedLines("a", null!));
+    }
+
+    [Fact]
     [Feature("EXEC-0033", "EXEC-0034", "EXEC-0036")]
     public void Run_configurations_plan_before_launch_tasks_and_compound_members()
     {
