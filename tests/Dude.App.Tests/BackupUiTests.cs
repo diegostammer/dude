@@ -377,4 +377,29 @@ public class BackupUiTests(PostgresUi pg)
         u.Pick(T("Backup.RunIn"), T("Backup.Host.Local"));
         backup.CommandText.ShouldContain("/usr/bin/pg_dump --verbose");
     }
+
+    [AvaloniaFact]
+    [Feature("BKUP-0016")]
+    public async Task Each_data_source_gets_its_own_backup_tab()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        pg.Add(h);
+        pg.Add(h, "Shop copy");
+        await u.ExpandSource(h, "Shop");
+        u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.BackUp"));
+        var first = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<BackupDocumentViewModel>();
+        first.Source.Name.ShouldBe("Shop");
+
+        await u.ExpandSource(h, "Shop copy");
+        u.ChooseFromMenu(u.TreeRow("Shop copy"), T("Explorer.BackUp"));
+        var second = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<BackupDocumentViewModel>();
+        second.ShouldNotBeSameAs(first);
+        second.Source.Name.ShouldBe("Shop copy");
+
+        // Backing up the first data source again goes back to its tab.
+        u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.BackUp"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeSameAs(first);
+        h.ViewModel.Factory.OpenDocuments.OfType<BackupDocumentViewModel>().Count().ShouldBe(2);
+    }
 }

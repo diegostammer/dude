@@ -27,6 +27,9 @@ public abstract partial class SourceDocument : DudeDocument, IDataSourceDocument
 
     public string Color => DataSourceLook.Color(Services, Source);
 
+    /// <summary>A tab per data source: a second backup or monitor of another data source opens its own tab.</summary>
+    public override string ObjectKey => $"{Kind}:{Source.Id:N}";
+
     public override string? TabColor => Color;
 
     public override string? TabIcon => DataSourceLook.Icon(Services, Source);
