@@ -181,6 +181,15 @@ public sealed class ConnectionManager(
     /// </summary>
     public Func<string, ProxyChoice?> DefaultProxy { get; init; } = _ => null;
 
+    /// <summary>
+    /// Asked when an Azure server's firewall turned a connection away (the data source, the block): true when a rule
+    /// now lets the client in and the connection is tried once more. Null reports the failure as it is.
+    /// </summary>
+    public Func<DataSource, CloudServices.FirewallBlock, CancellationToken, Task<bool>>? FirewallBlocked { get; init; }
+
+    /// <summary>The Azure clouds whose servers' firewall refusals are recognised (built-in and registered ones).</summary>
+    public Func<IEnumerable<CloudServices.AzureCloud>> AzureClouds { get; init; } = () => CloudServices.AzureCloud.BuiltIns;
+
     /// <summary>The server aliases a data source's host can name.</summary>
     public Func<IEnumerable<ServerAlias>> Aliases { get; init; } = () => [];
 
@@ -277,7 +286,7 @@ public sealed class ConnectionManager(
         _ => null,
     };
 
-    private async Task<Connection> OpenNewAsync(DataSource source, DataSourceStore? store, bool trusted, SessionRole role, CancellationToken cancellationToken)
+    private async Task<Connection> OpenNewAsync(DataSource source, DataSourceStore? store, bool trusted, SessionRole role, CancellationToken cancellationToken, bool retried = false)
     {
         var driver = drivers.Get(source.DriverId);
         var effective = ServerAliases.Apply(FromUrl(Effective(source, store), driver, platform, WorkspaceDirectory), Aliases());
@@ -326,6 +335,14 @@ public sealed class ConnectionManager(
             foreach (var tunnel in tunnels)
             {
                 await tunnel.DisposeAsync().ConfigureAwait(false);
+            }
+
+            // An Azure firewall that refused the client: once a rule lets it in, the connection is tried again.
+            if (!retried && e is not OperationCanceledException && FirewallBlocked is { } ask
+                && CloudServices.AzureFirewall.Blocked(e, effective.Host, AzureClouds()) is { } block
+                && await ask(source, block, cancellationToken).ConfigureAwait(false))
+            {
+                return await OpenNewAsync(source, store, trusted, role, cancellationToken, retried: true).ConfigureAwait(false);
             }
 
             // Driver and network failures (unreachable server, refused login) reach callers as one exception type.

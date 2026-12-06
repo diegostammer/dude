@@ -38,13 +38,19 @@ public static class SqlServerAuth
     /// <summary>A Kubernetes workload identity (federated token file).</summary>
     public const string EntraWorkloadIdentity = "entra-workload-identity";
 
+    /// <summary>
+    /// An Entra ID access token DUDE got itself (a Microsoft account linked in DUDE, or Azure's credential chain): the
+    /// data source's password source is "Azure Entra" and the token arrives as the password.
+    /// </summary>
+    public const string EntraToken = "entra-token";
+
     public static IReadOnlyList<string> All { get; } =
     [
         Sql, Windows, EntraPassword, EntraInteractive, EntraDeviceCode, EntraServicePrincipal, EntraManagedIdentity, EntraDefault,
-        EntraIntegrated, EntraWorkloadIdentity,
+        EntraIntegrated, EntraWorkloadIdentity, EntraToken,
     ];
 
-    /// <summary>The method of <paramref name="name"/>, or null for the two that are not Entra ID methods (SQL login, Windows).</summary>
+    /// <summary>The method of <paramref name="name"/>, or null for those SqlClient does not sign in with itself (SQL login, Windows, a token of DUDE's).</summary>
     internal static SqlAuthenticationMethod? Method(string name) => Methods.TryGetValue(name, out var method)
         ? method
         : throw new ArgumentException($"Unknown authentication method '{name}': expected one of {string.Join(", ", All)}.");
@@ -53,6 +59,7 @@ public static class SqlServerAuth
     {
         [Sql] = null,
         [Windows] = null,
+        [EntraToken] = null,
 #pragma warning disable CS0618 // deprecated by Microsoft (no multi-factor authentication), still accepted by Azure SQL; offered for accounts that have no other way
         [EntraPassword] = SqlAuthenticationMethod.ActiveDirectoryPassword,
 #pragma warning restore CS0618
@@ -72,5 +79,5 @@ public static class SqlServerAuth
     /// Whether the method takes a user: the account, client id or managed identity id (a login hint for interactive
     /// sign-in). Device code and integrated sign-in name no user.
     /// </summary>
-    internal static bool UsesUser(string name) => name is not (EntraDeviceCode or EntraIntegrated);
+    internal static bool UsesUser(string name) => name is not (EntraDeviceCode or EntraIntegrated or EntraToken);
 }

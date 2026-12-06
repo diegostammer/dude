@@ -21,6 +21,9 @@ public sealed class CloudTokens(IPlatform platform, ICommandRunner commands)
     /// <summary>The scope a Google service account asks for to sign in to Cloud SQL.</summary>
     public const string GoogleScope = "https://www.googleapis.com/auth/sqlservice.login";
 
+    /// <summary>The scope of Azure SQL tokens (SQL Server data sources signing in with Azure's credential chain).</summary>
+    public const string AzureSqlScope = "https://database.windows.net/.default";
+
     private readonly Dictionary<string, (string Token, DateTimeOffset Expires)> _cache = new(StringComparer.Ordinal);
 
     public TimeProvider Clock { get; set; } = TimeProvider.System;
@@ -35,6 +38,12 @@ public sealed class CloudTokens(IPlatform platform, ICommandRunner commands)
         ManagedIdentityClientId = settings.AzureClientId,
         ExcludeInteractiveBrowserCredential = !settings.AzureBrowser,
     });
+
+    /// <summary>
+    /// A token of an account linked in DUDE (account id, tenant or null, driver id): set by the application to its
+    /// linked accounts. Data sources that name an account sign in with it.
+    /// </summary>
+    public Func<Guid, string?, string, CancellationToken, Task<string>>? AccountToken { get; set; }
 
     /// <summary>
     /// The token to send as the password of <paramref name="source"/> for the cloud password source <paramref name="how"/>.
@@ -56,8 +65,10 @@ public sealed class CloudTokens(IPlatform platform, ICommandRunner commands)
                     var credentials = await AwsCredentialsAsync(settings, source.Name, () => secret(source.AwsSecretKey), region, askCode, http, cancellationToken).ConfigureAwait(false);
                     return AwsSigner.RdsToken(credentials, region ?? throw new ConnectionException($"{source.Name}: the AWS region is not known; set it in the data source."),
                         source.Host, source.Port ?? DefaultPort(source.DriverId), user ?? throw new ConnectionException($"{source.Name}: an IAM token needs a user name."), Clock.GetUtcNow());
+                case PasswordSource.AzureEntra when settings.AzureAccountId is { } account && AccountToken is { } linked:
+                    return await linked(account, settings.AzureTenantId, source.DriverId, cancellationToken).ConfigureAwait(false);
                 case PasswordSource.AzureEntra:
-                    return await AzureTokenAsync(settings, AzureScope, $"azure|{source.Id}", cancellationToken).ConfigureAwait(false);
+                    return await AzureTokenAsync(settings, source.DriverId == "sqlserver" ? AzureSqlScope : AzureScope, $"azure|{source.Id}", cancellationToken).ConfigureAwait(false);
                 default:
                     return await GoogleTokenAsync(GoogleFile(settings), GoogleScope, http, cancellationToken).ConfigureAwait(false);
             }
@@ -107,6 +118,10 @@ public sealed class CloudTokens(IPlatform platform, ICommandRunner commands)
         catch (CredentialUnavailableException e)
         {
             throw new ConnectionException($"{name}: no Azure sign-in is available (sign in with \"az login\", or allow browser sign-in): {e.Message}", e);
+        }
+        catch (CloudServices.CloudServiceException e)
+        {
+            throw new ConnectionException($"{name}: {e.Message}", e);
         }
         catch (AuthenticationFailedException e)
         {

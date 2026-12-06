@@ -96,6 +96,7 @@ public sealed class ValuesUnitTests
     [InlineData(SqlServerAuth.EntraWorkloadIdentity, SqlAuthenticationMethod.ActiveDirectoryWorkloadIdentity)]
     [InlineData(SqlServerAuth.Sql, null)]
     [InlineData(SqlServerAuth.Windows, null)]
+    [InlineData(SqlServerAuth.EntraToken, null)]
     public void Every_sign_in_method_maps_to_sql_client(string name, SqlAuthenticationMethod? method)
     {
         SqlServerAuth.Method(name).ShouldBe(method);

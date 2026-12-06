@@ -124,6 +124,11 @@ public sealed class SqlServerDriver : IDriver
     {
         var builder = ConnectionString(settings);
         var connection = new SqlConnection(builder.ConnectionString);
+        if (IsTokenSignIn(settings))
+        {
+            connection.AccessToken = settings.Password ?? throw new ArgumentException("An Entra ID token is required: set the data source's password source to Azure Entra.");
+        }
+
         try
         {
             try
@@ -152,6 +157,10 @@ public sealed class SqlServerDriver : IDriver
             throw;
         }
     }
+
+    /// <summary>Whether the session signs in with an access token of DUDE's (it is not part of the connection string).</summary>
+    public static bool IsTokenSignIn(ConnectionSettings settings) =>
+        string.Equals(settings.Property(Authentication), SqlServerAuth.EntraToken, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Maps DUDE settings to a SqlClient connection string. Pooling is off (a DUDE session is one server session) and

@@ -24,6 +24,8 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | MySqlConnector | 3.0.0 | MIT | MySQL and MariaDB driver |
 | Microsoft.Data.SqlClient | 8.0.0 | MIT | SQL Server and Azure SQL driver |
 | Microsoft.Data.SqlClient.Extensions.Azure | 8.0.0 | MIT | Microsoft Entra ID sign-in for the SQL Server driver |
+| Azure.Identity | 1.13.2 | MIT | Azure credential chain for cloud IAM tokens (PostgreSQL and MySQL on Azure) |
+| Microsoft.Identity.Client (MSAL) | 4.67.2 | MIT | linked Microsoft accounts: browser and device-code sign-in, token cache in the secret store, sovereign and custom clouds |
 | xunit.v3 | 4.0.3 | Apache-2.0 | tests |
 | Shouldly | 4.3.0 | BSD-3-Clause | test assertions |
 | Testcontainers.PostgreSql | 4.17.0 | MIT | database and SSH containers for integration tests (tests only) |

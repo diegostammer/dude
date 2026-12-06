@@ -78,6 +78,25 @@ public sealed class ConnectionStringTests
     }
 
     [Fact]
+    [Feature("CONN-0286")]
+    public async Task A_token_of_a_linked_account_signs_in_as_the_access_token_not_in_the_connection_string()
+    {
+        var token = Base.WithProperty(SqlServerDriver.Authentication, SqlServerAuth.EntraToken.ToUpperInvariant());
+        SqlServerDriver.IsTokenSignIn(token).ShouldBeTrue();
+        SqlServerDriver.IsTokenSignIn(Base).ShouldBeFalse();
+        var b = Build(token);
+        b.Authentication.ShouldBe(SqlAuthenticationMethod.NotSpecified);
+        b.UserID.ShouldBeEmpty();
+        b.Password.ShouldBeEmpty("the token goes to SqlConnection.AccessToken");
+
+        var driver = new SqlServerDriver();
+        (await Should.ThrowAsync<ArgumentException>(() => driver.OpenAsync(token with { Password = null }, TestContext.Current.CancellationToken))).Message.ShouldContain("Azure Entra");
+
+        // With a token the connection is tried (no server listens here).
+        await Should.ThrowAsync<SqlException>(() => driver.OpenAsync(token with { Host = "127.0.0.1", Port = 1, ConnectTimeoutSeconds = 1 }, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public void Unknown_authentication_fails() =>
         Should.Throw<ArgumentException>(() => Build(Base.WithProperty(SqlServerDriver.Authentication, "pigeon"))).Message.ShouldContain("entra-default");
 

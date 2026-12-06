@@ -78,6 +78,12 @@ public sealed record CloudSignIn
     /// <summary>Let Azure open a browser window to sign in when no other sign-in is available.</summary>
     public bool AzureBrowser { get; init; }
 
+    /// <summary>
+    /// A Microsoft account linked in DUDE (<see cref="CloudServices.LinkedAccount.Id"/>) whose token signs in; null uses
+    /// Azure's own credential chain (environment, managed identity, Azure CLI, …).
+    /// </summary>
+    public Guid? AzureAccountId { get; init; }
+
     /// <summary>A Google credentials file; empty uses Application Default Credentials.</summary>
     public string? GoogleCredentialsFile { get; init; }
 }

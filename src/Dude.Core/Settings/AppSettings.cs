@@ -450,6 +450,9 @@ public sealed class ConnectivitySettings
     /// <summary>Cloud accounts the cloud explorer lists databases of.</summary>
     public List<Connections.Cloud.CloudAccount> CloudAccounts { get; set; } = [];
 
+    /// <summary>Linked Microsoft and GitHub accounts, and the registered Azure clouds.</summary>
+    public CloudServices.AccountSettings Accounts { get; set; } = new();
+
     /// <summary>Ask before connecting to what a command line or a dude:// link names (it may come from a web page or a script).</summary>
     public bool ConfirmCommandLineConnections { get; set; }
 }
