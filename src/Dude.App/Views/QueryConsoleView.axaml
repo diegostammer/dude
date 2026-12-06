@@ -474,6 +474,7 @@
                 <MenuItem Header="{l:Tr Console.FindInSelection}" Tag="editor.findInSelection" />
                 <MenuItem Header="{l:Tr Console.LookUp}" InputGesture="F12" Tag="editor.lookUpObject" />
                 <MenuItem Header="{l:Tr Console.VisualizePlan}" Tag="db.visualizePlan" />
+                <MenuItem Header="{l:Tr Tuning.AnalyzeMenu}" Tag="db.analyzeInTuningAdvisor" IsVisible="{Binding IsSqlServerConsole}" />
                 <MenuItem Header="{l:Tr Console.PrintScript}" Tag="db.printScript" />
                 <MenuItem Header="{l:Tr Console.RunToFile}" Tag="db.runToFile" />
                 <MenuItem Header="{l:Tr Console.RunParallel}" Tag="db.runParallel" />

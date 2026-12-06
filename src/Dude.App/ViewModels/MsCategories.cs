@@ -1,3 +1,4 @@
+using Dude.Tools.SqlServer;
 using static Dude.App.ViewModels.MsSql;
 
 namespace Dude.App.ViewModels;
@@ -17,7 +18,7 @@ public static partial class MsCategories
     private static readonly string[] LoginKinds = ["WITH PASSWORD", "FROM WINDOWS", "FROM EXTERNAL PROVIDER", "FROM CERTIFICATE", "FROM ASYMMETRIC KEY"];
 
     /// <summary>Every category, server ones first.</summary>
-    public static IReadOnlyList<MsCategory> All { get; } = [.. Server(), .. ServerProperties(), .. InDatabase(), .. DatabaseProperties()];
+    public static IReadOnlyList<MsCategory> All { get; } = [.. Server(), .. ServerProperties(), .. Availability(), .. Policies(), .. Replication(), .. Maintenance(), .. InDatabase(), .. Encryption(), .. DatabaseProperties(), .. Broker()];
 
     private static MsField Text(string key, string label, string text = "") => new(key, MsFieldKind.Text, label, text);
 
@@ -210,6 +211,7 @@ public static partial class MsCategories
                 new("Ms.A.Shrink") { When = r => Is(r, "state", "ONLINE"), Form = Shrink },
                 new("Ms.A.Snapshot") { When = r => Is(r, "state", "ONLINE") && !IsSystem(r.Name), Form = Snapshot },
                 new("Ms.A.Encryption") { When = r => Is(r, "state", "ONLINE") && !IsSystem(r.Name), Form = Encryption },
+                new("Ms.A.EvaluatePolicies") { When = r => Is(r, "state", "ONLINE"), Form = EvaluateDatabase },
                 new("Ms.A.Detach") { When = r => !IsSystem(r.Name), Form = (_, r) => Task.FromResult(Detach(r.Name)) },
                 Drop with { When = r => !IsSystem(r.Name), Run = (_, r) => [$"IF DATABASEPROPERTYEX({S(r.Name)}, 'Status') = 'ONLINE' ALTER DATABASE {Q(r.Name)} SET SINGLE_USER WITH ROLLBACK IMMEDIATE;", $"DROP DATABASE {Q(r.Name)};"] },
             ],
@@ -732,6 +734,7 @@ public static partial class MsCategories
         var engine = vm.EngineEdition;
         string[] levels = [.. new[] { 100, 110, 120, 130, 140, 150, 160, 170 }.Where(l => l <= vm.Major * 10).Reverse().Select(l => l.ToString(System.Globalization.CultureInfo.InvariantCulture))];
         var azure = engine == 5;
+        var pool = azure ? await vm.ValueAsync(AzureSqlDatabase.PoolsQuery, "master").ConfigureAwait(true) : string.Empty;
         return new MsTask(string.Empty, "master", t =>
         {
             if (t["name"].Length == 0)
@@ -743,7 +746,16 @@ public static partial class MsCategories
             var collate = t["collation"].Length > 0 ? $" COLLATE {t["collation"]}" : string.Empty;
             if (azure)
             {
-                return [$"CREATE DATABASE {name}{collate} (EDITION = {S(t["edition"])}, SERVICE_OBJECTIVE = {S(t["objective"])}, MAXSIZE = {Number(t["max_gb"], 32)} GB);"];
+                return [AzureSqlDatabase.Create(new AzureDatabasePlan
+                {
+                    Name = t["name"],
+                    Collation = t["collation"],
+                    Edition = t["edition"],
+                    Objective = t["objective"],
+                    MaxSizeGb = Number(t["max_gb"], 0),
+                    ElasticPool = t.On("in_pool") ? t["pool"] : string.Empty,
+                    BackupRedundancy = t["redundancy"],
+                })];
             }
 
             var file = Separator(data);
@@ -767,9 +779,14 @@ public static partial class MsCategories
             Text("name", "DataSource.Name"),
             Choice("owner", "AUTHORIZATION", ["", .. logins]).When(_ => !azure),
             Text("collation", "COLLATE"),
-            Choice("edition", "EDITION", ["GeneralPurpose", "BusinessCritical", "Hyperscale", "Standard", "Premium", "Basic"]).When(_ => azure),
-            Text("objective", "SERVICE_OBJECTIVE", "GP_Gen5_2").When(_ => azure),
-            Text("max_gb", "MAXSIZE (GB)", "32").When(_ => azure),
+            Choice("edition", "Ms.F.ServiceTier", AzureSqlDatabase.Editions).When(_ => azure),
+            Check("in_pool", "Ms.F.InElasticPool").When(_ => azure),
+            Text("pool", "Ms.F.ElasticPool", pool).When(t => azure && t.On("in_pool")),
+            Choice("objective", "Ms.F.ComputeSize", AzureSqlDatabase.Objectives("GeneralPurpose"), "GP_Gen5_2")
+                .OptionsFrom(t => AzureSqlDatabase.Objectives(t["edition"])).When(t => azure && !t.On("in_pool")),
+            Choice("max_gb", "Ms.F.MaxSizeGb", [.. AzureSqlDatabase.MaxSizes("GeneralPurpose").Select(Invariant)], "32")
+                .OptionsFrom(t => [.. AzureSqlDatabase.MaxSizes(t["edition"]).Select(Invariant)]).When(t => azure && AzureSqlDatabase.MaxSizes(t["edition"]).Count > 0),
+            Choice("redundancy", "Ms.F.BackupRedundancy", AzureSqlDatabase.Redundancies).When(_ => azure),
             Choice("recovery", "RECOVERY", ["FULL", "SIMPLE", "BULK_LOGGED"]).When(_ => !azure),
             Choice("level", "COMPATIBILITY_LEVEL", levels).When(_ => !azure),
             Choice("containment", "CONTAINMENT", ["NONE", "PARTIAL"]).When(_ => !azure),
@@ -781,6 +798,8 @@ public static partial class MsCategories
             Text("log_growth", "LOG FILEGROWTH (MB)", "64").When(_ => !azure),
         ]);
     }
+
+    private static string Invariant(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The separator of a server folder: a backslash on Windows paths, a slash otherwise.</summary>
     internal static string Separator(string folder) => folder.Contains('\\', StringComparison.Ordinal) ? "\\" : "/";

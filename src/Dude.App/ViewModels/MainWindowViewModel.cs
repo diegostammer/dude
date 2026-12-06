@@ -571,6 +571,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }).OfType<CompareChoice>(),
         };
         console.HelpBrowserRequested += (_, _) => OpenServerHelp(console.Source);
+        console.OpenTuningAdvisor = sql => OpenTuningAdvisor(console.Source, sql, console.CurrentDatabase);
         return console;
     }
 
@@ -1035,6 +1036,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     // ---- New and saved files -----------------------------------------------------------------
+
+    /// <summary>Opens a new file tab with a text in it (a plan's XML, to read or save).</summary>
+    public FileDocumentViewModel OpenText(string text)
+    {
+        var file = NewFile();
+        file.Text = text;
+        return file;
+    }
 
     /// <summary>Opens a new, empty file tab (written in the default encoding when saved).</summary>
     public FileDocumentViewModel NewFile() =>

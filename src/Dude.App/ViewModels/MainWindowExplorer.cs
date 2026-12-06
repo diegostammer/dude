@@ -267,6 +267,7 @@ public sealed partial class MainWindowViewModel
         DudeDocument document = kind switch
         {
             "roles" => Roles(source),
+            "health" when source.DriverId == SqlServerTools.DriverId => SqlServerDocument(AssessmentViewModel.KindName, source)!, // SQL Server's health checks
             "health" => Admin(new HealthViewModel(_services, source)),
             "grants" => node switch
             {

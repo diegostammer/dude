@@ -94,6 +94,33 @@ public sealed partial class MsField : ObservableObject
         return this;
     }
 
+    /// <summary>The choices follow other fields (the compute sizes of the service tier picked).</summary>
+    public Func<MsTask, IReadOnlyList<string>>? OptionsWhen { get; private set; }
+
+    public MsField OptionsFrom(Func<MsTask, IReadOnlyList<string>> options)
+    {
+        OptionsWhen = options;
+        return this;
+    }
+
+    /// <summary>Puts in new choices; the choice stays when it is one of them, else the first is chosen.</summary>
+    internal void Offer(IReadOnlyList<string> options)
+    {
+        if (Options.SequenceEqual(options))
+        {
+            return;
+        }
+
+        var choice = Choice;
+        Options.Clear();
+        foreach (var option in options)
+        {
+            Options.Add(option);
+        }
+
+        Choice = choice is not null && options.Contains(choice) ? choice : options.FirstOrDefault();
+    }
+
     /// <summary>The value as text: the choice, the text trimmed, or True/False for a check.</summary>
     internal string Value => Kind switch
     {
@@ -175,6 +202,15 @@ public sealed partial class MsTask : ObservableObject
     /// <summary>The statements are a query whose rows are shown; nothing changes.</summary>
     public bool IsQuery { get; init; }
 
+    /// <summary>The statements run elsewhere (other replicas): the form gives the script, it does not run it.</summary>
+    public bool ScriptOnly { get; init; }
+
+    /// <summary>
+    /// Runs instead of the statements once the user agreed to them: work that is not only T-SQL (a certificate file
+    /// written first, rows copied through an Always Encrypted connection).
+    /// </summary>
+    public Func<MsAdminViewModel, Task>? Execute { get; init; }
+
     /// <summary>A field's value as the form opened.</summary>
     public string Initial(string key) => _initial[key];
 
@@ -191,8 +227,31 @@ public sealed partial class MsTask : ObservableObject
     public (IEnumerable<string> Added, IEnumerable<string> Removed) Changes(string key) =>
         (Field(key).Items.Where(i => i.IsChecked && !i.WasChecked).Select(i => i.Name), Field(key).Items.Where(i => !i.IsChecked && i.WasChecked).Select(i => i.Name));
 
+    private bool _updating;
+
     private void Update()
     {
+        if (_updating)
+        {
+            return; // a choice that changed while choices were offered; this update sees it
+        }
+
+        _updating = true;
+        try
+        {
+            foreach (var field in Fields)
+            {
+                if (field.OptionsWhen is { } options)
+                {
+                    field.Offer(options(this));
+                }
+            }
+        }
+        finally
+        {
+            _updating = false;
+        }
+
         foreach (var field in Fields)
         {
             field.IsShown = field.ShownWhen?.Invoke(this) ?? true;
@@ -261,6 +320,9 @@ public sealed record MsCategory(string Key, bool InDatabase, string List)
 }
 
 /// <summary>T-SQL quoting for the SQL Server tools.</summary>
+/// <summary>A new Agent job asked for by a dialog: its name, the T-SQL it runs and the database it runs in.</summary>
+public sealed record JobRequest(string Name, string Script, string Database);
+
 public static class MsSql
 {
     /// <summary>A bracket-quoted identifier.</summary>
@@ -298,6 +360,7 @@ public sealed partial class MsAdminViewModel : AdminDocument
     {
         Database = database ?? source.Database;
         _pendingCategory = category;
+        Dude.Tools.SqlServer.AlwaysEncrypted.Register(); // keys in DUDE's certificate files work in this tab and in consoles
         Categories = MsCategories.All;
         Category = Categories.FirstOrDefault(c => c.Key == category) ?? Categories[0];
     }
@@ -575,6 +638,12 @@ public sealed partial class MsAdminViewModel : AdminDocument
             return;
         }
 
+        if (task.Execute is { } execute)
+        {
+            await ExecuteTaskAsync(task, execute).ConfigureAwait(true);
+            return;
+        }
+
         if (await RunCountedAsync([Use(task.Database), .. task.Statements]).ConfigureAwait(true))
         {
             Task = null;
@@ -584,6 +653,49 @@ public sealed partial class MsAdminViewModel : AdminDocument
             }
         }
     }
+
+    /// <summary>Asks as for statements, then runs the form's own work and reloads.</summary>
+    private async Task ExecuteTaskAsync(MsTask task, Func<MsAdminViewModel, Task> execute)
+    {
+        try
+        {
+            if (Confirm is { } confirm && !await confirm(Loc.Instance["Ms.RunTitle"], Loc.Instance.Format("Explorer.RunConfirm", task.Script)).ConfigureAwait(true))
+            {
+                return;
+            }
+
+            IsBusy = true;
+            await execute(this).ConfigureAwait(true);
+            Task = null;
+            await RefreshAsync().ConfigureAwait(true);
+            Status = Loc.Instance.Format("Admin.Done", task.Statements.Count);
+            StatusIsError = false;
+        }
+        catch (Exception e) when (SqlServerTools.Recoverable(e))
+        {
+            Status = e.Message;
+            StatusIsError = true;
+        }
+        finally
+        {
+            IsBusy = false;
+            Completed++;
+        }
+    }
+
+    /// <summary>Runs statements one by one in a database (null: the category's), without asking.</summary>
+    public async Task ExecuteAsync(IEnumerable<string> statements, string? database = null)
+    {
+        ArgumentNullException.ThrowIfNull(statements);
+        await QueryAsync(Use(database)).ConfigureAwait(true);
+        foreach (var statement in statements)
+        {
+            await QueryAsync(statement).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Runs work with a SqlClient connection string to a database of the tab's server.</summary>
+    public Task<T> WithConnectionAsync<T>(string? database, Func<string, Task<T>> work) => SqlServerTools.WithConnectionAsync(Services, Source, database, work);
 
     /// <summary>How many runs ended (done, failed or declined); a test waits for it to move.</summary>
     public int Completed { get; private set; }
@@ -608,6 +720,13 @@ public sealed partial class MsAdminViewModel : AdminDocument
 
     [RelayCommand]
     public void OpenScript() => ScriptRequested?.Invoke(this, $"{Use(Task!.Database)}\nGO\n{Task.Script}");
+
+    /// <summary>Asks for a new Agent job that runs the form's statements.</summary>
+    [RelayCommand]
+    public void ScriptToJob() => JobRequested?.Invoke(this, new JobRequest(Task!.Title, Task.Script, Task.Database ?? (InDatabase ? Database : null) ?? "master"));
+
+    /// <summary>A new Agent job is wanted for a script.</summary>
+    public event EventHandler<JobRequest>? JobRequested;
 
     [RelayCommand]
     public void CloseResults() => Results = TextTable.Empty;

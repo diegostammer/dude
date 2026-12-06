@@ -25,21 +25,27 @@
   </UserControl.Styles>
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="8,4" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-          <ComboBox ItemsSource="{Binding Views}" SelectedItem="{Binding View}" MinWidth="110" AutomationProperties.Name="{l:Tr Plan.View}"
-                    ToolTip.Tip="{l:Tr Plan.View}" />
-          <ComboBox ItemsSource="{Binding EngineFormats}" SelectedItem="{Binding EngineFormat}" MinWidth="120" IsVisible="{Binding HasEngineFormats}"
-                    AutomationProperties.Name="{l:Tr Plan.Format}" ToolTip.Tip="{l:Tr Plan.Format}" PlaceholderText="{l:Tr Plan.Format}" />
-          <TextBlock Text="{l:Tr Plan.Threshold}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
-          <NumericUpDown Value="{Binding Threshold}" Minimum="1" Maximum="100" Increment="5" FormatString="0" Width="64" ShowButtonSpinner="False"
-                         AutomationProperties.Name="{l:Tr Plan.Threshold}" />
-          <TextBox Text="{Binding Search}" Width="150" PlaceholderText="{l:Tr Plan.Search}" AutomationProperties.Name="{l:Tr Plan.Search}" />
-          <Button Padding="8,2" Content="{l:Tr Plan.SavePng}" Name="SavePlan" AutomationProperties.Name="{l:Tr Plan.SavePng}" />
-          <Button Padding="8,2" Content="{l:Tr Plan.CopyRaw}" Name="CopyPlan" AutomationProperties.Name="{l:Tr Plan.CopyRaw}" />
-        </StackPanel>
-        <TextBlock Text="{Binding Summary}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-      </DockPanel>
+      <WrapPanel ItemSpacing="6" LineSpacing="4">
+        <ComboBox ItemsSource="{Binding Views}" SelectedItem="{Binding View}" MinWidth="110" AutomationProperties.Name="{l:Tr Plan.View}"
+                  ToolTip.Tip="{l:Tr Plan.View}" />
+        <ComboBox ItemsSource="{Binding EngineFormats}" SelectedItem="{Binding EngineFormat}" MinWidth="120" IsVisible="{Binding HasEngineFormats}"
+                  AutomationProperties.Name="{l:Tr Plan.Format}" ToolTip.Tip="{l:Tr Plan.Format}" PlaceholderText="{l:Tr Plan.Format}" />
+        <TextBlock Text="{l:Tr Plan.Threshold}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+        <NumericUpDown Value="{Binding Threshold}" Minimum="1" Maximum="100" Increment="5" FormatString="0" Width="64" ShowButtonSpinner="False"
+                       AutomationProperties.Name="{l:Tr Plan.Threshold}" />
+        <TextBox Text="{Binding Search}" Width="150" PlaceholderText="{l:Tr Plan.Search}" AutomationProperties.Name="{l:Tr Plan.Search}" />
+        <TextBox Text="{Binding Find}" Width="150" PlaceholderText="{l:Tr Plan.Find}" AutomationProperties.Name="{l:Tr Plan.Find}">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding FindNextCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Padding="8,2" Content="{l:Tr Plan.FindNext}" Command="{Binding FindNextCommand}" AutomationProperties.Name="{l:Tr Plan.FindNext}" />
+        <Button Padding="8,2" Content="{l:Tr Plan.SavePng}" Name="SavePlan" AutomationProperties.Name="{l:Tr Plan.SavePng}" />
+        <Button Padding="8,2" Content="{l:Tr Plan.CopyRaw}" Name="CopyPlan" AutomationProperties.Name="{l:Tr Plan.CopyRaw}" />
+        <Button Padding="8,2" Content="{l:Tr Plan.OpenRaw}" Name="OpenPlanRaw" AutomationProperties.Name="{l:Tr Plan.OpenRaw}" />
+        <TextBlock Text="{Binding FindStatus}" Classes="error" VerticalAlignment="Center" IsVisible="{Binding FindStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Text="{Binding Summary}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="600" />
+      </WrapPanel>
     </Border>
     <Grid ColumnDefinitions="*,4,280">
       <TabControl Name="PlanTabs" Padding="0" SelectedIndex="{Binding ViewIndex}">
@@ -74,9 +80,13 @@
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="8,4">
               <TextBlock Text="{l:Tr Plan.Zoom}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
-              <Slider Value="{Binding Zoom}" Minimum="0.3" Maximum="2" Width="160" AutomationProperties.Name="{l:Tr Plan.Zoom}" />
+              <Button Padding="8,0" Content="−" Command="{Binding ZoomOutCommand}" AutomationProperties.Name="{l:Tr Plan.ZoomOut}" ToolTip.Tip="{l:Tr Plan.ZoomOut}" />
+              <Slider Value="{Binding Zoom}" Minimum="0.1" Maximum="2" Width="160" AutomationProperties.Name="{l:Tr Plan.Zoom}" />
+              <Button Padding="8,0" Content="+" Command="{Binding ZoomInCommand}" AutomationProperties.Name="{l:Tr Plan.ZoomIn}" ToolTip.Tip="{l:Tr Plan.ZoomIn}" />
+              <Button Padding="8,0" Content="{l:Tr Plan.Fit}" Name="FitPlan" AutomationProperties.Name="{l:Tr Plan.Fit}" />
+              <TextBlock Text="{Binding Zoom, StringFormat={}{0:P0}}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
             </StackPanel>
-            <ScrollViewer HorizontalScrollBarVisibility="Auto">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" Name="DiagramScroll">
               <c:PlanDiagram Name="Diagram" Plan="{Binding}" Zoom="{Binding Zoom}" HorizontalAlignment="Left" VerticalAlignment="Top" />
             </ScrollViewer>
           </DockPanel>

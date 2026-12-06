@@ -73,6 +73,9 @@ public static class ConsoleCommandIds
     public const string SelectNextOccurrence = "editor.selectNextOccurrence";
     public const string SaveTemplate = "editor.saveTemplate";
     public const string VisualizePlan = "db.visualizePlan";
+
+    /// <summary>Sends the selection or the statement at the caret to the SQL Server tuning advisor.</summary>
+    public const string AnalyzeInTuningAdvisor = "db.analyzeInTuningAdvisor";
     public const string OpenRecentScript = "db.openRecentScript";
     public const string SpecifyTemplateValues = "editor.specifyTemplateValues";
     public const string SurroundWith = "editor.surroundWith";

@@ -647,4 +647,11 @@ public sealed partial class MsRestoreViewModel : AdminDocument
 
     [RelayCommand]
     public void OpenScript() => ScriptRequested?.Invoke(this, Script);
+
+    /// <summary>Asks for a new Agent job that runs the script.</summary>
+    [RelayCommand]
+    public void ScriptToJob() => JobRequested?.Invoke(this, new JobRequest(Title, Script, "master"));
+
+    /// <summary>A new Agent job is wanted for the script.</summary>
+    public event EventHandler<JobRequest>? JobRequested;
 }

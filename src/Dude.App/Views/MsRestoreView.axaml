@@ -16,6 +16,7 @@
         <Button Command="{Binding VerifySetsCommand}" Content="{l:Tr MsRestore.Verify}" AutomationProperties.Name="{l:Tr MsRestore.Verify}" />
         <Button Command="{Binding CopyScriptCommand}" Content="{l:Tr Model.CopyScript}" AutomationProperties.Name="{l:Tr Model.CopyScript}" />
         <Button Command="{Binding OpenScriptCommand}" Content="{l:Tr File.OpenInConsole}" AutomationProperties.Name="{l:Tr File.OpenInConsole}" />
+        <Button Command="{Binding ScriptToJobCommand}" Content="{l:Tr Ms.ScriptToJob}" AutomationProperties.Name="{l:Tr Ms.ScriptToJob}" />
         <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" TextWrapping="Wrap" />
       </WrapPanel>
     </Border>
