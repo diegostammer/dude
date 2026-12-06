@@ -22,6 +22,13 @@ public sealed class SqlServerExplorerUiTests(SqlServerUi ms)
         await Until(() => h.Services.Notifications.History.Any(n => n.Message.Contains(what, StringComparison.Ordinal))
             && h.Nodes().OfType<DataSourceNode>().All(n => !n.IsLoading), what);
 
+    /// <summary>Answers yes to a drop's confirmation once it shows (after the dependents are read from the server).</summary>
+    private static async Task ConfirmDrop(User u, Harness h)
+    {
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the drop confirmation");
+        u.Click(u.Find<Button>("ConfirmYes"));
+    }
+
     /// <summary>Opens a row once the tree shows it again (a structure change reloads the tree).</summary>
     private static async Task OpenShown(User u, string label)
     {
@@ -316,34 +323,35 @@ public sealed class SqlServerExplorerUiTests(SqlServerUi ms)
             u.ChooseFromMenu(u.TreeRow("parts"), T("Explorer.CountRows"));
             await Done(h, Dude.App.Localization.Loc.Instance.Format("Explorer.RowCount", "parts", 2));
 
-            // Drops: a foreign key, a unique key, an index, a trigger, a function, a table.
+            // Drops: a foreign key, a unique key, an index, a trigger, a function, a table. The confirmation comes once the
+            // objects that depend on the dropped one are read (m4-rest).
             await OpenShown(u, "owners");
             u.OpenGroup(h, "owners", T("Explorer.ForeignKeys"));
             Change(u, "holders_part", "Explorer.Drop");
-            u.Click(u.Find<Button>("ConfirmYes"));
+            await ConfirmDrop(u, h);
             await Done(h, "DROP CONSTRAINT holders_part");
             await OpenShown(u, "parts");
             u.OpenGroup(h, "parts", T("Explorer.Keys"));
             Change(u, "parts_kind", "Explorer.Drop");
-            u.Click(u.Find<Button>("ConfirmYes"));
+            await ConfirmDrop(u, h);
             await Done(h, "DROP CONSTRAINT parts_kind");
             await OpenShown(u, "parts");
             u.OpenGroup(h, "parts", T("Explorer.Indexes"));
             Change(u, "parts_title", "Explorer.Drop");
-            u.Click(u.Find<Button>("ConfirmYes"));
+            await ConfirmDrop(u, h);
             await Done(h, "DROP INDEX parts_title ON dbo.parts");
             await OpenShown(u, "parts");
             u.OpenGroup(h, "parts", T("Explorer.Triggers"));
             Change(u, "parts_trim", "Explorer.Drop");
-            u.Click(u.Find<Button>("ConfirmYes"));
+            await ConfirmDrop(u, h);
             await Done(h, "DROP TRIGGER dbo.parts_trim");
             await OpenShown(u, T("Explorer.Functions"));
             Change(u, "twice", "Explorer.Drop");
-            u.Click(u.Find<Button>("ConfirmYes"));
+            await ConfirmDrop(u, h);
             await Done(h, "DROP FUNCTION dbo.twice;");
             await OpenShown(u, T("Explorer.Tables"));
             Change(u, "owners", "Explorer.Drop");
-            u.Click(u.Find<Button>("ConfirmYes"));
+            await ConfirmDrop(u, h);
             await Until(() => !h.Nodes().Any(n => n.Label == "owners"), "the dropped table");
             (await ms.ScalarAsync("SELECT COUNT(*) FROM sys.objects WHERE type IN ('FN', 'TR', 'F') OR name = 'owners'", db)).ShouldBe(0);
             h.Services.Notifications.History.ShouldNotContain(n => n.Severity == Dude.Core.Notifications.NotificationSeverity.Error);

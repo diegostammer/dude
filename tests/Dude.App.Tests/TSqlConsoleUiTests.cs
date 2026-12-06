@@ -22,6 +22,12 @@ internal sealed class FakeSqlServerDriver : IDriver
 {
     public List<string> Executed { get; } = [];
 
+    /// <summary>When set, a batch it accepts fails with this server error (null: the batch runs).</summary>
+    public Func<string, string?>? Refuse { get; set; }
+
+    /// <summary>When set, batches answer without rows instead of with one number.</summary>
+    public bool NoRows { get; set; }
+
     public DriverInfo Info { get; } = new() { Id = "sqlserver", Name = "SQL Server (fake)", DefaultPort = 1433, UrlSchemes = ["sqlserver"] };
 
     public SqlDialect Dialect { get; } = new() { Name = "plain" };
@@ -67,9 +73,19 @@ internal sealed class FakeSqlServerDriver : IDriver
             }
 
             await Task.Yield();
-            yield return new ResultSetStarted(0, [new ColumnInfo { Ordinal = 0, Name = "n", TypeName = "int" }]);
-            yield return new RowsChunk(0, [[1]]);
-            yield return new ResultSetCompleted(0, 1, false);
+            if (driver.Refuse?.Invoke(sql) is { } refusal)
+            {
+                yield return new RequestCompleted(TimeSpan.FromMilliseconds(1), new ServerMessage(MessageSeverity.Error, refusal), false);
+                yield break;
+            }
+
+            if (!driver.NoRows)
+            {
+                yield return new ResultSetStarted(0, [new ColumnInfo { Ordinal = 0, Name = "n", TypeName = "int" }]);
+                yield return new RowsChunk(0, [[1]]);
+                yield return new ResultSetCompleted(0, 1, false);
+            }
+
             yield return new RequestCompleted(TimeSpan.FromMilliseconds(1), null, false);
         }
 
@@ -185,5 +201,24 @@ public class TSqlConsoleUiTests
         u.Press(PhysicalKey.Space, Ctrl);
         u.Press(PhysicalKey.Enter);
         console.Text.ShouldBe("SELECT @@ROWCOUNT");
+    }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0205")]
+    public async Task A_drop_is_still_confirmed_when_what_depends_on_the_object_cannot_be_read()
+    {
+        // The server refuses to tell what depends on the table (no rights on its catalog views, say).
+        var driver = new FakeSqlServerDriver { NoRows = true, Refuse = sql => sql.Contains("sys.sql_expression_dependencies", StringComparison.Ordinal) ? "VIEW DEFINITION permission denied" : null };
+        using var h = new Harness(s => s.Drivers.Register(driver));
+        var u = new User(h);
+        h.Services.DataSources.Save(new DataSource { Name = "Fake SQL Server", DriverId = "sqlserver", Host = "127.0.0.1", Port = 1433, Database = "shop", User = "sa", PasswordSource = PasswordSource.None });
+        await u.ExpandSource(h, "Fake SQL Server");
+        u.Open("dbo");
+        u.Open(T("Explorer.Tables"));
+        u.ChooseFromSubmenu(u.TreeRow("orders"), T("Explorer.ChangeMenu"), T("Explorer.Drop"));
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the drop confirmation");
+        h.ViewModel.Confirm.Message.ShouldNotContain(Loc("Explorer.DropDependents", string.Empty).Trim());
+        u.Click(u.Find<Button>("ConfirmYes"));
+        await Until(() => driver.Executed.Any(sql => sql.Contains("DROP TABLE", StringComparison.Ordinal)), "the drop");
     }
 }

@@ -18,7 +18,10 @@ public sealed partial class ExplorerToolViewModel
     [RelayCommand]
     public void ViewDependencies() => OpenSqlServerTool(MsDependenciesViewModel.KindName);
 
-    /// <summary>Before dropping a SQL Server object: the objects that depend on it, for the confirmation ("" when none or not SQL Server).</summary>
+    /// <summary>
+    /// Before dropping a SQL Server object: the objects that depend on it, for the confirmation ("" when none, not SQL
+    /// Server, or when they cannot be read: the note is a courtesy, so a failure to read it does not stop the drop).
+    /// </summary>
     private async Task<string> DependentsNoteAsync(ObjectNode node)
     {
         if (!node.Source.IsSqlServer || node.Model.Ancestor(ObjectKind.Schema) is not { } schema)
@@ -26,8 +29,17 @@ public sealed partial class ExplorerToolViewModel
             return string.Empty;
         }
 
-        var connection = await MetadataConnectionAsync(node.Source.Source, node.Database).ConfigureAwait(true);
-        var found = await MsDependencies.ReadAsync(connection.Session, schema.Name, node.Model.Name, dependents: true).ConfigureAwait(true);
+        IReadOnlyList<MsDependency> found;
+        try
+        {
+            var connection = await MetadataConnectionAsync(node.Source.Source, node.Database).ConfigureAwait(true);
+            found = await MsDependencies.ReadAsync(connection.Session, schema.Name, node.Model.Name, dependents: true).ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return string.Empty;
+        }
+
         return found.Count == 0 ? string.Empty
             : Environment.NewLine + Environment.NewLine + Localization.Loc.Instance.Format("Explorer.DropDependents", string.Join(", ", found.Select(f => $"{f.Label} ({f.Kind})")));
     }
