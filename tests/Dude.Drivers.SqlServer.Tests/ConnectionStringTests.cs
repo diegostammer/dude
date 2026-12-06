@@ -20,6 +20,22 @@ public sealed class ConnectionStringTests
     private static SqlConnectionStringBuilder Build(ConnectionSettings settings) => SqlServerDriver.ConnectionString(settings);
 
     [Fact]
+    public void Named_pipes_and_shared_memory_cannot_connect_from_outside_windows()
+    {
+        var pipe = Base with { Transport = Transport.Socket, SocketPath = @"\\box\pipe\sql\query" };
+        var memory = Base with { Properties = new Dictionary<string, string> { [SqlServerDriver.SharedMemory] = "true" } };
+        var network = Base with { Properties = new Dictionary<string, string> { [SqlServerDriver.SharedMemory] = "false" } };
+        SqlServerDriver.CannotConnectFrom(pipe, windows: false).ShouldBe("named pipes connect only from Windows; on this computer connect over TCP (host and port).");
+        SqlServerDriver.CannotConnectFrom(memory, windows: false).ShouldBe("shared memory connects only from Windows; on this computer connect over TCP (host and port).");
+        SqlServerDriver.CannotConnectFrom(network, windows: false).ShouldBeNull();
+        SqlServerDriver.CannotConnectFrom(Base, windows: false).ShouldBeNull();
+        SqlServerDriver.CannotConnectFrom(pipe, windows: true).ShouldBeNull();
+        SqlServerDriver.CannotConnectFrom(memory, windows: true).ShouldBeNull();
+        Should.Throw<ArgumentNullException>(() => SqlServerDriver.CannotConnectFrom(null!, windows: false));
+        ((IDriver)new SqlServerDriver()).CannotConnectHere(pipe).ShouldBe(OperatingSystem.IsWindows() ? null : SqlServerDriver.CannotConnectFrom(pipe, windows: false));
+    }
+
+    [Fact]
     public void A_sql_login_session_is_one_connection_without_pooling_retries_or_timeouts_of_its_own()
     {
         var b = Build(Base with { ConnectTimeoutSeconds = 0, ApplicationName = null });

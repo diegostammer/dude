@@ -412,8 +412,14 @@ public sealed class ConnectionManager(
         Func<CancellationToken, Task>? reachable = effective.Transport == Transport.Socket && tunnels.Count == 0
             ? null
             : token => ReachableAsync(probeHost, probePort, effective.ConnectTimeoutSeconds, token);
+        var settings = Settings(effective, variables, host, port, null, tunnels.Count > 0);
+        if (driver.CannotConnectHere(settings) is { } why)
+        {
+            throw new ConnectionException($"{source.Name}: {why}");
+        }
+
         var password = await credentials.ResolveAsync(effective, effective.PasswordSource, effective.User, variables, cancellationToken, reachable).ConfigureAwait(false);
-        return Settings(effective, variables, host, port, password, tunnels.Count > 0);
+        return settings with { Password = password };
     }
 
     /// <summary>Opens and closes a connection, collecting what happened for the "Test connection" dialog.</summary>

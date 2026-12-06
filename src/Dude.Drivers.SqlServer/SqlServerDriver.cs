@@ -123,6 +123,21 @@ public sealed class SqlServerDriver : IDriver
     /// <summary>The instances SQL Server Browser services on the network and on this machine list.</summary>
     public Task<IReadOnlyList<DiscoveredServer>> DiscoverAsync(TimeSpan wait, CancellationToken cancellationToken = default) => SqlServerBrowser.FindAsync(wait, cancellationToken);
 
+    /// <summary>
+    /// Named pipes and shared memory are Windows transports: from another operating system SqlClient refuses them (and a
+    /// password typed for them would be wasted), so they fail before one is asked for.
+    /// </summary>
+    public string? CannotConnectHere(ConnectionSettings settings) => CannotConnectFrom(settings, OperatingSystem.IsWindows());
+
+    internal static string? CannotConnectFrom(ConnectionSettings settings, bool windows)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return windows ? null
+            : settings.Transport == Transport.Socket ? "named pipes connect only from Windows; on this computer connect over TCP (host and port)."
+            : settings.Property(SharedMemory) is { } shared && bool.Parse(shared) ? "shared memory connects only from Windows; on this computer connect over TCP (host and port)."
+            : null;
+    }
+
     public async Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default)
     {
         var builder = ConnectionString(settings);

@@ -102,6 +102,12 @@ public interface IDriver
     /// <summary>Builds a URL from settings, never including the password.</summary>
     string BuildUrl(ConnectionSettings settings);
 
+    /// <summary>
+    /// Why these settings cannot connect from this computer whatever the password (a transport its operating system does
+    /// not have), or null when they may: checked before anyone is asked for a password.
+    /// </summary>
+    string? CannotConnectHere(ConnectionSettings settings) => null;
+
     /// <summary>Opens a session. The caller owns and disposes it.</summary>
     Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default);
 

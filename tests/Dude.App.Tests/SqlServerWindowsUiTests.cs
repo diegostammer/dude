@@ -193,6 +193,39 @@ public sealed class SqlServerWindowsUiTests(SqlServerUi ms)
         await Until(() => h.Services.Notifications.History.Any(n => n.Message == string.Format(CultureInfo.CurrentCulture, T("MsLog.UncNeedsWindows"), @"\\winbox\logs")), "the warning");
         h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().ShouldBeEmpty();
     }
+
+    /// <summary>
+    /// Named pipes and shared memory off Windows: SqlClient cannot use them there, so checking such a server's status
+    /// fails at once with the reason instead of asking for a password first (a question nobody answers in a test, which
+    /// hung it). Bounded: the status must come within 20 seconds.
+    /// </summary>
+    [AvaloniaFact]
+    [Feature("EXPL-0216", "CONN-0112")]
+    public async Task Pipes_and_shared_memory_fail_at_once_off_windows_without_asking_for_a_password()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has named pipes and shared memory.");
+        using var h = new Harness();
+        var u = new User(h);
+        var asked = new List<string>();
+        h.Services.PasswordPrompt = (request, _) =>
+        {
+            asked.Add(request.Source.Name);
+            return Task.FromResult<PasswordAnswer?>(null);
+        };
+        var store = h.Services.DataSources;
+        store.Save(new DataSource { Name = "Piped", DriverId = "sqlserver", Transport = Sdk.Connections.Transport.Socket, SocketPath = @"\\pipebox\pipe\sql\query", Folder = "Fleet" });
+        store.Save(new DataSource { Name = "LocalPipe", DriverId = "sqlserver", Transport = Sdk.Connections.Transport.Socket, Folder = "Fleet" });
+        store.Save(new DataSource { Name = "Memory", DriverId = "sqlserver", Host = "localhost", Folder = "Fleet", Properties = { [SqlServerDriverNames.SharedMemory] = "true" } });
+
+        u.ChooseFromMenu(u.TreeRow("Fleet"), T("Explorer.CheckStatus"));
+        await Until(() => h.Nodes().OfType<DataSourceNode>().All(n => n.State != ServerState.Unknown), "the fleet's status", seconds: 20);
+        Node(h, "Piped").IsUnreachable.ShouldBeTrue();
+        Node(h, "Piped").StateText.ShouldBe("Piped: named pipes connect only from Windows; on this computer connect over TCP (host and port).");
+        Node(h, "LocalPipe").StateText.ShouldNotBeNull().ShouldContain("named pipes connect only from Windows");
+        Node(h, "Memory").IsUnreachable.ShouldBeTrue();
+        Node(h, "Memory").StateText.ShouldBe("Memory: shared memory connects only from Windows; on this computer connect over TCP (host and port).");
+        asked.ShouldBeEmpty();
+    }
 }
 
 /// <summary>The SQL Server driver's property names the tests type.</summary>
