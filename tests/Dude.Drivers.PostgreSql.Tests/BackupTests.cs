@@ -286,6 +286,13 @@ public class BuiltInDumpTests(PostgresFixture pg) : IAsyncLifetime
         dataOnly.ShouldContain("INSERT INTO cat.customers");
         var nothing = await DumpAsync(new DumpOptions { File = "n.sql", Objects = [new("cat", "missing")], Consistency = DumpConsistency.LockTables });
         nothing.ShouldNotContain("CREATE");
+
+        // A script file that cannot be written ends the dump's transaction, and the failure stays.
+        await using var session = await pg.OpenAsync();
+        await Should.ThrowAsync<IOException>(() => session.DumpAsync(new DumpOptions { File = "f.sql", Objects = [new("cat", "customers")] }, new FailingWriter(), cancellationToken: Ct));
+        session.TransactionStatus.ShouldBe(Dude.Sdk.Sessions.TransactionStatus.Idle);
+        (await PostgresFixture.RunAsync(session, "SAVEPOINT still_open")).OfType<Dude.Sdk.Sessions.RequestCompleted>().Single().Error!.Code
+            .ShouldBe("25P01", "no transaction block is left open");
     }
 
     [Fact]
@@ -343,4 +350,12 @@ public class DockerCommandTests
         Should.Throw<ArgumentNullException>(() => PostgresDocker.Run("c", "i", 1, "u", null!, "d"));
         Should.Throw<ArgumentException>(() => PostgresDocker.Remove(""));
     }
+}
+
+/// <summary>A script file that cannot be written (a full disk).</summary>
+internal sealed class FailingWriter : StringWriter
+{
+    public override Task WriteAsync(ReadOnlyMemory<char> buffer, CancellationToken cancellationToken = default) => throw new IOException("The disk is full.");
+
+    public override Task WriteLineAsync(ReadOnlyMemory<char> buffer, CancellationToken cancellationToken = default) => throw new IOException("The disk is full.");
 }

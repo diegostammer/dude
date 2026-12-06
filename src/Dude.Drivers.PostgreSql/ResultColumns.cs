@@ -26,29 +26,25 @@ internal static class ResultColumns
             session.TypesStale = true; // a type Npgsql has not loaded yet: its values read as unknown until the reload
         }
 
-        var columns = new List<ColumnInfo>(schema.Count);
-        for (var i = 0; i < schema.Count; i++)
-        {
-            var column = schema[i];
-            columns.Add(new ColumnInfo
-            {
-                Ordinal = i,
-                Name = column.ColumnName ?? string.Empty,
-                TypeName = column.DataTypeName ?? "unknown",
-                ClrType = column.DataType ?? typeof(object),
-                IsNullable = column.AllowDBNull,
-                Source = string.IsNullOrEmpty(column.BaseTableName) || string.IsNullOrEmpty(column.BaseColumnName)
-                    ? null
-                    : new ColumnSource(column.BaseSchemaName, column.BaseTableName, column.BaseColumnName),
-                IsKey = column.IsKey == true,
-                Length = column.ColumnSize is > 0 and < int.MaxValue ? column.ColumnSize : null,
-                Precision = column.NumericPrecision,
-                Scale = column.NumericScale,
-            });
-        }
-
-        return columns;
+        return [.. schema.Select((column, i) => Column(i, column))];
     }
+
+    /// <summary>One column's description; what the library leaves unset (an expression has no source table, a type it does not know no CLR type) is described plainly.</summary>
+    internal static ColumnInfo Column(int ordinal, System.Data.Common.DbColumn column) => new()
+    {
+        Ordinal = ordinal,
+        Name = column.ColumnName ?? string.Empty,
+        TypeName = column.DataTypeName ?? "unknown",
+        ClrType = column.DataType ?? typeof(object),
+        IsNullable = column.AllowDBNull,
+        Source = string.IsNullOrEmpty(column.BaseTableName) || string.IsNullOrEmpty(column.BaseColumnName)
+            ? null
+            : new ColumnSource(column.BaseSchemaName, column.BaseTableName, column.BaseColumnName),
+        IsKey = column.IsKey == true,
+        Length = column.ColumnSize is > 0 and < int.MaxValue ? column.ColumnSize : null,
+        Precision = column.NumericPrecision,
+        Scale = column.NumericScale,
+    };
 }
 
 /// <summary>Reads row values, keeping the grid alive when a value cannot be converted or is very large.</summary>

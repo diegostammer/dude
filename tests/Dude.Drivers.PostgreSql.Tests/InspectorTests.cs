@@ -364,6 +364,60 @@ public class InspectorTests(PostgresFixture pg) : IAsyncLifetime
 
     [Fact]
     [Feature("EXPL-0030")]
+    public async Task Older_servers_temporary_tables_and_tablespaces_with_a_location()
+    {
+        await using var session = await pg.OpenAsync();
+
+        // Tables as servers before 10 (no partitions or identity), 9.3 (no materialized views) and 12 (no generated columns) read them.
+        var real = session.Server;
+        foreach (var version in new[] { new Version(9, 6), new Version(9, 2) })
+        {
+            session.Server = real with { Version = version };
+            var customers = (await session.InspectObjectAsync(new DbObject(ObjectKind.Schema, "cat").Add(new DbObject(ObjectKind.Table, "customers")), Ct))!;
+            customers.ChildrenOf(ObjectKind.Column).ShouldNotBeEmpty();
+            customers.ChildrenOf(ObjectKind.Index).ShouldNotBeEmpty();
+        }
+
+        // Row-level security policies arrived in 9.5: before, a table has its rules only.
+        session.Server = real with { Version = new Version(9, 4) };
+        var oid = Convert.ToUInt32((await PostgresFixture.RowsAsync(session, "SELECT 'cat.customers'::regclass::oid"))[0][0], System.Globalization.CultureInfo.InvariantCulture);
+        var table = new DbObject(ObjectKind.Table, "customers");
+        await session.LoadPoliciesAndRulesAsync(new Dictionary<uint, DbObject> { [oid] = table }, Ct);
+        table.ChildrenOf(ObjectKind.Policy).ShouldBeEmpty();
+        session.Server = real;
+
+        // A temporary table is read in the session's own temporary schema.
+        await PostgresFixture.OkAsync(session, "CREATE TEMP TABLE covlib_scratch (id int)");
+        var temp = (string)(await PostgresFixture.RowsAsync(session, "SELECT nspname::text FROM pg_namespace WHERE oid = pg_my_temp_schema()"))[0][0]!;
+        var own = await session.InspectAsync(new InspectionScope { Schemas = [temp], IncludeSystem = true }, Ct);
+        own.Find(ObjectKind.Schema, temp)!.Find(ObjectKind.Table, "covlib_scratch")!.Subtype.ShouldBe("temporary");
+
+        // A tablespace of its own has its location; a database known by its name only is created with the server's defaults.
+        await PostgresFixture.OkAsync(session, "COPY (SELECT 1) TO PROGRAM 'mkdir -p /tmp/covlib_ts'");
+        await PostgresFixture.OkAsync(session, "CREATE TABLESPACE covlib_ts LOCATION '/tmp/covlib_ts'");
+        try
+        {
+            var database = await session.InspectAsync(new InspectionScope { Schemas = ["cat"] }, Ct);
+            database.Children.Single(c => c.Kind == ObjectKind.Tablespace && c.Name == "covlib_ts").Properties["location"].ShouldBe("/tmp/covlib_ts");
+            database.Children.Single(c => c.Kind == ObjectKind.Tablespace && c.Name == "pg_default").Properties.ShouldNotContainKey("location");
+        }
+        finally
+        {
+            await PostgresFixture.OkAsync(session, "DROP TABLESPACE covlib_ts");
+        }
+
+        (await session.GetDefinitionAsync(new DbObject(ObjectKind.Database, "plain"), Ct)).ShouldBe("CREATE DATABASE plain;\n");
+        var shop = (await session.ListDatabasesAsync(Ct)).Single(d => d.Name == "shop");
+        (await session.GetDefinitionAsync(shop, Ct)).ShouldStartWith($"CREATE DATABASE shop OWNER {shop.Owner} ENCODING 'UTF8' LC_COLLATE '");
+
+        // A session the server ended fails its next catalog query.
+        await using var victim = await pg.OpenAsync();
+        await PostgresFixture.OkAsync(session, $"SELECT pg_terminate_backend({victim.SessionId})");
+        (await Should.ThrowAsync<Exception>(() => victim.InspectAsync(new InspectionScope(), Ct))).ShouldBeAssignableTo<Npgsql.NpgsqlException>();
+    }
+
+    [Fact]
+    [Feature("EXPL-0030")]
     public async Task Refreshes_a_single_object()
     {
         await PostgresFixture.OkAsync(Session, "ALTER TABLE cat.customers ADD COLUMN vip boolean DEFAULT false");

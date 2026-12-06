@@ -134,6 +134,17 @@ public class DebuggerCallTests
 
     [Fact]
     [Feature("DBUG-0012")]
+    public void Frames_without_arguments_and_null_values_read_as_empty_and_null()
+    {
+        PostgresDebugSession.Frame([0, "calc", 42u, 3, DBNull.Value]).ShouldBe(new DebugFrame(0, "calc", "42", 3, string.Empty));
+        PostgresDebugSession.Frame([1, "calc", 42u, 3, "n=1"]).Arguments.ShouldBe("n=1");
+        PostgresDebugSession.Variable(["n", 'A', 0, "integer", DBNull.Value]).ShouldBe(new DebugVariable("n", true, "integer", null, 0));
+        PostgresDebugSession.Variable(["t", "L", 4, "text", "NULL"]).ShouldBe(new DebugVariable("t", false, "text", null, 4));
+        PostgresDebugSession.Variable(["t", "L", 4, "text", "x"]).Value.ShouldBe("x");
+    }
+
+    [Fact]
+    [Feature("DBUG-0012")]
     public void Only_plpgsql_routines_with_an_id_are_debugged()
     {
         var debugger = PostgresDebugger.Instance;
@@ -262,6 +273,28 @@ public class DebuggerTests(DebuggerServer server)
             var end = await failing.ContinueAsync(Ct);
             (end.Finished, end.Error).ShouldBe((true, "boom"));
         }
+
+        // Stepping out of the outermost routine runs it to its end.
+        await using (var outward = await PostgresDebugger.Instance.StartAsync(server.Settings, outer, [new RoutineArgument("2")], Ct))
+        {
+            var end = await outward.StepOutAsync(Ct);
+            (end.Finished, end.Result).ShouldBe((true, "5"));
+        }
+
+        // An argument the routine cannot take fails the call before the routine starts: the start says so with the server's error.
+        var refused = await Should.ThrowAsync<InvalidOperationException>(() => PostgresDebugger.Instance.StartAsync(server.Settings, outer, [new RoutineArgument("many")], Ct));
+        refused.Message.ShouldContain("invalid input syntax for type integer");
+
+        // A routine whose explorer node is out of date (its id is another routine's) runs without stopping: the start says so with its result.
+        var boomNode = await server.RoutineAsync(schema, "boom");
+        var stale = new DbObject(ObjectKind.Schema, schema).Add(new DbObject(ObjectKind.Function, "add_up") { Id = boomNode.Id, Routine = outer.Routine });
+        var ran = await Should.ThrowAsync<InvalidOperationException>(() => PostgresDebugger.Instance.StartAsync(server.Settings, stale, [new RoutineArgument("0")], Ct));
+        ran.Message.ShouldEndWith("shared_preload_libraries?). 0");
+
+        // A session whose connections were terminated meanwhile still closes.
+        var cut = await PostgresDebugger.Instance.StartAsync(server.Settings, outer, [new RoutineArgument("1")], Ct);
+        await server.SqlAsync("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'DUDE debugger'");
+        await cut.DisposeAsync();
 
         await server.SqlAsync($"CREATE FUNCTION {schema}.plain() RETURNS int LANGUAGE sql AS 'SELECT 1'");
         var plain = await server.RoutineAsync(schema, "plain");

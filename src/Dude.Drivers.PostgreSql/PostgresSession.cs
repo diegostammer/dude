@@ -38,7 +38,7 @@ public sealed partial class PostgresSession : IDbSession
 
     public ConnectionSettings Settings { get; }
 
-    public ServerProfile Server { get; private set; } = null!;
+    public ServerProfile Server { get; internal set; } = null!;
 
     public string SessionId { get; private set; } = string.Empty;
 
@@ -73,40 +73,33 @@ public sealed partial class PostgresSession : IDbSession
         var channel = Channel.CreateBounded<ExecutionEvent>(new BoundedChannelOptions(8) { SingleReader = true, SingleWriter = true });
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _closing.Token);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        Task producer;
-        try
+        _events = channel.Writer;
+        var producer = Task.Run(() => RunAsync(sql, options, channel.Writer, stop.Token), CancellationToken.None);
+        await using var end = new RequestEnd(this, producer, stop, channel.Reader);
+        await foreach (var item in channel.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
         {
-            _events = channel.Writer;
-            producer = Task.Run(() => RunAsync(sql, options, channel.Writer, stop.Token), CancellationToken.None);
+            yield return item;
         }
-        catch
-        {
-            _gate.Release();
-            throw;
-        }
+    }
 
-        try
-        {
-            await foreach (var item in channel.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
-            {
-                yield return item;
-            }
-        }
-        finally
+    /// <summary>The end of a request, however the reader leaves: the statement is stopped if it still runs, and the session freed.</summary>
+    private sealed class RequestEnd(PostgresSession session, Task producer, CancellationTokenSource stop, ChannelReader<ExecutionEvent> events) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
         {
             // The consumer stopped early (break or cancellation): stop the statement and wait for the producer.
             if (!producer.IsCompleted)
             {
                 await stop.CancelAsync().ConfigureAwait(false);
-                while (await channel.Reader.WaitToReadAsync(CancellationToken.None).ConfigureAwait(false))
+                while (await events.WaitToReadAsync(CancellationToken.None).ConfigureAwait(false))
                 {
-                    channel.Reader.TryRead(out _);
+                    events.TryRead(out _);
                 }
             }
 
             await producer.ConfigureAwait(false);
-            _events = null;
-            _gate.Release();
+            session._events = null;
+            session._gate.Release();
         }
     }
 

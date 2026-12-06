@@ -137,15 +137,8 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
 
     public Task<IReadOnlyList<ServerSession>> ListSessionsAsync(CancellationToken cancellationToken = default) => LockedAsync<IReadOnlyList<ServerSession>>(async () =>
     {
-        var wait = Server.Supports("wait-events") ? "a.wait_event_type || ': ' || a.wait_event" : "CASE WHEN a.waiting THEN 'Lock' END";
-        var (pid, state, query) = ActivityColumns(Server);
-        var blocked = Server.Supports("blocking-pids") ? "pg_blocking_pids(a.pid)" : "'{}'::int[]";
-        var clients = Server.Supports("backend-type") ? "a.backend_type = 'client backend'" : "true";
-        var sql =
-            $"SELECT {pid}, a.usename, a.datname, a.client_addr::text, a.application_name, {state}, {query}, a.query_start, a.xact_start, a.backend_start, " +
-            $"{wait}, {blocked}, {pid} = pg_backend_pid() FROM pg_stat_activity a WHERE {clients} ORDER BY a.backend_start";
         var result = new List<ServerSession>();
-        foreach (var r in await QueryAsync(sql, cancellationToken).ConfigureAwait(false))
+        foreach (var r in await QueryAsync(SessionsSql(Server), cancellationToken).ConfigureAwait(false))
         {
             result.Add(new ServerSession(Text(r[0]))
             {
@@ -167,6 +160,17 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
         return result;
     });
 
+    /// <summary>The sessions query for the server's version: wait events (9.6), blocking pids (9.6) and backend types (10) where it has them.</summary>
+    internal static string SessionsSql(Dude.Sdk.Servers.ServerProfile server)
+    {
+        var wait = server.Supports("wait-events") ? "a.wait_event_type || ': ' || a.wait_event" : "CASE WHEN a.waiting THEN 'Lock' END";
+        var (pid, state, query) = ActivityColumns(server);
+        var blocked = server.Supports("blocking-pids") ? "pg_blocking_pids(a.pid)" : "'{}'::int[]";
+        var clients = server.Supports("backend-type") ? "a.backend_type = 'client backend'" : "true";
+        return $"SELECT {pid}, a.usename, a.datname, a.client_addr::text, a.application_name, {state}, {query}, a.query_start, a.xact_start, a.backend_start, " +
+            $"{wait}, {blocked}, {pid} = pg_backend_pid() FROM pg_stat_activity a WHERE {clients} ORDER BY a.backend_start";
+    }
+
     public Task<IReadOnlyList<ServerLock>> ListLocksAsync(CancellationToken cancellationToken = default) => LockedAsync<IReadOnlyList<ServerLock>>(async () =>
     {
         var (pid, _, query) = ActivityColumns(Server);
@@ -187,16 +191,12 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
     public Task<IReadOnlyList<ServerMetric>> ReadMetricsAsync(CancellationToken cancellationToken = default) => LockedAsync<IReadOnlyList<ServerMetric>>(async () =>
     {
         var metrics = new List<ServerMetric>();
-        var since92 = Server.AtLeast(9, 2) ? "deadlocks, temp_bytes" : "0, 0"; // both counters arrived in 9.2
-        var stats = (await QueryAsync(
-            "SELECT numbackends, xact_commit, xact_rollback, blks_read, blks_hit, tup_returned, tup_fetched, tup_inserted, tup_updated, tup_deleted, " +
-            $"{since92}, pg_database_size(datname) FROM pg_stat_database WHERE datname = current_database()", cancellationToken).ConfigureAwait(false))[0];
+        var stats = (await QueryAsync(DatabaseStatsSql(Server), cancellationToken).ConfigureAwait(false))[0];
         double D(object? value) => Convert.ToDouble(value, CultureInfo.InvariantCulture);
         metrics.Add(new ServerMetric("Connections to this database", D(stats[0])) { Group = "Connections" });
         metrics.Add(new ServerMetric("Commits", D(stats[1])) { Group = "Transactions" });
         metrics.Add(new ServerMetric("Rollbacks", D(stats[2])) { Group = "Transactions" });
-        var reads = D(stats[3]) + D(stats[4]);
-        metrics.Add(new ServerMetric("Cache hit ratio", reads == 0 ? 100 : Math.Round(D(stats[4]) * 100 / reads, 2), "%") { Group = "I/O" });
+        metrics.Add(new ServerMetric("Cache hit ratio", CacheHitRatio(D(stats[3]), D(stats[4])), "%") { Group = "I/O" });
         metrics.Add(new ServerMetric("Blocks read from disk", D(stats[3])) { Group = "I/O" });
         metrics.Add(new ServerMetric("Rows returned", D(stats[5])) { Group = "Rows" });
         metrics.Add(new ServerMetric("Rows fetched", D(stats[6])) { Group = "Rows" });
@@ -224,6 +224,14 @@ public sealed partial class PostgresSession : IPlanProvider, IServerMonitor
         metrics.Add(new ServerMetric("Uptime", Math.Round(D(server[2])), "s") { Group = "Server" });
         return metrics;
     });
+
+    /// <summary>The database's counters; deadlocks and temporary file bytes arrived in 9.2.</summary>
+    internal static string DatabaseStatsSql(Dude.Sdk.Servers.ServerProfile server) =>
+        "SELECT numbackends, xact_commit, xact_rollback, blks_read, blks_hit, tup_returned, tup_fetched, tup_inserted, tup_updated, tup_deleted, " +
+        $"{(server.AtLeast(9, 2) ? "deadlocks, temp_bytes" : "0, 0")}, pg_database_size(datname) FROM pg_stat_database WHERE datname = current_database()";
+
+    /// <summary>The share of block reads the buffer cache served, in percent; a database that read nothing yet counts as all hits.</summary>
+    internal static double CacheHitRatio(double read, double hit) => read + hit == 0 ? 100 : Math.Round(hit * 100 / (read + hit), 2);
 
     public Task<bool> CancelQueryAsync(string sessionId, CancellationToken cancellationToken = default) => SignalAsync("pg_cancel_backend", sessionId, cancellationToken);
 
