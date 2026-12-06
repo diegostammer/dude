@@ -342,6 +342,36 @@ public sealed class SessionTests(SqlServerFixture server)
     }
 
     [Fact]
+    public async Task Closing_stops_a_running_request_before_it_closes_the_connection()
+    {
+        var session = await server.OpenAsync();
+        var run = RunAsync(session, "WAITFOR DELAY '00:00:30'");
+        await Task.Delay(700, Ct);
+        await session.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        var events = await run.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        events.OfType<RequestCompleted>().Single().Cancelled.ShouldBeTrue();
+        session.IsOpen.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Closing_does_not_wait_forever_for_a_request_nobody_reads()
+    {
+        var session = await server.OpenAsync();
+        session.CloseTimeout = TimeSpan.FromMilliseconds(200);
+        var rows = session.ExecuteAsync("SELECT a.object_id FROM sys.all_columns a CROSS JOIN sys.all_columns b", new ExecutionOptions { ChunkSize = 10 }, Ct).GetAsyncEnumerator(Ct);
+        while (await rows.MoveNextAsync() && rows.Current is not RowsChunk)
+        {
+        }
+
+        rows.Current.ShouldBeOfType<RowsChunk>();
+
+        // The caller stops reading without ending the request: closing still finishes.
+        await session.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        session.IsOpen.ShouldBeFalse();
+        await rows.DisposeAsync();
+    }
+
+    [Fact]
     public async Task A_timeout_cancels_the_batch_with_a_message()
     {
         await using var session = await server.OpenAsync(server.Settings with { CommandTimeoutSeconds = 1 });

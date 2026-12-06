@@ -20,6 +20,7 @@ public sealed partial class SqlServerSession : IDbSession
 {
     private readonly SqlConnection _connection;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly CancellationTokenSource _closing = new();
     private readonly object _pendingLock = new();
     private readonly List<ExecutionEvent> _pending = [];
     private ChannelWriter<ExecutionEvent>? _output;
@@ -93,7 +94,7 @@ public sealed partial class SqlServerSession : IDbSession
         ObjectDisposedException.ThrowIf(_disposed, this);
         options ??= new ExecutionOptions();
         var channel = Channel.CreateBounded<ExecutionEvent>(new BoundedChannelOptions(8) { SingleReader = true, SingleWriter = true });
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _closing.Token);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         var producer = Task.Run(() => RunAsync(sql, options, channel.Writer, stop.Token), CancellationToken.None);
         try
@@ -569,6 +570,9 @@ public sealed partial class SqlServerSession : IDbSession
     internal static string Detail(byte severity, byte state, int line, string? procedure) =>
         string.Create(CultureInfo.InvariantCulture, $"Severity {severity}, state {state}, line {line}{(string.IsNullOrEmpty(procedure) ? string.Empty : ", procedure " + procedure)}");
 
+    /// <summary>How long closing waits for a running request to stop before it closes the connection anyway.</summary>
+    internal TimeSpan CloseTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
     public async ValueTask DisposeAsync()
     {
         if (_disposed)
@@ -577,7 +581,20 @@ public sealed partial class SqlServerSession : IDbSession
         }
 
         _disposed = true;
+        // A request may still be reading from the connection: stop it and let it finish first. Closing the connection under a
+        // running reader leaves the reader and the close racing over one connection. A request whose caller stopped listening
+        // never gives the connection back, so the wait is bounded.
+        await _closing.CancelAsync().ConfigureAwait(false);
+        await CancelAsync().ConfigureAwait(false);
+        var idle = await _gate.WaitAsync(CloseTimeout).ConfigureAwait(false);
         await _connection.DisposeAsync().ConfigureAwait(false);
-        _gate.Dispose();
+        // A request that still holds the gate releases it when its caller finishes: the gate stays usable for that.
+        if (idle)
+        {
+            _gate.Release();
+            _gate.Dispose();
+        }
+
+        _closing.Dispose();
     }
 }
