@@ -2,7 +2,7 @@
 
 Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability. **DataGrip** is listed first because it gets special attention.
 
-**3235 distinct features** · by status: equivalent 31, exception-candidate 16, out-of-scope 13, planned 3163, plugin-post-1.0 12
+**3240 distinct features** · by status: equivalent 31, exception-candidate 16, out-of-scope 13, planned 3168, plugin-post-1.0 12
 
 | Tool | Features in catalog |
 |---|---|
@@ -30,7 +30,7 @@ Generated from [`catalog.yaml`](catalog.yaml). ✔ = the tool has the capability
 | M3 | 266 |
 | M4 | 483 |
 | M5 | 460 |
-| M6 | 202 |
+| M6 | 207 |
 | M8 | 101 |
 | M9 | 253 |
 | M10 | 105 |
@@ -897,7 +897,7 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | EDIT-0265 | Help listing every statement and command per engine, version and variant | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | EDIT-0266 | Context help for the statement at the caret | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
-## code-intelligence (205)
+## code-intelligence (210)
 
 | ID | Feature | Engines | MS | **DG** | NAV | MWB | SSMS | DBV | TBS | BKS | DBX | DBG | OSD | TBP | DVIS | ADS | PLSD | HEI | TOAD |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1106,6 +1106,11 @@ Column key: **DG** = DataGrip, NAV = Navicat Premium, MWB = MySQL Workbench, SSM
 | CODE-0203 | Variant-specific commands in lint | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | CODE-0204 | Deprecated and removed syntax per version | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | CODE-0205 | Lint target for scripts without a connection | postgresql, redshift, cockroachdb, mysql, mariadb, tidb, sqlserver, oracle, sqlite, mongodb, redis, snowflake, db2, elasticsearch, cassandra, clickhouse, duckdb, databricks, bigquery, dynamodb, neo4j, hana, teradata, influxdb | M14 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0206 | Jev decision provider (opt-in) | generic | M6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0207 | Completion ranking by Jev | generic | M6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0208 | Statement risk classification by Jev | generic | M6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0209 | Inspection triage by Jev | generic | M6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| CODE-0210 | Natural-language routing by Jev | generic | M6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 ## execution (168)
 

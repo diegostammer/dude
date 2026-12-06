@@ -55184,3 +55184,101 @@
   tests: []
   status: planned
   origin: owner
+- id: CODE-0206
+  key: owner|CODE-0206
+  title: Jev decision provider (opt-in)
+  description: 'An optional provider for Jev, TypeSafe AI''s hosted decision model (structured classification, routing and
+    scoring with confidence): off by default, the user''s own API key in the secret store, the endpoint and model configurable,
+    a per-connection switch that says whether SQL text may be sent, a test call from settings; every feature that uses it
+    works the same without it.'
+  category: code-intelligence
+  engines:
+  - generic
+  source_tools: []
+  source_urls:
+  - https://jevai.net/
+  variants: []
+  milestone: M6
+  acceptance: Given no Jev key, when the user completes, runs or inspects SQL, then everything works locally and nothing is
+    sent; given a key and a connection that allows sending SQL, when a Jev feature runs, then only that connection's text
+    is sent and a refused or failed call falls back to the local result.
+  tests: []
+  status: planned
+  origin: owner
+- id: CODE-0207
+  key: owner|CODE-0207
+  title: Completion ranking by Jev
+  description: With the Jev provider on, completion suggestions from DUDE's own parser and metadata are re-ordered by the
+    model's score for the statement and caret context; the model only ranks the parser's candidates and never adds names,
+    and a slow or failed call keeps the local order.
+  category: code-intelligence
+  engines:
+  - generic
+  source_tools: []
+  source_urls:
+  - https://jevai.net/
+  variants: []
+  milestone: M6
+  acceptance: Given a SELECT with the caret after WHERE and the Jev provider on, when completion opens, then the same candidates
+    appear in the model's order, each still valid for the schema; when the call times out, then the local order shows at once.
+  tests: []
+  status: planned
+  origin: owner
+- id: CODE-0208
+  key: owner|CODE-0208
+  title: Statement risk classification by Jev
+  description: With the Jev provider on, safe mode and the run confirmation also ask Jev to classify each statement as safe,
+    risky or destructive with a confidence; DUDE's own rules (DELETE/UPDATE without WHERE, DROP, TRUNCATE) still apply first,
+    and a low-confidence answer asks the user rather than deciding.
+  category: code-intelligence
+  engines:
+  - generic
+  source_tools: []
+  source_urls:
+  - https://jevai.net/
+  variants: []
+  milestone: M6
+  acceptance: Given safe mode and the Jev provider on, when the user runs an UPDATE with a WHERE that matches every row's
+    key range, then the console shows the model's risk class and confidence and asks for confirmation; DUDE's own rules still
+    block an UPDATE without WHERE without asking the model.
+  tests: []
+  status: planned
+  origin: owner
+- id: CODE-0209
+  key: owner|CODE-0209
+  title: Inspection triage by Jev
+  description: With the Jev provider on, the problems list can order and group inspection findings by the model's severity
+    and relevance score for the script, with the score shown; the inspections themselves and their quick-fixes stay DUDE's
+    own.
+  category: code-intelligence
+  engines:
+  - generic
+  source_tools: []
+  source_urls:
+  - https://jevai.net/
+  variants: []
+  milestone: M6
+  acceptance: Given a script with many inspection findings and the Jev provider on, when the user chooses Sort by relevance,
+    then the findings are ordered by the model's score with the score shown, and switching back restores the default order.
+  tests: []
+  status: planned
+  origin: owner
+- id: CODE-0210
+  key: owner|CODE-0210
+  title: Natural-language routing by Jev
+  description: With the Jev provider on, a request typed in the command palette or search everywhere in plain language ("find
+    tables with customer e-mails", "why is this query slow") is routed by the model to the matching DUDE feature (object search,
+    column search, explain plan, SQL generation) with its parameters filled in, which the user confirms before anything runs.
+  category: code-intelligence
+  engines:
+  - generic
+  source_tools: []
+  source_urls:
+  - https://jevai.net/
+  variants: []
+  milestone: M6
+  acceptance: Given the Jev provider on, when the user types "show the plan of this query" in the command palette, then DUDE
+    proposes Explain plan for the current statement and runs it only after the user confirms.
+  tests: []
+  status: planned
+  origin: owner

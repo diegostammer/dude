@@ -10,7 +10,7 @@ DUDE is delivered in milestones. Each milestone is one pull request that passes 
 | **M3** | **MySQL / MariaDB**: driver, language services, administration (build order: [milestones/m3.md](milestones/m3.md)) |
 | **M4** | **SQL Server**: driver, language services, administration (Agent, XEvents, Query Store, …); plan in [milestones/m4.md](milestones/m4.md) |
 | **M5** | **Oracle**: driver, language services, administration, PL/SQL debugging and profiling |
-| **M6** | Deep code intelligence: inspections and quick-fixes, intentions, refactorings, navigation, live templates, local history, Git, diff |
+| **M6** | Deep code intelligence: inspections and quick-fixes, intentions, refactorings, navigation, live templates, local history, Git, diff; opt-in Jev decision provider (completion ranking, statement risk, inspection triage, natural-language routing; CODE-0206..0210) |
 | **M8** | Plugin SDK: plugin host, generic ADO.NET and ODBC adapters, SDK and conformance-kit packages |
 | **M9** | Productivity and analysis: data generator, profiling, data dictionary, charts/dashboards, notebooks, scheduler, AI assistant, MCP server, multi-server query, result diff |
 | **M10** | SQLite, MongoDB, Redis |
