@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Dude.App.ViewModels;
 using Dude.App.Views;
 using Dude.Core.Connections;
+using Dude.Sdk.Metadata;
 
 namespace Dude.App.Tests;
 
@@ -41,6 +42,11 @@ public class AdminViewAttachTests
             (() => new MySqlMaintenanceView(), () => new MySqlMaintenanceViewModel(h.Services, my, "db")),
             (() => new MySqlInspectorView(), () => new MySqlInspectorViewModel(h.Services, my, "db", null)),
             (() => new ShapefileImportView(), () => new ShapefileImportViewModel(h.Services, pg, "public", null)),
+            (() => new RolesView(), () => new RolesViewModel(h.Services, pg)),
+            (() => new PrivilegesView(), () => new PrivilegesViewModel(h.Services, pg, "Table", ["db", "public", "t"])),
+            (() => new HealthView(), () => new HealthViewModel(h.Services, pg)),
+            (() => new ColumnUsagesView(), () => new ColumnUsagesViewModel(h.Services, pg, ["db", "public", "t", "c"], null)),
+            (() => new ConnectionDiagnosticsView(), () => new ConnectionDiagnosticsViewModel(h.Services, pg)),
         };
 
         var main = h.Window.Content;
@@ -57,6 +63,31 @@ public class AdminViewAttachTests
                 Harness.Pump();
             }
         }
+    }
+
+    [AvaloniaFact]
+    public void Administration_requests_nobody_listens_to_and_usages_outside_the_tree_open_nothing_or_still_open()
+    {
+        using var h = new Harness();
+        var explorer = new ExplorerToolViewModel(h.Services);
+        var node = new DataSourceNode(explorer, new DataSource { Name = "Loose", SingleDatabase = true });
+        var db = new DbObject(ObjectKind.Database, "db");
+        var column = db.Add(new DbObject(ObjectKind.Schema, "s")).Add(new DbObject(ObjectKind.Table, "t")).Add(new DbObject(ObjectKind.Column, "c"));
+        node.Adopt(db);
+        node.IsConnected = true;
+        explorer.Selected = node;
+        explorer.ManageRoles();
+        explorer.HealthChecks();
+        explorer.Selected = new ObjectNode(node, null, column);
+        explorer.IsColumnSelected.ShouldBeTrue();
+        explorer.FindUsages(); // nobody listens: nothing opens
+        h.ViewModel.Factory.OpenDocuments.OfType<AdminDocument>().ShouldBeEmpty();
+
+        // Dropping a role with none selected runs nothing.
+        new RolesViewModel(h.Services, Unreachable(h, "postgresql")).DropRoleAsync().IsCompleted.ShouldBeTrue();
+
+        // Usages of a column whose data source is not in the main explorer open without its loaded model.
+        h.ViewModel.OpenAdmin("usages", new ObjectNode(node, null, column)).ShouldBeOfType<ColumnUsagesViewModel>().Title.ShouldContain("c");
     }
 
     [AvaloniaFact]
