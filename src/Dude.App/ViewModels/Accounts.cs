@@ -64,7 +64,7 @@ public sealed record CloudItem(AzureCloud Cloud)
 /// </summary>
 public sealed partial class AccountsViewModel : DudeDocument
 {
-    public const string KindName = "accounts";
+    public const string KindName = "linked-accounts";
 
     private readonly AppServices _services;
 
