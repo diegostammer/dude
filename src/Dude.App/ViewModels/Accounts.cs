@@ -69,7 +69,7 @@ public sealed partial class AccountsViewModel : DudeDocument
     private readonly AppServices _services;
 
     public AccountsViewModel(AppServices services)
-        : base(KindName, KindName, Loc.Instance["Accounts.Title"], "Accounts.Title")
+        : base(KindName, KindName, Loc.Instance["LinkedAccounts.Title"], "LinkedAccounts.Title")
     {
         _services = services;
         Methods = [.. Enum.GetValues<SignInMethod>().Select(m => new Option<SignInMethod>(m, Loc.Instance["Accounts.Method." + m]))];
