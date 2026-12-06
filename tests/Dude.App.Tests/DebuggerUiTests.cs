@@ -204,9 +204,40 @@ public class DebuggerUiTests(DebuggerUi server)
         debugger.Arguments.Rows.Single().Value.ShouldBe("2");
         u.Click(u.Find<Button>(T("Debugger.Start")));
         await Settle(debugger);
+
+        // Breakpoints set and cleared while the session pauses; starting again meanwhile does nothing.
+        var breakpoint = T("Debugger.BreakpointAt").Replace("{0}", "8", StringComparison.Ordinal);
+        u.Click(breakpoint);
+        await Settle(debugger);
+        debugger.Lines[7].IsBreakpoint.ShouldBeTrue();
+        u.Click(breakpoint);
+        await Settle(debugger);
+        debugger.Lines[7].IsBreakpoint.ShouldBeFalse();
+        debugger.CanStart.ShouldBeFalse();
+        await debugger.StartCommand.ExecuteAsync(null);
+        debugger.IsPaused.ShouldBeTrue();
+        await debugger.ToggleBreakpointCommand.ExecuteAsync(null); // no line: nothing changes
+        debugger.Lines.ShouldAllBe(l => !l.IsBreakpoint);
+
         u.Click(u.Find<Button>(T("Debugger.Continue")));
         await Settle(debugger);
         debugger.Status.ShouldBe(T("Debugger.Finished").Replace("{0}", "5", StringComparison.Ordinal));
+
+        // After the end, a breakpoint is only remembered for the next start.
+        u.Click(breakpoint);
+        debugger.Lines[7].IsBreakpoint.ShouldBeTrue();
+        u.Click(breakpoint);
+
+        // A value the server cannot take is reported.
+        u.Click(u.Find<Button>(T("Debugger.Start")));
+        await Settle(debugger);
+        u.Fill(T("Debugger.ValueOf").Replace("{0}", "total", StringComparison.Ordinal), "not a number");
+        u.Click(u.Find<Button>(T("Debugger.SetValueOf").Replace("{0}", "total", StringComparison.Ordinal)));
+        await Settle(debugger);
+        debugger.StatusIsError.ShouldBeTrue(debugger.Status);
+        debugger.Status.ShouldStartWith(T("Backup.Failed").Replace("{0}", string.Empty, StringComparison.Ordinal));
+        u.Click(u.Find<Button>(T("Debugger.Stop")));
+        await Settle(debugger);
 
         // Statements that call nothing, or a routine that is not PL/pgSQL, are explained.
         h.ViewModel.Factory.Show(console);

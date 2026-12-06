@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Dude.App.Localization;
 using Dude.App.ViewModels;
 using Dude.Core.Cli;
 using Dude.Core.Instance;
@@ -93,5 +94,41 @@ public class CommandLineUiTests(PostgresUi pg)
         await File.WriteAllTextAsync(file, "SELECT 2;", TestContext.Current.CancellationToken);
         h.ViewModel.AttachCommandLine(CommandLineParser.Parse([file]).Options, null);
         await Until(() => h.ViewModel.Factory.ActiveDocument is FileDocumentViewModel { Path: var p } && p == file, "the start-up file");
+    }
+    [AvaloniaFact]
+    [Feature("PLAT-0025")]
+    public async Task A_connection_asked_for_on_the_command_line_can_be_confirmed_first()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var folder = Path.Combine(h.Root, "instance");
+        using var primary = SingleInstance.Acquire(folder, []);
+        h.ViewModel.AttachCommandLine(new CommandLineOptions(), primary);
+        var shop = pg.Add(h);
+        h.Services.Settings.Current.Connectivity.ConfirmCommandLineConnections = true;
+
+        // Declined: nothing connects.
+        Launch(folder, "--data-source", "Shop");
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the question");
+        h.ViewModel.Confirm.Message.ShouldBe(Loc.Instance.Format("CommandLine.ConfirmConnect", "Shop", Dude.App.ViewModels.ConnectionTiles.Detail(shop), "shop"));
+        u.Click(u.Find<Avalonia.Controls.Button>("ConfirmNo"));
+        await Until(() => !h.ViewModel.Confirm.IsOpen, "the answer");
+        h.Services.Connections.IsConnected(shop.Id).ShouldBeFalse();
+
+        // Accepted: it connects.
+        Launch(folder, "--data-source", "Shop");
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the question again");
+        u.Click(u.Find<Avalonia.Controls.Button>("ConfirmYes"));
+        await Until(() => h.Services.Connections.IsConnected(shop.Id), "the confirmed connection");
+    }
+
+    [AvaloniaFact]
+    public async Task A_window_model_without_a_window_takes_focus_and_disconnect_requests_quietly()
+    {
+        using var h = new Harness();
+        var lone = new MainWindowViewModel(h.Services);
+        lone.AttachCommandLine(CommandLineParser.Parse(["--focus", "--disconnect-all"]).Options, null);
+        await Until(() => true, "the request");
+        lone.Factory.Explorer.Roots.ShouldBeEmpty();
     }
 }

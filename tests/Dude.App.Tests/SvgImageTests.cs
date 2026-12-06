@@ -73,5 +73,9 @@ public sealed class SvgImageTests
             """).ShouldNotBeNull();
         var group = (DrawingGroup)image.Drawing!;
         ((DrawingGroup)group.Children[^1]).Transform!.Value.ShouldBe(Avalonia.Matrix.Identity);
+
+        // A word among the numbers is skipped: the rectangle takes the numbers around it.
+        var skipped = SvgImage.Load("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 wide 10 10"><rect width="4" height="4" /></svg>""").ShouldNotBeNull();
+        ((RectangleGeometry)((DrawingGroup)skipped.Drawing!).ClipGeometry!).Rect.ShouldBe(new Avalonia.Rect(0, 0, 10, 10));
     }
 }
