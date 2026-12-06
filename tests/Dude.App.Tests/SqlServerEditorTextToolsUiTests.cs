@@ -177,6 +177,10 @@ public sealed class SqlServerEditorTextToolsUiTests(SqlServerUi ms)
         u.Drag(editor.TextArea, PlainText("SELECT 1;\n"), at: LineStart(h, editor, 1), grab: Inside(h, editor, 1));
         console.Text.ShouldStartWith("SELECT 1;\n");
 
+        // An explorer object dropped is no text drag: its name goes in.
+        h.DropOn(editor.TextArea, QueryConsoleUserExtensions.ObjectDrag(source.Id, "dbo.spt_values"), RawInputModifiers.None);
+        console.Text.ShouldContain("dbo.spt_values");
+
         // Moved further down: the line goes where it was dropped.
         before = console.Text;
         SelectLines(u, 1, 1);

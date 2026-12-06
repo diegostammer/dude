@@ -49,7 +49,7 @@ public sealed class SqlServerDefinitionUiTests(SqlServerUi ms)
             await u.ExpandSource(h, "Shop");
             h.ViewModel.Factory.Show(console);
             u.Write(h, console, "SELECT * FROM orders");
-            u.Press(PhysicalKey.F12, Ctrl);
+            u.ChooseFromMenu(h.EditorOf(console), T("Console.GoToDefinition"));
             await Until(() => h.ViewModel.Factory.ActiveDocument is DefinitionDocumentViewModel, "the definition tab");
             ((DefinitionDocumentViewModel)h.ViewModel.Factory.ActiveDocument!).Text.ShouldContain("CREATE TABLE");
             h.Screenshot("mssql-go-to-definition");

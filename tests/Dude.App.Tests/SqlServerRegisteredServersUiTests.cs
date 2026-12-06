@@ -63,10 +63,11 @@ public sealed class SqlServerRegisteredServersUiTests(SqlServerUi ms)
         u.ChooseFromMenu(u.TreeRow("Production"), T("Explorer.ConnectGroup"));
         await Until(() => Node(h, "Sales").IsConnected && Node(h, "Reports").IsConnected, "the group connected");
         Node(h, "Adhoc").IsConnected.ShouldBeFalse();
+        u.ToggleExpanded("Production"); // the group's loaded servers folded away again
+        await Until(() => !h.Nodes().OfType<FolderNode>().Single(f => f.Path == "Production").IsExpanded, "the group folded");
 
         // A server connected on its own goes into a group in one step.
-        u.ChooseFromMenu(u.TreeRow("Adhoc"), T("Explorer.Connect"));
-        await Until(() => Node(h, "Adhoc").IsConnected, "the server connected");
+        (await u.ExpandSource(h, "Adhoc")).IsConnected.ShouldBeTrue();
         u.ChooseFromMenu(u.TreeRow("Adhoc"), T("Explorer.MoveTo"));
         u.AnswerPrompt("Production");
         await Until(() => store.FindByName("Adhoc")!.Folder == "Production", "the server in the group");

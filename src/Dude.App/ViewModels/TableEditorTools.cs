@@ -799,14 +799,13 @@ public sealed partial class TableEditorViewModel
         }
     }
 
-    /// <summary>Replaces the matches in the current cell, then finds the next one.</summary>
+    /// <summary>Replaces the matches in the selected cell (or cells), then finds the next one.</summary>
     [RelayCommand]
     public void Replace()
     {
-        if (Guard() && GridFind.Pattern(FindText, FindOptions) is { } pattern && FindText.Length > 0
-            && CurrentRow is { } row && CurrentColumn is { } column && row.Row.Values[column] is { } value && pattern.IsMatch(ShownText(value)))
+        if (Guard() && FindText.Length > 0 && GridFind.Pattern(FindText, FindOptions) is { } pattern)
         {
-            Buffer!.SetValue(row.Row, column, GridFind.Replace(ShownText(value), pattern, ReplaceText, FindOptions));
+            ReplaceIn(Matching(SelectedCells, pattern), pattern);
         }
 
         Find(forward: true);
@@ -827,18 +826,29 @@ public sealed partial class TableEditorViewModel
             return;
         }
 
-        var cells = (from row in Rows.ToList()
-                     from column in VisibleColumns.Select(c => c.Ordinal)
-                     where !FindInSelection || _findScope.Contains((row, column))
-                     let value = row.Row.Values[column]
-                     where value is not null && pattern.IsMatch(ShownText(value))
-                     select (row, column, Text: ShownText(value))).ToList();
+        var cells = Matching(
+            from row in Rows.ToList()
+            from column in VisibleColumns.Select(c => c.Ordinal)
+            where !FindInSelection || _findScope.Contains((row, column))
+            select (row, column),
+            pattern);
+        ReplaceIn(cells, pattern);
+        FindStatus = Loc.Instance.Format("Table.Replaced", cells.Count);
+    }
+
+    /// <summary>The cells whose shown text has a match, with that text.</summary>
+    private List<(GridRow Row, int Column, string Text)> Matching(IEnumerable<(GridRow Row, int Column)> cells, System.Text.RegularExpressions.Regex pattern) =>
+        [.. from cell in cells
+            let value = cell.Row.Row.Values[cell.Column]
+            where value is not null && pattern.IsMatch(ShownText(value))
+            select (cell.Row, cell.Column, ShownText(value))];
+
+    private void ReplaceIn(List<(GridRow Row, int Column, string Text)> cells, System.Text.RegularExpressions.Regex pattern)
+    {
         foreach (var (row, column, text) in cells)
         {
             Buffer!.SetValue(row.Row, column, GridFind.Replace(text, pattern, ReplaceText, FindOptions));
         }
-
-        FindStatus = Loc.Instance.Format("Table.Replaced", cells.Count);
     }
 
     /// <summary>Asks for a row number (counted over the whole result) and shows that row, loading its page when needed.</summary>

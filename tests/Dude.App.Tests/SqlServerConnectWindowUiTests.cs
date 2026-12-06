@@ -5,6 +5,7 @@ using System.Text;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Dude.App.Services;
 using Dude.App.ViewModels;
 using Dude.Core.Connections;
@@ -92,6 +93,16 @@ public sealed class SqlServerConnectWindowUiTests(SqlServerUi ms)
             u.RunCommand("Cmd.ShowWelcome");
             welcome.IsModern.ShouldBeTrue();
             welcome.ConnectSelectedCommand.CanExecute(null).ShouldBeFalse("nothing is selected before a connection is made");
+            foreach (var section in new[] { "Welcome.PinnedConnections", "Welcome.RecentConnections", "Welcome.AllConnections" })
+            {
+                var expander = u.Find<Expander>(T(section));
+                var header = expander.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First();
+                u.Click(header);
+                expander.IsExpanded.ShouldBeFalse(section + " folds");
+                u.Click(header);
+                expander.IsExpanded.ShouldBeTrue(section + " unfolds");
+            }
+
             u.Find<TextBlock>(T("Welcome.NoRecent")).ShouldNotBeNull();
             u.Find<TextBlock>(T("Welcome.NoPinned")).ShouldNotBeNull();
 
@@ -119,9 +130,14 @@ public sealed class SqlServerConnectWindowUiTests(SqlServerUi ms)
             welcome.HasPinned.ShouldBeFalse();
             await h.Services.Connections.DisconnectAllAsync();
 
-            // The connection used last is selected: Enter connects it.
+            // The connection used last is selected: the Connect button or Enter connects it.
             u.RunCommand("Cmd.ShowWelcome");
             welcome.SelectedRecent.ShouldNotBeNull().Tile.Title.ShouldBe("Zulu");
+            u.Click(u.Find<Button>(T("Welcome.Connect")));
+            h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<QueryConsoleViewModel>().Source.Id.ShouldBe(zulu.Id);
+            await h.Services.Connections.DisconnectAllAsync();
+            u.RunCommand("Cmd.ShowWelcome");
+            await Until(() => welcome.SelectedRecent?.Tile.Title == "Zulu", "the last connection selected");
             var list = u.Find<ListBox>(T("Welcome.RecentConnections"));
             u.Click(list.ContainerFromItem(welcome.SelectedRecent)!);
             u.Press(PhysicalKey.Enter);

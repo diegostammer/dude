@@ -54,6 +54,16 @@ public sealed class SqlServerGridFindUiTests(SqlServerUi ms)
             u.Toggle(T("Files.Regex"));
             u.TypeInto(T("Table.FindText"), "^pine");
             await Shown(editor, 1);
+            u.Button(T("Table.AddRow"));
+            u.TypeInto(T("Table.FindText"), "^pin");
+            await Shown(editor, 2); // a row being added stays in sight
+            u.Button(T("Table.RevertAll"));
+            u.TypeInto(T("Table.FindText"), "^pine");
+            await Shown(editor, 1);
+            u.TypeInto(T("Table.QuickFilter"), "banana");
+            await Shown(editor, 0); // the quick filter and the find's filter both apply
+            u.TypeInto(T("Table.QuickFilter"), string.Empty);
+            await Shown(editor, 1);
             h.Screenshot("mssql-grid-find");
             u.Button(T("Table.FindNext"));
             editor.FindStatus.ShouldBeNull();
@@ -79,11 +89,27 @@ public sealed class SqlServerGridFindUiTests(SqlServerUi ms)
             u.ClickCell(grid, 1, "name");
             u.ClickCell(grid, 2, "name", RawInputModifiers.Shift);
             u.Toggle(T("Table.FindInSelection"));
+            u.Button(T("Table.FindNext"));
+            editor.FindStatus.ShouldBeNull("a match inside the selection");
             u.Button(T("Files.ReplaceAll"));
             editor.FindStatus.ShouldBe(string.Format(T("Table.Replaced"), 2));
+            u.Toggle(T("Table.FindInSelection"));
             u.Button(T("Table.Submit"));
             await Until(() => editor.Buffer?.HasChanges == false, "the submit");
             (await ms.ScalarAsync("SELECT STRING_AGG(name, N',') WITHIN GROUP (ORDER BY id) FROM dbo.words", db)).ShouldBe("plum pie,plum tart,pineplum,banana");
+
+            // A broken pattern or nothing to find replaces nothing.
+            u.Toggle(T("Files.Regex"));
+            u.TypeInto(T("Table.FindText"), "(");
+            u.Button(T("Files.ReplaceAll"));
+            editor.FindStatus.ShouldBe(T("Table.BadPattern"));
+            u.Button(T("Files.Replace"));
+            editor.FindStatus.ShouldBe(T("Table.BadPattern"));
+            u.Toggle(T("Files.Regex"));
+            u.TypeInto(T("Table.FindText"), string.Empty);
+            u.Button(T("Files.ReplaceAll"));
+            u.Button(T("Files.Replace"));
+            editor.HasChanges.ShouldBeFalse();
 
             // Excel: numbers in the chosen format.
             u.ChooseFromCellMenu(grid, 0, "name", T("Table.Export"));
@@ -113,6 +139,20 @@ public sealed class SqlServerGridFindUiTests(SqlServerUi ms)
             export.Status.ShouldNotBeNull().ShouldContain(T("Export.ExcelLimit.CellText"));
             Part(export.FilePath, "xl/worksheets/sheet1.xml").ShouldContain(new string('x', 32767) + "<");
             big.Rows.Count.ShouldBe(1);
+
+            // A read-only data source's values are not replaced.
+            h.ViewModel.Factory.CloseAllTabs();
+            h.Services.DataSources.Save(h.Services.DataSources.FindByName("Shop")! with { ReadOnly = true });
+            var locked = await u.OpenTable(h, "dbo", "words");
+            locked.CanEdit.ShouldBeFalse();
+            u.Button(T("Table.Find"));
+            u.TypeInto(T("Table.FindText"), "plum");
+            Should.Throw<InvalidOperationException>(() => u.Find<Avalonia.Controls.TextBox>(T("Files.ReplaceWith")), "no replacing offered");
+            u.ClickCell(h.Grid(), 0, "name");
+            locked.ReplaceCommand.Execute(null); // the commands refuse too
+            locked.Status.ShouldBe(T("Table.ReadOnlySource"));
+            locked.ReplaceAllCommand.Execute(null);
+            locked.HasChanges.ShouldBeFalse();
             await h.Services.Connections.DisconnectAllAsync();
         }
         finally

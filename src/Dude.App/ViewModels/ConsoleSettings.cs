@@ -1293,8 +1293,6 @@ public sealed class QueryShortcutSlot(int number, Func<ExecutionSettings> curren
 {
     private ExecutionSettings Settings => current();
 
-    public int Number => number;
-
     public string Label => Localization.Loc.Instance.Format("Console.QueryShortcut", number);
 
     public string Text

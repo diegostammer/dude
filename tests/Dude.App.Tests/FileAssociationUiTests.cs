@@ -42,6 +42,23 @@ public sealed class FileAssociationUiTests
         OpenFile(u, prc);
         var before = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();
         (before.IsSql, before.IsMarkdown).ShouldBe((false, false));
+        OpenFile(u, sql);
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().IsSql.ShouldBeTrue();
+        foreach (var markdown in new[] { NewFile(h, "readme.md", "# Read"), NewFile(h, "guide.markdown", "# Guide") })
+        {
+            OpenFile(u, markdown);
+            h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().IsMarkdown.ShouldBeTrue();
+        }
+
+        OpenFile(u, NewFile(h, "rows.csv", "a,b\n1,2\n"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<CsvTableViewModel>();
+        OpenFile(u, NewFile(h, "shop.xml", "<shop/>"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<XmlEditorViewModel>();
+        OpenFile(u, Path.Combine(h.Root, "gone.xml"));
+        h.Services.Notifications.History.ShouldContain(n => n.Message == Localization.Loc.Instance.Format("File.NotFound", Path.Combine(h.Root, "gone.xml")));
+        u.RunCommand("Cmd.NewFile");
+        var untitled = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>();
+        (untitled.Path, untitled.IsSql, untitled.IsMarkdown).ShouldBe((null, true, false), "a new file is SQL");
         h.ViewModel.Factory.CloseAllTabs();
 
         u.OpenSettingsPage(T("Settings.Page.Language"));
@@ -69,5 +86,11 @@ public sealed class FileAssociationUiTests
 
         OpenFile(u, sql);
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().IsSql.ShouldBeFalse();
+        OpenFile(u, NewFile(h, "plain.md", "# Plain"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().IsMarkdown.ShouldBeTrue("no association: by extension");
+
+        // No associations at all.
+        h.ViewModel.Settings.FileAssociations = null!;
+        h.Services.Settings.Current.Text.FileAssociations.ShouldBeEmpty();
     }
 }

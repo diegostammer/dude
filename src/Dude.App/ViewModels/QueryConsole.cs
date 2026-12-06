@@ -1647,8 +1647,9 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
 
     /// <summary>Runs the selection, or the statement at the caret.</summary>
     [RelayCommand]
-    public Task RunAsync() => ResultsToFile ? RunToFileAsync()
-        : SelectionLength == 0 && _services.Settings.Current.Execution.ChooseStatement ? ChooseAndRunAsync() : RunSelectionOrStatementAsync();
+    public Task RunAsync() => ResultsToFile ? RunToFileAsync() : RunHereAsync();
+
+    private Task RunHereAsync() => SelectionLength == 0 && _services.Settings.Current.Execution.ChooseStatement ? ChooseAndRunAsync() : RunSelectionOrStatementAsync();
 
     private Task RunSelectionOrStatementAsync() => Target(run: true) is { } target && target.Text.Trim().Length > 0 ? ExecuteAsync(target.Text, target.Offset) : Task.CompletedTask;
 

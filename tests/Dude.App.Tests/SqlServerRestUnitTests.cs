@@ -1,6 +1,16 @@
+using Avalonia;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media.Imaging;
+using Dude.App.Controls;
 using Dude.App.ViewModels;
+using Dude.Core.Connections;
+using Dude.Core.Settings;
 using Dude.Drivers.SqlServer;
+using Dude.Sdk.Metadata;
 using Dude.Sdk.Modeling;
+using Dude.Sdk.Sessions;
+using Dude.Tools.Grid;
+using static Dude.App.Tests.ExplorerUserExtensions;
 
 namespace Dude.App.Tests;
 
@@ -41,5 +51,83 @@ public sealed class SqlServerRestUnitTests
         QueryConsoleViewModel.ShortcutSql("EXEC sp_help", "dbo.my table", SqlServerDialect.Instance).ShouldBe("EXEC sp_help dbo.my table");
         QueryConsoleViewModel.ShortcutSql("EXEC sp_who", "52", SqlServerDialect.Instance).ShouldBe("EXEC sp_who 52");
         QueryConsoleViewModel.ShortcutSql("EXEC sp_who", " ", SqlServerDialect.Instance).ShouldBe("EXEC sp_who");
+    }
+
+    [Fact]
+    [Feature("UIUX-0116")]
+    public void A_query_shortcut_slot_left_without_text_is_empty()
+    {
+        var settings = new ExecutionSettings();
+        var saved = 0;
+        new QueryShortcutSlot(2, () => settings, () => saved++).Text = null!;
+        settings.QueryShortcuts.ShouldBe([string.Empty, string.Empty]);
+        saved.ShouldBe(1);
+    }
+
+    [AvaloniaFact]
+    [Feature("UIUX-0116", "GRID-0008", "IOEX-0084")]
+    public async Task Parts_without_a_window_or_a_listener_still_answer()
+    {
+        using var h = new Harness();
+        var console = new QueryConsoleViewModel(h.Services, new DataSource { Name = "x", DriverId = "sqlserver" }, () => null);
+        await console.RunQueryShortcutAsync(9);
+        console.Output.ShouldBe([string.Format(System.Globalization.CultureInfo.CurrentCulture, T("Console.NoQueryShortcut"), 9)]);
+
+        // A chart nobody draws or copies.
+        var chart = new ResultChartViewModel("t", "SELECT", [new ColumnInfo { Ordinal = 0, Name = "n", TypeName = "int" }], [[1], [2]]);
+        chart.CopyImage();
+        await chart.CopiedAsync([1]);
+        chart.Status.ShouldBe(T("Chart.Copied"));
+        chart.Label = null;
+        chart.Settings.LabelColumn.ShouldBeNull();
+
+        // Import: a key column of nvarchar(max) is narrowed; other types and non-key columns stay.
+        var column = new ImportColumn("a", "a", "nvarchar(max)");
+        column.IsKey = true;
+        column.TypeName.ShouldBe("nvarchar(450)");
+        var other = new ImportColumn("b", "b", "int") { IsKey = true };
+        other.TypeName.ShouldBe("int");
+        other.IsKey = false;
+        other.TypeName.ShouldBe("int");
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0050")]
+    public void A_table_without_a_schema_opens_in_the_preview_tab_by_its_name()
+    {
+        using var h = new Harness();
+        h.Services.Settings.Current.Tabs.PreviewTabs = true;
+        var source = new DataSource { Name = "flat", DriverId = "sqlserver", Host = "flat.invalid" };
+        h.Services.DataSources.Save(source);
+        var explorer = h.ViewModel.Factory.Explorer;
+        h.ViewModel.PreviewObject(new ObjectNode(new DataSourceNode(explorer, source), null, new DbObject(ObjectKind.Table, "items")));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>().Table.ShouldBe(new Dude.Sdk.Editing.TableRef(null, "items"));
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0008")]
+    public void Every_chart_type_draws_missing_values_and_no_data()
+    {
+        ChartData[] shapes =
+        [
+            new(["a", "b"], [new ChartSeries("s", [null, 2]), new ChartSeries("t", [null, null])]),
+            new(["a"], [new ChartSeries("s", [null])]),
+        ];
+        Draw(new ResultChart());
+        foreach (var kind in Enum.GetValues<ChartKind>())
+        {
+            foreach (var data in shapes)
+            {
+                Draw(new ResultChart { Kind = kind, Data = data });
+            }
+        }
+
+        static void Draw(ResultChart chart)
+        {
+            chart.Measure(new Size(400, 300));
+            chart.Arrange(new Rect(0, 0, 400, 300));
+            using var bitmap = new RenderTargetBitmap(new PixelSize(400, 300));
+            bitmap.Render(chart);
+        }
     }
 }
