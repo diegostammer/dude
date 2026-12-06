@@ -345,6 +345,7 @@
               <MenuItem Header="{l:Tr Tuning.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sqlserver-tuning" />
               <MenuItem Header="{l:Tr Assess.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sqlserver-assessment" />
               <MenuItem Header="{l:Tr Ssis.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="ssis-catalog" />
+              <MenuItem Header="{l:Tr Collector.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="data-collector" />
             </MenuItem>
             <MenuItem Header="{l:Tr Explorer.BackUp}" Command="{Binding BackUpCommand}" IsVisible="{Binding CanBackUp}" />
             <MenuItem Header="{l:Tr Explorer.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" />

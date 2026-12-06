@@ -177,7 +177,7 @@ public sealed partial class ReportsViewModel : SqlServerToolDocument
     }
 
     /// <summary>A standard report's column (named by a key) in the user's language; another report's as it is.</summary>
-    private static string Header(string column)
+    internal static string Header(string column)
     {
         var key = "MsReports.Col." + column;
         var text = Loc.Instance[key];

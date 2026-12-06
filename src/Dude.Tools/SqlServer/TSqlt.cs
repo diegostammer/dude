@@ -52,11 +52,83 @@ public static partial class TSqlt
 
     public const string Uninstall = "EXEC tSQLt.Uninstall";
 
-    /// <summary>The batches of a script, split at its GO lines (as sqlcmd splits them).</summary>
+    /// <summary>
+    /// The batches of a script, split at its GO lines as sqlcmd splits them: a GO inside a block comment, a string or a
+    /// quoted name does not end a batch.
+    /// </summary>
     public static IReadOnlyList<string> Batches(string script)
     {
         ArgumentNullException.ThrowIfNull(script);
-        return [.. GoLine().Split(script).Where(b => b.Trim().Length > 0)];
+        var batches = new List<string>();
+        var batch = new System.Text.StringBuilder();
+        var comments = 0; // block comments nest in T-SQL
+        char? quote = null; // ', " or ] while inside a string or a quoted name
+        foreach (var line in LineEnd().Split(script))
+        {
+            if (comments == 0 && quote is null && line.Trim().Equals("GO", StringComparison.OrdinalIgnoreCase))
+            {
+                Flush();
+                continue;
+            }
+
+            batch.Append(line);
+            for (var i = 0; i < line.Length; i++)
+            {
+                var c = line[i];
+                var next = i + 1 < line.Length ? line[i + 1] : '\0';
+                if (quote is { } closing)
+                {
+                    if (c == closing)
+                    {
+                        if (next == closing)
+                        {
+                            i++; // doubled: part of the text
+                        }
+                        else
+                        {
+                            quote = null;
+                        }
+                    }
+                }
+                else if (comments > 0)
+                {
+                    if (c == '/' && next == '*' || c == '*' && next == '/')
+                    {
+                        comments += c == '/' ? 1 : -1;
+                        i++;
+                    }
+                }
+                else if (c == '-' && next == '-')
+                {
+                    while (i + 1 < line.Length && line[i + 1] != '\n')
+                    {
+                        i++; // the rest of the line is a comment
+                    }
+                }
+                else if (c == '/' && next == '*')
+                {
+                    comments++;
+                    i++;
+                }
+                else if (c is '\'' or '"' or '[')
+                {
+                    quote = c == '[' ? ']' : c;
+                }
+            }
+        }
+
+        Flush();
+        return batches;
+
+        void Flush()
+        {
+            if (batch.ToString().Trim().Length > 0)
+            {
+                batches.Add(batch.ToString());
+            }
+
+            batch.Clear();
+        }
     }
 
     /// <summary>
@@ -115,6 +187,7 @@ public static partial class TSqlt
         return $"SELECT OBJECT_DEFINITION(OBJECT_ID({TSql.Literal(TSql.Name(test.Class) + "." + TSql.Name(test.Name))}))";
     }
 
-    [GeneratedRegex(@"^[ \t]*GO[ \t]*\r?$\n?", RegexOptions.Multiline | RegexOptions.IgnoreCase)]
-    private static partial Regex GoLine();
+    /// <summary>Splits after each line feed, keeping it with its line.</summary>
+    [GeneratedRegex(@"(?<=\n)")]
+    private static partial Regex LineEnd();
 }
