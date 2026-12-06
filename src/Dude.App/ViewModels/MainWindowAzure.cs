@@ -14,6 +14,7 @@ public sealed partial class MainWindowViewModel
         Creators[AzureExplorerViewModel.KindName] = _ => AzureExplorer();
         Creators[DeploymentViewModel.KindName] = _ => Deployment();
         Creators[DeployToAzureViewModel.KindName] = _ => new DeployToAzureViewModel(_services);
+        Creators[AzureStorageViewModel.KindName] = _ => AzureStorage();
         Creators[ManagedInstanceLinkViewModel.KindName] = _ => new ManagedInstanceLinkViewModel(_services);
         Creators[FirewallRuleViewModel.KindName] = _ => null; // a question about one connection, nothing to reopen
         _services.FirewallPrompt ??= AskFirewallAsync;
@@ -46,6 +47,16 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Opens (or brings forward) "Deploy a database to Azure SQL".</summary>
     public DeployToAzureViewModel OpenDeployToAzure() => (DeployToAzureViewModel)Factory.OpenDocument(new DeployToAzureViewModel(_services));
+
+    private AzureStorageViewModel AzureStorage()
+    {
+        var document = new AzureStorageViewModel(_services) { Dialogs = FileDialogs, Confirm = Confirm.AskAsync };
+        document.Storage.AskText = (title, text) => Prompt.AskAsync(title, text);
+        return document;
+    }
+
+    /// <summary>Opens (or brings forward) "Connect to Azure Storage".</summary>
+    public AzureStorageViewModel OpenAzureStorage() => (AzureStorageViewModel)Factory.OpenDocument(AzureStorage());
 
     /// <summary>Opens (or brings forward) the Managed Instance link wizard.</summary>
     public ManagedInstanceLinkViewModel OpenManagedInstanceLink() => (ManagedInstanceLinkViewModel)Factory.OpenDocument(new ManagedInstanceLinkViewModel(_services));

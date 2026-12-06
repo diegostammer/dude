@@ -3,6 +3,7 @@
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
              xmlns:c="using:Dude.App.Controls"
+             xmlns:v="using:Dude.App.Views"
              x:Class="Dude.App.Views.MsBackupView"
              x:DataType="vm:MsBackupViewModel">
   <DockPanel>
@@ -42,6 +43,13 @@
       <DockPanel IsVisible="{Binding ToDevice}">
         <TextBlock Text="{l:Tr MsBackup.Device}" Width="200" VerticalAlignment="Center" />
         <ComboBox ItemsSource="{Binding Devices}" SelectedItem="{Binding Device}" MinWidth="220" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr MsBackup.Device}" />
+      </DockPanel>
+      <Border IsVisible="{Binding ToUrl}" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="6" CornerRadius="3">
+        <v:StorageBrowserView DataContext="{Binding Storage}" />
+      </Border>
+      <DockPanel IsVisible="{Binding ToUrl}">
+        <TextBlock Text="{l:Tr MsBackup.UrlFile}" Width="200" VerticalAlignment="Center" />
+        <TextBox Text="{Binding UrlFile}" AutomationProperties.Name="{l:Tr MsBackup.UrlFile}" />
       </DockPanel>
       <DockPanel IsVisible="{Binding ToUrl}">
         <TextBlock Text="URL" Width="200" VerticalAlignment="Center" />

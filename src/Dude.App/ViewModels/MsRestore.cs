@@ -81,17 +81,34 @@ public sealed partial class MsRestoreViewModel : AdminDocument
     {
         SourceDatabase = database;
         TargetDatabase = database ?? string.Empty;
+        Storage = new StorageBrowserViewModel(services, allowS3: true) { RunStatements = statements => RunAsync(statements, "Storage.CreateCredential") };
+        Storage.CheckedChanged += (_, _) =>
+        {
+            if (FromUrl)
+            {
+                BackupFiles = string.Join("\n", Storage.CheckedUrls);
+            }
+        };
     }
+
+    /// <summary>The storage account (or S3 store) backups to URL are browsed in, and SQL Server's credential for it.</summary>
+    public StorageBrowserViewModel Storage { get; }
+
+    /// <summary>The backup sets come from blobs ticked in the storage browser.</summary>
+    public bool FromUrl => SourceKind == "URL";
+
+    /// <summary>The file list (typed paths, or the URLs of the ticked blobs).</summary>
+    public bool FromFiles => SourceKind != "HISTORY";
 
     public override string ObjectKey => $"{Kind}:{Source.Id:N}";
 
     protected override string? TitleFor(DataSource source) => Loc.Instance.Format("MsRestore.Title", source.Name);
 
     /// <summary>Where the backup sets come from: the server's backup history of a database, or backup files.</summary>
-    public IReadOnlyList<string> SourceKinds { get; } = ["HISTORY", "FILES"];
+    public IReadOnlyList<string> SourceKinds { get; } = ["HISTORY", "FILES", "URL"];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FromHistory))]
+    [NotifyPropertyChangedFor(nameof(FromHistory), nameof(FromUrl), nameof(FromFiles))]
     public partial string SourceKind { get; set; } = "HISTORY";
 
     public bool FromHistory => SourceKind == "HISTORY";
@@ -407,7 +424,7 @@ public sealed partial class MsRestoreViewModel : AdminDocument
         List<MsBackupSet> sets = [];
         foreach (var file in MsBackupViewModel.Lines(BackupFiles))
         {
-            var media = file.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? $"URL = {S(file)}" : $"DISK = {S(file)}";
+            var media = Dude.Tools.SqlServer.BackupUrls.IsUrl(file) ? $"URL = {S(file)}" : $"DISK = {S(file)}";
             var header = await MySqlQueries.TableAsync(session, $"RESTORE HEADERONLY FROM {media};").ConfigureAwait(true);
             int Column(string name) => header.Columns.ToList().IndexOf(name);
             foreach (var row in header.Rows)

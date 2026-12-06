@@ -26,7 +26,37 @@ public sealed partial class MsBackupViewModel : AdminDocument
         : base(services, source, KindName, id ?? $"{KindName}:{source.Id:N}", Loc.Instance.Format("MsBackup.Title", source.Name))
     {
         Database = database;
+        Storage = new StorageBrowserViewModel(services, allowS3: false) { RunStatements = statements => RunAsync(statements, "Storage.CreateCredential") };
+        Storage.ContainerChanged += (_, _) => ComposeUrl();
+        Storage.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(StorageBrowserViewModel.Region))
+            {
+                OnPropertyChanged(nameof(Script));
+            }
+        };
     }
+
+    /// <summary>The storage account (or S3 store) a backup to URL goes to, and SQL Server's credential for it.</summary>
+    public StorageBrowserViewModel Storage { get; }
+
+    /// <summary>The blob a backup to URL writes, in the container chosen in the browser.</summary>
+    [ObservableProperty]
+    public partial string UrlFile { get; set; } = string.Empty;
+
+    partial void OnUrlFileChanged(string value) => ComposeUrl();
+
+    /// <summary>The URL of the file in the chosen container (a URL typed by hand stays until a container is chosen).</summary>
+    private void ComposeUrl()
+    {
+        if (Storage.ContainerUrl is { Length: > 0 } container && UrlFile.Trim().Length > 0)
+        {
+            Url = $"{container}/{UrlFile.Trim()}";
+        }
+    }
+
+    /// <summary>The URL is an S3 object: no INIT/NOINIT, a region, and the access key credential.</summary>
+    public bool IsS3 => ToUrl && Dude.Tools.SqlServer.BackupUrls.IsS3(Url);
 
     public override string ObjectKey => $"{Kind}:{Source.Id:N}";
 
@@ -74,7 +104,7 @@ public sealed partial class MsBackupViewModel : AdminDocument
     public partial string? Device { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Script))]
+    [NotifyPropertyChangedFor(nameof(Script), nameof(IsS3))]
     public partial string Url { get; set; } = string.Empty;
 
     /// <summary>The credentials of the server; empty when the URL's container has a shared access signature credential.</summary>
@@ -167,6 +197,7 @@ public sealed partial class MsBackupViewModel : AdminDocument
         if (value is not null && !Quiet)
         {
             Files = DefaultFile(value);
+            UrlFile = Path.GetFileName(Files.Replace('\\', '/'));
             _ = RefreshAsync();
         }
     }
@@ -176,6 +207,7 @@ public sealed partial class MsBackupViewModel : AdminDocument
         if (Database is { } database && !Quiet)
         {
             Files = DefaultFile(database);
+            UrlFile = Path.GetFileName(Files.Replace('\\', '/'));
         }
     }
 
@@ -215,10 +247,25 @@ public sealed partial class MsBackupViewModel : AdminDocument
                 with.Add("COPY_ONLY");
             }
 
-            with.Add(MediaMode == "NOINIT" ? "NOINIT" : "INIT");
+            if (ToUrl)
+            {
+                if (MediaMode != "NOINIT")
+                {
+                    with.Add("FORMAT"); // a blob or object is written whole: overwriting it is FORMAT
+                }
+            }
+            else
+            {
+                with.Add(MediaMode == "NOINIT" ? "NOINIT" : "INIT");
+            }
+
             if (IsFormat)
             {
-                with.Add("FORMAT");
+                if (!ToUrl)
+                {
+                    with.Add("FORMAT");
+                }
+
                 if (MediaName.Trim().Length > 0)
                 {
                     with.Add($"MEDIANAME = {S(MediaName.Trim())}");
@@ -256,9 +303,14 @@ public sealed partial class MsBackupViewModel : AdminDocument
                 with.Add($"ENCRYPTION (ALGORITHM = {Algorithm}, {Encryptor})");
             }
 
-            if (ToUrl && Credential is { Length: > 0 } credential)
+            if (ToUrl && !IsS3 && Credential is { Length: > 0 } credential)
             {
                 with.Add($"CREDENTIAL = {S(credential)}");
+            }
+
+            if (IsS3 && Storage.Region.Trim() is { Length: > 0 } region && region != "us-east-1")
+            {
+                with.Add($"BACKUP_OPTIONS = {S("{\"s3\": {\"region\": \"" + region + "\"}}")}");
             }
 
             if (IsLog && LogOption.Length > 0)
@@ -272,7 +324,7 @@ public sealed partial class MsBackupViewModel : AdminDocument
             {
                 statements.Add($"""
                     DECLARE @position int = (SELECT TOP (1) position FROM msdb.dbo.backupset WHERE database_name = {S(Database)} ORDER BY backup_set_id DESC);
-                    RESTORE VERIFYONLY FROM {Target} WITH FILE = @position{(Checksum ? ", CHECKSUM" : string.Empty)}{(ToUrl && Credential is { Length: > 0 } c ? $", CREDENTIAL = {S(c)}" : string.Empty)};
+                    RESTORE VERIFYONLY FROM {Target} WITH FILE = @position{(Checksum ? ", CHECKSUM" : string.Empty)}{(ToUrl && !IsS3 && Credential is { Length: > 0 } c ? $", CREDENTIAL = {S(c)}" : string.Empty)};
                     """);
             }
 
@@ -297,7 +349,9 @@ public sealed partial class MsBackupViewModel : AdminDocument
                     UNION ALL SELECT CONCAT('SERVER CERTIFICATE = ', QUOTENAME(name)) COLLATE DATABASE_DEFAULT, 'encryptor' FROM master.sys.certificates WHERE name NOT LIKE '##%' AND pvt_key_encryption_type = 'MK'
                     UNION ALL SELECT CONCAT('SERVER ASYMMETRIC KEY = ', QUOTENAME(name)) COLLATE DATABASE_DEFAULT, 'encryptor' FROM master.sys.asymmetric_keys WHERE name NOT LIKE '##%'
                     UNION ALL SELECT COALESCE(CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000)), CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000))) COLLATE DATABASE_DEFAULT, 'folder'
+                    UNION ALL SELECT CAST(SERVERPROPERTY('ProductMajorVersion') AS nvarchar(10)) COLLATE DATABASE_DEFAULT, 'major'
                     """).ConfigureAwait(true);
+                Storage.AllowS3(Number(choices.Rows.First(r => r[1] == "major")[0], 0) >= 16); // backups to S3 from SQL Server 2022 on
                 Fill(Databases, choices, "db");
                 Fill(Devices, choices, "device");
                 Fill(Credentials, choices, "credential");
@@ -308,6 +362,7 @@ public sealed partial class MsBackupViewModel : AdminDocument
                 Encryptor ??= Encryptors.FirstOrDefault();
                 Database = Database is { } chosen && Databases.Contains(chosen) ? chosen : Databases.FirstOrDefault(d => !MsCategories.IsSystem(d)) ?? "master";
                 Files = DefaultFile(Database);
+                UrlFile = Path.GetFileName(Files.Replace('\\', '/'));
             }
             finally
             {
@@ -354,6 +409,11 @@ public sealed partial class MsBackupViewModel : AdminDocument
             var done = await RunAsync(Statements, "MsBackup.Run").ConfigureAwait(true);
             if (done)
             {
+                if (ToUrl)
+                {
+                    UrlFile = Path.GetFileName(DefaultFile(database).Replace('\\', '/'));
+                }
+
                 Services.Notifications.Post(Loc.Instance["MsBackup.Run"], Loc.Instance.Format("MsBackup.Finished", BackupType, database, clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.CurrentCulture)), NotificationSeverity.Success, KindName);
                 Files = DefaultFile(database);
             }

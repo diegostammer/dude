@@ -421,7 +421,12 @@ public sealed partial class SqlProjectsToolViewModel : Tool
     }
 
     [RelayCommand]
-    public void DataTierTasks() => OpenDocument(new SqlDacViewModel(_services) { Dialogs = Dialogs });
+    public void DataTierTasks()
+    {
+        var document = new SqlDacViewModel(_services) { Dialogs = Dialogs };
+        document.Storage.AskText = AskText;
+        OpenDocument(document);
+    }
 
     /// <summary>Works on the node's project (from its menu) or the selected one (from the toolbar).</summary>
     private void WithProject(SqlProjectNode? node, Action<SqlProject> work)

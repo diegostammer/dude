@@ -28,6 +28,72 @@ public sealed partial class SqlDacViewModel : DudeDocument
         Source = Sources.FirstOrDefault();
         TargetSource = Source;
         Target = SqlPlatform.All[4];
+        Storage = new StorageBrowserViewModel(services);
+        Storage.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(StorageBrowserViewModel.SelectedItem) && Storage.SelectedItem is { } item)
+            {
+                BacpacBlob = item.Name;
+            }
+        };
+    }
+
+    /// <summary>The storage account (or S3 store) BACPAC files are exported to and imported from.</summary>
+    public StorageBrowserViewModel Storage { get; }
+
+    /// <summary>The blob a BACPAC is exported to or imported from (empty: the database's name).</summary>
+    [ObservableProperty]
+    public partial string BacpacBlob { get; set; } = string.Empty;
+
+    private string Blob => BacpacBlob.Trim() is { Length: > 0 } blob ? blob : Db + ".bacpac";
+
+    /// <summary>Exports a BACPAC to DUDE's cache, then uploads it to the chosen container.</summary>
+    [RelayCommand]
+    public Task ExportToStorageAsync() => RunAsync(async connection =>
+    {
+        var file = CacheFile();
+        try
+        {
+            await DacTasks.ExportBacpacAsync(connection, Db, file).ConfigureAwait(true);
+            await using var stream = System.IO.File.OpenRead(file);
+            await Storage.Client().UploadAsync(Storage.Container!, Blob, stream).ConfigureAwait(true);
+        }
+        finally
+        {
+            System.IO.File.Delete(file);
+        }
+
+        await Storage.RefreshItems().ConfigureAwait(true);
+        return Loc.Instance.Format("Dac.Exported", Storage.Store.ObjectUrl(Storage.Container!, Blob));
+    });
+
+    /// <summary>Downloads the BACPAC blob to DUDE's cache, then imports it as the database.</summary>
+    [RelayCommand]
+    public Task ImportFromStorageAsync() => RunAsync(async connection =>
+    {
+        var file = CacheFile();
+        try
+        {
+            await using (var stream = System.IO.File.Create(file))
+            {
+                await Storage.Client().DownloadAsync(Storage.Container!, Blob, stream).ConfigureAwait(true);
+            }
+
+            await DacTasks.ImportBacpacAsync(file, connection, Db).ConfigureAwait(true);
+        }
+        finally
+        {
+            System.IO.File.Delete(file);
+        }
+
+        return Loc.Instance.Format("Dac.Imported", Db);
+    });
+
+    private string CacheFile()
+    {
+        var folder = Path.Combine(_services.Paths.Cache, "bacpac-storage");
+        Directory.CreateDirectory(folder);
+        return Path.Combine(folder, Guid.NewGuid().ToString("N") + ".bacpac");
     }
 
     /// <summary>Every task is a tab of its own.</summary>

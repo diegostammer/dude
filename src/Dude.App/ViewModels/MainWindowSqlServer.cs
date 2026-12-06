@@ -80,6 +80,7 @@ public sealed partial class MainWindowViewModel
     private MsBackupViewModel MsBackup(DataSource source, string? database, string? id = null)
     {
         var document = Admin(new MsBackupViewModel(_services, source, database, id));
+        document.Storage.AskText = (title, text) => Prompt.AskAsync(title, text);
         document.CopyRequested += (_, text) => CopyToClipboard(text);
         document.ScriptRequested += (_, sql) => OpenConsole(document.Source, sql);
         document.JobRequested += (_, request) => OpenJob(document.Source, request);
@@ -89,6 +90,7 @@ public sealed partial class MainWindowViewModel
     private MsRestoreViewModel MsRestore(DataSource source, string? database, string? id = null)
     {
         var document = Admin(new MsRestoreViewModel(_services, source, database, id));
+        document.Storage.AskText = (title, text) => Prompt.AskAsync(title, text);
         document.CopyRequested += (_, text) => CopyToClipboard(text);
         document.ScriptRequested += (_, sql) => OpenConsole(document.Source, sql);
         document.JobRequested += (_, request) => OpenJob(document.Source, request);

@@ -31,6 +31,7 @@ public static class ConnectionCommands
     public const string DeployId = "connections.deploy";
     public const string DeployToAzureId = "connections.deployToAzure";
     public const string ManagedInstanceLinkId = "connections.managedInstanceLink";
+    public const string AzureStorageId = "connections.azureStorage";
 
     /// <summary>Notification group of the password vault.</summary>
     public const string Group = "vault";
@@ -60,6 +61,7 @@ public static class ConnectionCommands
         Add(AzureExplorerId, "Cmd.AzureExplorer", m => m.OpenAzureExplorer(), "azure", "subscription", "fabric", "power bi", "datamart", "synapse", "managed instance", "arc");
         Add(DeployId, "Cmd.Deploy", m => m.OpenDeployment(), "container", "docker", "sql server", "azure sql", "emulator", "virtual machine", "sql edge", "arc");
         Add(DeployToAzureId, "Cmd.DeployToAzure", m => m.OpenDeployToAzure(), "bacpac", "migrate", "azure sql", "export", "import");
+        Add(AzureStorageId, "Cmd.AzureStorage", m => m.OpenAzureStorage(), "blob", "storage account", "container", "s3", "minio", "upload", "download", "sas");
         Add(ManagedInstanceLinkId, "Cmd.ManagedInstanceLink", m => m.OpenManagedInstanceLink(), "azure", "managed instance", "availability group", "replicate", "failover");
         services.Vault.MasterPasswordNeeded += (_, _) => Dispatcher.UIThread.Post(() => _ = UnlockAsync(active()));
     }

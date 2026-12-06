@@ -18,6 +18,17 @@ public enum AzureResourceKind
     ArcPostgreSql,
 }
 
+/// <summary>A storage account of a subscription, with its blob endpoint (https://name.blob.suffix/).</summary>
+public sealed record AzureStorageAccount(string Name, string Id, string BlobEndpoint)
+{
+    /// <summary>The storage suffix of its cloud (core.windows.net), from the blob endpoint.</summary>
+    public string Suffix => Uri.TryCreate(BlobEndpoint, UriKind.Absolute, out var url) && url.Host.IndexOf(".blob.", StringComparison.OrdinalIgnoreCase) is > 0 and var at
+        ? url.Host[(at + 6)..]
+        : "core.windows.net";
+
+    public override string ToString() => Name;
+}
+
 /// <summary>A subscription a tenant's account sees.</summary>
 public sealed record AzureSubscription(string Id, string Name, string TenantId)
 {
@@ -93,6 +104,7 @@ public sealed class ArmClient(CloudRest rest)
     public const string ArcApi = "2023-01-15-preview";
     public const string ResourcesApi = "2021-04-01";
     public const string LinkApi = "2023-08-01-preview";
+    public const string StorageApi = "2023-01-01";
 
     /// <summary>The directories the signed-in account can use.</summary>
     public async Task<IReadOnlyList<AzureTenant>> TenantsAsync(CancellationToken cancellationToken = default) =>
@@ -269,6 +281,20 @@ public sealed class ArmClient(CloudRest rest)
         };
         await rest.SendAndWaitAsync(HttpMethod.Put, $"{server.Id}/firewallRules/{Uri.EscapeDataString(rule)}?api-version={api}",
             new JsonObject { ["properties"] = new JsonObject { ["startIpAddress"] = start, ["endIpAddress"] = end } }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The storage accounts of a subscription: name, resource id and blob endpoint.</summary>
+    public async Task<IReadOnlyList<AzureStorageAccount>> StorageAccountsAsync(string subscription, CancellationToken cancellationToken = default) =>
+        [.. (await rest.ListAsync($"subscriptions/{subscription}/providers/Microsoft.Storage/storageAccounts?api-version={StorageApi}", cancellationToken).ConfigureAwait(false))
+            .Select(a => new AzureStorageAccount((string)a["name"]!, (string)a["id"]!, (string?)a["properties"]?["primaryEndpoints"]?["blob"] ?? string.Empty))
+            .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>The first access key of a storage account (the caller needs the listKeys action on it).</summary>
+    public async Task<string> StorageKeyAsync(AzureStorageAccount account, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        var keys = await rest.SendAndWaitAsync(HttpMethod.Post, $"{account.Id}/listKeys?api-version={StorageApi}", null, cancellationToken).ConfigureAwait(false);
+        return (string?)keys?["keys"]?[0]?["value"] ?? throw new CloudServiceException(account.Name);
     }
 
     /// <summary>The Azure regions of a subscription (name, display name).</summary>

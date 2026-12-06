@@ -3,6 +3,7 @@
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
              xmlns:c="using:Dude.App.Controls"
+             xmlns:v="using:Dude.App.Views"
              x:Class="Dude.App.Views.MsRestoreView"
              x:DataType="vm:MsRestoreViewModel">
   <DockPanel>
@@ -31,7 +32,10 @@
         <TextBlock Text="{l:Tr Console.Database}" Width="200" VerticalAlignment="Center" />
         <ComboBox ItemsSource="{Binding SourceDatabases}" SelectedItem="{Binding SourceDatabase}" MinWidth="220" HorizontalAlignment="Left" AutomationProperties.Name="{l:Tr MsRestore.SourceDatabase}" />
       </DockPanel>
-      <DockPanel IsVisible="{Binding !FromHistory}">
+      <Border IsVisible="{Binding FromUrl}" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="6" CornerRadius="3">
+        <v:StorageBrowserView DataContext="{Binding Storage}" />
+      </Border>
+      <DockPanel IsVisible="{Binding FromFiles}">
         <TextBlock Text="{l:Tr DataSource.Files}" Width="200" VerticalAlignment="Center" />
         <Button DockPanel.Dock="Right" Command="{Binding ReadFilesCommand}" Content="{l:Tr MsRestore.ReadFiles}" AutomationProperties.Name="{l:Tr MsRestore.ReadFiles}" Margin="4,0,0,0" />
         <TextBox Text="{Binding BackupFiles}" AcceptsReturn="True" MinHeight="48" AutomationProperties.Name="{l:Tr DataSource.Files}" />

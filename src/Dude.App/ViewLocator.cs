@@ -32,6 +32,7 @@ public sealed class ViewLocator : IDataTemplate
         [typeof(FirewallRuleViewModel)] = () => new FirewallRuleView(),
         [typeof(DeploymentViewModel)] = () => new DeploymentView(),
         [typeof(DeployToAzureViewModel)] = () => new DeployToAzureView(),
+        [typeof(AzureStorageViewModel)] = () => new AzureStorageView(),
         [typeof(ManagedInstanceLinkViewModel)] = () => new ManagedInstanceLinkView(),
         [typeof(DataSourcesManagerViewModel)] = () => new DataSourcesManagerView(),
         [typeof(DefinitionDocumentViewModel)] = () => new DefinitionView(),

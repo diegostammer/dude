@@ -10,7 +10,7 @@ namespace Dude.Testing;
 /// named by DUDE_TEST_MSSQL_SERVER ("host,port", sa's password in DUDE_TEST_MSSQL_PASSWORD). Each test makes its own
 /// databases and drops them. SQL Server Agent runs in it, and Always On is enabled (a one-node availability group). Shared by the tools tests and the app tests (linked into both).
 /// </summary>
-public sealed class SqlServerTestServer : IAsyncLifetime
+public class SqlServerTestServer : IAsyncLifetime
 {
     public const string Password = "Dude-test-2026";
 
@@ -45,7 +45,7 @@ public sealed class SqlServerTestServer : IAsyncLifetime
     {
         if (External is null)
         {
-            _container = new ContainerBuilder(Image)
+            _container = (await ConfigureAsync(new ContainerBuilder(Image)))
                 .WithName($"dude-test-ms-{Guid.NewGuid():N}"[..24])
                 .WithEnvironment("ACCEPT_EULA", "Y")
                 .WithEnvironment("MSSQL_SA_PASSWORD", Password)
@@ -73,6 +73,12 @@ public sealed class SqlServerTestServer : IAsyncLifetime
         }
     }
 
+    /// <summary>Lets a server for other tests add to its container (a network, files) and start what it needs first.</summary>
+    protected virtual Task<ContainerBuilder> ConfigureAsync(ContainerBuilder builder) => Task.FromResult(builder);
+
+    /// <summary>Stops what <see cref="ConfigureAsync"/> started, after the server.</summary>
+    protected virtual ValueTask StoppedAsync() => ValueTask.CompletedTask;
+
     public async ValueTask DisposeAsync()
     {
         if (_container is not null)
@@ -80,6 +86,9 @@ public sealed class SqlServerTestServer : IAsyncLifetime
             await _container.DisposeAsync();
             _container = null;
         }
+
+        await StoppedAsync();
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>Runs T-SQL (batches split on GO lines) as sa.</summary>

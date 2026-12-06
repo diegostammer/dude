@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Dude.App.ViewModels"
              xmlns:l="using:Dude.App.Localization"
+             xmlns:v="using:Dude.App.Views"
              xmlns:core="using:Dude.Core.Connections"
              xmlns:sql="using:Dude.Tools.SqlServer"
              x:Class="Dude.App.Views.SqlDacView"
@@ -80,6 +81,13 @@
           <WrapPanel ItemSpacing="6" LineSpacing="6">
             <Button Content="{l:Tr Dac.Export}" Command="{Binding ExportBacpacCommand}" AutomationProperties.Name="{l:Tr Dac.Export}" />
             <Button Content="{l:Tr Dac.Import}" Command="{Binding ImportBacpacCommand}" AutomationProperties.Name="{l:Tr Dac.Import}" />
+          </WrapPanel>
+          <TextBlock Classes="section" Text="{l:Tr Storage.Account}" Margin="0,10,0,0" />
+          <v:StorageBrowserView DataContext="{Binding Storage}" />
+          <WrapPanel ItemSpacing="6" LineSpacing="6">
+            <TextBox Text="{Binding BacpacBlob}" Width="300" PlaceholderText="{l:Tr Dac.BacpacBlob}" AutomationProperties.Name="{l:Tr Dac.BacpacBlob}" />
+            <Button Content="{l:Tr Dac.ExportToStorage}" Command="{Binding ExportToStorageCommand}" IsEnabled="{Binding Storage.HasContainer}" AutomationProperties.Name="{l:Tr Dac.ExportToStorage}" />
+            <Button Content="{l:Tr Dac.ImportFromStorage}" Command="{Binding ImportFromStorageCommand}" IsEnabled="{Binding Storage.HasContainer}" AutomationProperties.Name="{l:Tr Dac.ImportFromStorage}" />
           </WrapPanel>
           <TextBlock Classes="section" Text="{l:Tr Dac.Copy}" Margin="0,10,0,0" />
           <WrapPanel ItemSpacing="6" LineSpacing="6">
