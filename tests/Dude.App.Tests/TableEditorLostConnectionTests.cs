@@ -75,4 +75,33 @@ public class TableEditorLostConnectionTests(PostgresUi pg) : IAsyncDisposable
         editor.Buffer!.HasChanges.ShouldBeTrue();
         editor.RevertAll();
     }
+
+    [AvaloniaFact]
+    [Feature("DATA-0001")]
+    public async Task A_commit_the_server_refuses_keeps_the_change_pending()
+    {
+        using var h = new Harness();
+        var added = pg.Add(h);
+        await h.RunSql(added, $"""
+            DROP SCHEMA IF EXISTS {Schema} CASCADE;
+            CREATE SCHEMA {Schema};
+            CREATE TABLE {Schema}.p (id int PRIMARY KEY);
+            INSERT INTO {Schema}.p VALUES (1);
+            CREATE TABLE {Schema}.t (id int PRIMARY KEY, ref int REFERENCES {Schema}.p (id) DEFERRABLE INITIALLY DEFERRED);
+            INSERT INTO {Schema}.t VALUES (1, 1);
+            """);
+        var source = h.Services.DataSources.Save(added with { TransactionMode = TransactionMode.Auto });
+        var editor = new TableEditorViewModel(h.Services, source, new TableRef(Schema, "t"));
+        await editor.ReloadAsync();
+        editor.StatusIsError.ShouldBeFalse(editor.Status);
+
+        // The update runs; its foreign key, checked at the commit, refuses it: the change stays pending.
+        editor.Rows[0][1] = "2";
+        await editor.SubmitAsync();
+        editor.StatusIsError.ShouldBeTrue();
+        editor.Status.ShouldNotBeNull().ShouldContain("foreign key");
+        editor.Buffer!.HasChanges.ShouldBeTrue();
+        editor.RevertAll();
+        await h.Services.Connections.DisconnectAllAsync();
+    }
 }

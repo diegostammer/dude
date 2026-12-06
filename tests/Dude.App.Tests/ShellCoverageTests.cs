@@ -330,6 +330,11 @@ public class ShellCoverageTests
         new ViewLocator().Build("not a view model").ShouldBeNull();
         Converters.EnumEquals.ConvertBack(false, typeof(object), PaletteMode.All, System.Globalization.CultureInfo.InvariantCulture)
             .ShouldBe(Avalonia.Data.BindingOperations.DoNothing);
+
+        // A file that is not an image shows no picture.
+        var notImage = Path.Combine(h.Root, "not-an-image.png");
+        File.WriteAllText(notImage, "plain text");
+        Converters.PathToBitmap.Convert(notImage, typeof(object), null, System.Globalization.CultureInfo.InvariantCulture).ShouldBeNull();
     }
 
     [AvaloniaFact]

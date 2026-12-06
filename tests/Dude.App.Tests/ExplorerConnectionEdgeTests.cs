@@ -60,6 +60,19 @@ public class ExplorerConnectionEdgeTests(PostgresUi pg)
         explorer.Selected = explorer.Roots.SelectMany(r => r.SelfAndDescendants()).OfType<DataSourceNode>().Single(n => n.Source.Id == saved.Id);
         await explorer.DisconnectCommand.ExecuteAsync(null);
         connection.Session.TransactionStatus.ShouldBe(Sdk.Sessions.TransactionStatus.Idle);
+
+        // Asked: cancelled keeps the transaction open, a commit ends it.
+        connection = await h.Services.Connections.OpenAsync(saved, h.Services.DataSources);
+        await foreach (var _ in connection.Session.ExecuteAsync("BEGIN; CREATE TEMP TABLE kept (id int)"))
+        {
+        }
+
+        explorer.Choose = (_, _, answers) => Task.FromResult(answers.Count - 1);
+        await explorer.DisconnectCommand.ExecuteAsync(null);
+        connection.Session.TransactionStatus.ShouldNotBe(Sdk.Sessions.TransactionStatus.Idle);
+        explorer.Choose = (_, _, _) => Task.FromResult(0);
+        await explorer.DisconnectCommand.ExecuteAsync(null);
+        connection.Session.TransactionStatus.ShouldBe(Sdk.Sessions.TransactionStatus.Idle);
         await h.Services.Connections.DisconnectAllAsync();
     }
 }

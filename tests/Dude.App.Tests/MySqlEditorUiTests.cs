@@ -370,6 +370,12 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         u.TypeInto(u.Find<TextBox>(T("Help.Search")), "nothing_like_this");
         u.Click(u.Find<Button>(T("Help.Find")));
         await Until(() => browser.Status == Loc("Help.NothingFound", "nothing_like_this"), "nothing found");
+
+        // A topic entry that names several topics leaves the list as it is.
+        var shown = browser.Entries.ToList();
+        browser.SelectedEntry = new Dude.App.Services.HelpEntry("CONCAT%", false);
+        await Until(() => browser.Status is null, "the topics found");
+        browser.Entries.ShouldBe(shown);
         u.Click(u.Find<Button>(T("Help.Contents")));
         await Until(() => browser.Location == "contents", "the contents");
         await h.Services.Connections.DisconnectAllAsync();

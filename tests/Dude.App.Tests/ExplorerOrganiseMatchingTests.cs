@@ -130,4 +130,63 @@ public class ExplorerOrganiseMatchingTests
         var rows = explorer.VirtualFolders(source, "db.s", [new ObjectNode(source, null, table)]);
         rows.OfType<VirtualFolderNode>().Select(f => f.Path).ShouldBe(["b"]);
     }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0133", "EXPL-0218")]
+    public async Task Tags_are_set_found_and_coloured_for_their_own_object_only()
+    {
+        using var h = new Harness();
+        var (explorer, source, schema, table, answers) = Explorer(h);
+        ExplorerSettings Options() => h.Services.Settings.Current.Explorer; // saving composes the settings anew
+        var id = source.Source.Id;
+        ObjectTags[] others =
+        [
+            new(Guid.NewGuid(), null, ["db", "s", "t"], "Table", ["other source"]),
+            new(id, "otherdb", ["db", "s", "t"], "Table", ["other database"]),
+            new(id, null, ["db", "s", "t"], "View", ["other kind"]),
+            new(id, null, ["db", "s", "u"], "Table", ["other path"]),
+        ];
+        Options().ObjectTags.AddRange(others);
+        Options().ObjectTags.Add(new ObjectTags(id, null, ["db", "s", "t"], "Table", ["old"]));
+
+        // The filter asks for a tag only after "#" and a name.
+        foreach (var (filter, tag) in new[] { ("#", (string?)null), ("ab", null), ("# hot ", "hot") })
+        {
+            explorer.Filter = filter;
+            explorer.TagFilter.ShouldBe(tag);
+        }
+
+        explorer.Filter = string.Empty;
+
+        // A data source carries a tag itself or through one of its own objects.
+        explorer.HasTag(source.Source with { Tags = ["Mine"] }, "mine").ShouldBeTrue();
+        explorer.HasTag(source.Source, "old").ShouldBeTrue();
+        explorer.HasTag(source.Source, "other source").ShouldBeFalse();
+        explorer.HasTag(source.Source, "nothing").ShouldBeFalse();
+
+        // Nothing taggable selected: nothing asked.
+        explorer.Selected = new FolderNode("f");
+        await explorer.EditTagsCommand.ExecuteAsync(null);
+        await explorer.ChooseTagColorCommand.ExecuteAsync(null);
+
+        // The table's tags replaced: the others stay.
+        explorer.Selected = new ObjectNode(source, null, table);
+        answers.Enqueue("#new, new, , fresh");
+        await explorer.EditTagsCommand.ExecuteAsync(null);
+        static string Key(ObjectTags t) => $"{t.DataSourceId}|{t.Database}|{t.Kind}|{string.Join('.', t.Path)}|{string.Join(',', t.Tags)}";
+        Options().ObjectTags.Select(Key).ShouldBe([.. others.Select(Key), Key(new ObjectTags(id, null, ["db", "s", "t"], "Table", ["new", "fresh"]))], ignoreOrder: true);
+
+        // Colours: asked which tag of several, then the colour; one tag needs no question.
+        var chosen = new Queue<int>([1]);
+        explorer.Choose = (_, _, _) => Task.FromResult(chosen.Dequeue());
+        explorer.AskAppearance = (_, _, _, _) => Task.FromResult<Appearance?>(new Appearance("#123456", null));
+        await explorer.ChooseTagColorCommand.ExecuteAsync(null);
+        explorer.TagColor("fresh").ShouldBe("#123456");
+        explorer.Selected = source;
+        h.Services.DataSources.Save(source.Source with { Tags = ["solo"] });
+        explorer.Selected = explorer.Roots.SelectMany(r => r.SelfAndDescendants()).OfType<DataSourceNode>().First(n => n.Source.Id == id);
+        await explorer.ChooseTagColorCommand.ExecuteAsync(null);
+        explorer.TagColor("solo").ShouldBe("#123456");
+        chosen.ShouldBeEmpty();
+    }
 }
