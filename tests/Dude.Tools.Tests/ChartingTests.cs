@@ -65,6 +65,7 @@ public class ChartingTests
         // One series of a few non-negative parts: a pie; with a negative part, bars.
         Charting.Suggest(Columns, Rows, settings with { ValueColumns = [1] }).ShouldBe(ChartKind.Pie);
         Charting.Suggest(Columns, [["a", -1m, 1]], settings with { ValueColumns = [1] }).ShouldBe(ChartKind.Bar);
+        Charting.Suggest(Columns, [["a", null, 1], ["b", 2m, 1]], settings with { ValueColumns = [1] }).ShouldBe(ChartKind.Pie, "an empty part is not negative");
         Charting.Suggest(Columns, [], settings with { ValueColumns = [1] }).ShouldBe(ChartKind.Bar);
         Charting.Suggest(Columns, [.. Enumerable.Range(0, 9).Select(i => new object?[] { "r", (decimal)i, i })], settings with { ValueColumns = [1] }).ShouldBe(ChartKind.Bar);
 

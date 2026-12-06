@@ -222,7 +222,7 @@ public class SqlScriptRestoreTests
         session.Executed.Select(e => e.Sql).ShouldBe(["CREATE TABLE a (id int)", "bad one", "INSERT INTO a VALUES (1)"]);
         progress.Count.ShouldBe(3);
         log.ShouldContain("ERROR (line 3): syntax error");
-        (await SqlScriptRestore.RunAsync(new RecordingSession(), "SELECT 1;", PostgresDialect.Instance, Options(), cancellationToken: Ct)).Errors.ShouldBe(0);
+        (await SqlScriptRestore.RunAsync(new RecordingSession { ReportsRows = true }, "SELECT 1;", PostgresDialect.Instance, Options(), cancellationToken: Ct)).Errors.ShouldBe(0);
     }
 
     [Fact]

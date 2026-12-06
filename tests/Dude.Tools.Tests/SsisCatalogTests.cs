@@ -38,6 +38,7 @@ public sealed class SsisCatalogTests
         SsisCatalog.CreateVariable("F", "Prod", new SsisVariable(0, "Retries", "Int32", true, null, "How often"), "3").ShouldBe(
             "DECLARE @value sql_variant = CAST(N'3' AS int);\nEXEC SSISDB.catalog.create_environment_variable @folder_name = N'F', @environment_name = N'Prod', "
             + "@variable_name = N'Retries', @data_type = N'Int32', @sensitive = 1, @value = @value, @description = N'How often';");
+        SsisCatalog.CreateVariable("F", "Prod", new SsisVariable(0, "Retries", "Int32", false, null, "How often"), "3").ShouldContain("@sensitive = 0,");
         SsisCatalog.DeleteVariable("F", "Prod", "Retries").ShouldBe("EXEC SSISDB.catalog.delete_environment_variable @folder_name = N'F', @environment_name = N'Prod', @variable_name = N'Retries';");
         SsisCatalog.SetParameter("F", "Sales", ProjectParameter, "sql01", null).ShouldBe(
             "DECLARE @value sql_variant = CAST(N'sql01' AS nvarchar(4000));\nEXEC SSISDB.catalog.set_object_parameter_value @object_type = 20, @folder_name = N'F', @project_name = N'Sales', "

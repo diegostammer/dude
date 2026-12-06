@@ -87,6 +87,10 @@ public sealed class SqlProjectTests
         third.Variables.Count.ShouldBe(2);
         third.Connections.ShouldBeEmpty();
         File.Exists(project.UserFile).ShouldBeTrue();
+
+        // A connection without a database reads as none; one that names no data source is left out.
+        File.WriteAllText(project.UserFile, "<Project><ProjectExtensions><DudeConnections><Connection DataSource=\"8b0f7c8e-1d1f-4a55-9f66-9f2f5b0e8a11\" /><Connection DataSource=\"x\" Database=\"d\" /></DudeConnections></ProjectExtensions></Project>");
+        SqlProject.Load(project.FilePath).Connections.ShouldBe([new ProjectConnection(Guid.Parse("8b0f7c8e-1d1f-4a55-9f66-9f2f5b0e8a11"), string.Empty)]);
         SqlReference.ForSystemDatabase(SqlPlatform.All[6], "master").ShouldBeNull();
         third.References.Add(new SqlReference(SqlReferenceKind.SystemDatabase, "Microsoft.SqlServer.Dacpacs.Msdb"));
         third.Save();

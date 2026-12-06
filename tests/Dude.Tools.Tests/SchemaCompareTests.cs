@@ -116,6 +116,9 @@ public sealed class SchemaCompareTests
         alter.ShouldContain("CREATE FUNCTION hello()");
         alter.ShouldNotContain("legacy");
         alter.ShouldNotContain("INSERT INTO");
+        var more = Source();
+        more.Routines.Add(new() { Name = "added", Kind = "procedure", Definition = "BEGIN SELECT 3; END" });
+        SchemaCompare.SyncScript(more, Target(), sql, my, new SyncOptions()).ShouldContain("SELECT 3");
 
         var recreate = SchemaCompare.SyncScript(Source(), Target(), sql, my, new SyncOptions(SyncMode.Recreate, DropExtra: true, CopyData: true));
         recreate.ShouldStartWith("DROP TABLE IF EXISTS `copy`.`legacy`;\n\nDROP VIEW IF EXISTS `copy`.`old_view`;\n\nDROP PROCEDURE IF EXISTS `copy`.`gone`;");

@@ -240,6 +240,9 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
             await loaded.CompareAsync(Ct);
             loaded.Differences.Single(d => d.Name == "[dbo].[Legacy]").Included.ShouldBeTrue("the file's exclusion applies to the first comparison only");
 
+            // Dropping the table that has rows is refused, and nothing changes.
+            (await loaded.ApplyAsync(Ct)).ShouldContain(e => e.Contains("Rows were detected", StringComparison.Ordinal));
+
             // Applied to the target: only the excluded table still differs.
             (await comparison.ApplyAsync(Ct)).ShouldBeEmpty();
             await comparison.CompareAsync(Ct);
@@ -292,6 +295,30 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
             await intoProject.CompareAsync(Ct);
             intoProject.Differences.ShouldBeEmpty();
 
+            // A project that does not build cannot be scripted, and one DUDE may not write to says why.
+            var broken = SqlProject.Create(temp["Broken"], "Broken", SqlPlatform.Default);
+            Write(broken, "dbo/X.sql", "CREATE TABLE dbo.X (Id INT NOT NULL, CONSTRAINT FK FOREIGN KEY (Id) REFERENCES dbo.Missing (Id));");
+            Write(broken, "dbo/V.sql", "CREATE VIEW dbo.V AS SELECT Nope FROM dbo.Missing;");
+            Write(broken, "dbo/Bad.sql", "CREATE TABLE (;");
+            var fromBroken = new SqlSchemaComparison(new SqlEndpoint(SqlEndpointKind.Project, broken.FilePath), new SqlEndpoint(SqlEndpointKind.Database, server.ConnectionString(database)));
+            await fromBroken.CompareAsync(Ct);
+            (await Should.ThrowAsync<InvalidOperationException>(() => fromBroken.ScriptAsync(database, Ct))).Message.ShouldContain("not possible");
+            if (!OperatingSystem.IsWindows())
+            {
+                var locked = SqlProject.Create(temp["Locked"], "Locked", SqlPlatform.Default);
+                var intoLocked = new SqlSchemaComparison(new SqlEndpoint(SqlEndpointKind.Database, server.ConnectionString(database)), new SqlEndpoint(SqlEndpointKind.Project, locked.FilePath));
+                await intoLocked.CompareAsync(Ct);
+                File.SetUnixFileMode(locked.Folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+                try
+                {
+                    (await intoLocked.ApplyAsync(Ct)).ShouldHaveSingleItem().ShouldContain("denied");
+                }
+                finally
+                {
+                    File.SetUnixFileMode(locked.Folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                }
+            }
+
             // A dacpac cannot be changed.
             var intoDacpac = new SqlSchemaComparison(new SqlEndpoint(SqlEndpointKind.Database, server.ConnectionString(database)), new SqlEndpoint(SqlEndpointKind.Dacpac, dacpac));
             await intoDacpac.CompareAsync(Ct);
@@ -322,7 +349,7 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
         var database = await server.NewDatabaseAsync("asm", """
             ALTER DATABASE CURRENT SET COMPATIBILITY_LEVEL = 130;
             GO
-            CREATE TABLE dbo.Notes (Id INT NOT NULL PRIMARY KEY, Body TEXT NULL);
+            CREATE TABLE dbo.Notes (Id INT NOT NULL PRIMARY KEY, Body TEXT NULL, Memo NTEXT NULL, Picture IMAGE NULL);
             GO
             CREATE TABLE dbo.People (Id INT NOT NULL PRIMARY KEY) AS NODE;
             GO
@@ -331,7 +358,9 @@ public sealed class SqlServerDacTests(SqlServerTestServer server)
         try
         {
             var issues = await UpgradeAssessment.AssessAsync(Server, database, SqlPlatform.Default, Ct);
-            issues.ShouldContain(i => i.Kind == AssessmentKind.Deprecated && i.Code == "TYPE-TEXT" && i.Object == "[dbo].[Notes].[Body]");
+            issues.ShouldContain(i => i.Kind == AssessmentKind.Deprecated && i.Code == "TYPE-TEXT" && i.Object == "[dbo].[Notes].[Body]" && i.Message.Contains("varchar(max)", StringComparison.Ordinal));
+            issues.ShouldContain(i => i.Code == "TYPE-NTEXT" && i.Message.Contains("nvarchar(max)", StringComparison.Ordinal));
+            issues.ShouldContain(i => i.Code == "TYPE-IMAGE" && i.Message.Contains("varbinary(max)", StringComparison.Ordinal));
             issues.ShouldContain(i => i.Code == "ROWCOUNT" && i.Object == "[dbo].[Old]");
             issues.ShouldContain(i => i.Code == "ALIAS");
             issues.ShouldContain(i => i.Kind == AssessmentKind.Setting && i.Message.Contains("130", StringComparison.Ordinal));

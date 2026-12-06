@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using Dude.Sdk;
 using Microsoft.Data.SqlClient;
 
 namespace Dude.Tools.SqlServer;
@@ -334,21 +335,27 @@ public static class AlwaysEncrypted
         await RunAsync(target, null, CreateTable(table, targets), cancellationToken).ConfigureAwait(false);
         try
         {
-            var copied = await CopyAsync(encrypted, target, table, work, cancellationToken).ConfigureAwait(false);
-            await using var transaction = (SqlTransaction)await target.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-            foreach (var statement in Swap(table))
-            {
-                await RunAsync(target, transaction, statement, cancellationToken).ConfigureAwait(false);
-            }
-
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            return copied;
+            return await CopyAndSwapAsync(encrypted, target, table, work, cancellationToken).ConfigureAwait(false);
         }
-        catch
+        catch (Exception e)
         {
             await RunAsync(target, null, $"IF OBJECT_ID({TSql.Literal(work)}) IS NOT NULL DROP TABLE {work};", CancellationToken.None).ConfigureAwait(false);
-            throw;
+            throw e.Rethrow();
         }
+    }
+
+    /// <summary>Copies the rows into the work table, then puts it in the old table's place in one transaction.</summary>
+    private static async Task<long> CopyAndSwapAsync(string connectionString, SqlConnection target, EncryptedTableShape table, string work, CancellationToken cancellationToken)
+    {
+        var copied = await CopyAsync(connectionString, target, table, work, cancellationToken).ConfigureAwait(false);
+        await using var transaction = (SqlTransaction)await target.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var statement in Swap(table))
+        {
+            await RunAsync(target, transaction, statement, cancellationToken).ConfigureAwait(false);
+        }
+
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return copied;
     }
 
     /// <summary>Copies the rows of the old table into the new one, decrypting and encrypting on the way.</summary>
