@@ -13,6 +13,9 @@ if [[ "${1:-}" == "--no-gate" ]]; then GATE=0; shift; fi
 if [[ "${1:-}" == "--all" ]]; then ALL=1; shift; fi
 FILTER="${1:-}"
 OUT=coverage
+# A failing test run does not stop the others: every project and batch runs, so one run shows every failure and the
+# whole coverage; the script fails at the end.
+FAILED=()
 rm -rf "$OUT" && mkdir -p "$OUT/raw"
 dotnet tool restore >/dev/null
 
@@ -30,7 +33,7 @@ for project in tests/*.Tests/; do
   if [[ $batches -le 1 ]]; then
     dotnet test --project "$project" "${envargs[@]}" --coverage --coverage-output-format cobertura \
       --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name.cobertura.xml" \
-      --report-trx --report-trx-filename "$name.trx" --results-directory "$PWD/$OUT/trx" --no-progress
+      --report-trx --report-trx-filename "$name.trx" --results-directory "$PWD/$OUT/trx" --no-progress || FAILED+=("$name")
     continue
   fi
   # A large UI suite runs as several test processes, each with a share of the classes, so the peak memory stays low;
@@ -67,13 +70,16 @@ PY
     echo "  batch $((b + 1))/$batches: $(( ${#args[@]} / 2 )) classes"
     dotnet test --project "$project" --no-build "${envargs[@]}" "${args[@]}" --coverage --coverage-output-format cobertura \
       --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name-$b.cobertura.xml" \
-      --report-trx --report-trx-filename "$name-$b.trx" --results-directory "$PWD/$OUT/trx" --no-progress
+      --report-trx --report-trx-filename "$name-$b.trx" --results-directory "$PWD/$OUT/trx" --no-progress || FAILED+=("$name batch $((b + 1))")
   done
 done
 
 dotnet tool run reportgenerator -reports:"$OUT/raw/*.cobertura.xml" -targetdir:"$OUT" \
   -reporttypes:"Html;TextSummary;Cobertura;JsonSummary" -verbosity:Warning >/dev/null
 head -14 "$OUT/Summary.txt"
+if [[ ${#FAILED[@]} -gt 0 ]]; then
+  echo "Test runs with failures: ${FAILED[*]}"
+fi
 
 if [[ $GATE == 1 ]]; then
   python3 - "$OUT/Summary.json" "$ALL" <<'PY'
@@ -95,3 +101,4 @@ if failed:
 print("Coverage gate passed.")
 PY
 fi
+[[ ${#FAILED[@]} -eq 0 ]] || exit 1
