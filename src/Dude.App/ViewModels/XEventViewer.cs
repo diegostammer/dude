@@ -444,10 +444,12 @@ public sealed partial class XEventViewerViewModel : SqlServerToolDocument
         {
             var (columns, rows) = Shown();
             static string Cell(string v) => v.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + v.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : v;
-            var csv = new StringBuilder().AppendJoin(',', columns.Select(Cell)).Append('\n');
+            static void Line(StringBuilder csv, IEnumerable<string> cells) => csv.AppendJoin(',', cells.Select(Cell)).Append('\n'); // one delegate site for header and rows
+            var csv = new StringBuilder();
+            Line(csv, columns);
             foreach (var row in rows)
             {
-                csv.AppendJoin(',', row.Select(Cell)).Append('\n');
+                Line(csv, row);
             }
 
             await TryAsync(() => File.WriteAllTextAsync(path, csv.ToString()), Loc.Instance.Format("XEvents.Exported", rows.Count, path)).ConfigureAwait(true);
