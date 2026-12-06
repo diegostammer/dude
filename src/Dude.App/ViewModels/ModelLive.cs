@@ -94,7 +94,7 @@ public sealed partial class ModelDocumentViewModel
             StatusIsError = false;
             return count;
         }
-        catch (Exception e) when (e is InvalidOperationException or InvalidDataException or IOException or System.Data.Common.DbException)
+        catch (Exception e) when (e is InvalidOperationException or InvalidDataException or IOException or System.Data.Common.DbException or ConnectionException)
         {
             Status = e.Message;
             StatusIsError = true;
@@ -111,7 +111,8 @@ public sealed partial class ModelDocumentViewModel
         }
 
         var root = await ((ISchemaInspector)connection.Session).InspectAsync(InspectionScope.All).ConfigureAwait(true);
-        return [.. root.Descendants().Where(o => o.Kind == ObjectKind.Table && !o.IsSystem && keys.Contains(Key(o.Ancestor(ObjectKind.Schema)?.Name, o.Name)))];
+        // The inspectors of engines with database diagrams put tables in schemas.
+        return [.. root.Descendants().Where(o => o.Kind == ObjectKind.Table && !o.IsSystem && keys.Contains(Key(o.Ancestor(ObjectKind.Schema)!.Name, o.Name)))];
     }
 
     /// <summary>The tables as a model of their own, read from their definitions.</summary>
@@ -213,7 +214,7 @@ public sealed partial class ModelDocumentViewModel
             Status = Loc.Instance.Format("MsDiagram.Saved", differences.Count, source.Name);
             StatusIsError = false;
         }
-        catch (Exception e) when (e is InvalidOperationException or InvalidDataException or IOException or System.Data.Common.DbException)
+        catch (Exception e) when (e is InvalidOperationException or InvalidDataException or IOException or System.Data.Common.DbException or ConnectionException)
         {
             Status = e.Message;
             StatusIsError = true;

@@ -26,7 +26,7 @@ public partial class MainWindowViewModel
     public async Task<ModelDocumentViewModel> OpenDatabaseDiagramAsync(DataSource target, IReadOnlyList<string> tables)
     {
         ArgumentNullException.ThrowIfNull(target);
-        var name = string.Concat($"{target.Name} - {target.Database}".Select(c => Path.GetInvalidFileNameChars().Contains(c) || c is '/' or '\\' or ':' ? '_' : c));
+        var name = string.Concat($"{target.Name} - {target.Database}".Select(c => Path.GetInvalidFileNameChars().Contains(c) || c is '\\' or ':' ? '_' : c)); // / is invalid everywhere
         var folder = Path.Combine(_services.Paths.Data, "diagrams");
         Directory.CreateDirectory(folder);
         var document = OpenModel(Path.Combine(folder, name + ModelFile.Extension), target.DriverId);
