@@ -133,6 +133,11 @@ public class ProductivityUiTests
         u.Click(u.TabHeader(h, file), MouseButton.Middle);
         f.OpenDocuments.ShouldContain(file);
 
+        // A right click on a tab only opens its menu.
+        u.Click(u.TabHeader(h, file), MouseButton.Right);
+        u.Press(PhysicalKey.Escape);
+        f.OpenDocuments.ShouldContain(file);
+
         // Between double clicks the user clicks another tab, so each double click starts afresh.
         u.Pick(T("Settings.DoubleClick"), "Pin");
         u.Click(u.TabHeader(h, f.Welcome));

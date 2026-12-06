@@ -152,5 +152,24 @@ public class ExplorerBranchTests
             typeof(Views.ExplorerToolView).GetMethod("OnDrop", flags)!.Invoke(view, [null, drop]);
             drop.Handled.ShouldBeFalse();
         }
+
+        // "Export data…" asks the main window: from no window, another window, and the main window with or without an explorer.
+        var export = typeof(Views.ExplorerToolView).GetMethod("OnExportData", flags)!;
+        export.Invoke(view, [null, new Avalonia.Interactivity.RoutedEventArgs()]);
+        var main = h.Window.Content;
+        var other = new Avalonia.Controls.Window { DataContext = "not a main window" };
+        other.Show();
+        foreach (var (host, context) in new (Avalonia.Controls.ContentControl Host, object? Context)[] { (other, explorer), (h.Window, explorer), (h.Window, "not an explorer") })
+        {
+            var shown = new Views.ExplorerToolView { DataContext = context };
+            host.Content = shown;
+            Harness.Pump();
+            explorer.Selected = null;
+            export.Invoke(shown, [null, new Avalonia.Interactivity.RoutedEventArgs()]);
+            host.Content = null;
+        }
+
+        h.Window.Content = main;
+        other.Close();
     }
 }

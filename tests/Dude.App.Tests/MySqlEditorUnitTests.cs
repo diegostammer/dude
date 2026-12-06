@@ -146,6 +146,10 @@ public class MySqlEditorUnitTests
         HelpPage.From("x", new TextTable(["name", "description", "example"], [])).ShouldSatisfyAllConditions(
             p => p.IsTopic.ShouldBeTrue(),
             p => p.Description.ShouldBeEmpty());
+        HelpPage.From("x", new TextTable(["name", "description", "example"], [["SELECT", "Reads rows. ", "SELECT 1 "]])).ShouldSatisfyAllConditions(
+            p => p.Description.ShouldBe("Reads rows."),
+            p => p.Example.ShouldBe("SELECT 1"));
+        HelpPage.From("x", new TextTable(["name", "is_it_category"], [["Functions", "Y"], ["ABS", "N"]])).Entries.Select(e => e.IsCategory).ShouldBe([true, false]);
         HelpPage.From("x", new TextTable(["name"], [["a"]])).IsEmpty.ShouldBeTrue("no category column");
         HelpPage.From("x", new TextTable(["is_it_category"], [["Y"]])).IsEmpty.ShouldBeTrue("no name column");
         Should.Throw<ArgumentNullException>(() => HelpPage.From("x", null!));

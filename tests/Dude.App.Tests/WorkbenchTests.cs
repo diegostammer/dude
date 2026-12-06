@@ -476,6 +476,18 @@ public class AppearanceTests
 {
     [AvaloniaFact]
     [Feature("UIUX-0065")]
+    public void A_new_theme_starts_from_the_dark_or_light_colours_of_its_base()
+    {
+        foreach (var mode in Enum.GetValues<ThemeMode>())
+        {
+            var dark = mode is ThemeMode.Dark or ThemeMode.HighContrastDark;
+            var theme = Dude.App.Services.ThemeService.StarterTheme("t", mode);
+            (theme.Base, theme.Colors["surface"]).ShouldBe(dark ? ("dark", "#1D1F21") : ("light", "#FFFFFF"), mode.ToString());
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("UIUX-0065")]
     public void Json_themes_are_created_edited_applied_renamed_and_deleted()
     {
         using var h = new Harness();
