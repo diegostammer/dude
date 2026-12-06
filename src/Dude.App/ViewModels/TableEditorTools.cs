@@ -1017,9 +1017,11 @@ public sealed partial class TableEditorViewModel
 
         foreach (var child in _root?.Descendants().Where(o => o.Kind == ObjectKind.ForeignKey && o.Key?.ReferencedTable == Table.Name && o.Key.ReferencedSchema == Table.Schema) ?? [])
         {
-            if (child.Ancestor(ObjectKind.Table) is { } owner && Condition(child.Key!.Columns, child.Key.ReferencedColumns) is { } where)
+            // A foreign key is a table's, in a schema (the detail links read the same keys so when the rows load).
+            var owner = child.Ancestor(ObjectKind.Table)!;
+            if (Condition(child.Key!.Columns, child.Key.ReferencedColumns) is { } where)
             {
-                yield return new ReferenceLink(Loc.Instance.Format("Table.ChildLink", owner.Name, where), new TableRef(owner.Ancestor(ObjectKind.Schema)?.Name, owner.Name), where, false, child.Key.Columns);
+                yield return new ReferenceLink(Loc.Instance.Format("Table.ChildLink", owner.Name, where), new TableRef(owner.Ancestor(ObjectKind.Schema)!.Name, owner.Name), where, false, child.Key.Columns);
             }
         }
     }
@@ -1220,7 +1222,8 @@ public sealed partial class TableEditorViewModel
         }
 
         var target = new TableRef(key.ReferencedSchema, table);
-        var label = _root?.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Table && o.Name == table && o.Ancestor(ObjectKind.Schema)?.Name == key.ReferencedSchema)?
+        // A foreign key comes from the table's metadata, so the metadata's root is there.
+        var label = _root!.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Table && o.Name == table && o.Ancestor(ObjectKind.Schema)?.Name == key.ReferencedSchema)?
             .ChildrenOf(ObjectKind.Column).OrderBy(c => c.Column!.Position).FirstOrDefault(c => c.Column!.DataType is "text" || c.Column.DataType.StartsWith("character", StringComparison.Ordinal))?.Name;
         var keyColumn = key.ReferencedColumns[0];
         var columns = label is null ? Dialect.QuoteIfNeeded(keyColumn) : Dialect.ColumnList([keyColumn, label]);
@@ -1260,8 +1263,8 @@ public sealed partial class TableEditorViewModel
                 case ResultSetStarted started:
                     columns = started.Columns;
                     break;
-                case RowsChunk { Rows: [var row, ..] } when fields.Count == 0:
-                    fields.AddRange(columns.Select((c, i) => new ReferencedField(c.Name, row[i] is null ? "NULL" : CellValues.FullText(row[i]!))));
+                case RowsChunk chunk: // one row at most (MaxRows = 1)
+                    fields.AddRange(chunk.Rows.Take(1).SelectMany(row => columns.Select((c, i) => new ReferencedField(c.Name, row[i] is null ? "NULL" : CellValues.FullText(row[i]!)))));
                     break;
             }
         }
