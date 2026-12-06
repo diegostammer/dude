@@ -186,6 +186,69 @@ public sealed class SqlServerScriptsUiTests(SqlServerUi ms)
         }
     }
 
+    [AvaloniaFact]
+    [Feature("DSGN-0109", "DSGN-0110", "DSGN-0111", "DSGN-0046")]
+    public async Task A_table_without_a_key_or_rows_keeps_its_disabled_trigger_and_grants_given_on()
+    {
+        var db = await ms.NewDatabaseAsync("scrn", """
+            CREATE TABLE dbo.notes (txt nvarchar(20) NULL, at datetime2(0) NULL);
+            CREATE USER editor WITHOUT LOGIN;
+            GRANT SELECT ON dbo.notes TO editor WITH GRANT OPTION;
+            GO
+            CREATE TRIGGER dbo.trg_notes ON dbo.notes AFTER INSERT AS SET NOCOUNT ON;
+            GO
+            DISABLE TRIGGER dbo.trg_notes ON dbo.notes;
+            """);
+        try
+        {
+            using var h = new Harness();
+            var dialogs = new FakeFileDialogs();
+            h.ViewModel.FileDialogs = dialogs;
+            var u = new User(h);
+            ms.Add(h, database: db);
+            await u.ExpandSource(h, "Shop");
+            u.ChooseFromSubmenu(u.TreeRow(db), T("Explorer.AdminMenu"), T("MsScripts.Open"));
+            var scripts = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<MsScriptsViewModel>();
+            await Until(() => scripts.Generated > 0 && !scripts.IsBusy, "the script");
+            scripts.Script.ShouldContain("DISABLE TRIGGER [dbo].[trg_notes] ON [dbo].[notes];");
+
+            // Options changed quickly one after the other: the script is made once more, with all of them.
+            var before = scripts.Generated;
+            u.Check(T("MsScripts.Indexes"), false);
+            u.Check(T("MsScripts.Use"), false);
+            u.Check(T("MsScripts.Permissions"));
+            await Until(() => scripts.Generated > before && !scripts.IsBusy, "the script with every option");
+            scripts.Script.ShouldContain("GRANT SELECT ON [dbo].[notes] TO [editor] WITH GRANT OPTION;");
+            scripts.Script.ShouldNotStartWith("USE ");
+
+            // Asked again three times at once: only the last script is kept, the waiting middle one is not even made.
+            before = scripts.Generated;
+            await Task.WhenAll(scripts.RefreshAsync(), scripts.RefreshAsync(), scripts.RefreshAsync());
+            scripts.Generated.ShouldBe(before + 1);
+
+            // Its data: no rows, no INSERT.
+            await Regenerated(u, scripts, () => u.Pick(T("MsScripts.Content"), "DATA"));
+            scripts.Script.ShouldNotContain("INSERT");
+
+            // One file per object, the folder not chosen: nothing written.
+            var status = scripts.Status;
+            u.Click(u.Find<Button>(T("MsScripts.ToFolder")));
+            Harness.Pump();
+            scripts.Status.ShouldBe(status);
+
+            // Without a key, an UPDATE sets every column and finds its row by all of them, as a DELETE does.
+            await Regenerated(u, scripts, () => u.Pick(T("MsScripts.Statement"), "UPDATE"));
+            scripts.Script.ShouldBe("UPDATE [dbo].[notes]\nSET [txt] = :txt, [at] = :at\nWHERE [txt] = :txt AND [at] = :at;\n");
+            await Regenerated(u, scripts, () => u.Pick(T("MsScripts.Statement"), "DELETE"));
+            scripts.Script.ShouldBe("DELETE FROM [dbo].[notes]\nWHERE [txt] = :txt AND [at] = :at;\n");
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await ms.DropDatabaseAsync(db);
+        }
+    }
+
     /// <summary>Does what a user does and waits for the script to be made again.</summary>
     private static async Task Regenerated(User u, MsScriptsViewModel scripts, Action step)
     {

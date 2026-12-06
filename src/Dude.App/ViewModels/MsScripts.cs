@@ -385,11 +385,13 @@ public sealed partial class MsScriptsViewModel : AdminDocument
         var table = Name(item, false);
         var settable = columns.Where(c => c.Settable).ToList();
         var where = string.Join(" AND ", keys.Select(k => $"{Quote(k)} = :{k}"));
+        // Without a key every column finds the row; an UPDATE then sets them all (it would otherwise set nothing).
+        var changed = settable.Where(c => !keys.Contains(c.Name)).ToList() is { Count: > 0 } rest ? rest : settable;
         return Statement switch
         {
             "SELECT" => $"SELECT {string.Join(", ", columns.Select(c => Quote(c.Name)))}\nFROM {table};",
             "INSERT" => $"INSERT INTO {table} ({string.Join(", ", settable.Select(c => Quote(c.Name)))})\nVALUES ({string.Join(", ", settable.Select(c => ":" + c.Name))});",
-            "UPDATE" => $"UPDATE {table}\nSET {string.Join(", ", settable.Where(c => !keys.Contains(c.Name)).Select(c => $"{Quote(c.Name)} = :{c.Name}"))}\nWHERE {where};",
+            "UPDATE" => $"UPDATE {table}\nSET {string.Join(", ", changed.Select(c => $"{Quote(c.Name)} = :{c.Name}"))}\nWHERE {where};",
             _ => $"DELETE FROM {table}\nWHERE {where};",
         };
     }
