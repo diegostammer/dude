@@ -145,6 +145,105 @@ public sealed class SqlServerSecurityUiTests(SqlServerUi ms)
     }
 
     [AvaloniaFact]
+    [Feature("ADMN-0002", "ADMN-0075", "ADMN-0099", "ADMN-0100")]
+    public async Task Logins_from_a_certificate_or_key_are_renamed_and_given_a_language_role_mapping_and_credential()
+    {
+        var cert = Id("lc");
+        var key = Id("lk");
+        var credential = Id("lcred");
+        var login = Id("cl");
+        var renamed = Id("cr");
+        var sqlLogin = Id("sl");
+        await ms.SqlAsync($"""
+            CREATE CERTIFICATE [{cert}] ENCRYPTION BY PASSWORD = 'Cert-pass-2026' WITH SUBJECT = 'dude';
+            CREATE ASYMMETRIC KEY [{key}] WITH ALGORITHM = RSA_2048 ENCRYPTION BY PASSWORD = 'Key-pass-2026';
+            CREATE CREDENTIAL [{credential}] WITH IDENTITY = N'svc', SECRET = N's3cret!';
+            """, "master");
+        try
+        {
+            using var h = new Harness();
+            var u = new User(h);
+            var admin = await u.OpenMsAdmin(h, ms);
+
+            // From an asymmetric key with a credential: the credential follows the login.
+            await u.NewObject(admin);
+            u.Fill(T("DataSource.Name"), "keyed");
+            u.Pick(T("Accounts.Plugin"), "FROM ASYMMETRIC KEY");
+            u.Pick("ASYMMETRIC KEY", key);
+            u.Pick("CREDENTIAL", credential);
+            admin.Task!.Script.ShouldContain($"CREATE LOGIN [keyed] FROM ASYMMETRIC KEY [{key}];");
+            admin.Task!.Script.ShouldContain($"ALTER LOGIN [keyed] WITH CREDENTIAL = [{credential}];");
+
+            // A SQL login that must change its password on first use takes a policy and expiration with it.
+            u.Pick(T("Accounts.Plugin"), "WITH PASSWORD");
+            u.Fill("PASSWORD", "Str0ng-Pass-1");
+            u.Pick("CREDENTIAL", string.Empty);
+            await u.Tick("MUST_CHANGE");
+            admin.Task!.Script.ShouldContain("WITH PASSWORD = N'Str0ng-Pass-1' MUST_CHANGE, DEFAULT_DATABASE = [master], CHECK_EXPIRATION = ON, CHECK_POLICY = ON;");
+            u.Click(u.Find<Button>(T("Common.Cancel")));
+
+            // From a certificate, made.
+            await u.NewObject(admin);
+            u.Fill(T("DataSource.Name"), login);
+            u.Pick(T("Accounts.Plugin"), "FROM CERTIFICATE");
+            u.Pick("CERTIFICATE", cert);
+            admin.Task!.Script.ShouldStartWith($"CREATE LOGIN [{login}] FROM CERTIFICATE [{cert}];");
+            await u.RunForm(admin);
+            (await Scalar($"SELECT type FROM sys.server_principals WHERE name = '{login}'")).ShouldBe("C");
+
+            // It has no password, default database or language: renamed, given a server role and a user in shop.
+            u.Select(admin, login);
+            await u.Act(admin, "Properties.Title");
+            u.TryFind<TextBox>("PASSWORD").ShouldBeNull();
+            u.TryFind<ComboBox>("DEFAULT_LANGUAGE").ShouldBeNull();
+            u.Fill(T("DataSource.Name"), renamed);
+            await u.Tick("dbcreator");
+            await u.Tick("shop");
+            admin.Task!.Script.ShouldContain($"ALTER LOGIN [{login}] WITH NAME = [{renamed}];");
+            await u.RunForm(admin);
+            (await Scalar($"SELECT COUNT(*) FROM sys.server_role_members m WHERE m.role_principal_id = SUSER_ID('dbcreator') AND m.member_principal_id = SUSER_ID(N'{renamed}')")).ShouldBe(1);
+            (await Scalar($"SELECT COUNT(*) FROM sys.database_principals WHERE sid = SUSER_SID('{renamed}')", "shop")).ShouldBe(1);
+
+            // A SQL login given another language and a credential.
+            await ms.SqlAsync($"CREATE LOGIN [{sqlLogin}] WITH PASSWORD = 'Str0ng-Pass-1', CHECK_POLICY = OFF, DEFAULT_LANGUAGE = British;", "master");
+            u.Click(u.Find<Button>(T("Monitor.Refresh")));
+            await Until(() => !admin.IsBusy && admin.Objects.Any(o => o.Name == sqlLogin), "the logins read again");
+            u.Select(admin, sqlLogin);
+            await u.Act(admin, "Properties.Title");
+            u.PickScrolling("DEFAULT_LANGUAGE", "Deutsch");
+            u.Pick("CREDENTIAL", credential);
+            await u.RunForm(admin);
+            (await Scalar($"""
+                SELECT CONCAT_WS('|', p.default_language_name, c.name)
+                FROM sys.server_principals p LEFT JOIN sys.credentials c ON c.credential_id = p.credential_id WHERE p.name = '{sqlLogin}'
+                """)).ShouldBe($"Deutsch|{credential}");
+
+            // A login without a name changes nothing.
+            u.Select(admin, sqlLogin);
+            await u.Act(admin, "Properties.Title");
+            u.Fill(T("DataSource.Name"), string.Empty);
+            admin.Task!.Statements.ShouldBeEmpty();
+            u.Click(u.Find<Button>(T("Common.Cancel")));
+            await h.Services.Connections.DisconnectAllAsync();
+        }
+        finally
+        {
+            await ms.SqlAsync($"""
+                DECLARE @drop nvarchar(300) = (SELECT N'DROP USER ' + QUOTENAME(name) FROM sys.database_principals WHERE sid = SUSER_SID(N'{renamed}'));
+                IF @drop IS NOT NULL EXEC (@drop);
+                """, "shop");
+            await ms.SqlAsync($"""
+                IF SUSER_ID('{login}') IS NOT NULL DROP LOGIN [{login}];
+                IF SUSER_ID('{renamed}') IS NOT NULL DROP LOGIN [{renamed}];
+                IF SUSER_ID('{sqlLogin}') IS NOT NULL DROP LOGIN [{sqlLogin}];
+                DROP CERTIFICATE [{cert}];
+                DROP ASYMMETRIC KEY [{key}];
+                DROP CREDENTIAL [{credential}];
+                """, "master");
+        }
+    }
+
+    [AvaloniaFact]
     [Feature("ADMN-0002", "ADMN-0013")]
     public async Task Server_roles_are_created_with_an_owner_and_members_changed_and_dropped()
     {
@@ -187,7 +286,7 @@ public sealed class SqlServerSecurityUiTests(SqlServerUi ms)
     public async Task Database_users_of_every_kind_roles_application_roles_and_schemas_are_managed()
     {
         var login = Id("ul");
-        var db = await ms.NewDatabaseAsync("sec", "CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Mk-Pass-2026!'; CREATE CERTIFICATE signer WITH SUBJECT = 'signer'; CREATE TABLE dbo.t (id int);");
+        var db = await ms.NewDatabaseAsync("sec", "CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Mk-Pass-2026!'; CREATE CERTIFICATE signer WITH SUBJECT = 'signer'; CREATE ASYMMETRIC KEY keyer WITH ALGORITHM = RSA_2048; CREATE TABLE dbo.t (id int);");
         await ms.SqlAsync($"CREATE LOGIN [{login}] WITH PASSWORD = 'Str0ng-Pass-1', CHECK_POLICY = OFF; EXEC sp_configure 'contained database authentication', 1; RECONFIGURE; ALTER DATABASE [{db}] SET CONTAINMENT = PARTIAL;", "master");
         try
         {
@@ -225,11 +324,17 @@ public sealed class SqlServerSecurityUiTests(SqlServerUi ms)
             await u.NewObject(admin);
             u.Fill(T("DataSource.Name"), "bot");
             u.Pick(T("Properties.Kind"), "WITHOUT LOGIN");
+            u.Pick("DEFAULT_SCHEMA", string.Empty);
+            admin.Task!.Script.ShouldBe("CREATE USER [bot] WITHOUT LOGIN;");
             await u.RunForm(admin);
             await u.NewObject(admin);
             u.Fill(T("DataSource.Name"), "contained");
             u.Pick(T("Properties.Kind"), "WITH PASSWORD");
             u.Fill("PASSWORD", "Cl0sed-Pass-7");
+            u.Pick("DEFAULT_SCHEMA", "sales");
+            admin.Task!.Script.ShouldBe("CREATE USER [contained] WITH PASSWORD = N'Cl0sed-Pass-7', DEFAULT_SCHEMA = [sales];");
+            u.Pick("DEFAULT_SCHEMA", string.Empty);
+            admin.Task!.Script.ShouldBe("CREATE USER [contained] WITH PASSWORD = N'Cl0sed-Pass-7';");
             await u.RunForm(admin);
             await LogsIn("contained", "Cl0sed-Pass-7", db);
             await u.NewObject(admin);
@@ -238,6 +343,28 @@ public sealed class SqlServerSecurityUiTests(SqlServerUi ms)
             u.Pick("CERTIFICATE", "signer");
             admin.Task!.Script.ShouldBe("CREATE USER [signed] FROM CERTIFICATE [signer];");
             await u.RunForm(admin);
+            await u.NewObject(admin);
+            u.Fill(T("DataSource.Name"), "keyed");
+            u.Pick(T("Properties.Kind"), "FROM ASYMMETRIC KEY");
+            u.Pick("ASYMMETRIC KEY", "keyer");
+            admin.Task!.Script.ShouldBe("CREATE USER [keyed] FROM ASYMMETRIC KEY [keyer];");
+            await u.RunForm(admin);
+            (await Scalar("SELECT type FROM sys.database_principals WHERE name = 'keyed'", db)).ShouldBe("K");
+
+            // An Entra user is written as SQL Server takes it; this server has no Entra ID to find it in.
+            await u.NewObject(admin);
+            u.Fill(T("DataSource.Name"), "ana@contoso.com");
+            u.Pick(T("Properties.Kind"), "FROM EXTERNAL PROVIDER");
+            u.Pick("DEFAULT_SCHEMA", "sales");
+            admin.Task!.Script.ShouldBe("CREATE USER [ana@contoso.com] FROM EXTERNAL PROVIDER WITH DEFAULT_SCHEMA = [sales];");
+            u.Click(u.Find<Button>(T("Common.Cancel")));
+
+            // A user for a login mapped to another login.
+            u.Select(admin, "ana");
+            await u.Act(admin, "Properties.Title");
+            u.Pick(T("Accounts.Login"), "sa");
+            admin.Task!.Script.ShouldContain("ALTER USER [ana] WITH LOGIN = [sa];");
+            u.Click(u.Find<Button>(T("Common.Cancel")));
             (await Scalar("SELECT CONCAT((SELECT CONCAT(type, authentication_type) FROM sys.database_principals WHERE name = 'bot'), (SELECT CONCAT(type, authentication_type) FROM sys.database_principals WHERE name = 'contained'), (SELECT CONCAT(type, authentication_type) FROM sys.database_principals WHERE name = 'signed'))", db))
                 .ShouldBe("S0S2C0");
 
