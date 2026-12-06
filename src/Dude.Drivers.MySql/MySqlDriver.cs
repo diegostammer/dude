@@ -119,9 +119,8 @@ public sealed class MySqlDriver : IDriver
                 }
                 catch (System.Security.Authentication.AuthenticationException e)
                 {
-                    // GSSAPI (Kerberos) or SSPI refused: the library's own message names no cause. (A message is never null.)
-                    throw new System.Security.Authentication.AuthenticationException(
-                        $"Kerberos sign-in of {settings.User} failed ({(e.InnerException is { } inner ? inner.Message : e.Message)}): check the ticket (kinit), the Kerberos configuration and server_spn (service/host, e.g. mariadb/db.example.com).", e);
+                    // GSSAPI (Kerberos) or SSPI refused: the library's own message names no cause.
+                    throw new System.Security.Authentication.AuthenticationException(KerberosFailure(settings.User, e), e);
                 }
             }
 
@@ -141,6 +140,10 @@ public sealed class MySqlDriver : IDriver
     }
 
     /// <summary>Maps DUDE settings to a MySqlConnector connection string. Pooling is off: a DUDE session is one server session.</summary>
+    /// <summary>Why a Kerberos sign-in failed: the cause GSSAPI or SSPI gave (the inner exception), else the refusal itself.</summary>
+    internal static string KerberosFailure(string? user, Exception refusal) =>
+        $"Kerberos sign-in of {user} failed ({(refusal.InnerException ?? refusal).Message}): check the ticket (kinit), the Kerberos configuration and server_spn (service/host, e.g. mariadb/db.example.com).";
+
     public static MySqlConnectionStringBuilder ConnectionString(ConnectionSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);

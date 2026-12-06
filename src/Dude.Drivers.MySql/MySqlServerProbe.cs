@@ -243,7 +243,7 @@ internal static class MySqlServerProbe
         return comment.Contains("Percona", StringComparison.OrdinalIgnoreCase) ? "Percona Server" : null;
     }
 
-    private static async Task<List<string[]>> RowsAsync(MySqlConnection connection, string sql, CancellationToken cancellationToken)
+    internal static async Task<List<string[]>> RowsAsync(MySqlConnection connection, string sql, CancellationToken cancellationToken)
     {
         var rows = new List<string[]>();
         await using var command = new MySqlCommand(sql, connection);

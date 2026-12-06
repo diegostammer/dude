@@ -200,6 +200,7 @@ public sealed class MonitorMappingTests
     [Fact]
     public void Computes_metrics_from_status_counters()
     {
+        MySqlSession.Status([["Uptime", "5"], ["Rpl_status", null], ["uptime", "6"]]).ShouldBe(new Dictionary<string, string> { ["Uptime"] = "6", ["Rpl_status"] = string.Empty });
         var empty = MySqlSession.Metrics(new Dictionary<string, string>(), 151, null);
         empty.Single(m => m.Name == "Buffer pool hit ratio").Value.ShouldBe(100);
         empty.Single(m => m.Name == "Max connections").Value.ShouldBe(151);

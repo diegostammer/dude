@@ -44,6 +44,10 @@ public abstract class DumpTests(ServerFixture server)
         await OkAsync(session, "INSERT INTO dump_b.other VALUES " + string.Join(", ", Enumerable.Range(1, MySqlSession.RowsPerInsert + 1).Select(i => $"({i})")));
         await OkAsync(session, "CREATE VIEW dump_a.v2 AS SELECT * FROM dump_a.t");
         await OkAsync(session, "CREATE VIEW dump_a.v1 AS SELECT * FROM dump_a.v2");
+        await OkAsync(session, "CREATE FUNCTION dump_a.twice(x INT) RETURNS INT DETERMINISTIC RETURN x * 2");
+        await OkAsync(session, "CREATE PROCEDURE dump_a.touch() BEGIN SELECT 1; SELECT 2; END");
+        await OkAsync(session, "CREATE TRIGGER dump_a.t_name BEFORE INSERT ON dump_a.t FOR EACH ROW SET NEW.name = COALESCE(NEW.name, NULL)");
+        await OkAsync(session, "CREATE EVENT dump_a.nightly ON SCHEDULE EVERY 1 DAY DISABLE DO DELETE FROM dump_a.t WHERE id < 0");
         var sequences = server.IsMariaDb && server.AtLeast(null, new Version(10, 3));
         if (sequences)
         {
@@ -75,6 +79,12 @@ public abstract class DumpTests(ServerFixture server)
             script.ShouldNotContain("INSERT INTO empty_cols", customMessage: "a table of generated columns only has no rows to write");
         }
 
+        script.ShouldContain("DELIMITER ;;\nCREATE DEFINER=");
+        script.ShouldContain("FUNCTION `twice`");
+        script.ShouldContain("PROCEDURE `touch`");
+        script.ShouldMatch(@"TRIGGER (`?dump_a`?\.)?`?t_name", "MariaDB keeps the trigger's text as it was written");
+        script.ShouldContain("EVENT `nightly`");
+        script.ShouldContain("DROP EVENT IF EXISTS nightly;");
         script.IndexOf("VIEW `v1`", StringComparison.Ordinal).ShouldBeGreaterThan(script.IndexOf("VIEW `v2`", StringComparison.Ordinal), "v1 reads v2");
         script.ShouldContain("DEFINER=", customMessage: "owners stay unless left out");
         log.ShouldContain(l => l.StartsWith("LOCK TABLES", StringComparison.Ordinal));
@@ -128,6 +138,19 @@ public abstract class DumpTests(ServerFixture server)
             Quoting = DumpQuoting.Minimal,
         });
         ignore.ShouldContain("INSERT IGNORE INTO t (");
+
+        // Without a progress listener; a writer that fails ends the snapshot or unlocks the tables, and the failure stays.
+        await session.DumpAsync(new DumpOptions { File = "x.sql", Objects = [new DumpObject("dump_b")] }, TextWriter.Null, cancellationToken: Ct);
+        foreach (var consistency in new[] { DumpConsistency.LockTables, DumpConsistency.None })
+        {
+            await Should.ThrowAsync<IOException>(() => session.DumpAsync(new DumpOptions { File = "x.sql", Objects = [new DumpObject("dump_b")], Consistency = consistency }, new FailingWriter(), cancellationToken: Ct));
+            (await RowsAsync(session, "SELECT COUNT(*) FROM dump_a.t"))[0][0].ShouldBe(2L, "a table outside the lock reads: the tables were unlocked");
+        }
+
+        // SHOW CREATE gives nothing without the privilege to see the object: the catalog's source stands in, else nothing.
+        MySqlSession.DdlOrSource("CREATE X", new DbObject(ObjectKind.Procedure, "p") { Source = "body" }).ShouldBe("CREATE X");
+        MySqlSession.DdlOrSource(null, new DbObject(ObjectKind.Procedure, "p") { Source = "body" }).ShouldBe("body");
+        MySqlSession.DdlOrSource(null, new DbObject(ObjectKind.Procedure, "p")).ShouldBeEmpty();
         await OkAsync(session, "DROP DATABASE dump_a");
         await OkAsync(session, "DROP DATABASE dump_b");
         await Should.ThrowAsync<ArgumentNullException>(() => session.DumpAsync(null!, TextWriter.Null, cancellationToken: Ct));
@@ -176,3 +199,9 @@ public sealed class MySqlDumpTests(MySqlFixture server) : DumpTests(server);
 
 [Collection(MariaDbCollection.Name)]
 public sealed class MariaDbDumpTests(MariaDbFixture server) : DumpTests(server);
+
+/// <summary>A script file that cannot be written (a full disk).</summary>
+internal sealed class FailingWriter : StringWriter
+{
+    public override Task WriteLineAsync(ReadOnlyMemory<char> buffer, CancellationToken cancellationToken = default) => throw new IOException("The disk is full.");
+}

@@ -13,13 +13,14 @@ internal static class MySqlValues
         var columns = new List<ColumnInfo>(schema.Count);
         for (var i = 0; i < schema.Count; i++)
         {
-            var column = schema[i];
+            // MySqlConnector describes every column with a MySqlDbColumn, whose DataType is its type mapping's CLR type.
+            var column = (MySqlDbColumn)schema[i];
             columns.Add(new ColumnInfo
             {
                 Ordinal = i,
                 Name = column.ColumnName,
-                TypeName = TypeName((column as MySqlDbColumn)?.ProviderType, column.DataTypeName),
-                ClrType = column.DataType == typeof(MySqlDateTime) ? typeof(DateTime) : column.DataType ?? typeof(object),
+                TypeName = TypeName(column.ProviderType, column.DataTypeName),
+                ClrType = column.DataType == typeof(MySqlDateTime) ? typeof(DateTime) : column.DataType!,
                 IsNullable = column.AllowDBNull,
                 Source = string.IsNullOrEmpty(column.BaseTableName) || string.IsNullOrEmpty(column.BaseColumnName)
                     ? null

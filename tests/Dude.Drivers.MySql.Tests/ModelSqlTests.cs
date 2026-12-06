@@ -276,6 +276,8 @@ public sealed class ModelSqlTests
         second.ShouldContain("PARTITION BY RANGE (id) SUBPARTITION BY HASH (id) SUBPARTITIONS 2 (\n  PARTITION `p0` VALUES LESS THAN (100) COMMENT = 'small',\n  PARTITION `p1` VALUES LESS THAN MAXVALUE);");
         var subWithout = new ModelPartitioning { Method = "KEY", Expression = "id", SubMethod = "HASH", SubExpression = "id" };
         MySqlModelSql.PartitionSql(subWithout).ShouldBe("PARTITION BY KEY (id) SUBPARTITION BY HASH (id)");
+        MySqlModelSql.PartitionSql(new ModelPartitioning { Method = "HASH", Expression = "id", Partitions = [new() { Name = "h0" }] })
+            .ShouldBe("PARTITION BY HASH (id) (\n  PARTITION `h0`)", "a HASH partition has no values");
     }
 
     [Fact]
@@ -474,6 +476,10 @@ public sealed class ModelSqlTests
         var table = model.Schemas.Single(s => s.Name == "mine").Tables.Single();
         table.PrimaryKey!.Columns.Select(c => c.Column).ShouldBe(["a"]); // the later KEY attribute wins the first place
         Sql.ImportScript("", "x").Schemas.ShouldBeEmpty();
+        Sql.ImportScript("CREATE TABLE f (id INT NOT NULL, FOREIGN KEY (ghost) REFERENCES p (id))", "x").Schemas.Single().Tables.Single().ForeignKeys.Single()
+            .Mandatory.ShouldBeTrue("a column the table does not define is not known to be nullable");
+        Sql.Features.HasFlag(ModelFeatures.TriggerOrder | ModelFeatures.ViewAlgorithms | ModelFeatures.Partitioning).ShouldBeTrue();
+        Sql.Features.HasFlag(ModelFeatures.Sequences).ShouldBeFalse();
         Sql.ImportScript("FLUSH TABLES; CREATE SCHEMA s CHARSET = latin1 FOO", "x").Schemas.Single().Charset.ShouldBe("latin1");
         MySqlModelSql.Statements("DELIMITER //\nSELECT 1; SELECT 2//\n  DELIMITER ;\nSELECT 3; /* open").ShouldBe(["SELECT 1; SELECT 2", "SELECT 3;"[..^1]]);
         MySqlModelSql.Statements("SELECT /*!50000 1 */;/*! unterminated").ShouldBe(["SELECT  1", "unterminated"]);

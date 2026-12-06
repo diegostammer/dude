@@ -74,6 +74,14 @@ public abstract class OldCatalogTests(ServerFixture server)
         (await session.ListLocksAsync(Ct)).ShouldBeEmpty("no lock tables to read");
         var plan = await session.ExplainAsync("SELECT 1", new ExplainOptions(), Ct);
         plan.RawFormat.ShouldBe("text", "the traditional table without the JSON format");
+
+        // The isolation level is read from tx_isolation, which MySQL 8.0 removed (MariaDB keeps it as an alias).
+        MySqlSession.IsolationVariable(session.Server).ShouldBe("tx_isolation");
+        if (session.Server.Product == "MariaDB")
+        {
+            await session.SetIsolationLevelAsync(Dude.Sdk.Sessions.IsolationLevel.Default, Ct);
+            (await RowsAsync(session, "SELECT @@SESSION.tx_isolation"))[0][0].ShouldBe("REPEATABLE-READ");
+        }
     }
 }
 

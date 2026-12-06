@@ -365,6 +365,28 @@ public abstract class InspectorTests(ServerFixture server) : IAsyncLifetime
     }
 
     [Fact]
+    [Feature("EXPL-0153")]
+    public async Task A_view_read_without_show_view_has_no_source_and_an_aggregate_view_is_not_updatable()
+    {
+        await OkAsync(_session, "CREATE OR REPLACE VIEW cat.order_count AS SELECT COUNT(*) AS n FROM cat.orders");
+        await RunAsync(_session, "DROP USER 'cat_viewer'@'%'");
+        await OkAsync(_session, "CREATE USER 'cat_viewer'@'%' IDENTIFIED BY 'viewer-1'");
+        await OkAsync(_session, "GRANT SELECT ON cat.* TO 'cat_viewer'@'%'");
+        try
+        {
+            await using var viewer = await server.OpenAsync(server.Settings with { User = "cat_viewer", Password = "viewer-1", Database = "cat" });
+            var seen = (await viewer.InspectAsync(InspectionScope.Of("cat"), Ct)).Find(ObjectKind.Schema, "cat")!;
+            seen.Find(ObjectKind.View, "big_orders")!.Source.ShouldBeNull("SHOW VIEW was not granted");
+            seen.Find(ObjectKind.View, "order_count")!.Properties["updatable"].ShouldBe("false");
+        }
+        finally
+        {
+            await OkAsync(_session, "DROP USER 'cat_viewer'@'%'");
+            await OkAsync(_session, "DROP VIEW cat.order_count");
+        }
+    }
+
+    [Fact]
     [Feature("ADMN-0054")]
     public async Task Lists_accounts_and_roles_with_their_memberships()
     {

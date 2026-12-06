@@ -117,17 +117,24 @@ public sealed partial class MySqlSession : IServerMonitor
 
     public Task<IReadOnlyList<ServerMetric>> ReadMetricsAsync(CancellationToken cancellationToken = default) => LockedAsync<IReadOnlyList<ServerMetric>>(async () =>
     {
-        var status = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var r in await QueryAsync("SHOW GLOBAL STATUS", cancellationToken).ConfigureAwait(false))
-        {
-            status[Str(r[0])!] = Str(r[1]) ?? string.Empty;
-        }
-
+        var status = Status(await QueryAsync("SHOW GLOBAL STATUS", cancellationToken).ConfigureAwait(false));
         var server = (await QueryAsync(
             "SELECT @@max_connections, (SELECT SUM(DATA_LENGTH + INDEX_LENGTH) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE())",
             cancellationToken).ConfigureAwait(false))[0];
         return Metrics(status, Long(server[0]) ?? 0, Long(server[1]));
     });
+
+    /// <summary>The rows of SHOW GLOBAL STATUS by name; a counter without a value (NULL in performance_schema) reads as empty.</summary>
+    internal static Dictionary<string, string> Status(IEnumerable<object?[]> rows)
+    {
+        var status = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in rows)
+        {
+            status[Str(r[0])!] = Str(r[1]) ?? string.Empty;
+        }
+
+        return status;
+    }
 
     /// <summary>The counters worth a dashboard, from SHOW GLOBAL STATUS (missing counters read as 0).</summary>
     internal static IReadOnlyList<ServerMetric> Metrics(IReadOnlyDictionary<string, string> status, long maxConnections, long? databaseSize)
