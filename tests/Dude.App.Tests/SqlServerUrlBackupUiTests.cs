@@ -236,6 +236,8 @@ public sealed class SqlServerUrlBackupUiTests(SqlServerUrlServer server) : SqlSe
             u.Fill(T("Aws.AccessKeyId"), SqlServerUrlServer.S3User);
             u.Fill(T("Aws.SecretKey"), SqlServerUrlServer.S3Secret);
             await Connect(u, restore.Storage);
+            u.Click(u.Find<Button>(T("Storage.NewContainer"))); // asked for a name, then cancelled
+            u.Click(u.Find<Button>(T("Common.Cancel")));
             if (restore.Storage.Container != bucket)
             {
                 u.Pick(T("Backup.Container"), bucket);

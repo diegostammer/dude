@@ -70,7 +70,7 @@ public sealed record StorageEndpoint
 }
 
 /// <summary>A blob or object: its name, size and when it last changed.</summary>
-public sealed record StorageItem(string Name, long Size, DateTimeOffset? Modified);
+public sealed record StorageItem(string Name, long Size, DateTimeOffset Modified);
 
 /// <summary>
 /// A small REST client of Azure Blob Storage (Shared Key or SAS, x-ms-version 2021-08-06) and of S3-compatible stores
@@ -281,7 +281,7 @@ public sealed class ObjectStorage(HttpMessageHandler handler, StorageEndpoint en
             .OrderBy(h => h.Key.ToLowerInvariant(), StringComparer.Ordinal).Select(h => $"{h.Key.ToLowerInvariant()}:{string.Join(',', h.Value)}\n"));
         var account = Endpoint.Account.Trim().ToLowerInvariant();
         var resource = $"/{account}{path}" + string.Concat(query.OrderBy(p => p.Key.ToLowerInvariant(), StringComparer.Ordinal).Select(p => $"\n{p.Key.ToLowerInvariant()}:{p.Value}"));
-        var toSign = string.Join('\n', method.Method, string.Empty, string.Empty, length, string.Empty, body?.Headers.ContentType?.ToString() ?? string.Empty,
+        var toSign = string.Join('\n', method.Method, string.Empty, string.Empty, length, string.Empty, body is null ? string.Empty : body.Headers.ContentType!.ToString(),
             string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty) + "\n" + headers + resource;
         var signature = Convert.ToBase64String(HMACSHA256.HashData(Convert.FromBase64String(Endpoint.AccountKey.Trim()), Encoding.UTF8.GetBytes(toSign)));
         return $"SharedKey {account}:{signature}";

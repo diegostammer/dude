@@ -25,16 +25,6 @@ public static class BackupUrls
     /// <summary>A backup URL (Azure https:// or s3://), as RESTORE takes it from a list of files.</summary>
     public static bool IsUrl(string location) => IsS3(location) || location.TrimStart().StartsWith("http", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The container (bucket) part of an object URL: what the credential is named after.</summary>
-    public static string ContainerOf(string url)
-    {
-        ArgumentNullException.ThrowIfNull(url);
-        var scheme = url.IndexOf("://", StringComparison.Ordinal);
-        var path = url.IndexOf('/', scheme < 0 ? 0 : scheme + 3);
-        var object_ = path < 0 ? -1 : url.IndexOf('/', path + 1);
-        return object_ < 0 ? url.TrimEnd('/') : url[..object_];
-    }
-
     /// <summary>
     /// Drops the container's credential when there is one and makes it again: a SAS (without its leading "?"), the
     /// managed identity, or "access key:secret" for S3.

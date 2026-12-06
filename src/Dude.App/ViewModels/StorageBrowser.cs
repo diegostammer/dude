@@ -18,7 +18,7 @@ public sealed partial class StorageItemRow(StorageItem item) : ObservableObject
 
     public string Size => item.Size.ToString("N0", CultureInfo.CurrentCulture);
 
-    public string Modified => item.Modified?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? string.Empty;
+    public string Modified => item.Modified.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
 
     [ObservableProperty]
     public partial bool IsChecked { get; set; }
@@ -249,16 +249,22 @@ public sealed partial class StorageBrowserViewModel : ObservableObject
             : ObjectStorage.ContainerSas(Account.Trim(), AccountKey.Trim(), container, now.AddMinutes(-15), now.AddDays(days));
     }
 
-    partial void OnSubscriptionChanged(AzureSubscription? value) => _ = Work(async () =>
+    partial void OnSubscriptionChanged(AzureSubscription? value)
     {
-        StorageAccounts.Clear();
-        foreach (var account in await Scope.Arm().StorageAccountsAsync(value!.Id).ConfigureAwait(true))
+        if (value is not null)
         {
-            StorageAccounts.Add(account);
-        }
+            _ = Work(async () =>
+            {
+                StorageAccounts.Clear();
+                foreach (var account in await Scope.Arm().StorageAccountsAsync(value.Id).ConfigureAwait(true))
+                {
+                    StorageAccounts.Add(account);
+                }
 
-        StorageAccount = StorageAccounts.FirstOrDefault();
-    });
+                StorageAccount = StorageAccounts.FirstOrDefault();
+            });
+        }
+    }
 
     partial void OnStorageAccountChanged(AzureStorageAccount? value)
     {

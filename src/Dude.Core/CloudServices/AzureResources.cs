@@ -294,7 +294,7 @@ public sealed class ArmClient(CloudRest rest)
     {
         ArgumentNullException.ThrowIfNull(account);
         var keys = await rest.SendAndWaitAsync(HttpMethod.Post, $"{account.Id}/listKeys?api-version={StorageApi}", null, cancellationToken).ConfigureAwait(false);
-        return (string?)keys?["keys"]?[0]?["value"] ?? throw new CloudServiceException(account.Name);
+        return (string?)(keys?["keys"] as JsonArray)?.FirstOrDefault()?["value"] ?? throw new CloudServiceException(account.Name);
     }
 
     /// <summary>The Azure regions of a subscription (name, display name).</summary>
