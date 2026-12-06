@@ -545,6 +545,10 @@ public static class SqlServerUrl
             {
                 properties[SqlServerDriver.AdminConnection] = "true";
             }
+            else if (protocol == "lpc")
+            {
+                properties[SqlServerDriver.SharedMemory] = "true";
+            }
         }
 
         int? port = null;

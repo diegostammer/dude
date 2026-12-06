@@ -364,10 +364,19 @@ public sealed class AppServices : IDisposable
         UseSystemCertificates = () => Settings.Current.Security.UseSystemCertificates,
         KnownHostsFile = Path.Combine(Paths.Data, "known_hosts"),
         DefaultProxy = host => GlobalProxy.For(Settings.Current.Proxy, host) is { } proxy ? new ProxyChoice(proxy, _secrets.Get(GlobalProxy.SecretKey)) : null,
-        Aliases = () => Settings.Current.Connectivity.ServerAliases,
+        Aliases = () => ClientAliases.Merge(Settings.Current.Connectivity.ServerAliases, ClientAliases.Read(ClientAliasReader)),
         AzureClouds = () => Azure.Clouds,
         FirewallBlocked = (source, block, cancellationToken) => FirewallPrompt is { } ask ? ask(source, block, cancellationToken) : Task.FromResult(false),
     };
+
+    /// <summary>The folders DUDE lists that it does not own (a server's log folder, a share); tests give their own.</summary>
+    public IFileSystem FileSystem { get; set; } = new HostFileSystem();
+
+    /// <summary>Reads the state of SQL Server's Windows services through WMI (none elsewhere); tests give their own.</summary>
+    public IServiceStatusReader? ServiceStatusReader { get; set; } = SqlServerServices.ForThisMachine();
+
+    /// <summary>Reads SQL Server's client aliases from the Windows registry (none elsewhere); tests give their own.</summary>
+    public IClientAliasReader? ClientAliasReader { get; set; } = ClientAliases.ForThisMachine();
 
     /// <summary>~/.ssh/config, read once (host aliases, users, keys, jump hosts); the editor suggests its hosts.</summary>
     public SshConfig SshConfig

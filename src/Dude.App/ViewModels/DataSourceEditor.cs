@@ -515,16 +515,21 @@ public sealed partial class DataSourceEditorViewModel : DudeDocument
         LoadVariants(source);
     }
 
-    /// <summary>Splits properties into the driver's typed ones (the grid) and the rest (free text).</summary>
+    /// <summary>
+    /// Splits properties into the driver's typed ones (the grid) and the rest (free text). Options that work only on
+    /// Windows show only there; elsewhere a value already set stays, as free text.
+    /// </summary>
     private void LoadProperties(IReadOnlyDictionary<string, string> properties)
     {
         DriverProperties.Clear();
-        foreach (var property in Driver.Info.Properties)
+        var windows = _services.Platform.Os == Core.Platform.OsFamily.Windows;
+        var shown = Driver.Info.Properties.Where(p => windows || !p.WindowsOnly).ToList();
+        foreach (var property in shown)
         {
             DriverProperties.Add(new DriverPropertyItem(property, properties.TryGetValue(property.Name, out var value) ? value : null) { Confirm = (title, message) => Confirm?.Invoke(title, message) ?? Task.FromResult(true) });
         }
 
-        Properties = string.Join('\n', properties.Where(p => !Driver.Info.Properties.Any(d => d.Name.Equals(p.Key, StringComparison.OrdinalIgnoreCase))).Select(p => $"{p.Key}={p.Value}"));
+        Properties = string.Join('\n', properties.Where(p => !shown.Any(d => d.Name.Equals(p.Key, StringComparison.OrdinalIgnoreCase))).Select(p => $"{p.Key}={p.Value}"));
     }
 
     private void OnStoreChanged()

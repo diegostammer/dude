@@ -437,6 +437,8 @@
                       AutomationProperties.Name="{l:Tr Explorer.StateRunning}" />
               <c:Icon Kind="CircleX" Width="12" Height="12" Foreground="#F85149" IsVisible="{Binding IsUnreachable}" ToolTip.Tip="{Binding StateText}"
                       AutomationProperties.Name="{l:Tr Explorer.StateUnreachable}" />
+              <c:Icon Kind="CircleStop" Width="12" Height="12" Foreground="#D29922" IsVisible="{Binding IsStopped}" ToolTip.Tip="{Binding StateText}"
+                      AutomationProperties.Name="{l:Tr Explorer.StateStopped}" />
               <!-- Inline actions: shown while the pointer is over the row -->
               <StackPanel Classes="rowActions" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
                 <Button Classes="icon rowAction" Tag="edit" Width="18" Height="18" Padding="2" Click="OnRowAction"

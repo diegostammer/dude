@@ -89,6 +89,8 @@ public sealed class UrlTests
         Parse(@"Server=(localdb)\MSSQLLocalDB").Host.ShouldBe(@"(localdb)\MSSQLLocalDB");
         Parse("Server=[::1],1433").Host.ShouldBe("::1");
         Parse("Server=lpc:.").Host.ShouldBe("localhost");
+        Parse("Server=lpc:.").Property(SqlServerDriver.SharedMemory).ShouldBe("true");
+        Parse("Server=tcp:db1").Property(SqlServerDriver.SharedMemory).ShouldBeNull();
         var admin = Parse("Server=admin:db1");
         admin.Host.ShouldBe("db1");
         admin.Property(SqlServerDriver.AdminConnection).ShouldBe("true");

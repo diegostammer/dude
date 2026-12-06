@@ -39,6 +39,9 @@ public sealed record DriverProperty(string Name, DriverPropertyType Type, string
 
     /// <summary>Choices that weaken the connection's security: the user confirms them before they are set.</summary>
     public IReadOnlyList<string> ConfirmChoices { get; init; } = [];
+
+    /// <summary>The option works only when DUDE runs on Windows (SQL Server's shared memory): other systems do not offer it.</summary>
+    public bool WindowsOnly { get; init; }
 }
 
 /// <summary>Static facts about a driver, known before connecting.</summary>

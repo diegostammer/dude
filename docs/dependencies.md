@@ -37,6 +37,7 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | Avalonia.Skia | 12.2.1 | MIT | rendering in headless UI tests |
 | Microsoft.Extensions.DependencyInjection / Logging | 10.0.15 | MIT | services and logging |
 | System.Security.Cryptography.ProtectedData | 10.0.15 | MIT | Windows DPAPI for the vault key |
+| System.Management | 10.0.15 | MIT | WMI on Windows: the service state of registered SQL Servers |
 | Konscious.Security.Cryptography.Argon2 | 1.3.1 | MIT | master-password key derivation |
 | Microsoft.Testing.Extensions.CodeCoverage, TrxReport | 18.12.0, 2.5.0 | MIT | coverage and test reports |
 | dotnet-reportgenerator-globaltool | 5.5.11 | Apache-2.0 | coverage reports (build tool) |

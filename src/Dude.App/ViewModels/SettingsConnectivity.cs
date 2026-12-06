@@ -60,6 +60,27 @@ public sealed partial class SettingsDocumentViewModel
     /// <summary>The alias lines that could not be read.</summary>
     public string? AliasProblems { get; private set; }
 
+    /// <summary>
+    /// SQL Server's client aliases of this Windows machine (its registry), one per line as "name = host[,port]",
+    /// "name = np:pipe" or "name = lpc:host"; DUDE's own aliases of the same name win. Null when there are none.
+    /// </summary>
+    public string? ClientAliases
+    {
+        get
+        {
+            var aliases = Core.Connections.ClientAliases.Read(_services.ClientAliasReader);
+            return aliases.Count == 0 ? null : string.Join('\n', aliases.Select(a => a.Name + " = " + a.Protocol switch
+            {
+                Core.Connections.ClientAliases.NamedPipes => "np:" + a.Host,
+                Core.Connections.ClientAliases.SharedMemory => "lpc:" + a.Host,
+                _ => a.Host + (a.Port is { } port ? "," + port.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty),
+            }));
+        }
+    }
+
+    /// <summary>The registry has client aliases to show.</summary>
+    public bool HasClientAliases => ClientAliases is not null;
+
     public bool ConfirmCommandLineConnections
     {
         get => S.Connectivity.ConfirmCommandLineConnections;

@@ -15,6 +15,15 @@ public sealed class ServerAlias
 
     /// <summary>The driver the alias is for (SQL Server's client aliases); none for every engine.</summary>
     public string? DriverId { get; set; }
+
+    /// <summary>
+    /// How SQL Server's client reaches the server: none for TCP, <see cref="ClientAliases.NamedPipes"/> (the host is the
+    /// pipe's path) or <see cref="ClientAliases.SharedMemory"/>.
+    /// </summary>
+    public string? Protocol { get; set; }
+
+    /// <summary>Where the alias was read: none for DUDE's own, <see cref="ClientAliases.Registry"/> for the Windows client's.</summary>
+    public string? Origin { get; set; }
 }
 
 /// <summary>Server aliases: written one per line as <c>[driver:]name = host[,port]</c>, and applied to data sources.</summary>
@@ -68,14 +77,29 @@ public static class ServerAliases
             $"{(a.DriverId is null ? string.Empty : a.DriverId + ":")}{a.Name} = {a.Host}{(a.Port is { } port ? "," + port.ToString(CultureInfo.InvariantCulture) : string.Empty)}"));
     }
 
-    /// <summary>The data source pointed at its alias's server when its host is an alias (for its engine or every engine).</summary>
+    /// <summary>
+    /// The data source pointed at its alias's server when its host is an alias (for its engine or every engine): over
+    /// TCP to the alias's host and port, through the alias's named pipe, or by shared memory.
+    /// </summary>
     public static DataSource Apply(DataSource source, IEnumerable<ServerAlias> aliases)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(aliases);
-        return source.Transport == Sdk.Connections.Transport.Tcp
-            && aliases.FirstOrDefault(a => a.Name.Equals(source.Host, StringComparison.OrdinalIgnoreCase) && (a.DriverId is null || a.DriverId == source.DriverId)) is { } alias
-            ? source with { Host = alias.Host, Port = alias.Port ?? source.Port }
-            : source;
+        if (source.Transport != Sdk.Connections.Transport.Tcp
+            || aliases.FirstOrDefault(a => a.Name.Equals(source.Host, StringComparison.OrdinalIgnoreCase) && (a.DriverId is null || a.DriverId == source.DriverId)) is not { } alias)
+        {
+            return source;
+        }
+
+        return alias.Protocol switch
+        {
+            ClientAliases.NamedPipes => source with { Transport = Sdk.Connections.Transport.Socket, SocketPath = alias.Host },
+            ClientAliases.SharedMemory => source with
+            {
+                Host = alias.Host,
+                Properties = new Dictionary<string, string>(source.Properties, StringComparer.OrdinalIgnoreCase) { [ClientAliases.SharedMemoryProperty] = "true" },
+            },
+            _ => source with { Host = alias.Host, Port = alias.Port ?? source.Port },
+        };
     }
 }

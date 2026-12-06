@@ -198,6 +198,20 @@ public sealed class ConnectionStringTests
     }
 
     [Fact]
+    [Feature("CONN-0112")]
+    public void Shared_memory_connects_with_lpc_to_the_local_instance_without_a_port()
+    {
+        var shared = Base.WithProperty(SqlServerDriver.SharedMemory, "true") with { Host = "localhost" };
+        SqlServerDriver.DataSource(shared).ShouldBe("lpc:localhost");
+        SqlServerDriver.DataSource(shared.WithProperty(SqlServerDriver.InstanceName, "SQLEXPRESS")).ShouldBe(@"lpc:localhost\SQLEXPRESS");
+        SqlServerDriver.DataSource(Base.WithProperty(SqlServerDriver.SharedMemory, "false")).ShouldBe("db.example.com,1433");
+        var builder = Build(shared);
+        builder.DataSource.ShouldBe("lpc:localhost");
+        builder.ConnectionString.ShouldNotContain("shared_memory");
+        SqlServerDriver.Instance.Info.Properties.Single(p => p.Name == SqlServerDriver.SharedMemory).WindowsOnly.ShouldBeTrue();
+    }
+
+    [Fact]
     public void Session_setup_runs_the_lock_timeout_and_init_command()
     {
         SqlServerDriver.SessionSetup(Base).ShouldBeEmpty();

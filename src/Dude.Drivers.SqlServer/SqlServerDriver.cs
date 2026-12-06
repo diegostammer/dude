@@ -26,6 +26,7 @@ public sealed class SqlServerDriver : IDriver
     public const string Workstation = "workstation_id";
     public const string Language = "language";
     public const string AdminConnection = "admin_connection";
+    public const string SharedMemory = "shared_memory";
     public const string LockTimeout = "lock_timeout";
     public const string InitCommand = "init_command";
     public const string ApplicationName = "application_name";
@@ -87,6 +88,8 @@ public sealed class SqlServerDriver : IDriver
             new(Pooling, DriverPropertyType.Boolean, "false",
                 "Keep the server connection of a closed session in the client's pool so the next one (a tool, a test, a reconnect) reuses it without logging in again; Clear connection pools closes the idle ones.") { Category = "Network" },
             new(AdminConnection, DriverPropertyType.Boolean, "false", "Use the dedicated administrator connection (sysadmin only; one at a time).") { Category = "Network" },
+            new(SharedMemory, DriverPropertyType.Boolean, "false",
+                "Connect through shared memory (lpc:) to an instance on this computer, without the network: SqlClient speaks it on Windows only.") { Category = "Network", WindowsOnly = true },
             new(ColumnEncryption, DriverPropertyType.Boolean, "false", "Always Encrypted: decrypt encrypted columns and encrypt parameters for them (needs access to the column master keys).") { Category = "Always Encrypted" },
             new(AttestationProtocol, DriverPropertyType.Choice, null, "Secure enclave attestation protocol for Always Encrypted with secure enclaves.")
             {
@@ -218,7 +221,7 @@ public sealed class SqlServerDriver : IDriver
             switch (name.ToLowerInvariant())
             {
                 case var session when SessionProperties.Contains(session):
-                case InstanceName or Encrypt or HostNameInCertificate or ServerCertificate or Authentication or AdminConnection:
+                case InstanceName or Encrypt or HostNameInCertificate or ServerCertificate or Authentication or AdminConnection or SharedMemory:
                     break;
                 case ApplicationIntent:
                     builder.ApplicationIntent = value.Equals("read-only", StringComparison.OrdinalIgnoreCase) ? Microsoft.Data.SqlClient.ApplicationIntent.ReadOnly : Microsoft.Data.SqlClient.ApplicationIntent.ReadWrite;
@@ -275,8 +278,9 @@ public sealed class SqlServerDriver : IDriver
     }
 
     /// <summary>
-    /// [admin:|np:]host[\instance][,port]: a named pipe for socket transport, the dedicated administrator connection when
-    /// asked for, an instance name when one is set (with a port only if one is given; SQL Browser finds it otherwise).
+    /// [admin:|np:|lpc:]host[\instance][,port]: a named pipe for socket transport, the dedicated administrator connection
+    /// when asked for, shared memory to an instance of this computer (no port: it does not use the network), an instance
+    /// name when one is set (with a port only if one is given; SQL Browser finds it otherwise).
     /// </summary>
     internal static string DataSource(ConnectionSettings settings)
     {
@@ -288,6 +292,11 @@ public sealed class SqlServerDriver : IDriver
         var admin = settings.Property(AdminConnection) is { } flag && bool.Parse(flag) ? "admin:" : string.Empty;
         var host = settings.Host.Contains(':', StringComparison.Ordinal) ? $"[{settings.Host}]" : settings.Host;
         var instance = settings.Property(InstanceName) is { Length: > 0 } name ? "\\" + name : string.Empty;
+        if (settings.Property(SharedMemory) is { } shared && bool.Parse(shared))
+        {
+            return "lpc:" + host + instance;
+        }
+
         var port = settings.Port is > 0 ? "," + settings.Port.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
         return admin + host + instance + port;
     }
