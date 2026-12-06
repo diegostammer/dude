@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.MaintenanceDesignerView"
+             x:DataType="vm:MaintenanceDesignerViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="6" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <TextBlock Text="{l:Tr Ms.Designer.Plan}" VerticalAlignment="Center" />
+        <TextBox Text="{Binding PlanName}" Width="220" AutomationProperties.Name="{l:Tr Ms.Designer.Plan}" />
+        <Button Command="{Binding SaveCommand}" Content="{l:Tr Ms.Designer.Save}" AutomationProperties.Name="{l:Tr Ms.Designer.Save}" Classes="accent" />
+        <Button Command="{Binding OpenScriptCommand}" Content="{l:Tr File.OpenInConsole}" AutomationProperties.Name="{l:Tr File.OpenInConsole}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </WrapPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DudeBorderBrush}" Padding="8,4">
+      <Panel>
+        <TextBlock Text="{l:Tr Ms.Designer.Hint}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasProblem}" />
+        <TextBlock Text="{Binding Problem}" Classes="error" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" />
+      </Panel>
+    </Border>
+    <Grid ColumnDefinitions="170,*,270">
+      <!-- The toolbox: a task is dragged onto the canvas, or clicked to land in the next free place. -->
+      <DockPanel Margin="6" IsEnabled="{Binding HasSubplan}">
+        <TextBlock DockPanel.Dock="Top" Text="{l:Tr Ms.Designer.Toolbox}" FontWeight="SemiBold" Margin="0,2,0,6" />
+        <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,8,0,0">
+          <TextBlock Text="{l:Tr Ms.Designer.NewArrows}" Classes="muted" />
+          <ComboBox ItemsSource="{Binding Kinds}" SelectedIndex="{Binding NewKindIndex}" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{l:Tr Ms.Designer.NewArrows}" />
+        </StackPanel>
+        <ScrollViewer>
+          <ItemsControl x:Name="Toolbox" ItemsSource="{Binding Toolbox}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Button Content="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4"
+                        Command="{Binding $parent[ItemsControl].((vm:MaintenanceDesignerViewModel)DataContext).AddTaskCommand}" CommandParameter="{Binding}"
+                        AutomationProperties.Name="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+      <DockPanel Grid.Column="1">
+        <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+          <DockPanel Margin="4,3">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+              <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding ArrangeCommand}" IsEnabled="{Binding HasSubplan}"
+                      ToolTip.Tip="{l:Tr Ms.Designer.Arrange}" AutomationProperties.Name="{l:Tr Ms.Designer.Arrange}">
+                <c:Icon Kind="Layers" />
+              </Button>
+              <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding HasSelection}"
+                      ToolTip.Tip="{l:Tr Ms.Designer.Delete}" AutomationProperties.Name="{l:Tr Ms.Designer.Delete}">
+                <c:Icon Kind="Trash" />
+              </Button>
+              <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding AddSubplanCommand}"
+                      ToolTip.Tip="{l:Tr Ms.Designer.AddSubplan}" AutomationProperties.Name="{l:Tr Ms.Designer.AddSubplan}">
+                <c:Icon Kind="Plus" />
+              </Button>
+              <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RemoveSubplanCommand}" IsEnabled="{Binding HasSubplan}"
+                      ToolTip.Tip="{l:Tr Ms.Designer.RemoveSubplan}" AutomationProperties.Name="{l:Tr Ms.Designer.RemoveSubplan}">
+                <c:Icon Kind="Minus" />
+              </Button>
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Subplans}" SelectedItem="{Binding Subplan}" AutomationProperties.Name="{l:Tr Ms.Designer.Subplans}"
+                     Background="Transparent">
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="2" />
+                </ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:MaintenanceSubplanDesign">
+                  <TextBlock Text="{Binding Name}" Margin="6,0" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" IsVisible="{Binding HasSubplan}">
+          <c:MaintenanceCanvas x:Name="Canvas" Designer="{Binding}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                               AutomationProperties.Name="{l:Tr Ms.Designer.Canvas}" />
+        </ScrollViewer>
+      </DockPanel>
+      <!-- The shown subplan: name, databases, schedule, folders, email; and the selected arrow's kind. -->
+      <Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource DudeBorderBrush}">
+        <ScrollViewer>
+          <StackPanel Margin="8,6" Spacing="4">
+            <StackPanel Spacing="4" IsVisible="{Binding HasArrow}" Margin="0,0,0,8">
+              <TextBlock Text="{l:Tr Ms.Designer.Arrow}" FontWeight="SemiBold" />
+              <ComboBox ItemsSource="{Binding Kinds}" SelectedIndex="{Binding ArrowKindIndex}" HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="{l:Tr Ms.Designer.Arrow}" />
+            </StackPanel>
+            <StackPanel Spacing="4" DataContext="{Binding Subplan}" IsVisible="{Binding $parent[UserControl].((vm:MaintenanceDesignerViewModel)DataContext).HasSubplan}"
+                        x:DataType="vm:MaintenanceSubplanDesign">
+              <TextBlock Text="{l:Tr Ms.F.Subplan}" />
+              <TextBox Text="{Binding Name}" AutomationProperties.Name="{l:Tr Ms.F.Subplan}" />
+              <TextBlock Text="{l:Tr Explorer.Databases}" Margin="0,6,0,0" />
+              <ItemsControl ItemsSource="{Binding Databases}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RoleChoice">
+                    <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Name}">
+                      <TextBlock Text="{Binding Name}" />
+                    </CheckBox>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{l:Tr Ms.F.Schedule}" Margin="0,6,0,0" />
+              <ComboBox ItemsSource="{Binding $parent[UserControl].((vm:MaintenanceDesignerViewModel)DataContext).Schedules}" SelectedItem="{Binding Schedule}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Ms.F.Schedule}" />
+              <TextBlock Text="{l:Tr Ms.F.At}" IsVisible="{Binding Timed}" />
+              <TextBox Text="{Binding At}" IsVisible="{Binding Timed}" AutomationProperties.Name="{l:Tr Ms.F.At}" />
+              <TextBlock Text="{l:Tr Ms.F.BackupFolder}" Margin="0,6,0,0" />
+              <TextBox Text="{Binding BackupFolder}" AutomationProperties.Name="{l:Tr Ms.F.BackupFolder}" />
+              <TextBlock Text="{l:Tr Ms.F.KeepDays}" />
+              <TextBox Text="{Binding KeepDays}" AutomationProperties.Name="{l:Tr Ms.F.KeepDays}" />
+              <TextBlock Text="{l:Tr Ms.F.ReportFolder}" />
+              <TextBox Text="{Binding ReportFolder}" AutomationProperties.Name="{l:Tr Ms.F.ReportFolder}" />
+              <TextBlock Text="{l:Tr Agent.EmailOperator}" Margin="0,6,0,0" />
+              <ComboBox ItemsSource="{Binding $parent[UserControl].((vm:MaintenanceDesignerViewModel)DataContext).Operators}" SelectedItem="{Binding Operator}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr Agent.EmailOperator}" />
+              <CheckBox IsChecked="{Binding EmailOnFailure}" IsVisible="{Binding HasOperator}" AutomationProperties.Name="{l:Tr Ms.F.EmailOnFailure}">
+                <TextBlock Text="{l:Tr Ms.F.EmailOnFailure}" TextWrapping="Wrap" />
+              </CheckBox>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

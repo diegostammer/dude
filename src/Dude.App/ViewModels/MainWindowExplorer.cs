@@ -34,6 +34,8 @@ public sealed partial class MainWindowViewModel
         explorer.FindInDataRequested += (_, request) => Factory.OpenDocument(FindInData(request.Source.Source, request.Schema, request.Table));
         explorer.SchemaScopeRequested += (_, source) => Factory.OpenDocument(new SchemaScopeViewModel(_services, explorer, source));
         explorer.AdminRequested += (_, request) => OpenAdmin(request.Kind, request.Node);
+        explorer.PolicyActionRequested += (_, request) => OpenPolicy(request);
+        explorer.PolicyGroupRequested += (_, request) => Factory.OpenDocument(new PolicyGroupEvaluationViewModel(_services, request));
         explorer.ManageFiltersRequested += (_, _) => Factory.OpenDocument(FilterSets());
         WireFiles();
         explorer.DdlGeneratorRequested += (_, document) =>

@@ -121,6 +121,9 @@ public sealed class ExplorerSettings
     /// <summary>Show when each schema was last loaded.</summary>
     public bool ShowRefreshTime { get; set; }
 
+    /// <summary>Mark SQL Server data sources, databases and policies that fail an enabled policy (the server's policy health state).</summary>
+    public bool ShowPolicyHealth { get; set; }
+
     public ExplorerSortOrder SortOrder { get; set; }
 
     public ExplorerViewMode ViewMode { get; set; }

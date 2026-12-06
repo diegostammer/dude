@@ -88,7 +88,7 @@
           </WrapPanel>
           <TextBox DockPanel.Dock="Bottom" Text="{Binding Task.Script}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="130"
                    FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Ms.ScriptPreview}" />
-          <ScrollViewer>
+          <ScrollViewer x:Name="FormScroll" BringIntoViewOnFocusChange="False">
             <ItemsControl ItemsSource="{Binding Task.Fields}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:MsField">
@@ -104,7 +104,7 @@
                     <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Choice}" IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch"
                               MaxDropDownHeight="400" AutomationProperties.Name="{Binding Label}" />
                     <Border Grid.Column="1" IsVisible="{Binding IsItems}" BorderThickness="1" BorderBrush="{DynamicResource DudeBorderBrush}" MaxHeight="180">
-                      <ScrollViewer>
+                      <ScrollViewer BringIntoViewOnFocusChange="False">
                         <ItemsControl ItemsSource="{Binding Items}" Margin="4,2">
                           <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

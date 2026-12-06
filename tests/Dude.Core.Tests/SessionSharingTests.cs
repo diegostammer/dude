@@ -18,6 +18,11 @@ public class SessionSharingTests
     {
         public List<ConnectionSettings> Opened { get; } = [];
 
+        /// <summary>A socket path this driver cannot use from here, as SQL Server's named pipes off Windows.</summary>
+        public string? Refused { get; set; }
+
+        public string? CannotConnectHere(ConnectionSettings settings) => Refused is { } refused && settings.SocketPath == refused ? "pipes need Windows." : null;
+
         public DriverInfo Info { get; } = new() { Id = "count", Name = "Counting", DefaultPort = 7000 };
 
         public SqlDialect Dialect { get; } = new() { Name = "count" };
@@ -248,7 +253,7 @@ public class SessionSharingTests
     public async Task A_server_that_is_not_there_fails_before_anyone_is_asked_for_a_password()
     {
         var asked = 0;
-        var (manager, _, _, _) = Manager((_, _) =>
+        var (manager, driver, _, _) = Manager((_, _) =>
         {
             asked++;
             return Task.FromResult<PasswordAnswer?>(new PasswordAnswer("pw", false));
@@ -271,6 +276,12 @@ public class SessionSharingTests
             {
                 asked.ShouldBe(2);
             }
+
+            // A transport the driver cannot use on this computer fails before the question, with the driver's reason.
+            driver.Refused = @"\\.\pipe\sql\query";
+            var pipe = refused with { Transport = Transport.Socket, SocketPath = driver.Refused };
+            (await Should.ThrowAsync<ConnectionException>(() => manager.OpenAsync(pipe, cancellationToken: Ct))).Message.ShouldBe($"{pipe.Name}: pipes need Windows.");
+            asked.ShouldBe(2);
         }
 
         // Silence until the connect timeout (an address nobody answers on), and a cancelled check.

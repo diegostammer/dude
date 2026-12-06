@@ -98,4 +98,40 @@ public sealed class PolicyManagementTests
         PolicyManagement.DropPolicy("p", null).ShouldHaveSingleItem();
         PolicyManagement.DropCondition("c").ShouldBe("EXEC msdb.dbo.sp_syspolicy_delete_condition @name = N'c';");
     }
+
+    [Fact]
+    public void Conditions_and_policies_change_in_place_and_go_on_a_schedule()
+    {
+        PolicyManagement.UpdateCondition("c", Database, new PolicyComparison("AutoClose", "EQ", "False"), "off")
+            .ShouldBe($"EXEC msdb.dbo.sp_syspolicy_update_condition @name = N'c', @expression = N'{PolicyManagement.Expression(Database, new PolicyComparison("AutoClose", "EQ", "False"))}', @description = N'off';");
+
+        // On demand: disabled, without a schedule (the server drops the policy's job).
+        foreach (var schedule in new[] { null, "", "nightly" })
+        {
+            PolicyManagement.UpdatePolicy("p", "c", "", "d", PolicyManagement.OnDemand, schedule, enabled: true).ShouldHaveSingleItem()
+                .ShouldBe("EXEC msdb.dbo.sp_syspolicy_update_policy @name = N'p', @condition_name = N'c', @policy_category = N'', @description = N'd', @execution_mode = 0, @schedule_uid = '00000000-0000-0000-0000-000000000000', @is_enabled = 0;");
+        }
+
+        // On a schedule of its own (daily at midnight) or an existing one, enabled or not.
+        var own = PolicyManagement.UpdatePolicy("p", "c", "cat", "", PolicyManagement.OnSchedule, PolicyManagement.NewSchedule, enabled: true).ShouldHaveSingleItem();
+        own.ShouldContain("EXEC msdb.dbo.sp_add_schedule @schedule_name = N'p_Schedule', @freq_type = 4, @freq_interval = 1, @active_start_time = 0, @schedule_uid = @schedule OUTPUT;");
+        own.ShouldEndWith("@policy_category = N'cat', @description = N'', @execution_mode = 4, @schedule_uid = @schedule, @is_enabled = 1;");
+        var existing = PolicyManagement.UpdatePolicy("p", "c", "", "", PolicyManagement.OnSchedule, "nightly", enabled: false).ShouldHaveSingleItem();
+        existing.ShouldStartWith("DECLARE @schedule uniqueidentifier = (SELECT TOP (1) schedule_uid FROM msdb.dbo.sysschedules WHERE name = N'nightly');");
+        existing.ShouldEndWith("@is_enabled = 0;");
+        PolicyManagement.UpdatePolicy("p", "c", "", "", PolicyManagement.OnSchedule, null, enabled: true).ShouldHaveSingleItem().ShouldContain("@execution_mode = 0");
+    }
+
+    [Fact]
+    public void Health_state_targets_name_their_object()
+    {
+        PolicyManagement.HealthQuery.ShouldContain("msdb.dbo.syspolicy_system_health_state");
+        PolicyManagement.HealthTarget("Server/Database[@Name='shop']").ShouldBe(("Database", "shop"));
+        PolicyManagement.HealthTarget("Server[@Name='box']/Login[@Name='o''brien']").ShouldBe(("Login", "o'brien"));
+        PolicyManagement.HealthTarget("Server[@Name='box']").ShouldBeNull();
+        PolicyManagement.HealthTarget(string.Empty).ShouldBeNull();
+        Should.Throw<ArgumentNullException>(() => PolicyManagement.HealthTarget(null!));
+        PolicyManagement.LoggedEvaluation("SELECT 1", 7, fullRun: true, "Login").ShouldContain("@urn nvarchar(max) = N'Server/Login[@Name=");
+        PolicyManagement.LoggedEvaluation("SELECT 1", 7, fullRun: false).ShouldContain("@urn nvarchar(max) = N'Server/Database[@Name=");
+    }
 }

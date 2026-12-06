@@ -100,7 +100,7 @@ public sealed partial class ExplorerToolViewModel
     private static readonly string[] OptionProperties =
     [
         nameof(ShowSystemObjects), nameof(ShowOnlyFavourites), nameof(ShowConnectedOnly), nameof(ShowHidden), nameof(HideHosts), nameof(ShowComments),
-        nameof(ShowSizes), nameof(ShowRefreshTime), nameof(GroupByKind), nameof(GroupByPrefix), nameof(CompactFolders), nameof(ShowTableChildren),
+        nameof(ShowSizes), nameof(ShowRefreshTime), nameof(ShowPolicyHealth), nameof(GroupByKind), nameof(GroupByPrefix), nameof(CompactFolders), nameof(ShowTableChildren),
         nameof(ConstraintsUnderSchema), nameof(NonEmptyTablesOnly), nameof(DefaultSchemaOnly), nameof(BoldOpenObjects), nameof(LoadSources), nameof(SyncAfterDdl), nameof(FollowActiveTab),
         nameof(IsSortAlphabetical), nameof(IsSortNatural), nameof(IsModeAdvanced), nameof(IsModeSimple), nameof(IsModeCustom), nameof(IsDoubleClickOpen),
         nameof(IsDoubleClickDefinition), nameof(IsDoubleClickExpand), nameof(IsDoubleClickInsert), nameof(IsDoubleClickDesigner), nameof(IsExpandUnlimited), nameof(IsExpand15), nameof(IsExpand30), nameof(IsExpand60), nameof(IsRefreshOff), nameof(IsRefresh1), nameof(IsRefresh5), nameof(IsRefresh15), nameof(AutoLevels), nameof(ShowLevels), nameof(FullReloads), nameof(FlattenVirtualFolders), nameof(FilterSetChoices), nameof(BundledChoices), nameof(EngineChoices),
@@ -156,6 +156,13 @@ public sealed partial class ExplorerToolViewModel
     {
         get => Option(o => o.ShowRefreshTime);
         set => SetOption(o => o.ShowRefreshTime = value);
+    }
+
+    /// <summary>Marks what fails an enabled SQL Server policy; the data sources load again to read the health state.</summary>
+    public bool ShowPolicyHealth
+    {
+        get => Option(o => o.ShowPolicyHealth);
+        set => SetOption(o => o.ShowPolicyHealth = value, reload: true);
     }
 
     public bool GroupByKind

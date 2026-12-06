@@ -44,11 +44,48 @@ public sealed record MaintenanceSubplan
     /// <summary>Email the operator only when a run fails (else at every run).</summary>
     public bool EmailOnFailure { get; init; }
 
+    /// <summary>
+    /// The arrows between the tasks drawn in the designer; null for the form's straight order (a task after the other,
+    /// <see cref="StopOnFailure"/> saying what a failure does).
+    /// </summary>
+    public IReadOnlyList<MaintenanceLink>? Links { get; init; }
+
     /// <summary>The Agent job that runs the subplan.</summary>
     public string Job => MaintenancePlans.JobName(Plan, Name);
 
     /// <summary>The text report of the subplan's last run.</summary>
-    public string? Report => ReportFolder.Length == 0 ? null : $"{ReportFolder.TrimEnd('/', '\\')}/{Job}.txt";
+    public string? Report => ReportFolder.Length == 0 ? null : MaintenancePlans.Join(ReportFolder, Job + ".txt");
+}
+
+/// <summary>When an arrow of the designer is followed: after its task succeeds, fails, or either.</summary>
+public enum MaintenanceLinkKind
+{
+    Success,
+    Failure,
+    Completion,
+}
+
+/// <summary>An arrow from one task of a subplan to the next one to run.</summary>
+public sealed record MaintenanceLink(string From, string To, MaintenanceLinkKind Kind)
+{
+    public bool OnSuccess => Kind != MaintenanceLinkKind.Failure;
+
+    public bool OnFailure => Kind != MaintenanceLinkKind.Success;
+}
+
+/// <summary>Why the arrows of a subplan cannot make a job.</summary>
+public enum MaintenanceFlowProblem
+{
+    None,
+
+    /// <summary>More than one task has no arrow into it: a job starts at one.</summary>
+    SeveralStarts,
+
+    /// <summary>Two arrows leave a task on success (or two on failure): a job step goes to one.</summary>
+    TwoWays,
+
+    /// <summary>The arrows go round: the job would never end.</summary>
+    Cycle,
 }
 
 /// <summary>
@@ -89,7 +126,7 @@ public static class MaintenancePlans
         ["REBUILD"] = Indexes,
         ["STATISTICS"] = (_, database, _, _) => $"EXEC {Q(database)}.sys.sp_updatestats;",
         ["BACKUP"] = (_, database, folder, _) => $"""
-            DECLARE @file nvarchar(4000) = {L(folder + "/" + database + "_")} + FORMAT(SYSDATETIME(), 'yyyyMMdd_HHmmss') + N'.bak';
+            DECLARE @file nvarchar(4000) = {L(Join(folder, database + "_"))} + FORMAT(SYSDATETIME(), 'yyyyMMdd_HHmmss') + N'.bak';
             BACKUP DATABASE {Q(database)} TO DISK = @file WITH CHECKSUM, INIT;
             """,
         ["BACKUP CLEANUP"] = (_, _, folder, days) => $"DECLARE @before datetime = DATEADD(DAY, -{days}, GETDATE());\nEXEC master.dbo.xp_delete_file 0, {L(folder)}, N'bak', @before;",
@@ -140,16 +177,27 @@ public static class MaintenancePlans
             EmailLevel = subplan.Operator.Length == 0 ? NotifyLevel.Never : subplan.EmailOnFailure ? NotifyLevel.OnFailure : NotifyLevel.OnCompletion,
         };
         var tasks = subplan.Tasks.Where(Tasks.Contains).Distinct().ToList();
+        if (subplan.Links is { } links)
+        {
+            tasks = [.. Order(tasks, links)];
+        }
+
         for (var i = 0; i < tasks.Count; i++)
         {
             var last = i == tasks.Count - 1;
+            var (onSuccess, successStep, onFailure, failureStep) = subplan.Links is { } arrows
+                ? (Action(tasks, i, Target(arrows, tasks[i], success: true), StepAction.QuitWithSuccess), Step(tasks, Target(arrows, tasks[i], success: true)),
+                   Action(tasks, i, Target(arrows, tasks[i], success: false), StepAction.QuitWithFailure), Step(tasks, Target(arrows, tasks[i], success: false)))
+                : (last ? StepAction.QuitWithSuccess : StepAction.NextStep, 0, last || subplan.StopOnFailure ? StepAction.QuitWithFailure : StepAction.NextStep, 0);
             job.Steps.Add(new JobStep
             {
                 Name = tasks[i],
                 Command = Command(tasks[i], subplan),
                 Database = "master",
-                OnSuccess = last ? StepAction.QuitWithSuccess : StepAction.NextStep,
-                OnFailure = last || subplan.StopOnFailure ? StepAction.QuitWithFailure : StepAction.NextStep,
+                OnSuccess = onSuccess,
+                OnSuccessStep = successStep,
+                OnFailure = onFailure,
+                OnFailureStep = failureStep,
                 OutputFile = subplan.Report,
                 AppendOutput = i > 0,
             });
@@ -171,6 +219,121 @@ public static class MaintenancePlans
         }
 
         return job;
+    }
+
+    /// <summary>The task an arrow leads to after a task succeeds (or fails), or null where the job ends.</summary>
+    private static string? Target(IReadOnlyList<MaintenanceLink> links, string task, bool success) =>
+        links.FirstOrDefault(l => l.From == task && (success ? l.OnSuccess : l.OnFailure))?.To;
+
+    /// <summary>What a step does: quit (no arrow), the next step (the arrow leads there) or go to the step it leads to.</summary>
+    private static StepAction Action(List<string> tasks, int index, string? target, StepAction quit) =>
+        target is null ? quit : tasks.IndexOf(target) == index + 1 ? StepAction.NextStep : StepAction.GoToStep;
+
+    /// <summary>The number of the step an arrow leads to (0 where the job ends); only a go-to step writes it.</summary>
+    private static int Step(List<string> tasks, string? target) => target is null ? 0 : tasks.IndexOf(target) + 1;
+
+    /// <summary>
+    /// What keeps the arrows from making a job: several tasks without an arrow into them, two arrows out of a task for
+    /// the same outcome, or arrows that go round.
+    /// </summary>
+    public static MaintenanceFlowProblem Problem(IReadOnlyList<string> tasks, IReadOnlyList<MaintenanceLink> links)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        ArgumentNullException.ThrowIfNull(links);
+        if (tasks.Count(t => !links.Any(l => l.To == t)) > 1)
+        {
+            return MaintenanceFlowProblem.SeveralStarts;
+        }
+
+        if (tasks.Any(t => links.Count(l => l.From == t && l.OnSuccess) > 1 || links.Count(l => l.From == t && l.OnFailure) > 1))
+        {
+            return MaintenanceFlowProblem.TwoWays;
+        }
+
+        return Order(tasks, links).Count < tasks.Count ? MaintenanceFlowProblem.Cycle : MaintenanceFlowProblem.None;
+    }
+
+    /// <summary>
+    /// The steps' order: the start first, then each task once every task with an arrow into it is placed, earlier tasks
+    /// of <paramref name="tasks"/> first (the designer lists them left to right). Tasks in a cycle are left out.
+    /// </summary>
+    public static IReadOnlyList<string> Order(IReadOnlyList<string> tasks, IReadOnlyList<MaintenanceLink> links)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        ArgumentNullException.ThrowIfNull(links);
+        var order = new List<string>();
+        var waiting = tasks.ToList();
+        while (waiting.FirstOrDefault(t => links.Where(l => l.To == t).All(l => order.Contains(l.From))) is { } next)
+        {
+            order.Add(next);
+            waiting.Remove(next);
+        }
+
+        return order;
+    }
+
+    /// <summary>
+    /// The arrows of a job's steps, read back (step name, success action and step, failure action and step): where both
+    /// outcomes go to the same step, one completion arrow; a step that quits has none.
+    /// </summary>
+    public static IReadOnlyList<MaintenanceLink> LinksOf(IReadOnlyList<(string Name, StepAction OnSuccess, int SuccessStep, StepAction OnFailure, int FailureStep)> steps)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        string? To(int index, StepAction action, int step) => action switch
+        {
+            StepAction.NextStep when index + 1 < steps.Count => steps[index + 1].Name,
+            StepAction.GoToStep when step >= 1 && step <= steps.Count => steps[step - 1].Name,
+            _ => null,
+        };
+        var links = new List<MaintenanceLink>();
+        for (var i = 0; i < steps.Count; i++)
+        {
+            var success = To(i, steps[i].OnSuccess, steps[i].SuccessStep);
+            var failure = To(i, steps[i].OnFailure, steps[i].FailureStep);
+            if (success is not null && success == failure)
+            {
+                links.Add(new MaintenanceLink(steps[i].Name, success, MaintenanceLinkKind.Completion));
+                continue;
+            }
+
+            if (success is not null)
+            {
+                links.Add(new MaintenanceLink(steps[i].Name, success, MaintenanceLinkKind.Success));
+            }
+
+            if (failure is not null)
+            {
+                links.Add(new MaintenanceLink(steps[i].Name, failure, MaintenanceLinkKind.Failure));
+            }
+        }
+
+        return links;
+    }
+
+    /// <summary>
+    /// The subplans of a plan as the designer loads them: a row per step (job, step, name, command, success action and
+    /// step, failure action and step, report), the job's schedule and its email operator and level.
+    /// </summary>
+    public static string DesignQuery(string plan) => $"""
+        SELECT j.name, s.step_id, s.step_name, s.command, s.on_success_action, s.on_success_step_id, s.on_fail_action, s.on_fail_step_id,
+          ISNULL(s.output_file_name, '') AS report,
+          ISNULL((SELECT TOP (1) CONCAT(CASE sc.freq_type WHEN 1 THEN 'ONCE' WHEN 8 THEN 'WEEKLY' ELSE 'DAILY' END, ' ',
+            STUFF(STUFF(RIGHT('000000' + CAST(sc.active_start_time AS varchar(6)), 6), 5, 0, ':'), 3, 0, ':'))
+            FROM msdb.dbo.sysjobschedules js JOIN msdb.dbo.sysschedules sc ON sc.schedule_id = js.schedule_id WHERE js.job_id = j.job_id), 'ON DEMAND') AS schedule,
+          ISNULL(o.name, '') AS [operator], j.notify_level_email
+        FROM msdb.dbo.sysjobs j JOIN msdb.dbo.sysjobsteps s ON s.job_id = j.job_id LEFT JOIN msdb.dbo.sysoperators o ON o.id = j.notify_email_operator_id
+        WHERE {Of(plan)} ORDER BY j.name, s.step_id
+        """;
+
+    /// <summary>The backup folder and days kept a step's command was made with (empty and 28 when it says none).</summary>
+    public static (string Folder, int Days) SettingsOf(IEnumerable<string> commands)
+    {
+        ArgumentNullException.ThrowIfNull(commands);
+        var text = string.Join('\n', commands);
+        var folder = System.Text.RegularExpressions.Regex.Match(text, @"xp_delete_file 0, N'((?:[^']|'')*)'|DECLARE @file nvarchar\(4000\) = N'((?:[^']|'')*)[/\\][^/\\']*_'");
+        var days = System.Text.RegularExpressions.Regex.Match(text, @"DATEADD\(DAY, -(\d+), GETDATE\(\)\)");
+        return (folder.Success ? (folder.Groups[1].Success ? folder.Groups[1].Value : folder.Groups[2].Value).Replace("''", "'", StringComparison.Ordinal) : string.Empty,
+            days.Success ? int.Parse(days.Groups[1].Value, CultureInfo.InvariantCulture) : 28);
     }
 
     /// <summary>Makes the job of a subplan (its folders first), replacing the one of the same name.</summary>
@@ -216,7 +379,45 @@ public static class MaintenancePlans
         WHERE {Of(null)} GROUP BY j.description ORDER BY 1
         """;
 
-    /// <summary>The subplans: their tasks in order with what a failure does, schedule, report and last outcome.</summary>
+    /// <summary>
+    /// A subplan's schedule as the lists show it ("ON DEMAND", "DAILY 02:30:00"): its kind and time of day (hh:mm). A
+    /// schedule made elsewhere (OTHER) reads as daily; one with no time, at 02:00.
+    /// </summary>
+    public static (string Schedule, string At) ScheduleOf(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (text is "ON DEMAND" or "")
+        {
+            return ("ON DEMAND", "02:00");
+        }
+
+        var parts = text.Split(' ', 2);
+        return (Schedules.Contains(parts[0]) ? parts[0] : "DAILY", parts.Length > 1 && parts[1].Length >= 5 ? parts[1][..5] : "02:00");
+    }
+
+    /// <summary>
+    /// A file in a folder, joined in the folder's own path style: a backslash for a Windows folder (C:\Backups,
+    /// \\server\share), else a slash.
+    /// </summary>
+    public static string Join(string folder, string file)
+    {
+        ArgumentNullException.ThrowIfNull(folder);
+        var windows = folder.Contains('\\', StringComparison.Ordinal) && !folder.Contains('/', StringComparison.Ordinal);
+        return folder.TrimEnd('/', '\\') + (windows ? "\\" : "/") + file;
+    }
+
+    /// <summary>The folder of a report file, in the server's own path style (/ on Linux, \ on Windows); empty for none.</summary>
+    public static string FolderOf(string file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        return file[..Math.Max(0, file.LastIndexOfAny(['/', '\\']))];
+    }
+
+    /// <summary>
+    /// The subplans: their tasks in order with what a failure does, schedule, report, last outcome, and whether their
+    /// steps are a straight list (LIST: each step goes on to the next, all failing the same way) or arrows only the
+    /// designer shows (ARROWS: a step that skips, quits early or fails differently).
+    /// </summary>
     public static string SubplansQuery => $"""
         SELECT j.name, SUBSTRING(j.description, {Marker.Length + 3}, 400) AS [plan],
           ISNULL(STUFF((SELECT N' > ' + s.step_name + CASE WHEN s.on_fail_action = 2 AND s.step_id < (SELECT MAX(x.step_id) FROM msdb.dbo.sysjobsteps x WHERE x.job_id = j.job_id) THEN N' (STOP ON FAILURE)' ELSE N'' END FROM msdb.dbo.sysjobsteps s WHERE s.job_id = j.job_id ORDER BY s.step_id FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 3, N''), N'') AS tasks,
@@ -224,8 +425,14 @@ public static class MaintenancePlans
             FROM msdb.dbo.sysjobschedules js JOIN msdb.dbo.sysschedules sc ON sc.schedule_id = js.schedule_id WHERE js.job_id = j.job_id), 'ON DEMAND') AS schedule,
           ISNULL((SELECT TOP (1) s.output_file_name FROM msdb.dbo.sysjobsteps s WHERE s.job_id = j.job_id ORDER BY s.step_id), '') AS report,
           ISNULL(o.name, '') AS [operator],
-          ISNULL((SELECT TOP (1) CASE run_status WHEN 1 THEN 'SUCCEEDED' WHEN 0 THEN 'FAILED' WHEN 3 THEN 'CANCELED' ELSE 'RUNNING' END FROM msdb.dbo.sysjobhistory WHERE job_id = j.job_id AND step_id = 0 ORDER BY instance_id DESC), '') AS outcome
+          ISNULL((SELECT TOP (1) CASE run_status WHEN 1 THEN 'SUCCEEDED' WHEN 0 THEN 'FAILED' WHEN 3 THEN 'CANCELED' ELSE 'RUNNING' END FROM msdb.dbo.sysjobhistory WHERE job_id = j.job_id AND step_id = 0 ORDER BY instance_id DESC), '') AS outcome,
+          CASE WHEN EXISTS (SELECT 1 FROM msdb.dbo.sysjobsteps s WHERE s.job_id = j.job_id AND (
+                (s.step_id < m.last AND (s.on_success_action <> 3 OR s.on_fail_action NOT IN (2, 3)))
+                OR (s.step_id = m.last AND (s.on_success_action <> 1 OR s.on_fail_action <> 2))))
+            OR (SELECT COUNT(DISTINCT s.on_fail_action) FROM msdb.dbo.sysjobsteps s WHERE s.job_id = j.job_id AND s.step_id < m.last) > 1
+          THEN 'ARROWS' ELSE 'LIST' END AS flow
         FROM msdb.dbo.sysjobs j LEFT JOIN msdb.dbo.sysoperators o ON o.id = j.notify_email_operator_id
+          OUTER APPLY (SELECT MAX(x.step_id) AS last FROM msdb.dbo.sysjobsteps x WHERE x.job_id = j.job_id) m
         WHERE {Of(null)} ORDER BY j.name
         """;
 

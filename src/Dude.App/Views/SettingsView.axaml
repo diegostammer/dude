@@ -472,6 +472,9 @@
           <TextBlock Text="{Binding AliasProblems}" Classes="error" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
                      IsVisible="{Binding AliasProblems, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Text="{l:Tr Settings.ServerAliasesHelp}" />
+          <TextBlock Text="{l:Tr Settings.ClientAliases}" IsVisible="{Binding HasClientAliases}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
+          <TextBox Text="{Binding ClientAliases, Mode=OneWay}" IsReadOnly="True" IsVisible="{Binding HasClientAliases}" AcceptsReturn="True" MaxWidth="640" HorizontalAlignment="Stretch"
+                   FontFamily="{DynamicResource DudeEditorFontFamily}" AutomationProperties.Name="{l:Tr Settings.ClientAliases}" />
         </StackPanel>
 
         <!-- Startup -->

@@ -289,6 +289,9 @@ public sealed record MsAction(string Label)
     /// <summary>A tab to open (the kind the main window knows: "permissions", "restore", "log").</summary>
     public string? Opens { get; init; }
 
+    /// <summary>The name the tab opens on, when it is not the object's (a subplan opens its plan).</summary>
+    public Func<MsRow, string>? OpensName { get; init; }
+
     public Func<MsRow, bool>? When { get; init; }
 }
 
@@ -300,6 +303,9 @@ public sealed record MsTool(string Label)
     public Func<MsAdminViewModel, Task<MsTask>>? Form { get; init; }
 
     public Func<MsAdminViewModel, string>? Query { get; init; }
+
+    /// <summary>A tab to open (the kind the main window knows), with no object named.</summary>
+    public string? Opens { get; init; }
 }
 
 /// <summary>A kind of object: its list query, how to make a new one and what can be done to one.</summary>
@@ -354,6 +360,13 @@ public sealed partial class MsAdminViewModel : AdminDocument
     public const string KindName = "mssql-admin";
 
     private string? _pendingCategory;
+
+    private string? _pendingRow;
+
+    private string? _pendingAction;
+
+    /// <summary>The action of <see cref="Open"/> that starts a new object of the category.</summary>
+    public const string NewAction = "new";
 
     public MsAdminViewModel(AppServices services, DataSource source, string? database = null, string? category = null, string? id = null)
         : base(services, source, KindName, id ?? $"{KindName}:{source.Id:N}", Loc.Instance.Format("Ms.Title", source.Name))
@@ -503,7 +516,7 @@ public sealed partial class MsAdminViewModel : AdminDocument
         }
 
         _pendingCategory = null;
-        var selected = Selected?.Name;
+        var selected = _pendingRow ?? Selected?.Name;
         var table = await TableAsync(Category.List).ConfigureAwait(true);
         Objects.Clear();
         foreach (var row in table.Rows)
@@ -513,6 +526,37 @@ public sealed partial class MsAdminViewModel : AdminDocument
 
         Selected = Objects.FirstOrDefault(o => o.Name == selected);
         Status = Loc.Instance.Format("Ms.Count", Objects.Count, Category.Title);
+        var (wantedRow, action) = (_pendingRow, _pendingAction);
+        (_pendingRow, _pendingAction) = (null, null);
+        if (action == NewAction)
+        {
+            await NewObject().ConfigureAwait(true);
+        }
+        else if (wantedRow is not null && Selected?.Name == wantedRow && Actions.FirstOrDefault(a => a.Label == action) is { } chosen)
+        {
+            await Act(chosen).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// Shows a category with one of its objects selected (or none) and starts an action there: <see cref="NewAction"/>
+    /// or an action's label key; the explorer opens the tab this way.
+    /// </summary>
+    public void Open(string category, string? row, string? action)
+    {
+        (_pendingRow, _pendingAction) = (row, action);
+        if (Major == 0)
+        {
+            _pendingCategory = category; // the first load picks it
+        }
+        else if (Categories.FirstOrDefault(c => c.Key == category) is { } wanted && wanted != Category)
+        {
+            Category = wanted; // reloads
+        }
+        else
+        {
+            _ = RefreshAsync();
+        }
     }
 
     private static void Sync(ObservableCollection<string> target, List<string> names)
@@ -561,7 +605,7 @@ public sealed partial class MsAdminViewModel : AdminDocument
             }
             else if (action.Opens is { } kind)
             {
-                OpenRequested?.Invoke(this, (kind, InDatabase ? Database : null, row.Name));
+                OpenRequested?.Invoke(this, (kind, InDatabase ? Database : null, action.OpensName?.Invoke(row) ?? row.Name));
             }
             else
             {
@@ -591,6 +635,10 @@ public sealed partial class MsAdminViewModel : AdminDocument
                 var task = await form(this).ConfigureAwait(true);
                 task.Title = tool.Text;
                 Task = task;
+            }
+            else if (tool.Opens is { } kind)
+            {
+                OpenRequested!.Invoke(this, (kind, null, string.Empty)); // the main window listens to every administration tab
             }
             else
             {

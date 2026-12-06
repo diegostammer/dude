@@ -18,12 +18,17 @@ public static partial class MsCategories
         new("policy-conditions", false, "SELECT name, facet, ISNULL(description, '') AS description FROM msdb.dbo.syspolicy_conditions WHERE is_system = 0 ORDER BY name")
         {
             New = _ => Task.FromResult(Condition()),
-            Actions = [Drop with { Run = (_, r) => [PolicyManagement.DropCondition(r.Name)] }],
+            Actions =
+            [
+                new("Ms.A.EditSubplan") { Form = EditCondition },
+                Drop with { Run = (_, r) => [PolicyManagement.DropCondition(r.Name)] },
+            ],
         },
         new("policies", false, """
             SELECT p.name, c.name AS condition, c.facet, ISNULL(cat.name, '') AS category,
               CASE p.execution_mode WHEN 0 THEN 'ON DEMAND' WHEN 1 THEN 'ON CHANGE: PREVENT' WHEN 2 THEN 'ON CHANGE: LOG ONLY' ELSE 'ON SCHEDULE' END AS mode,
-              ISNULL(os.object_set_name, '') AS object_set
+              ISNULL(os.object_set_name, '') AS object_set, CASE p.is_enabled WHEN 1 THEN 'ENABLED' ELSE '' END AS enabled,
+              ISNULL((SELECT TOP (1) s.name FROM msdb.dbo.sysschedules s WHERE s.schedule_uid = p.schedule_uid), '') AS schedule, ISNULL(p.description, '') AS description
             FROM msdb.dbo.syspolicy_policies p JOIN msdb.dbo.syspolicy_conditions c ON c.condition_id = p.condition_id
             LEFT JOIN msdb.dbo.syspolicy_policy_categories cat ON cat.policy_category_id = p.policy_category_id
             LEFT JOIN msdb.dbo.syspolicy_object_sets os ON os.object_set_id = p.object_set_id
@@ -34,6 +39,7 @@ public static partial class MsCategories
             Actions =
             [
                 new("Ms.A.Evaluate") { Form = (vm, r) => Evaluate(vm, r.Name) },
+                new("Ms.A.EditSubplan") { Form = EditPolicy },
                 new("Ms.A.Apply") { Form = Apply },
                 new("Agent.History")
                 {
@@ -65,42 +71,91 @@ public static partial class MsCategories
         t["property" + suffix].Split('.') is [var f, var property] && f == facet && t["value" + suffix].Length > 0
             ? new PolicyComparison(property, t["operator" + suffix], t["value" + suffix]) : null;
 
-    private static MsTask Condition()
+    private static MsTask Condition() => ConditionForm(null, null, null, string.Empty);
+
+    /// <summary>
+    /// The form of a condition: a new one, or (with its name) one changed in place, its fields filled from the condition
+    /// as DUDE reads it (one comparison or two joined by AND/OR) on the same facet.
+    /// </summary>
+    private static MsTask ConditionForm(string? name, PolicyFacet? facetOf, PolicyCondition? current, string description)
     {
         string[] operators = [.. PolicyManagement.Operators.Keys];
+        var first = current as PolicyComparison ?? (current as PolicyJunction)?.Left as PolicyComparison;
+        var second = (current as PolicyJunction)?.Right as PolicyComparison;
+        string[] properties = facetOf is null ? [.. PolicyManagement.Properties] : [.. facetOf.Properties.Select(p => $"{facetOf.Name}.{p.Name}")];
+        string Full(PolicyComparison? comparison) => comparison is null ? string.Empty : $"{facetOf!.Name}.{comparison.Property}";
         return new MsTask(string.Empty, "msdb", t =>
         {
             var facet = PolicyManagement.Facet(t["property"].Split('.')[0])!;
-            var first = Comparison(t, string.Empty, facet.Name);
-            if (t["name"].Length == 0 || first is null)
+            var left = Comparison(t, string.Empty, facet.Name);
+            var conditionName = name ?? t["name"];
+            if (conditionName.Length == 0 || left is null)
             {
                 return [];
             }
 
-            PolicyCondition condition = first;
+            PolicyCondition condition = left;
             if (t["junction"].Length > 0)
             {
-                if (Comparison(t, "2", facet.Name) is not { } second)
+                if (Comparison(t, "2", facet.Name) is not { } right)
                 {
                     return [];
                 }
 
-                condition = new PolicyJunction(t["junction"], first, second);
+                condition = new PolicyJunction(t["junction"], left, right);
             }
 
-            return [PolicyManagement.AddCondition(t["name"], facet, condition, t["description"])];
+            return [name is null ? PolicyManagement.AddCondition(conditionName, facet, condition, t["description"]) : PolicyManagement.UpdateCondition(conditionName, facet, condition, t["description"])];
         },
-        Text("name", "DataSource.Name"),
-        Choice("property", "Inspector.Property", PolicyManagement.Properties),
-        Choice("operator", "Ms.F.Operator", operators),
-        Text("value", "Ms.F.Value"),
-        Choice("junction", "Ms.F.Junction", ["", "AND", "OR"]),
-        Choice("property2", "Ms.F.Property2", PolicyManagement.Properties).When(t => t["junction"].Length > 0),
-        Choice("operator2", "Ms.F.Operator2", operators).When(t => t["junction"].Length > 0),
-        Text("value2", "Ms.F.Value2").When(t => t["junction"].Length > 0),
-        Text("description", "DataSource.About"))
+        [
+            .. name is null ? new[] { Text("name", "DataSource.Name") } : [],
+            Choice("property", "Inspector.Property", properties, Full(first)),
+            Choice("operator", "Ms.F.Operator", operators, first?.Operator ?? "EQ"),
+            Text("value", "Ms.F.Value", first?.Value ?? string.Empty),
+            Choice("junction", "Ms.F.Junction", ["", "AND", "OR"], (current as PolicyJunction)?.Operator ?? string.Empty),
+            Choice("property2", "Ms.F.Property2", properties, Full(second)).When(t => t["junction"].Length > 0),
+            Choice("operator2", "Ms.F.Operator2", operators, second?.Operator ?? "EQ").When(t => t["junction"].Length > 0),
+            Text("value2", "Ms.F.Value2", second?.Value ?? string.Empty).When(t => t["junction"].Length > 0),
+            Text("description", "DataSource.About", description),
+        ])
         {
             Hint = Loc.Instance["Ms.H.Condition"],
+        };
+    }
+
+    /// <summary>The form holds one comparison or two joined by AND/OR.</summary>
+    private static bool Editable(PolicyCondition condition) => condition is not PolicyJunction junction || junction is { Left: PolicyComparison, Right: PolicyComparison };
+
+    /// <summary>Changes a condition DUDE can read (its facet stays); one it cannot read says so.</summary>
+    private static async Task<MsTask> EditCondition(MsAdminViewModel vm, MsRow row)
+    {
+        var expression = await vm.ValueAsync($"SELECT CAST(expression AS nvarchar(max)) FROM msdb.dbo.syspolicy_conditions WHERE name = {S(row.Name)}", "msdb").ConfigureAwait(true);
+        return PolicyManagement.Parse(expression) is { } condition && Editable(condition) && PolicyManagement.Facet(row["facet"]) is { } facet
+            ? ConditionForm(row.Name, facet, condition, row["description"])
+            : new MsTask(string.Empty, "msdb", _ => []) { Hint = Loc.Instance["Ms.H.NotEvaluated"] };
+    }
+
+    /// <summary>
+    /// Changes a policy: its condition, category, description, and how it is evaluated (on demand, or enabled on an
+    /// Agent schedule, whose failures the server keeps as its health state).
+    /// </summary>
+    private static async Task<MsTask> EditPolicy(MsAdminViewModel vm, MsRow row)
+    {
+        var conditions = await vm.NamesAsync($"SELECT name FROM msdb.dbo.syspolicy_conditions WHERE facet = {S(row["facet"])} ORDER BY name", "msdb").ConfigureAwait(true);
+        var categories = await vm.NamesAsync("SELECT name FROM msdb.dbo.syspolicy_policy_categories ORDER BY name", "msdb").ConfigureAwait(true);
+        var schedules = await vm.NamesAsync("SELECT name FROM msdb.dbo.sysschedules ORDER BY name", "msdb").ConfigureAwait(true);
+        string[] modes = ["ON DEMAND", "ON SCHEDULE"];
+        var scheduled = row["mode"] == "ON SCHEDULE";
+        return new MsTask(string.Empty, "msdb", t => PolicyManagement.UpdatePolicy(row.Name, t["condition"], t["category"], t["description"],
+                t["mode"] == "ON SCHEDULE" ? PolicyManagement.OnSchedule : PolicyManagement.OnDemand, t["schedule"], t.On("enabled")),
+            Choice("condition", "Design.Field.condition", conditions, row["condition"]),
+            Choice("category", "Agent.Category", ["", .. categories], row["category"]),
+            Text("description", "DataSource.About", row["description"]),
+            Choice("mode", "Ms.F.EvaluationMode", modes, scheduled ? "ON SCHEDULE" : "ON DEMAND"),
+            Choice("schedule", "Ms.F.Schedule", [PolicyManagement.NewSchedule, .. schedules], scheduled ? row["schedule"] : PolicyManagement.NewSchedule).When(t => t["mode"] == "ON SCHEDULE"),
+            Check("enabled", "Agent.Enabled", !scheduled || row["enabled"] == "ENABLED").When(t => t["mode"] == "ON SCHEDULE"))
+        {
+            Hint = Loc.Instance["Ms.H.PolicyMode"],
         };
     }
 
@@ -142,7 +197,7 @@ public static partial class MsCategories
                 return [];
             }
 
-            return [t.On("log") ? PolicyManagement.LoggedEvaluation(evaluation, id, only is null) : evaluation];
+            return [t.On("log") ? PolicyManagement.LoggedEvaluation(evaluation, id, only is null, facet.Level) : evaluation];
         },
         Choice("target", "Ms.F.Target", ["", .. targets]),
         Check("log", "Ms.F.LogHistory", true))

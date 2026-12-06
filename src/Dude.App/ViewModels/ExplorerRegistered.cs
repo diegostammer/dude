@@ -18,13 +18,16 @@ public enum ServerState
 
     /// <summary>The connection test failed.</summary>
     Unreachable,
+
+    /// <summary>The server's Windows service is not running (WMI said so).</summary>
+    Stopped,
 }
 
 /// <summary>The status a data source's server had at the last check.</summary>
 public sealed partial class DataSourceNode
 {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsRunning), nameof(IsUnreachable))]
+    [NotifyPropertyChangedFor(nameof(IsRunning), nameof(IsUnreachable), nameof(IsStopped))]
     public partial ServerState State { get; set; }
 
     /// <summary>What the last status check said (shown over the status mark).</summary>
@@ -34,6 +37,8 @@ public sealed partial class DataSourceNode
     public bool IsRunning => State == ServerState.Running;
 
     public bool IsUnreachable => State == ServerState.Unreachable;
+
+    public bool IsStopped => State == ServerState.Stopped;
 }
 
 /// <summary>
@@ -90,17 +95,59 @@ public sealed partial class ExplorerToolViewModel
         }
     }
 
-    /// <summary>Tests the connection of every data source in the selected folder (or of the selected ones) and marks whether its server answers.</summary>
+    /// <summary>
+    /// Checks every data source in the selected folder (or the selected ones) and marks whether its server runs: a SQL
+    /// Server's Windows service through WMI where DUDE runs on Windows (running, stopped), else (and when WMI cannot
+    /// tell) a connection test.
+    /// </summary>
     [RelayCommand]
     public async Task CheckStatus()
     {
         await Task.WhenAll(GroupSources.Select(async node =>
         {
             node.State = ServerState.Unknown;
+            if (await ServiceStateAsync(node).ConfigureAwait(true))
+            {
+                return;
+            }
+
             var result = await Services.Connections.TestAsync(node.Source, Services.DataSources).ConfigureAwait(true);
             node.StateText = result.Summary;
             node.State = result.Succeeded ? ServerState.Running : ServerState.Unreachable;
         })).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Marks a SQL Server data source by the state of its instance's Windows service, read through WMI on the computer
+    /// it names (aliases applied); false when there is no WMI here, the source is another engine or WMI cannot tell.
+    /// </summary>
+    private async Task<bool> ServiceStateAsync(DataSourceNode node)
+    {
+        if (!node.IsSqlServer || Services.ServiceStatusReader is not { } wmi)
+        {
+            return false;
+        }
+
+        var source = ServerAliases.Apply(node.Source, Services.Connections.Aliases());
+        var (computer, instance) = source.Transport == Sdk.Connections.Transport.Socket
+            ? SqlServerServices.FromPipe(source.SocketPath ?? @"\\.\pipe\sql\query")
+            : SqlServerServices.FromHost(source.Host, source.Properties.GetValueOrDefault("instance"));
+        var service = SqlServerServices.ServiceName(instance);
+        try
+        {
+            if (await wmi.ReadAsync(computer, service).ConfigureAwait(true) is not { } status)
+            {
+                return false;
+            }
+
+            node.StateText = Loc.Instance.Format("Explorer.ServiceState", status.Name, status.State, status.StartMode);
+            node.State = status.State.Equals("Running", StringComparison.OrdinalIgnoreCase) ? ServerState.Running : ServerState.Stopped;
+            return true;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return false; // no access to WMI there (firewall, rights): the connection test tells
+        }
     }
 
     /// <summary>Raised to open files in the editor (a server's log files read from disk).</summary>
@@ -111,20 +158,27 @@ public sealed partial class ExplorerToolViewModel
 
     /// <summary>
     /// Opens the selected SQL Server's error log files from a folder this machine reaches (its log directory, a share
-    /// or a mounted volume) without connecting: they open while the instance is stopped too.
+    /// named \\server\share on Windows, or a mounted volume) without connecting: they open while the instance is
+    /// stopped too. The folder first suggested is the one the server gave while it was connected in this session (its
+    /// administrative share when it is another Windows computer), else the Linux one.
     /// </summary>
     [RelayCommand]
     public async Task OpenOfflineLogs()
     {
         var title = Loc.Instance["MsLog.OpenOffline"];
-        if (await AskText!(title, SqlServerLogFolder, null).ConfigureAwait(true) is not { Length: > 0 } folder)
+        var suggested = await LogFolderAsync(SelectedSource!).ConfigureAwait(true);
+        if (await AskText!(title, suggested, null).ConfigureAwait(true) is not { Length: > 0 } folder)
         {
             return;
         }
 
-        var files = Directory.Exists(folder)
-            ? Directory.GetFiles(folder, "errorlog*", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).Order(StringComparer.OrdinalIgnoreCase).ToList()
-            : [];
+        if (Core.Platform.SharePaths.IsUnc(folder) && Services.Platform.Os != Core.Platform.OsFamily.Windows)
+        {
+            Notify(title, Loc.Instance.Format("MsLog.UncNeedsWindows", folder), NotificationSeverity.Warning);
+            return;
+        }
+
+        var files = Services.FileSystem.Files(folder, "errorlog*");
         if (files.Count == 0)
         {
             Notify(title, Loc.Instance.Format("MsLog.NoLogFiles", folder), NotificationSeverity.Warning);
@@ -132,6 +186,22 @@ public sealed partial class ExplorerToolViewModel
         }
 
         OpenFilesRequested(this, files);
+    }
+
+    /// <summary>
+    /// Where a server keeps its error logs, as this machine reaches them: while it is connected, the folder of its
+    /// current log (through the administrative share of another Windows computer); else the Linux log folder.
+    /// </summary>
+    private async Task<string> LogFolderAsync(DataSourceNode node)
+    {
+        if (!node.IsConnected)
+        {
+            return SqlServerLogFolder;
+        }
+
+        var connection = await MetadataConnectionAsync(node.Source).ConfigureAwait(true);
+        var rows = await ObjectSql.QueryAsync(connection.Session, "SELECT CAST(SERVERPROPERTY('ErrorLogFileName') AS nvarchar(4000))").ConfigureAwait(true);
+        return Core.Platform.SharePaths.FolderOn(ServerAliases.Apply(node.Source, Services.Connections.Aliases()).Host.Split('\\')[0], $"{rows[0][0]}");
     }
 
     /// <summary>Lists the servers registered in the selected SQL Server as a Central Management Server, to add as data sources.</summary>

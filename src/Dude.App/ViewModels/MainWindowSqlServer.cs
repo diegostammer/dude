@@ -72,6 +72,14 @@ public sealed partial class MainWindowViewModel
         return document;
     }
 
+    /// <summary>Opens the administration tab at a policy or condition the explorer chose, and starts the action asked.</summary>
+    internal MsAdminViewModel OpenPolicy(PolicyActionRequest request)
+    {
+        var document = (MsAdminViewModel)Factory.OpenDocument(MsAdmin(request.Source, null, request.Category));
+        document.Open(request.Category, request.Row, request.Action);
+        return document;
+    }
+
     private MsLogViewModel MsLog(DataSource source, MsLogKind kind = MsLogKind.ErrorLog, string? audit = null, string? id = null)
     {
         var document = Admin(new MsLogViewModel(_services, source, kind, audit, id));
@@ -96,6 +104,13 @@ public sealed partial class MainWindowViewModel
         document.CopyRequested += (_, text) => CopyToClipboard(text);
         document.ScriptRequested += (_, sql) => OpenConsole(document.Source, sql);
         document.JobRequested += (_, request) => OpenJob(document.Source, request);
+        return document;
+    }
+
+    private MaintenanceDesignerViewModel MaintenanceDesigner(DataSource source, string? plan, string? id = null)
+    {
+        var document = Admin(new MaintenanceDesignerViewModel(_services, source, plan, id));
+        document.ScriptRequested += (_, sql) => OpenConsole(document.Source, sql);
         return document;
     }
 
@@ -133,6 +148,7 @@ public sealed partial class MainWindowViewModel
             "restore" => MsRestore(source, name),
             "permissions" => MsPermissions(source, database, name, null),
             "schema-permissions" => MsPermissions(source, database, null, $"SCHEMA::{MsSql.Q(name)}"),
+            "maintenance-designer" => MaintenanceDesigner(source, name.Length == 0 ? null : name),
             _ => MsLog(source, MsLogKind.Mail),
         });
 

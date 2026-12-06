@@ -39,6 +39,9 @@ public sealed record DriverProperty(string Name, DriverPropertyType Type, string
 
     /// <summary>Choices that weaken the connection's security: the user confirms them before they are set.</summary>
     public IReadOnlyList<string> ConfirmChoices { get; init; } = [];
+
+    /// <summary>The option works only when DUDE runs on Windows (SQL Server's shared memory): other systems do not offer it.</summary>
+    public bool WindowsOnly { get; init; }
 }
 
 /// <summary>Static facts about a driver, known before connecting.</summary>
@@ -98,6 +101,12 @@ public interface IDriver
 
     /// <summary>Builds a URL from settings, never including the password.</summary>
     string BuildUrl(ConnectionSettings settings);
+
+    /// <summary>
+    /// Why these settings cannot connect from this computer whatever the password (a transport its operating system does
+    /// not have), or null when they may: checked before anyone is asked for a password.
+    /// </summary>
+    string? CannotConnectHere(ConnectionSettings settings) => null;
 
     /// <summary>Opens a session. The caller owns and disposes it.</summary>
     Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default);
