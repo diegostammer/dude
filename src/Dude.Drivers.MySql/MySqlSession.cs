@@ -29,6 +29,7 @@ public sealed partial class MySqlSession : IDbSession
     private readonly MySqlConnection _connection;
     private readonly IReadOnlyList<IAsyncDisposable> _owned;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly CancellationTokenSource _closing = new();
     private MySqlCommand? _running;
     private ChannelWriter<ExecutionEvent>? _events;
     private string _isolation = "REPEATABLE READ";
@@ -127,7 +128,7 @@ public sealed partial class MySqlSession : IDbSession
         ObjectDisposedException.ThrowIf(_disposed, this);
         options ??= new ExecutionOptions();
         var channel = Channel.CreateBounded<ExecutionEvent>(new BoundedChannelOptions(8) { SingleReader = true, SingleWriter = false });
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _closing.Token);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         _events = channel.Writer;
         var producer = Task.Run(() => RunAsync(sql, options, channel.Writer, stop.Token), CancellationToken.None);
@@ -605,6 +606,9 @@ public sealed partial class MySqlSession : IDbSession
     [GeneratedRegex(@"near '(.*)' at line (\d+)\s*$", RegexOptions.Singleline)]
     private static partial Regex NearPattern();
 
+    /// <summary>How long closing waits for a running request to stop before it closes the connection anyway.</summary>
+    internal TimeSpan CloseTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
     public async ValueTask DisposeAsync()
     {
         if (_disposed)
@@ -613,12 +617,25 @@ public sealed partial class MySqlSession : IDbSession
         }
 
         _disposed = true;
+        // A request may still be reading from the connection: stop it and let it finish first. Closing the connection under a
+        // running reader makes two readers share one socket, and each then waits for bytes the other took. A request whose
+        // caller stopped listening never gives the connection back, so the wait is bounded.
+        await _closing.CancelAsync().ConfigureAwait(false);
+        await CancelAsync().ConfigureAwait(false);
+        var idle = await _gate.WaitAsync(CloseTimeout).ConfigureAwait(false);
         await _connection.DisposeAsync().ConfigureAwait(false);
         foreach (var owned in _owned)
         {
             await owned.DisposeAsync().ConfigureAwait(false);
         }
 
-        _gate.Dispose();
+        // A request that still holds the gate releases it when its caller finishes: the gate stays usable for that.
+        if (idle)
+        {
+            _gate.Release();
+            _gate.Dispose();
+        }
+
+        _closing.Dispose();
     }
 }
