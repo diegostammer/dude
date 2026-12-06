@@ -181,12 +181,15 @@ public class ViewModelEdgeTests
         var routine = new DbObject(ObjectKind.Function, "lonely");
         ObjectSql.Call(routine, "1", pg).ShouldBe("SELECT * FROM lonely(1);");
 
-        foreach (var kind in Enum.GetValues<GeneratedStatement>().Where(k => k != GeneratedStatement.Ddl))
+        foreach (var kind in Enum.GetValues<GeneratedStatement>().Where(k => k is not (GeneratedStatement.Ddl or GeneratedStatement.Alter or GeneratedStatement.DropAndCreate)))
         {
             SqlGenerator.Statement(kind, table, pg).ShouldNotBeNull();
         }
 
         Should.Throw<ArgumentOutOfRangeException>(() => SqlGenerator.Statement(GeneratedStatement.Ddl, table, pg));
+        // ALTER and DROP and CREATE are made of the server's DDL too (SQL Server), so they are not written here either.
+        Should.Throw<ArgumentOutOfRangeException>(() => SqlGenerator.Statement(GeneratedStatement.Alter, table, pg));
+        Should.Throw<ArgumentOutOfRangeException>(() => SqlGenerator.Statement(GeneratedStatement.DropAndCreate, table, pg));
     }
 
     [AvaloniaFact]
