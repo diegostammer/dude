@@ -1,0 +1,38 @@
+using Dude.App.Services;
+using Dude.Core.Connections;
+
+namespace Dude.App.Tests;
+
+/// <summary>A Central Management Server's groups and registrations read into data sources, and the T-SQL that registers one.</summary>
+public sealed class SqlServerCentralServersUnitTests
+{
+    [Fact]
+    [Feature("EXPL-0016")]
+    public void Registrations_become_data_sources_in_their_groups_signing_in_as_the_central_server()
+    {
+        var groups = CentralServers.Groups([[1, "DatabaseEngineServerGroup", null], [5, "Team", 1], [6, "Reporting", 5], [9, "Orphan", 42]]);
+        groups.Select(g => (g.Id, g.Path)).ShouldBe([(1, string.Empty), (9, string.Empty), (5, "Team"), (6, "Team/Reporting")]);
+
+        var central = new DataSource { Name = "Central", DriverId = "sqlserver", User = "sa", PasswordSource = PasswordSource.Prompt };
+        var found = CentralServers.Servers(central, groups, [[6, "Sales", "tcp:db1\\SQLEXPRESS,1433", "orders"], [1, "Top", "db2", string.Empty], [77, "Lost", "db3", null]], "pw");
+        found.Select(f => (f.Source.Name, f.Source.Folder, f.Source.Host, f.Source.Port, f.Source.Comment, f.Origin, f.Password)).ShouldBe(
+        [
+            ("Sales", "Central/Team/Reporting", "db1\\SQLEXPRESS", (int?)1433, (string?)"orders", "Central/Team/Reporting", (string?)"pw"),
+            ("Top", "Central", "db2", null, null, "Central", "pw"),
+            ("Lost", "Central", "db3", null, null, "Central", "pw"),
+        ]);
+        found[0].Source.User.ShouldBe("sa");
+        found[0].Source.PasswordSource.ShouldBe(PasswordSource.Prompt);
+        CentralServers.Address("host,port").ShouldBe(("host,port", (int?)null));
+        CentralServers.Address(",1433").ShouldBe((",1433", (int?)null));
+
+        CentralServers.RegisterSql(6, new DataSource { Name = "O'Neil", Host = "db1", Port = 1433 }).ShouldContain("@name = N'O''Neil', @server_group_id = 6,\n  @server_name = N'db1,1433', @description = N''");
+        CentralServers.RegisterSql(6, new DataSource { Name = "x", Host = "db1", Comment = "c" }).ShouldContain("@server_name = N'db1', @description = N'c'");
+        Should.Throw<ArgumentNullException>(() => CentralServers.Groups(null!));
+        Should.Throw<ArgumentNullException>(() => CentralServers.Servers(null!, groups, [], null));
+        Should.Throw<ArgumentNullException>(() => CentralServers.Servers(central, null!, [], null));
+        Should.Throw<ArgumentNullException>(() => CentralServers.Servers(central, groups, null!, null));
+        Should.Throw<ArgumentNullException>(() => CentralServers.Address(null!));
+        Should.Throw<ArgumentNullException>(() => CentralServers.RegisterSql(1, null!));
+    }
+}

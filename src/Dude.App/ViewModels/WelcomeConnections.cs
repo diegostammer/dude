@@ -83,4 +83,8 @@ public sealed partial class WelcomeDocumentViewModel
 
     [RelayCommand]
     private void BrowseNetwork() => _services.Commands.TryExecute(Services.ConnectionCommands.FindServersId);
+
+    /// <summary>Lists the servers registered in a Central Management Server, to pick from.</summary>
+    [RelayCommand]
+    private void BrowseCentralServers() => _services.Commands.TryExecute(Services.ConnectionCommands.CentralServersId);
 }

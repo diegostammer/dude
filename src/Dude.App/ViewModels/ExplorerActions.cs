@@ -688,14 +688,14 @@ public sealed partial class ExplorerToolViewModel
     }
 
     /// <summary>
-    /// Writes the selected data sources (or all, when none is selected) to a ZIP file; with a password, their saved
+    /// Writes the selected data sources (a folder's, or all when none is selected) to a ZIP file; with a password, their saved
     /// passwords go in too, encrypted with it.
     /// </summary>
     [RelayCommand]
     public async Task ExportToFile()
     {
         var title = Loc.Instance["Explorer.ExportFile"];
-        var sources = SelectedSources();
+        var sources = Selected is FolderNode ? [.. GroupSources.Select(n => n.Source)] : SelectedSources(); // a folder: its group of data sources
         if (PickFile is null || await PickFile(new FileRequest(title, true, "data-sources.zip")).ConfigureAwait(true) is not { } path)
         {
             return;

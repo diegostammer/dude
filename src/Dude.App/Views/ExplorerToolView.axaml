@@ -6,6 +6,13 @@
              x:Class="Dude.App.Views.ExplorerToolView"
              x:DataType="vm:ExplorerToolViewModel">
   <UserControl.Styles>
+    <Style Selector="MenuItem#EngineMenu > MenuItem" x:DataType="vm:ToggleChoice">
+      <Setter Property="Header" Value="{Binding Title}" />
+      <Setter Property="ToggleType" Value="Radio" />
+      <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
+      <Setter Property="Command" Value="{Binding Command}" />
+      <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+    </Style>
     <Style Selector="MenuItem#FilterSetMenu > MenuItem" x:DataType="vm:ToggleChoice">
       <Setter Property="Header" Value="{Binding Title}" />
       <Setter Property="ToggleType" Value="Radio" />
@@ -110,6 +117,7 @@
           <MenuItem Header="{l:Tr Explorer.NonEmptyTables}" ToggleType="CheckBox" IsChecked="{Binding NonEmptyTablesOnly, Mode=TwoWay}" />
           <MenuItem Header="{l:Tr Explorer.DefaultSchemaOnly}" ToggleType="CheckBox" IsChecked="{Binding DefaultSchemaOnly, Mode=TwoWay}" />
           <MenuItem x:Name="FilterSetMenu" Header="{l:Tr Filters.Sets}" ItemsSource="{Binding FilterSetChoices}" />
+          <MenuItem x:Name="EngineMenu" Header="{l:Tr Explorer.Engines}" ItemsSource="{Binding EngineChoices}" />
           <Separator />
           <MenuItem Header="{l:Tr Explorer.Mode}">
             <MenuItem Header="{l:Tr Explorer.ModeAdvanced}" ToggleType="Radio" IsChecked="{Binding IsModeAdvanced, Mode=OneWay}" Command="{Binding SetViewModeCommand}" CommandParameter="Advanced" />
@@ -323,6 +331,8 @@
             </MenuItem>
             <MenuItem Header="{l:Tr Deps.Menu}" Command="{Binding ViewDependenciesCommand}" IsVisible="{Binding CanViewDependencies}" />
             <MenuItem Header="{l:Tr Explorer.SqlServerTools}" IsVisible="{Binding IsSqlServerSource}">
+              <MenuItem Header="{l:Tr Cms.Show}" Command="{Binding ShowCentralServersCommand}" />
+              <MenuItem Header="{l:Tr Cms.Register}" Command="{Binding RegisterInCentralServerCommand}" IsVisible="{Binding IsDataSourceNodeSelected}" />
               <MenuItem Header="{l:Tr Agent.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="sql-agent" />
               <MenuItem Header="{l:Tr Activity.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="activity-monitor" />
               <MenuItem Header="{l:Tr QueryStore.Menu}" Command="{Binding OpenSqlServerToolCommand}" CommandParameter="query-store" />
@@ -346,6 +356,8 @@
             <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Explorer.NewFolder}" Command="{Binding NewFolderCommand}" />
             <MenuItem IsVisible="{Binding ShowsTreeCommands}" Header="{l:Tr Explorer.RunInDocker}" Command="{Binding RunInDockerCommand}" />
             <MenuItem Header="{l:Tr Explorer.QueryGroup}" Command="{Binding QueryGroupCommand}" IsVisible="{Binding IsFolderSelected}" />
+            <MenuItem Header="{l:Tr Explorer.ConnectGroup}" Command="{Binding ConnectGroupCommand}" IsVisible="{Binding IsFolderSelected}" />
+            <MenuItem Header="{l:Tr Explorer.CheckStatus}" Command="{Binding CheckStatusCommand}" IsVisible="{Binding IsGroupOrSourceSelected}" />
             <MenuItem Header="{l:Tr Explorer.RenameFolder}" Command="{Binding RenameFolderCommand}" IsVisible="{Binding IsFolderSelected}" />
             <MenuItem Header="{l:Tr Explorer.Appearance}" Command="{Binding ChangeAppearanceCommand}" IsVisible="{Binding CanChangeAppearance}" />
             <MenuItem Header="{l:Tr Explorer.MoveTo}" Command="{Binding MoveToFolderCommand}" IsVisible="{Binding CanMove}" />
@@ -417,6 +429,10 @@
               </Border>
               <TextBlock Text="{Binding Detail}" Classes="muted" VerticalAlignment="Center" />
               <Ellipse Width="6" Height="6" Fill="#3FB950" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+              <c:Icon Kind="Activity" Width="12" Height="12" Foreground="#3FB950" IsVisible="{Binding IsRunning}" ToolTip.Tip="{Binding StateText}"
+                      AutomationProperties.Name="{l:Tr Explorer.StateRunning}" />
+              <c:Icon Kind="CircleX" Width="12" Height="12" Foreground="#F85149" IsVisible="{Binding IsUnreachable}" ToolTip.Tip="{Binding StateText}"
+                      AutomationProperties.Name="{l:Tr Explorer.StateUnreachable}" />
               <!-- Inline actions: shown while the pointer is over the row -->
               <StackPanel Classes="rowActions" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
                 <Button Classes="icon rowAction" Tag="edit" Width="18" Height="18" Padding="2" Click="OnRowAction"

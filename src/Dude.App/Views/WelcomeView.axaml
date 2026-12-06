@@ -264,7 +264,10 @@
             </Expander.Header>
             <StackPanel Spacing="6">
               <TextBlock Classes="muted" Text="{l:Tr Welcome.BrowseHelp}" TextWrapping="Wrap" />
-              <Button Content="{l:Tr Cmd.FindServers}" Command="{Binding BrowseNetworkCommand}" AutomationProperties.Name="{l:Tr Cmd.FindServers}" HorizontalAlignment="Left" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="{l:Tr Cmd.FindServers}" Command="{Binding BrowseNetworkCommand}" AutomationProperties.Name="{l:Tr Cmd.FindServers}" />
+                <Button Content="{l:Tr Cmd.CentralServers}" Command="{Binding BrowseCentralServersCommand}" AutomationProperties.Name="{l:Tr Cmd.CentralServers}" />
+              </StackPanel>
             </StackPanel>
           </Expander>
         </StackPanel>
