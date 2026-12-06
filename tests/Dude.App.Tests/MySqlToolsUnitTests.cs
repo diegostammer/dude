@@ -404,6 +404,133 @@ public class MySqlToolsUnitTests
         host.Close();
     }
 
+    [AvaloniaFact]
+    public void Status_dashboard_and_variables_take_both_sides_of_every_reading()
+    {
+        using var h = new Harness();
+        var none = new Dictionary<string, string>();
+
+        // Replicas of either spelling, a replica without a host, and no replica; buffer and hit rates with and without pages.
+        var status = new ServerStatusViewModel(h.Services, MySql(h));
+        string Source() => status.Sections[3].Rows.Single(r => r.Name == T("Status.Source")).Value;
+        status.Show(none, none, none, DateTime.UtcNow);
+        Source().ShouldBe(T("Status.NotReplica"));
+        status.Show(none, none, new Dictionary<string, string> { ["Source_Host"] = "a", ["Source_Port"] = "1" }, DateTime.UtcNow);
+        Source().ShouldBe("a:1");
+        status.Show(none, none, new Dictionary<string, string> { ["Master_Host"] = "b", ["Master_Port"] = "2" }, DateTime.UtcNow);
+        Source().ShouldBe("b:2");
+        status.Show(none, none, new Dictionary<string, string> { ["Channel_Name"] = "c" }, DateTime.UtcNow);
+        Source().ShouldBe("–:");
+        var counters = new Dictionary<string, string>
+        {
+            ["Innodb_buffer_pool_pages_total"] = "100",
+            ["Innodb_buffer_pool_pages_free"] = "25",
+            ["Innodb_buffer_pool_read_requests"] = "200",
+            ["Innodb_buffer_pool_reads"] = "20",
+        };
+        status.Show(none, counters, none, DateTime.UtcNow);
+        status.Tiles[3].Value.ShouldStartWith("75");
+        status.Tiles[4].Value.ShouldStartWith("90");
+
+        var dashboard = new PerformanceDashboardViewModel(h.Services, MySql(h, "Dashboard"));
+        dashboard.Show(none, DateTime.UtcNow);
+        dashboard.Show(counters, DateTime.UtcNow.AddSeconds(1));
+
+        // Variables: literal values, persisted resets, copies and the user's groups.
+        var variables = new ServerVariablesViewModel(h.Services, MySql(h, "Variables")) { Confirm = (_, _) => Task.FromResult(false) };
+        variables.Selected = new ServerVariableRow(new ServerVariable("sql_mode", "STRICT"), false);
+        variables.Scope = variables.Scopes[0];
+        foreach (var (value, expected) in new[] { ("", "''"), ("12", "12"), ("ON", "ON"), ("off", "off"), ("default", "default"), ("text", "'text'") })
+        {
+            variables.NewValue = value;
+            variables.SetStatement().ShouldBe($"SET SESSION sql_mode = {expected}");
+        }
+
+        variables.ResetPersistedCommand.Execute(null); // not persisted
+        variables.Selected = new ServerVariableRow(new ServerVariable("max_connections", "151"), true);
+        variables.ResetPersistedCommand.Execute(null); // persisted: asked, and declined
+        variables.Selected = null;
+        variables.ResetPersistedCommand.Execute(null);
+        var copied = new List<string>();
+        variables.Selected = new ServerVariableRow(new ServerVariable("port", "3306"), false);
+        variables.CopySelected();
+        variables.CopyAll();
+        variables.CopyRequested += (_, text) => copied.Add(text);
+        variables.CopySelected();
+        variables.CopyAll();
+        variables.CopyAll();
+        copied.ShouldBe(["port = 3306", string.Empty, string.Empty]);
+
+        variables.Selected = null;
+        variables.RemoveFromGroup();
+        h.Services.SavedTasks.SetDefaults(ServerVariablesViewModel.GroupsKey, new Dictionary<string, string> { ["Mine"] = "port,max_connections" });
+        variables.Selected = new ServerVariableRow(new ServerVariable("port", "3306"), false);
+        variables.RemoveFromGroup(); // the shown group is not one of the user's
+        variables.Group = "Mine";
+        variables.IsCustomGroup.ShouldBeTrue();
+        variables.Selected = new ServerVariableRow(new ServerVariable("port", "3306"), false);
+        variables.RemoveFromGroup();
+        h.Services.SavedTasks.Defaults(ServerVariablesViewModel.GroupsKey)["Mine"].ShouldBe("max_connections");
+    }
+
+    [AvaloniaFact]
+    public async Task Backups_and_restores_take_both_sides_of_their_choices()
+    {
+        using var h = new Harness();
+        h.Services.Drivers.Register(new PlainDriver());
+        var pg = h.Services.DataSources.Save(new DataSource { Name = "Pg", Host = "127.0.0.1", Port = 1, Database = "shop", PasswordSource = PasswordSource.None });
+        var plain = h.Services.DataSources.Save(new DataSource { Name = "Plain", DriverId = "plain", Host = "127.0.0.1", Port = 1 });
+
+        // The command copies when someone listens.
+        var backup = new BackupDocumentViewModel(h.Services, pg);
+        backup.CommandText.ShouldNotBeEmpty();
+        backup.CopyCommand();
+        var copied = new List<string>();
+        backup.CopyRequested += (_, text) => copied.Add(text);
+        backup.CopyCommand();
+        copied.ShouldHaveSingleItem();
+
+        // Saved tasks: none chosen, one that is gone, one that is there.
+        backup.SelectedTask = null;
+        backup.DeleteTask();
+        backup.SelectedTask = new Dude.Core.Tasks.SavedTask { Kind = backup.Kind, Name = "ghost" };
+        backup.DeleteTask();
+        var kept = new Dude.Core.Tasks.SavedTask { Kind = backup.Kind, Name = "nightly", DataSourceId = pg.Id };
+        h.Services.SavedTasks.Save(kept);
+        backup.SelectedTask = kept;
+        backup.DeleteTask();
+        h.Services.SavedTasks.For(backup.Kind).ShouldNotContain(t => t.Name == "nightly");
+
+        // Cancelling before and after a run (the built-in backup fails on the closed port).
+        backup.Cancel();
+        backup.Method = backup.Methods[1];
+        backup.FilePath = Path.Combine(h.Root, "shop.sql");
+        await backup.Run();
+        backup.Cancel();
+
+        // Row options: only for a database backup of an engine whose dump writes rows its own ways.
+        var mysql = new BackupDocumentViewModel(h.Services, MySql(h));
+        mysql.ShowsRowOptions.ShouldBeTrue();
+        var postgres = new BackupDocumentViewModel(h.Services, pg);
+        postgres.ShowsRowOptions.ShouldBeFalse();
+        postgres.Scope = postgres.Scopes[1];
+        postgres.ShowsRowOptions.ShouldBeFalse();
+        new BackupDocumentViewModel(h.Services, plain).ShowsRowOptions.ShouldBeFalse();
+
+        // A chosen restore file sets the format: from its content, plain SQL for the built-in restore, nothing natively without tools.
+        var dump = Path.Combine(h.Root, "shop.sql");
+        File.WriteAllText(dump, "SELECT 1;");
+        var restore = new RestoreDocumentViewModel(h.Services, pg) { FilePath = " " };
+        restore.FilePath = dump;
+        restore.Format.Value.ShouldBe(DumpFormat.Plain);
+        var plainRestore = new RestoreDocumentViewModel(h.Services, plain);
+        plainRestore.Method = plainRestore.Methods[0];
+        plainRestore.FilePath = dump;
+        plainRestore.Method = plainRestore.Methods[1];
+        plainRestore.FilePath = Path.Combine(h.Root, "other.sql");
+        plainRestore.Format.Value.ShouldBe(DumpFormat.Plain);
+    }
+
     /// <summary>PostgreSQL's dialect under another id, with no backup tools.</summary>
     private sealed class PlainDriver : IDriver
     {
@@ -444,6 +571,31 @@ public class MySqlToolsUnitTests
 [Collection(MySqlUiCollection.Name)]
 public class MySqlAccountStatementTests(MySqlUi my)
 {
+    [AvaloniaFact]
+    public async Task Accounts_name_users_and_roles_and_ask_before_changing_the_selected_one()
+    {
+        new AccountItem("app", "%").Label.ShouldBe("app@%");
+        new AccountItem("reader", string.Empty, IsRole: true).Label.ShouldBe("reader");
+        new AccountItem("reader", "%", IsRole: true).Label.ShouldBe("reader@%");
+        using var h = new Harness();
+        var accounts = new MySqlUsersViewModel(h.Services, my.Add(h)) { Confirm = (_, _) => Task.FromResult(false) };
+        accounts.Name(new AccountItem("app", "%")).ShouldBe("'app'@'%'");
+        accounts.Name(new AccountItem("reader", string.Empty, IsRole: true)).ShouldBe("'reader'");
+        accounts.Name(new AccountItem("reader", "%", IsRole: true)).ShouldBe("'reader'@'%'");
+        accounts.EnsureStarted();
+        await Until(() => !accounts.IsBusy && accounts.Accounts.Count > 0, "the accounts");
+        accounts.Selected = null;
+        await accounts.DropAccount();
+        await accounts.ExpirePassword();
+        await accounts.RevokeAll();
+        accounts.Selected = accounts.Accounts[0];
+        await Until(() => !accounts.IsBusy, "the account");
+        await accounts.DropAccount(); // asked, and declined
+        await accounts.ExpirePassword();
+        await accounts.RevokeAll();
+        accounts.Accounts.ShouldContain(accounts.Selected!);
+    }
+
     [AvaloniaFact]
     public async Task Each_change_is_spelled_the_way_the_server_generation_expects()
     {
@@ -557,6 +709,31 @@ public class MySqlReportsEdgeTests(MySqlUi my)
         reports.CopyRequested += (_, text) => copied.Add(text);
         reports.CopyRows();
         copied.ShouldHaveSingleItem().ShouldStartWith(string.Join('\t', reports.Table.Columns));
+        reports.SelectedRows.Add([.. reports.Table.Columns]);
+        reports.CopyRows();
+        reports.CopyQuery();
+        copied.Count.ShouldBe(3);
+        copied[^1].ShouldBe(reports.PageSql());
+    }
+
+    [AvaloniaFact]
+    public async Task A_long_log_report_pages_forward_and_back()
+    {
+        using var h = new Harness();
+        var reports = new MySqlReportsViewModel(h.Services, my.Add(h));
+        reports.EnsureStarted();
+        await Until(() => reports.Report is not null && !reports.IsBusy, "the first report");
+        await reports.PreviousPage(); // the first page
+        reports.Report = new ReportChoice("Columns", "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS", IsLog: true, OrderBy: "1, 2, 3");
+        await Until(() => reports.CanGoForward && !reports.IsBusy, "a page with more after it");
+        await reports.NextPage();
+        await Until(() => !reports.IsBusy && reports.Page == 1, "the second page");
+        await reports.PreviousPage();
+        await Until(() => !reports.IsBusy && reports.Page == 0, "the first page again");
+        reports.Report = reports.Reports[0];
+        await Until(() => !reports.IsBusy && !reports.CanGoForward, "a report without pages");
+        await reports.NextPage(); // no page after it
+        reports.Page.ShouldBe(0);
     }
 
     [AvaloniaFact]
