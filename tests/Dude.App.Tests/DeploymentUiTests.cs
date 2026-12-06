@@ -38,12 +38,14 @@ public class DeploymentUiTests
         while (true)
         {
             var result = await h.Services.Connections.TestAsync(source, h.Services.DataSources);
-            if (result.Succeeded)
+            // Ready once the probe reads the database's options from sys.databases (a server still starting refuses them;
+            // the emulator's master has two ids, DB_ID() 5 and 1 in sys.databases).
+            if (result.Succeeded && result.Diagnostics.Contains("recovery_model = ", StringComparison.Ordinal))
             {
                 return source;
             }
 
-            DateTime.UtcNow.ShouldBeLessThan(end, result.Summary);
+            DateTime.UtcNow.ShouldBeLessThan(end, result.Diagnostics);
             await Task.Delay(2000, TestContext.Current.CancellationToken);
         }
     }
@@ -58,6 +60,36 @@ public class DeploymentUiTests
         deploy.Containers.ShouldNotContain(c => c.Title == name);
     }
 
+    /// <summary>
+    /// Removes this test's containers and volume and waits until Docker no longer has them: a forced removal of a
+    /// container that is still starting can be refused, and a container left behind makes the next run's name taken.
+    /// </summary>
+    private static async Task RemoveAllAsync(DockerEngine docker, string[] names)
+    {
+        var deadline = DateTime.UtcNow.AddMinutes(2);
+        while (true)
+        {
+            var left = new List<string>();
+            foreach (var name in names)
+            {
+                await docker.RemoveAsync(name, volumes: true).ContinueWith(_ => { }, TaskScheduler.Default);
+                if (await docker.InspectAsync(name) is not null)
+                {
+                    left.Add(name);
+                }
+            }
+
+            await docker.RemoveVolumeAsync(Prefix + "data").ContinueWith(_ => { }, TaskScheduler.Default);
+            if (left.Count == 0)
+            {
+                return;
+            }
+
+            DateTime.UtcNow.ShouldBeLessThan(deadline, "Docker kept " + string.Join(", ", left));
+            await Task.Delay(2000, TestContext.Current.CancellationToken);
+        }
+    }
+
     [AvaloniaFact]
     [Feature("PLAT-0001", "CONN-0309")]
     public async Task Sql_server_and_azure_sql_emulator_containers_are_deployed_started_stopped_connected_and_removed()
@@ -65,6 +97,7 @@ public class DeploymentUiTests
         using var h = new Harness();
         var docker = h.Services.Docker();
         var names = new[] { "sql", "emulator", "edge" }.Select(n => Prefix + n).ToArray();
+        await RemoveAllAsync(docker, names); // left by a run that was killed
         try
         {
             var u = new User(h);
@@ -147,12 +180,7 @@ public class DeploymentUiTests
         }
         finally
         {
-            foreach (var name in names)
-            {
-                await docker.RemoveAsync(name, volumes: true).ContinueWith(_ => { }, TaskScheduler.Default);
-            }
-
-            await docker.RemoveVolumeAsync(Prefix + "data").ContinueWith(_ => { }, TaskScheduler.Default);
+            await RemoveAllAsync(docker, names);
         }
     }
 

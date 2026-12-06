@@ -30,7 +30,7 @@ internal static class SqlServerProbe
         "CAST(SERVERPROPERTY('InstanceName') AS nvarchar(128)), CAST(SERVERPROPERTY('MachineName') AS nvarchar(128)), " +
         "CAST(SERVERPROPERTY('IsIntegratedSecurityOnly') AS int), CAST(SERVERPROPERTY('IsFullTextInstalled') AS int), @@SPID, DB_NAME(), SCHEMA_NAME(), " +
         "@@LANGUAGE, CAST(DATABASEPROPERTYEX(DB_NAME(), 'Collation') AS nvarchar(128)), " +
-        "(SELECT compatibility_level FROM sys.databases WHERE database_id = DB_ID()), SUSER_SNAME(), USER_NAME(), IS_SRVROLEMEMBER('sysadmin'), " +
+        "(SELECT compatibility_level FROM sys.databases WHERE name = DB_NAME()), SUSER_SNAME(), USER_NAME(), IS_SRVROLEMEMBER('sysadmin'), " +
         "@@OPTIONS, CAST(DATABASEPROPERTYEX(DB_NAME(), 'Edition') AS nvarchar(128)), CAST(DATABASEPROPERTYEX(DB_NAME(), 'ServiceObjective') AS nvarchar(128)), " +
         "CASE WHEN DB_ID('rdsadmin') IS NULL THEN 0 ELSE 1 END";
 
@@ -142,13 +142,17 @@ internal static class SqlServerProbe
 
         await TolerantAsync(async () =>
         {
-            // The database the login is connected to is always visible in sys.databases.
-            var row = (await RowsAsync(connection, $"SELECT {string.Join(", ", options)} FROM sys.databases WHERE database_id = DB_ID()", cancellationToken).ConfigureAwait(false))[0];
-            for (var i = 0; i < options.Count; i++)
+            // The database is found by its name: the Azure SQL Database emulator's master answers DB_ID() with its logical
+            // id (5) while sys.databases lists it as 1. A database the login cannot see leaves the options unread.
+            var rows = await RowsAsync(connection, $"SELECT {string.Join(", ", options)} FROM sys.databases WHERE name = DB_NAME()", cancellationToken).ConfigureAwait(false);
+            foreach (var row in rows.Take(1))
             {
-                if (row[i] is { } value)
+                for (var i = 0; i < options.Count; i++)
                 {
-                    properties[options[i].Replace("_desc", string.Empty, StringComparison.Ordinal)] = value;
+                    if (row[i] is { } value)
+                    {
+                        properties[options[i].Replace("_desc", string.Empty, StringComparison.Ordinal)] = value;
+                    }
                 }
             }
         }).ConfigureAwait(false);
