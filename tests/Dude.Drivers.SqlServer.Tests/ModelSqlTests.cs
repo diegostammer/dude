@@ -70,6 +70,21 @@ public sealed partial class ModelSqlTests(SqlServerFixture server)
     }
 
     [Fact]
+    [Feature("MODL-0102")]
+    public async Task Objects_that_are_gone_are_left_out_and_one_without_a_schema_goes_to_dbo()
+    {
+        await InspectorTests.EnsureSchemaAsync(server);
+        await using var session = await server.OpenAsync(server.Settings with { Database = InspectorTests.Database });
+        (await Sql.ReadTableAsync(session, "inv", "gone", Ct)).ShouldBeNull();
+        var gone = new DbObject(ObjectKind.Schema, "inv").Add(new DbObject(ObjectKind.Table, "gone"));
+        var loose = new DbObject(ObjectKind.Table, "loose");
+        loose.Add(new DbObject(ObjectKind.Column, "id") { Column = new ColumnDetails("int", false, 1) });
+        var model = (await Sql.ReadObjectsAsync(session, [gone, loose], Ct))!;
+        model.Schemas.Single().Name.ShouldBe("dbo");
+        model.Schemas.Single().Tables.Single().Name.ShouldBe("loose");
+    }
+
+    [Fact]
     [Feature("MODL-0102", "MODL-0092", "MODL-0113")]
     public async Task A_database_read_into_a_model_is_created_again_by_the_models_script()
     {

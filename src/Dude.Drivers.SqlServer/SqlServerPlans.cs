@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
+using Dude.Sdk;
 using Dude.Sdk.Plans;
 using Dude.Sdk.Sessions;
 using Microsoft.Data.SqlClient;
@@ -46,14 +47,19 @@ public sealed partial class SqlServerSession : IPlanProvider
     private async Task<List<string>> EstimatedPlansAsync(string sql, CancellationToken cancellationToken)
     {
         await RunSilentAsync("SET SHOWPLAN_XML ON", cancellationToken).ConfigureAwait(false);
+        List<string> documents;
         try
         {
-            return await PlanDocumentsAsync(sql, all: true, cancellationToken).ConfigureAwait(false);
+            documents = await PlanDocumentsAsync(sql, all: true, cancellationToken).ConfigureAwait(false);
         }
-        finally
+        catch (Exception e)
         {
-            await RunSilentAsync("SET SHOWPLAN_XML OFF", CancellationToken.None).ConfigureAwait(false);
+            await SwitchOffAsync("SET SHOWPLAN_XML OFF").ConfigureAwait(false);
+            throw e.Rethrow();
         }
+
+        await SwitchOffAsync("SET SHOWPLAN_XML OFF").ConfigureAwait(false);
+        return documents;
     }
 
     /// <summary>Runs the batch with SET STATISTICS XML inside a transaction (a savepoint in an open one) and rolls its changes back.</summary>
@@ -61,19 +67,7 @@ public sealed partial class SqlServerSession : IPlanProvider
     {
         var nested = TransactionStatus != TransactionStatus.Idle;
         await RunSilentAsync(nested ? "SAVE TRANSACTION dude_explain" : "BEGIN TRANSACTION", cancellationToken).ConfigureAwait(false);
-        try
-        {
-            await RunSilentAsync("SET STATISTICS XML ON", cancellationToken).ConfigureAwait(false);
-            try
-            {
-                return await PlanDocumentsAsync(sql, all: false, cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                await RunSilentAsync("SET STATISTICS XML OFF", CancellationToken.None).ConfigureAwait(false);
-            }
-        }
-        finally
+        async Task UndoAsync()
         {
             if (IsOpen)
             {
@@ -81,6 +75,48 @@ public sealed partial class SqlServerSession : IPlanProvider
                     nested ? "IF XACT_STATE() = 1 ROLLBACK TRANSACTION dude_explain" : "IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION",
                     CancellationToken.None).ConfigureAwait(false);
             }
+        }
+
+        List<string> documents;
+        try
+        {
+            documents = await StatisticsPlansAsync(sql, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            await UndoAsync().ConfigureAwait(false);
+            throw e.Rethrow();
+        }
+
+        await UndoAsync().ConfigureAwait(false);
+        return documents;
+    }
+
+    /// <summary>The batch's actual plans, with SET STATISTICS XML on while it runs.</summary>
+    private async Task<List<string>> StatisticsPlansAsync(string sql, CancellationToken cancellationToken)
+    {
+        await RunSilentAsync("SET STATISTICS XML ON", cancellationToken).ConfigureAwait(false);
+        List<string> documents;
+        try
+        {
+            documents = await PlanDocumentsAsync(sql, all: false, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            await SwitchOffAsync("SET STATISTICS XML OFF").ConfigureAwait(false);
+            throw e.Rethrow();
+        }
+
+        await SwitchOffAsync("SET STATISTICS XML OFF").ConfigureAwait(false);
+        return documents;
+    }
+
+    /// <summary>Switches a plan option off again; on a connection that broke there is nothing to switch, and the failure that broke it stays the one reported.</summary>
+    private async Task SwitchOffAsync(string sql)
+    {
+        if (IsOpen)
+        {
+            await RunSilentAsync(sql, CancellationToken.None).ConfigureAwait(false);
         }
     }
 

@@ -263,11 +263,17 @@ public sealed partial class SqlServerSession : ISchemaInspector
     private async Task LoadSizesAsync(Dictionary<int, DbObject> relations, string filter, object?[] parameters, CancellationToken cancellationToken)
     {
         // Rows of the heap or clustered index, and pages of every allocation (in-row, LOB, row-overflow).
-        foreach (var r in await QueryAsync(
+        Sizes(relations, await QueryAsync(
             "SELECT p.object_id, SUM(CASE WHEN p.index_id <= 1 THEN p.rows ELSE 0 END), " +
             "(SELECT SUM(a.total_pages) FROM sys.allocation_units a JOIN sys.partitions ap ON ap.partition_id = a.container_id WHERE ap.object_id = p.object_id) * 8192, " +
             "COUNT(DISTINCT p.partition_number) FROM sys.partitions p JOIN sys.objects o ON o.object_id = p.object_id JOIN sys.schemas s ON s.schema_id = o.schema_id " +
-            $"WHERE {filter} GROUP BY p.object_id", cancellationToken, true, parameters).ConfigureAwait(false))
+            $"WHERE {filter} GROUP BY p.object_id", cancellationToken, true, parameters).ConfigureAwait(false));
+    }
+
+    /// <summary>Puts the sizes on the tables; an indexed view's rows and a table created since the objects were read are left out.</summary>
+    internal static void Sizes(Dictionary<int, DbObject> relations, IEnumerable<object?[]> rows)
+    {
+        foreach (var r in rows)
         {
             if (relations.TryGetValue(Int(r[0])!.Value, out var relation) && relation.Kind == ObjectKind.Table)
             {
@@ -894,23 +900,28 @@ public sealed partial class SqlServerSession : ISchemaInspector
 
         try
         {
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                var row = new object?[reader.FieldCount];
-                for (var i = 0; i < row.Length; i++)
-                {
-                    row[i] = reader.IsDBNull(i) ? null : reader.GetValue(i);
-                }
-
-                rows.Add(row);
-            }
+            await ReadRowsAsync(command, rows, cancellationToken).ConfigureAwait(false);
         }
         catch (SqlException e) when (tolerate && IsMissingPermission(e.Number))
         {
         }
 
         return rows;
+    }
+
+    private static async Task ReadRowsAsync(SqlCommand command, List<object?[]> rows, CancellationToken cancellationToken)
+    {
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var row = new object?[reader.FieldCount];
+            for (var i = 0; i < row.Length; i++)
+            {
+                row[i] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+            }
+
+            rows.Add(row);
+        }
     }
 
     /// <summary>

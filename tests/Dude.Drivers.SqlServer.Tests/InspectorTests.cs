@@ -143,6 +143,77 @@ public sealed class InspectorTests(SqlServerFixture server)
         }
     }
 
+    [Fact]
+    public async Task Disabled_checks_old_module_options_cached_sequences_read_only_storage_and_a_login_that_sees_little()
+    {
+        const string Extra = "inv_extra";
+        await server.AdminAsync($"IF DB_ID('{Extra}') IS NOT NULL BEGIN ALTER DATABASE {Extra} SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE {Extra}; END; CREATE DATABASE {Extra}");
+        try
+        {
+            await server.AdminAsync($"ALTER DATABASE {Extra} ADD FILEGROUP ro_fg");
+            await server.AdminAsync($"ALTER DATABASE {Extra} ADD FILE (NAME = 'inv_extra_ro', FILENAME = '/var/opt/mssql/data/inv_extra_ro.ndf') TO FILEGROUP ro_fg");
+            await server.AdminAsync($"ALTER DATABASE {Extra} MODIFY FILEGROUP ro_fg READ_ONLY");
+            foreach (var statement in new[]
+            {
+                "CREATE SCHEMA x",
+                "CREATE TABLE x.t (id int PRIMARY KEY, v int CONSTRAINT ck_v CHECK (v > 0))",
+                "ALTER TABLE x.t NOCHECK CONSTRAINT ck_v",
+                "CREATE VIEW x.iv WITH SCHEMABINDING AS SELECT id, v FROM x.t",
+                "CREATE UNIQUE CLUSTERED INDEX ix_iv ON x.iv (id)",
+                "SET ANSI_NULLS OFF; SET QUOTED_IDENTIFIER OFF; EXEC (N'CREATE PROCEDURE x.old_style AS SELECT 1')",
+                "CREATE FUNCTION x.nn (@v int) RETURNS int WITH RETURNS NULL ON NULL INPUT AS BEGIN RETURN @v END",
+                "CREATE SEQUENCE x.cached AS int CACHE",
+                "CREATE FULLTEXT CATALOG plain_ftc WITH ACCENT_SENSITIVITY = OFF",
+                "IF SUSER_ID('covlib_low') IS NULL CREATE LOGIN covlib_low WITH PASSWORD = 'Dude-low-2026', CHECK_POLICY = OFF",
+                "CREATE USER covlib_low FOR LOGIN covlib_low",
+                "DENY SELECT ON sys.filegroups TO covlib_low",
+            })
+            {
+                await server.AdminAsync(statement, Extra);
+            }
+
+            await server.AdminAsync("CREATE USER covlib_low FOR LOGIN covlib_low; DENY SELECT ON sys.dm_os_host_info TO covlib_low");
+            DbObject database;
+            await using (var session = await server.OpenAsync(server.Settings with { Database = Extra }))
+            {
+                database = await session.InspectAsync(new InspectionScope { Schemas = ["x"], Level = IntrospectionLevel.Full }, Ct);
+
+                // An object asked for as another kind than it is is not found.
+                (await session.InspectObjectAsync(new DbObject(ObjectKind.Schema, "x").Add(new DbObject(ObjectKind.View, "t")), Ct)).ShouldBeNull();
+            }
+
+            var x = database.ChildrenOf(ObjectKind.Schema).Single();
+            var check = x.Find(ObjectKind.Table, "t")!.ChildrenOf(ObjectKind.CheckConstraint).Single();
+            (check.Properties["disabled"], check.Properties["not_trusted"]).ShouldBe(("true", "true"));
+            x.Find(ObjectKind.View, "iv")!.Properties.ShouldNotContainKey("rows");
+            var old = x.Find(ObjectKind.Procedure, "old_style")!;
+            (old.Properties["ansi_nulls"], old.Properties["quoted_identifier"]).ShouldBe(("false", "false"));
+            x.Find(ObjectKind.Function, "nn")!.Properties["returns_null_on_null_input"].ShouldBe("true");
+            x.Find(ObjectKind.Sequence, "cached")!.Properties["cache"].ShouldBe("default");
+            database.Children.Single(c => c.Kind == ObjectKind.Tablespace && c.Name == "ro_fg").Properties["read_only"].ShouldBe("true");
+            var catalog = database.Children.Single(c => c.Subtype == "fulltext-catalog");
+            catalog.Name.ShouldBe("plain_ftc");
+            catalog.Properties.ShouldNotContainKey("default");
+            catalog.Properties.ShouldNotContainKey("accent_sensitive");
+
+            // A login that may only connect: what it may not read is left out, and the rest is listed.
+            await using (var low = await server.OpenAsync(server.Settings with { Database = Extra, User = "covlib_low", Password = "Dude-low-2026" }))
+            {
+                var seen = await low.InspectAsync(new InspectionScope { Schemas = ["x"], Level = IntrospectionLevel.Full }, Ct);
+                seen.Name.ShouldBe(Extra);
+                seen.ChildrenOf(ObjectKind.Schema).SelectMany(s => s.Children).ShouldBeEmpty();
+                low.Server.Settings.ShouldNotContainKey("host_platform", "the host is a probe step the login may not read");
+                seen.Children.ShouldNotContain(c => c.Kind == ObjectKind.Tablespace, "filegroups are a catalog the login may not read");
+            }
+        }
+        finally
+        {
+            await server.AdminAsync($"ALTER DATABASE {Extra} SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE {Extra}");
+            await server.AdminAsync("IF USER_ID('covlib_low') IS NOT NULL DROP USER covlib_low");
+            await server.AdminAsync("IF SUSER_ID('covlib_low') IS NOT NULL DROP LOGIN covlib_low");
+        }
+    }
+
     private async Task<SqlServerSession> OpenAsync()
     {
         await EnsureSchemaAsync();
@@ -368,6 +439,12 @@ public sealed class InspectorTests(SqlServerFixture server)
             var again = await InspectAsync();
             var serverTrigger = again.Children.Single(c => c.Kind == ObjectKind.EventTrigger && c.Name == "inv_srv");
             (serverTrigger.Subtype, serverTrigger.Properties["event"]).ShouldBe(("server", "CREATE_LOGIN"));
+            await using (var session = await OpenAsync())
+            {
+                (await session.GetDefinitionAsync(serverTrigger, Ct)).ShouldBe("CREATE TRIGGER inv_srv ON ALL SERVER FOR CREATE_LOGIN AS PRINT 'login'\n");
+                (await session.GetDefinitionAsync(new DbObject(ObjectKind.EventTrigger, "no_such_trigger") { Subtype = "server" }, Ct)).ShouldBeNull();
+            }
+
             var linked = again.Children.Single(c => c.Subtype == "linked-server" && c.Name == "inv_link");
             (linked.Properties["data_source"], linked.Properties["catalog"]).ShouldBe(("nowhere", "shop"));
         }

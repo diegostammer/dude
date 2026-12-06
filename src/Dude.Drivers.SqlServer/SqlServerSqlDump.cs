@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Dude.Sdk;
 using Dude.Sdk.Backup;
 using Dude.Sdk.Metadata;
 using Microsoft.Data.SqlClient;
@@ -31,19 +32,48 @@ public sealed partial class SqlServerSession : ISqlDumper
             await LockedAsync(() => RunSilentAsync("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; BEGIN TRANSACTION", cancellationToken)).ConfigureAwait(false);
         }
 
-        try
-        {
-            var schemas = options.Objects.Select(o => o.Schema).Distinct(StringComparer.Ordinal).ToArray();
-            var database = await InspectAsync(new InspectionScope { Schemas = schemas, Level = IntrospectionLevel.Full }, cancellationToken).ConfigureAwait(false);
-            await WriteDumpAsync(DumpPlan.Create(database, options), options, output, progress, say, cancellationToken).ConfigureAwait(false);
-        }
-        finally
+        async Task EndAsync()
         {
             if (consistent)
             {
                 await LockedAsync(() => RunSilentAsync("IF @@TRANCOUNT > 0 ROLLBACK; SET TRANSACTION ISOLATION LEVEL READ COMMITTED", CancellationToken.None)).ConfigureAwait(false);
             }
         }
+
+        try
+        {
+            var schemas = options.Objects.Select(o => o.Schema).Distinct(StringComparer.Ordinal).ToArray();
+            var database = await InspectAsync(new InspectionScope { Schemas = schemas, Level = IntrospectionLevel.Full }, cancellationToken).ConfigureAwait(false);
+            await WriteDumpAsync(DumpPlan.Create(database, options), options, output, progress, say, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            try
+            {
+                await EndAsync().ConfigureAwait(false);
+            }
+            catch (Exception end) when (end is SqlException or InvalidOperationException)
+            {
+                // The connection broke (a killed session can still say it is open): the dump's own failure is the one to report.
+            }
+
+            throw e.Rethrow();
+        }
+
+        await EndAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>A table whose every column is the server's to fill (a row version, computed values): each row is inserted with its defaults.</summary>
+    private async Task WriteDefaultRowsAsync(string name, TextWriter output, CancellationToken cancellationToken)
+    {
+        await using var count = new SqlCommand($"SELECT COUNT_BIG(*) FROM {name}", _connection) { CommandTimeout = 0 };
+        var total = Convert.ToInt64(await count.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+        for (var i = 0L; i < total; i++)
+        {
+            await output.WriteAsync($"INSERT INTO {name} DEFAULT VALUES;\n".AsMemory(), cancellationToken).ConfigureAwait(false);
+        }
+
+        await output.WriteAsync("GO\n".AsMemory(), cancellationToken).ConfigureAwait(false);
     }
 
     private async Task WriteDumpAsync(DumpPlan plan, DumpOptions options, TextWriter output, IProgress<double>? progress, Action<string> say, CancellationToken cancellationToken)
@@ -95,7 +125,7 @@ public sealed partial class SqlServerSession : ISqlDumper
             {
                 say($"table {QualifiedName(table)}");
                 var buckets = await BucketsAsync(table, cancellationToken).ConfigureAwait(false);
-                await Batch(TableDdl(table, table.Ancestor(ObjectKind.Schema)?.Name, buckets, withDependents: false)).ConfigureAwait(false);
+                await Batch(TableDdl(table, table.Ancestor(ObjectKind.Schema)!.Name, buckets, withDependents: false)).ConfigureAwait(false); // dumped tables are read in their schema
             }
         }
 
@@ -206,15 +236,7 @@ public sealed partial class SqlServerSession : ISqlDumper
         var name = QualifiedName(table);
         if (columns.Count == 0)
         {
-            // Every column is the server's to fill (a row version, computed values): each row is inserted with its defaults.
-            await using var count = new SqlCommand($"SELECT COUNT_BIG(*) FROM {name}", _connection) { CommandTimeout = 0 };
-            var total = Convert.ToInt64(await count.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
-            for (var i = 0L; i < total; i++)
-            {
-                await output.WriteAsync($"INSERT INTO {name} DEFAULT VALUES;\n".AsMemory(), cancellationToken).ConfigureAwait(false);
-            }
-
-            await output.WriteAsync("GO\n".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await WriteDefaultRowsAsync(name, output, cancellationToken).ConfigureAwait(false);
             return;
         }
 

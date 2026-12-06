@@ -135,5 +135,11 @@ public sealed partial class DefinitionTests(SqlServerFixture server)
             .ShouldBe("CREATE TYPE geography EXTERNAL NAME [Microsoft.SqlServer.Types].[Microsoft.SqlServer.Types.SqlGeography];\n");
         (await session.GetDefinitionAsync(new DbObject(ObjectKind.Type, "nope") { Subtype = "clr" }, Ct)).ShouldBeNull();
         (await session.GetDefinitionAsync(new DbObject(ObjectKind.Column, "id"), Ct)).ShouldBeNull();
+
+        // A database without a known collation, and a table known without its schema.
+        (await session.GetDefinitionAsync(new DbObject(ObjectKind.Database, "plain"), Ct)).ShouldBe("CREATE DATABASE [plain];\n");
+        var loose = new DbObject(ObjectKind.Table, "loose");
+        loose.Add(new DbObject(ObjectKind.Column, "id") { Column = new ColumnDetails("int", false, 1) });
+        (await session.GetDefinitionAsync(loose, Ct))!.ShouldContain("CREATE TABLE ");
     }
 }

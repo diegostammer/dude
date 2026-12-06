@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Dude.Sdk.Backup;
 using Dude.Sdk.Metadata;
+using Microsoft.Data.SqlClient;
 using S = Dude.Drivers.SqlServer.SqlServerSession;
 
 namespace Dude.Drivers.SqlServer.Tests;
@@ -134,6 +135,8 @@ public sealed partial class DumpTests(SqlServerFixture server)
             GO
             CREATE PROCEDURE dbo.nothing AS SET NOCOUNT ON;
             GO
+            CREATE PROCEDURE dbo.hidden WITH ENCRYPTION AS SET NOCOUNT ON;
+            GO
             CREATE VIEW dbo.loop_a AS SELECT id FROM dbo.many;
             """);
         try
@@ -149,6 +152,7 @@ public sealed partial class DumpTests(SqlServerFixture server)
             extended.ShouldNotContain("INSERT INTO dbo.empty");
             extended.ShouldContain("INSERT INTO dbo.versions DEFAULT VALUES;\nGO");
             extended.ShouldNotContain("SET IDENTITY_INSERT dbo.many");
+            extended.ShouldNotContain("hidden", Case.Sensitive, "an encrypted module has no definition to write");
 
             // Every value comes back as it was.
             await NewDatabaseAsync(To);
@@ -176,6 +180,25 @@ public sealed partial class DumpTests(SqlServerFixture server)
             dataOnly.ShouldContain("INSERT INTO dbo.many");
             dataOnly.ShouldNotContain("CREATE ");
             dataOnly.ShouldNotContain("DROP ");
+
+            // A writer that fails ends the dump's transaction, and the failure stays.
+            await using (var session = await server.OpenAsync(server.Settings with { Database = From }))
+            {
+                foreach (var consistency in new[] { DumpConsistency.SingleTransaction, DumpConsistency.None })
+                {
+                    await Should.ThrowAsync<IOException>(() => session.DumpAsync(options with { Consistency = consistency }, new FailingWriter(), cancellationToken: Ct));
+                    (await Scalar(session, "SELECT @@TRANCOUNT")).ShouldBe("0");
+                }
+            }
+
+            // A session killed while it dumps in a transaction: the failure reported is the dump's own, not the rollback's after it.
+            await using (var killer = await server.OpenAsync())
+            {
+                await using var victim = await server.OpenAsync(server.Settings with { Database = From });
+                var writer = new KillingWriter(() => killer.TerminateAsync(victim.SessionId, Ct));
+                var broken = await Should.ThrowAsync<Exception>(() => victim.DumpAsync(options with { Consistency = DumpConsistency.SingleTransaction }, writer, cancellationToken: Ct));
+                broken.StackTrace!.ShouldNotContain("EndAsync", Case.Sensitive, broken.ToString());
+            }
 
             // One table of a schema: that table only.
             var one = await DumpAsync(From, options with { Objects = [new DumpObject("dbo", "empty"), new DumpObject("nope", "t")] });
@@ -286,5 +309,30 @@ public sealed partial class DumpTests(SqlServerFixture server)
         await using var session = await server.OpenAsync();
         await Should.ThrowAsync<ArgumentNullException>(() => session.DumpAsync(null!, TextWriter.Null, cancellationToken: Ct));
         await Should.ThrowAsync<ArgumentNullException>(() => session.DumpAsync(new DumpOptions { File = "x" }, null!, cancellationToken: Ct));
+    }
+}
+
+/// <summary>A script file that cannot be written (a full disk).</summary>
+internal sealed class FailingWriter : StringWriter
+{
+    public override Task WriteAsync(ReadOnlyMemory<char> buffer, CancellationToken cancellationToken = default) => throw new IOException("The disk is full.");
+
+    public override Task WriteLineAsync(ReadOnlyMemory<char> buffer, CancellationToken cancellationToken = default) => throw new IOException("The disk is full.");
+}
+
+/// <summary>A script file whose first write has the dumping session killed (another session ends it meanwhile).</summary>
+internal sealed class KillingWriter(Func<Task> kill) : StringWriter
+{
+    private bool _killed;
+
+    public override async Task WriteAsync(ReadOnlyMemory<char> buffer, CancellationToken cancellationToken = default)
+    {
+        if (!_killed)
+        {
+            _killed = true;
+            await kill();
+        }
+
+        await base.WriteAsync(buffer, cancellationToken);
     }
 }

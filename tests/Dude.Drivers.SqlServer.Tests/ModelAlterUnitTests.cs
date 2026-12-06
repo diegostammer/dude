@@ -154,6 +154,31 @@ public sealed class ModelAlterUnitTests
 
     [Fact]
     [Feature("DSGN-0115")]
+    public void A_rebuild_copies_only_columns_that_were_plain_before_and_after_and_a_retyped_key_column_drops_its_foreign_key()
+    {
+        var before = Table("t", Column("a"), new ModelColumn { Name = "g", Type = "INT", Generated = "a * 2", OldName = "g" },
+            new ModelColumn { Name = "p", Type = "DATETIME2", GeneratedAlways = "ROW START", OldName = "p" });
+        var after = Table("t", Column("a"), new ModelColumn { Name = "g2", Type = "INT", OldName = "g" }, new ModelColumn { Name = "p2", Type = "DATETIME2", OldName = "p" },
+            new ModelColumn { Name = "n", Type = "INT", OldName = "gone" });
+        var script = SqlServerModelSql.Rebuild("dbo", before, after);
+        script.ShouldContain("SELECT [a] INTO [dbo].[DUDE_rebuild_t] FROM [dbo].[t];", Case.Sensitive, script);
+        script.ShouldContain("INSERT INTO [dbo].[t] ([a]) SELECT [a] FROM [dbo].[DUDE_rebuild_t];", Case.Sensitive, script);
+
+        // The key's text stays, but its column changes type: it goes first and comes back after.
+        var keyed = Table("orders", Column("id", notNull: true), Column("customer"));
+        keyed.ForeignKeys.Add(new ModelForeignKey { Name = "fk_customer", Columns = ["customer"], ReferencedTable = "customers", ReferencedColumns = ["id"] });
+        var widened = Sql.AlterScript("dbo", keyed, Edit(keyed, t => t.Columns[1].Type = "BIGINT"), Options);
+        widened.ShouldContain("DROP CONSTRAINT [fk_customer];", Case.Sensitive, widened);
+        SqlServerModelSql.Boundaries(new ModelPartitioning { Partitions = [new() { Values = "LESS THAN (10)" }, new() { Values = " (20) " }, new() { Values = "MAXVALUE" }, new() { Values = "" }, new() { Values = "LESS THAN MAXVALUE" }] })
+            .ShouldBe(["10", "20"], "MAXVALUE and empty values are no boundaries");
+        var cascading = Sql.AlterScript("dbo", keyed, Edit(keyed, t => t.ForeignKeys[0].OnDelete = "CASCADE"), Options);
+        cascading.ShouldContain("DROP CONSTRAINT [fk_customer];", Case.Sensitive, cascading);
+        cascading.ShouldContain("ON DELETE CASCADE", Case.Sensitive, cascading);
+        widened.IndexOf("ADD CONSTRAINT [fk_customer]", StringComparison.Ordinal).ShouldBeGreaterThan(widened.IndexOf("ALTER COLUMN [customer] BIGINT", StringComparison.Ordinal), widened);
+    }
+
+    [Fact]
+    [Feature("DSGN-0115")]
     public void A_rebuild_switches_versioning_off_drops_its_own_scheme_and_copies_no_rows_when_no_column_is_kept()
     {
         var before = Table("log", Column("id", notNull: true), new ModelColumn { Name = "total", Generated = "id * 2", OldName = "total" });

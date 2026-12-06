@@ -36,6 +36,9 @@ internal static class SqlServerClrTypes
     {
         /// <summary>The segments of compound curves (version 2): 0 line, 1 arc, 2 a line starting a part, 3 an arc starting a part.</summary>
         public byte[] Segments { get; init; } = [];
+
+        /// <summary>What each figure is (version 2): 1 a line string, 2 a circular string, 3 a compound curve; a curve polygon's rings need it.</summary>
+        public byte[] FigureKinds { get; init; } = [];
     }
 
     /// <summary>WKT of a serialized geography or geometry as SQL Server writes it (z and m as third and fourth numbers); null when the bytes are not one.</summary>
@@ -107,9 +110,10 @@ internal static class SqlServerClrTypes
         }
 
         var figures = new int[Int()];
+        var kinds = new byte[figures.Length];
         for (var i = 0; i < figures.Length; i++)
         {
-            at++; // the figure's attribute (interior or exterior ring, line or arc): the shape type says enough
+            kinds[i] = bytes[at++];
             figures[i] = Int();
         }
 
@@ -120,7 +124,7 @@ internal static class SqlServerClrTypes
         }
 
         var segments = version == 2 && at < bytes.Length ? bytes.AsSpan(at + 4, Int()).ToArray() : [];
-        return new SpatialValue(x, y, z, m, figures, shapes) { Segments = segments };
+        return new SpatialValue(x, y, z, m, figures, shapes) { Segments = segments, FigureKinds = kinds };
     }
 
     private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
@@ -174,7 +178,7 @@ internal static class SqlServerClrTypes
         {
             var (_, first, type) = value.Shapes[shape];
             var children = Enumerable.Range(shape + 1, value.Shapes.Length - shape - 1).Where(c => value.Shapes[c].Parent == shape).ToList();
-            if (type is 4 or 5 or 6 or 7 or 9 or 10 && children.Count > 0)
+            if (type is 4 or 5 or 6 or 7 or 9 && children.Count > 0)
             {
                 // Multi-shapes list their members without the member type; collections and compound shapes with it.
                 return "(" + string.Join(", ", children.Select(c => type is 4 or 5 or 6 ? Body(c) : Shape(c))) + ")";
@@ -188,6 +192,17 @@ internal static class SqlServerClrTypes
             if (type == 9)
             {
                 return Compound(first);
+            }
+
+            if (type == 10)
+            {
+                // A curve polygon's rings say what they are: a line string, a circular string or a compound curve.
+                return "(" + string.Join(", ", Enumerable.Range(first, ShapeFigureEnd(shape) - first).Select(f => value.FigureKinds[f] switch
+                {
+                    2 => "CIRCULARSTRING " + Figure(f),
+                    3 => "COMPOUNDCURVE " + Compound(f),
+                    _ => Figure(f),
+                })) + ")";
             }
 
             var figures = Enumerable.Range(first, ShapeFigureEnd(shape) - first).Select(Figure).ToList();

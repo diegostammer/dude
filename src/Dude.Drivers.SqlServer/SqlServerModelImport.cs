@@ -65,7 +65,12 @@ public sealed partial class SqlServerModelSql
 
             var imported = ImportScript(ddl, schemaName);
             model.DataTypes.AddRange(imported.DataTypes);
-            imported.Schemas.RemoveAll(s => item.Kind == ObjectKind.Type && s.Tables.Count + s.Views.Count + s.Routines.Count + s.Sequences.Count + s.Synonyms.Count == 0);
+            if (item.Kind == ObjectKind.Type)
+            {
+                // A type's definition is one CREATE TYPE: it brings a data type, and only an empty schema to leave out.
+                imported.Schemas.Clear();
+            }
+
             foreach (var source in imported.Schemas)
             {
                 var schema = model.Schemas.FirstOrDefault(s => s.Name.Equals(source.Name, StringComparison.OrdinalIgnoreCase));

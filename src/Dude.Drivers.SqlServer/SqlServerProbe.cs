@@ -142,8 +142,9 @@ internal static class SqlServerProbe
 
         await TolerantAsync(async () =>
         {
-            var row = (await RowsAsync(connection, $"SELECT {string.Join(", ", options)} FROM sys.databases WHERE database_id = DB_ID()", cancellationToken).ConfigureAwait(false)).FirstOrDefault();
-            for (var i = 0; row is not null && i < options.Count; i++)
+            // The database the login is connected to is always visible in sys.databases.
+            var row = (await RowsAsync(connection, $"SELECT {string.Join(", ", options)} FROM sys.databases WHERE database_id = DB_ID()", cancellationToken).ConfigureAwait(false))[0];
+            for (var i = 0; i < options.Count; i++)
             {
                 if (row[i] is { } value)
                 {
@@ -156,14 +157,19 @@ internal static class SqlServerProbe
         {
             await TolerantAsync(async () =>
             {
-                var row = (await RowsAsync(connection, "SELECT host_platform, host_distribution, host_release FROM sys.dm_os_host_info", cancellationToken).ConfigureAwait(false))[0];
-                properties["host_platform"] = row[0] ?? string.Empty;
-                properties["host_distribution"] = row[1] ?? string.Empty;
-                properties["host_release"] = row[2] ?? string.Empty;
+                Host(properties, (await RowsAsync(connection, "SELECT host_platform, host_distribution, host_release FROM sys.dm_os_host_info", cancellationToken).ConfigureAwait(false))[0]);
             }).ConfigureAwait(false);
         }
 
         return (Build(new ServerFacts(properties, catalog)), properties["spid"]);
+    }
+
+    /// <summary>The host the server runs on, from sys.dm_os_host_info; a value it leaves NULL reads as empty.</summary>
+    internal static void Host(Dictionary<string, string> properties, string?[] row)
+    {
+        properties["host_platform"] = row[0] ?? string.Empty;
+        properties["host_distribution"] = row[1] ?? string.Empty;
+        properties["host_release"] = row[2] ?? string.Empty;
     }
 
     /// <summary>Runs a probe step that needs a permission the login may lack (VIEW SERVER STATE, a database it only partly sees).</summary>

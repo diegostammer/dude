@@ -1,6 +1,7 @@
 using System.Globalization;
 using Dude.Sdk.Connections;
 using Dude.Sdk.Editing;
+using Dude.Sdk.Metadata;
 using Dude.Sdk.Sessions;
 using Microsoft.Data.SqlClient;
 using static Dude.Drivers.SqlServer.Tests.SqlServerFixture;
@@ -12,6 +13,25 @@ namespace Dude.Drivers.SqlServer.Tests;
 public sealed class SessionTests(SqlServerFixture server)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Theory]
+    [InlineData("COMPOUNDCURVE ((0 0, 1 1, 2 2), CIRCULARSTRING (2 2, 3 3, 4 2, 5 1, 6 2), (6 2, 7 2, 8 3))")]
+    [InlineData("COMPOUNDCURVE (CIRCULARSTRING (0 0, 1 1, 2 0), CIRCULARSTRING (2 0, 3 -1, 4 0))")]
+    [InlineData("CURVEPOLYGON (COMPOUNDCURVE (CIRCULARSTRING (0 0, 2 2, 4 0), (4 0, 0 0)))")]
+    [InlineData("CURVEPOLYGON (CIRCULARSTRING (0 0, 2 2, 4 0, 2 -2, 0 0))")]
+    [InlineData("CURVEPOLYGON ((0 0, 8 0, 8 8, 0 0), CIRCULARSTRING (1 1, 2 2, 3 1, 2 0, 1 1), COMPOUNDCURVE ((4 1, 5 1), CIRCULARSTRING (5 1, 6 2, 5 3), (5 3, 4 1)))")]
+    [InlineData("LINESTRING (1 2 NULL 4, 3 4 5 NULL)", "LINESTRING (1 2 NULL 4, 3 4 5 NULL)")]
+    [InlineData("LINESTRING (1 2 NULL 3, 4 5 NULL 6)")]
+    [InlineData("GEOMETRYCOLLECTION (POINT EMPTY, POINT (1 1))")]
+    [InlineData("GEOMETRYCOLLECTION (LINESTRING (0 0, 1 1), POINT EMPTY, POINT (2 2))")]
+    [InlineData("GEOMETRYCOLLECTION (LINESTRING EMPTY, POLYGON EMPTY, LINESTRING (0 0, 1 1))")]
+    public async Task Curves_measures_and_empty_members_read_as_the_server_writes_them(string wkt, string? written = null)
+    {
+        // The server's own text is the reference; it leaves a trailing NULL measure out, which DUDE writes to keep each point's numbers in step.
+        await using var session = await server.OpenAsync();
+        var row = (await session.QueryAsync("DECLARE @g geometry = geometry::Parse(@p0); SELECT CAST(@g AS varbinary(max)), @g.AsTextZM()", Ct, wkt))[0];
+        SqlServerClrTypes.Text("geometry", (byte[])row[0]!).ShouldBe(written ?? (string)row[1]!);
+    }
 
     [Fact]
     public async Task Connects_and_profiles_the_server()
@@ -380,6 +400,158 @@ public sealed class SessionTests(SqlServerFixture server)
         done.Error!.Code.ShouldBe("timeout");
         done.Error.Text.ShouldContain("1 s");
         (await RowsAsync(session, "SELECT 7"))[0][0].ShouldBe(7);
+
+        // The request's own timeout comes before the connection's.
+        var own = (await RunAsync(session, "WAITFOR DELAY '00:00:10'", new ExecutionOptions { TimeoutSeconds = 2 })).OfType<RequestCompleted>().Single();
+        own.Error!.Text.ShouldContain("2 s");
+    }
+
+    [Fact]
+    public async Task The_token_of_the_call_and_of_the_enumerator_both_reach_the_request()
+    {
+        await using var session = await server.OpenAsync();
+        using var enumeration = new CancellationTokenSource();
+        var events = new List<ExecutionEvent>();
+        await foreach (var e in session.ExecuteAsync("SELECT 1", null, Ct).WithCancellation(enumeration.Token))
+        {
+            events.Add(e);
+        }
+
+        events.OfType<RequestCompleted>().Single().Error.ShouldBeNull();
+
+        // Either token cancels: the enumerator's stops the request before it starts.
+        await enumeration.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var e in session.ExecuteAsync("SELECT 1", null, Ct).WithCancellation(enumeration.Token))
+            {
+                events.Add(e);
+            }
+        });
+        (await RowsAsync(session, "SELECT 1"))[0][0].ShouldBe(1, "the session is free again");
+    }
+
+    [Fact]
+    public async Task A_session_whose_connection_is_killed_reports_it_and_fails_what_comes_next()
+    {
+        await using var killer = await server.OpenAsync();
+        await using var victim = await server.OpenAsync();
+        var run = RunAsync(victim, "WAITFOR DELAY '00:00:10'");
+        await Task.Delay(500, Ct);
+        (await killer.TerminateAsync(victim.SessionId, Ct)).ShouldBeTrue();
+        (await run).OfType<RequestCompleted>().Single().Error.ShouldNotBeNull();
+        var next = (await RunAsync(victim, "SELECT 1")).OfType<RequestCompleted>().Single();
+        next.Error!.Text.ShouldContain("open");
+        victim.IsOpen.ShouldBeFalse();
+        victim.CurrentDatabase.ShouldBeNull();
+        await Should.ThrowAsync<InvalidOperationException>(() => victim.InspectAsync(new InspectionScope(), Ct));
+
+        // A session opened without a database fails the same way.
+        await using var plain = await server.OpenAsync(server.Settings with { Database = null });
+        (await killer.TerminateAsync(plain.SessionId, Ct)).ShouldBeTrue();
+        await RunAsync(plain, "SELECT 1");
+        await Should.ThrowAsync<InvalidOperationException>(() => plain.InspectAsync(new InspectionScope(), Ct));
+
+        // A plan whose connection is killed reports the server's error, not the switching off of the plan option after it.
+        await using (var analyzed = await server.OpenAsync())
+        {
+            var explain = analyzed.ExplainAsync("WAITFOR DELAY '00:00:10'", new Dude.Sdk.Plans.ExplainOptions { Analyze = true }, Ct);
+            await Task.Delay(500, Ct);
+            (await killer.TerminateAsync(analyzed.SessionId, Ct)).ShouldBeTrue();
+            await Should.ThrowAsync<SqlException>(() => explain);
+            analyzed.IsOpen.ShouldBeFalse();
+        }
+
+        // A session killed while idle: its first catalog query fails with the server's error.
+        await using (var inspected = await server.OpenAsync())
+        {
+            (await killer.TerminateAsync(inspected.SessionId, Ct)).ShouldBeTrue();
+            await Should.ThrowAsync<SqlException>(() => inspected.InspectAsync(new InspectionScope(), Ct));
+        }
+
+        // An estimated plan of a session killed while idle: the first command fails.
+        await using (var estimated = await server.OpenAsync())
+        {
+            (await killer.TerminateAsync(estimated.SessionId, Ct)).ShouldBeTrue();
+            await Should.ThrowAsync<SqlException>(() => estimated.ExplainAsync("SELECT 1", new Dude.Sdk.Plans.ExplainOptions(), Ct));
+        }
+    }
+
+    [Fact]
+    public async Task A_session_killed_inside_its_transaction_reports_the_next_request_as_failed()
+    {
+        await using var killer = await server.OpenAsync();
+        await using var victim = await server.OpenAsync();
+        await victim.SetTransactionModeAsync(TransactionMode.Manual, Ct);
+        await OkAsync(victim, "SELECT 1");
+        victim.TransactionStatus.ShouldBe(TransactionStatus.Active);
+        (await killer.TerminateAsync(victim.SessionId, Ct)).ShouldBeTrue();
+
+        // The client library cannot reconnect a session that had a transaction: the request fails and reports it.
+        var next = (await RunAsync(victim, "SELECT 1")).OfType<RequestCompleted>().Single();
+        next.Error!.Text.ShouldContain("transport-level error");
+        victim.IsOpen.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_connection_that_drops_right_after_the_request_is_reported_closed()
+    {
+        // Only the login is encrypted, so the relay sees the transaction probe that follows the failed request, and drops the connection there.
+        await using var relay = new Dude.Testing.TcpRelay(server.Host, server.Port);
+        await using var session = await server.OpenAsync(server.Settings.WithProperty(SqlServerDriver.Encrypt, "optional") with { Host = "127.0.0.1", Port = relay.Port });
+        relay.CutOnText("@@TRANCOUNT", utf16: true);
+        var done = (await RunAsync(session, "SELECT 1 / 0")).OfType<RequestCompleted>().Single();
+        done.Error!.Text.ShouldContain("Divide by zero");
+        session.IsOpen.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_parameter_value_the_library_cannot_send_fails_the_request()
+    {
+        await using var session = await server.OpenAsync();
+        await Should.ThrowAsync<ArgumentException>(() => RunAsync(session, "SELECT @p", new ExecutionOptions { Parameters = [new QueryParameter("@p", new Uri("https://x"))] }));
+        (await RowsAsync(session, "SELECT 1"))[0][0].ShouldBe(1, "the session is free again");
+        (await session.QueryAsync("SELECT CASE WHEN @p0 IS NULL THEN 1 ELSE 0 END", Ct, (object?)null))[0][0].ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Messages_that_come_faster_than_they_are_read_wait_in_order()
+    {
+        await using var session = await server.OpenAsync();
+        var texts = new List<string>();
+        await foreach (var e in session.ExecuteAsync("DECLARE @i int = 0; WHILE @i < 40 BEGIN PRINT CONCAT('line ', @i); SET @i += 1; END; SELECT 1", null, Ct))
+        {
+            if (e is MessageEvent m)
+            {
+                texts.Add(m.Message.Text);
+            }
+
+            await Task.Delay(20, Ct);
+        }
+
+        texts.ShouldBe(Enumerable.Range(0, 40).Select(i => $"line {i}"));
+    }
+
+    [Fact]
+    public async Task Commit_and_rollback_without_a_transaction_do_nothing()
+    {
+        await using var session = await server.OpenAsync();
+        await session.CommitAsync(Ct);
+        await session.RollbackAsync(Ct);
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+    }
+
+    [Fact]
+    public async Task A_showplan_session_shows_its_statements_without_running_them_and_keeps_its_transaction_state()
+    {
+        await using var session = await server.OpenAsync();
+        await OkAsync(session, "SET SHOWPLAN_XML ON");
+        await OkAsync(session, "BEGIN TRANSACTION");
+        session.TransactionStatus.ShouldBe(TransactionStatus.Idle);
+        await OkAsync(session, "USE master");
+        session.CurrentSchema.ShouldBe("dbo");
+        await OkAsync(session, "SET SHOWPLAN_XML OFF");
+        (await RowsAsync(session, "SELECT @@TRANCOUNT"))[0][0].ShouldBe(0);
     }
 
     [Fact]

@@ -41,6 +41,16 @@ public sealed class InspectorUnitTests
     }
 
     [Fact]
+    public void Sizes_go_on_tables_only_and_an_object_read_after_the_tables_is_left_out()
+    {
+        var table = new DbObject(ObjectKind.Table, "t");
+        var view = new DbObject(ObjectKind.View, "v");
+        S.Sizes(new Dictionary<int, DbObject> { [1] = table, [2] = view }, [[1, 10L, 8192L, 1], [2, 5L, 8192L, 1], [3, 1L, 8192L, 1]]);
+        (table.Properties["rows"], table.Properties["size_bytes"], table.Properties["partitions"]).ShouldBe(("10", "8192", "1"));
+        view.Properties.ShouldNotContainKey("rows");
+    }
+
+    [Fact]
     public void Routines_get_their_language_and_tables_their_variant()
     {
         S.ObjectNode(ObjectRow("PC"), IntrospectionLevel.Full, []).Routine!.Language.ShouldBe("CLR");

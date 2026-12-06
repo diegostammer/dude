@@ -165,6 +165,16 @@ public sealed class ProbeTests
     public void Names_releases(string version, string? release) => SqlServerProbe.ReleaseName(Version.Parse(version)).ShouldBe(release);
 
     [Fact]
+    public void The_host_reads_missing_values_as_empty()
+    {
+        var properties = new Dictionary<string, string>();
+        SqlServerProbe.Host(properties, ["Linux", null, "6.8"]);
+        properties.ShouldBe(new Dictionary<string, string> { ["host_platform"] = "Linux", ["host_distribution"] = string.Empty, ["host_release"] = "6.8" });
+        SqlServerProbe.Host(properties, [null, "Ubuntu", null]);
+        (properties["host_platform"], properties["host_distribution"], properties["host_release"]).ShouldBe((string.Empty, "Ubuntu", string.Empty));
+    }
+
+    [Fact]
     public void Version_texts_name_the_release_and_patch_level()
     {
         var v = new Version(14, 0, 3456, 2);

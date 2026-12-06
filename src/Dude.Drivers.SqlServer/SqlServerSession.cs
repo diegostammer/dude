@@ -97,27 +97,30 @@ public sealed partial class SqlServerSession : IDbSession
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _closing.Token);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         var producer = Task.Run(() => RunAsync(sql, options, channel.Writer, stop.Token), CancellationToken.None);
-        try
+        await using var end = new RequestEnd(_gate, producer, stop, channel.Reader);
+        await foreach (var item in channel.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
         {
-            await foreach (var item in channel.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
-            {
-                yield return item;
-            }
+            yield return item;
         }
-        finally
+    }
+
+    /// <summary>The end of a request, however the reader leaves: the batch is stopped if it still runs, and the session freed.</summary>
+    private sealed class RequestEnd(SemaphoreSlim gate, Task producer, CancellationTokenSource stop, ChannelReader<ExecutionEvent> events) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
         {
             // The consumer stopped early (break or cancellation): stop the batch and wait for the producer.
             if (!producer.IsCompleted)
             {
                 await stop.CancelAsync().ConfigureAwait(false);
-                while (await channel.Reader.WaitToReadAsync(CancellationToken.None).ConfigureAwait(false))
+                while (await events.WaitToReadAsync(CancellationToken.None).ConfigureAwait(false))
                 {
-                    channel.Reader.TryRead(out _);
+                    events.TryRead(out _);
                 }
             }
 
             await producer.ConfigureAwait(false);
-            _gate.Release();
+            gate.Release();
         }
     }
 
@@ -214,9 +217,9 @@ public sealed partial class SqlServerSession : IDbSession
                 await RefreshSchemaAsync(CancellationToken.None).ConfigureAwait(false);
             }
         }
-        catch (SqlException)
+        catch (Exception e) when (e is SqlException or InvalidOperationException)
         {
-            // The connection broke; IsOpen reports it.
+            // The connection broke; IsOpen reports it (a session killed inside a transaction says it is open until its next command fails).
         }
 
         if (TransactionStatus != before)
@@ -374,9 +377,10 @@ public sealed partial class SqlServerSession : IDbSession
     {
         await using var command = new SqlCommand("SELECT @@TRANCOUNT, XACT_STATE(), @@OPTIONS & 2", _connection);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        if (reader.FieldCount != 3 || !await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            return; // SET PARSEONLY or NOEXEC is on: nothing runs, this query neither, and nothing changed
+            // A SET SHOWPLAN option is on (the query's plan comes back instead), or PARSEONLY or NOEXEC: nothing runs, this query neither, and nothing changed.
+            return;
         }
 
         TransactionStatus = Status(reader.GetInt32(0), reader.GetInt16(1));
