@@ -285,4 +285,12 @@ public class QueryConsoleViewGridTests
         Harness.Pump();
         console.Outline.Remove(console.Outline[^1]);
     }
+
+    [AvaloniaFact]
+    public void An_inline_result_outside_the_text_views_window_keeps_its_place()
+    {
+        var block = new Border();
+        QueryConsoleView.HangUnderLine(block, new TextBlock());
+        block.RenderTransform.ShouldBeNull();
+    }
 }
