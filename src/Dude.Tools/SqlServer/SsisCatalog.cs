@@ -122,7 +122,7 @@ public static class SsisCatalog
         + " AND parameter_name NOT LIKE N'CM.%' ORDER BY parameter_name";
 
     public static string MessagesQuery(long operation) =>
-        $"SELECT message_time, message_type, message FROM SSISDB.catalog.operation_messages WHERE operation_id = {operation} ORDER BY operation_message_id";
+        $"SELECT message_time AS [time], message_type AS [type], message FROM SSISDB.catalog.operation_messages WHERE operation_id = {operation} ORDER BY operation_message_id";
 
     public static SsisFolder Folder(object?[] row) => new(Long(row[0]), Text(row[1]), Text(row[2]));
 

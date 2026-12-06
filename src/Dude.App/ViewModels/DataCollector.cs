@@ -95,7 +95,7 @@ public sealed partial class DataCollectorViewModel : SqlServerToolDocument
         }
 
         var log = await TableAsync(DataCollector.LogQuery(set.Id)).ConfigureAwait(true);
-        Log = Localized(log with { Rows = [.. log.Rows.Select(r => (string[])[r[0], r[1], Loc.Instance["Collector.Run." + r[2]], r[3]])] });
+        Log = ReportsViewModel.Localized(log with { Rows = [.. log.Rows.Select(r => (string[])[r[0], r[1], Loc.Instance["Collector.Run." + r[2]], r[3]])] });
     }
 
     // ---- reports ---------------------------------------------------------------------------------------------------
@@ -123,8 +123,6 @@ public sealed partial class DataCollectorViewModel : SqlServerToolDocument
     public partial string? ReportStatus { get; private set; }
 
     partial void OnWindowChanged(int value) => _ = TryAsync(LoadReportsAsync);
-
-    private static TextTable Localized(TextTable table) => table with { Columns = [.. table.Columns.Select(ReportsViewModel.Header)] };
 
     protected override async Task LoadAsync()
     {
@@ -167,10 +165,10 @@ public sealed partial class DataCollectorViewModel : SqlServerToolDocument
             return;
         }
 
-        Waits = Localized(await TableAsync(DataCollector.WaitsQuery(database, Window)).ConfigureAwait(true));
-        Counters = Localized(await TableAsync(DataCollector.CountersQuery(database, Window)).ConfigureAwait(true));
-        Disk = Localized(await TableAsync(DataCollector.DiskQuery(database, Window)).ConfigureAwait(true));
-        Queries = Localized(await TableAsync(DataCollector.QueriesQuery(database, Window)).ConfigureAwait(true));
+        Waits = ReportsViewModel.Localized(await TableAsync(DataCollector.WaitsQuery(database, Window)).ConfigureAwait(true));
+        Counters = ReportsViewModel.Localized(await TableAsync(DataCollector.CountersQuery(database, Window)).ConfigureAwait(true));
+        Disk = ReportsViewModel.Localized(await TableAsync(DataCollector.DiskQuery(database, Window)).ConfigureAwait(true));
+        Queries = ReportsViewModel.Localized(await TableAsync(DataCollector.QueriesQuery(database, Window)).ConfigureAwait(true));
         ReportStatus = null;
     }
 

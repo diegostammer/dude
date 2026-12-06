@@ -230,7 +230,7 @@ public sealed partial class SsisCatalogViewModel : SqlServerToolDocument
     }
 
     private async Task LoadMessagesAsync() =>
-        Messages = Execution is { } execution ? await TableAsync(SsisCatalog.MessagesQuery(execution.Id)).ConfigureAwait(true) : TextTable.Empty;
+        Messages = Execution is { } execution ? ReportsViewModel.Localized(await TableAsync(SsisCatalog.MessagesQuery(execution.Id)).ConfigureAwait(true)) : TextTable.Empty;
 
     protected override async Task LoadAsync()
     {

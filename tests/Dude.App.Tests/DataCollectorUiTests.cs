@@ -204,14 +204,31 @@ public sealed class DataCollectorUiTests(SqlServerTestServer server) : SqlServer
             await Ran(u, tool);
             (await JobsAsync()).ShouldContain("collection_set_2_collection");
 
-            // Running (marked so: on Linux its collection job ends at once), its cached data is uploaded on demand.
-            await Server.ExecuteAsync("UPDATE msdb.dbo.syscollector_collection_sets_internal SET is_running = 1 WHERE collection_set_id = 2;");
-            u.Click(u.Find<Button>(T("Monitor.Refresh")));
-            await Until(() => !tool.IsBusy && tool.Set?.IsRunning == true, "the running set");
+            // Running (marked so: on Linux the collection job cannot run the collection package, so it stops the set and
+            // starts the upload job, which cannot run either), its cached data is uploaded on demand. Those jobs race
+            // with the click here, so the server may answer that the set has stopped again or that an upload is
+            // pending; on Windows the live test uploads for real.
+            for (var attempt = 0; attempt < 20 && tool.Set?.IsRunning != true; attempt++)
+            {
+                await Server.ExecuteAsync("UPDATE msdb.dbo.syscollector_collection_sets_internal SET is_running = 1 WHERE collection_set_id = 2;");
+                u.Click(u.Find<Button>(T("Monitor.Refresh")));
+                await Until(() => !tool.IsBusy, "the reload");
+            }
+
+            tool.Set!.IsRunning.ShouldBeTrue();
             u.Click(u.Find<Button>(T("Collector.Upload")));
             await Until(() => h.ViewModel.Confirm.IsOpen, "the confirmation");
             h.ViewModel.Confirm.Message.ShouldContain("sp_syscollector_upload_collection_set @collection_set_id = 2;");
-            await Ran(u, tool);
+            var uploaded = await Yes(u, tool);
+            if (tool.StatusIsError)
+            {
+                uploaded.ShouldMatch("Server Activity|collection_set_2_upload");
+            }
+            else
+            {
+                uploaded.ShouldBe(Format("Admin.Done", 1));
+            }
+
             u.Click(u.Find<Button>(T("Collector.Stop")));
             await Ran(u, tool);
             tool.Set.IsRunning.ShouldBeFalse();

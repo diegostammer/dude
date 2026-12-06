@@ -321,6 +321,7 @@ public sealed class SsisCatalogUiTests(SqlServerTestServer server) : SqlServerTo
             u.ClickCell(executions, 0, T("Ssis.Package"));
             await Until(() => !tool.IsBusy && tool.Messages.Rows.Count == 1, "the messages");
             tool.Messages.Rows[0].ShouldContain("Load.dtsx: package started.");
+            tool.Messages.Columns.ShouldBe([T("MsReports.Col.time"), T("MsReports.Col.type"), T("MsReports.Col.message")]);
             h.Screenshot("ssis-catalog");
             u.Click(u.Find<Button>(T("Agent.Stop")));
             await Ran(u, tool);

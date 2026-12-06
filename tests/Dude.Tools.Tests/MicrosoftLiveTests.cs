@@ -247,6 +247,13 @@ public sealed class MicrosoftLiveTests
             await UntilAsync(async () => (await RowsAsync(server, DataCollector.LogQuery(disk.Id))).Any(r => Convert.ToString(r[2], System.Globalization.CultureInfo.InvariantCulture) is "1" or "2"), "the collection", 600);
             (await RowsAsync(server, DataCollector.LogQuery(disk.Id)))[0][3].ShouldBe(string.Empty);
             (await RowsAsync(server, DataCollector.DiskQuery(warehouse, 24))).ShouldNotBeEmpty();
+
+            // A cached set: started, its cache uploaded on demand, stopped.
+            await RunAsync(server, DataCollector.Start(2));
+            await UntilAsync(async () => (await RowsAsync(server, DataCollector.SetsQuery)).Select(DataCollector.Set).Single(s => s.Id == 2).IsRunning, "the running set", 120);
+            await RunAsync(server, DataCollector.Upload(2));
+            await RunAsync(server, DataCollector.Stop(2));
+            (await RowsAsync(server, DataCollector.SetsQuery)).Select(DataCollector.Set).Single(s => s.Id == 2).IsRunning.ShouldBeFalse();
         }
         finally
         {

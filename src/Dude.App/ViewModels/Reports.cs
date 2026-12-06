@@ -184,6 +184,9 @@ public sealed partial class ReportsViewModel : SqlServerToolDocument
         return text == key ? column : text;
     }
 
+    /// <summary>A table with its columns' headers in the user's language (see <see cref="Header"/>).</summary>
+    internal static TextTable Localized(TextTable table) => table with { Columns = [.. table.Columns.Select(Header)] };
+
     /// <summary>Adds custom report files to the list, and runs the last one.</summary>
     [RelayCommand]
     public async Task OpenCustom()
