@@ -683,11 +683,14 @@ public sealed partial class BackupDocumentViewModel : BackupToolDocument
     public BackupDocumentViewModel(AppServices services, DataSource source, Func<DbObject?>? model = null, DumpObject? preselect = null, string? id = null)
         : base(services, source, KindName, id ?? $"{KindName}:{source.Id:N}:{Guid.NewGuid():N}", Loc.Instance.Format("Backup.Title", source.Name))
     {
-        Scopes =
-        [
-            new(BackupScope.Database, Loc.Instance["Backup.Scope.Database"]), new(BackupScope.Globals, Loc.Instance["Backup.Scope.Globals"]),
-            new(BackupScope.Roles, Loc.Instance["Backup.Scope.Roles"]), new(BackupScope.Tablespaces, Loc.Instance["Backup.Scope.Tablespaces"]),
-        ];
+        // Server-wide scopes only where the engine's tools can dump them on their own.
+        Scopes = Tools?.DumpsGlobals == false
+            ? [new(BackupScope.Database, Loc.Instance["Backup.Scope.Database"])]
+            :
+            [
+                new(BackupScope.Database, Loc.Instance["Backup.Scope.Database"]), new(BackupScope.Globals, Loc.Instance["Backup.Scope.Globals"]),
+                new(BackupScope.Roles, Loc.Instance["Backup.Scope.Roles"]), new(BackupScope.Tablespaces, Loc.Instance["Backup.Scope.Tablespaces"]),
+            ];
         Contents = ContentChoices();
         Scope = Scopes[0];
         Format = Formats.FirstOrDefault(f => f.Value == DumpFormat.Custom) ?? Formats[0];

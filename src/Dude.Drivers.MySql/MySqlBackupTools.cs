@@ -270,6 +270,9 @@ public sealed class MySqlBackupTools : INativeBackupTools
         };
     }
 
+    /// <summary>MySQL has no server-wide dump of its own: accounts live in the mysql database, which a database dump takes.</summary>
+    public bool DumpsGlobals => false;
+
     public NativeCommand DumpGlobals(ConnectionSettings settings, GlobalsOptions options) =>
         throw new NotSupportedException("MySQL keeps its accounts in the mysql database: dump that database instead.");
 

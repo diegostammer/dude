@@ -583,6 +583,7 @@ public class BackupContractTests
     {
         Backup.INativeBackupTools tools = new MinimalTools();
         tools.ForProduct("MariaDB").ShouldBeSameAs(tools);
+        tools.DumpsGlobals.ShouldBeTrue();
         tools.Formats.ShouldBe([Backup.DumpFormat.Plain, Backup.DumpFormat.Custom, Backup.DumpFormat.Directory, Backup.DumpFormat.Tar]);
         var command = new Backup.NativeCommand("mysql", []) { Input = "secret", FailurePrefix = "ERROR " };
         (command.Input, command.FailurePrefix).ShouldBe(("secret", "ERROR "));

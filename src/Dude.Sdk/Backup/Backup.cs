@@ -276,6 +276,9 @@ public interface INativeBackupTools
 
     /// <summary>The dump formats these tools write (and restore), in the order to offer them.</summary>
     IReadOnlyList<DumpFormat> Formats => [DumpFormat.Plain, DumpFormat.Custom, DumpFormat.Directory, DumpFormat.Tar];
+
+    /// <summary>Whether <see cref="DumpGlobals"/> works: server-wide objects (roles, tablespaces) dumped on their own.</summary>
+    bool DumpsGlobals => true;
 }
 
 /// <summary>A session that can write a plain SQL dump itself, without external tools.</summary>

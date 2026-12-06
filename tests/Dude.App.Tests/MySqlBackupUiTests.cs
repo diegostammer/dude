@@ -47,6 +47,8 @@ public class MySqlBackupUiTests(MySqlUi my)
             var backup = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<BackupDocumentViewModel>();
             backup.ServerProduct.ShouldBe(my.IsMariaDb ? "MariaDB" : "MySQL");
             backup.Formats.Select(f => f.Value).ShouldBe(my.IsMariaDb ? [DumpFormat.Plain] : [DumpFormat.Plain, DumpFormat.Directory]);
+            u.Find<ComboBox>(T("Backup.What")).Items.OfType<Choice<BackupScope>>().Select(c => c.Value)
+                .ShouldBe([BackupScope.Database], "accounts are in the mysql database: there is no server-wide dump to offer");
             u.Check("shop");
             u.Pick(T("Backup.Format"), T("Backup.Format.Plain"));
             InContainer(u);
