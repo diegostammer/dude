@@ -26,6 +26,7 @@ public sealed partial class MainWindowViewModel
             ReportsViewModel.KindName => new ReportsViewModel(_services, source, id),
             TuningAdvisorViewModel.KindName => new TuningAdvisorViewModel(_services, source, id),
             AssessmentViewModel.KindName => new AssessmentViewModel(_services, source, id),
+            SsisCatalogViewModel.KindName => new SsisCatalogViewModel(_services, source, id),
             InsightsViewModel.KindName => new InsightsViewModel(_services, source, id) { OpenAdmin = (kind, database) => OpenFromAdmin(source, kind, null, database ?? string.Empty) },
             _ => null,
         };
