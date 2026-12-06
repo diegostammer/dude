@@ -36,6 +36,7 @@ public class ExplorerOrganiseMatchingTests
         var options = Options();
         options.FilterSets.Add(new FilterSet("set",
         [
+            new ObjectFilter(null, null, "zzz"), // everything everywhere, excluding none of these
             new ObjectFilter("View", null, "t"), // another kind
             new ObjectFilter("Table", null, "t") { DataSourceId = other }, // another data source
             new ObjectFilter(null, null, "t") { DataSourceId = source.Source.Id, Container = "elsewhere" }, // another container

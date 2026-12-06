@@ -76,6 +76,8 @@ public class ExplorerSourceEdgeTests
         answers.Enqueue(null);
         await explorer.MoveToFolderCommand.ExecuteAsync(null);
         h.Services.DataSources.Find(source.Id)!.Folder.ShouldBe("first");
+        explorer.Selected = null; // nothing to move, nothing asked
+        await explorer.MoveToFolderCommand.ExecuteAsync(null);
         answers.ShouldBeEmpty();
 
         // A folder deleted after asking (declined keeps it).
