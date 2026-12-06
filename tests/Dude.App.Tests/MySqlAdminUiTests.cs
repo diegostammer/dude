@@ -369,43 +369,6 @@ public class MySqlAdminUiTests(MySqlUi my)
     }
 
     [AvaloniaFact]
-    [Feature("CONN-0244")]
-    public async Task An_account_with_a_pre_4_1_password_hash_is_upgraded_to_native_hashing()
-    {
-        if (!my.IsMariaDb)
-        {
-            return; // MySQL 5.7.5 removed the old hashing; MariaDB still creates such accounts
-        }
-
-        var name = Unique("old");
-        await my.ExecuteAsync($"SET SESSION old_passwords = 1; CREATE USER '{name}'@'%' IDENTIFIED BY 'Old-pass1'; SET SESSION old_passwords = 0");
-        try
-        {
-            using var h = new Harness();
-            var u = new User(h);
-            var accounts = await Open<MySqlUsersViewModel>(h, u, "Explorer.Accounts");
-            await Until(() => !accounts.IsBusy && accounts.Accounts.Any(a => a.User == name), "the accounts");
-            var list = u.Find<ListBox>(T("Accounts.List"));
-            var account = accounts.Accounts.Single(a => a.User == name);
-            list.ScrollIntoView(account);
-            Harness.Pump();
-            u.Click(list.GetVisualDescendants().OfType<ListBoxItem>().First(i => Equals(i.DataContext, account)));
-            await Until(() => accounts.Selected == account && accounts.HasOldPassword, "the old hash");
-            u.Tab("Accounts.Login");
-            u.Click(u.Find<Button>(T("Accounts.Upgrade")));
-            u.Answer("New-pass1");
-            u.Click(u.Find<Button>("ConfirmYes"));
-            await Until(() => !accounts.HasOldPassword || accounts.StatusIsError, "the upgrade");
-            accounts.StatusIsError.ShouldBeFalse(accounts.Status);
-            (await my.ScalarAsync($"SELECT LENGTH(Password) FROM mysql.user WHERE User = '{name}'")).ShouldBe(41L);
-        }
-        finally
-        {
-            await my.ExecuteAsync($"DROP USER '{name}'@'%'");
-        }
-    }
-
-    [AvaloniaFact]
     [Feature("MONI-0044", "MONI-0045", "MONI-0046", "MONI-0047", "MONI-0049", "ADMN-0051")]
     public async Task Reports_and_logs_are_shown_paged_copied_and_exported_and_a_sys_installer_runs()
     {

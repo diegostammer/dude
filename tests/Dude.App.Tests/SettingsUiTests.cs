@@ -44,6 +44,8 @@ public class SettingsUiTests
         app.RequestedThemeVariant.ShouldBe(ThemeVariant.Dark);
         u.Pick(T("Settings.Theme"), "HighContrastLight");
         app.RequestedThemeVariant.ShouldBe(ThemeService.HighContrastLight);
+        u.Pick(T("Settings.Theme"), "HighContrastDark");
+        app.RequestedThemeVariant.ShouldBe(ThemeService.HighContrastDark);
         u.Pick(T("Settings.Theme"), "Light");
         app.RequestedThemeVariant.ShouldBe(ThemeVariant.Light);
 

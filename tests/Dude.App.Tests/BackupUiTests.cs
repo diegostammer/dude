@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Dude.App.ViewModels;
+using Dude.Core.Connections;
 using Dude.Core.Tasks;
 using static Dude.App.Tests.BackupUserExtensions;
 using static Dude.App.Tests.ExplorerUserExtensions;
@@ -252,6 +253,7 @@ public class BackupUiTests(PostgresUi pg)
             await u.ExpandSource(h, "Shop");
             u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.BackUp"));
             var backup = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<BackupDocumentViewModel>();
+            backup.ServerProduct.ShouldNotBeNull("the connected server says what it is");
             u.Pick(T("Backup.Method"), T("Backup.BuiltIn"));
             u.Check(schema);
             u.Pick(T("Backup.Consistency"), T("Backup.Consistency.Lock"));
@@ -282,6 +284,17 @@ public class BackupUiTests(PostgresUi pg)
             u.Click(u.Find<Button>(T("Restore.Run")));
             restore.Status.ShouldBe(T("Restore.BuiltInPlainOnly"));
             restore.StatusIsError.ShouldBeTrue();
+
+            // A data source not connected yet, or not in the explorer at all, has no server to tell.
+            var idle = h.Services.DataSources.Save(new DataSource { Name = "Idle", Host = "127.0.0.1", Port = 1 });
+            h.ViewModel.Factory.Explorer.Rebuild();
+            h.ViewModel.Factory.CloseTab(backup); // one backup tab at a time
+            foreach (var other in new[] { idle, new DataSource { Name = "Elsewhere" } })
+            {
+                var unknown = h.ViewModel.OpenTool(new ToolRequest(ExplorerToolViewModel.BackupTool, other, null, null)).ShouldBeOfType<BackupDocumentViewModel>();
+                unknown.ServerProduct.ShouldBeNull(other.Name);
+                h.ViewModel.Factory.CloseTab(unknown);
+            }
         }
         finally
         {
@@ -363,5 +376,30 @@ public class BackupUiTests(PostgresUi pg)
         h.Screenshot("backup-wsl");
         u.Pick(T("Backup.RunIn"), T("Backup.Host.Local"));
         backup.CommandText.ShouldContain("/usr/bin/pg_dump --verbose");
+    }
+
+    [AvaloniaFact]
+    [Feature("BKUP-0016")]
+    public async Task Each_data_source_gets_its_own_backup_tab()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        pg.Add(h);
+        pg.Add(h, "Shop copy");
+        await u.ExpandSource(h, "Shop");
+        u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.BackUp"));
+        var first = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<BackupDocumentViewModel>();
+        first.Source.Name.ShouldBe("Shop");
+
+        await u.ExpandSource(h, "Shop copy");
+        u.ChooseFromMenu(u.TreeRow("Shop copy"), T("Explorer.BackUp"));
+        var second = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<BackupDocumentViewModel>();
+        second.ShouldNotBeSameAs(first);
+        second.Source.Name.ShouldBe("Shop copy");
+
+        // Backing up the first data source again goes back to its tab.
+        u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.BackUp"));
+        h.ViewModel.Factory.ActiveDocument.ShouldBeSameAs(first);
+        h.ViewModel.Factory.OpenDocuments.OfType<BackupDocumentViewModel>().Count().ShouldBe(2);
     }
 }

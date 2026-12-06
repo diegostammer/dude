@@ -229,6 +229,38 @@ public abstract class SessionTests(ServerFixture server)
     }
 
     [Fact]
+    public async Task Closing_stops_a_running_request_before_it_closes_the_connection()
+    {
+        var session = await server.OpenAsync();
+        var run = RunAsync(session, "SELECT SLEEP(30)");
+        await Task.Delay(700, Ct);
+        await session.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        var events = await run.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        events.OfType<RequestCompleted>().Single().Cancelled.ShouldBeTrue();
+        session.IsOpen.ShouldBeFalse();
+        (await session.KillAsync()).ShouldBeFalse("a closed session has no data source to open a second connection from");
+    }
+
+    [Fact]
+    public async Task Closing_does_not_wait_forever_for_a_request_nobody_reads()
+    {
+        var session = await server.OpenAsync();
+        session.CloseTimeout = TimeSpan.FromMilliseconds(200);
+        const string Many = "SELECT a.COLUMN_NAME FROM information_schema.COLUMNS a CROSS JOIN information_schema.COLUMNS b";
+        var rows = session.ExecuteAsync(Many, new ExecutionOptions { ChunkSize = 10 }, Ct).GetAsyncEnumerator(Ct);
+        while (await rows.MoveNextAsync() && rows.Current is not RowsChunk)
+        {
+        }
+
+        rows.Current.ShouldBeOfType<RowsChunk>();
+
+        // The caller stops reading without ending the request: closing still finishes.
+        await session.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        session.IsOpen.ShouldBeFalse();
+        await rows.DisposeAsync();
+    }
+
+    [Fact]
     [Feature("EXEC-0126")]
     public async Task Cancel_stops_the_statement_with_kill_query_and_the_session_stays_usable()
     {

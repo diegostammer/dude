@@ -133,6 +133,11 @@ public class ProductivityUiTests
         u.Click(u.TabHeader(h, file), MouseButton.Middle);
         f.OpenDocuments.ShouldContain(file);
 
+        // A right click on a tab only opens its menu.
+        u.Click(u.TabHeader(h, file), MouseButton.Right);
+        u.Press(PhysicalKey.Escape);
+        f.OpenDocuments.ShouldContain(file);
+
         // Between double clicks the user clicks another tab, so each double click starts afresh.
         u.Pick(T("Settings.DoubleClick"), "Pin");
         u.Click(u.TabHeader(h, f.Welcome));
@@ -214,6 +219,25 @@ public class ProductivityUiTests
         u.SelectAllAndType("https://example.com");
         u.Press(PhysicalKey.Enter);
         h.Services.Notifications.History[0].Message.ShouldBe(Loc.Instance.Format("Link.Invalid", "https://example.com"));
+
+        // A link to a table, a view, a materialized view or a foreign table opens its rows.
+        foreach (var kind in new[] { "table", "view", "materializedview", "foreigntable" })
+        {
+            u.RunFromPalette(T("Cmd.OpenLink"));
+            u.SelectAllAndType($"dude://open?kind={kind}&source=Shop&host=db1&port=5432&database=shop&schema=public&name={kind}_x");
+            u.Press(PhysicalKey.Enter);
+            f.ActiveDocument.ShouldBeOfType<TableEditorViewModel>().Table.Name.ShouldBe(kind + "_x");
+        }
+
+        // A table link without a name, or a link to another kind of object, shows its data source.
+        f.Explorer.SelectedSource!.Source.Name.ShouldBe("Archive", "still the one chosen above");
+        foreach (var target in new[] { "kind=table", "kind=function&schema=public&name=f" })
+        {
+            u.RunFromPalette(T("Cmd.OpenLink"));
+            u.SelectAllAndType($"dude://open?{target}&source=Shop&host=db1&port=5432&database=shop");
+            u.Press(PhysicalKey.Enter);
+            f.Explorer.SelectedSource!.Source.Id.ShouldBe(shop.Id, target);
+        }
     }
 
     [AvaloniaFact]

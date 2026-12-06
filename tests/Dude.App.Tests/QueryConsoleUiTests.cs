@@ -24,6 +24,23 @@ public class QueryConsoleUiTests(PostgresUi pg)
     private static string Unique(string prefix) => $"{prefix}_{Guid.NewGuid():N}"[..(prefix.Length + 9)];
 
     [AvaloniaFact]
+    [Feature("GRID-0188")]
+    public async Task Long_values_are_cut_in_the_results_after_the_length_set_in_settings()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        u.OpenSettingsPage(T("Settings.Page.Execution"));
+        u.SetNumber(T("Settings.MaxShownValueLength"), 10);
+        h.Services.Settings.Current.Execution.MaxShownValueLength.ShouldBe(10);
+        var console = h.ViewModel.OpenConsole(pg.Add(h));
+        u.Write(h, console, "SELECT repeat('x', 50) AS long_text");
+        u.Press(PhysicalKey.Enter, Ctrl);
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the long value");
+        h.In<DataGrid>(console, console.Results[0].Title).GetVisualDescendants().OfType<TextBlock>().ShouldContain(t => t.Text == "xxxxxxxxxx…");
+        ((string)console.Results[0].Rows[0][0]!).Length.ShouldBe(50, "the value itself stays whole");
+    }
+
+    [AvaloniaFact]
     [Feature("EXEC-0059", "EXEC-0060", "EXEC-0061", "EXEC-0070", "EXEC-0040", "EDIT-0026", "GRID-0142")]
     public async Task Toolbar_explains_plans_limits_rows_and_sets_isolation_and_schema()
     {

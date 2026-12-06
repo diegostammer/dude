@@ -29,13 +29,16 @@ public class DesignUiTests(PostgresUi pg)
     /// Right-clicks a row and picks an entry of its "Actions" sub-menu. Right after the explorer reloaded, the row may
     /// still be the one of the old tree: the user closes the menu and tries again.
     /// </summary>
-    private static async Task ChooseAction(User u, string row, string action)
+    private static Task ChooseAction(User u, string row, string action) => ChooseFromRow(u, row, T("Explorer.ObjectActions"), action);
+
+    /// <summary>Right-clicks a row and picks an entry of one of its sub-menus, trying again while the explorer reloads.</summary>
+    private static async Task ChooseFromRow(User u, string row, string menu, string item)
     {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                u.ChooseFromSubmenu(u.TreeRow(row), T("Explorer.ObjectActions"), action);
+                u.ChooseFromSubmenu(u.TreeRow(row), menu, item);
                 return;
             }
             catch (InvalidOperationException) when (attempt < 5)
@@ -88,7 +91,7 @@ public class DesignUiTests(PostgresUi pg)
             (await Scalar(pg, $"SELECT datallowconn FROM pg_database WHERE datname = '{database}'")).ShouldBe(false);
 
             // A schema in the connected database, with its owner and a comment; it also opens in a console.
-            u.ChooseFromSubmenu(u.TreeRow(T("Explorer.CurrentDatabase")), T("Explorer.NewObject"), T("Design.Kind.schema"));
+            await ChooseFromRow(u, T("Explorer.CurrentDatabase"), T("Explorer.NewObject"), T("Design.Kind.schema")); // the tree reloads after the new database
             var schemaForm = Form(h);
             u.Fill(T("Design.Field.name"), schema);
             u.Fill(T("Design.Field.owner"), "dude");

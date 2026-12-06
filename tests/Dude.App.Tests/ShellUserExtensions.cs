@@ -92,7 +92,9 @@ public static class ShellUserExtensions
     /// <summary>Scrolls a list with the mouse wheel until the row showing <paramref name="text"/> is on screen, and clicks it.</summary>
     public static void ClickRow(this User u, ListBox list, string text)
     {
-        for (var i = 0; i < 200; i++)
+        // Scrolls until the row shows up or the list stops moving (its end): long lists grow as commands are added.
+        var still = 0;
+        for (var i = 0; i < 2000; i++)
         {
             Harness.Pump();
             var viewer = list.GetVisualDescendants().OfType<ScrollViewer>().First();
@@ -107,7 +109,14 @@ public static class ShellUserExtensions
 
             var surface = TopLevel.GetTopLevel(list)!;
             var centre = viewer.TranslatePoint(new Point(viewer.Bounds.Width / 2, viewer.Bounds.Height / 2), surface)!.Value;
+            var before = viewer.Offset;
             Avalonia.Headless.HeadlessWindowExtensions.MouseWheel(surface, centre, new Vector(0, -1));
+            Harness.Pump();
+            still = viewer.Offset == before ? still + 1 : 0;
+            if (still == 3)
+            {
+                break;
+            }
         }
 
         throw new InvalidOperationException($"The list has no row \"{text}\".");

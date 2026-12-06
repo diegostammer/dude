@@ -33,7 +33,12 @@ public abstract class DumpTests(ServerFixture server)
         await OkAsync(session, "CREATE DATABASE dump_a");
         await OkAsync(session, "CREATE DATABASE dump_b");
         await OkAsync(session, "CREATE TABLE dump_a.t (id INT PRIMARY KEY, name VARCHAR(10), flags BIT(3), data VARBINARY(4), at TIMESTAMP NULL)");
-        await OkAsync(session, "CREATE TABLE dump_a.empty_cols (id INT AS (1) VIRTUAL)");
+        var generated = server.AtLeast(new Version(5, 7), new Version(10, 2)); // generated columns (MariaDB's older virtual columns differ)
+        if (generated)
+        {
+            await OkAsync(session, "CREATE TABLE dump_a.empty_cols (id INT AS (1) VIRTUAL)");
+        }
+
         await OkAsync(session, "INSERT INTO dump_a.t VALUES (1, 'a''b', b'101', x'', '2026-01-02 03:04:05'), (2, NULL, NULL, x'01', NULL)");
         await OkAsync(session, "CREATE TABLE dump_b.other (id INT)");
         await OkAsync(session, "CREATE VIEW dump_a.v2 AS SELECT * FROM dump_a.t");
@@ -62,8 +67,12 @@ public abstract class DumpTests(ServerFixture server)
         script.ShouldContain("CREATE DATABASE IF NOT EXISTS `dump_a`");
         script.ShouldContain("USE dump_b;");
         script.ShouldContain("INSERT INTO t (id, name, flags, data, at) VALUES\n(1, 'a''b', 5, X'', '2026-01-02 03:04:05'),\n(2, NULL, NULL, X'01', NULL);", customMessage: script[script.IndexOf("INSERT INTO t ", StringComparison.Ordinal)..]);
-        script.ShouldContain("CREATE TABLE `empty_cols`");
-        script.ShouldNotContain("INSERT INTO empty_cols", customMessage: "a table of generated columns only has no rows to write");
+        if (generated)
+        {
+            script.ShouldContain("CREATE TABLE `empty_cols`");
+            script.ShouldNotContain("INSERT INTO empty_cols", customMessage: "a table of generated columns only has no rows to write");
+        }
+
         script.IndexOf("VIEW `v1`", StringComparison.Ordinal).ShouldBeGreaterThan(script.IndexOf("VIEW `v2`", StringComparison.Ordinal), "v1 reads v2");
         script.ShouldContain("DEFINER=", customMessage: "owners stay unless left out");
         log.ShouldContain(l => l.StartsWith("LOCK TABLES", StringComparison.Ordinal));

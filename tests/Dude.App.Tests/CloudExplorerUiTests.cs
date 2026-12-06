@@ -136,6 +136,11 @@ public class CloudExplorerUiTests
         h.Services.DataSources.FindByName("payments")!.ShouldSatisfyAllConditions(d => d.PasswordSource.ShouldBe(PasswordSource.AzureEntra), d => d.User.ShouldBe("pgadmin"));
         u.TreeRow("orders").ShouldNotBeNull();
 
+        // An account without a name is called after its provider.
+        u.TypeInto(u.All<TextBox>(h, T("Cloud.AccountName"))[2], "  ");
+        u.Click(u.All<Button>(h, T("Cloud.SaveAccount"))[2]);
+        h.Services.Settings.Current.Connectivity.CloudAccounts.ShouldContain(a => a.Name == T("Cloud.Provider.Azure"));
+
         // Saving and removing accounts.
         u.Click(u.All<Button>(h, T("Cloud.SaveAccount"))[0]);
         aws.Status.ShouldBe(T("Cloud.Saved"));

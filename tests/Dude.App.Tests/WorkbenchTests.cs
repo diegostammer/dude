@@ -476,6 +476,18 @@ public class AppearanceTests
 {
     [AvaloniaFact]
     [Feature("UIUX-0065")]
+    public void A_new_theme_starts_from_the_dark_or_light_colours_of_its_base()
+    {
+        foreach (var mode in Enum.GetValues<ThemeMode>())
+        {
+            var dark = mode is ThemeMode.Dark or ThemeMode.HighContrastDark;
+            var theme = Dude.App.Services.ThemeService.StarterTheme("t", mode);
+            (theme.Base, theme.Colors["surface"]).ShouldBe(dark ? ("dark", "#1D1F21") : ("light", "#FFFFFF"), mode.ToString());
+        }
+    }
+
+    [AvaloniaFact]
+    [Feature("UIUX-0065")]
     public void Json_themes_are_created_edited_applied_renamed_and_deleted()
     {
         using var h = new Harness();
@@ -682,6 +694,34 @@ public class FileTests
 
 public class SettingsPagesTests
 {
+    [AvaloniaFact]
+    public async Task Theme_fields_without_a_value_questions_without_settings_and_a_report_before_any_window_change_nothing()
+    {
+        using var h = new Harness();
+        var s = h.ViewModel.Settings;
+        s.NewThemeName = "Edges";
+        s.CreateTheme();
+        var themeBase = s.ThemeBase;
+        s.ThemeBase = null!; // no base chosen: the theme keeps its own
+        s.ThemeBase.ShouldBe(themeBase);
+        s.ThemeAuthor = "Ada";
+        s.ThemeAuthor = "  "; // a blank author is none
+        s.ThemeAuthor.ShouldBeEmpty();
+        s.CustomThemeFile = null;
+        s.ThemeBase = "dark"; // no theme being edited: nothing to change
+        s.ThemeBase.ShouldBe("light");
+
+        // A question that may be turned off, asked without settings to remember it in, is asked.
+        var confirm = new ConfirmViewModel();
+        var answer = confirm.AskAsync("t", "m", "some.question");
+        confirm.IsOpen.ShouldBeTrue();
+        confirm.CanSuppress.ShouldBeFalse();
+        confirm.Yes();
+        (await answer).ShouldBeTrue();
+
+        new Dude.App.Services.PerformanceMonitor().Report("1").ShouldContain("Startup to first window (s): not shown yet");
+    }
+
     [AvaloniaFact]
     [Feature("UIUX-0075")]
     public void One_settings_tab_covers_every_area_and_is_searchable()

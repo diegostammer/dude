@@ -198,6 +198,7 @@ public sealed class BackupToolsTests
         My.ToolNames.ShouldBe(["mysqldump", "mysql", "mysqlsh"]);
         maria.Formats.ShouldBe([DumpFormat.Plain]);
         My.Formats.ShouldBe([DumpFormat.Plain, DumpFormat.Directory]);
+        ((INativeBackupTools)My).DumpsGlobals.ShouldBeFalse("accounts are in the mysql database, which a database dump takes");
         maria.Dump(Settings, Plain()).Tool.ShouldBe("mariadb-dump");
         maria.Restore(Settings, new RestoreOptions { File = "a", Format = DumpFormat.Plain }).Tool.ShouldBe("mariadb");
         maria.Tls(new TlsSettings { Mode = TlsMode.Disable }).ShouldBe(["--skip-ssl"]);

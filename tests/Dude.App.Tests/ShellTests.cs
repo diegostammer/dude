@@ -498,6 +498,13 @@ public class KeyRouterTests
         router.Handle(Key.LeftShift, KeyModifiers.Shift).ShouldBeFalse();
         router.Handle(Key.LeftCtrl, KeyModifiers.Control).ShouldBeFalse();
         router.Handle(Key.LeftAlt, KeyModifiers.Alt | KeyModifiers.Shift).ShouldBeFalse();
+
+        // Some platforms report the modifier itself as already released: the double tap still counts.
+        clock.Now += TimeSpan.FromSeconds(2);
+        router.Handle(Key.RightShift, KeyModifiers.None).ShouldBeFalse();
+        clock.Now += TimeSpan.FromMilliseconds(200);
+        router.Handle(Key.RightShift, KeyModifiers.None).ShouldBeTrue();
+        ran.ShouldBe([CommandIds.SearchEverywhere, CommandIds.SearchEverywhere]);
     }
 
     [Theory]

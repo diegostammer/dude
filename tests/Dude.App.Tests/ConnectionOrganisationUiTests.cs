@@ -192,6 +192,14 @@ public class ConnectionOrganisationUiTests
             IdleTransactionMinutes = 30,
         });
 
+        // The watermark can carry its own text and colour.
+        u.TypeInto(u.Find<TextBox>(T("Types.WatermarkText")), " STAGING ");
+        u.TypeInto(u.Find<TextBox>(T("Types.WatermarkColor")), "#ff8800");
+        u.Click(u.Find<Button>(T("Types.Save")));
+        store.AllConnectionTypes.Single(t => t.Name == "Staging").ShouldSatisfyAllConditions(
+            t => t.WatermarkText.ShouldBe("STAGING"),
+            t => t.WatermarkColor.ShouldBe("#FF8800"));
+
         // Renaming a built-in type moves its data sources along; a name in use is refused.
         u.Click(u.Find<TextBlock>(ConnectionTypes.Development));
         u.TypeInto("TypeName", "staging");
