@@ -80,6 +80,9 @@ public static partial class MsCategories
             $"BACKUP DATABASE {Q(d)} TO DISK = {S(folder.TrimEnd('/', '\\') + Separator(folder) + d + "_ag.bak")} WITH INIT;",
         });
 
+    /// <summary>The cluster types a group can have, the usual one of the system first (WSFC on Windows, none elsewhere).</summary>
+    internal static string[] ClusterTypes(bool windows) => windows ? ["WSFC", "NONE", "EXTERNAL"] : ["NONE", "EXTERNAL", "WSFC"];
+
     /// <summary>The New Availability Group wizard: databases, endpoint, this replica and others, listener.</summary>
     private static async Task<MsTask> AvailabilityGroup(MsAdminViewModel vm)
     {
@@ -141,7 +144,7 @@ public static partial class MsCategories
             return statements;
         },
         Text("name", "DataSource.Name"),
-        Choice("cluster", "CLUSTER_TYPE", OperatingSystem.IsWindows() ? ["WSFC", "NONE", "EXTERNAL"] : ["NONE", "EXTERNAL", "WSFC"]),
+        Choice("cluster", "CLUSTER_TYPE", ClusterTypes(OperatingSystem.IsWindows())),
         Items("databases", "Explorer.Databases", databases),
         Check("prepare", "Ms.F.AgPrepare", true),
         Text("folder", "Ms.F.BackupFolder", folder).When(t => t.On("prepare")),
