@@ -51,6 +51,9 @@ public sealed class SqlServerRestUnitTests
         QueryConsoleViewModel.ShortcutSql("EXEC sp_help", "dbo.my table", SqlServerDialect.Instance).ShouldBe("EXEC sp_help dbo.my table");
         QueryConsoleViewModel.ShortcutSql("EXEC sp_who", "52", SqlServerDialect.Instance).ShouldBe("EXEC sp_who 52");
         QueryConsoleViewModel.ShortcutSql("EXEC sp_who", " ", SqlServerDialect.Instance).ShouldBe("EXEC sp_who");
+
+        // Every character a name may hold: letters, digits, _ . [ ] " ` $ # @.
+        QueryConsoleViewModel.ShortcutSql("EXEC sp_help", "a1_.[b]\"c\"`d`$e#f@g", SqlServerDialect.Instance).ShouldBe("EXEC sp_help N'a1_.[b]\"c\"`d`$e#f@g'");
     }
 
     [Fact]

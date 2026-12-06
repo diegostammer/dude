@@ -199,6 +199,15 @@ public class SqlServerToolUnitTests
         plan.Path.ShouldBeNull();
         plan.IsComparing.ShouldBeFalse();
 
+        // With them: the raw plan copied; no file picked, nothing saved.
+        string? copied = null;
+        plan.Copy = text => copied = text;
+        plan.CopyRaw(plan.Plan);
+        copied.ShouldBe(plan.Plan.RawText);
+        plan.SaveFile = (_, _) => Task.FromResult<string?>(null);
+        await plan.Save();
+        plan.Path.ShouldBeNull();
+
         // A live plan whose server is gone keeps what it showed and says why.
         var live = new SqlPlanViewModel("live", Showplan, () => throw new InvalidOperationException("gone"));
         live.IsLive.ShouldBeTrue();
@@ -207,6 +216,18 @@ public class SqlServerToolUnitTests
         var shown = live.Plan;
         await live.TickAsync();
         (live.IsLive, live.Status, live.Plan).ShouldBe((false, "gone", shown));
+    }
+
+    [AvaloniaFact]
+    public void A_plan_view_follows_its_plan_on_screen_or_shows_nothing_without_one()
+    {
+        var window = new Window { Content = new SqlPlanView() };
+        window.Show();
+        var live = new SqlPlanViewModel("live", Showplan, () => Task.FromResult<string?>(null));
+        window.Content = new SqlPlanView { DataContext = live };
+        Harness.Pump();
+        window.Close();
+        live.IsLive.ShouldBeTrue();
     }
 
     [AvaloniaFact]

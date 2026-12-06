@@ -280,6 +280,9 @@ public static partial class MsCategories
         var isNew = original is null;
         bool HasPassword(MsTask t) => isNew ? t["kind"] == "WITH PASSWORD" : row!["type"] == "SQL_LOGIN";
         var mi = vm.EngineEdition == 8;
+
+        // A login mapped to a certificate or an asymmetric key has no default database or language (the server refuses them).
+        bool HasDefaults(MsTask t) => isNew ? t["kind"] is not ("FROM CERTIFICATE" or "FROM ASYMMETRIC KEY") : row!["type"] is not ("CERTIFICATE_MAPPED_LOGIN" or "ASYMMETRIC_KEY_MAPPED_LOGIN");
         return new MsTask(string.Empty, "master", t => isNew ? CreateLogin(t, mi) : AlterLogin(t, row!), [
             Text("name", "DataSource.Name", original ?? string.Empty),
             Choice("kind", "Accounts.Plugin", mi ? ManagedInstanceLoginKinds : LoginKinds).When(_ => isNew),
@@ -291,8 +294,8 @@ public static partial class MsCategories
             Check("check_expiration", "CHECK_EXPIRATION", expiration).When(HasPassword),
             Choice("certificate", "CERTIFICATE", certificates).When(t => isNew && t["kind"] == "FROM CERTIFICATE"),
             Choice("asymmetric_key", "ASYMMETRIC KEY", keys).When(t => isNew && t["kind"] == "FROM ASYMMETRIC KEY"),
-            Choice("default_database", "DEFAULT_DATABASE", databases, row?["default_database"] ?? "master"),
-            Choice("default_language", "DEFAULT_LANGUAGE", ["", .. languages], row?["default_language"] ?? string.Empty),
+            Choice("default_database", "DEFAULT_DATABASE", databases, row?["default_database"] ?? "master").When(HasDefaults),
+            Choice("default_language", "DEFAULT_LANGUAGE", ["", .. languages], row?["default_language"] ?? string.Empty).When(HasDefaults),
             Choice("credential", "CREDENTIAL", ["", .. credentials], credential),
             Items("roles", "Ms.F.ServerRoles", roles, memberOf),
             Items("mappings", "Ms.F.UserMappings", databases, mapped),

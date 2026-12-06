@@ -268,6 +268,7 @@ public sealed class SqlServerConsoleUiTests(SqlServerUi ms)
         live.Columns.Select(c => c.Name).ShouldBe([T("Console.LiveNode"), T("Console.LiveOperator"), T("Console.LiveRows"), T("Console.LiveEstimate"), T("Console.LiveProgress"), T("Console.LiveElapsed")]);
         live.Rows.Select(row => row[1] as string).ShouldContain("Nested Loops");
         h.Screenshot("mssql-live-statistics");
+        await Until(() => console.Results.Single(r => r.Title == T("Console.LiveStatistics")) != live, "the statistics read again", 60);
         console.IsRunning.ShouldBeTrue(string.Join(" | ", console.Output));
         u.Click(h.In<Button>(console, T("Console.Cancel")));
         await Settled(console, () => true, "the cancel");

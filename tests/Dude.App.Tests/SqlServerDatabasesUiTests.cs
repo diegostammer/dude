@@ -127,7 +127,11 @@ public sealed class SqlServerDatabasesUiTests(SqlServerUi ms)
     [Feature("ADMN-0124", "ADMN-0123", "ADMN-0120", "ADMN-0121", "ADMN-0122")]
     public async Task Tables_are_compressed_and_partitioned_and_their_indexes_and_statistics_managed()
     {
-        var db = await ms.NewDatabaseAsync("stor", Sales);
+        var db = await ms.NewDatabaseAsync("stor", Sales + """
+            CREATE TABLE dbo.heap (id int NOT NULL, at date NOT NULL);
+            CREATE TABLE dbo.clus (id int NOT NULL, at date NOT NULL);
+            CREATE CLUSTERED INDEX cx_clus ON dbo.clus (id);
+            """);
         try
         {
             using var h = new Harness();
@@ -159,6 +163,22 @@ public sealed class SqlServerDatabasesUiTests(SqlServerUi ms)
             admin.Task!.Script.ShouldContain("ADD CONSTRAINT [pk_sales] PRIMARY KEY CLUSTERED ([id], [sold]) ON [ps_dbo_sales]([sold]);");
             await u.RunForm(admin);
             admin.Objects.Single(o => o.Name == "dbo.sales")["partitions"].ShouldBe("3");
+
+            // A heap gets a clustered index on the scheme; a clustered index that is no key is made again on it.
+            u.Select(admin, "dbo.heap");
+            await u.Act(admin, "Ms.A.Partition");
+            u.Pick(T("Table.Column"), "at");
+            u.Fill("FOR VALUES", "'2024-01-01'");
+            admin.Task!.Script.ShouldContain("CREATE CLUSTERED INDEX [cx_dbo_heap_at] ON [dbo].[heap] ([at]) ON [ps_dbo_heap]([at]);");
+            await u.RunForm(admin);
+            admin.Objects.Single(o => o.Name == "dbo.heap")["partitions"].ShouldBe("2");
+            u.Select(admin, "dbo.clus");
+            await u.Act(admin, "Ms.A.Partition");
+            u.Pick(T("Table.Column"), "at");
+            u.Fill("FOR VALUES", "'2024-01-01'");
+            admin.Task!.Script.ShouldContain("CREATE CLUSTERED INDEX [cx_clus] ON [dbo].[clus] ([id]) WITH (DROP_EXISTING = ON) ON [ps_dbo_clus]([at]);");
+            await u.RunForm(admin);
+            admin.Objects.Single(o => o.Name == "dbo.clus")["partitions"].ShouldBe("2");
 
             // A filtered index with included columns from the table's actions; a unique one from the indexes list.
             u.Select(admin, "dbo.sales");

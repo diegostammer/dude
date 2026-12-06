@@ -434,8 +434,9 @@ public sealed partial class MsBackupViewModel : AdminDocument
             }
             else if (StatusIsError)
             {
-                Status = BackupUrls.Explained(Status!, Loc.Instance["Ms.UrlRefused"]);
-                Services.Notifications.Post(Loc.Instance["MsBackup.Run"], Status ?? string.Empty, NotificationSeverity.Error, KindName);
+                var explained = BackupUrls.Explained(Status!, Loc.Instance["Ms.UrlRefused"]);
+                Status = explained;
+                Services.Notifications.Post(Loc.Instance["MsBackup.Run"], explained, NotificationSeverity.Error, KindName);
             }
         }
         finally

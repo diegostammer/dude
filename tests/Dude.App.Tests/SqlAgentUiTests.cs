@@ -164,7 +164,12 @@ public sealed class SqlAgentUiTests(SqlServerTestServer server) : SqlServerToolU
             await Done(agent, Format("Agent.Stopped", name));
             await RefreshUntil(u, agent, () => agent.Jobs[0].Status == T("Agent.Idle") && agent.Jobs[0].Outcome == T("Agent.Outcome.3"), "the job to stop");
 
-            // History of the job, then of every job; the job's own cleared.
+            // Its runs in the logs, as job history.
+            u.Click(u.Find<TabItem>(T("Agent.Logs")));
+            u.Pick(T("Agent.Log"), T("Agent.Log.History"));
+            await Until(() => !agent.IsBusy && agent.LogEntries.Any(e => e.Text.StartsWith(name + ":", StringComparison.Ordinal)), "the job in the history log");
+
+            // History of the job, then of every job; the job's own cleared (not when the user says no).
             u.Click(u.Find<TabItem>(T("Agent.History")));
             await Until(() => agent.History.Any(r => r.Status == T("Agent.Outcome.3")) && agent.History.Any(r => r.Status == T("Agent.Outcome.1")), "the job's history");
             u.ClickCell(u.Find<DataGrid>(T("Agent.History")), 0, T("Agent.Message"));
@@ -172,6 +177,10 @@ public sealed class SqlAgentUiTests(SqlServerTestServer server) : SqlServerToolU
             await Until(() => !agent.IsBusy && agent.AllHistory, "every job's history");
             u.Check(T("Agent.AllJobs"), false);
             await Until(() => !agent.IsBusy && agent.History.Count > 0, "the job's history again");
+            u.Click(u.Find<Button>(T("Agent.ClearHistory")));
+            await No(h, u);
+            await Until(() => !agent.IsBusy, "nothing cleared");
+            agent.History.Count.ShouldBeGreaterThan(0);
             u.Click(u.Find<Button>(T("Agent.ClearHistory")));
             await Yes(h, u);
             await Until(() => !agent.IsBusy && agent.History.Count == 0, "the cleared history");
@@ -184,6 +193,9 @@ public sealed class SqlAgentUiTests(SqlServerTestServer server) : SqlServerToolU
             (await Scalar($"SELECT enabled FROM dbo.sysjobs WHERE name = N'{name}'")).ShouldBe((byte)0);
             u.Click(u.Find<Button>(T("Agent.Toggle")));
             await RefreshUntil(u, agent, () => agent.Jobs[0].Enabled == T("Common.Yes"), "the enabled job");
+            u.Click(u.Find<Button>(T("Agent.DeleteJob")));
+            await No(h, u);
+            agent.Jobs.Count.ShouldBe(1);
             u.Click(u.Find<Button>(T("Agent.DeleteJob")));
             await Yes(h, u);
             await Until(() => !agent.IsBusy && agent.Jobs.Count == 0 && agent.Job is null, "the deleted job");
@@ -288,6 +300,12 @@ public sealed class SqlAgentUiTests(SqlServerTestServer server) : SqlServerToolU
             u.Click(u.Find<TabItem>(T("Agent.Proxies")));
             u.Click(u.Find<Button>(T("Agent.NewCredential")));
             await u.AnswerPrompt(h, credential);
+            await Until(() => h.ViewModel.Prompt.IsOpen, "the identity");
+            u.Click(u.Find<Button>(T("Common.Cancel")));
+            await Until(() => !agent.IsBusy && !h.ViewModel.Prompt.IsOpen, "the cancelled credential");
+            agent.CredentialNames.ShouldNotContain(credential);
+            u.Click(u.Find<Button>(T("Agent.NewCredential")));
+            await u.AnswerPrompt(h, credential);
             await u.AnswerPrompt(h, @"NT AUTHORITY\NETWORK SERVICE");
             await u.AnswerPrompt(h, "s3cret!");
             await Until(() => !agent.IsBusy && agent.CredentialNames.Contains(credential), "the new credential");
@@ -322,9 +340,12 @@ public sealed class SqlAgentUiTests(SqlServerTestServer server) : SqlServerToolU
             await Until(() => !agent.IsBusy && !agent.CredentialNames.Contains(credential), "the dropped credential");
             (await Scalar($"SELECT COUNT(*) FROM sys.credentials WHERE name = N'{credential}'")).ShouldBe(0);
 
-            // The operator deleted.
+            // The operator kept when the user says no, then deleted.
             u.Click(u.Find<TabItem>(T("Agent.Operators")));
             ClickItem(u, T("Agent.Operators"), op);
+            u.Click(u.Find<Button>(T("Agent.Delete")));
+            await No(h, u);
+            agent.Operators.ShouldContain(o => o.Name == op);
             u.Click(u.Find<Button>(T("Agent.Delete")));
             await Yes(h, u);
             await Until(() => !agent.IsBusy && agent.Operators.All(o => o.Name != op), "the deleted operator");

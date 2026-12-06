@@ -228,6 +228,7 @@ public sealed class SqlServerProjectsUiTests(SqlServerTestServer server) : SqlSe
             // Dropping a column with rows: blocked until the option allows it.
             File.WriteAllText(project.PathOf("Tables/Orders.sql"), "CREATE TABLE dbo.Orders (Id INT NOT NULL PRIMARY KEY);");
             File.WriteAllText(project.PathOf("Views/Notes.sql"), "CREATE VIEW dbo.Notes AS SELECT Id FROM dbo.Orders;");
+            File.WriteAllText(project.PathOf(SqlProject.Load(project.FilePath).PostDeploy!), "IF NOT EXISTS (SELECT 1 FROM dbo.Orders) INSERT INTO dbo.Orders VALUES (1);"); // the script follows the table
             u.Click(u.Find<Button>(T("SqlPub.Run")));
             await Idle(fromProfile);
             fromProfile.StatusIsError.ShouldBeTrue();

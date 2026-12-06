@@ -94,6 +94,14 @@ public abstract class SqlServerToolUiTests(SqlServerTestServer server)
         u.Click(u.Find<Button>(T("Common.Yes")));
     }
 
+    /// <summary>Answers the open question with No.</summary>
+    protected static async Task No(Harness h, User u)
+    {
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the question");
+        u.Click(u.Find<Button>(T("Common.No")));
+        await Until(() => !h.ViewModel.Confirm.IsOpen, "the question to close");
+    }
+
     /// <summary>Scrolls a list to the entry showing <paramref name="text"/> and clicks it.</summary>
     protected static void ClickItem(User u, string list, string text)
     {

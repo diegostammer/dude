@@ -486,14 +486,14 @@ public sealed partial class MsRestoreViewModel : AdminDocument
     /// </summary>
     internal static List<MsBackupSet> Plan(IReadOnlyCollection<MsBackupSet> sets, DateTime? stopAt)
     {
-        var full = sets.Where(s => s.Type == "FULL" && (stopAt is null || s.Finish <= stopAt)).MaxBy(s => s.Finish);
+        var full = sets.Where(s => s.Type == "FULL" && (stopAt is not { } at || s.Finish <= at)).MaxBy(s => s.Finish);
         if (full is null)
         {
             return [];
         }
 
         List<MsBackupSet> plan = [full];
-        if (sets.Where(s => s.Type == "DIFFERENTIAL" && s.DatabaseBackupLsn == full.CheckpointLsn && (stopAt is null || s.Finish <= stopAt)).MaxBy(s => s.Finish) is { } differential)
+        if (sets.Where(s => s.Type == "DIFFERENTIAL" && s.DatabaseBackupLsn == full.CheckpointLsn && (stopAt is not { } at || s.Finish <= at)).MaxBy(s => s.Finish) is { } differential)
         {
             plan.Add(differential);
         }
