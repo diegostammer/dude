@@ -158,6 +158,8 @@ public class ExplorerUnitTests
         var column = new DbObject(ObjectKind.Column, "id");
         column.Properties["identity"] = "always";
         new ObjectNode(source, null, column).Icon.ShouldBe("KeyRound");
+        new ObjectNode(source, null, new DbObject(ObjectKind.Job, "e") { Subtype = "event" }).Icon.ShouldBe("Timer");
+        new ObjectNode(source, null, new DbObject(ObjectKind.Job, "j")).Icon.ShouldNotBe("Timer");
         new ObjectNode(source, null, new DbObject(ObjectKind.Function, "f") { Routine = new RoutineDetails("a int", null) }).Detail.ShouldBe("a int");
         new ObjectNode(source, null, new DbObject(ObjectKind.Schema, "s") { Comment = "note" }).Detail.ShouldBe("note");
         var node = new ObjectNode(source, "other", new DbObject(ObjectKind.Table, "t"));
@@ -365,6 +367,15 @@ public class ExplorerUnitTests
         Should.Throw<ArgumentNullException>(() => ObjectSql.Comment(null!, null, d));
         Should.Throw<ArgumentNullException>(() => ObjectSql.Call(null!, string.Empty, d));
         Should.ThrowAsync<ArgumentNullException>(() => ObjectSql.QueryAsync(null!, "x", TestContext.Current.CancellationToken));
+
+        // MySQL and MariaDB have statements of their own.
+        var my = Dude.Drivers.MySql.MySqlDialect.Instance;
+        ObjectSql.CanRename(table, my).ShouldBeTrue();
+        ObjectSql.Rename(table, "u", my).ShouldBe("RENAME TABLE s.t TO s.u;");
+        ObjectSql.Drop(table, my).ShouldBe("DROP TABLE s.t;");
+        ObjectSql.Comment(table, "x", my).ShouldBe("ALTER TABLE s.t COMMENT = 'x';");
+        ObjectSql.Call(function, "1", my).ShouldBe("SELECT s.f(1);");
+        ObjectSql.Call(procedure, string.Empty, my).ShouldBe("CALL s.p();");
     }
 
     [Fact]
