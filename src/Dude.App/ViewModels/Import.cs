@@ -340,6 +340,8 @@ public sealed partial class ImportViewModel : DudeDocument
             return;
         }
 
+        // Started while the file is still being read (a large one): the import takes it once it is read.
+        await (LoadCommand.ExecutionTask ?? Task.CompletedTask).ConfigureAwait(true);
         if (_data is not { } data)
         {
             Fail(Loc.Instance["Import.NoFile"]);
