@@ -49,4 +49,12 @@ public class PastedImportTests
         TypeInference.HasNulls(new TabularData(["a"], [["1"], [null]]), sample: 1).ShouldBe([false]);
         Should.Throw<ArgumentNullException>(() => TypeInference.HasNulls(null!));
     }
+
+    [Fact]
+    [Feature("IOEX-0084")]
+    public void Without_a_key_list_no_primary_key_is_added()
+    {
+        TypeInference.CreateTable(new TableRef(null, "t"), ["id"], ["int"], Dude.Sdk.Dialects.TSqlDialect.Instance, [true])
+            .ShouldBe("CREATE TABLE t (\n    id int NOT NULL\n)");
+    }
 }
