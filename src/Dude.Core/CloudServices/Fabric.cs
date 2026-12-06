@@ -42,13 +42,14 @@ public sealed class FabricClient(CloudRest rest)
         var items = new List<FabricItem>();
         foreach (var database in await rest.ListAsync($"v1/workspaces/{workspace}/sqlDatabases", cancellationToken).ConfigureAwait(false))
         {
-            var (host, _) = ArmClient.Endpoint((string?)database["properties"]!["serverFqdn"], 1433);
-            items.Add(Item(FabricItemKind.SqlDatabase, workspace, database) with { Host = host, Database = (string?)database["properties"]!["databaseName"] });
+            // A database still being provisioned has no properties yet.
+            var (host, _) = ArmClient.Endpoint((string?)CloudRest.At(database, "properties", "serverFqdn"), 1433);
+            items.Add(Item(FabricItemKind.SqlDatabase, workspace, database) with { Host = host, Database = (string?)CloudRest.At(database, "properties", "databaseName") });
         }
 
         foreach (var warehouse in await rest.ListAsync($"v1/workspaces/{workspace}/warehouses", cancellationToken).ConfigureAwait(false))
         {
-            items.Add(Item(FabricItemKind.Warehouse, workspace, warehouse) with { Host = (string?)warehouse["properties"]!["connectionString"], Database = (string)warehouse["displayName"]! });
+            items.Add(Item(FabricItemKind.Warehouse, workspace, warehouse) with { Host = (string?)CloudRest.At(warehouse, "properties", "connectionString"), Database = (string)warehouse["displayName"]! });
         }
 
         foreach (var endpoint in await rest.ListAsync($"v1/workspaces/{workspace}/sqlEndpoints", cancellationToken).ConfigureAwait(false))

@@ -88,4 +88,49 @@ public class AzureConnectionUiTests
         u.Click(T("DataSource.Save"));
         h.Services.DataSources.FindByName("Contoso MySQL")!.Cloud.AzureAccountId.ShouldBeNull();
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0008", "CONN-0286", "PLAT-0001", "XFER-0049", "XFER-0051")]
+    public void The_azure_tabs_open_from_their_commands_and_come_back_with_the_session_but_a_firewall_question_does_not()
+    {
+        using var stub = new AzureStub();
+        Dude.Core.Settings.WindowSession session;
+        var kinds = new[] { AccountsViewModel.KindName, AzureExplorerViewModel.KindName, DeploymentViewModel.KindName, DeployToAzureViewModel.KindName, ManagedInstanceLinkViewModel.KindName };
+        using (var h = new Harness(s => s.UseStub(stub)))
+        {
+            var u = new User(h);
+            foreach (var command in new[] { "Cmd.Accounts", "Cmd.AzureExplorer", "Cmd.Deploy", "Cmd.DeployToAzure", "Cmd.ManagedInstanceLink" })
+            {
+                u.RunCommand(command);
+            }
+
+            h.ViewModel.Factory.OpenDocuments.Select(d => d.Kind).Where(k => k != WelcomeDocumentViewModel.KindName).ShouldBe(kinds, ignoreOrder: true);
+            session = h.ViewModel.CaptureSession();
+            session.Documents.Add(new Dude.Core.Settings.DocumentSession { Kind = FirewallRuleViewModel.KindName, Id = "azure-firewall:contoso-sql.database.windows.net" });
+        }
+
+        using var again = new Harness(s => s.UseStub(stub));
+        again.ViewModel.RestoreSession(session);
+        Harness.Pump();
+        again.ViewModel.Factory.OpenDocuments.Select(d => d.Kind).Where(k => k != WelcomeDocumentViewModel.KindName).ShouldBe(kinds, ignoreOrder: true);
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0010")]
+    public async Task Without_the_window_to_ask_in_as_on_the_command_line_a_firewall_refusal_is_reported()
+    {
+        using var stub = new AzureStub();
+        var sql = new AzureServerDriver("sqlserver", () => true);
+        using var h = new Harness(s =>
+        {
+            s.UseStub(stub);
+            s.Drivers.Register(sql);
+        });
+        h.Services.FirewallPrompt = null; // the command line has no window to ask in
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Contoso", DriverId = "sqlserver", Host = "contoso-sql.database.windows.net", User = "sqladmin", PasswordSource = PasswordSource.Saved });
+        h.Services.Secrets.Set(source.SecretKey, "Pa55word!");
+        var refused = await Should.ThrowAsync<Exception>(() => h.Services.Connections.OpenAsync(source, cancellationToken: TestContext.Current.CancellationToken));
+        refused.Message.ShouldContain("203.0.113.7");
+        h.ViewModel.Factory.OpenDocuments.ShouldNotContain(d => d is FirewallRuleViewModel);
+    }
 }

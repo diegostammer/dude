@@ -210,6 +210,54 @@ public class AzureExplorerUiTests
     }
 
     [AvaloniaFact]
+    [Feature("EXPL-0009", "CONN-0009", "CONN-0298", "CONN-0287")]
+    public async Task A_cloud_without_fabric_lists_azure_alone_and_each_account_gets_its_own_data_sources()
+    {
+        using var stub = new AzureStub();
+        stub.Put("/v1.0/myorg/groups/grp-2", new JsonObject { ["id"] = "grp-2", ["name"] = "Empty" });
+        stub.Put("/v1/workspaces/ws-sales/sqlDatabases/db-new", new JsonObject { ["id"] = "db-new", ["type"] = "SQLDatabase", ["displayName"] = "provisioning", ["workspaceId"] = "ws-sales" });
+        using var h = new Harness(s =>
+        {
+            s.UseStub(stub);
+            s.Settings.Current.Connectivity.Accounts.Clouds.Add(AzureUi.StubCloud with { Name = "Sovereign", Fabric = string.Empty, PowerBi = string.Empty, FabricPortal = string.Empty });
+        });
+        var u = new User(h);
+        var ada = await h.Services.LinkAsync();
+        stub.NextUser = ("bob@contoso.com", "bbbbbbbb-0000-0000-0000-000000000002", AzureStub.Contoso);
+        var bob = await h.Services.Azure.AddMicrosoftAsync("Sovereign", SignInMethod.DeviceCode, (_, _) => Task.CompletedTask, TestContext.Current.CancellationToken);
+        h.Services.Azure.SetActive(bob);
+
+        // The account Azure dialogs start with is the active one; its cloud has no Fabric, Power BI or Fabric portal.
+        u.RunCommand("Cmd.AzureExplorer");
+        var explorer = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<AzureExplorerViewModel>();
+        explorer.Scope.Account!.Id.ShouldBe(bob.Id);
+        u.Click(T("AzureX.Load"));
+        await Until(() => !explorer.IsBusy, "the resources");
+        u.AzureRow("contoso-pg").ShouldNotBeNull();
+        u.HasAzureRow(T("AzureX.Fabric")).ShouldBeFalse();
+        u.HasAzureRow(T("AzureX.PowerBi")).ShouldBeFalse();
+        u.Click(T("AzureX.DatabaseHub"));
+        (explorer.Status, explorer.StatusIsError).ShouldBe((T("AzureX.NoPortal"), true));
+        u.AzureMenu("contoso-pg", T("AzureX.AddDataSource"));
+
+        // The other account: Fabric lists an item still without an endpoint, Power BI only workspaces with datamarts;
+        // the same server becomes another data source, signing in as that account.
+        u.Pick(T("Azure.Account"), ada.ToString());
+        u.Click(T("AzureX.Load"));
+        await Until(() => !explorer.IsBusy, "the resources");
+        u.AzureExpand(T("AzureX.Fabric"));
+        u.AzureExpand("Sales");
+        u.AzureRow("provisioning").ShouldNotBeNull();
+        u.Find<TextBlock>(T("AzureX.Item.SqlDatabase")).ShouldNotBeNull(); // the kind, and no host
+        u.AzureExpand(T("AzureX.PowerBi"));
+        u.HasAzureRow("Finance").ShouldBeTrue();
+        u.HasAzureRow("Empty").ShouldBeFalse();
+        u.AzureMenu("contoso-pg", T("AzureX.AddDataSource"));
+        h.Services.DataSources.All.Where(d => d.Host == "contoso-pg.postgres.database.azure.com").Select(d => (d.User, d.Cloud.AzureAccountId))
+            .ShouldBe([("bob@contoso.com", bob.Id), ("ada@contoso.com", ada.Id)], ignoreOrder: true);
+    }
+
+    [AvaloniaFact]
     [Feature("CONN-0010", "CONN-0297", "CONN-0286", "CONN-0008")]
     public async Task A_server_firewall_that_turns_a_connection_away_is_answered_with_a_rule_and_the_connection_goes_on()
     {

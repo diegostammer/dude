@@ -204,6 +204,11 @@ public class AzureResourcesTests
         await fabric.CreateSqlDatabaseAsync("ws-sales", "nodescription", null, Ct);
         await fabric.DeleteSqlDatabaseAsync("ws-sales", created.Id, Ct);
         (await fabric.ItemsAsync("ws-sales", Ct)).ShouldNotContain(i => i.Id == created.Id);
+
+        // Items still being provisioned have no properties, so no endpoint yet.
+        world.Stub.Put("/v1/workspaces/ws-two/sqlDatabases/db-new", new JsonObject { ["id"] = "db-new", ["type"] = "SQLDatabase", ["displayName"] = "new", ["workspaceId"] = "ws-two" });
+        world.Stub.Put("/v1/workspaces/ws-two/warehouses/wh-new", new JsonObject { ["id"] = "wh-new", ["type"] = "Warehouse", ["displayName"] = "newwh", ["workspaceId"] = "ws-two" });
+        (await fabric.ItemsAsync("ws-two", Ct)).ShouldAllBe(i => i.Host == null && !i.CanConnect);
         (await Should.ThrowAsync<CloudServiceException>(() => fabric.DeleteSqlDatabaseAsync("ws-sales", created.Id, Ct))).Status.ShouldBe(HttpStatusCode.NotFound);
 
         // An operation that ends without the created item.
