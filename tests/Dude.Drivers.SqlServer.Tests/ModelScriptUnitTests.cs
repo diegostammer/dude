@@ -232,6 +232,36 @@ public sealed class ModelScriptUnitTests
     }
 
     [Fact]
+    [Feature("MODL-0092")]
+    public void The_engine_describes_its_choices_and_scripts_single_objects()
+    {
+        var sql = SqlServerModelSql.Instance;
+        SqlServerDriver.Instance.ModelSql.ShouldBeSameAs(sql);
+        sql.StorageEngines.ShouldBeEmpty();
+        sql.EngineName.ShouldBe("SQL Server / Azure SQL");
+        sql.Features.HasFlag(ModelFeatures.Temporal).ShouldBeTrue();
+        (sql.DefaultSchema, sql.MaxNameLength).ShouldBe(("dbo", 128));
+        sql.DataTypesFor("2025").ShouldContain("JSON");
+        sql.DataTypesFor("2022").ShouldNotContain("JSON");
+        sql.ReferentialActions.ShouldContain("SET DEFAULT");
+        sql.TriggerTimings.ShouldBe(["AFTER", "INSTEAD OF"]);
+        sql.PartitionMethods.ShouldContain("SCHEME");
+        sql.DefaultValues.ShouldContain("NEWID()");
+        sql.NewTriggerBody.ShouldContain("SET NOCOUNT ON;");
+        sql.NewProcedure("p").ShouldStartWith("CREATE PROCEDURE p\nAS");
+        var options = new ModelOptions();
+        sql.ApplyDefaults(options);
+        (options.TargetVersion, options.PrimaryKeyType, options.ColumnType, options.ForeignKeyOnDelete).ShouldBe(("2022", "INT", "NVARCHAR(50)", "NO ACTION"));
+        Should.Throw<ArgumentNullException>(() => sql.ApplyDefaults(null!));
+        sql.ViewScript("dbo", new ModelView { Name = "v", Definition = "SELECT 1;" }).ShouldStartWith("CREATE OR ALTER VIEW [dbo].[v] AS\nSELECT 1");
+        sql.RoutineScript("dbo", new ModelRoutine { Name = "p", Kind = "procedure", Definition = "CREATE PROCEDURE p AS SELECT 1" }).ShouldStartWith("DROP PROCEDURE IF EXISTS [dbo].[p];\nGO");
+        sql.DropScript("dbo", "view", "v").ShouldBe("DROP VIEW IF EXISTS [dbo].[v];");
+        Should.Throw<ArgumentNullException>(() => sql.ViewScript("dbo", null!));
+        Should.Throw<ArgumentNullException>(() => sql.RoutineScript("dbo", null!));
+        Should.Throw<ArgumentNullException>(() => sql.DropScript("dbo", null!, "v"));
+    }
+
+    [Fact]
     [Feature("MODL-0102")]
     public void A_script_the_parser_cannot_read_names_its_line()
     {

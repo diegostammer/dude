@@ -359,6 +359,23 @@ public sealed class InspectorTests(SqlServerFixture server)
         database.Children.Single(c => c.Subtype == "symmetric-key" && c.Name == "inv_sym").Properties["encrypted_by"].ShouldBe("CERTIFICATE [inv_cert]");
         database.Children.Single(c => c.Subtype == "symmetric-key" && c.Name == "##MS_DatabaseMasterKey##").IsSystem.ShouldBeTrue();
         database.Children.Single(c => c.Subtype == "asymmetric-key" && c.Name == "inv_asym").Properties["algorithm"].ShouldBe("RSA_2048");
+
+        // Server-level DDL triggers and linked servers are listed with the database.
+        await server.AdminAsync("CREATE TRIGGER inv_srv ON ALL SERVER FOR CREATE_LOGIN AS PRINT 'login'");
+        await server.AdminAsync("EXEC sp_addlinkedserver @server = N'inv_link', @srvproduct = N'', @provider = N'MSOLEDBSQL', @datasrc = N'nowhere', @catalog = N'shop'");
+        try
+        {
+            var again = await InspectAsync();
+            var serverTrigger = again.Children.Single(c => c.Kind == ObjectKind.EventTrigger && c.Name == "inv_srv");
+            (serverTrigger.Subtype, serverTrigger.Properties["event"]).ShouldBe(("server", "CREATE_LOGIN"));
+            var linked = again.Children.Single(c => c.Subtype == "linked-server" && c.Name == "inv_link");
+            (linked.Properties["data_source"], linked.Properties["catalog"]).ShouldBe(("nowhere", "shop"));
+        }
+        finally
+        {
+            await server.AdminAsync("DROP TRIGGER inv_srv ON ALL SERVER");
+            await server.AdminAsync("EXEC sp_dropserver N'inv_link'");
+        }
     }
 
     [Fact]
