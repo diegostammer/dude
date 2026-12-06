@@ -2,7 +2,7 @@
 # Runs every test project with code coverage, merges the reports and enforces the coverage gate:
 # 100% line and branch coverage for the gated assemblies (Dude.Sdk, Dude.Core, Dude.Sql, Dude.Tools).
 #   scripts/coverage.sh [--no-gate | --all] [project-filter]
-# DUDE_TEST_BATCHES=N runs Dude.App.Tests as N test processes (classes dealt round-robin) to keep memory low.
+# DUDE_TEST_BATCHES=N runs Dude.App.Tests as N test processes (contiguous runs of the sorted classes) to keep memory low.
 # --all gates every assembly under src/ that the tests load (App, drivers, plugins, desktop too) and prints each one's
 # numbers; it is not yet part of scripts/ci-local.sh.
 set -euo pipefail
@@ -35,9 +35,14 @@ for project in tests/*.Tests/; do
   exe="$project/bin/Debug/net10.0/$name"
   mapfile -t classes < <("$exe" -list classes 2>/dev/null | grep -E '^Dude\.' | sort)
   [[ ${#classes[@]} -gt 0 ]] || { echo "No test classes found in $name"; exit 1; }
+  # Each batch takes a contiguous run of the sorted classes, so a screen's UI and unit test classes (TableEditorUiTests,
+  # TableEditorUnitTests) share a process: Cobertura has no identity for a line's branches, so two halves of a line
+  # covered in different processes merge as half covered.
+  per=$(( (${#classes[@]} + batches - 1) / batches ))
   for ((b = 0; b < batches; b++)); do
     args=()
-    for ((i = b; i < ${#classes[@]}; i += batches)); do args+=(--filter-class "${classes[$i]}"); done
+    for ((i = b * per; i < (b + 1) * per && i < ${#classes[@]}; i++)); do args+=(--filter-class "${classes[$i]}"); done
+    [[ ${#args[@]} -gt 0 ]] || continue
     echo "  batch $((b + 1))/$batches: $(( ${#args[@]} / 2 )) classes"
     dotnet test --project "$project" --no-build "${args[@]}" --coverage --coverage-output-format cobertura \
       --coverage-settings coverage.config --coverage-output "$PWD/$OUT/raw/$name-$b.cobertura.xml" \
