@@ -170,9 +170,17 @@ public class MySqlReportEdgeTests(MySqlUi my)
 
         await using var connection = await h.Services.Connections.OpenAsync(source, h.Services.DataSources);
         await my.ExecuteAsync("DROP PROCEDURE IF EXISTS two_sets; CREATE PROCEDURE two_sets() BEGIN SELECT 1 AS first; SELECT 2 AS second; END");
-        var table = await MySqlQueries.TableAsync(connection.Session, "CALL two_sets()", TestContext.Current.CancellationToken);
-        table.Columns.ShouldBe(["first"]);
-        table.Rows.Single().ShouldBe(["1"]);
+        try
+        {
+            var table = await MySqlQueries.TableAsync(connection.Session, "CALL two_sets()", TestContext.Current.CancellationToken);
+            table.Columns.ShouldBe(["first"]);
+            table.Rows.Single().ShouldBe(["1"]);
+        }
+        finally
+        {
+            await my.ExecuteAsync("DROP PROCEDURE IF EXISTS two_sets"); // the shared database's objects are counted by other tests
+        }
+
         new TextTable(["a,b", "plain"], [["say \"hi\"", "x"]]).ToCsv().ShouldBe("\"a,b\",plain\r\n\"say \"\"hi\"\"\",x\r\n");
     }
 }

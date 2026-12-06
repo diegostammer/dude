@@ -131,6 +131,7 @@ public class ExplorerActionsLiveEdgeTests(PostgresUi pg)
             h.ViewModel.Factory.Explorer.AskText = (_, _, _) => Task.FromResult<string?>("noted");
             u.ChooseFromSubmenu(u.TreeRow("t"), T("Explorer.ChangeMenu"), T("Explorer.EditComment"));
             await Until(() => h.Services.Notifications.History.Any(n => n.Title == T("Explorer.EditComment")), "the comment");
+            await Until(() => h.Nodes().OfType<DatabaseNode>().Any(d => d.Database == "postgres"), "the other databases listed"); // the source reloads after the commit
             var other = h.Nodes().OfType<DatabaseNode>().Single(d => d.Database == "postgres");
             await other.ReloadAsync();
             var table = new ObjectNode(source, "postgres", other.Model!.Find(ObjectKind.Schema, "public")!.Find(ObjectKind.Table, schema)!);

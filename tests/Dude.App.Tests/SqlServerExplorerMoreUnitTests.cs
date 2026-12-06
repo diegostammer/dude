@@ -140,6 +140,9 @@ public class SqlServerExplorerMoreUnitTests
         table.IsRenaming.ShouldBeFalse();
         Call(view, "OnRowAction", new Button { DataContext = table, Tag = "edit" }, new RoutedEventArgs());
         Call(view, "OnRowAction", new Button { DataContext = node }, new RoutedEventArgs());
+        Call(new ExplorerToolView(), "OnRowAction", new Button { DataContext = node, Tag = "edit" }, new RoutedEventArgs()); // a view without its explorer
+        Call(view, "OnRowAction", new TextBox { DataContext = node, Tag = "edit" }, new RoutedEventArgs()); // not a row button
+        Call(new ExplorerToolView(), "OnRenameKeyDown", box, new KeyEventArgs { Key = Avalonia.Input.Key.Escape });
 
         // Double-click set to the designer on a row without one, or a data source: the usual toggle.
         var before = explorer.Options.DoubleClick;

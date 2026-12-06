@@ -44,14 +44,15 @@ public sealed partial class ExplorerToolView : UserControl
     /// <summary>An inline action of a data source row: selects the row, then edits, refreshes or deletes it.</summary>
     private void OnRowAction(object? sender, RoutedEventArgs e)
     {
-        // Only the buttons of a data source row (tagged edit, refresh or delete) in this view's tree call this.
-        var button = (Button)sender!;
-        var node = (DataSourceNode)button.DataContext!;
-        var explorer = (ExplorerToolViewModel)DataContext!;
+        if (sender is not Button { DataContext: DataSourceNode node, Tag: string action } || DataContext is not ExplorerToolViewModel explorer)
+        {
+            return;
+        }
+
         e.Handled = true;
         this.FindControl<TreeView>("Tree")!.SelectedItem = node;
         explorer.Selected = node;
-        switch ((string)button.Tag!)
+        switch (action)
         {
             case "edit":
                 explorer.EditCommand.Execute(null);
@@ -89,9 +90,11 @@ public sealed partial class ExplorerToolView : UserControl
     /// <summary>Enter renames; Escape keeps the old name.</summary>
     private void OnRenameKeyDown(object? sender, KeyEventArgs e)
     {
-        // Only the name box of an object row in this view's tree calls this, while it has the keyboard.
-        var node = (ObjectNode)((TextBox)sender!).DataContext!;
-        var explorer = (ExplorerToolViewModel)DataContext!;
+        if (sender is not TextBox { DataContext: ObjectNode node } || DataContext is not ExplorerToolViewModel explorer)
+        {
+            return;
+        }
+
         if (e.Key == Key.Enter)
         {
             e.Handled = true;
@@ -107,8 +110,7 @@ public sealed partial class ExplorerToolView : UserControl
     /// <summary>Clicking elsewhere ends the rename without changing the name.</summary>
     private void OnRenameLostFocus(object? sender, RoutedEventArgs e)
     {
-        // Only an object row's name box calls this; it loses the keyboard also when its row goes away (with its node).
-        if (((TextBox)sender!).DataContext is ObjectNode node)
+        if (sender is TextBox { DataContext: ObjectNode node })
         {
             node.IsRenaming = false;
         }
