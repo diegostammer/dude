@@ -515,6 +515,7 @@ public class ConnectionServicesTests
         await explorer.Disconnect();
         await explorer.Reconnect();
         await explorer.ChangePassword();
+        explorer.ManageConnectionTypes();
         new ProblemItem("text").ShouldSatisfyAllConditions(p => p.HasFix.ShouldBeFalse(), p => p.FixLabel.ShouldBeNull());
         new ProblemItem("text").Fix();
         new MainWindowViewModel(s.App).OpenInNewWindow(new DataSource { Name = "nowhere" });
@@ -587,6 +588,17 @@ public class ConnectionServicesTests
         editor.FilesFolder = empty;
         editor.Save();
         File.Exists(Path.Combine(empty, "other.sql")).ShouldBeTrue("the files move from the folder used until now");
+        editor.Save(); // the same folder: nothing to move
+        File.Exists(Path.Combine(empty, "other.sql")).ShouldBeTrue();
+        var fresh = Path.Combine(s.Root, "fresh");
+        editor.FilesFolder = fresh;
+        editor.Save();
+        File.Exists(Path.Combine(fresh, "other.sql")).ShouldBeTrue("a folder that does not exist yet is made");
+        Directory.Delete(fresh, recursive: true);
+        var later = Path.Combine(s.Root, "later");
+        editor.FilesFolder = later;
+        editor.Save();
+        Directory.Exists(later).ShouldBeFalse("nothing to move from a folder that is gone");
         editor.UsesUrl = true;
         editor.DatabaseUrl = "not a url";
         editor.Build()!.Url.ShouldBe("not a url");
