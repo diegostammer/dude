@@ -28,6 +28,17 @@ internal sealed class FakeSqlServerDriver : IDriver
     /// <summary>When set, batches answer without rows instead of with one number.</summary>
     public bool NoRows { get; set; }
 
+    /// <summary>
+    /// When set, a batch it accepts throws as SqlClient does on a dead connection, the session closed when
+    /// <see cref="BreakCloses"/> (the server ended it) or still open otherwise.
+    /// </summary>
+    public Func<string, bool>? Breaks { get; set; }
+
+    public bool BreakCloses { get; set; } = true;
+
+    /// <summary>How many sessions were opened.</summary>
+    public int Opened { get; private set; }
+
     public DriverInfo Info { get; } = new() { Id = "sqlserver", Name = "SQL Server (fake)", DefaultPort = 1433, UrlSchemes = ["sqlserver"] };
 
     public SqlDialect Dialect { get; } = new() { Name = "plain" };
@@ -36,7 +47,11 @@ internal sealed class FakeSqlServerDriver : IDriver
 
     public string BuildUrl(ConnectionSettings settings) => "sqlserver://";
 
-    public Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default) => Task.FromResult<IDbSession>(new Session(this));
+    public Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default)
+    {
+        Opened++;
+        return Task.FromResult<IDbSession>(new Session(this));
+    }
 
     private sealed class Session(FakeSqlServerDriver driver) : IDbSession, ISchemaInspector
     {
@@ -49,7 +64,7 @@ internal sealed class FakeSqlServerDriver : IDriver
 
         public string SessionId => "52";
 
-        public bool IsOpen => true;
+        public bool IsOpen { get; private set; } = true;
 
         public string? CurrentDatabase => "shop";
 
@@ -73,6 +88,12 @@ internal sealed class FakeSqlServerDriver : IDriver
             }
 
             await Task.Yield();
+            if (driver.Breaks?.Invoke(sql) == true)
+            {
+                IsOpen = !driver.BreakCloses;
+                throw new InvalidOperationException("BeginExecuteReader requires an open and available Connection. The connection's current state is closed.");
+            }
+
             if (driver.Refuse?.Invoke(sql) is { } refusal)
             {
                 yield return new RequestCompleted(TimeSpan.FromMilliseconds(1), new ServerMessage(MessageSeverity.Error, refusal), false);
@@ -220,5 +241,29 @@ public class TSqlConsoleUiTests
         h.ViewModel.Confirm.Message.ShouldNotContain(Loc("Explorer.DropDependents", string.Empty).Trim());
         u.Click(u.Find<Button>("ConfirmYes"));
         await Until(() => driver.Executed.Any(sql => sql.Contains("DROP TABLE", StringComparison.Ordinal)), "the drop");
+    }
+
+    [AvaloniaFact]
+    [Feature("CONN-0307")]
+    public async Task A_console_connects_again_when_its_session_breaks_under_a_run()
+    {
+        // The server ended the session: the run's first batch finds the connection closed.
+        var breaks = 0;
+        var driver = new FakeSqlServerDriver { Breaks = sql => sql.Contains("DB_NAME", StringComparison.Ordinal) && breaks++ == 0 };
+        using var h = new Harness(s => s.Drivers.Register(driver));
+        var u = new User(h);
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Fake SQL Server", DriverId = "sqlserver", Host = "127.0.0.1", Port = 1433, Database = "shop", User = "sa", PasswordSource = PasswordSource.None });
+        var console = h.ViewModel.OpenConsole(source);
+        u.Write(h, console, "SELECT DB_NAME()");
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Results.Count == 1, "the run on a new session");
+        console.Output.ShouldContain(T("Console.Reconnecting"));
+        driver.Opened.ShouldBe(2);
+
+        // A failure that leaves the session open is reported, and nothing connects again.
+        (driver.BreakCloses, breaks) = (false, 0);
+        u.Click(h.In<Button>(console, T("Console.RunScript")));
+        await Until(() => !console.IsRunning && console.Output[^1].StartsWith("BeginExecuteReader", StringComparison.Ordinal), "the failure");
+        driver.Opened.ShouldBe(2);
     }
 }

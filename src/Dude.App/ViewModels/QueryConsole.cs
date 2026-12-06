@@ -1746,9 +1746,10 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         var failed = false;
         var succeeded = 0;
         var lost = false;
+        Connection? connection = null;
         try
         {
-            var connection = await ConnectionAsync(_running.Token).ConfigureAwait(true);
+            connection = await ConnectionAsync(_running.Token).ConfigureAwait(true);
             var statistics = QueryStatistics && IsMySqlConsole ? await MySqlQueryStatistics.BeginAsync(connection.Session).ConfigureAwait(true) : null;
             await ApplySqlServerOptionsAsync(connection.Session).ConfigureAwait(true);
             var (resultSets, rowsReturned, rowsAffected) = (0, 0L, 0L);
@@ -1913,10 +1914,12 @@ public sealed partial class QueryConsoleViewModel : DudeDocument, IDataSourceDoc
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            // Connection failures (unreachable server, wrong password) end the run with their message.
+            // Connection failures (unreachable server, wrong password) end the run with their message; a session that
+            // broke on the way (the server ended it) is connected again below, like a statement that found it gone.
             Output.Add(e.Message);
             failed = true;
             LastRunFailed = true;
+            lost = connection is { Session.IsOpen: false };
         }
         finally
         {
