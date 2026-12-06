@@ -59,7 +59,7 @@ public static partial class MsCategories
             FROM sys.dm_os_sys_info
             """, "master").ConfigureAwait(true);
         var f = facts.Rows[0];
-        string Value(string option) => values.TryGetValue(option, out var value) ? value : "0";
+        string Value(string option) => values[option]; // asked only for the options the server has
         var flags = new HashSet<string> { "backup_compression", "backup_checksum", "contained", "remote_admin" };
         return new MsTask(string.Empty, "master", t =>
         {

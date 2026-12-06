@@ -72,6 +72,7 @@ public sealed class QueryStoreUiTests(SqlServerTestServer server) : SqlServerToo
     public async Task A_query_that_got_slower_is_found_compared_forced_tracked_and_hinted()
     {
         var db = await Server.NewDatabaseAsync("qsui", Setup);
+        var first = await Server.NewDatabaseAsync("aaqs"); // listed first: the tab opens on it, and picking ours reads ours
         try
         {
             var (h, u, _) = Open();
@@ -80,7 +81,9 @@ public sealed class QueryStoreUiTests(SqlServerTestServer server) : SqlServerToo
                 var qs = await OpenTool<QueryStoreViewModel>(h, u, "QueryStore.Menu");
                 qs.Title.ShouldBe(Format("QueryStore.Title", "Ms"));
 
-                // The database is picked from the list.
+                // The database is picked from the list (the tab opened on another one).
+                await Shown(qs, () => qs.Options is not null, "the first database's settings");
+                qs.Database.ShouldNotBe(db);
                 u.PickScrolling(T("Agent.Database"), db);
                 await Shown(qs, () => qs.Database == db && qs.Options is not null, "the database's settings");
 
@@ -108,7 +111,11 @@ public sealed class QueryStoreUiTests(SqlServerTestServer server) : SqlServerToo
                 qs.Options!.Actual.ShouldBe("READ_WRITE");
                 h.Screenshot("sqlserver-query-store-settings");
 
-                // What it recorded so far is purged.
+                // What it recorded so far is purged, once the user agrees.
+                u.Click(u.Find<Button>(T("QueryStore.Clear")));
+                h.ViewModel.Confirm.Message.ShouldBe(Format("QueryStore.ClearConfirm", db));
+                await No(h, u);
+                qs.Status.ShouldNotBe(T("QueryStore.Cleared"));
                 u.Click(u.Find<Button>(T("QueryStore.Clear")));
                 h.ViewModel.Confirm.Message.ShouldBe(Format("QueryStore.ClearConfirm", db));
                 await Yes(h, u);
@@ -229,6 +236,17 @@ public sealed class QueryStoreUiTests(SqlServerTestServer server) : SqlServerToo
                     u.Click(u.Find<Button>(T("QueryStore.SaveHints")));
                     await Done(qs, Format("QueryStore.HintsSaved", queryId));
                     ((string)(await Scalar($"SELECT query_hint_text FROM sys.query_store_query_hints WHERE query_id = {queryId}", db))!).ShouldContain("MAXDOP 1");
+
+                    // Chosen again, the query shows the hints the server keeps.
+                    u.Pick(T("QueryStore.Report"), T("QueryStore.Report.Overall"));
+                    await Shown(qs, () => qs.Table.Columns[1] == T("QueryStore.PlanCount"), "the overall report");
+                    u.ClickCell(u.Find<DataGrid>(T("QueryStore.Queries")), 0, T("QueryStore.Start"));
+                    await Shown(qs, () => !qs.HasQuery && qs.Hints.Length == 0, "no query");
+                    u.Pick(T("QueryStore.Report"), T("QueryStore.Report.Top"));
+                    await Shown(qs, () => qs.Table.Rows.Any(IsOurs), "the top consuming query");
+                    u.ClickCell(u.Find<DataGrid>(T("QueryStore.Queries")), RowOf(qs.Table, IsOurs), T("QueryStore.QueryId"));
+                    await Shown(qs, () => qs.SelectedQuery == queryId && qs.Hints.Contains("MAXDOP 1", StringComparison.Ordinal), "the query's hints");
+                    hints = u.Find<TextBox>(T("QueryStore.Hints"));
                     u.TypeInto(hints, string.Empty);
                     u.Click(u.Find<Button>(T("QueryStore.SaveHints")));
                     await Done(qs, Format("QueryStore.HintsSaved", queryId));
@@ -249,6 +267,7 @@ public sealed class QueryStoreUiTests(SqlServerTestServer server) : SqlServerToo
         }
         finally
         {
+            await Server.DropDatabaseAsync(first);
             await Server.DropDatabaseAsync(db);
         }
     }

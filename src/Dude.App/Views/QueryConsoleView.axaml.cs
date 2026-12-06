@@ -92,9 +92,10 @@ public sealed partial class QueryConsoleView : UserControl
         DragDrop.SetAllowDrop(_editor.TextArea, true);
         _editor.TextArea.AddHandler(DragDrop.DragOverEvent, OnDragOver);
         _editor.TextArea.AddHandler(DragDrop.DropEvent, OnDrop);
-        this.FindControl<ListBox>("LogList")!.SelectionChanged += (sender, _) =>
+        var log = this.FindControl<ListBox>("LogList")!;
+        log.SelectionChanged += (_, _) =>
         {
-            if (sender is ListBox { SelectedItem: ConsoleLogRow row })
+            if (log.SelectedItem is ConsoleLogRow row)
             {
                 _console?.GoToLog(row);
             }
@@ -103,12 +104,13 @@ public sealed partial class QueryConsoleView : UserControl
         output.DoubleTapped += (_, _) => _console!.GoToOutput(output.SelectedItem as string);
         this.FindControl<ContextMenu>("EditorMenu")!.Opening += OnEditorMenuOpening;
         this.FindControl<ComboBox>("CompareWith")!.DropDownOpened += (_, _) => _console?.RefreshCompareChoices();
-        this.FindControl<ListBox>("SchemaList")!.SelectionChanged += (sender, _) =>
+        var schemas = this.FindControl<ListBox>("SchemaList")!;
+        schemas.SelectionChanged += (_, _) =>
         {
-            if (sender is ListBox { SelectedItem: ConsoleSchemaChoice choice })
+            if (schemas.SelectedItem is ConsoleSchemaChoice choice)
             {
                 _console?.PickSchema(choice);
-                this.FindControl<Button>("SchemaButton")!.Flyout?.Hide();
+                this.FindControl<Button>("SchemaButton")!.Flyout!.Hide(); // the button's flyout holds the list
             }
         };
         // The line command buttons of the toolbar act on the editor's selected lines, as its menu does.
@@ -909,7 +911,8 @@ public sealed partial class QueryConsoleView : UserControl
             _tabs.Items.Add(tab);
         }
 
-        _tabs.SelectedItem = _tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Tag is not null && t.Tag == _console?.SelectedResult) ?? _tabs.Items[0];
+        // Result tabs (tagged) exist only while a console is shown.
+        _tabs.SelectedItem = _tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Tag is not null && t.Tag == _console!.SelectedResult) ?? _tabs.Items[0];
     }
 
     private static string Header(ResultTabViewModel result) => (result.IsPinned ? "• " : string.Empty) + result.Title;
@@ -952,14 +955,20 @@ public sealed partial class QueryConsoleView : UserControl
 
         result.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(ResultTabViewModel.Buffer) or nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title) or nameof(ResultTabViewModel.ShowFieldTypes) or nameof(ResultTabViewModel.ShowChart)
-                or nameof(ResultTabViewModel.WrapText) or nameof(ResultTabViewModel.WrappedColumns))
+            if (RedrawnBy.Contains(e.PropertyName))
             {
                 Refresh(result, content: e.PropertyName is not (nameof(ResultTabViewModel.IsPinned) or nameof(ResultTabViewModel.Title)));
             }
         };
         result.MaskChanged += (_, _) => Refresh(result, content: true);
     }
+
+    /// <summary>The properties of a result that its tab shows: a change to one draws the tab again.</summary>
+    private static readonly HashSet<string?> RedrawnBy =
+    [
+        nameof(ResultTabViewModel.Buffer), nameof(ResultTabViewModel.IsPinned), nameof(ResultTabViewModel.Title), nameof(ResultTabViewModel.ShowFieldTypes),
+        nameof(ResultTabViewModel.ShowChart), nameof(ResultTabViewModel.WrapText), nameof(ResultTabViewModel.WrappedColumns),
+    ];
 
     private void Refresh(ResultTabViewModel result, bool content)
     {

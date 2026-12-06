@@ -165,6 +165,26 @@ public sealed class StorageBrowserUnitTests
         var requests = http.Requests.Count;
         await tab.Delete(); // nobody to ask: deleted
         http.Requests.Skip(requests).First().Method.ShouldBe(HttpMethod.Delete);
+
+        // With a file picker: nothing picked to upload, no file to save to, then the blob saved; ticks heard.
+        var dialogs = new FakeFileDialogs();
+        tab.Dialogs = dialogs;
+        await tab.Upload();
+        tab.Storage.SelectedItem = tab.Storage.Items[0];
+        await tab.Download();
+        var saved = Path.Combine(h.Root, "x.bak");
+        dialogs.SaveAs.Enqueue(saved);
+        await tab.Download();
+        File.Exists(saved).ShouldBeTrue();
+        var ticks = 0;
+        tab.Storage.CheckedChanged += (_, _) => ticks++;
+        tab.Storage.Items[0].IsChecked = !tab.Storage.Items[0].IsChecked;
+        ticks.ShouldBe(1);
+
+        // A container with no name: nothing to upload to.
+        tab.Storage.Container = string.Empty;
+        await tab.Upload();
+        dialogs.Asked.Count(a => a == T("Storage.Upload")).ShouldBe(1);
     }
 
     [AvaloniaFact]

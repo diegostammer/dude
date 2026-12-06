@@ -642,7 +642,7 @@ public sealed partial class SqlAgentViewModel : SqlServerToolDocument
 
     [RelayCommand]
     public Task DropCredential() => SelectedCredential is not { Length: > 0 } name ? Task.CompletedTask
-        : Remove(name, SqlAgent.DropCredential, () => CredentialNames.Remove(name));
+        : Delete(name, SqlAgent.DropCredential); // a credential in the list is on the server
 
     /// <summary>Deletes what exists on the server (after asking) or forgets what was never saved.</summary>
     private async Task Remove(string? loaded, Func<string, string> script, Action forget)
@@ -653,6 +653,12 @@ public sealed partial class SqlAgentViewModel : SqlServerToolDocument
             return;
         }
 
+        await Delete(loaded, script).ConfigureAwait(true);
+    }
+
+    /// <summary>Deletes an object of the server, after asking.</summary>
+    private async Task Delete(string loaded, Func<string, string> script)
+    {
         if (Confirm is { } confirm && !await confirm(Loc.Instance["Agent.Delete"], Loc.Instance.Format("Agent.DeleteConfirm", loaded)).ConfigureAwait(true))
         {
             return;

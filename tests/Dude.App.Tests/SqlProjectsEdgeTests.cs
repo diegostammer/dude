@@ -75,4 +75,44 @@ public sealed class SqlProjectsEdgeTests
         tool.Status.ShouldBe(T("SqlProj.NoProject"));
         tool.StatusIsError.ShouldBeTrue();
     }
+
+    [AvaloniaFact]
+    public async Task A_new_project_needs_dialogs_a_folder_and_a_name_and_a_publish_needs_a_data_source_and_a_database()
+    {
+        using var h = new Harness();
+        var tool = new SqlProjectsToolViewModel(h.Services);
+
+        // No dialogs, nobody to ask the name, no folder chosen, no name given: nothing made.
+        await tool.NewProjectAsync();
+        var dialogs = new FakeFileDialogs();
+        tool.Dialogs = dialogs;
+        await tool.NewProjectAsync();
+        dialogs.Asked.ShouldBeEmpty();
+        tool.AskText = (_, _) => Task.FromResult<string?>(null);
+        await tool.NewProjectAsync();
+        var folder = Directory.CreateTempSubdirectory("dude-sqlproj").FullName;
+        try
+        {
+            dialogs.Folders.Enqueue(folder);
+            await tool.NewProjectAsync();
+            Directory.GetFileSystemEntries(folder).ShouldBeEmpty();
+            tool.Status.ShouldBeNull();
+
+            // Publishing with no data source, then with no database: said, nothing runs.
+            var project = SqlProject.Create(folder, "shop", SqlPlatform.ForMajorVersion(16));
+            var publish = new SqlPublishViewModel(h.Services, project);
+            publish.Source.ShouldBeNull();
+            await publish.GenerateScriptAsync();
+            publish.Status.ShouldBe(T("SqlTools.NoTarget"));
+            publish.Source = h.Services.DataSources.Save(new Dude.Core.Connections.DataSource { Name = "Ms", DriverId = "sqlserver", Host = "127.0.0.1" });
+            publish.Database = "  ";
+            await publish.PublishAsync();
+            publish.Status.ShouldBe(T("SqlTools.NoTarget"));
+            publish.StatusIsError.ShouldBeTrue();
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
 }
