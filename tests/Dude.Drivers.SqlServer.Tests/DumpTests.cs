@@ -243,6 +243,7 @@ public sealed partial class DumpTests(SqlServerFixture server)
         start.Properties["generated_always"] = "AS_ROW_START";
         table.Add(start);
         table.Add(new DbObject(ObjectKind.Column, "$node_id_0123456789ABCDEF0123456789ABCDEF") { Column = new ColumnDetails("nvarchar(1000)", false, 6) });
+        table.Add(new DbObject(ObjectKind.Column, "unknown")); // no column details: nothing to read it by
         S.DumpColumns(table).Select(c => c.Name).ShouldBe(["c"]);
 
         S.SchemaDdl(new DbObject(ObjectKind.Schema, "it's") { Owner = "o" }, noOwner: false).ShouldBe("IF SCHEMA_ID(N'it''s') IS NULL EXEC(N'CREATE SCHEMA [it''s] AUTHORIZATION [o]');");

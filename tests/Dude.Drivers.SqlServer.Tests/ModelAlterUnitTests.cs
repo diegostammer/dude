@@ -131,6 +131,19 @@ public sealed class ModelAlterUnitTests
 
     [Fact]
     [Feature("DSGN-0113")]
+    public void A_check_on_a_retyped_column_is_dropped_and_added_again_and_the_others_stay()
+    {
+        var before = Table("t", Column("qty"), Column("flag", "BIT"));
+        before.Checks.Add(new ModelCheck { Name = "ck_q", Expression = "qty > 0" });
+        before.Checks.Add(new ModelCheck { Name = "ck_f", Expression = "flag = 1" });
+        var script = Sql.AlterScript("dbo", before, Edit(before, t => t.Columns[0].Type = "BIGINT"), Options);
+        script.ShouldContain("ALTER TABLE [dbo].[t] DROP CONSTRAINT [ck_q];", Case.Sensitive, script);
+        script.ShouldContain("ALTER TABLE [dbo].[t] ADD CONSTRAINT [ck_q]", Case.Sensitive, script);
+        script.ShouldNotContain("[ck_f]", Case.Sensitive, script);
+    }
+
+    [Fact]
+    [Feature("DSGN-0113")]
     public void Memory_optimized_tables_change_their_indexes_as_table_elements_and_a_new_trigger_is_a_batch_of_its_own()
     {
         var before = Table("hot", Column("id", notNull: true), Column("code", "CHAR(4)", notNull: true));
