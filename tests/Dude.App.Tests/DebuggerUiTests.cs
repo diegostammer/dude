@@ -248,4 +248,57 @@ public class DebuggerUiTests(DebuggerUi server)
         u.RunFromPalette(T("Cmd.DebugRoutine"));
         await Until(() => h.Services.Notifications.History.Any(n => n.Message == T("Debugger.CannotDebug").Replace("{0}", "plain", StringComparison.Ordinal)), "the refusal");
     }
+
+    [AvaloniaFact]
+    [Feature("DBUG-0012", "CONN-0248")]
+    public async Task A_session_through_a_proxy_keeps_its_tunnel_until_it_ends()
+    {
+        // The session's connections go through the proxy's local relay: it stays open as long as the session.
+        await using var proxy = new MiniProxy(socks: true);
+        using var h = new Harness();
+        var u = new User(h);
+        var source = server.Add(h);
+        source = h.Services.DataSources.Save(source with { Proxy = new ProxySettings { Kind = ProxyKind.Socks5, Host = "127.0.0.1", Port = proxy.Port } });
+        await u.ExpandSource(h, "Debug");
+        u.Open(DebuggerUi.Schema);
+        u.Open(T("Explorer.Functions"));
+        u.ChooseFromMenu(u.TreeRow("add_up"), T("Explorer.Debug"));
+        var debugger = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<DebuggerDocumentViewModel>();
+        u.Fill(T("Debugger.ValueOf").Replace("{0}", "n", StringComparison.Ordinal), "2");
+
+        // A start the server refuses (a wrong password) reports it.
+        h.Services.Secrets.Set(source.SecretKey, "not the password");
+        u.Click(u.Find<Button>(T("Debugger.Start")));
+        await Settle(debugger);
+        debugger.StatusIsError.ShouldBeTrue();
+        debugger.IsPaused.ShouldBeFalse();
+        h.Services.Secrets.Set(source.SecretKey, DebuggerUi.Password);
+
+        // Stepping long after the start still reaches the server through the proxy.
+        u.Click(u.Find<Button>(T("Debugger.Start")));
+        await Settle(debugger);
+        debugger.IsPaused.ShouldBeTrue(debugger.Status);
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        u.Click(u.Find<Button>(T("Debugger.StepInto")));
+        await Settle(debugger);
+        u.Click(u.Find<Button>(T("Debugger.StepInto")));
+        await Settle(debugger);
+        debugger.Stack.Count.ShouldBe(2, "inside square()");
+        for (var pauses = 0; debugger.IsPaused && pauses < 5; pauses++)
+        {
+            // Back in add_up() after square() the session may pause again: continued until the call finishes.
+            u.Click(u.Find<Button>(T("Debugger.Continue")));
+            await Settle(debugger);
+        }
+
+        debugger.Status.ShouldBe(T("Debugger.Finished").Replace("{0}", "5", StringComparison.Ordinal));
+        proxy.Uses.ShouldBeGreaterThan(2);
+
+        // Started again: the last session's relay gives way to the new one; closing the tab ends it.
+        u.Click(u.Find<Button>(T("Debugger.Start")));
+        await Settle(debugger);
+        debugger.IsPaused.ShouldBeTrue(debugger.Status);
+        h.ViewModel.Factory.CloseDockable(debugger);
+        await Until(() => !debugger.IsRunning, "the session to end");
+    }
 }

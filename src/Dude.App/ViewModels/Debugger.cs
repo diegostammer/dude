@@ -181,17 +181,15 @@ public sealed partial class DebuggerDocumentViewModel : SourceDocument
         {
             // The session's connections go through the endpoint's tunnels, so it stays open as long as the session.
             var endpoint = await Services.Connections.OpenEndpointAsync(Source, Services.DataSources).ConfigureAwait(true);
-            IDebugSession session;
-            try
-            {
-                Arguments.Remember(Services.SavedTasks, Source);
-                session = await _debugger.StartAsync(endpoint.Settings, Routine, Arguments.Arguments).ConfigureAwait(true);
-            }
-            catch
+            Arguments.Remember(Services.SavedTasks, Source);
+            var starting = _debugger.StartAsync(endpoint.Settings, Routine, Arguments.Arguments);
+            await Task.WhenAny(starting).ConfigureAwait(true);
+            if (!starting.IsCompletedSuccessfully)
             {
                 await endpoint.DisposeAsync().ConfigureAwait(true);
-                throw;
             }
+
+            var session = await starting.ConfigureAwait(true);
 
             await CloseEndpointsAsync().ConfigureAwait(true);
             _endpoints.Add(endpoint);
