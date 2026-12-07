@@ -15,6 +15,10 @@
     <ProjectReference Include="../Dude.Sql/Dude.Sql.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Natural Earth's 1:110m land outlines (public domain, third_party/naturalearth): the offline vector map. -->
+    <EmbeddedResource Include="Values/world-land.txt" LogicalName="Dude.Tools.Values.world-land.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Dude.Tools.Tests" />
   </ItemGroup>
 </Project>

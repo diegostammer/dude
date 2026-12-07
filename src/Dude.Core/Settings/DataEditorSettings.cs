@@ -3,6 +3,9 @@ namespace Dude.Core.Settings;
 /// <summary>How data editors open tables.</summary>
 public sealed class DataEditorSettings
 {
+    /// <summary>What the map of spatial values shows under the shapes (the vector map, tile layers).</summary>
+    public MapSettings Map { get; set; } = new();
+
     /// <summary>Rows read per page (0 reads all).</summary>
     public int PageSize { get; set; } = 500;
 

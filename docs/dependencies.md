@@ -90,6 +90,7 @@ DUDE starts these when the user has them; it does not ship them. The tests downl
 | Lucide icons ([third_party/lucide](../third_party/lucide/LICENSE)) | 1.86.0 | ISC (Feather-derived icons: MIT) | line icons, imported by `scripts/icons/import_lucide.py` |
 | English word list ([third_party/scowl](../third_party/scowl/LICENSE)) | ESDB (SCOWL) size 50, revision f7f278c | permissive (Kevin Atkinson's notice; sources public domain) | spell checking in the SQL editor, imported by `scripts/spelling/import_scowl.py` |
 | Noto Sans Devanagari, Bengali, Tamil, Telugu, Arabic, Georgian, Armenian ([third_party/noto](../third_party/noto/OFL.txt)) | notofonts.github.io @ 4272183 | SIL OFL 1.1 | fallback fonts for scripts many systems lack, imported by `scripts/fonts/import_noto.py` |
+| Natural Earth 1:110m land ([third_party/naturalearth](../third_party/naturalearth/README.md)) | 5.x (ne_110m_land) | public domain | the offline vector map under spatial values (outer rings, 0.1° precision) |
 
 ## Build-time packaging tools (not shipped)
 
