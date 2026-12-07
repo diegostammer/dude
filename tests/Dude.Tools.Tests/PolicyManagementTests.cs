@@ -131,6 +131,14 @@ public sealed class PolicyManagementTests
         PolicyManagement.HealthTarget("Server[@Name='box']").ShouldBeNull();
         PolicyManagement.HealthTarget(string.Empty).ShouldBeNull();
         Should.Throw<ArgumentNullException>(() => PolicyManagement.HealthTarget(null!));
+
+        // The server's own policy job names the target by id, and by name only in the path (escaped as %XX).
+        PolicyManagement.HealthTarget("Server/Database[@ID=10]", @"SQLSERVER:\SQL\box\DEFAULT\Databases\shop").ShouldBe(("Database", "shop"));
+        PolicyManagement.HealthTarget("Server/Database[@ID=11]", @"SQLSERVER:\SQL\box\DEFAULT\Databases\a%5Cb%25c").ShouldBe(("Database", @"a\b%c"));
+        PolicyManagement.HealthTarget("Server/Database[@Name='named']", @"SQLSERVER:\SQL\box\DEFAULT\Databases\other").ShouldBe(("Database", "named"));
+        PolicyManagement.HealthTarget("Server/Database[@ID=10]", @"SQLSERVER:\SQL\box\DEFAULT\Databases\").ShouldBeNull();
+        PolicyManagement.HealthTarget("Server", @"SQLSERVER:\SQL\box\DEFAULT").ShouldBeNull();
+        Should.Throw<ArgumentNullException>(() => PolicyManagement.HealthTarget("Server", null!));
         PolicyManagement.LoggedEvaluation("SELECT 1", 7, fullRun: true, "Login").ShouldContain("@urn nvarchar(max) = N'Server/Login[@Name=");
         PolicyManagement.LoggedEvaluation("SELECT 1", 7, fullRun: false).ShouldContain("@urn nvarchar(max) = N'Server/Database[@Name=");
     }

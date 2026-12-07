@@ -89,6 +89,23 @@ public sealed class MicrosoftLiveTests
         }
     }
 
+    /// <summary>Runs a statement that starts an Agent job, again while the job refuses it as busy (error 22022).</summary>
+    private static Task WhenAgentTakesItAsync(string connection, string sql) => UntilAsync(
+        async () =>
+        {
+            try
+            {
+                await RunAsync(connection, sql);
+                return true;
+            }
+            catch (SqlException e) when (e.Number == 22022)
+            {
+                return false;
+            }
+        },
+        "the Agent job to take: " + sql,
+        600);
+
     [Fact]
     [Feature("ADMN-0004")]
     public async Task An_azure_sql_database_is_created_with_its_tier_size_and_backup_redundancy()
@@ -155,9 +172,14 @@ public sealed class MicrosoftLiveTests
         try
         {
             await RunAsync(server, SqlAgent.SaveAlert(alert), "msdb");
-            var row = (await RowsAsync(server, $"SELECT event_source, wmi_namespace, wmi_query FROM msdb.dbo.sysalerts WHERE name = N'{alert.Name}'")).Single();
-            ((string?)row[1]).ShouldBe(AgentAlert.DefaultWmiNamespace);
-            ((string?)row[2]).ShouldBe(alert.WmiQuery);
+
+            // msdb keeps a WMI alert (event_id 8) with its namespace in database_name and its query in
+            // performance_condition; DUDE's own query reads it back as a WMI alert.
+            var row = (await RowsAsync(server, SqlAgent.AlertsQuery)).Single(r => (string?)r[0] == alert.Name);
+            var read = SqlAgent.Alert(row, [], []);
+            read.Kind.ShouldBe(AlertKind.Wmi);
+            read.WmiNamespace.ShouldBe(AgentAlert.DefaultWmiNamespace);
+            read.WmiQuery.ShouldBe(alert.WmiQuery);
         }
         finally
         {
@@ -196,6 +218,9 @@ public sealed class MicrosoftLiveTests
     {
         var server = Need("DUDE_TEST_MSSQL_WINDOWS");
         Assert.SkipWhen(await ScalarAsync(server, "SELECT DB_ID(N'SSISDB')") is null, "Live test: the server of DUDE_TEST_MSSQL_WINDOWS has no SSIS catalog (SSISDB).");
+        Assert.SkipUnless(
+            new SqlConnectionStringBuilder(server).IntegratedSecurity,
+            "Live test: the SSIS catalog's procedures refuse SQL Server logins; set DUDE_TEST_MSSQL_WINDOWS with Integrated Security=true (scripts/windows-live.sh runs this test inside the Windows server).");
         var folder = Unique("dude_folder");
         try
         {
@@ -230,9 +255,18 @@ public sealed class MicrosoftLiveTests
         {
             await RunAsync(server, DataCollector.CreateDatabase(warehouse));
             var script = (string)(await ScalarAsync(server, DataCollector.ScriptQuery))!;
-            foreach (var statement in DataCollector.Install(warehouse, script))
+
+            // One session, as DUDE runs it: the script keeps state in temporary tables from batch to batch, and puts
+            // the database in single-user mode until its last batch.
+            await using (var session = await OpenAsync(server, warehouse))
             {
-                await RunAsync(server, statement, warehouse);
+                foreach (var statement in DataCollector.Install(warehouse, script))
+                {
+                    await using var command = session.CreateCommand();
+                    command.CommandText = statement;
+                    command.CommandTimeout = 600;
+                    await command.ExecuteNonQueryAsync(Ct);
+                }
             }
 
             var instance = (string)(await ScalarAsync(server, DataCollector.ServerNameQuery))!;
@@ -246,17 +280,23 @@ public sealed class MicrosoftLiveTests
             await RunAsync(server, DataCollector.Run(disk.Id));
             await UntilAsync(async () => (await RowsAsync(server, DataCollector.LogQuery(disk.Id))).Any(r => Convert.ToString(r[2], System.Globalization.CultureInfo.InvariantCulture) is "1" or "2"), "the collection", 600);
             (await RowsAsync(server, DataCollector.LogQuery(disk.Id)))[0][3].ShouldBe(string.Empty);
-            (await RowsAsync(server, DataCollector.DiskQuery(warehouse, 24))).ShouldNotBeEmpty();
+
+            // A non-cached set's job collects, then uploads in its next step: the warehouse fills a little later.
+            await UntilAsync(async () => (await RowsAsync(server, DataCollector.DiskQuery(warehouse, 24))).Count > 0, "the upload", 600);
 
             // A cached set: started, its cache uploaded on demand, stopped.
             await RunAsync(server, DataCollector.Start(2));
             await UntilAsync(async () => (await RowsAsync(server, DataCollector.SetsQuery)).Select(DataCollector.Set).Single(s => s.Id == 2).IsRunning, "the running set", 120);
-            await RunAsync(server, DataCollector.Upload(2));
-            await RunAsync(server, DataCollector.Stop(2));
+
+            // Starting a cached set queues its upload job, and stopping it runs that job once more; the job refuses a
+            // request while another is pending or running (SQL Server Agent error 22022), so each waits for its turn.
+            await WhenAgentTakesItAsync(server, DataCollector.Upload(2));
+            await WhenAgentTakesItAsync(server, DataCollector.Stop(2));
             (await RowsAsync(server, DataCollector.SetsQuery)).Select(DataCollector.Set).Single(s => s.Id == 2).IsRunning.ShouldBeFalse();
         }
         finally
         {
+            SqlConnection.ClearAllPools(); // no pooled connection may keep the warehouse in use
             await RunAsync(server, "EXEC msdb.dbo.sp_syscollector_disable_collector; EXEC msdb.dbo.sp_syscollector_cleanup_collector;");
             foreach (var job in (await RowsAsync(server, "SELECT name FROM msdb.dbo.sysjobs")).Select(r => (string)r[0]!).Where(j => !jobs.Contains(j)))
             {

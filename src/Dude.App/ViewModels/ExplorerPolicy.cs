@@ -115,7 +115,7 @@ public sealed class PolicyNode : ExplorerNode
 public sealed record PolicyHealthEntry(string Policy, string Target, string Path)
 {
     /// <summary>The object the target names (level and name), or null for the server itself.</summary>
-    public (string Level, string Name)? Object => PolicyManagement.HealthTarget(Target);
+    public (string Level, string Name)? Object => PolicyManagement.HealthTarget(Target, Path);
 }
 
 /// <summary>An action on Policy Management asked in the explorer: the tab's category, the row (null for a new one) and the action's label key.</summary>
