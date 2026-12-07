@@ -83,7 +83,7 @@ public sealed partial class MainWindowViewModel
         if (options.DisconnectAll)
         {
             await _services.Connections.DisconnectAllAsync().ConfigureAwait(true);
-            foreach (var node in Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>())
+            foreach (var node in DataSourceNodes())
             {
                 node.MarkDisconnected();
             }

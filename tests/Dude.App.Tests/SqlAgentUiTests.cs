@@ -245,8 +245,13 @@ public sealed class SqlAgentUiTests(SqlServerTestServer server) : SqlServerToolU
             (await Rows($"SELECT enabled, email_address, pager_address, pager_days, weekday_pager_start_time, weekday_pager_end_time FROM dbo.sysoperators WHERE name = N'{op}'"))[0]
                 .ShouldBe([(byte)1, "dba@example.com", "pager@example.com", (byte)62, 80000, 173000]);
 
-            // An alert on an error in a database with a message, that runs a job and tells the operator.
+            // An alert made by mistake is forgotten; then one on an error in a database with a message, that runs a
+            // job and tells the operator.
             u.Click(u.Find<TabItem>(T("Agent.Alerts")));
+            var alerts = agent.Alerts.Count;
+            u.Click(u.Find<Button>(T("Agent.NewAlert")));
+            u.Click(u.Find<Button>(T("Agent.Delete")));
+            agent.Alerts.Count.ShouldBe(alerts);
             u.Click(u.Find<Button>(T("Agent.NewAlert")));
             u.TypeInto(u.Find<TextBox>(T("Agent.Name")), error);
             u.Check(T("Agent.Enabled"), false);

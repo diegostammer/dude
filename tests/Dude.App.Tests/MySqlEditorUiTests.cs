@@ -803,8 +803,14 @@ public class MySqlEditorUiTests(MySqlConsoleServers servers)
         u.Click(body);
         u.SelectAllAndType("UPDATE orders SET to");
         u.Press(PhysicalKey.Space, Ctrl);
-        SqlCompletionList(body).Items.OfType<Dude.Sql.Completion.CompletionItem>().Select(i => i.Label).ShouldContain("total");
-        u.Press(PhysicalKey.Enter);
+        var suggestions = SqlCompletionList(body);
+        var total = suggestions.Items.OfType<Dude.Sql.Completion.CompletionItem>().Select(i => i.Label).ToList().IndexOf("total");
+        total.ShouldBeGreaterThanOrEqualTo(0);
+
+        // A suggestion clicked goes in too.
+        suggestions.ScrollIntoView(total);
+        Harness.Pump();
+        u.Click(suggestions.ContainerFromIndex(total)!);
         body.Text.ShouldBe("UPDATE orders SET total");
         await h.Services.Connections.DisconnectAllAsync();
     }

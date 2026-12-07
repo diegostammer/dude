@@ -181,6 +181,8 @@ public class CloudSignInTests
         sts.Body.ShouldContain("TokenCode=123456");
         sts.Request.Headers.GetValues("Authorization").Single().ShouldContain("Credential=AKIABASE/20261120/eu-west-1/sts/aws4_request");
         (await Should.ThrowAsync<ConnectionException>(() => aws.ProfileAsync("role", null, Ct))).Message.ShouldContain("No MFA code");
+        var asksNothing = new AwsProfiles(platform, new Commands(new CommandResult(0, string.Empty, string.Empty)), client, new Clock(Moment));
+        (await Should.ThrowAsync<ConnectionException>(() => asksNothing.ProfileAsync("role", null, Ct))).Message.ShouldContain("No MFA code", customMessage: "nobody to ask by default");
 
         // A role from the default chain (here the base profile) with its own STS endpoint, which refuses.
         (await Should.ThrowAsync<ConnectionException>(() => aws.ProfileAsync("role-from-env", null, Ct))).Message.ShouldContain("refused the request (403)");

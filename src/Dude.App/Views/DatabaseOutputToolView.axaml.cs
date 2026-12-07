@@ -11,9 +11,10 @@ public sealed partial class DatabaseOutputToolView : UserControl
         AvaloniaXamlLoader.Load(this);
 
         // A double click on a result opens it in a tab of its own.
-        this.FindControl<ListBox>("OutputResults")!.DoubleTapped += (sender, _) =>
+        var results = this.FindControl<ListBox>("OutputResults")!;
+        results.DoubleTapped += (_, _) =>
         {
-            if (DataContext is DatabaseOutputToolViewModel tool && sender is ListBox { SelectedItem: ResultTabViewModel result })
+            if (DataContext is DatabaseOutputToolViewModel tool && results.SelectedItem is ResultTabViewModel result)
             {
                 tool.OpenResult(result);
             }

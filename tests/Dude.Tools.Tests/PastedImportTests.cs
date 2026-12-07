@@ -19,6 +19,7 @@ public class PastedImportTests
         TabularReaders.ReadMarkdown("a|b\\|").Columns.ShouldBe(["a", "b|"]);
         TabularReaders.ReadMarkdown(" \n").Columns.ShouldBeEmpty();
         TabularReaders.ReadMarkdown("|a|\n|-|x|").Rows.ShouldHaveSingleItem().ShouldBe(["-"]);
+        TabularReaders.ReadMarkdown("|a|b|\n| |-|").Rows.ShouldHaveSingleItem().ShouldBe([null, "-"], "an empty cell is not a rule");
         Should.Throw<ArgumentNullException>(() => TabularReaders.ReadMarkdown(null!));
     }
 

@@ -1213,6 +1213,10 @@ public sealed partial class TableEditorViewModel
     /// </summary>
     public Task<IReadOnlyList<LookupItem>> LookupAsync(int ordinal, string filter) => LookupAsync(ordinal, filter, null);
 
+    /// <summary>A type holding text on any engine (text, ntext, longtext, char, varchar, nvarchar, character varying…).</summary>
+    private static bool IsCharacterType(string type) =>
+        type.Contains("char", StringComparison.OrdinalIgnoreCase) || type.Contains("text", StringComparison.OrdinalIgnoreCase);
+
     /// <param name="keys">When given, only the rows with these keys (relation hints) instead of the first 200.</param>
     private async Task<IReadOnlyList<LookupItem>> LookupAsync(int ordinal, string filter, IEnumerable<object?>? keys)
     {
@@ -1224,7 +1228,7 @@ public sealed partial class TableEditorViewModel
         var target = new TableRef(key.ReferencedSchema, table);
         // A foreign key comes from the table's metadata, so the metadata's root is there.
         var label = _root!.Descendants().FirstOrDefault(o => o.Kind == ObjectKind.Table && o.Name == table && o.Ancestor(ObjectKind.Schema)?.Name == key.ReferencedSchema)?
-            .ChildrenOf(ObjectKind.Column).OrderBy(c => c.Column!.Position).FirstOrDefault(c => c.Column!.DataType is "text" || c.Column.DataType.StartsWith("character", StringComparison.Ordinal))?.Name;
+            .ChildrenOf(ObjectKind.Column).OrderBy(c => c.Column!.Position).FirstOrDefault(c => IsCharacterType(c.Column!.DataType))?.Name;
         var keyColumn = key.ReferencedColumns[0];
         var columns = label is null ? Dialect.QuoteIfNeeded(keyColumn) : Dialect.ColumnList([keyColumn, label]);
         var where = filter.Trim().Length == 0 ? null : label is null

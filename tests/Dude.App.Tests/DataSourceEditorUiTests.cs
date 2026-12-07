@@ -16,6 +16,39 @@ namespace Dude.App.Tests;
 public class DataSourceEditorFormUiTests
 {
     [AvaloniaFact]
+    [Feature("CONN-0047")]
+    public void A_data_source_and_its_variants_whose_profiles_are_gone_show_their_own_settings()
+    {
+        using var h = new Harness();
+        var store = h.Services.DataSources;
+        var reader = store.SaveCredentialProfile(new CredentialProfile { Name = "Reader", User = "reader" });
+        var bastion = store.SaveNetworkProfile(new NetworkProfile { Name = "Bastion" });
+        var source = store.Save(new DataSource
+        {
+            Name = "profiled",
+            CredentialProfileId = Guid.NewGuid(),
+            NetworkProfileId = Guid.NewGuid(),
+            Variants =
+            [
+                new ConnectionVariant { Name = "away", NetworkProfileId = Guid.NewGuid(), CredentialProfileId = Guid.NewGuid() },
+                new ConnectionVariant { Name = "near", NetworkProfileId = bastion.Id, CredentialProfileId = reader.Id },
+            ],
+        });
+        var editor = new DataSourceEditorViewModel(h.Services, source);
+        editor.CredentialProfile.Value.ShouldBeNull("the profile is gone");
+        editor.NetworkProfile.Value.ShouldBeNull("the profile is gone");
+
+        editor.EditedVariant = editor.VariantChoices[1];
+        editor.CredentialProfile.Value.ShouldBeNull("the profile is gone");
+        editor.NetworkProfile.Value.ShouldBeNull("the profile is gone");
+        editor.EditedVariant = editor.VariantChoices[2];
+        editor.CredentialProfile.Value.ShouldBe(reader.Id);
+        editor.NetworkProfile.Value.ShouldBe(bastion.Id);
+        editor.EditedVariant = editor.VariantChoices[0];
+        editor.CredentialProfile.Value.ShouldBeNull("its own settings");
+    }
+
+    [AvaloniaFact]
     [Feature("CONN-0121", "CONN-0042", "CONN-0117", "CONN-0170", "CONN-0055", "CONN-0054", "CONN-0128", "UIUX-0096", "CONN-0033", "CONN-0047")]
     public void Every_general_field_is_typed_picked_and_saved()
     {

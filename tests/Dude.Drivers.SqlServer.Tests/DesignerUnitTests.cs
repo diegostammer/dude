@@ -84,6 +84,11 @@ public sealed class DesignerUnitTests
         schema.Add(new DbObject(ObjectKind.Sequence, "s"));
         schema.Add(new DbObject(ObjectKind.Synonym, "syn"));
         schema.Add(new DbObject(ObjectKind.Type, "t"));
+        foreach (var kind in new[] { ObjectKind.Database, ObjectKind.MaterializedView, ObjectKind.Aggregate, ObjectKind.Operator, ObjectKind.Job })
+        {
+            schema.Add(new DbObject(kind, "not_moved")); // what ALTER SCHEMA cannot transfer
+        }
+
         Build(editSchema, ("name", "sales2")).ShouldBe("""
             CREATE SCHEMA [sales2] AUTHORIZATION [dbo];
             GO

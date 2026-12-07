@@ -184,6 +184,9 @@ public sealed class InspectorUnitTests
         columnstore.Index!.Columns.ShouldBe(["a"]);
         S.IndexNode(table, [IndexRow("HEAP", null)]).Source.ShouldBe("CREATE HEAP INDEX ix ON dbo.t");
         S.IndexNode(table, [IndexRow("NONCLUSTERED", "a", r => r[6] = true)]).Source.ShouldBeNull("unique constraints are written as constraints");
+        var partitioned = S.IndexNode(table, [IndexRow("NONCLUSTERED", "a"), IndexRow("NONCLUSTERED", "p", r => { r[10] = 0; r[15] = 1; }), IndexRow("NONCLUSTERED", "q", r => r[10] = null)]);
+        partitioned.Index!.Columns.ShouldBe(["a"], "a column without a key ordinal (the partitioning one) is neither a key nor an included column");
+        partitioned.Properties.ShouldNotContainKey("include");
         var key = S.KeyNode([IndexRow("NONCLUSTERED", "a", r => r[6] = true), IndexRow("NONCLUSTERED", "b", r => r[11] = true)]);
         key.Kind.ShouldBe(ObjectKind.UniqueKey);
         key.Source.ShouldBe("UNIQUE NONCLUSTERED (a)");

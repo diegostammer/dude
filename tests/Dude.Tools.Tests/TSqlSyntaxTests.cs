@@ -31,6 +31,7 @@ public class TSqlSyntaxTests
         TSqlSyntax.Check(script, TSqlDialect.Instance).ShouldNotBeEmpty();
         TSqlSyntax.Check("SELECT 1\nR", TSqlDialect.Instance.WithBatchSeparator("R")).ShouldBeEmpty();
         TSqlSyntax.Check("SELECT 1\nGO", TSqlDialect.Instance.WithBatchSeparator("go")).ShouldBeEmpty();
+        TSqlSyntax.Check("RUN\nSELECT 1", TSqlDialect.Instance.WithBatchSeparator("RUN")).ShouldBeEmpty("a separator on the first line");
     }
 
     [Theory]

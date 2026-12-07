@@ -289,6 +289,22 @@ public sealed class SqlServerModelUiTests(SqlServerUi ms)
             model.Model.Schemas[0].Routines.Single().Definition.ShouldBe("CREATE PROCEDURE routine\nAS\nBEGIN\n    SET NOCOUNT ON;\nEND");
             u.Tap(T("Model.CloseEditor"));
 
+            // Second ones get names of their own; deleted again from their editors.
+            var dbo = model.Model.Schemas[0];
+            foreach (var (add, count) in new (string, Func<int>)[] { ("Model.AddSequence", () => dbo.Sequences.Count), ("Model.AddSynonym", () => dbo.Synonyms.Count), ("Model.AddRoutine", () => dbo.Routines.Count) })
+            {
+                u.Page(h, model.Pages[0]);
+                u.Row(T("Explorer.Schemas"), "dbo");
+                u.Tap(T(add));
+                count().ShouldBe(2, add);
+                u.Tap(T("Explorer.Delete"));
+                count().ShouldBe(1, add);
+            }
+
+            u.Page(h, model.Pages[0]);
+            u.Row(T("Explorer.Schemas"), "dbo");
+            u.Tap(T("Model.CloseEditor"));
+
             // The catalog lists the sequence and the synonym; a double click opens their editors.
             u.HeaderTab(h, T("Model.Catalog"));
             u.ToggleExpanded("dbo");

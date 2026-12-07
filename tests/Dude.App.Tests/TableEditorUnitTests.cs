@@ -1043,6 +1043,7 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         // Maps and the XML editor need a current row and column (and maps something to open them).
         editor.SelectedCells = [(editor.Rows[0], 1)];
         await editor.OpenOnlineMapAsync();
+        await editor.OpenXmlEditorAsync(); // nobody to show it
         XmlEditorViewModel? xml = null;
         editor.XmlEditorRequested += (_, document) => xml = document;
         await editor.OpenXmlEditorAsync();
@@ -1079,6 +1080,12 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
     {
         var (h, source, editor) = await Loaded("ed_unit_edges");
         using var _ = h;
+
+        // An editor that cannot edit (nothing read yet) asks for no expression and runs no bulk update.
+        var unread = new TableEditorViewModel(h.Services, Nowhere, new TableRef(null, "t")) { AskText = (_, _, _) => throw new InvalidOperationException("not asked"), BulkColumn = "n" };
+        await unread.AskExpressionAsync();
+        await unread.RunBulkAsync();
+        unread.Status.ShouldNotBeNull();
 
         // The expression prompt: nobody to ask, then a cell without an edit, a cell with a value and one with an
         // expression (offered as the starting text); cancelling sets nothing.

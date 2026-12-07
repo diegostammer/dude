@@ -113,6 +113,11 @@ public class ToolCommandsTests
         // A data source that refuses imports; then no step named, and steps before "@import on" (also without a data source).
         (await Run("import", "on", refusedSource)).Failed.ShouldBeTrue();
         (await Run("import", "")).Failed.ShouldBeTrue();
+        foreach (var step in new[] { "x", "of", "sat", "ofX", "parsa", "targat", "executa", "unknown!" })
+        {
+            (await Run("import", step)).Message.ShouldBe(Dude.App.Localization.Loc.Instance.Format("Script.CommandUnknown", "import", step));
+        }
+
         foreach (var step in new[] { "set", "parse", "target", "execute" })
         {
             (await commands.RunAsync("import", step, On(null), Ct)).Failed.ShouldBeTrue(step);

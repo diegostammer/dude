@@ -120,6 +120,14 @@ public class CommandLineUiTests(PostgresUi pg)
         await Until(() => h.ViewModel.Confirm.IsOpen, "the question again");
         u.Click(u.Find<Avalonia.Controls.Button>("ConfirmYes"));
         await Until(() => h.Services.Connections.IsConnected(shop.Id), "the confirmed connection");
+
+        // A data source with no database of its own is asked about too.
+        var bare = h.Services.DataSources.Save(shop with { Id = Guid.NewGuid(), Name = "Bare", Database = null });
+        Launch(folder, "--data-source", "Bare");
+        await Until(() => h.ViewModel.Confirm.IsOpen, "the question about the bare data source");
+        h.ViewModel.Confirm.Message.ShouldBe(Loc.Instance.Format("CommandLine.ConfirmConnect", "Bare", Dude.App.ViewModels.ConnectionTiles.Detail(bare), string.Empty));
+        u.Click(u.Find<Avalonia.Controls.Button>("ConfirmNo"));
+        await Until(() => !h.ViewModel.Confirm.IsOpen, "the second answer");
     }
 
     [AvaloniaFact]

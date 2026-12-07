@@ -62,6 +62,26 @@ public class PowerShellToolsTests
 
     [Fact]
     [Feature("EDIT-0014")]
+    public async Task What_editor_services_write_to_standard_error_never_fills_its_pipe()
+    {
+        // A stand-in for PSES that writes far more to standard error than a pipe holds, then leaves a mark: it gets there
+        // only when its standard error is read.
+        var folder = Folder();
+        var module = Directory.CreateDirectory(Path.Combine(folder, "PowerShellEditorServices")).FullName;
+        var mark = Path.Combine(folder, "done");
+        File.WriteAllText(Path.Combine(module, "Start-EditorServices.ps1"),
+            $"1..2000 | ForEach-Object {{ [Console]::Error.WriteLine('x' * 100) }}\nSet-Content -LiteralPath {PowerShellTools.Quote(mark)} -Value done\n");
+        await using var client = PowerShellTools.StartLanguageServer(new PowerShellSetup(PowerShellForTests.Pwsh, folder), Path.Combine(folder, "logs"), folder);
+        for (var i = 0; i < 600 && !File.Exists(mark); i++)
+        {
+            await Task.Delay(100, Ct);
+        }
+
+        File.Exists(mark).ShouldBeTrue("standard error was read");
+    }
+
+    [Fact]
+    [Feature("EDIT-0014")]
     public async Task The_language_server_completes_explains_and_finds_problems()
     {
         var folder = Folder();

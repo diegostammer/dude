@@ -180,6 +180,47 @@ public class ViewHandlerEdgeTests
 
     [AvaloniaFact]
     [Feature("EDIT-0062")]
+    public void Enter_sends_a_terminal_line_a_details_row_opens_and_focus_in_a_quick_list_selects_it()
+    {
+        using var h = new Harness();
+        var factory = h.ViewModel.Factory;
+
+        // Enter in the terminal with its view model sends the line: here to no shell, which it says.
+        var terminal = new TerminalToolView { DataContext = factory.Terminal };
+        factory.Terminal.Profile = null;
+        var enter = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter };
+        terminal.FindControl<TextBox>("TerminalInput")!.RaiseEvent(enter);
+        enter.Handled.ShouldBeTrue();
+        factory.Terminal.Output.ShouldContain(Localization.Loc.Instance["Terminal.NoShell"]);
+
+        // A double-click on a row of the details pane goes to its object.
+        var details = new ExplorerDetailsView { DataContext = new ExplorerDetailsViewModel(factory.Explorer) };
+        var grid = details.FindControl<DataGrid>("Grid")!;
+        var folder = new FolderNode("Fleet");
+        var row = new DetailRow(folder, "Fleet", "Folder", "Fleet", string.Empty, null, null, string.Empty, string.Empty, string.Empty);
+        grid.ItemsSource = new[] { row };
+        grid.SelectedItem = row;
+        grid.RaiseEvent(DoubleTap(grid));
+        factory.Explorer.Selected.ShouldBe(folder);
+
+        // Focus inside a quick list's row selects that quick list; focus on the list itself selects nothing.
+        var settings = new SettingsView();
+        var quickLists = settings.FindControl<ListBox>("QuickListBox")!;
+        var quick = new QuickListRowViewModel("q", "Cmd.NewConsole", string.Empty);
+        quickLists.ItemsSource = new[] { quick };
+        var window = Show(settings);
+        quickLists.RaiseEvent(new FocusChangedEventArgs(InputElement.GotFocusEvent));
+        quickLists.SelectedItem.ShouldBeNull();
+        quickLists.ContainerFromIndex(0)!.RaiseEvent(new FocusChangedEventArgs(InputElement.GotFocusEvent));
+        quickLists.SelectedItem.ShouldBe(quick);
+        window.Close();
+
+        // An accessible name with no action key still names its title.
+        NameWith.Title.Convert("Welcome", typeof(string), null, System.Globalization.CultureInfo.InvariantCulture).ShouldBe(": Welcome");
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0062")]
     public void A_shortcut_shown_in_a_menu_is_none_for_no_text()
     {
         var gesture = Converters.Gesture;

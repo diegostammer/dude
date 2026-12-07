@@ -246,6 +246,7 @@ public class ThemeTests
         var shared = temp.Combine("shared.json");
         File.WriteAllText(shared, JsonSerializer.Serialize(Sample("Shared Theme")));
         library.Import(shared).ShouldBe(library.PathFor("Shared Theme"));
+        Path.GetFileName(library.PathFor(" My-Theme_2 (dark) ")).ShouldBe("my-theme_2--dark-" + ThemeLibrary.Extension);
 
         ThemeLibrary.Delete(renamed);
         library.List().Count.ShouldBe(2);

@@ -100,6 +100,13 @@ public class ShellWiringMoreTests
         // A data file dropped where no import opens (not on a table or schema, no import tab active) is ignored.
         h.ViewModel.OpenSettings();
         (await h.ViewModel.ImportFileAsync(null, "/tmp/rows.csv")).ShouldBeNull();
+
+        // Dropped while the import tab is active: that import reads it.
+        var rows = Path.Combine(h.Root, "rows.csv");
+        await File.WriteAllTextAsync(rows, "a,b\n1,2\n", TestContext.Current.CancellationToken);
+        h.ViewModel.Factory.Show(import);
+        (await h.ViewModel.ImportFileAsync(null, rows)).ShouldBeSameAs(import);
+        import.FilePath.ShouldBe(rows);
     }
 
     [AvaloniaFact]

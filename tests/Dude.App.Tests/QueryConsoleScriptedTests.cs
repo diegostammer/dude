@@ -726,6 +726,17 @@ public sealed class QueryConsoleScriptedTests
             target.IsChecked = true;
         }
 
+        // The panel closed and opened again (with a data source added meanwhile) keeps the checked ones.
+        console.ShowTargets = false;
+        Unreachable(h, "Added");
+        console.ShowTargets = true;
+        console.Targets.Where(t => t.IsChecked).Select(t => t.Source.Name).ShouldBe(["Down", "Scripted"]);
+        console.Targets.Single(t => t.Source.Name == "Added").IsChecked = true;
+        console.ShowTargets = false;
+        console.ShowTargets = true;
+        console.Targets.Count(t => t.IsChecked).ShouldBe(3);
+        console.Targets.Single(t => t.Source.Name == "Added").IsChecked = false;
+
         console.Text = "  ";
         await console.RunOnTargetsAsync();
         console.Output.ShouldBeEmpty();
@@ -835,6 +846,7 @@ public sealed class QueryConsoleScriptedTests
         var console = new QueryConsoleViewModel(h.Services, driver.Source(h, "shop"));
         console.ShowSnippets = true;
         await Until(() => console.Snippets.Any(s => s.Origin == SnippetOrigin.Shared), "the shared snippets");
+        console.Templates.ShouldContain(t => t.Name == "team", "shared snippets complete as templates too");
 
         // Adding: nothing written, nobody to ask, no name, a blank name; then from the selection, then the same name again.
         console.Text = "  ";

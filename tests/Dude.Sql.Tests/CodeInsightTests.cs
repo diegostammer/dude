@@ -82,6 +82,11 @@ public class CodeInsightTests
         At("SELECT 1 |", shop).ShouldBeNull();
         At("EXEC @rc|", shop).ShouldBeNull();
         At("EXEC @rc = |", shop).ShouldBeNull();
+
+        // The objects searched may be a lone routine, with no parent to match a qualified name.
+        var lone = new DbObject(ObjectKind.Function, "add_tax");
+        At("SELECT sales.add_tax(|", lone).ShouldBeNull();
+        At("SELECT add_tax(|", lone)!.Signatures.Single().Name.ShouldBe("add_tax");
     }
 
     [Fact]

@@ -167,8 +167,8 @@ public sealed partial class ReportsViewModel : SqlServerToolDocument
     {
         try
         {
-            var table = await TableAsync(sql).ConfigureAwait(true);
-            return new ReportTable(title, [.. table.Columns.Select(Header)], table.Rows);
+            var table = Localized(await TableAsync(sql).ConfigureAwait(true));
+            return new ReportTable(title, table.Columns, table.Rows);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

@@ -34,4 +34,28 @@ public class ExportEdgeTests
 
         some.Select(r => r.Single()).ShouldBe(["a", "b"]);
     }
+
+    [AvaloniaFact]
+    [Feature("IOEX-0001")]
+    public void The_options_follow_every_choice_and_several_tables_keep_their_own_names()
+    {
+        using var h = new Harness();
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Rows", Host = "localhost", PasswordSource = PasswordSource.None });
+        ExportRequest Request(string name) => new(source, name, [], _ => AsyncEnumerable.Empty<object?[]>());
+
+        // Blank formats and line ending LF, a table name of its own; then CRLF, formats given, no table name.
+        var export = new ExportViewModel(h.Services, Request("orders")) { LineEnding = "LF", DateFormat = string.Empty, NumberFormat = " ", TableName = "renamed" };
+        var options = export.Options().ShouldNotBeNull();
+        (options.LineEnding, options.DateTimeFormat, options.NumberFormat, options.TableName).ShouldBe(("\n", null, null, "renamed"));
+        export.LineEnding = "CRLF";
+        export.DateFormat = "yyyy";
+        export.NumberFormat = " 0.00 ";
+        export.TableName = string.Empty;
+        options = export.Options().ShouldNotBeNull();
+        (options.LineEnding, options.DateTimeFormat, options.NumberFormat, options.TableName).ShouldBe(("\r\n", "yyyy", "0.00", "orders"));
+
+        // Several tables: each file is named by its own table, whatever name was typed.
+        var several = new ExportViewModel(h.Services, Request("first") with { More = [Request("second")] }) { TableName = "typed" };
+        several.Options().ShouldNotBeNull().TableName.ShouldBe("first");
+    }
 }

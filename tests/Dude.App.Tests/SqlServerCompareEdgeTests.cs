@@ -6,8 +6,8 @@ using static Dude.App.Tests.ConnectionUserExtensions;
 namespace Dude.App.Tests;
 
 /// <summary>
-/// A SQL Server schema comparison between project files, without a server: a side without its data source, a project
-/// that does not build, the script named after the target project, updates applied with or without a listener, a saved
+/// A SQL Server schema comparison between project files, without a server: a side without its data source, a database
+/// that cannot be reached, a project that does not build, the script named after the target project, updates applied with or without a listener, a saved
 /// comparison of a .dacpac read back, and DacFx declined.
 /// </summary>
 public class SqlServerCompareEdgeTests
@@ -83,6 +83,35 @@ public class SqlServerCompareEdgeTests
         await compare.ApplyAsync();
         await Idle(compare);
         changed.ShouldBe([copy.FilePath]);
+    }
+
+    [AvaloniaFact]
+    [Feature("CMPR-0001")]
+    public async Task A_database_that_cannot_be_reached_is_reported_and_leaves_no_differences()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        var gone = h.Services.DataSources.Save(new Core.Connections.DataSource
+        {
+            Name = "Gone",
+            DriverId = SqlServerTools.DriverId,
+            Host = "127.0.0.1",
+            Port = 1,
+            User = "sa",
+            PasswordSource = Core.Connections.PasswordSource.None,
+            Properties = new Dictionary<string, string> { ["Connect Timeout"] = "1" },
+        });
+        var shop = Project(h.Root, "Shop", ("Tables/Orders.sql", "CREATE TABLE dbo.Orders (Id INT NOT NULL PRIMARY KEY);"));
+        var compare = h.ViewModel.OpenSqlCompare();
+        compare.Left.Kind = compare.Left.Kinds.First(k => k.Value == SchemaSideKind.Project);
+        compare.Left.File = shop.FilePath;
+        compare.Right.Kind = compare.Right.Kinds.First(k => k.Value == SchemaSideKind.Live);
+        compare.Right.Source = gone;
+        compare.Right.Schema = "shop";
+        u.Click(u.Find<Avalonia.Controls.Button>(T("SchemaCompare.Run")));
+        await Idle(compare);
+        compare.StatusIsError.ShouldBeTrue(compare.Status);
+        compare.SqlDifferences.ShouldBeEmpty();
     }
 
     [AvaloniaFact]

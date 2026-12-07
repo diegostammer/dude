@@ -243,6 +243,9 @@ public sealed partial class MySqlUsersViewModel : AdminDocument
     /// <summary>Roles the account may be given.</summary>
     public ObservableCollection<GrantChoice> Roles { get; } = [];
 
+    /// <summary>The accounts behind <see cref="Roles"/>, in the same order.</summary>
+    private readonly List<AccountItem> _roleAccounts = [];
+
     /// <summary>Asks for a name (title, suggestion); null when cancelled.</summary>
     public Func<string, string, Task<string?>>? AskName { get; set; }
 
@@ -285,6 +288,7 @@ public sealed partial class MySqlUsersViewModel : AdminDocument
         var isRole = users.Columns.ToList().FindIndex(c => c.Equals("is_role", StringComparison.OrdinalIgnoreCase));
         Accounts.Clear();
         Roles.Clear();
+        _roleAccounts.Clear();
         foreach (var row in users.Rows)
         {
             var item = new AccountItem(row[1], row[0], isRole >= 0 && row[isRole] == "Y");
@@ -296,6 +300,7 @@ public sealed partial class MySqlUsersViewModel : AdminDocument
             if (HasRoles && (item.IsRole || !IsMariaDb))
             {
                 Roles.Add(new GrantChoice(item.Label, false));
+                _roleAccounts.Add(item);
             }
         }
 
@@ -623,16 +628,12 @@ public sealed partial class MySqlUsersViewModel : AdminDocument
 
         foreach (var role in Roles.Where(r => r.IsChecked != r.WasGranted))
         {
-            var roleName = Accounts.Concat(RoleAccounts()).First(a => a.Label == role.Name);
+            var roleName = _roleAccounts[Roles.IndexOf(role)];
             statements.Add(role.IsChecked ? $"GRANT {Name(roleName)} TO {name}" : $"REVOKE {Name(roleName)} FROM {name}");
         }
 
         return statements;
     }
-
-    private IEnumerable<AccountItem> RoleAccounts() => Roles.Select(r => r.Name.Contains('@', StringComparison.Ordinal)
-        ? new AccountItem(r.Name[..r.Name.LastIndexOf('@')], r.Name[(r.Name.LastIndexOf('@') + 1)..])
-        : new AccountItem(r.Name, string.Empty, true));
 
     /// <summary>GRANT for newly ticked privileges and REVOKE for unticked ones, on <paramref name="on"/>.</summary>
     private static IEnumerable<string> GrantStatements(IEnumerable<GrantChoice> privileges, string on, string name)
