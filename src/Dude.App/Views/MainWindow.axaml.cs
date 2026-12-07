@@ -128,7 +128,7 @@ public sealed partial class MainWindow : Window
         {
             if (args.PropertyName == nameof(CommandPaletteViewModel.IsOpen) && vm.Palette.IsOpen)
             {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("PaletteQuery")?.Focus());
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("PaletteQuery")!.Focus()); // in the window's markup
             }
         };
         vm.Prompt.PropertyChanged += (_, args) =>
@@ -137,9 +137,9 @@ public sealed partial class MainWindow : Window
             {
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
-                    var box = this.FindControl<TextBox>("PromptText");
-                    box?.Focus();
-                    box?.SelectAll();
+                    var box = this.FindControl<TextBox>("PromptText")!; // in the window's markup
+                    box.Focus();
+                    box.SelectAll();
                 });
             }
         };
