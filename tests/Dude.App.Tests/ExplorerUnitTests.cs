@@ -14,6 +14,54 @@ namespace Dude.App.Tests;
 /// <summary>Unit tests of the explorer, properties and monitoring logic that end-to-end tests cannot reach cheaply.</summary>
 public class ExplorerUnitTests
 {
+    [AvaloniaFact]
+    [Feature("EXPL-0053")]
+    public async Task A_query_file_is_made_only_for_a_data_source_and_a_name_and_a_table_is_located_only_in_a_loaded_one()
+    {
+        using var h = new Harness();
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Shop", Host = "127.0.0.1", Port = 1, PasswordSource = PasswordSource.None });
+        var explorer = new ExplorerToolViewModel(h.Services);
+        explorer.Rebuild();
+        var node = explorer.Roots.OfType<DataSourceNode>().Single();
+
+        // No files tool, nothing selected, nobody to ask, a blank name: no file.
+        await explorer.NewQueryFile();
+        var files = new FilesToolViewModel(h.Services);
+        explorer.Files = files;
+        await explorer.NewQueryFile();
+        explorer.Selected = node;
+        await explorer.NewQueryFile();
+        explorer.AskText = (_, _, _) => Task.FromResult<string?>(string.Empty);
+        await explorer.NewQueryFile();
+        Directory.Exists(files.QueryFolderOf(source)).ShouldBeFalse();
+
+        // A name: the file, opened.
+        string? opened = null;
+        files.OpenFileRequested += (_, path) => opened = path;
+        explorer.AskText = (_, _, _) => Task.FromResult<string?>("report.sql");
+        await explorer.NewQueryFile();
+        opened.ShouldBe(Path.Combine(files.QueryFolderOf(source), "report.sql"));
+        File.Exists(opened).ShouldBeTrue();
+
+        // A table is not located in another data source nor in one not loaded.
+        explorer.LocateTable(Guid.NewGuid(), "public", "t").ShouldBeFalse();
+        explorer.LocateTable(source.Id, "public", "t").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_query_for_the_explorer_keeps_the_first_result_and_turns_an_error_into_an_exception()
+    {
+        var driver = new ScriptedDriver
+        {
+            Results = sql => sql == "two"
+                ? [new Dude.Sdk.Sessions.ResultSetStarted(0, []), new Dude.Sdk.Sessions.RowsChunk(0, [[1]]), new Dude.Sdk.Sessions.ResultSetStarted(1, []), new Dude.Sdk.Sessions.RowsChunk(1, [[2]])]
+                : [new Dude.Sdk.Sessions.RequestCompleted(TimeSpan.Zero, new Dude.Sdk.Sessions.ServerMessage(Dude.Sdk.Sessions.MessageSeverity.Error, "boom"), false)],
+        };
+        await using var session = await driver.OpenAsync(new Dude.Sdk.Connections.ConnectionSettings { DriverId = "scripted" }, TestContext.Current.CancellationToken);
+        (await ObjectSql.QueryAsync(session, "two", TestContext.Current.CancellationToken)).ShouldHaveSingleItem().ShouldBe([1]);
+        (await Should.ThrowAsync<InvalidOperationException>(() => ObjectSql.QueryAsync(session, "bad", TestContext.Current.CancellationToken))).Message.ShouldBe("boom");
+    }
+
     [Fact]
     public void Sessions_are_arranged_under_the_sessions_they_wait_for()
     {

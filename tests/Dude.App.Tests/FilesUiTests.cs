@@ -122,10 +122,15 @@ public class FilesUiTests(PostgresUi pg)
         u.ChooseFromMenu(u.TreeRow("monthly.sql"), T("Files.Open"));
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<FileDocumentViewModel>().Path.ShouldBe(Path.Combine(reports, "monthly.sql"));
 
-        // Renaming and deleting.
+        // Renaming (a folder left out stays left out) and deleting.
+        u.ChooseFromMenu(u.TreeRow("tmp"), T("Files.Exclude"));
         u.ChooseFromMenu(u.TreeRow("monthly.sql"), T("Files.Rename"));
         u.Answer("yearly.sql");
         File.Exists(Path.Combine(reports, "yearly.sql")).ShouldBeTrue();
+        h.Services.Settings.Current.Files.Excluded.ShouldBe([Path.Combine(reports, "tmp")]);
+        FilesOption(u, T("Files.ShowExcluded"));
+        u.ChooseFromMenu(u.TreeRow("tmp"), T("Files.Include"));
+        FilesOption(u, T("Files.ShowExcluded"));
         u.ChooseFromMenu(u.TreeRow("yearly.sql"), T("Files.Delete"));
         u.Click(u.Find<Button>("ConfirmYes"));
         File.Exists(Path.Combine(reports, "yearly.sql")).ShouldBeFalse();

@@ -336,6 +336,11 @@ public class QueryConsoleUnitTests
         tab.RevealColumn(0);
         tab.HasChanges.ShouldBeFalse();
         c.ExportResult(tab, [row]);
+        ExportRequest? request = null;
+        c.Export = r => request = r;
+        c.ExportResult(tab, [row]);
+        (await request.ShouldNotBeNull().Rows(TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken)).ShouldHaveSingleItem();
+        c.Export = null;
         var plan = new ResultTabViewModel("p", new PlanViewModel(new QueryPlan(new PlanNode("Seq Scan"), "raw", "text")), string.Empty);
         c.Results.Add(plan);
         c.SelectedResult = plan;

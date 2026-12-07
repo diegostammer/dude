@@ -97,9 +97,16 @@ public sealed class SqlServerTemplatesUiTests(SqlServerUi ms)
             u.Click(u.TreeRow("Tables like"));
             u.Click(u.Find<Button>(T("Templates.Delete")));
             h.Services.Settings.Current.ScriptTemplates.ShouldBeEmpty();
+
+            // A folder deleted with a template still in it takes the template along.
+            u.Click(u.TreeRow("Team templates"));
+            u.Click(u.Find<Button>(T("Templates.NewTemplate")));
+            u.Answer("Kept a while");
+            await Until(() => h.Services.Settings.Current.ScriptTemplates.Count == 1, "the second template");
             u.Click(u.TreeRow("Team templates"));
             u.Click(u.Find<Button>(T("Templates.Delete")));
             h.Services.Settings.Current.ScriptTemplateFolders.ShouldBeEmpty();
+            h.Services.Settings.Current.ScriptTemplates.ShouldBeEmpty();
 
             // A folder is no template to open or insert.
             u.Click(u.TreeRow("View"));
