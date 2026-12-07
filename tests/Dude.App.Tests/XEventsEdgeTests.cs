@@ -30,6 +30,18 @@ public class XEventsEdgeTests
         await viewer.StopSessionCommand.ExecuteAsync(null);
         viewer.Status.ShouldBeNull();
 
+        // Replaying with nobody to ask runs nothing; asked, master is offered when the data source names no database.
+        await viewer.ReplayCommand.ExecuteAsync(null);
+        string? offered = null;
+        viewer.AskText = (_, text) =>
+        {
+            offered = text;
+            return Task.FromResult<string?>(null);
+        };
+        await viewer.ReplayCommand.ExecuteAsync(null);
+        offered.ShouldBe("master");
+        viewer.Status.ShouldBeNull();
+
         ViewAttach.Cycle(h, () => new XEventSessionsView(), "not a document");
         ViewAttach.Cycle(h, () => new XEventViewerView(), "not a document");
     }

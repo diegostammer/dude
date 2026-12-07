@@ -105,6 +105,23 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
             compare.Status.ShouldBe(T("SqlCmp.Applied"), compare.Status);
             (await Server.ScalarAsync("SELECT COL_LENGTH('dbo.Orders', 'Note')", target)).ShouldBeNull();
             (await Server.ScalarAsync("SELECT COUNT(*) FROM dbo.Legacy", target)).ShouldBe(1);
+
+            // An update the server refuses (a unique index over duplicate rows) is reported as an error.
+            await Server.ExecuteAsync("CREATE TABLE dbo.Dup (Id INT NOT NULL); INSERT INTO dbo.Dup VALUES (1), (1);", target);
+            File.WriteAllText(project.PathOf("Tables/Dup.sql"), "CREATE TABLE dbo.Dup (Id INT NOT NULL);");
+            File.WriteAllText(project.PathOf("Tables/DupIndex.sql"), "CREATE UNIQUE INDEX IX_Dup ON dbo.Dup (Id);");
+            u.Click(u.Find<Button>(T("SchemaCompare.Run")));
+            await Idle(compare);
+            compare.SqlDifferences.Count.ShouldBeGreaterThan(1, "the index as well as the table left out");
+            u.Check(Format("SqlCmp.IncludeOne", "[dbo].[Legacy]"), false); // its rows stay
+            u.Click(u.Find<Button>(T("SqlCmp.Apply")));
+            await Idle(compare);
+            compare.StatusIsError.ShouldBeTrue(compare.Status);
+            (await Server.ScalarAsync("SELECT COUNT(*) FROM sys.indexes WHERE name = 'IX_Dup'", target)).ShouldBe(0);
+            File.Delete(project.PathOf("Tables/Dup.sql"));
+            File.Delete(project.PathOf("Tables/DupIndex.sql"));
+            await Server.ExecuteAsync("DROP TABLE dbo.Dup", target);
+
             u.Click(u.Find<Button>(T("SchemaCompare.Run")));
             await Idle(compare);
             compare.SqlDifferences.Select(d => d.Name).ShouldBe(["[dbo].[Legacy]"]);

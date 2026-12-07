@@ -146,6 +146,20 @@ public sealed class SqlServerTuningAdvisorUiTests(SqlServerTestServer server) : 
                 tool.Status.ShouldBe(tool.HintAdvice);
                 h.Screenshot("mssql-tuning-hints");
 
+                // A budget too short: the hints stop after the statement as it is, the analysis of statements slow to plan after some.
+                u.Fill(T("Tuning.HintStatement"), "WAITFOR DELAY '00:00:00.700'");
+                u.Fill(T("Tuning.HintBudget"), "1");
+                u.Click(u.Find<Button>(T("Tuning.FindHints")));
+                await Until(() => !tool.IsBusy && tool.HintTrials.Rows.Count < Dude.Tools.SqlServer.TuningAdvisor.Hints.Count, "the hints out of time");
+                tool.Status.ShouldBe(Format("Tuning.HintOutOfTime", tool.HintTrials.Rows.Count, Dude.Tools.SqlServer.TuningAdvisor.Hints.Count));
+                u.Pick(T("Tuning.Source"), T("Tuning.Source.Script"));
+                u.TypeInto(u.Find<TextBox>(T("Tuning.Workload")), string.Join("\nGO\n", Enumerable.Range(0, 200).Select(i => "SELECT COUNT(*) FROM sys.all_columns a JOIN sys.all_objects b ON b.object_id = a.object_id JOIN sys.all_parameters p ON p.object_id = b.object_id JOIN sys.all_sql_modules m ON m.object_id = b.object_id WHERE a.name LIKE N'x" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + "%'")));
+                u.Fill(T("Tuning.Budget"), "1");
+                var full = tool.Statements;
+                u.Click(u.Find<Button>(T("Tuning.Analyze")));
+                await Until(() => !tool.IsBusy && !ReferenceEquals(tool.Statements, full), "the analysis out of time");
+                tool.Status.ShouldBe(Format("Tuning.OutOfTime", tool.Statements.Rows.Count, 200));
+
                 // The data source's menu brings the same tab back.
                 (await OpenTool<TuningAdvisorViewModel>(h, u, "Tuning.Menu")).Id.ShouldBe(tool.Id);
                 await h.Services.Connections.DisconnectAllAsync();

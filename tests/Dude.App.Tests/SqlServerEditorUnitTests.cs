@@ -178,6 +178,19 @@ public class SqlServerEditorUnitTests
         explorer.AskText = (_, _) => Task.FromResult<string?>("Mine");
         await explorer.NewTemplateAsync();
         h.Services.Settings.Current.ScriptTemplates.Single().Folder.ShouldBe(ScriptTemplates.BuiltIn[0].Folder);
+
+        // The same name again (in any case) replaces it; another name, or the same name in another folder, is added.
+        explorer.Selected = explorer.Folders[0].Children[0];
+        explorer.AskText = (_, _) => Task.FromResult<string?>("MINE");
+        await explorer.NewTemplateAsync();
+        h.Services.Settings.Current.ScriptTemplates.Single().Name.ShouldBe("MINE");
+        explorer.Selected = explorer.Folders[0].Children[0];
+        explorer.AskText = (_, _) => Task.FromResult<string?>("Yours");
+        await explorer.NewTemplateAsync();
+        explorer.Selected = null;
+        explorer.AskText = (_, _) => Task.FromResult<string?>("Mine");
+        await explorer.NewTemplateAsync();
+        h.Services.Settings.Current.ScriptTemplates.Count.ShouldBe(3);
         explorer.Filter = "nothing like this";
         explorer.Folders.ShouldBeEmpty();
     }

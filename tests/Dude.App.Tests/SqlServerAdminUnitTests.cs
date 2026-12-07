@@ -255,6 +255,13 @@ public sealed class SqlServerAdminUnitTests(SqlServerUi ms)
         Under(sqlServer, s => new ObjectNode(s, "shop", lone));
         All();
         asked.ShouldBe([MsAdminViewModel.KindName, "shop", ".lone"]);
+
+        // A whole database: its tables, one of them in no schema.
+        model.Add(new DbObject(ObjectKind.Table, "top"));
+        asked.Clear();
+        Under(sqlServer, s => new DatabaseNode(s, new DbObject(ObjectKind.Database, "shop"), model));
+        explorer.OpenSqlServerDiagram();
+        asked.ShouldBe(["dbo.t,.top"]);
     }
 
     [AvaloniaFact]

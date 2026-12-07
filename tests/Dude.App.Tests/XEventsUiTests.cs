@@ -192,7 +192,7 @@ public sealed class XEventsUiTests(SqlServerTestServer server) : SqlServerToolUi
                 var viewer = (XEventViewerViewModel)h.ViewModel.Factory.ActiveDocument!;
                 viewer.Title.ShouldStartWith(Format("XEvents.ViewerTitle", name));
                 viewer.Watching.ShouldBeTrue();
-                await RunAsAsync(app, "master", "SELECT 1 AS one /* xl_first */", "SELECT COUNT(*) FROM sys.objects /* xl_second */", "SELECT 3 AS three /* xl_third */");
+                await RunAsAsync(app, "master", "SELECT 1 AS one, 2 AS two /* xl_first */", "SELECT COUNT(*) FROM sys.objects /* xl_second */", "SELECT 3 AS three /* xl_third */");
                 await RefreshUntil(u, viewer, () => viewer.Table.Rows.Count(r => r[1] == "sql_batch_completed") == 3 && viewer.Table.Rows.Any(r => r[1] == "query_post_execution_showplan"), "the events");
                 await RefreshUntil(u, viewer, () => viewer.CountersTable.Rows.Count >= 1, "a counters sample");
                 u.Click(u.Find<CheckBox>(T("XEvents.Watching")));
@@ -210,7 +210,7 @@ public sealed class XEventsUiTests(SqlServerTestServer server) : SqlServerToolUi
                 u.TypeInto(u.Find<TextBox>(T("XEvents.MergeName")), "text_and_app");
                 u.Click(u.Find<Button>(T("XEvents.Merge")));
                 var merged = viewer.Table.Columns.ToList().IndexOf("text_and_app");
-                viewer.Table.Rows.First(r => r[1] == "sql_batch_completed")[merged].ShouldBe($"SELECT 1 AS one /* xl_first */ {app}");
+                viewer.Table.Rows.First(r => r[1] == "sql_batch_completed")[merged].ShouldBe($"SELECT 1 AS one, 2 AS two /* xl_first */ {app}");
 
                 // A merge needs a new name: none, or one already shown, adds nothing.
                 var shown = viewer.Table.Columns.Count;
@@ -267,11 +267,12 @@ public sealed class XEventsUiTests(SqlServerTestServer server) : SqlServerToolUi
                 lines[0].ShouldStartWith("name,timestamp,");
                 lines[0].ShouldEndWith(",text_and_app");
                 lines[0].ShouldContain(",cpu_time,");
+                lines.ShouldContain(l => l.Contains("\"SELECT 1 AS one, 2 AS two /* xl_first */\"", StringComparison.Ordinal), "a value with a comma is quoted");
                 u.Click(u.Find<Button>(T("XEvents.SaveToTable")));
                 await u.AnswerPrompt(h, $"tempdb.dbo.{table}");
                 await Done(viewer, Format("XEvents.Saved", 3, $"tempdb.dbo.{table}"));
                 (await Rows($"SELECT batch_text FROM dbo.{table} ORDER BY [timestamp]", "tempdb")).Select(r => (string)r[0]!).ShouldBe(
-                    ["SELECT 1 AS one /* xl_first */", "SELECT COUNT(*) FROM sys.objects /* xl_second */", "SELECT 3 AS three /* xl_third */"]);
+                    ["SELECT 1 AS one, 2 AS two /* xl_first */", "SELECT COUNT(*) FROM sys.objects /* xl_second */", "SELECT 3 AS three /* xl_third */"]);
 
                 // Grouped by event, with the total duration.
                 u.Click(u.Find<Button>(T("XEvents.ClearFilters")));
@@ -310,6 +311,8 @@ public sealed class XEventsUiTests(SqlServerTestServer server) : SqlServerToolUi
                 var open = viewer.OpenDocument;
                 viewer.OpenDocument = null;
                 var before = h.ViewModel.Factory.ActiveDocument;
+                u.ClickCell(u.Find<DataGrid>(T("XEvents.Events")), viewer.Table.Rows.ToList().FindIndex(r => r[1] == "query_post_execution_showplan"), "name");
+                viewer.HasPlan.ShouldBeTrue();
                 viewer.ShowPlan();
                 await Until(() => !viewer.IsBusy, "the plan read again");
                 h.ViewModel.Factory.ActiveDocument.ShouldBe(before);

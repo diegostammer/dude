@@ -29,4 +29,37 @@ public class ActivityMonitorEdgeTests
 
         ViewAttach.Cycle(h, () => new ActivityMonitorView(), "not a document", monitor);
     }
+
+    [AvaloniaFact]
+    public async Task A_cached_plan_opens_only_where_someone_listens()
+    {
+        var driver = new ScriptedSqlServerDriver().Answer("dm_exec_query_plan", ["query_plan"], ["""<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan"><BatchSequence><Batch><Statements><StmtSimple StatementType="SELECT"><QueryPlan><RelOp NodeId="0" PhysicalOp="Constant Scan" LogicalOp="Constant Scan" /></QueryPlan></StmtSimple></Statements></Batch></BatchSequence></ShowPlanXML>"""]);
+        using var h = new Harness(s => s.Drivers.Register(driver));
+        var monitor = new ActivityMonitorViewModel(h.Services, driver.Source(h))
+        {
+            SelectedQuery = new ExpensiveListRow(new ExpensiveRow("select 1", "db", 1, 1, 1, 1, 1, 1, 1, "0x01")),
+        };
+        await monitor.ShowPlanCommand.ExecuteAsync(null);
+        monitor.StatusIsError.ShouldBeFalse(monitor.Status);
+        var opened = new List<DudeDocument>();
+        monitor.OpenDocument = opened.Add;
+        await monitor.ShowPlanCommand.ExecuteAsync(null);
+        opened.ShouldHaveSingleItem().ShouldBeOfType<SqlPlanViewModel>();
+    }
+
+    [AvaloniaFact]
+    public async Task The_picked_query_stays_picked_when_the_figures_are_read_again()
+    {
+        var driver = new ScriptedSqlServerDriver()
+            .Answer("RING_BUFFER_SCHEDULER_MONITOR", ["cpu", "waiting", "io", "batches"], [10, 0, 0, 0])
+            .Answer("CONVERT(nvarchar(130), q.plan_handle, 1)", ["handle", "text", "db", "n", "cpu", "reads", "writes", "a", "b", "c"], ["0x01", "select 1", "db", 1, 1, 1, 1, 1, 1, 1]);
+        using var h = new Harness(s => s.Drivers.Register(driver));
+        var monitor = new ActivityMonitorViewModel(h.Services, driver.Source(h));
+        await monitor.RefreshAsync();
+        monitor.StatusIsError.ShouldBeFalse(monitor.Status);
+        monitor.SelectedQuery.ShouldBeNull();
+        monitor.SelectedQuery = monitor.Queries.ShouldHaveSingleItem();
+        await monitor.RefreshAsync();
+        monitor.SelectedQuery.ShouldNotBeNull().Row.PlanHandle.ShouldBe("0x01");
+    }
 }

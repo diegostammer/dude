@@ -194,8 +194,8 @@ public sealed partial class ExplorerToolViewModel
     public void EvaluateFolderPolicies()
     {
         var folder = (FolderNode)Selected!; // the entry shows on folders
-        if (Services.DataSources.InFolder(folder.Path, recursive: true).Where(s => s.DriverId == SqlServerTools.DriverId)
-                .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList() is { Count: > 0 } servers)
+        var servers = Services.DataSources.InFolder(folder.Path, recursive: true).Where(s => s.DriverId == SqlServerTools.DriverId).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        if (servers.Count > 0)
         {
             PolicyGroupRequested(this, new PolicyGroupRequest(folder.Label, servers));
         }
