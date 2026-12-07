@@ -30,6 +30,7 @@ The audit below was checked against nuget.org on 2026-12-01. It is re-run automa
 | Shouldly | 4.3.0 | BSD-3-Clause | test assertions |
 | Testcontainers.PostgreSql | 4.17.0 | MIT | database and SSH containers for integration tests (tests only) |
 | Testcontainers | 4.17.0 | MIT | generic containers (MySQL, MariaDB and SQL Server) for integration tests (tests only) |
+| php:8-apache (Docker image) | 8.x | PHP License 3.01 (PHP), Apache-2.0 (httpd) | the web server that runs DUDE's own HTTP tunnel script in the tunnel tests (tests only; neither is shipped) |
 | Microsoft.ICU.ICU4C.Runtime | 72.1.0.3 | Unicode-3.0 (Unicode, Inc. licence, permissive) | app-local ICU for the SQL Server driver tests, which SqlClient needs on hosts in invariant-globalization mode (tests only) |
 | Verify.Avalonia | 1.4.1 | MIT | snapshot and screenshot tests |
 | Dock.Avalonia.Themes.Fluent, Dock.Model.Mvvm | 12.2.0 | MIT | docking theme and model |

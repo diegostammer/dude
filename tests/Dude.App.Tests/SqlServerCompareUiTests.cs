@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using DotNet.Testcontainers.Builders;
+using Dude.Core.Connections;
 using Dude.App.ViewModels;
 using Dude.Tools.SqlServer;
 using static Dude.App.Tests.ExplorerUserExtensions;
@@ -17,6 +19,92 @@ namespace Dude.App.Tests;
 [Collection(SqlServerToolsCollection.Name)]
 public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlServerUiTests(server)
 {
+    [AvaloniaFact]
+    [Feature("CMPR-0001", "CONN-0068")]
+    public async Task Databases_behind_an_ssh_bastion_are_compared_scripted_and_updated_through_the_tunnel()
+    {
+        // DacFx connects with the comparison's connection strings after the comparison opened them: the tunnel must stay.
+        var ct = TestContext.Current.CancellationToken;
+        var image = new ImageFromDockerfileBuilder()
+            .WithDockerfileDirectory(Path.Combine(Harness.RepoRoot, "tests", "Dude.Integration.Tests", "sshd"))
+            .WithName("dude-test-sshd:2")
+            .WithCleanUp(false)
+            .Build();
+        await image.CreateAsync(ct);
+        await using var bastion = new ContainerBuilder(image)
+            .WithName($"dude-test-ms-ssh-{Guid.NewGuid():N}"[..25])
+            .WithPortBinding(22, true)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server listening"))
+            .Build();
+        await bastion.StartAsync(ct);
+        var left = await Server.NewDatabaseAsync("sshl", "CREATE TABLE dbo.Orders (Id INT NOT NULL PRIMARY KEY, Note NVARCHAR(40) NULL);");
+        var right = await Server.NewDatabaseAsync("sshr", "CREATE TABLE dbo.Orders (Id INT NOT NULL PRIMARY KEY);");
+        var (h, u, _, _) = Open();
+        using var _ = h;
+        try
+        {
+            h.Services.TrustHostKey = (_, _) => true;
+            var source = h.Services.DataSources.Save(new DataSource
+            {
+                Name = "Behind",
+                DriverId = "sqlserver",
+                Host = Server.IpAddress,
+                Port = 1433,
+                User = "sa",
+                PasswordSource = PasswordSource.Saved,
+                Ssh = new SshSettings
+                {
+                    Enabled = true,
+                    UseSshConfig = false,
+                    Hops = [new SshHop { Host = bastion.Hostname, Port = bastion.GetMappedPublicPort(22), User = "tunnel", Auth = SshAuth.Password }],
+                },
+            });
+            h.Services.Secrets.Set(source.SecretKey, SqlServerTestServer.SaPassword);
+            h.Services.Secrets.Set(source.SshSecretKey(0), SshUi.SshPassword);
+
+            var compare = h.ViewModel.OpenSqlCompare();
+            foreach (var (side, database) in new[] { (T("SchemaCompare.Source"), left), (T("SchemaCompare.Target"), right) })
+            {
+                u.Pick(Format("SchemaCompare.SideKind", side), T("SchemaCompare.Live"));
+                u.Pick(Format("SchemaCompare.SideSource", side), "Behind");
+                u.TypeInto(Format("SchemaCompare.SideSchema", side), database);
+            }
+
+            u.Click(u.Find<Button>(T("SchemaCompare.Run")));
+            await Idle(compare);
+            compare.StatusIsError.ShouldBeFalse(compare.Status);
+            compare.SqlDifferences.Select(d => d.Name).ShouldBe(["[dbo].[Orders]"]);
+            h.Services.Connections.SshTunnels.Count.ShouldBe(1, "the comparison keeps its tunnel");
+
+            // The script and the update connect again, through the same tunnel.
+            u.Click(u.Find<Button>(T("SqlPub.GenerateScript")));
+            await Idle(compare);
+            compare.Script.ShouldContain("[Note]");
+            u.Click(u.Find<Button>(T("SqlCmp.Apply")));
+            await Idle(compare);
+            compare.Status.ShouldBe(T("SqlCmp.Applied"));
+            (await Server.ScalarAsync("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Orders') AND name = 'Note'", right)).ShouldBe(1);
+
+            // Compared again: the new comparison's tunnel takes over; closing the tab closes it.
+            u.Click(u.Find<Button>(T("SchemaCompare.Run")));
+            await Idle(compare);
+            compare.Status.ShouldBe(T("SchemaCompare.Same"));
+            h.Services.Connections.SshTunnels.Count.ShouldBe(1);
+            u.RunCommand("Cmd.Tunnels");
+            var tunnels = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<TunnelsViewModel>();
+            u.Click(T("Tunnels.Refresh"));
+            tunnels.Tunnels.ShouldHaveSingleItem().Target.ShouldBe($"{Server.IpAddress}:1433");
+            h.ViewModel.Factory.CloseDockable(tunnels);
+            h.ViewModel.Factory.CloseDockable(compare);
+            await Until(() => h.Services.Connections.SshTunnels.Count == 0, "the comparison's tunnel to close");
+        }
+        finally
+        {
+            await Server.DropDatabaseAsync(left);
+            await Server.DropDatabaseAsync(right);
+        }
+    }
+
     [AvaloniaFact]
     [Feature("CMPR-0001", "CMPR-0002", "CMPR-0003", "CMPR-0004", "CMPR-0005", "CMPR-0006", "CMPR-0086", "CMPR-0087", "CMPR-0088", "COLB-0004", "COLB-0070")]
     public async Task Projects_databases_and_dacpacs_are_compared_grouped_excluded_scripted_applied_and_saved()
