@@ -812,4 +812,17 @@ public sealed partial class MsAdminViewModel : AdminDocument
 
     [RelayCommand]
     public void CloseResults() => Results = TextTable.Empty;
+
+    /// <summary>Shows the lines a native tool wrote, as the run's result.</summary>
+    public void ShowOutput(IReadOnlyList<string> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        Results = new TextTable(["output"], [.. lines.Select(l => new[] { l })]);
+    }
+
+    /// <summary>Whether DUDE runs on Windows (the native tools' paths and quoting).</summary>
+    public bool OnWindows => Services.Platform.Os == Dude.Core.Platform.OsFamily.Windows;
+
+    /// <summary>Runs a native tool's process, each output line given to <paramref name="line"/>; its exit code.</summary>
+    public Task<int> RunProcess(Dude.Tools.Backup.ProcessPlan plan, Action<string> line) => Dude.Tools.Backup.ProcessRunner.RunAsync(plan, line);
 }

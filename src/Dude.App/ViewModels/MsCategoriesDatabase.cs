@@ -1,4 +1,5 @@
 using Dude.App.Localization;
+using Dude.Tools.SqlServer;
 using static Dude.App.ViewModels.MsSql;
 
 namespace Dude.App.ViewModels;
@@ -163,7 +164,10 @@ public static partial class MsCategories
                 new("Explorer.Statistics") { Form = (vm, r) => NewStatistics(vm, r.Name) },
                 new("Ms.A.NewIndex") { Form = (vm, r) => NewIndex(vm, r.Name) },
                 new("Ms.A.FullTextIndex") { Form = (vm, r) => FullTextIndex(vm, r.Name) },
+                new("Ms.A.BcpExport") { Form = (vm, r) => Task.FromResult(BcpForm(vm, BcpDirection.Out, r.Name)) },
+                new("Ms.A.BcpImport") { Form = (vm, r) => Task.FromResult(BcpForm(vm, BcpDirection.In, r.Name)) },
             ],
+            Tools = [new MsTool("Ms.A.BcpQuery") { Form = vm => Task.FromResult(BcpForm(vm, BcpDirection.QueryOut, null)) }],
         },
         new("indexes", true, """
             SELECT CONCAT(OBJECT_SCHEMA_NAME(i.object_id), '.', OBJECT_NAME(i.object_id), '.', i.name) AS name, i.type_desc AS type,

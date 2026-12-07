@@ -42,6 +42,9 @@ public class SqlServerTestServer : IAsyncLifetime
     public string IpAddress => External is null ? _container!.IpAddress
         : Environment.GetEnvironmentVariable("DUDE_TEST_MSSQL_IP") ?? throw new InvalidOperationException("Set DUDE_TEST_MSSQL_IP to the external server's container address.");
 
+    /// <summary>The name of the server's container (null for an external server).</summary>
+    public string? ContainerName => _container?.Name.TrimStart('/');
+
     /// <summary>The server's major version (14 = 2017 … 17 = 2025).</summary>
     public int Major { get; private set; }
 
