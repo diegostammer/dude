@@ -108,6 +108,7 @@ public sealed class ModelingTests
         ModelEditing.AddTable(model, schema).Name.ShouldBe("table2");
         ModelEditing.AddView(schema).Name.ShouldBe("view1");
         ModelEditing.AddRoutineGroup(schema).Name.ShouldBe("routines1");
+        ModelEditing.AddRoutineGroup(schema).Name.ShouldBe("routines2");
 
         // Identifying 1:1 to a table without a primary key: the parent gets one; the key joins the child's primary key.
         var parent = new ModelTable { Name = "parent", Columns = [new() { Name = "id" }] };
@@ -124,6 +125,12 @@ public sealed class ModelingTests
         var bare = new ModelTable { Name = "bare" };
         schema.Tables.Add(bare);
         ModelEditing.Relate(model, RelationshipKind.OneToOne, schema, bare, schema, new ModelTable { Name = "lonely" });
+
+        // A primary key without columns is replaced; the parent's other indexes stay.
+        var keyless = new ModelTable { Name = "keyless" };
+        keyless.Indexes.AddRange([new ModelIndex { Name = "PRIMARY", Kind = IndexKind.Primary }, new ModelIndex { Name = "ix" }]);
+        ModelEditing.Relate(model, RelationshipKind.OneToMany, schema, bare, schema, keyless);
+        keyless.Indexes.Select(i => (i.Name, i.Columns.Count)).ShouldBe([("PRIMARY", 1), ("ix", 0)]);
 
         // Many-to-many: an associative table with identifying keys to both sides, in another schema too.
         var other = new ModelSchema { Name = "other" };
@@ -507,6 +514,21 @@ public sealed class ModelingTests
         var foreignKey = new ModelTable { Name = "f", Columns = [new() { Name = "a", Type = "INT" }], ForeignKeys = [new() { Name = "k", Columns = ["a"], ReferencedTable = "f", ReferencedColumns = ["a"] }] };
         var lone = new DataModel { Schemas = [new() { Name = "x", Tables = [foreignKey] }] };
         ModelValidation.Validate(lone, ["INT"]).Select(i => i.Code).ShouldBe(["NoPrimaryKey", "ForeignKeyNotIndexed"]);
+
+        // A full-text index does not make an index on its columns redundant; an index shorter than a key does not cover it.
+        var wide = new ModelTable
+        {
+            Name = "w",
+            Columns = [new() { Name = "a", Type = "INT" }, new() { Name = "b", Type = "INT" }, new() { Name = "c", Type = "INT" }],
+            Indexes =
+            [
+                new() { Name = "PRIMARY", Kind = IndexKind.Primary, Columns = [new() { Column = "c" }] },
+                new() { Name = "ix", Columns = [new() { Column = "a" }] },
+                new() { Name = "ft", Kind = IndexKind.FullText, Columns = [new() { Column = "a" }] },
+            ],
+            ForeignKeys = [new() { Name = "k", Columns = ["a", "b"], ReferencedTable = "w", ReferencedColumns = ["c", "c"] }],
+        };
+        ModelValidation.Validate(new DataModel { Schemas = [new() { Name = "x", Tables = [wide] }] }, ["INT"]).Select(i => i.Code).ShouldBe(["ForeignKeyNotIndexed"]);
     }
 
     [Fact]
@@ -595,6 +617,8 @@ public sealed class ModelingTests
         shop.Add(new DbObject(ObjectKind.Procedure, "p") { Source = "CREATE PROCEDURE p() SELECT 1" });
         shop.Add(new DbObject(ObjectKind.Procedure, "q") { Routine = new RoutineDetails("", null) });
         shop.Add(new DbObject(ObjectKind.Table, "plain"));
+        shop.Add(new DbObject(ObjectKind.Table, "internal") { IsSystem = true });
+        catalog.Add(new DbObject(ObjectKind.Table, "outside")); // not in a schema
         var importable = CatalogImport.Importable(catalog).ToList();
         importable.Select(o => o.Name).ShouldBe(["orders", "plain", "v", "empty", "f", "p", "q"], ignoreOrder: true);
 

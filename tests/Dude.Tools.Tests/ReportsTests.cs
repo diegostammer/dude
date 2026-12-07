@@ -222,6 +222,7 @@ public sealed class ReportsTests(SqlServerTestServer server)
             <ReportParameter Name="B"><DataType>Boolean</DataType></ReportParameter></ReportParameters></Report>
             """);
         bare.Parameters[0].Prompt.ShouldBe("I");
+        RdlReport.Parse("Untyped", """<Report><ReportParameters><ReportParameter Name="S" /></ReportParameters></Report>""").Parameters.ShouldHaveSingleItem().DataType.ShouldBe("String");
         var set = bare.DataSets.ShouldHaveSingleItem();
         bare.Sql(set, new Dictionary<string, string?> { ["I"] = "x", ["F"] = "1.5", ["B"] = "1" }).ShouldBe(
             "DECLARE @n nvarchar(4000) = N'';\nDECLARE @i bigint = NULL;\nDECLARE @f float = 1.5;\nDECLARE @b bit = 1;\nDECLARE @u nvarchar(4000) = NULL;\nSELECT 1");
