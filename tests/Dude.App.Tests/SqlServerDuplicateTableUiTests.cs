@@ -111,6 +111,11 @@ public sealed class SqlServerDuplicateTableUiTests(SqlServerUi ms)
             await Done(h, "ADD note nvarchar(40) NULL");
             (await ms.ScalarAsync("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.customers_empty') AND name = 'note'", db)).ShouldBe(1);
 
+            // The explorer reloads the database after the change (the notice comes first): the table is dropped only once
+            // the reloaded tree shows it, or the reload would not find it.
+            await Until(() => h.Nodes().OfType<Dude.App.ViewModels.ObjectNode>().Any(n => n.Model.Name == "customers_empty" && n.Model.Children.Any(c => c.Name == "note"))
+                && Shown(u, "customers_empty"), "the reloaded table");
+
             // A table that went away meanwhile: the error is reported, nothing is created.
             await ms.SqlAsync("DROP TABLE dbo.customers_empty", db);
             Change(u, "customers_empty", "Explorer.DuplicateTable");
