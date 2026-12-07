@@ -354,6 +354,10 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
             u.Click(u.Find<Button>(T("Dac.Copy")));
             await Idle(dac);
             dac.Status.ShouldBe(T("SqlTools.NoTarget"));
+            dac.TargetSource = null; // no server picked either
+            u.Click(u.Find<Button>(T("Dac.Copy")));
+            await Idle(dac);
+            dac.Status.ShouldBe(T("SqlTools.NoTarget"));
             u.Pick(T("Dac.TargetSource"), "Ms");
             u.TypeInto(T("Dac.TargetDatabase"), copied);
             u.Check(T("Dac.CopyLogins"), false);
