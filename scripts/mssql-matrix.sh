@@ -3,7 +3,7 @@
 #   scripts/mssql-matrix.sh [image ...]      (default: all images below)
 # Results go to artifacts/mssql-matrix.md (failure details to artifacts/mssql-matrix/<image>.log); the script fails if
 # any image fails. Skipped tests (a feature the version lacks) do not count as failures. Each container is capped at
-# 1.5 GB (MSSQL_MEMORY_LIMIT_MB in the fixture); the images are large (1.5-2.5 GB each) and not part of ci-local.sh.
+# 1.5 GB (MSSQL_MEMORY_LIMIT_MB in the fixture); the images are large (1.5-2.5 GB each); ci-local.sh runs 2017 and 2025, or every image with --full-matrix.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSBUILDDISABLENODEREUSE=1 DOTNET_gcServer=0
