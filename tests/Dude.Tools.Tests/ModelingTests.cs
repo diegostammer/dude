@@ -195,6 +195,13 @@ public sealed class ModelingTests
         group.Routines.ShouldBeEmpty();
         ModelEditing.Delete(model, view.Id).ShouldBeTrue();
         ModelEditing.Delete(model, type.Id).ShouldBeTrue();
+        var sequence = new ModelSequence { Name = "order_no" };
+        var synonym = new ModelSynonym { Name = "purchases" };
+        schema.Sequences.Add(sequence);
+        schema.Synonyms.Add(synonym);
+        ModelEditing.Delete(model, sequence.Id).ShouldBeTrue();
+        ModelEditing.Delete(model, synonym.Id).ShouldBeTrue();
+        (schema.Sequences.Count, schema.Synonyms.Count).ShouldBe((0, 0));
         ModelEditing.Delete(model, "nothing").ShouldBeFalse();
         ModelEditing.Delete(model, schema.Id).ShouldBeTrue();
         model.Schemas.ShouldBeEmpty();

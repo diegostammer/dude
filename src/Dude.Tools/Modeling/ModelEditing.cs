@@ -297,6 +297,8 @@ public static partial class ModelEditing
 
             found |= schema.Views.RemoveAll(v => v.Id == id) > 0;
             found |= schema.RoutineGroups.RemoveAll(g => g.Id == id) > 0;
+            found |= schema.Sequences.RemoveAll(q => q.Id == id) > 0;
+            found |= schema.Synonyms.RemoveAll(y => y.Id == id) > 0;
             if (schema.Routines.FirstOrDefault(r => r.Id == id) is { } routine)
             {
                 schema.Routines.Remove(routine);
