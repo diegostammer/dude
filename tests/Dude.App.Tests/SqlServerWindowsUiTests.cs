@@ -54,7 +54,7 @@ public sealed class SqlServerWindowsUiTests(SqlServerUi ms)
         }
 
         // Elsewhere the option is not offered; a data source that has it keeps it, among the other properties.
-        using var linux = new Harness();
+        using var linux = new Harness(platform: new LinuxHost());
         var user = new User(linux);
         linux.Services.DataSources.Save(new DataSource { Name = "FromWindows", DriverId = "sqlserver", Host = "localhost", Properties = { [SqlServerDriverNames.SharedMemory] = "true" } });
         user.ChooseFromMenu(user.TreeRow("FromWindows"), T("Explorer.Edit"));
@@ -175,7 +175,8 @@ public sealed class SqlServerWindowsUiTests(SqlServerUi ms)
         await u.ExpandSource(h, "Live");
         Open("Live");
         await Until(() => h.ViewModel.Prompt.IsOpen, "the folder question");
-        h.ViewModel.Prompt.Text.ShouldBe("/var/opt/mssql/log");
+        var log = (string)(await ms.ScalarAsync("SELECT CAST(SERVERPROPERTY('ErrorLogFileName') AS nvarchar(4000))", "master"))!;
+        h.ViewModel.Prompt.Text.ShouldBe(log.StartsWith('/') ? "/var/opt/mssql/log" : log[..log.LastIndexOf('\\')], "the folder of the server's current log, on this computer");
         u.Press(Avalonia.Input.PhysicalKey.Escape);
         await h.Services.Connections.DisconnectAllAsync();
     }
@@ -184,7 +185,7 @@ public sealed class SqlServerWindowsUiTests(SqlServerUi ms)
     [Feature("EXPL-0217")]
     public async Task A_share_path_is_refused_where_only_windows_opens_shares()
     {
-        using var h = new Harness();
+        using var h = new Harness(platform: new LinuxHost());
         var u = new User(h);
         h.Services.DataSources.Save(new DataSource { Name = "WinBox", DriverId = "sqlserver", Host = "winbox", Port = 1 });
         u.ChooseFromSubmenu(u.TreeRow("WinBox"), T("Explorer.AdminMenu"), T("MsLog.OpenOffline"));

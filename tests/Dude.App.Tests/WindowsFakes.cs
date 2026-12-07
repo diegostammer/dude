@@ -17,6 +17,20 @@ public sealed class WindowsHost : IPlatform
     public bool FileExists(string path) => File.Exists(path);
 }
 
+/// <summary>This machine, said to be Linux: what DUDE offers only on Windows stays hidden, even when the tests run on Windows.</summary>
+public sealed class LinuxHost : IPlatform
+{
+    public OsFamily Os => OsFamily.Linux;
+
+    public string AppDirectory => AppContext.BaseDirectory;
+
+    public string HomeDirectory => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    public string? GetEnvironmentVariable(string name) => Environment.GetEnvironmentVariable(name);
+
+    public bool FileExists(string path) => File.Exists(path);
+}
+
 /// <summary>The client aliases a Windows registry would hold (name and value, both registry views in turn).</summary>
 public sealed class FakeAliasRegistry(params (string Name, string Value)[] values) : IClientAliasReader
 {
