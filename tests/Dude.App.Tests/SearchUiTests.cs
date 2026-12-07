@@ -151,6 +151,11 @@ public class SearchUiTests(PostgresUi pg)
             u.Click(u.Find<Button>(T("Search.FindData")));
             await Until(() => !find.IsBusy, "the exact search");
             find.Results.Select(r => (r.Column, r.Count)).ShouldBe([("body", 1L), ("code", 1L)]);
+            u.Check(T("Search.CaseSensitive"));
+            u.Click(u.Find<Button>(T("Search.FindData")));
+            await Until(() => !find.IsBusy, "the exact case-sensitive search");
+            find.Results.Select(r => (r.Column, r.Count)).ShouldBe([("body", 1L)]);
+            u.Check(T("Search.CaseSensitive"), false);
             u.Pick(T("Search.Mode"), "StartsWith");
             u.Click(u.Find<Button>(T("Search.FindData")));
             await Until(() => !find.IsBusy, "the starts-with search");
