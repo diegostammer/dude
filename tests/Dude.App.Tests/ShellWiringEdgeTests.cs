@@ -35,6 +35,8 @@ public class ShellWiringEdgeTests
         var choices = console.OtherTexts!().ToList();
         choices.Count.ShouldBe(3, "the other console and both files; not the audit log");
         choices.Select(c => c.Title).ShouldContain(other.Title);
+        choices.Single(c => c.Title == other.Title).Text().ShouldBe(other.Text);
+        choices.Single(c => c.Title == files.Single(f => f.Path == sql).Title).Text().ShouldBe("SELECT 1; -- TODO one");
 
         // Saving asks the platform's chooser when there is one.
         h.ViewModel.FileDialogs = null;

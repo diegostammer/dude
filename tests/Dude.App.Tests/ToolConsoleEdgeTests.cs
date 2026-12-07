@@ -29,6 +29,13 @@ public class ToolConsoleEdgeTests(PostgresUi pg)
         await h.ViewModel.DebugFromConsoleAsync();
         Posted(NotificationSeverity.Warning).ShouldBeTrue();
 
+        // An empty console has no statement and calls nothing.
+        console.Text = string.Empty;
+        console.CurrentStatement.ShouldBeNull();
+        await h.ViewModel.DebugFromConsoleAsync();
+        h.Services.Notifications.History.Count(n => n.Severity == NotificationSeverity.Warning).ShouldBe(2);
+        console.Text = "SELECT no_such_routine(1);";
+
         // A server that does not answer: debugging and inspecting say why.
         var gone = h.Services.DataSources.Save(new DataSource { Name = "Gone", Host = "127.0.0.1", Port = 1, Database = "db", PasswordSource = PasswordSource.None });
         var lost = h.ViewModel.OpenConsole(gone);
