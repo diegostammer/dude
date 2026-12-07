@@ -30,6 +30,40 @@ point the tests elsewhere:
 | `DUDE_PWSH` | the `pwsh` executable | `pwsh` on the PATH, else `.tools/powershell/pwsh` |
 | `DUDE_PSES` | the unzipped PSES release (holds `PowerShellEditorServices/Start-EditorServices.ps1`) | `.tools/pses` |
 
+### Live tests on Windows
+
+Some SQL Server features exist only on Windows (Integration Services and its catalog, Analysis Services job steps,
+WMI alerts, the data collector, Machine Learning Services with Python, policy jobs) or need a Windows client (the
+registry's client aliases, WMI service state, administrative shares, shared memory). Their live tests run only when
+`DUDE_TEST_MSSQL_WINDOWS` holds a connection string to SQL Server on Windows, and skip otherwise:
+
+| Class | Where it runs |
+|---|---|
+| `Dude.Tools.Tests.MicrosoftLiveTests` (WMI alert, SSIS/SSAS job steps, data collector) | any client, SQL login |
+| `Dude.Tools.Tests.MicrosoftLiveTests` (SSIS catalog) | Windows authentication: the catalog refuses SQL logins |
+| `Dude.App.Tests.WindowsLiveTests` (policy health, Python, PREDICT) | any client |
+| `Dude.App.Tests.WindowsLiveTests` (registry aliases, WMI, administrative share) | a Windows computer |
+| `Dude.App.Tests.SqlServerWindowsUiTests` | anywhere (a Linux container); on Windows with `DUDE_TEST_MSSQL_SERVER` |
+| `Dude.Drivers.SqlServer.Tests.WindowsServerTests` (shared memory) | the Windows computer of the server |
+
+`scripts/windows-live.sh` runs them all against a VirtualBox VM with SQL Server 2022 on Windows Server, from WSL:
+
+```sh
+DUDE_WINDOWS_ENV=~/private/mssql-windows.env scripts/windows-live.sh   # --wsl-only or --vm-only for one half
+```
+
+The env file (never in the repository) sets `SA_PASSWORD`, `VM_NAME` and `VM_PASSWORD` (and optionally `VM_USER`,
+`WINDOWS_PORT`, default 14333, and `WINDOWS_HOST`, default the WSL gateway). The script runs the server-side classes
+from WSL over TCP to the host port forwarded to the VM's 1433, then copies the built test folders into the VM through
+VirtualBox guest control and runs the Windows-client classes there (installing the .NET 10 SDK in the VM on first
+use). It skips with a message when the env file, the server or the VM is missing. Logs, passwords masked, go to
+`artifacts/windows-live/`.
+
+The VM needs, besides the engine and Agent: Integration Services with the SSISDB catalog (CLR enabled, the catalog
+made through the `Microsoft.SqlServer.Management.IntegrationServices` API); Machine Learning Services with Python 3.10
+and Microsoft's `revoscalepy` set up as Microsoft documents for SQL Server 2022 (`RegisterRext.exe /configure`,
+`external scripts enabled`, a restart); and its `BUILTIN\Administrators` group as sysadmin.
+
 ## Packages
 
 ```sh
