@@ -18,6 +18,10 @@
     <ProjectReference Include="../Dude.Sql/Dude.Sql.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- DUDE's HTTP tunnel script, written out for the user to upload (HttpTunnels.Script). -->
+    <EmbeddedResource Include="Connections/dude-tunnel.php" LogicalName="Dude.Core.Connections.dude-tunnel.php" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Dude.Core.Tests" />
   </ItemGroup>
 </Project>

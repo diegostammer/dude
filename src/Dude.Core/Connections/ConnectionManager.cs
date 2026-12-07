@@ -402,6 +402,12 @@ public sealed class ConnectionManager(
             tunnels.Add(tunnel);
             (host, port) = (tunnel.Host, tunnel.Port);
         }
+        else if (effective.HttpTunnel.Enabled)
+        {
+            var tunnel = await HttpTunnels.OpenAsync(HttpRequest(source, effective, variables), host, port, cancellationToken).ConfigureAwait(false);
+            tunnels.Add(tunnel);
+            (host, port) = (tunnel.Host, tunnel.Port);
+        }
         else if (ProxyFor(source, effective, effective.Transport == Transport.Socket ? null : host) is var proxy && proxy.Proxy.Kind != ProxyKind.None)
         {
             var tunnel = Tunnels.OpenProxy(proxy.Proxy, proxy.Password, host, port);
@@ -727,6 +733,51 @@ public sealed class ConnectionManager(
         };
     }
 
+    /// <summary>Key of the token of a data source's HTTP tunnel in the secret store.</summary>
+    public static string HttpTunnelTokenKey(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return $"{source.SecretPrefix}:http-tunnel:token";
+    }
+
+    /// <summary>Key of the HTTP authentication password of a data source's HTTP tunnel in the secret store.</summary>
+    public static string HttpTunnelPasswordKey(DataSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return $"{source.SecretPrefix}:http-tunnel:password";
+    }
+
+    /// <summary>
+    /// Asks the HTTP tunnel script of a data source whether it can reach the database server (the "Test tunnel"
+    /// button): returns the script's PHP version, or throws a <see cref="ConnectionException"/> saying what failed.
+    /// </summary>
+    public async Task<string> CheckHttpTunnelAsync(DataSource source, DataSourceStore? store = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        source = source.WithActiveVariant();
+        var effective = ServerAliases.Apply(Effective(source, store), Aliases());
+        var variables = new ConnectionVariables(platform, effective, WorkspaceDirectory);
+        var port = effective.Port ?? drivers.Get(effective.DriverId).Info.DefaultPort;
+        return await HttpTunnels.CheckAsync(HttpRequest(source, effective, variables), variables.Expand(effective.Host)!, port, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The HTTP tunnel of a data source with its secrets, and the proxy for its requests (its own, else the default for the web server).</summary>
+    private HttpTunnelRequest HttpRequest(DataSource original, DataSource effective, ConnectionVariables variables)
+    {
+        var settings = effective.HttpTunnel with { Url = variables.Expand(effective.HttpTunnel.Url)! };
+        var server = Uri.TryCreate(settings.Url.Trim(), UriKind.Absolute, out var url) ? url.Host : settings.Url;
+        var proxy = ProxyFor(original, effective, server);
+        return new HttpTunnelRequest
+        {
+            Settings = settings,
+            Token = secrets.Get(HttpTunnelTokenKey(original)),
+            Password = secrets.Get(HttpTunnelPasswordKey(original)),
+            Proxy = proxy.Proxy,
+            ProxyPassword = proxy.Password,
+            Timeout = TimeSpan.FromSeconds(effective.ConnectTimeoutSeconds > 0 ? effective.ConnectTimeoutSeconds : 15),
+        };
+    }
+
     /// <summary>Key of the password of a data source's TLS client key in the secret store.</summary>
     public static string TlsKeySecretKey(DataSource source)
     {
@@ -741,7 +792,8 @@ public sealed class ConnectionManager(
         var effective = source;
         if (store?.NetworkProfile(source.NetworkProfileId) is { } network)
         {
-            effective = effective with { Ssh = network.Ssh, Proxy = network.Proxy, Tunnel = network.Tunnel };
+            // The profile covers the whole route: the data source's own HTTP tunnel is not used with it.
+            effective = effective with { Ssh = network.Ssh, Proxy = network.Proxy, Tunnel = network.Tunnel, HttpTunnel = new() };
         }
 
         if (store?.CredentialProfile(source.CredentialProfileId) is { } credential)

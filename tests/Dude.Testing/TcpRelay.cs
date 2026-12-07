@@ -30,6 +30,9 @@ public sealed class TcpRelay : IAsyncDisposable
     /// <summary>When set, a connection is cut (instead of passing the data on) once its client sends these bytes.</summary>
     public byte[]? CutOnBytes { get; set; }
 
+    /// <summary>When set, new connections are closed at once (with <see cref="Cut"/>, the server looks gone).</summary>
+    public bool Refusing { get; set; }
+
     /// <summary>Cuts a connection when its client sends <paramref name="text"/>, as UTF-16 (SQL Server's TDS) or UTF-8 (PostgreSQL).</summary>
     public void CutOnText(string text, bool utf16) => CutOnBytes = (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(text);
 
@@ -59,6 +62,12 @@ public sealed class TcpRelay : IAsyncDisposable
             catch (Exception e) when (e is OperationCanceledException or SocketException or ObjectDisposedException)
             {
                 return;
+            }
+
+            if (Refusing)
+            {
+                client.Close();
+                continue;
             }
 
             var server = new Socket(SocketType.Stream, ProtocolType.Tcp);
