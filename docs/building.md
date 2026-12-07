@@ -62,7 +62,9 @@ use). It skips with a message when the env file, the server or the VM is missing
 The VM needs, besides the engine and Agent: Integration Services with the SSISDB catalog (CLR enabled, the catalog
 made through the `Microsoft.SqlServer.Management.IntegrationServices` API); Machine Learning Services with Python 3.10
 and Microsoft's `revoscalepy` set up as Microsoft documents for SQL Server 2022 (`RegisterRext.exe /configure`,
-`external scripts enabled`, a restart); and its `BUILTIN\Administrators` group as sysadmin.
+`external scripts enabled`, a restart); its `BUILTIN\Administrators` group as sysadmin; and a current cumulative
+update (on 2022 RTM the data collector's T-SQL collection sets fail in their Generate T-SQL Package task with "The
+given key was not present in the dictionary", fixed in CU4).
 
 ## Packages
 
