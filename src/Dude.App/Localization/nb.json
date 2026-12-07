@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Ta med",
   "SqlCmp.IncludeOne": "Ta med {0}",
   "SqlCmp.Incomplete": "Velg begge sider først (en fil, eller en datakilde og en database).",
+  "SqlCmp.MissingSource": "{0}: datakilden «{1}» som sammenligningen ble lagret med, finnes ikke lenger. Velg en datakilde.",
   "SqlCmp.NoSchema": "(intet skjema)",
   "SqlCmp.NotApplied": "Ingenting ble endret.",
   "SqlCmp.Open": "Åpne sammenligning…",

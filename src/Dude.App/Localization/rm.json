@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Includer",
   "SqlCmp.IncludeOne": "Includer {0}",
   "SqlCmp.Incomplete": "Tscherna l’emprim omaduas varts (ina datoteca, u ina funtauna da datas ed ina banca da datas).",
+  "SqlCmp.MissingSource": "{0}: la funtauna da datas «{1}» cun la quala questa cumparegliaziun è vegnida memorisada n’exista betg pli. Tschernai ina funtauna da datas.",
   "SqlCmp.NoSchema": "(nagin schema)",
   "SqlCmp.NotApplied": "Nagut n’è vegnì midà.",
   "SqlCmp.Open": "Avrir ina cumparegliaziun…",

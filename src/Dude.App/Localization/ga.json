@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Cuir san áireamh",
   "SqlCmp.IncludeOne": "Cuir {0} san áireamh",
   "SqlCmp.Incomplete": "Roghnaigh an dá thaobh ar dtús (comhad, nó foinse sonraí agus bunachar sonraí).",
+  "SqlCmp.MissingSource": "{0}: níl an fhoinse sonraí “{1}” ar sábháladh an chomparáid seo léi ann a thuilleadh. Roghnaigh foinse sonraí.",
   "SqlCmp.NoSchema": "(gan scéimre)",
   "SqlCmp.NotApplied": "Níor athraíodh aon rud.",
   "SqlCmp.Open": "Oscail comparáid…",

@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "含める",
   "SqlCmp.IncludeOne": "{0} を含める",
   "SqlCmp.Incomplete": "先に両側を選択してください (ファイル、またはデータソースとデータベース)。",
+  "SqlCmp.MissingSource": "{0}: この比較の保存時に使われたデータ ソース「{1}」は存在しなくなりました。データ ソースを選択してください。",
   "SqlCmp.NoSchema": "(スキーマなし)",
   "SqlCmp.NotApplied": "何も変更されませんでした。",
   "SqlCmp.Open": "比較を開く…",

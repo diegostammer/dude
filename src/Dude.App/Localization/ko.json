@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "포함",
   "SqlCmp.IncludeOne": "{0} 포함",
   "SqlCmp.Incomplete": "먼저 양쪽을 선택하세요(파일, 또는 데이터 원본과 데이터베이스).",
+  "SqlCmp.MissingSource": "{0}: 이 비교를 저장할 때 사용한 데이터 원본 “{1}”이(가) 더 이상 없습니다. 데이터 원본을 선택하세요.",
   "SqlCmp.NoSchema": "(스키마 없음)",
   "SqlCmp.NotApplied": "변경된 내용이 없습니다.",
   "SqlCmp.Open": "비교 열기…",

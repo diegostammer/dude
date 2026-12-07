@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Uwzględnij",
   "SqlCmp.IncludeOne": "Uwzględnij {0}",
   "SqlCmp.Incomplete": "Najpierw wybierz obie strony (plik albo źródło danych i bazę danych).",
+  "SqlCmp.MissingSource": "{0}: źródło danych „{1}”, z którym zapisano to porównanie, już nie istnieje. Wybierz źródło danych.",
   "SqlCmp.NoSchema": "(brak schematu)",
   "SqlCmp.NotApplied": "Nic nie zmieniono.",
   "SqlCmp.Open": "Otwórz porównanie…",

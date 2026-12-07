@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Inclou",
   "SqlCmp.IncludeOne": "Inclou {0}",
   "SqlCmp.Incomplete": "Trieu primer tots dos costats (un fitxer, o una font de dades i una base de dades).",
+  "SqlCmp.MissingSource": "{0}: l’origen de dades «{1}» amb què es va desar aquesta comparació ja no existeix. Trieu un origen de dades.",
   "SqlCmp.NoSchema": "(sense esquema)",
   "SqlCmp.NotApplied": "No s’ha canviat res.",
   "SqlCmp.Open": "Obre una comparació…",

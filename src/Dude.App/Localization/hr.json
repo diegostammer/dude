@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Uključi",
   "SqlCmp.IncludeOne": "Uključi {0}",
   "SqlCmp.Incomplete": "Najprije odaberite obje strane (datoteku, ili izvor podataka i bazu podataka).",
+  "SqlCmp.MissingSource": "{0}: izvor podataka „{1}” s kojim je ova usporedba spremljena više ne postoji. Odaberite izvor podataka.",
   "SqlCmp.NoSchema": "(bez sheme)",
   "SqlCmp.NotApplied": "Ništa nije promijenjeno.",
   "SqlCmp.Open": "Otvori usporedbu…",

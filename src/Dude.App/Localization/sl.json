@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Vključi",
   "SqlCmp.IncludeOne": "Vključi {0}",
   "SqlCmp.Incomplete": "Najprej izberite obe strani (datoteko ali vir podatkov in zbirko podatkov).",
+  "SqlCmp.MissingSource": "{0}: vir podatkov »{1}«, s katerim je bila ta primerjava shranjena, ne obstaja več. Izberite vir podatkov.",
   "SqlCmp.NoSchema": "(brez sheme)",
   "SqlCmp.NotApplied": "Nič ni bilo spremenjeno.",
   "SqlCmp.Open": "Odpri primerjavo …",

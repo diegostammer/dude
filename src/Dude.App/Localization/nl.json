@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Opnemen",
   "SqlCmp.IncludeOne": "{0} opnemen",
   "SqlCmp.Incomplete": "Kies eerst beide kanten (een bestand, of een gegevensbron en een database).",
+  "SqlCmp.MissingSource": "{0}: de gegevensbron ‘{1}’ waarmee deze vergelijking is opgeslagen, bestaat niet meer. Kies een gegevensbron.",
   "SqlCmp.NoSchema": "(geen schema)",
   "SqlCmp.NotApplied": "Er is niets gewijzigd.",
   "SqlCmp.Open": "Vergelijking openen…",

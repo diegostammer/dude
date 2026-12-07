@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "包含",
   "SqlCmp.IncludeOne": "包含 {0}",
   "SqlCmp.Incomplete": "請先選擇兩側（檔案，或資料來源和資料庫）。",
+  "SqlCmp.MissingSource": "{0}：儲存此比較時使用的資料來源「{1}」已不存在。請選擇一個資料來源。",
   "SqlCmp.NoSchema": "（無結構描述）",
   "SqlCmp.NotApplied": "未做任何變更。",
   "SqlCmp.Open": "開啟比較…",

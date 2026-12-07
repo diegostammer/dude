@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Iekļaut",
   "SqlCmp.IncludeOne": "Iekļaut {0}",
   "SqlCmp.Incomplete": "Vispirms izvēlieties abas puses (failu vai datu avotu un datubāzi).",
+  "SqlCmp.MissingSource": "{0}: datu avots “{1}”, ar kuru šis salīdzinājums tika saglabāts, vairs nepastāv. Izvēlieties datu avotu.",
   "SqlCmp.NoSchema": "(bez shēmas)",
   "SqlCmp.NotApplied": "Nekas netika mainīts.",
   "SqlCmp.Open": "Atvērt salīdzinājumu…",

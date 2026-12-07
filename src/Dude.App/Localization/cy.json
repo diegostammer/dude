@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Cynnwys",
   "SqlCmp.IncludeOne": "Cynnwys {0}",
   "SqlCmp.Incomplete": "Dewiswch y ddwy ochr yn gyntaf (ffeil, neu ffynhonnell ddata a chronfa ddata).",
+  "SqlCmp.MissingSource": "{0}: nid yw’r ffynhonnell ddata “{1}” y cadwyd y gymhariaeth hon gyda hi yn bodoli mwyach. Dewiswch ffynhonnell ddata.",
   "SqlCmp.NoSchema": "(dim sgema)",
   "SqlCmp.NotApplied": "Ni newidiwyd dim.",
   "SqlCmp.Open": "Agor cymhariaeth…",

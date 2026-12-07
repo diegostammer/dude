@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Ta med",
   "SqlCmp.IncludeOne": "Ta med {0}",
   "SqlCmp.Incomplete": "Välj först båda sidorna (en fil, eller en datakälla och en databas).",
+  "SqlCmp.MissingSource": "{0}: datakällan ”{1}” som jämförelsen sparades med finns inte längre. Välj en datakälla.",
   "SqlCmp.NoSchema": "(inget schema)",
   "SqlCmp.NotApplied": "Inget ändrades.",
   "SqlCmp.Open": "Öppna jämförelse…",

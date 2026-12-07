@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Sartu",
   "SqlCmp.IncludeOne": "Sartu {0}",
   "SqlCmp.Incomplete": "Aukeratu lehenik bi aldeak (fitxategi bat, edo datu-iturburu bat eta datu-base bat).",
+  "SqlCmp.MissingSource": "{0}: konparazio hau gordetzeko erabilitako «{1}» datu-iturburua ez da existitzen jada. Aukeratu datu-iturburu bat.",
   "SqlCmp.NoSchema": "(eskemarik ez)",
   "SqlCmp.NotApplied": "Ez da ezer aldatu.",
   "SqlCmp.Open": "Ireki konparazioa…",

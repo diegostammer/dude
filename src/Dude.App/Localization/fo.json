@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Tak við",
   "SqlCmp.IncludeOne": "Tak {0} við",
   "SqlCmp.Incomplete": "Vel fyrst báðar síður (eina fílu, ella eina dátukeldu og ein dátugrunn).",
+  "SqlCmp.MissingSource": "{0}: dátukeldan „{1}“, sum samanberingin varð goymd við, er ikki longur til. Vel eina dátukeldu.",
   "SqlCmp.NoSchema": "(eingin skipan)",
   "SqlCmp.NotApplied": "Einki varð broytt.",
   "SqlCmp.Open": "Opna samanbering…",

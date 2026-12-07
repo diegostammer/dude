@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Sertakan",
   "SqlCmp.IncludeOne": "Sertakan {0}",
   "SqlCmp.Incomplete": "Pilih kedua sisi terlebih dahulu (berkas, atau sumber data dan basis data).",
+  "SqlCmp.MissingSource": "{0}: sumber data “{1}” yang digunakan saat perbandingan ini disimpan sudah tidak ada. Pilih sumber data.",
   "SqlCmp.NoSchema": "(tanpa skema)",
   "SqlCmp.NotApplied": "Tidak ada yang diubah.",
   "SqlCmp.Open": "Buka perbandingan…",

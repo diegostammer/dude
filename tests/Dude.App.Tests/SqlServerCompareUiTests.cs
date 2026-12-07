@@ -39,7 +39,7 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
         await bastion.StartAsync(ct);
         var left = await Server.NewDatabaseAsync("sshl", "CREATE TABLE dbo.Orders (Id INT NOT NULL PRIMARY KEY, Note NVARCHAR(40) NULL);");
         var right = await Server.NewDatabaseAsync("sshr", "CREATE TABLE dbo.Orders (Id INT NOT NULL PRIMARY KEY);");
-        var (h, u, _, _) = Open();
+        var (h, u, dialogs, direct) = Open();
         using var _ = h;
         try
         {
@@ -95,14 +95,79 @@ public sealed class SqlServerCompareUiTests(SqlServerTestServer server) : SqlSer
             u.Click(T("Tunnels.Refresh"));
             tunnels.Tunnels.ShouldHaveSingleItem().Target.ShouldBe($"{Server.IpAddress}:1433");
             h.ViewModel.Factory.CloseDockable(tunnels);
+
+            // Saved, closed and opened again: the file names the tunnel's local port, the file beside it the data
+            // source, which reconnects through a new tunnel.
+            var scmp = Path.Combine(h.Root, "behind.scmp");
+            dialogs.SaveAs.Enqueue(scmp);
+            u.Click(u.Find<Button>(T("SqlCmp.Save")));
+            await Idle(compare);
+            File.ReadAllText(scmp).ShouldContain("127.0.0.1");
             h.ViewModel.Factory.CloseDockable(compare);
             await Until(() => h.Services.Connections.SshTunnels.Count == 0, "the comparison's tunnel to close");
+            var reopened = await OpenScmp(h, u, scmp);
+            reopened.Status.ShouldBe(Format("SqlCmp.Opened", scmp));
+            (reopened.Left.Source?.Name, reopened.Left.Schema, reopened.Right.Source?.Name, reopened.Right.Schema).ShouldBe(("Behind", left, "Behind", right));
+            u.Click(u.Find<Button>(T("SchemaCompare.Run")));
+            await Idle(reopened);
+            reopened.Status.ShouldBe(T("SchemaCompare.Same"));
+            h.Services.Connections.SshTunnels.Count.ShouldBe(1, "compared through the tunnel again");
+            h.ViewModel.Factory.CloseDockable(reopened);
+            await Until(() => h.Services.Connections.SshTunnels.Count == 0, "the reopened comparison's tunnel to close");
+
+            // A .scmp file from outside DUDE (no file beside it) gets the data source on the server it names.
+            var plain = Path.Combine(h.Root, "plain.scmp");
+            new SqlSchemaComparison(new SqlEndpoint(SqlEndpointKind.Database, Server.ConnectionString(left)), new SqlEndpoint(SqlEndpointKind.Database, Server.ConnectionString(right))).Save(plain);
+            File.Exists(CompareSources(plain)).ShouldBeFalse();
+            var outside = await OpenScmp(h, u, plain);
+            outside.Status.ShouldBe(Format("SqlCmp.Opened", plain));
+            (outside.Left.Source, outside.Left.Schema, outside.Right.Source, outside.Right.Schema).ShouldBe((direct, left, direct, right));
+            u.Click(u.Find<Button>(T("SchemaCompare.Run")));
+            await Idle(outside);
+            outside.Status.ShouldBe(T("SchemaCompare.Same"));
+            h.ViewModel.Factory.CloseDockable(outside);
+
+            // The data source it was saved with is gone: each side says so and waits for the user's choice.
+            h.Services.DataSources.Remove(source.Id, h.Services.Secrets);
+            var orphan = await OpenScmp(h, u, scmp);
+            orphan.StatusIsError.ShouldBeTrue();
+            orphan.Status.ShouldBe(string.Join(Environment.NewLine, Format("SqlCmp.MissingSource", T("SchemaCompare.Source"), "Behind"), Format("SqlCmp.MissingSource", T("SchemaCompare.Target"), "Behind")));
+            (orphan.Left.Source, orphan.Right.Source).ShouldBe((null, null));
+            u.Click(u.Find<Button>(T("SchemaCompare.Run")));
+            await Idle(orphan);
+            orphan.Status.ShouldBe(T("SchemaCompare.NoSource"));
+
+            // Saved again without data sources, the file beside it goes; chosen, the comparison runs.
+            dialogs.SaveAs.Enqueue(scmp);
+            u.Click(u.Find<Button>(T("SqlCmp.Save")));
+            await Idle(orphan);
+            File.Exists(CompareSources(scmp)).ShouldBeFalse(orphan.Status);
+            foreach (var side in new[] { T("SchemaCompare.Source"), T("SchemaCompare.Target") })
+            {
+                u.Pick(Format("SchemaCompare.SideSource", side), "Ms");
+            }
+
+            u.Click(u.Find<Button>(T("SchemaCompare.Run")));
+            await Idle(orphan);
+            orphan.Status.ShouldBe(T("SchemaCompare.Same"));
         }
         finally
         {
             await Server.DropDatabaseAsync(left);
             await Server.DropDatabaseAsync(right);
         }
+    }
+
+    private static string CompareSources(string scmp) => scmp + ".user";
+
+    /// <summary>Opens a .scmp file as a user does (File, Open) and waits for its tab.</summary>
+    private static async Task<SchemaCompareViewModel> OpenScmp(Harness h, User u, string scmp)
+    {
+        var before = h.ViewModel.Factory.ActiveDocument;
+        u.RunCommand("Cmd.OpenFile");
+        await u.AnswerPrompt(h, scmp);
+        await Until(() => h.ViewModel.Factory.ActiveDocument is SchemaCompareViewModel open && open != before, "the comparison's tab");
+        return (SchemaCompareViewModel)h.ViewModel.Factory.ActiveDocument!;
     }
 
     [AvaloniaFact]

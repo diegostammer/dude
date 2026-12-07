@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Sisällytä",
   "SqlCmp.IncludeOne": "Sisällytä {0}",
   "SqlCmp.Incomplete": "Valitse ensin molemmat puolet (tiedosto tai tietolähde ja tietokanta).",
+  "SqlCmp.MissingSource": "{0}: tietolähdettä ”{1}”, jolla vertailu tallennettiin, ei enää ole. Valitse tietolähde.",
   "SqlCmp.NoSchema": "(ei rakennetta)",
   "SqlCmp.NotApplied": "Mitään ei muutettu.",
   "SqlCmp.Open": "Avaa vertailu…",

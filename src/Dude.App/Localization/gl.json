@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Incluír",
   "SqlCmp.IncludeOne": "Incluír {0}",
   "SqlCmp.Incomplete": "Escolle primeiro os dous lados (un ficheiro, ou unha orixe de datos e unha base de datos).",
+  "SqlCmp.MissingSource": "{0}: a orixe de datos «{1}» coa que se gardou esta comparación xa non existe. Escolla unha orixe de datos.",
   "SqlCmp.NoSchema": "(sen esquema)",
   "SqlCmp.NotApplied": "Non se cambiou nada.",
   "SqlCmp.Open": "Abrir comparación…",

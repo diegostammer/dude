@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Kaasa",
   "SqlCmp.IncludeOne": "Kaasa {0}",
   "SqlCmp.Incomplete": "Valige esmalt mõlemad pooled (fail või andmeallikas ja andmebaas).",
+  "SqlCmp.MissingSource": "{0}: andmeallikat „{1}”, millega see võrdlus salvestati, enam ei ole. Valige andmeallikas.",
   "SqlCmp.NoSchema": "(skeemita)",
   "SqlCmp.NotApplied": "Midagi ei muudetud.",
   "SqlCmp.Open": "Ava võrdlus…",

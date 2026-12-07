@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Belefoglalás",
   "SqlCmp.IncludeOne": "{0} belefoglalása",
   "SqlCmp.Incomplete": "Előbb válassza ki mindkét oldalt (fájlt, vagy adatforrást és adatbázist).",
+  "SqlCmp.MissingSource": "{0}: a(z) „{1}” adatforrás, amellyel ezt az összehasonlítást mentették, már nem létezik. Válasszon adatforrást.",
   "SqlCmp.NoSchema": "(nincs séma)",
   "SqlCmp.NotApplied": "Semmi sem változott.",
   "SqlCmp.Open": "Összehasonlítás megnyitása…",

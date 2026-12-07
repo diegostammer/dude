@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Medtag",
   "SqlCmp.IncludeOne": "Medtag {0}",
   "SqlCmp.Incomplete": "Vælg først begge sider (en fil, eller en datakilde og en database).",
+  "SqlCmp.MissingSource": "{0}: datakilden “{1}”, som sammenligningen blev gemt med, findes ikke længere. Vælg en datakilde.",
   "SqlCmp.NoSchema": "(intet skema)",
   "SqlCmp.NotApplied": "Intet blev ændret.",
   "SqlCmp.Open": "Åbn sammenligning…",

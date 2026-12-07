@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "تضمين",
   "SqlCmp.IncludeOne": "تضمين {0}",
   "SqlCmp.Incomplete": "اختر الجانبين أولًا (ملفًا، أو مصدر بيانات وقاعدة بيانات).",
+  "SqlCmp.MissingSource": "{0}: مصدر البيانات «{1}» الذي حُفظت به هذه المقارنة لم يعد موجودًا. اختر مصدر بيانات.",
   "SqlCmp.NoSchema": "(بلا مخطط)",
   "SqlCmp.NotApplied": "لم يتغير شيء.",
   "SqlCmp.Open": "فتح مقارنة…",

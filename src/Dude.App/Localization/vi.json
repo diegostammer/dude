@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Bao gồm",
   "SqlCmp.IncludeOne": "Bao gồm {0}",
   "SqlCmp.Incomplete": "Hãy chọn cả hai phía trước (một tệp, hoặc một nguồn dữ liệu và một cơ sở dữ liệu).",
+  "SqlCmp.MissingSource": "{0}: nguồn dữ liệu “{1}” mà phép so sánh này được lưu cùng không còn tồn tại. Hãy chọn một nguồn dữ liệu.",
   "SqlCmp.NoSchema": "(không có lược đồ)",
   "SqlCmp.NotApplied": "Không có gì thay đổi.",
   "SqlCmp.Open": "Mở bản so sánh…",

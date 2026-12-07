@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Inkludi",
   "SqlCmp.IncludeOne": "Inkludi {0}",
   "SqlCmp.Incomplete": "Agħżel iż-żewġ naħat l-ewwel (fajl, jew sors tad-dejta u database).",
+  "SqlCmp.MissingSource": "{0}: is-sors tad-data “{1}” li biha ġie ssejvjat dan il-paragun ma għadhiex teżisti. Agħżel sors tad-data.",
   "SqlCmp.NoSchema": "(ebda skema)",
   "SqlCmp.NotApplied": "Ma nbidel xejn.",
   "SqlCmp.Open": "Iftaħ tqabbil…",

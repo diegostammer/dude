@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Xml.Linq;
 using Avalonia.Collections;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -348,19 +349,24 @@ public sealed partial class SchemaCompareViewModel
         }
     }
 
-    /// <summary>Reads a .scmp file: its sides (a database side gets the data source on that server), options and exclusions.</summary>
+    /// <summary>
+    /// Reads a .scmp file: its sides, options and exclusions. A database side gets the data source DUDE saved it with
+    /// (from the file beside it), or else the data source on the server the file names; a data source that no longer
+    /// exists is reported and left for the user to choose.
+    /// </summary>
     public void OpenComparison(string path)
     {
         try
         {
             _comparison = SqlSchemaComparison.Load(path);
+            var saved = File.Exists(SourcesFileOf(path)) ? XDocument.Load(SourcesFileOf(path)).Descendants("Connection").ToList() : [];
             DacOptions = _comparison.Options;
             Fill();
-            Read(Left, _comparison.Source);
-            Read(Right, _comparison.Target);
+            var missing = new List<string>();
+            Read(Left, _comparison.Source, saved.FirstOrDefault(c => (string?)c.Attribute("Side") == "Source"), missing);
+            Read(Right, _comparison.Target, saved.FirstOrDefault(c => (string?)c.Attribute("Side") == "Target"), missing);
             SqlDifferences.Clear();
-            Status = Loc.Instance.Format("SqlCmp.Opened", path);
-            StatusIsError = false;
+            (Status, StatusIsError) = missing.Count > 0 ? (string.Join(Environment.NewLine, missing), true) : (Loc.Instance.Format("SqlCmp.Opened", path), false);
         }
         catch (Exception e) when (SqlServerTools.Recoverable(e))
         {
@@ -374,7 +380,33 @@ public sealed partial class SchemaCompareViewModel
         var comparison = _comparison ?? new SqlSchemaComparison(await EndpointAsync(Left, opened).ConfigureAwait(true), await EndpointAsync(Right, opened).ConfigureAwait(true));
         comparison.Options = DacOptions;
         comparison.Save(file);
+        SaveSources(file);
         return Loc.Instance.Format("SchemaCompare.Saved", file);
+    }
+
+    /// <summary>
+    /// Where DUDE keeps the data sources of a comparison's database sides: beside the .scmp file (as a project keeps its
+    /// connections in its .user file), so DacFx and other tools read the .scmp file as ever. The file's connection
+    /// strings may name a tunnel's local port; the data source reconnects through its tunnels.
+    /// </summary>
+    internal static string SourcesFileOf(string path) => path + ".user";
+
+    private void SaveSources(string file)
+    {
+        var sides = new[] { ("Source", Left), ("Target", Right) }
+            .Where(s => s.Item2.IsLive && s.Item2.Source is not null)
+            .Select(s => new XElement("Connection", new XAttribute("Side", s.Item1), new XAttribute("DataSource", s.Item2.Source!.Id),
+                new XAttribute("Name", s.Item2.Source.Name), new XAttribute("Database", s.Item2.Schema.Trim())))
+            .ToList();
+        if (sides.Count > 0)
+        {
+            new XDocument(new XElement("SchemaComparison", new XElement("DudeConnections", sides))).Save(SourcesFileOf(file));
+        }
+        else
+        {
+            // A file saved again without data sources does not keep the ones of an earlier save.
+            File.Delete(SourcesFileOf(file));
+        }
     }
 
     /// <summary>Closes the endpoints of the comparison (when the tab closes): their tunnels close with them.</summary>
@@ -392,7 +424,7 @@ public sealed partial class SchemaCompareViewModel
         }
     }
 
-    private static void Read(SchemaSide side, SqlEndpoint endpoint)
+    private static void Read(SchemaSide side, SqlEndpoint endpoint, XElement? saved, List<string> missing)
     {
         side.Kind = side.Kinds.First(k => k.Value == endpoint.Kind switch
         {
@@ -400,7 +432,17 @@ public sealed partial class SchemaCompareViewModel
             SqlEndpointKind.Project => SchemaSideKind.Project,
             _ => SchemaSideKind.Live,
         });
-        if (endpoint.Kind == SqlEndpointKind.Database)
+        if (endpoint.Kind == SqlEndpointKind.Database && saved is not null)
+        {
+            var id = (Guid)saved.Attribute("DataSource")!;
+            side.Source = side.Sources.FirstOrDefault(s => s.Id == id);
+            side.Schema = (string)saved.Attribute("Database")!;
+            if (side.Source is null)
+            {
+                missing.Add(Loc.Instance.Format("SqlCmp.MissingSource", side.Label, (string?)saved.Attribute("Name")));
+            }
+        }
+        else if (endpoint.Kind == SqlEndpointKind.Database)
         {
             var server = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(endpoint.Location).DataSource;
             side.Source = side.Sources.FirstOrDefault(s => string.Equals(server, SqlServerTools.ServerOf(s.Host, s.Port), StringComparison.OrdinalIgnoreCase)) ?? side.Source;

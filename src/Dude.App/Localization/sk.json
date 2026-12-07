@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Zahrnúť",
   "SqlCmp.IncludeOne": "Zahrnúť {0}",
   "SqlCmp.Incomplete": "Najprv vyberte obe strany (súbor, alebo zdroj údajov a databázu).",
+  "SqlCmp.MissingSource": "{0}: zdroj údajov „{1}“, s ktorým bolo toto porovnanie uložené, už neexistuje. Vyberte zdroj údajov.",
   "SqlCmp.NoSchema": "(bez schémy)",
   "SqlCmp.NotApplied": "Nič sa nezmenilo.",
   "SqlCmp.Open": "Otvoriť porovnanie…",

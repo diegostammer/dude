@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Įtraukti",
   "SqlCmp.IncludeOne": "Įtraukti {0}",
   "SqlCmp.Incomplete": "Pirmiausia pasirinkite abi puses (failą arba duomenų šaltinį ir duomenų bazę).",
+  "SqlCmp.MissingSource": "{0}: duomenų šaltinio „{1}“, su kuriuo išsaugotas šis palyginimas, nebėra. Pasirinkite duomenų šaltinį.",
   "SqlCmp.NoSchema": "(be schemos)",
   "SqlCmp.NotApplied": "Niekas nepakeista.",
   "SqlCmp.Open": "Atidaryti palyginimą…",

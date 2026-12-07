@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Include",
   "SqlCmp.IncludeOne": "Include {0}",
   "SqlCmp.Incomplete": "Choose both sides first (one file, or one data source and one database).",
+  "SqlCmp.MissingSource": "{0}: di data source “{1}” wey dem take save dis comparison no dey again. Choose one data source.",
   "SqlCmp.NoSchema": "(no schema)",
   "SqlCmp.NotApplied": "Nothing change.",
   "SqlCmp.Open": "Open comparison…",

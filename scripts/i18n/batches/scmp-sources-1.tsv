@@ -1,0 +1,60 @@
+@keys SqlCmp.MissingSource
+en	{0}: the data source “{1}” this comparison was saved with no longer exists. Choose a data source.
+de	{0}: Die Datenquelle „{1}“, mit der dieser Vergleich gespeichert wurde, existiert nicht mehr. Wählen Sie eine Datenquelle.
+fr	{0} : la source de données « {1} » avec laquelle cette comparaison a été enregistrée n’existe plus. Choisissez une source de données.
+es	{0}: el origen de datos «{1}» con el que se guardó esta comparación ya no existe. Elija un origen de datos.
+it	{0}: l’origine dati «{1}» con cui è stato salvato questo confronto non esiste più. Scegliere un’origine dati.
+pt-BR	{0}: a fonte de dados “{1}” com que esta comparação foi salva não existe mais. Escolha uma fonte de dados.
+pt-PT	{0}: a origem de dados «{1}» com que esta comparação foi guardada já não existe. Escolha uma origem de dados.
+nl	{0}: de gegevensbron ‘{1}’ waarmee deze vergelijking is opgeslagen, bestaat niet meer. Kies een gegevensbron.
+sv	{0}: datakällan ”{1}” som jämförelsen sparades med finns inte längre. Välj en datakälla.
+da	{0}: datakilden “{1}”, som sammenligningen blev gemt med, findes ikke længere. Vælg en datakilde.
+nb	{0}: datakilden «{1}» som sammenligningen ble lagret med, finnes ikke lenger. Velg en datakilde.
+fi	{0}: tietolähdettä ”{1}”, jolla vertailu tallennettiin, ei enää ole. Valitse tietolähde.
+is	{0}: gagnagjafinn „{1}“ sem samanburðurinn var vistaður með er ekki lengur til. Veldu gagnagjafa.
+fo	{0}: dátukeldan „{1}“, sum samanberingin varð goymd við, er ikki longur til. Vel eina dátukeldu.
+pl	{0}: źródło danych „{1}”, z którym zapisano to porównanie, już nie istnieje. Wybierz źródło danych.
+cs	{0}: zdroj dat „{1}“, se kterým bylo toto porovnání uloženo, již neexistuje. Vyberte zdroj dat.
+sk	{0}: zdroj údajov „{1}“, s ktorým bolo toto porovnanie uložené, už neexistuje. Vyberte zdroj údajov.
+sl	{0}: vir podatkov »{1}«, s katerim je bila ta primerjava shranjena, ne obstaja več. Izberite vir podatkov.
+hr	{0}: izvor podataka „{1}” s kojim je ova usporedba spremljena više ne postoji. Odaberite izvor podataka.
+bs	{0}: izvor podataka „{1}” s kojim je ovo poređenje sačuvano više ne postoji. Odaberite izvor podataka.
+sr-Cyrl	{0}: извор података „{1}” са којим је ово поређење сачувано више не постоји. Изаберите извор података.
+mk	{0}: изворот на податоци „{1}“ со кој е зачувана оваа споредба повеќе не постои. Изберете извор на податоци.
+bg	{0}: източникът на данни „{1}“, с който е записано това сравнение, вече не съществува. Изберете източник на данни.
+ru	{0}: источник данных «{1}», с которым было сохранено это сравнение, больше не существует. Выберите источник данных.
+uk	{0}: джерело даних «{1}», з яким збережено це порівняння, більше не існує. Виберіть джерело даних.
+be	{0}: крыніца даных «{1}», з якой захавана гэта параўнанне, больш не існуе. Выберыце крыніцу даных.
+et	{0}: andmeallikat „{1}”, millega see võrdlus salvestati, enam ei ole. Valige andmeallikas.
+lv	{0}: datu avots “{1}”, ar kuru šis salīdzinājums tika saglabāts, vairs nepastāv. Izvēlieties datu avotu.
+lt	{0}: duomenų šaltinio „{1}“, su kuriuo išsaugotas šis palyginimas, nebėra. Pasirinkite duomenų šaltinį.
+hu	{0}: a(z) „{1}” adatforrás, amellyel ezt az összehasonlítást mentették, már nem létezik. Válasszon adatforrást.
+ro	{0}: sursa de date „{1}” cu care a fost salvată această comparație nu mai există. Alegeți o sursă de date.
+sq	{0}: burimi i të dhënave „{1}” me të cilin u ruajt ky krahasim nuk ekziston më. Zgjidhni një burim të dhënash.
+el	{0}: η προέλευση δεδομένων «{1}» με την οποία αποθηκεύτηκε αυτή η σύγκριση δεν υπάρχει πλέον. Επιλέξτε προέλευση δεδομένων.
+tr	{0}: Bu karşılaştırmanın kaydedildiği “{1}” veri kaynağı artık yok. Bir veri kaynağı seçin.
+az	{0}: bu müqayisənin saxlandığı “{1}” məlumat mənbəyi artıq mövcud deyil. Məlumat mənbəyi seçin.
+hy	{0}. «{1}» տվյալների աղբյուրը, որով պահվել է այս համեմատությունը, այլևս գոյություն չունի։ Ընտրեք տվյալների աղբյուր։
+ka	{0}: მონაცემთა წყარო „{1}“, რომლითაც ეს შედარება შეინახა, აღარ არსებობს. აირჩიეთ მონაცემთა წყარო.
+ar	{0}: مصدر البيانات «{1}» الذي حُفظت به هذه المقارنة لم يعد موجودًا. اختر مصدر بيانات.
+ur	{0}: ڈیٹا سورس “{1}” جس کے ساتھ یہ موازنہ محفوظ کیا گیا تھا، اب موجود نہیں ہے۔ ڈیٹا سورس منتخب کریں۔
+hi	{0}: वह डेटा स्रोत “{1}” जिसके साथ यह तुलना सहेजी गई थी, अब मौजूद नहीं है। कोई डेटा स्रोत चुनें।
+mr	{0}: ही तुलना ज्या “{1}” डेटा स्रोतासह जतन केली होती तो आता अस्तित्वात नाही. डेटा स्रोत निवडा.
+bn	{0}: যে ডেটা উৎস “{1}” দিয়ে এই তুলনাটি সংরক্ষিত হয়েছিল সেটি আর নেই। একটি ডেটা উৎস বেছে নিন।
+ta	{0}: இந்த ஒப்பீடு சேமிக்கப்பட்ட “{1}” தரவு மூலம் இனி இல்லை. ஒரு தரவு மூலத்தைத் தேர்ந்தெடுக்கவும்.
+te	{0}: ఈ పోలిక సేవ్ చేయబడిన “{1}” డేటా సోర్స్ ఇక ఉనికిలో లేదు. ఒక డేటా సోర్స్‌ను ఎంచుకోండి.
+vi	{0}: nguồn dữ liệu “{1}” mà phép so sánh này được lưu cùng không còn tồn tại. Hãy chọn một nguồn dữ liệu.
+id	{0}: sumber data “{1}” yang digunakan saat perbandingan ini disimpan sudah tidak ada. Pilih sumber data.
+ja	{0}: この比較の保存時に使われたデータ ソース「{1}」は存在しなくなりました。データ ソースを選択してください。
+ko	{0}: 이 비교를 저장할 때 사용한 데이터 원본 “{1}”이(가) 더 이상 없습니다. 데이터 원본을 선택하세요.
+zh-Hans	{0}：保存此比较时使用的数据源“{1}”已不存在。请选择一个数据源。
+zh-Hant	{0}：儲存此比較時使用的資料來源「{1}」已不存在。請選擇一個資料來源。
+ca	{0}: l’origen de dades «{1}» amb què es va desar aquesta comparació ja no existeix. Trieu un origen de dades.
+eu	{0}: konparazio hau gordetzeko erabilitako «{1}» datu-iturburua ez da existitzen jada. Aukeratu datu-iturburu bat.
+gl	{0}: a orixe de datos «{1}» coa que se gardou esta comparación xa non existe. Escolla unha orixe de datos.
+cy	{0}: nid yw’r ffynhonnell ddata “{1}” y cadwyd y gymhariaeth hon gyda hi yn bodoli mwyach. Dewiswch ffynhonnell ddata.
+ga	{0}: níl an fhoinse sonraí “{1}” ar sábháladh an chomparáid seo léi ann a thuilleadh. Roghnaigh foinse sonraí.
+mt	{0}: is-sors tad-data “{1}” li biha ġie ssejvjat dan il-paragun ma għadhiex teżisti. Agħżel sors tad-data.
+lb	{0}: D’Datequell „{1}“, mat där dëse Vergläich gespäichert gouf, gëtt et net méi. Wielt eng Datequell.
+rm	{0}: la funtauna da datas «{1}» cun la quala questa cumparegliaziun è vegnida memorisada n’exista betg pli. Tschernai ina funtauna da datas.
+pcm	{0}: di data source “{1}” wey dem take save dis comparison no dey again. Choose one data source.

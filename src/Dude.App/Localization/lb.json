@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Abezéien",
   "SqlCmp.IncludeOne": "{0} abezéien",
   "SqlCmp.Incomplete": "Wielt fir d’éischt béid Säiten (e Fichier, oder eng Datequell an eng Datebank).",
+  "SqlCmp.MissingSource": "{0}: D’Datequell „{1}“, mat där dëse Vergläich gespäichert gouf, gëtt et net méi. Wielt eng Datequell.",
   "SqlCmp.NoSchema": "(kee Schema)",
   "SqlCmp.NotApplied": "Näischt gouf geännert.",
   "SqlCmp.Open": "Vergläich opmaachen…",

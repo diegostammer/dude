@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Include",
   "SqlCmp.IncludeOne": "Include {0}",
   "SqlCmp.Incomplete": "Alegeți mai întâi ambele părți (un fișier, sau o sursă de date și o bază de date).",
+  "SqlCmp.MissingSource": "{0}: sursa de date „{1}” cu care a fost salvată această comparație nu mai există. Alegeți o sursă de date.",
   "SqlCmp.NoSchema": "(fără schemă)",
   "SqlCmp.NotApplied": "Nu s-a modificat nimic.",
   "SqlCmp.Open": "Deschide compararea…",

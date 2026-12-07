@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Taka með",
   "SqlCmp.IncludeOne": "Taka {0} með",
   "SqlCmp.Incomplete": "Veldu fyrst báðar hliðar (skrá, eða gagnagjafa og gagnagrunn).",
+  "SqlCmp.MissingSource": "{0}: gagnagjafinn „{1}“ sem samanburðurinn var vistaður með er ekki lengur til. Veldu gagnagjafa.",
   "SqlCmp.NoSchema": "(ekkert skema)",
   "SqlCmp.NotApplied": "Engu var breytt.",
   "SqlCmp.Open": "Opna samanburð…",

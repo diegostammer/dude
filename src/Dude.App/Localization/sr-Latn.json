@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Uključi",
   "SqlCmp.IncludeOne": "Uključi {0}",
   "SqlCmp.Incomplete": "Prvo izaberite obe strane (datoteku, ili izvor podataka i bazu podataka).",
+  "SqlCmp.MissingSource": "{0}: izvor podataka „{1}” sa kojim je ovo poređenje sačuvano više ne postoji. Izaberite izvor podataka.",
   "SqlCmp.NoSchema": "(bez šeme)",
   "SqlCmp.NotApplied": "Ništa nije promenjeno.",
   "SqlCmp.Open": "Otvori poređenje…",

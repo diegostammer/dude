@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Einschließen",
   "SqlCmp.IncludeOne": "{0} einschließen",
   "SqlCmp.Incomplete": "Wählen Sie zuerst beide Seiten (eine Datei oder eine Datenquelle und eine Datenbank).",
+  "SqlCmp.MissingSource": "{0}: Die Datenquelle „{1}“, mit der dieser Vergleich gespeichert wurde, existiert nicht mehr. Wählen Sie eine Datenquelle.",
   "SqlCmp.NoSchema": "(kein Schema)",
   "SqlCmp.NotApplied": "Nichts wurde geändert.",
   "SqlCmp.Open": "Vergleich öffnen…",

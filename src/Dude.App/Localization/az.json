@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Daxil et",
   "SqlCmp.IncludeOne": "{0} daxil et",
   "SqlCmp.Incomplete": "Əvvəlcə hər iki tərəfi seçin (fayl, və ya verilənlər mənbəyi və verilənlər bazası).",
+  "SqlCmp.MissingSource": "{0}: bu müqayisənin saxlandığı “{1}” məlumat mənbəyi artıq mövcud deyil. Məlumat mənbəyi seçin.",
   "SqlCmp.NoSchema": "(sxem yoxdur)",
   "SqlCmp.NotApplied": "Heç nə dəyişmədi.",
   "SqlCmp.Open": "Müqayisəni aç…",

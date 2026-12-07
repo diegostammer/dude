@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Includi",
   "SqlCmp.IncludeOne": "Includi {0}",
   "SqlCmp.Incomplete": "Scegli prima entrambi i lati (un file, oppure un’origine dati e un database).",
+  "SqlCmp.MissingSource": "{0}: l’origine dati «{1}» con cui è stato salvato questo confronto non esiste più. Scegliere un’origine dati.",
   "SqlCmp.NoSchema": "(nessuno schema)",
   "SqlCmp.NotApplied": "Non è stato modificato nulla.",
   "SqlCmp.Open": "Apri confronto…",

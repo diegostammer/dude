@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Përfshi",
   "SqlCmp.IncludeOne": "Përfshi {0}",
   "SqlCmp.Incomplete": "Fillimisht zgjidhni të dyja anët (një skedar, ose një burim të dhënash dhe një bazë të dhënash).",
+  "SqlCmp.MissingSource": "{0}: burimi i të dhënave „{1}” me të cilin u ruajt ky krahasim nuk ekziston më. Zgjidhni një burim të dhënash.",
   "SqlCmp.NoSchema": "(pa skemë)",
   "SqlCmp.NotApplied": "Nuk u ndryshua asgjë.",
   "SqlCmp.Open": "Hap krahasimin…",

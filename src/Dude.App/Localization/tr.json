@@ -4595,6 +4595,7 @@
   "SqlCmp.Include": "Dahil et",
   "SqlCmp.IncludeOne": "{0} dahil et",
   "SqlCmp.Incomplete": "Önce iki tarafı da seçin (bir dosya veya bir veri kaynağı ve bir veritabanı).",
+  "SqlCmp.MissingSource": "{0}: Bu karşılaştırmanın kaydedildiği “{1}” veri kaynağı artık yok. Bir veri kaynağı seçin.",
   "SqlCmp.NoSchema": "(şema yok)",
   "SqlCmp.NotApplied": "Hiçbir şey değiştirilmedi.",
   "SqlCmp.Open": "Karşılaştırma aç…",
