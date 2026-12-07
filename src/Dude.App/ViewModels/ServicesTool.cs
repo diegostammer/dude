@@ -71,7 +71,7 @@ public sealed partial class ServicesToolViewModel : Tool
             }
         }
 
-        Selected = Rows.FirstOrDefault(r => r.Source.Id == keep?.Source.Id && r.Client == keep?.Client);
+        Selected = keep is null ? null : Rows.FirstOrDefault(r => r.Source.Id == keep.Source.Id && r.Client == keep.Client);
         OnPropertyChanged(nameof(DataSources));
     }
 

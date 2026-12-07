@@ -271,6 +271,11 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
 
         var args = ClientCommandArguments.Parse(arguments);
         var step = args.Words.FirstOrDefault()?.ToLowerInvariant();
+        if (_import is null && step is "set" or "parse" or "target" or "execute")
+        {
+            return Failed(Loc.Instance.Format("Script.CommandNeeds", "@import " + step, "@import on"));
+        }
+
         switch (step)
         {
             case "on":
@@ -279,8 +284,6 @@ public sealed class ToolCommands(AppServices services) : IClientCommands
             case "off":
                 _import = null;
                 return Done(Loc.Instance["Script.ImportOff"]);
-            case "set" or "parse" or "target" or "execute" when _import is null:
-                return Failed(Loc.Instance.Format("Script.CommandNeeds", "@import " + step, "@import on"));
             case "set" when args["ImportSource"] is null && _import!.Settings is null:
                 return Failed(Loc.Instance.Format("Script.CommandMissing", "@import set", "ImportSource"));
             case "set":
