@@ -89,6 +89,23 @@ public sealed class MicrosoftLiveTests
         }
     }
 
+    /// <summary>Runs a statement that starts an Agent job, again while the job refuses it as busy (error 22022).</summary>
+    private static Task WhenAgentTakesItAsync(string connection, string sql) => UntilAsync(
+        async () =>
+        {
+            try
+            {
+                await RunAsync(connection, sql);
+                return true;
+            }
+            catch (SqlException e) when (e.Number == 22022)
+            {
+                return false;
+            }
+        },
+        "the Agent job to take: " + sql,
+        600);
+
     [Fact]
     [Feature("ADMN-0004")]
     public async Task An_azure_sql_database_is_created_with_its_tier_size_and_backup_redundancy()
@@ -263,13 +280,18 @@ public sealed class MicrosoftLiveTests
             await RunAsync(server, DataCollector.Run(disk.Id));
             await UntilAsync(async () => (await RowsAsync(server, DataCollector.LogQuery(disk.Id))).Any(r => Convert.ToString(r[2], System.Globalization.CultureInfo.InvariantCulture) is "1" or "2"), "the collection", 600);
             (await RowsAsync(server, DataCollector.LogQuery(disk.Id)))[0][3].ShouldBe(string.Empty);
-            (await RowsAsync(server, DataCollector.DiskQuery(warehouse, 24))).ShouldNotBeEmpty();
+
+            // A non-cached set's job collects, then uploads in its next step: the warehouse fills a little later.
+            await UntilAsync(async () => (await RowsAsync(server, DataCollector.DiskQuery(warehouse, 24))).Count > 0, "the upload", 600);
 
             // A cached set: started, its cache uploaded on demand, stopped.
             await RunAsync(server, DataCollector.Start(2));
             await UntilAsync(async () => (await RowsAsync(server, DataCollector.SetsQuery)).Select(DataCollector.Set).Single(s => s.Id == 2).IsRunning, "the running set", 120);
-            await RunAsync(server, DataCollector.Upload(2));
-            await RunAsync(server, DataCollector.Stop(2));
+
+            // Starting a cached set queues its upload job, and stopping it runs that job once more; the job refuses a
+            // request while another is pending or running (SQL Server Agent error 22022), so each waits for its turn.
+            await WhenAgentTakesItAsync(server, DataCollector.Upload(2));
+            await WhenAgentTakesItAsync(server, DataCollector.Stop(2));
             (await RowsAsync(server, DataCollector.SetsQuery)).Select(DataCollector.Set).Single(s => s.Id == 2).IsRunning.ShouldBeFalse();
         }
         finally
