@@ -60,7 +60,6 @@ public sealed partial class EnterpriseRestoreViewModel : BackupToolDocument
         WorkDir = "/backups/restore-work-{date}-{time}";
         DataDir = "/var/lib/mysql-restored";
         ReplayHost = "127.0.0.1";
-        ReplayPort = "3306";
         Initialize();
     }
 
@@ -250,16 +249,18 @@ public sealed partial class EnterpriseRestoreViewModel : BackupToolDocument
     private async Task<RestoreCheck> ServerCheckAsync(string folder)
     {
         var name = Loc.Instance["MebRestore.Check.Server"];
+        string live;
         try
         {
             await using var connection = await Services.Connections.OpenAsync(Source, Services.DataSources).ConfigureAwait(true);
-            var live = (await MySqlQueries.TableAsync(connection.Session, "SELECT @@datadir").ConfigureAwait(true)).Rows[0][0].TrimEnd('/');
-            return live == folder ? new RestoreCheck(name, false, Loc.Instance.Format("MebRestore.ServerUses", live)) : new RestoreCheck(name, true, live);
+            live = (await MySqlQueries.TableAsync(connection.Session, "SELECT @@datadir").ConfigureAwait(true)).Rows[0][0].TrimEnd('/');
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             return new RestoreCheck(name, true, Loc.Instance["MebRestore.ServerDown"]);
         }
+
+        return live == folder ? new RestoreCheck(name, false, Loc.Instance.Format("MebRestore.ServerUses", live)) : new RestoreCheck(name, true, live);
     }
 
     // ---- Restore -------------------------------------------------------------------------------
@@ -310,7 +311,7 @@ public sealed partial class EnterpriseRestoreViewModel : BackupToolDocument
     public partial string ReplayHost { get; set; }
 
     [ObservableProperty]
-    public partial string ReplayPort { get; set; }
+    public partial decimal ReplayPort { get; set; } = 3306;
 
     /// <summary>Replays the binary log into the restored (and started) server, with the data source's account.</summary>
     [RelayCommand]
@@ -330,7 +331,7 @@ public sealed partial class EnterpriseRestoreViewModel : BackupToolDocument
             var target = endpoint.Settings with
             {
                 Host = ReplayHost.Trim(),
-                Port = int.TryParse(ReplayPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out var port) ? port : 3306,
+                Port = (int)ReplayPort,
                 Transport = Transport.Tcp,
             };
             long? stop = long.TryParse(StopPosition, NumberStyles.Integer, CultureInfo.InvariantCulture, out var position) ? position : null;
@@ -360,7 +361,7 @@ public sealed partial class EnterpriseRestoreViewModel : BackupToolDocument
         state["stopTime"] = StopDateTime;
         state["stopPosition"] = StopPosition;
         state["replayHost"] = ReplayHost;
-        state["replayPort"] = ReplayPort;
+        state["replayPort"] = ReplayPort.ToString(CultureInfo.InvariantCulture);
     }
 
     protected override void RestoreSpecific(IReadOnlyDictionary<string, string> state)
@@ -374,7 +375,7 @@ public sealed partial class EnterpriseRestoreViewModel : BackupToolDocument
         StopDateTime = state.GetValueOrDefault("stopTime", StopDateTime);
         StopPosition = state.GetValueOrDefault("stopPosition", StopPosition);
         ReplayHost = state.GetValueOrDefault("replayHost", ReplayHost);
-        ReplayPort = state.GetValueOrDefault("replayPort", ReplayPort);
+        ReplayPort = decimal.TryParse(state.GetValueOrDefault("replayPort"), NumberStyles.Number, CultureInfo.InvariantCulture, out var port) ? port : ReplayPort;
     }
 }
 

@@ -85,7 +85,8 @@
           <TextBlock Grid.Row="4" Classes="label" Text="{l:Tr MebRestore.ReplayHost}" />
           <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding ReplayHost}" AutomationProperties.Name="{l:Tr MebRestore.ReplayHost}" />
           <TextBlock Grid.Row="5" Classes="label" Text="{l:Tr MebRestore.ReplayPort}" />
-          <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding ReplayPort}" AutomationProperties.Name="{l:Tr MebRestore.ReplayPort}" />
+          <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding ReplayPort}" Minimum="1" Maximum="65535" Increment="1" FormatString="0" HorizontalAlignment="Left" Width="140"
+                         AutomationProperties.Name="{l:Tr MebRestore.ReplayPort}" />
         </Grid>
         <Button Content="{l:Tr MebRestore.Replay}" Command="{Binding ReplayCommand}" AutomationProperties.Name="{l:Tr MebRestore.Replay}" />
       </StackPanel>

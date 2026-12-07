@@ -138,6 +138,17 @@ public class MySqlEnterpriseAuditUiTests(EnterpriseServers servers)
         await Confirmed(u, h, audit, "EntAudit.Unassign", $"audit_log_filter_remove_user('{EnterpriseServers.AppUser}@%')");
         audit.Assignments.Select(a => a.Account).ShouldBe(["%"]);
 
+        // A filter someone else removed meanwhile: the audit function's refusal is shown.
+        u.Tab("EntAudit.Filters");
+        u.Pick(T("EntAudit.Preset"), "log_none");
+        await Confirmed(u, h, audit, "EntAudit.SaveFilter");
+        u.Tab("EntAudit.Assignments");
+        u.Pick(T("EntAudit.AssignFilter"), "log_none");
+        await servers.SqlAsync("SELECT audit_log_filter_remove_filter('log_none')");
+        await Confirmed(u, h, audit, "EntAudit.Assign");
+        audit.StatusIsError.ShouldBeTrue();
+        audit.Status.ShouldNotBeNull().ShouldContain("log_none");
+
         // An application's statements land in the log.
         var start = DateTime.UtcNow.AddSeconds(-2).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         for (var i = 0; i < 3; i++)
@@ -233,11 +244,29 @@ public class MySqlEnterpriseAuditUiTests(EnterpriseServers servers)
         u.Pick(T("EntAudit.Preset"), "log_queries");
         await Confirmed(u, h, audit, "EntAudit.SaveFilter");
         audit.Filters.Select(f => f.Name).ShouldBe(["log_queries"]);
+        u.Fill(T("EntAudit.FilterName"), "odd");
+        u.Fill(T("EntAudit.Definition"), "{ \"filter\": { \"nonsense\": 1 } }");
+        await Confirmed(u, h, audit, "EntAudit.SaveFilter");
+        audit.StatusIsError.ShouldBeTrue();
+        audit.Status.ShouldNotBeNull().ShouldStartWith("ERROR: 'nonsense'");
         u.Tab("Backup.Log");
         u.Click(T("EntAudit.ReadLog"));
         await Until(() => !audit.IsBusy, "the refusal");
         audit.StatusIsError.ShouldBeTrue();
         audit.Status.ShouldNotBeNull().ShouldContain("JSON");
+
+        // No Enterprise Backup ran on this server: no history to show or restore from.
+        var history = await Open<EnterpriseBackupHistoryViewModel>(h, u, "Plugins", "Explorer.BackupHistory");
+        history.HasHistory.ShouldBeFalse();
+        history.Status.ShouldBe(T("MebHistory.None"));
+        history.Type = "FULL"; // a kind chosen before that the server no longer has
+        await history.RefreshAsync();
+        history.Type.ShouldBe(history.Types[0]);
+        u.ChooseFromSubmenu(u.TreeRow("Plugins"), T("Explorer.AdminMenu"), T("Explorer.Enterprise"), T("Explorer.EnterpriseRestore"));
+        var restore = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<EnterpriseRestoreViewModel>();
+        u.Click(T("MebRestore.LoadBackups"));
+        await Until(() => !restore.IsBusy && restore.StatusIsError, "the missing history");
+        restore.Backups.ShouldBeEmpty();
 
         // The firewall plugin, with an account profile recorded then protecting.
         var firewall = await Open<MySqlFirewallViewModel>(h, u, "Plugins", "Explorer.Firewall");
@@ -270,6 +299,10 @@ public class MySqlEnterpriseAuditUiTests(EnterpriseServers servers)
         (await AppAsync(host, port, "SELECT id FROM shop.items WHERE id = 3")).ShouldBeNull();
         u.Tab("Firewall.Activity");
         u.Find<ListBox>(T("Firewall.Counters")).Items.Cast<string>().ShouldContain(c => c.StartsWith("Firewall_access_denied = ", StringComparison.Ordinal) && !c.EndsWith(" 0", StringComparison.Ordinal));
+        await Confirmed(u, h, firewall, "Firewall.LogOn", "SET PERSIST mysql_firewall_trace = ON");
+        firewall.LogsBlocked.ShouldBeTrue();
+        await Confirmed(u, h, firewall, "Firewall.LogOff");
+        firewall.LogsBlocked.ShouldBeFalse();
         u.Tab("Firewall.Profiles");
 
         // Reset forgets the rules; the plugin goes away again.

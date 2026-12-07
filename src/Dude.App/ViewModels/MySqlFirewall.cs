@@ -326,9 +326,9 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
             foreach (var statement in statements)
             {
                 var result = await MySqlQueries.TableAsync(session, statement).ConfigureAwait(true);
-                if (result.Rows.FirstOrDefault(r => r.Length == 1 && (r[0].StartsWith("ERROR", StringComparison.Ordinal) || r[0] == "FAIL")) is [var answer])
+                if (result.Rows.FirstOrDefault(r => r[0].StartsWith("ERROR", StringComparison.Ordinal) || r[0] == "FAIL") is { } refused)
                 {
-                    throw new InvalidOperationException(answer);
+                    throw new InvalidOperationException(refused[0]);
                 }
             }
 

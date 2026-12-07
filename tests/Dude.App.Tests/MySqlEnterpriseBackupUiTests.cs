@@ -81,10 +81,11 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         u.Pick(T("Backup.Compression"), "ZLIB");
         u.Number(T("Meb.Level"), 5);
         u.Check(T("Meb.SkipUnused"));
+        u.Check(T("Meb.ApplyLog"));
         u.Fill(T("Meb.EncryptPassword"), "backup-secret");
         (await u.Hover(h, u.Find<CheckBox>(T("Meb.SkipUnused")))).ShouldBe("--skip-unused-pages");
         backup.Arguments.ShouldBe($"--protocol=TCP --host=127.0.0.1 --port=3306 --user=root --backup-dir=/backups/full-{run} --compress-method=zlib --compress-level=5 " +
-            "--skip-unused-pages --encrypt-password backup");
+            "--skip-unused-pages --encrypt-password backup-and-apply-log");
         backup.CommandText.ShouldNotContain("backup-secret");
         h.Screenshot("mysql-enterprise-backup");
 
@@ -229,6 +230,10 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         u.Fill(T("MebHistory.From"), DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         u.Fill(T("MebHistory.To"), DateTime.Now.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         history.Backups.Count.ShouldBe(1);
+        u.Click(u.Find<Button>(T("Monitor.Refresh")));
+        await Until(() => !history.IsBusy, "the history to reload");
+        history.Type.ShouldBe("FULL");
+        history.Backups.Count.ShouldBe(1);
         u.ClickCell(u.Find<DataGrid>(T("MebHistory.List")), 0, T("MebHistory.Destination"));
         await Until(() => history.Details.Count > 0 && history.Progress.Count > 0, "the backup's details");
         history.Details.ShouldContain(d => d.StartsWith("exit_state = SUCCESS", StringComparison.Ordinal));
@@ -245,6 +250,13 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         start.ShouldBeGreaterThan(4);
         InContainer(u);
         u.Fill(T("Meb.WorkDir"), $"/backups/restore-work-{run}");
+
+        // The server's successful backups can be picked here too.
+        u.Click(T("MebRestore.LoadBackups"));
+        await Until(() => !restore.IsBusy && restore.Backups.Count > 0, "the server's backups");
+        restore.Status.ShouldBe(T("MebRestore.BackupsFound").Replace("{0}", restore.Backups.Count.ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal));
+        u.Pick(T("MebRestore.FromHistory"), restore.Backups.First(b => b.Location == $"/backups/pitr-{run}.mbi").ToString());
+        restore.FilePath.ShouldBe($"/backups/pitr-{run}.mbi");
 
         // 1. Its contents.
         u.Click(T("MebRestore.Preview"));
@@ -286,7 +298,7 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         u.Click(T("MebRestore.Next"));
         restore.IsPointInTimeStep.ShouldBeTrue();
         restore.CanGoNext.ShouldBeFalse();
-        u.Fill(T("MebRestore.ReplayPort"), "3307");
+        u.Number(T("MebRestore.ReplayPort"), 3308);
 
         // A replay without a start position says what is missing.
         u.Fill(T("MebRestore.StartPosition"), "start");
@@ -294,6 +306,13 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         await Until(() => !restore.IsBusy, "the replay's check");
         restore.Status.ShouldBe(T("MebRestore.NoBinlog"));
         u.Fill(T("MebRestore.StartPosition"), start.ToString(CultureInfo.InvariantCulture));
+
+        // Nothing listens on the port typed: the client's failure is shown.
+        u.Click(T("MebRestore.Replay"));
+        await Until(() => !restore.IsBusy && restore.Status.Length > 0 && restore.Status != T("MebRestore.NoBinlog"), "the failed replay", 120);
+        restore.StatusIsError.ShouldBeTrue();
+        u.Number(T("MebRestore.ReplayPort"), 3307);
+        u.Fill(T("MebRestore.StopPosition"), "999999999");
         u.Fill(T("MebRestore.StopTime"), DateTime.Now.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
         u.Click(T("MebRestore.Replay"));
         await Until(() => !restore.IsBusy && restore.Status.Length > 0, "the replay", 120);

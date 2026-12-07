@@ -363,7 +363,7 @@ public sealed partial class MySqlAuditViewModel : AdminDocument
         {
             var session = await SessionAsync().ConfigureAwait(true);
             var text = (await MySqlQueries.TableAsync(session, $"SELECT audit_log_read({Dialect.StringLiteral(arguments)})").ConfigureAwait(true)).Rows[0][0];
-            var page = JsonNode.Parse(text.Length == 0 ? "[]" : text) is JsonArray array ? array.OfType<JsonObject>().Select(AuditEvent.From).ToList() : [];
+            var page = JsonNode.Parse(text)!.AsArray().OfType<JsonObject>().Select(AuditEvent.From).ToList(); // the last element is null at the end
             _atEnd = page.Count < (int)PageSize;
             if (page.Count > 0 || _pages.Count == 0)
             {
