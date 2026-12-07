@@ -119,11 +119,14 @@ public sealed class User
         var point = control.TranslatePoint(at, surface) ?? throw new InvalidOperationException("The control has no position on screen.");
         UiCoverage.RecordControl(control);
         surface.MouseMove(point, modifiers);
-        for (var i = 0; i < clicks; i++)
+        AtOneInstant(surface, () =>
         {
-            surface.MouseDown(point, button, modifiers);
-            surface.MouseUp(point, button, modifiers);
-        }
+            for (var i = 0; i < clicks; i++)
+            {
+                surface.MouseDown(point, button, modifiers);
+                surface.MouseUp(point, button, modifiers);
+            }
+        });
 
         Harness.Pump();
     });
@@ -178,13 +181,36 @@ public sealed class User
         var (surface, point) = Centre(control);
         UiCoverage.RecordControl(control);
         surface.MouseMove(point);
-        for (var i = 0; i < 2; i++)
+        AtOneInstant(surface, () =>
         {
-            surface.MouseDown(point, MouseButton.Left);
-            surface.MouseUp(point, MouseButton.Left);
-            Harness.Pump();
-        }
+            for (var i = 0; i < 2; i++)
+            {
+                surface.MouseDown(point, MouseButton.Left);
+                surface.MouseUp(point, MouseButton.Left);
+                Harness.Pump();
+            }
+        });
     });
+
+    /// <summary>
+    /// Runs the clicks of a double click at one instant of the window's input clock, as a user's quick double click. The
+    /// headless window stamps input with the real time, and the layout and rendering run between the clicks can outlast
+    /// the half second a double click allows on a loaded machine: the second click would count as a single one.
+    /// </summary>
+    private static void AtOneInstant(TopLevel surface, Action clicks)
+    {
+        var clock = surface.PlatformImpl?.GetType().GetField("_st", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(surface.PlatformImpl)
+            as System.Diagnostics.Stopwatch ?? throw new InvalidOperationException("The headless window's input clock was not found (did Avalonia change it?).");
+        clock.Stop();
+        try
+        {
+            clicks();
+        }
+        finally
+        {
+            clock.Start();
+        }
+    }
 
     /// <summary>Right-clicks <paramref name="target"/> and chooses <paramref name="item"/> in its context menu.</summary>
     public void ChooseFromMenu(Control target, string item)
