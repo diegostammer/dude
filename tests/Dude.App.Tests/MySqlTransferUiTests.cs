@@ -19,11 +19,15 @@ public sealed class MariaDbTransferUiTests(MySqlServerUi my) : MySqlTransferUiTe
 /// </summary>
 public abstract class MySqlTransferUiTestsBase(MySqlServerUi my, bool mariaDb) : MySqlServerTests(my, mariaDb)
 {
-    private static async Task Copy(User u, TransferDocumentViewModel transfer, string what)
+    private static async Task Copy(User u, Harness h, TransferDocumentViewModel transfer, string what)
     {
         u.Click(u.Find<Button>(T("Transfer.Run")));
         await Until(() => !transfer.IsRunning && transfer.Status != T("Backup.Running"), what);
         transfer.StatusIsError.ShouldBeFalse(transfer.Status);
+
+        // A finished copy reloads the target's tree when it is open; its rows come back while the user goes on, moving the
+        // rows below them: the next right-click waits until the tree has settled, or it lands on a row of the target.
+        await Until(() => !h.Nodes().Any(n => n.IsLoading), "the target's tree reloaded after " + what);
     }
 
     [AvaloniaFact]
@@ -55,7 +59,7 @@ public abstract class MySqlTransferUiTestsBase(MySqlServerUi my, bool mariaDb) :
             u.Fill(T("Transfer.Table"), "public.people_copy");
             u.Check(T("Transfer.CreateTable"));
             h.Screenshot(MariaDb ? "mariadb-transfer-to-postgresql" : "mysql-transfer-to-postgresql");
-            await Copy(u, transfer, "the copy into PostgreSQL");
+            await Copy(u, h, transfer, "the copy into PostgreSQL");
             (await Scalar(pg, """
                 SELECT string_agg(concat_ws('|', id, name, born, score, small, ok, doc::jsonb->>'a', encode(photo, 'hex')), ';' ORDER BY id) FROM people_copy
                 """)).ShouldBe("1|ada|1815-12-10 08:00:00|9.50|200|1|1|0102;2|grace|0", "TINYINT(1) is a number in MySQL");
@@ -73,7 +77,7 @@ public abstract class MySqlTransferUiTestsBase(MySqlServerUi my, bool mariaDb) :
             u.Fill(T("Transfer.Table"), $"{db}.items_copy");
             u.Check(T("Transfer.CreateTable"));
             u.Fill(T("Transfer.Filter"), "id <= 3");
-            await Copy(u, transfer, "the copy into MySQL");
+            await Copy(u, h, transfer, "the copy into MySQL");
             (await My.ScalarAsync("SELECT CONCAT(COUNT(*), ' ', SUM(price), ' ', MAX(state)) FROM items_copy", db)).ShouldBe("3 9.00 paid");
             (await My.ScalarAsync($"SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '{db}' AND TABLE_NAME = 'items_copy' AND COLUMN_NAME = 'price'"))
                 .ShouldBe("decimal");
@@ -85,11 +89,11 @@ public abstract class MySqlTransferUiTestsBase(MySqlServerUi my, bool mariaDb) :
             u.Fill(T("Transfer.IntoOf").Replace("{0}", "name", StringComparison.Ordinal), "label");
             u.Pick(T("Transfer.Mode"), T("Transfer.Mode.Upsert"));
             u.Fill(T("Transfer.Keys"), "id");
-            await Copy(u, transfer, "the upsert into MySQL");
+            await Copy(u, h, transfer, "the upsert into MySQL");
             (await My.ScalarAsync("SELECT GROUP_CONCAT(CONCAT(id, ':', label, ':', COALESCE(amount, '-')) ORDER BY id) FROM back_home", db)).ShouldBe("1:Ada:1.00,2:Grace:-,3:Linus:-");
             await My.SqlAsync("UPDATE back_home SET label = 'kept' WHERE id = 1", db);
             u.Pick(T("Transfer.Mode"), T("Transfer.Mode.Skip"));
-            await Copy(u, transfer, "the copy that skips duplicates");
+            await Copy(u, h, transfer, "the copy that skips duplicates");
             (await My.ScalarAsync("SELECT label FROM back_home WHERE id = 1", db)).ShouldBe("kept");
 
             // The @copy script command, from a MySQL console into PostgreSQL.
