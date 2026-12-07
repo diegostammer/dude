@@ -249,7 +249,7 @@ public sealed partial class ExportViewModel : DudeDocument
     [RelayCommand]
     public async Task BrowseAsync()
     {
-        if (PickFile is not null && await PickFile(new FileChoice(Title ?? string.Empty, true, Path.GetFileName(FilePath), ["*" + ExportSettings.Extension(Format)])).ConfigureAwait(true) is { } path)
+        if (PickFile is not null && await PickFile(new FileChoice(Title, true, Path.GetFileName(FilePath), ["*" + ExportSettings.Extension(Format)])).ConfigureAwait(true) is { } path)
         {
             FilePath = path;
         }
@@ -322,7 +322,7 @@ public sealed partial class ExportViewModel : DudeDocument
         _task = _services.Tasks.Run(Loc.Instance.Format("Export.Task", _request.Name), async (progress, cancellationToken) =>
         {
             await using var file = File.Create(path);
-            var rows = Counted(selection is null ? _request.Rows(cancellationToken) : selection.ToAsyncEnumerable(), total, progress, cancellationToken);
+            var rows = Counted(selection is null ? _request.Rows(cancellationToken) : selection.ToAsyncEnumerable(), total, progress);
             long count;
             if (zip)
             {
@@ -391,20 +391,20 @@ public sealed partial class ExportViewModel : DudeDocument
     }
 
     /// <summary>Counts rows as they are written and reports progress (when the total is known) to the task and the dialog.</summary>
-    private async IAsyncEnumerable<object?[]> Counted(IAsyncEnumerable<object?[]> rows, long? total, IProgress<double> progress, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private IAsyncEnumerable<object?[]> Counted(IAsyncEnumerable<object?[]> rows, long? total, IProgress<double> progress)
     {
         long count = 0;
-        await foreach (var row in rows.WithCancellation(cancellationToken).ConfigureAwait(false))
+        return rows.Select(row =>
         {
-            yield return row;
-            count++;
-            if (total is > 0 && count % 100 == 0)
+            if (total is > 0 && ++count % 100 == 0)
             {
                 var done = Math.Min(1, (double)count / total.Value);
                 progress.Report(done);
                 Dispatcher.UIThread.Post(() => Progress = done);
             }
-        }
+
+            return row;
+        });
     }
 
     private async Task WatchAsync(BackgroundTask task, string path)

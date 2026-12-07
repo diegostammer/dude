@@ -209,7 +209,7 @@ public sealed partial class ImportViewModel : DudeDocument
     [RelayCommand]
     public async Task BrowseAsync()
     {
-        if (PickFile is not null && await PickFile(new FileChoice(Title ?? string.Empty, false, string.Empty, ["*.csv", "*.tsv", "*.txt", "*.json", "*.md", "*.xlsx", "*.sql", "*" + Dude.Tools.Export.TableDataFile.Extension, "*.zip"])).ConfigureAwait(true) is { } path)
+        if (PickFile is not null && await PickFile(new FileChoice(Title, false, string.Empty, ["*.csv", "*.tsv", "*.txt", "*.json", "*.md", "*.xlsx", "*.sql", "*" + Dude.Tools.Export.TableDataFile.Extension, "*.zip"])).ConfigureAwait(true) is { } path)
         {
             FilePath = path;
             await LoadAsync().ConfigureAwait(true);
@@ -406,26 +406,26 @@ public sealed partial class ImportViewModel : DudeDocument
         });
         await _task.Completion.ConfigureAwait(true);
         IsRunning = false;
-        switch (_task.State)
+        if (_task.State == BackgroundTaskState.Completed)
         {
-            case BackgroundTaskState.Completed:
-                foreach (var error in result!.Errors)
-                {
-                    Errors.Add(Loc.Instance.Format("Import.RowError", error.Row, error.Message));
-                }
+            foreach (var error in result!.Errors)
+            {
+                Errors.Add(Loc.Instance.Format("Import.RowError", error.Row, error.Message));
+            }
 
-                Progress = 1;
-                Status = Loc.Instance.Format(result.Completed ? "Import.Done" : "Import.Stopped", result.Imported, result.Failed, result.Elapsed.TotalSeconds);
-                StatusIsError = !result.Completed || result.Failed > 0;
-                CreateTable = CreateTable && !result.Completed;
-                break;
-            case BackgroundTaskState.Cancelled:
-            case BackgroundTaskState.Failed when _cancelled:
-                Fail(Loc.Instance["Import.Cancelled"]);
-                break;
-            default:
-                Fail(_task.Error!); // a failed task always has its error
-                break;
+            Progress = 1;
+            Status = Loc.Instance.Format(result.Completed ? "Import.Done" : "Import.Stopped", result.Imported, result.Failed, result.Elapsed.TotalSeconds);
+            StatusIsError = !result.Completed || result.Failed > 0;
+            CreateTable = CreateTable && !result.Completed;
+        }
+        else if (_task.State == BackgroundTaskState.Cancelled || _cancelled)
+        {
+            // A task cancelled, or failing once Cancel was asked (the driver's stop).
+            Fail(Loc.Instance["Import.Cancelled"]);
+        }
+        else
+        {
+            Fail(_task.Error!); // a failed task always has its error
         }
     }
 
