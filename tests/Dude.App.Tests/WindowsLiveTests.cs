@@ -1,3 +1,4 @@
+using Dude.App.ViewModels;
 using Dude.Core.Connections;
 using Dude.Core.Platform;
 using Dude.Tools.SqlServer;
@@ -100,17 +101,31 @@ public sealed class WindowsLiveTests
                 SELECT j.name FROM msdb.dbo.sysjobs j JOIN msdb.dbo.syspolicy_policies p ON j.job_id = p.job_id WHERE p.name = N'dude_win_policy'
                 """);
             await Run($"EXEC msdb.dbo.sp_start_job @job_name = N'{job}';", "msdb");
-            var target = string.Empty;
-            for (var tries = 0; tries < 120 && target.Length == 0; tries++)
+
+            // The job's PowerShell step starts SQLPS and evaluates the policy: minutes on a small server. The job is
+            // new, so its first outcome row (step 0) says it has finished.
+            for (var tries = 0; tries < 600 && await ScalarAsync(server, $"""
+                SELECT COUNT(*) FROM msdb.dbo.sysjobhistory h JOIN msdb.dbo.sysjobs j ON j.job_id = h.job_id WHERE j.name = N'{job}' AND h.step_id = 0
+                """) == "0"; tries++)
             {
                 await Task.Delay(1000, TestContext.Current.CancellationToken);
-                target = await ScalarAsync(server, $"""
-                    SELECT TOP (1) h.target_query_expression_with_id FROM msdb.dbo.syspolicy_system_health_state h
-                    JOIN msdb.dbo.syspolicy_policies p ON p.policy_id = h.policy_id WHERE p.name = N'dude_win_policy' AND h.target_query_expression_with_id LIKE N'%{db}%'
-                    """);
             }
 
-            PolicyManagement.HealthTarget(target).ShouldBe(("Database", db), "the server's own target expression names the database");
+            // DUDE's own health query, read as the explorer reads it: the failing database is named.
+            var health = new List<PolicyHealthEntry>();
+            await using (var connection = new SqlConnection(new SqlConnectionStringBuilder(server.ConnectionString) { InitialCatalog = "msdb" }.ConnectionString))
+            {
+                await connection.OpenAsync(TestContext.Current.CancellationToken);
+                await using var command = new SqlCommand(PolicyManagement.HealthQuery, connection);
+                await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+                while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+                {
+                    health.Add(new PolicyHealthEntry(reader.GetString(0), reader.GetString(1), reader.GetString(2)));
+                }
+            }
+
+            var mine = health.Where(e => e.Policy == "dude_win_policy").ToList();
+            mine.Select(e => e.Object).ShouldBe([("Database", db)], "the server's own health state names the failing database: " + string.Join(" | ", mine.Select(e => $"{e.Target} ; {e.Path}")));
         }
         finally
         {
