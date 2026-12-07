@@ -336,7 +336,7 @@ public static class PolicyManagement
 
     /// <summary>
     /// The server's health state: each failing target of an enabled policy at its last evaluation (policy, target as
-    /// Server/Level[@Name='…'], target path).
+    /// Server/Level[@Name='…'] or, from the server's own policy job, Server/Level[@ID=n]; target path).
     /// </summary>
     public const string HealthQuery = """
         SELECT p.name AS policy, ISNULL(h.target_query_expression_with_id, N'') AS target, ISNULL(h.target_query_expression, N'') AS path
@@ -353,5 +353,24 @@ public static class PolicyManagement
         ArgumentNullException.ThrowIfNull(expression);
         var match = System.Text.RegularExpressions.Regex.Match(expression, @"/(\w+)\[@Name='((?:[^']|'')*)'\]$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
         return match.Success ? (match.Groups[1].Value, match.Groups[2].Value.Replace("''", "'", StringComparison.Ordinal)) : null;
+    }
+
+    /// <summary>
+    /// The object a health-state row names. The server's own scheduled evaluation (its policy job) identifies the
+    /// target by id (Server/Database[@ID=10]) and names it only in the row's path, a SQL Server PowerShell path whose
+    /// last part is the name, escaped as %XX (SQLSERVER:\SQL\box\DEFAULT\Databases\shop); null when the row names the
+    /// server only.
+    /// </summary>
+    public static (string Level, string Name)? HealthTarget(string expression, string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (HealthTarget(expression) is { } named)
+        {
+            return named;
+        }
+
+        var match = System.Text.RegularExpressions.Regex.Match(expression, @"/(\w+)\[@ID=\d+\]$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
+        var name = Uri.UnescapeDataString(path[(path.LastIndexOf('\\') + 1)..]);
+        return match.Success && name.Length > 0 ? (match.Groups[1].Value, name) : null;
     }
 }
