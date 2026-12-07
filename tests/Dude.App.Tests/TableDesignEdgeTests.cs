@@ -127,6 +127,16 @@ public class TableDesignDocumentEdgeTests(MySqlServerUi my)
         design.StatusIsError.ShouldBeFalse(design.Status);
         (await my.ScalarAsync("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'shop' AND table_name = 'design_edge'")).ShouldBe(2L);
 
+        // Someone listening hears that it was applied.
+        var applied = 0;
+        design.Applied += (_, _) => applied++;
+        design.Designer.AddColumn();
+        design.Designer.Columns[^1].Name = "extra";
+        design.Designer.Columns[^1].Type = "INT";
+        await design.Apply();
+        design.StatusIsError.ShouldBeFalse(design.Status);
+        applied.ShouldBe(1);
+
         // A type the server does not know: the error is shown.
         design.Designer.AddColumn();
         design.Designer.Columns[^1].Name = "odd";

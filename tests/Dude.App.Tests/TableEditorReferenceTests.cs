@@ -97,6 +97,32 @@ public class TableEditorReferenceTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    [Feature("GRID-0102")]
+    public async Task A_key_that_names_no_table_refers_to_its_own()
+    {
+        const string schema = "ed_selfref";
+        using var h = new Harness();
+        var source = pg.Add(h);
+        await h.RunSql(source, $"""
+            DROP SCHEMA IF EXISTS {schema} CASCADE;
+            CREATE SCHEMA {schema};
+            CREATE TABLE {schema}.node (id int PRIMARY KEY, parent int, label text);
+            INSERT INTO {schema}.node VALUES (1, NULL, 'root'), (2, 1, 'leaf');
+            """);
+        var db = new DbObject(ObjectKind.Database, "shop");
+        var node = db.Add(new DbObject(ObjectKind.Schema, schema)).Add(new DbObject(ObjectKind.Table, "node"));
+        node.Add(Key("up", new KeyDetails(["parent"]) { ReferencedSchema = schema, ReferencedColumns = ["id"] }));
+        var editor = new TableEditorViewModel(h.Services, source, new TableRef(schema, "node"), () => db);
+        await editor.ReloadAsync();
+        var parent = editor.Columns.Single(c => c.Name == "parent").Ordinal;
+        editor.SelectedCells = [(editor.Rows[0], parent)];
+        await editor.ExpandReferenceAsync();
+        editor.StatusIsError.ShouldBeFalse(editor.Status);
+        var label = editor.Columns.Single(c => c.Name == "parent→label").Ordinal;
+        editor.Rows.Select(r => r.Row.Values[label]).ShouldBe([null, "root"], ignoreOrder: true);
+    }
+
+    [AvaloniaFact]
     [Feature("GRID-0102", "GRID-0259")]
     public async Task A_table_without_metadata_has_no_references_or_lookups()
     {
