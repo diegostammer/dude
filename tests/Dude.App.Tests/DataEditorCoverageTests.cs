@@ -71,7 +71,7 @@ public sealed class DataEditorCoverageTests(PostgresUi pg) : IAsyncDisposable
     }
 
     [AvaloniaFact]
-    public void Import_targets_and_blocked_exports()
+    public async Task Import_targets_and_blocked_exports()
     {
         ImportViewModel.TargetOf(".t").ShouldBeNull();
         ImportViewModel.TargetOf("s.t").ShouldBe(new TableRef("s", "t"));
@@ -80,9 +80,20 @@ public sealed class DataEditorCoverageTests(PostgresUi pg) : IAsyncDisposable
         MainWindowViewModel.TableOf(new DbObject(ObjectKind.Table, "lone")).ShouldBe(new TableRef(null, "lone"));
         var schema = new DbObject(ObjectKind.Schema, "s");
         MainWindowViewModel.TableOf(schema.Add(new DbObject(ObjectKind.Table, "t"))).ShouldBe(new TableRef("s", "t"));
-        using var h = AdminSecurityUiTests.WithPolicy("""{ "restrictions": ["export"] }""");
         var source = new DataSource { Name = "Unit", Host = "127.0.0.1", Port = 1, Database = "db", PasswordSource = PasswordSource.None };
-        var export = new ExportViewModel(h.Services, new ExportRequest(source, "t", [new ColumnInfo { Ordinal = 0, Name = "a", TypeName = "text" }], _ => AsyncEnumerable.Empty<object?[]>()));
+        ExportRequest Request() => new(source, "t", [new ColumnInfo { Ordinal = 0, Name = "a", TypeName = "text" }], _ => AsyncEnumerable.Empty<object?[]>());
+
+        // Without a policy the export runs; with exports restricted it is refused.
+        using (var free = new Harness())
+        {
+            var allowed = new ExportViewModel(free.Services, Request()) { FilePath = Path.Combine(free.Root, "t.csv") };
+            allowed.Export();
+            await ExplorerUserExtensions.Until(() => !allowed.IsRunning, "the export");
+            allowed.StatusIsError.ShouldBeFalse(allowed.Status);
+        }
+
+        using var h = AdminSecurityUiTests.WithPolicy("""{ "restrictions": ["export"] }""");
+        var export = new ExportViewModel(h.Services, Request());
         export.Export();
         export.Status.ShouldBe(PolicyGuard.Blocked(Core.Settings.Restriction.Export));
         export.StatusIsError.ShouldBeTrue();

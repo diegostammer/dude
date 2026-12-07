@@ -26,33 +26,7 @@ public class ShellCoverageTests
     public void Tab_operations_on_a_window_without_tabs_or_listeners_do_nothing()
     {
         using var h = new Harness();
-        var f = new DockFactory(h.Services);
-        f.InitLayout(f.CreateLayout());
-        h.Services.Settings.Current.Tabs.ClosedTabHistory = 0; // closed tabs are not remembered
-        f.CloseAllTabs();
-        f.ActiveDocument.ShouldBeNull();
-        f.CloseTab();
-        f.CloseOtherTabs();
-        f.CloseTabsToRight();
-        f.ReopenClosedTab().ShouldBeNull();
-        h.Services.Settings.Current.Tabs.ClosedTabHistory = 20;
-        f.TogglePin();
-        f.DuplicateTab().ShouldBeNull();
-        f.RenameTab("x");
-        f.CycleTab(1);
-        f.MoveTab(1);
-        f.Split(DockOperation.Right);
-        f.Float();
-
-        // Without a document creator nothing can be duplicated or restored; a lone tab cannot be split.
-        f.Show(f.Welcome);
-        f.DuplicateTab(f.Welcome).ShouldBeNull();
-        f.Split(DockOperation.Right, f.Welcome);
-        f.DocumentGroups.Count(g => g.VisibleDockables!.Count > 0).ShouldBe(1);
-        f.RenameTab("   ", f.Welcome);
-        f.Welcome.CustomTitle.ShouldBeNull();
-        f.RestoreSession(new WindowSession { Documents = [new DocumentSession { Kind = "console", Id = "console:x" }, new DocumentSession { Kind = WelcomeDocumentViewModel.KindName, Id = "welcome" }] });
-        f.OpenDocuments.ShouldBe([f.Welcome]);
+        var f = TabTests.OperateWithoutTabsOrADocumentCreator(h);
 
         // Tools: toggled, hidden twice, cycled without listeners.
         f.ToggleTool(f.LogTool);
@@ -560,6 +534,9 @@ public class ShellCoverageLastTests
         var loose = new ObjectNode(node, null, new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.View, "v"));
         vm.OpenObject(loose);
         vm.QueryObject(loose);
+        var inSchema = new ObjectNode(node, null, new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.Schema, "s").Add(new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.Table, "t")));
+        vm.OpenObject(inSchema);
+        vm.Factory.ActiveDocument.ShouldBeOfType<TableEditorViewModel>().Table.Schema.ShouldBe("s");
         var function = new ObjectNode(node, null, new Sdk.Metadata.DbObject(Sdk.Metadata.ObjectKind.Function, "fn"));
         var before = vm.Factory.OpenDocuments.Count;
         vm.OpenObject(function);

@@ -21,6 +21,46 @@ namespace Dude.App.Tests;
 
 public class TabTests
 {
+    /// <summary>Tab operations in a window whose tabs are all closed, then on a lone tab without a document creator; returns the window's factory.</summary>
+    internal static DockFactory OperateWithoutTabsOrADocumentCreator(Harness h)
+    {
+        var f = new DockFactory(h.Services);
+        f.InitLayout(f.CreateLayout());
+        h.Services.Settings.Current.Tabs.ClosedTabHistory = 0; // closed tabs are not remembered
+        f.CloseAllTabs();
+        f.ActiveDocument.ShouldBeNull();
+        f.CloseTab();
+        f.CloseOtherTabs();
+        f.CloseTabsToRight();
+        f.ReopenClosedTab().ShouldBeNull();
+        h.Services.Settings.Current.Tabs.ClosedTabHistory = 20;
+        f.TogglePin();
+        f.DuplicateTab().ShouldBeNull();
+        f.RenameTab("x");
+        f.CycleTab(1);
+        f.MoveTab(1);
+        f.Split(DockOperation.Right);
+        f.Float();
+
+        // Without a document creator nothing can be duplicated or restored; a lone tab cannot be split.
+        f.Show(f.Welcome);
+        f.DuplicateTab(f.Welcome).ShouldBeNull();
+        f.Split(DockOperation.Right, f.Welcome);
+        f.DocumentGroups.Count(g => g.VisibleDockables!.Count > 0).ShouldBe(1);
+        f.RenameTab("   ", f.Welcome);
+        f.Welcome.CustomTitle.ShouldBeNull();
+        f.RestoreSession(new WindowSession { Documents = [new DocumentSession { Kind = "console", Id = "console:x" }, new DocumentSession { Kind = WelcomeDocumentViewModel.KindName, Id = "welcome" }] });
+        f.OpenDocuments.ShouldBe([f.Welcome]);
+        return f;
+    }
+
+    [AvaloniaFact]
+    public void Tab_operations_without_tabs_or_a_document_creator_do_nothing()
+    {
+        using var h = new Harness();
+        OperateWithoutTabsOrADocumentCreator(h);
+    }
+
     [AvaloniaFact]
     [Feature("UIUX-0011", "UIUX-0068")]
     public void Session_restores_tabs_groups_titles_and_pages()
@@ -731,7 +771,11 @@ public class SettingsPagesTests
             "passwords", "network", "connections", "startup", "presentation", "advanced", "privacy", "diagnostics", "editor", "execution", "codestyle", "templates", "runconfigs", "terminal", "permissions", "modeling"]);
         h.ViewModel.Settings.Filter = "encoding";
         h.ViewModel.Settings.VisiblePages.Select(p => p.Id).ShouldBe(["language"]);
+        h.ViewModel.Settings.RestoreState(new Dictionary<string, string> { ["page"] = "keymap" });
+        h.ViewModel.Settings.SelectedPage.Id.ShouldBe("keymap");
         h.ViewModel.Settings.RestoreState(new Dictionary<string, string> { ["page"] = "nope" });
+        h.ViewModel.Settings.RestoreState(new Dictionary<string, string>());
+        h.ViewModel.Settings.SelectedPage.Id.ShouldBe("keymap", "an unknown page or none keeps the page shown");
         h.ViewModel.Settings.IsLocked("appearance.theme").ShouldBeFalse();
     }
 
