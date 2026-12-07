@@ -270,13 +270,13 @@ public sealed partial class GenerateSqlViewModel : DudeDocument
 
     private async Task GenerateAsync(GeneratedStatement kind)
     {
-        Sql = kind switch
-        {
-            GeneratedStatement.Ddl => await _ddl().ConfigureAwait(true) ?? string.Empty,
-            GeneratedStatement.Alter => SqlGenerator.AlterOf(await _ddl().ConfigureAwait(true) ?? string.Empty),
-            GeneratedStatement.DropAndCreate => $"{SqlGenerator.Statement(GeneratedStatement.Drop, _model, _dialect)}\nGO\n{await _ddl().ConfigureAwait(true)}",
-            _ => SqlGenerator.Statement(kind, _model, _dialect),
-        };
+        // Not a switch: the compiler's search through the three kinds leaves a branch for values past the last kind.
+        Sql = kind == GeneratedStatement.Ddl
+            ? await _ddl().ConfigureAwait(true) ?? string.Empty
+            : kind == GeneratedStatement.Alter
+            ? SqlGenerator.AlterOf(await _ddl().ConfigureAwait(true) ?? string.Empty)
+            : kind == GeneratedStatement.DropAndCreate ? $"{SqlGenerator.Statement(GeneratedStatement.Drop, _model, _dialect)}\nGO\n{await _ddl().ConfigureAwait(true)}"
+            : SqlGenerator.Statement(kind, _model, _dialect);
     }
 
     [RelayCommand]

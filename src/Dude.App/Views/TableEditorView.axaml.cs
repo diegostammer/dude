@@ -191,7 +191,7 @@ public sealed partial class TableEditorView : UserControl
         _editor.FitColumnsRequested += OnFitColumns;
         _editor.TransposedRows.CollectionChanged += OnTransposedChanged;
         _editor.PropertyChanged += OnEditorChanged;
-        _editor.GridFocus = () => TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
+        _editor.GridFocus = () => TopLevel.GetTopLevel(this)?.FocusManager.GetFocusedElement() is Visual focused
             && focused is not TextBox && (focused == _grid || focused.GetVisualAncestors().Contains(_grid));
         _editor.WriteClipboard = async text =>
         {

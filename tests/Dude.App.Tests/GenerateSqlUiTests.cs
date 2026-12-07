@@ -244,6 +244,13 @@ public class BatchExportTests
         File.Exists(Path.Combine(folder, "a.csv.zip")).ShouldBeTrue();
         File.Exists(Path.Combine(folder, "b.csv.zip")).ShouldBeTrue();
         export.Status.ShouldBe(Dude.App.Localization.Loc.Instance.Format("Export.DoneMany", 5, 2, folder));
+
+        // Unzipped: one plain file each.
+        export.Zip = false;
+        export.Export();
+        await Until(() => !export.IsRunning, "the plain export");
+        export.StatusIsError.ShouldBeFalse(export.Status);
+        File.ReadAllLines(Path.Combine(folder, "b.csv")).Length.ShouldBe(4);
         Directory.Delete(folder, recursive: true);
     }
 }
@@ -280,6 +287,12 @@ public class GenerateSqlEdgeTests
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>().FilePath.ShouldEndWith("s.t.csv");
         h.ViewModel.ExportObject(new ObjectNode(node, null, db.Find(Dude.Sdk.Metadata.ObjectKind.Schema, "s")!.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.View, "lone"))));
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>().Title.ShouldContain("lone");
+
+        // A schema alone, or nothing, has no rows to export.
+        var exports = h.ViewModel.Factory.OpenDocuments.OfType<ExportViewModel>().Count();
+        h.ViewModel.ExportObject(schemaNode);
+        h.ViewModel.ExportObject(null);
+        h.ViewModel.Factory.OpenDocuments.OfType<ExportViewModel>().Count().ShouldBe(exports);
         explorer.Selected = null;
     }
 }

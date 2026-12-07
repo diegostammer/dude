@@ -70,6 +70,16 @@ public class TransferUiTests(PostgresUi pg)
             await Until(() => !transfer.IsRunning && transfer.Status != T("Backup.Running"), "the copy into an emptied table");
             (await Scalar(pg, "SELECT count(*) FROM copies", target)).ShouldBe(1L);
 
+            // The target open in the explorer is reloaded after a copy; gone from the explorer, the copy still runs.
+            await u.ExpandSource(h, "Target");
+            u.Click(u.Find<Button>(T("Transfer.Run")));
+            await Until(() => !transfer.IsRunning && transfer.Status != T("Backup.Running"), "the copy into an open target");
+            await Until(() => !h.SourceNode("Target").IsLoading, "the target to reload");
+            h.ViewModel.Factory.Explorer.Roots.Remove(h.SourceNode("Target")).ShouldBeTrue();
+            u.Click(u.Find<Button>(T("Transfer.Run")));
+            await Until(() => !transfer.IsRunning && transfer.Status != T("Backup.Running"), "the copy into an unlisted target");
+            transfer.StatusIsError.ShouldBeFalse(transfer.Status);
+
             // Nothing to copy into: the user is told.
             u.Fill(T("Transfer.Table"), string.Empty);
             u.Click(u.Find<Button>(T("Transfer.Run")));

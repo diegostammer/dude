@@ -57,6 +57,8 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         editor.Redo();
         editor.RevertSelected();
         await editor.NextPageAsync();
+        await editor.LastPageAsync(); // nothing to count without a connection
+        editor.TotalRows.ShouldBeNull();
         await editor.BackAsync();
         await editor.ForwardAsync();
         await editor.FilterBySelectedValuesAsync();
@@ -913,6 +915,7 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
             CREATE TABLE ed_unit_listen.places (id int PRIMARY KEY, shape ed_unit_listen.geometry_text);
             INSERT INTO ed_unit_listen.places VALUES (1, 'POINT (1 2)');
             """);
+        h.Services.Settings.Current.DataEditor.MapUrl = Tools.Values.GeoColumns.DefaultMapUrl;
         var places = new TableEditorViewModel(h.Services, source, new TableRef("ed_unit_listen", "places"));
         await places.ReloadAsync();
         GeoMapViewModel? placed = null;
@@ -1068,5 +1071,150 @@ public class TableEditorUnitTests(PostgresUi pg) : IAsyncDisposable
         editor.BulkStatusIsError.ShouldBeFalse(editor.BulkStatus);
         editor.BulkColumn = null;
         await editor.RunBulkAsync(); // no column: nothing to run
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0075")]
+    public async Task Expressions_ragged_pastes_and_rows_gone_from_the_server()
+    {
+        var (h, source, editor) = await Loaded("ed_unit_edges");
+        using var _ = h;
+
+        // The expression prompt: nobody to ask, then a cell without an edit, a cell with a value and one with an
+        // expression (offered as the starting text); cancelling sets nothing.
+        editor.SelectedCells = [];
+        await editor.AskExpressionAsync();
+        var row = editor.Rows.First(r => (int)r[0]! == 1);
+        editor.SelectedCells = [(row, 1)];
+        await editor.AskExpressionAsync();
+        var offered = new List<string>();
+        var answers = new Queue<string?>(["upper('x')", null, "lower('y')"]);
+        editor.AskText = (_, text, _) =>
+        {
+            offered.Add(text);
+            return Task.FromResult(answers.Dequeue());
+        };
+        await editor.AskExpressionAsync();
+        await editor.AskExpressionAsync();
+        editor.SetCell(row, 2, "7");
+        editor.SelectedCells = [(row, 2)];
+        await editor.AskExpressionAsync();
+        offered.ShouldBe([string.Empty, "upper('x')", string.Empty]);
+        editor.RevertAll();
+
+        // A paste with a short line: the missing cells stay as they are.
+        editor.SelectedCells = [(row, 1)];
+        editor.Paste("p\tq\nr");
+        editor.HasChanges.ShouldBeTrue();
+        editor.RevertAll();
+
+        // A row deleted on the server meanwhile: the update finds nothing; then a server error.
+        await h.RunSql(source, "DELETE FROM ed_unit_edges.t WHERE id = 3");
+        editor.SetCell(editor.Rows.First(r => (int)r[0]! == 3), 1, "gone");
+        editor.Confirm = (_, _) => Task.FromResult(true);
+        await editor.SubmitAsync();
+        editor.Status.ShouldStartWith(T("Table.RowGone").Split('{')[0]);
+        editor.RevertAll();
+        editor.SetCell(editor.Rows.First(r => (int)r[0]! == 1), 2, "not a number");
+        await editor.SubmitAsync();
+        editor.StatusIsError.ShouldBeTrue();
+        editor.Status.ShouldContain("numeric");
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0075")]
+    public async Task Find_and_replace_skip_empty_cells_and_go_to_row_pages_only_when_needed()
+    {
+        var (h, _, editor) = await Loaded("ed_unit_find");
+        using var _ = h;
+
+        // Rows filtered by the find: cells without a value never match.
+        editor.FindText = "a";
+        editor.FindFilterRows = true;
+        editor.FindFilterRows = false;
+
+        // Replace in every shown cell, then only in the selection the find keeps to.
+        editor.ReplaceText = "z";
+        editor.ReplaceAll();
+        editor.RevertAll();
+        editor.SelectedCells = [(editor.Rows[0], 1), (editor.Rows[2], 1)];
+        editor.FindInSelection = true;
+        editor.ReplaceAll();
+        editor.Rows[0][1].ShouldBe("z");
+        editor.RevertAll();
+        editor.FindInSelection = false;
+
+        // Go to a row: on a later page, back on an earlier one, on the shown page, and without paging.
+        editor.PageSize = 2;
+        await editor.ReloadAsync();
+        var answers = new Queue<string?>(["3", "1", "2", "3"]);
+        editor.AskText = (_, _, _) => Task.FromResult(answers.Dequeue());
+        await editor.GoToRowAsync();
+        editor.Offset.ShouldBe(2);
+        await editor.GoToRowAsync();
+        editor.Offset.ShouldBe(0);
+        await editor.GoToRowAsync();
+        editor.Offset.ShouldBe(0);
+        editor.PageSize = 0;
+        await editor.ReloadAsync();
+        await editor.GoToRowAsync();
+        editor.Offset.ShouldBe(0);
+    }
+
+    [AvaloniaFact]
+    [Feature("GRID-0075")]
+    public async Task Maps_csv_loads_and_the_xml_editor_at_their_edges()
+    {
+        var (h, source, editor) = await Loaded("ed_unit_geo", """
+            CREATE TABLE ed_unit_geo.places (id int PRIMARY KEY, latitude double precision, longitude double precision);
+            INSERT INTO ed_unit_geo.places VALUES (1, 46.5, 6.6), (2, NULL, NULL);
+            """);
+        using var _ = h;
+
+        // The online map: nobody to launch it, no row, a row without a cell, a value that is no point.
+        await editor.OpenOnlineMapAsync();
+        var launched = new List<string>();
+        editor.Launch = url =>
+        {
+            launched.Add(url);
+            return Task.FromResult(true);
+        };
+        editor.SelectedCells = [];
+        editor.SelectedRows = [];
+        await editor.OpenOnlineMapAsync();
+        editor.SelectedRows = [editor.Rows[0]];
+        await editor.OpenOnlineMapAsync();
+        editor.SelectedCells = [(editor.Rows[0], 1)];
+        await editor.OpenOnlineMapAsync();
+        editor.Status.ShouldBe(T("Table.MapNothing"));
+        launched.ShouldBeEmpty();
+
+        // A table with latitude and longitude columns: a row with a point opens the map, one without says so.
+        h.Services.Settings.Current.DataEditor.MapUrl = Tools.Values.GeoColumns.DefaultMapUrl;
+        var places = new TableEditorViewModel(h.Services, source, new TableRef("ed_unit_geo", "places")) { Launch = editor.Launch };
+        await places.ReloadAsync();
+        places.SelectedCells = [(places.Rows.First(r => (int)r[0]! == 1), 0)];
+        await places.OpenOnlineMapAsync();
+        launched.ShouldHaveSingleItem().ShouldContain("46.5");
+        places.SelectedCells = [(places.Rows.First(r => (int)r[0]! == 2), 0)];
+        await places.OpenOnlineMapAsync();
+        places.Status.ShouldBe(T("Table.MapNothing"));
+
+        // Loading CSV rows: not where rows cannot be added, nobody to pick the file, no file picked.
+        using var nowhere = new Harness();
+        await new TableEditorViewModel(nowhere.Services, Nowhere, new TableRef(null, "t")).LoadCsvAsync();
+        await editor.LoadCsvAsync();
+        editor.PickFile = _ => Task.FromResult<string?>(null);
+        await editor.LoadCsvAsync();
+        editor.HasChanges.ShouldBeFalse();
+
+        // The XML editor on an empty cell and on a value.
+        var opened = new List<XmlEditorViewModel>();
+        editor.XmlEditorRequested += (_, xml) => opened.Add(xml);
+        editor.SelectedCells = [(editor.Rows.First(r => (int)r[0]! == 3), 1)];
+        await editor.OpenXmlEditorAsync();
+        editor.SelectedCells = [(editor.Rows.First(r => (int)r[0]! == 1), 1)];
+        await editor.OpenXmlEditorAsync();
+        opened.Select(x => x.Text).ShouldBe([string.Empty, "a"]);
     }
 }
