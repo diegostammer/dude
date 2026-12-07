@@ -152,7 +152,10 @@ public sealed class WindowsLiveTests
     public async Task A_python_script_runs_and_a_revoscale_model_is_scored_with_predict()
     {
         var server = AnyClient();
-        var db = $"mlwin_{Guid.NewGuid():N}"[..14];
+        // tempdb, not a database of the test's own: Python satellites that Launchpad pools for a database that is then
+        // dropped can hang the next script that reuses them (seen on SQL Server 2022 with revoscalepy 10.0.1).
+        const string db = "tempdb";
+        var table = $"mlwin_{Guid.NewGuid():N}"[..14];
         async Task<List<object[]>> Rows(string sql, string catalog)
         {
             await using var connection = new SqlConnection(new SqlConnectionStringBuilder(server.ConnectionString) { InitialCatalog = catalog }.ConnectionString);
@@ -171,32 +174,32 @@ public sealed class WindowsLiveTests
         }
 
         var was = await ScalarAsync(server, MachineLearning.SettingQuery);
-        await Rows($"CREATE DATABASE [{db}]; {MachineLearning.Enable(true)}", "master");
+        await Rows(MachineLearning.Enable(true), "master");
         try
         {
             var doubled = await Rows(MachineLearning.Execute("Python", "OutputDataSet = InputDataSet * 2", "SELECT 21 AS x", "InputDataSet", "OutputDataSet", "x int"), db);
             doubled.ShouldHaveSingleItem()[0].ShouldBe(42);
 
-            foreach (var statement in MachineLearning.ImportModel("[dbo].[models]", "line", new ExternalContent(null, [0x00])))
+            foreach (var statement in MachineLearning.ImportModel($"[dbo].[{table}]", "line", new ExternalContent(null, [0x00])))
             {
                 await Rows(statement, db);
             }
 
-            await Rows("""
+            await Rows($$"""
                 DECLARE @model varbinary(max);
                 EXEC sp_execute_external_script @language = N'Python', @script = N'
                 from revoscalepy import rx_lin_mod, rx_serialize_model
                 model = rx_serialize_model(rx_lin_mod("y ~ x", data = InputDataSet), realtime_scoring_only = True)',
                   @input_data_1 = N'SELECT CAST(x AS float) AS x, CAST(2 * x AS float) AS y FROM (VALUES (1), (2), (3), (4)) AS v(x)',
                   @params = N'@model varbinary(max) OUTPUT', @model = @model OUTPUT;
-                UPDATE dbo.models SET model = @model WHERE name = N'line';
+                UPDATE dbo.{{table}} SET model = @model WHERE name = N'line';
                 """, db);
-            var scored = await Rows(MachineLearning.Predict("SELECT model FROM dbo.models WHERE name = N'line'", "SELECT CAST(10 AS float) AS x", "y_Pred float"), db);
+            var scored = await Rows(MachineLearning.Predict($"SELECT model FROM dbo.{table} WHERE name = N'line'", "SELECT CAST(10 AS float) AS x", "y_Pred float"), db);
             Convert.ToDouble(scored.ShouldHaveSingleItem()[1], System.Globalization.CultureInfo.InvariantCulture).ShouldBe(20, 0.001);
         }
         finally
         {
-            await Rows($"{MachineLearning.Enable(was == "1")} IF DB_ID(N'{db}') IS NOT NULL BEGIN ALTER DATABASE [{db}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{db}]; END;", "master");
+            await Rows($"DROP TABLE IF EXISTS dbo.{table}; {MachineLearning.Enable(was == "1")}", db);
         }
     }
 }
