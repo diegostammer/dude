@@ -71,12 +71,16 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         using var h = new Harness();
         var u = new User(h);
         Add(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
         var backup = await Open<EnterpriseBackupViewModel>(h, u, "Explorer.EnterpriseBackup");
         InContainer(u);
 
-        // A full backup to a folder, compressed with ZLIB level 5, without unused pages, its encrypted table's key
-        // protected by a password that goes to mysqlbackup on its standard input.
-        u.Fill(T("Meb.Folder"), $"/backups/full-{run}");
+        // A full backup to a folder (picked with the folder dialog), compressed with ZLIB level 5, without unused pages,
+        // its encrypted table's key protected by a password that goes to mysqlbackup on its standard input.
+        dialogs.Folders.Enqueue($"/backups/full-{run}");
+        u.Click(T("Backup.Browse"));
+        backup.FilePath.ShouldBe($"/backups/full-{run}");
         u.Check(T("Meb.Timestamp"), false);
         u.Pick(T("Backup.Compression"), "ZLIB");
         u.Number(T("Meb.Level"), 5);
@@ -180,6 +184,8 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         backup.ImageEntries.ShouldNotContain(e => e.Contains("shop/orders.", StringComparison.Ordinal));
         backup.ImageEntries.ShouldNotContain(e => e.Contains("shop/notes.", StringComparison.Ordinal));
         u.Find<ListBox>(T("Meb.ImageEntries")).ItemCount.ShouldBe(backup.ImageEntries.Count);
+        u.Click(u.Find<ListBox>(T("Meb.ImageEntries")));
+        u.Find<ListBox>(T("Meb.ImageEntries")).SelectedItem.ShouldNotBeNull();
         u.Click(T("Meb.ValidateImage"));
         await Until(() => !backup.IsBusy, "the image's validation", 180);
         backup.Status.ShouldBe(T("Meb.ImageDone"), backup.Log);
@@ -205,6 +211,8 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         var run = Guid.NewGuid().ToString("N")[..6];
         using var h = new Harness();
         var u = new User(h);
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
         Add(h);
 
         // A backup to an image, then a row written after it.
@@ -238,6 +246,8 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         await Until(() => history.Details.Count > 0 && history.Progress.Count > 0, "the backup's details");
         history.Details.ShouldContain(d => d.StartsWith("exit_state = SUCCESS", StringComparison.Ordinal));
         history.Progress.ShouldContain(p => p.Contains("mysqlbackup", StringComparison.Ordinal));
+        u.ClickRow(u.Find<ListBox>(T("Monitor.DetailsTab")), history.Details.First(d => d.StartsWith("exit_state = ", StringComparison.Ordinal)));
+        u.ClickRow(u.Find<ListBox>(T("MebHistory.Progress")), history.Progress[0]);
         h.Screenshot("mysql-enterprise-backup-history");
 
         // Restore from it: the wizard starts with the backup and its binary log position.
@@ -251,6 +261,15 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         InContainer(u);
         u.Fill(T("Meb.WorkDir"), $"/backups/restore-work-{run}");
 
+        // A folder backup is picked with the folder dialog; an image's path can be typed.
+        u.Pick(T("Meb.Target"), T("Meb.Target.Folder"));
+        dialogs.Folders.Enqueue("/backups/some-folder");
+        u.Click(T("Backup.Browse"));
+        restore.FilePath.ShouldBe("/backups/some-folder");
+        restore.IsImage.ShouldBeFalse();
+        u.Pick(T("Meb.Target"), T("Meb.Target.Image"));
+        u.Fill(T("MebRestore.Backup"), $"/backups/pitr-{run}.mbi");
+
         // The server's successful backups can be picked here too.
         u.Click(T("MebRestore.LoadBackups"));
         await Until(() => !restore.IsBusy && restore.Backups.Count > 0, "the server's backups");
@@ -262,6 +281,7 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         u.Click(T("MebRestore.Preview"));
         await Until(() => !restore.IsBusy && restore.Contents.Count > 0, "the backup's contents");
         restore.Contents.ShouldContain(c => c.Contains("shop/customers.ibd", StringComparison.Ordinal));
+        u.ClickRow(u.Find<ListBox>(T("MebRestore.Contents")), restore.Contents.First(c => c.Contains("shop/customers.ibd", StringComparison.Ordinal)));
 
         // 2. The data folder: the running server's is refused, a new one passes.
         u.Click(T("MebRestore.Next"));
@@ -272,6 +292,10 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         await Until(() => !restore.IsBusy && restore.Checks.Count == 3, "the checks");
         restore.ChecksPassed.ShouldBeFalse();
         restore.Checks.Where(c => !c.Passed).Select(c => c.Name).ShouldBe([T("MebRestore.Check.Empty"), T("MebRestore.Check.Server")]);
+        u.Check(T("MebRestore.Force"));
+        restore.ChecksPassed.ShouldBeTrue("overwriting is the DBA's call");
+        u.Check(T("MebRestore.Force"), false);
+        restore.ChecksPassed.ShouldBeFalse();
         u.Click(u.Find<Button>(restore.RunLabel));
         restore.Status.ShouldBe(T("MebRestore.ChecksFirst"));
         var folder = $"/var/lib/mysql-restored-{run}";
@@ -298,6 +322,8 @@ public class MySqlEnterpriseBackupUiTests(EnterpriseServers servers)
         u.Click(T("MebRestore.Next"));
         restore.IsPointInTimeStep.ShouldBeTrue();
         restore.CanGoNext.ShouldBeFalse();
+        u.Fill(T("MebRestore.Binlogs"), restore.BinlogFiles);
+        u.Fill(T("MebRestore.ReplayHost"), "127.0.0.1");
         u.Number(T("MebRestore.ReplayPort"), 3308);
 
         // A replay without a start position says what is missing.

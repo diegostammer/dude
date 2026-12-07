@@ -92,7 +92,9 @@ public class MySqlEnterpriseFirewallUiTests(EnterpriseServers servers)
         (await App("SELECT id FROM shop.orders")).ShouldNotBeNull();
         u.Click(u.Find<Button>(T("Monitor.Refresh")));
         await Until(() => !firewall.IsBusy && firewall.Blocked.Any(b => b.Contains("ACCESS DENIED", StringComparison.Ordinal)), "the blocked statement");
-        u.Find<ListBox>(T("Firewall.Counters")).Items.Cast<string>().ShouldContain(c => c.StartsWith("firewall_access_denied = ", StringComparison.OrdinalIgnoreCase));
+        var counters = u.Find<ListBox>(T("Firewall.Counters"));
+        u.ClickRow(counters, counters.Items.Cast<string>().First(c => c.StartsWith("firewall_access_denied = ", StringComparison.OrdinalIgnoreCase)));
+        u.ClickRow(u.Find<ListBox>(T("Firewall.Blocked")), firewall.Blocked.First(b => b.Contains("ACCESS DENIED", StringComparison.Ordinal)));
         h.Screenshot("mysql-firewall-activity");
 
         // Detecting lets everything through but notes what is not in the allowlist.

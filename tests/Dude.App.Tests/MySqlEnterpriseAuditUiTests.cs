@@ -106,7 +106,12 @@ public class MySqlEnterpriseAuditUiTests(EnterpriseServers servers)
         await Confirmed(u, h, audit, "EntAudit.Install", "INSTALL COMPONENT 'file://component_audit_log'");
         audit.Installed.ShouldBe(AuditInstall.Component, audit.Status);
         u.Tab("EntAudit.Settings");
-        u.Find<ListBox>(T("EntAudit.Settings")).Items.Cast<string>().ShouldContain(s => s.StartsWith("audit_log.file", StringComparison.Ordinal));
+        var settings = u.Find<ListBox>(T("EntAudit.Settings"));
+        settings.Items.Cast<string>().ShouldContain(s => s.StartsWith("audit_log.file", StringComparison.Ordinal));
+        u.ClickRow(settings, settings.Items.Cast<string>().First(s => s.StartsWith("audit_log.file", StringComparison.Ordinal)));
+        u.Click(u.Find<Button>(T("Monitor.Refresh")));
+        await Until(() => !audit.IsBusy, "the inspector to reload");
+        audit.Installed.ShouldBe(AuditInstall.Component);
 
         // Filters: from a preset, under another name, a definition that is not JSON, one removed.
         u.Tab("EntAudit.Filters");
@@ -197,6 +202,7 @@ public class MySqlEnterpriseAuditUiTests(EnterpriseServers servers)
         u.Fill(T("EntAudit.End"), string.Empty);
         u.ClickCell(u.Find<DataGrid>(T("EntAudit.Events")), 0, T("QueryLog.Time"));
         u.Find<TextBox>(T("EntAudit.EventJson")).Text.ShouldNotBeNull().ShouldContain("\"class\":\"general\"");
+        u.Click(u.Find<TextBox>(T("EntAudit.EventJson")));
         h.Screenshot("mysql-audit-log");
 
         // Exported as CSV and as JSON; a cancelled export writes nothing.
@@ -311,6 +317,8 @@ public class MySqlEnterpriseAuditUiTests(EnterpriseServers servers)
         u.ClickCell(u.Find<DataGrid>(T("Firewall.Profiles")), 0, T("DataSource.Name"));
         await Until(() => firewall.Selected is not null, "the profile");
         firewall.Rules.ShouldBeEmpty();
+        await Confirmed(u, h, firewall, "Firewall.Record", $"set_firewall_mode('{EnterpriseServers.AppUser}@%', 'RECORDING')");
+        await Until(() => firewall.Profiles.Single().Mode == "RECORDING", "the profile to record again");
         await Confirmed(u, h, firewall, "Firewall.Uninstall", "UNINSTALL PLUGIN mysql_firewall");
         firewall.Installed.ShouldBe(AuditInstall.None);
     }
