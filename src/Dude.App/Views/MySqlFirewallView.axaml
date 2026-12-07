@@ -81,6 +81,13 @@
           </DockPanel>
           <DockPanel Grid.Column="1" Margin="10,0,0,0">
             <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr Firewall.Blocked}" />
+            <TextBlock DockPanel.Dock="Top" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,4" Text="{l:Tr Firewall.LogHint}" />
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+              <Button Content="{l:Tr Firewall.LogOn}" Command="{Binding LogOnCommand}" IsVisible="{Binding !LogsBlocked}"
+                      ToolTip.Tip="log_error_verbosity = 3" AutomationProperties.Name="{l:Tr Firewall.LogOn}" />
+              <Button Content="{l:Tr Firewall.LogOff}" Command="{Binding LogOffCommand}" IsVisible="{Binding LogsBlocked}"
+                      AutomationProperties.Name="{l:Tr Firewall.LogOff}" />
+            </StackPanel>
             <ListBox ItemsSource="{Binding Blocked}" AutomationProperties.Name="{l:Tr Firewall.Blocked}" />
           </DockPanel>
         </Grid>

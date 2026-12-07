@@ -30,6 +30,9 @@ public sealed class EnterpriseServers : IAsyncLifetime
     public const string KerberosPassword = "dude-kerberos";
     public const string ServicePrincipal = "mysql/localhost@DUDE.TEST";
     public const string LdapPrincipal = "ldap/ldap.dude.test";
+    /// <summary>An application account the firewall tests put in profiles.</summary>
+    public const string AppUser = "fwapp";
+    public const string AppPassword = "fwapp-secret";
 
     public static string Image => Environment.GetEnvironmentVariable(ImageVariable) is { Length: > 0 } image ? image : "dude-test-mysql-enterprise:26.10";
 
@@ -37,6 +40,7 @@ public sealed class EnterpriseServers : IAsyncLifetime
     private IContainer? _kdc;
     private IContainer? _ldap;
     private IContainer? _server;
+    private IContainer? _plugins;
 
     /// <summary>Why the Enterprise tests cannot run (the image is not on this computer), or null when they can.</summary>
     public string? Missing { get; private set; }
@@ -159,6 +163,8 @@ public sealed class EnterpriseServers : IAsyncLifetime
             CREATE USER '{KerberosUser}'@'%' IDENTIFIED WITH authentication_kerberos BY 'DUDE.TEST';
             CREATE USER '{GssUser}'@'%' IDENTIFIED WITH authentication_ldap_sasl;
             GRANT SELECT ON *.* TO {LdapUser}@'%', {SaslUser}@'%', '{KerberosUser}'@'%', '{GssUser}'@'%';
+            CREATE USER {AppUser}@'%' IDENTIFIED BY '{AppPassword}';
+            GRANT SELECT ON shop.* TO {AppUser}@'%';
             CREATE TABLE shop.customers (id int PRIMARY KEY AUTO_INCREMENT, name varchar(40) NOT NULL);
             CREATE TABLE shop.orders (id int PRIMARY KEY AUTO_INCREMENT, customer_id int, total decimal(10,2) NOT NULL);
             INSERT INTO shop.customers (name) VALUES ('Ada'), ('Grace'), ('Linus');
@@ -167,6 +173,33 @@ public sealed class EnterpriseServers : IAsyncLifetime
             CREATE TABLE shop.secrets (id int PRIMARY KEY, secret varchar(40)) ENCRYPTION = 'Y';
             INSERT INTO shop.secrets VALUES (1, 'kept in an encrypted tablespace');
             """);
+    }
+
+    /// <summary>
+    /// A second, plain Enterprise server (started on first use) for the older plugins (audit log, firewall), which cannot
+    /// be loaded next to the components of the main server; root with <see cref="RootPassword"/>, and <see cref="AppUser"/>.
+    /// </summary>
+    public async Task<(string Host, int Port)> PluginServerAsync()
+    {
+        if (_plugins is null)
+        {
+            _plugins = new ContainerBuilder(Image)
+                .WithName($"dude-test-myent-plugins-{Guid.NewGuid().ToString("N")[..10]}")
+                .WithEnvironment("MYSQL_ROOT_PASSWORD", RootPassword)
+                .WithEnvironment("MYSQL_DATABASE", "shop")
+                .WithPortBinding(3306, true)
+                .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new LoginWorks(), o => o.WithTimeout(TimeSpan.FromMinutes(5))))
+                .Build();
+            await _plugins.StartAsync();
+            await using var connection = new MySqlConnector.MySqlConnection(
+                $"Server={_plugins.Hostname};Port={_plugins.GetMappedPublicPort(3306)};User ID=root;Password={RootPassword};Pooling=false;SSL Mode=None;Allow Public Key Retrieval=true");
+            await connection.OpenAsync();
+            await using var command = new MySqlConnector.MySqlCommand(
+                $"CREATE USER {AppUser}@'%' IDENTIFIED BY '{AppPassword}'; GRANT SELECT ON shop.* TO {AppUser}@'%'; CREATE TABLE shop.items (id int PRIMARY KEY)", connection);
+            await command.ExecuteNonQueryAsync();
+        }
+
+        return (_plugins.Hostname, _plugins.GetMappedPublicPort(3306));
     }
 
     private static bool ImageExists(string image) => Run("docker", "image", "inspect", "--format", "{{.Id}}", image).Length > 0;
@@ -252,7 +285,7 @@ public sealed class EnterpriseServers : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        foreach (var container in new[] { _server, _ldap, _kdc })
+        foreach (var container in new[] { _plugins, _server, _ldap, _kdc })
         {
             if (container is not null)
             {

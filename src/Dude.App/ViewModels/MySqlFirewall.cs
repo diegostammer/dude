@@ -103,6 +103,23 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
     /// <summary>What the firewall wrote to the error log: statements it denied, or found suspicious in detecting mode.</summary>
     public ObservableCollection<string> Blocked { get; } = [];
 
+    /// <summary>The firewall writes the statements it denies or finds suspicious to the error log (its trace, and notes kept).</summary>
+    [ObservableProperty]
+    public partial bool LogsBlocked { get; private set; }
+
+    /// <summary>Turns the error log notes of denied and suspicious statements on (persisted).</summary>
+    [RelayCommand]
+    public Task LogOn() => SetLoggingAsync(true);
+
+    [RelayCommand]
+    public Task LogOff() => SetLoggingAsync(false);
+
+    private Task SetLoggingAsync(bool on) => RunAsync(
+    [
+        $"SET PERSIST {(Installed == AuditInstall.Component ? "component_firewall.trace" : "mysql_firewall_trace")} = {(on ? "ON" : "OFF")}",
+        $"SET PERSIST log_error_verbosity = {(on ? 3 : 2)}",
+    ], "Firewall.Logging");
+
     // ---- New profile, member and rule ---------------------------------------------------------------
 
     [ObservableProperty]
@@ -129,16 +146,17 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
     {
         const string Groups = "CREATE TABLE IF NOT EXISTS mysql.firewall_groups (NAME VARCHAR(288) PRIMARY KEY, MODE ENUM('OFF','RECORDING','PROTECTING','DETECTING') NOT NULL DEFAULT 'OFF', USERHOST VARCHAR(288)) ENGINE=InnoDB";
         const string GroupRules = "CREATE TABLE IF NOT EXISTS mysql.firewall_group_allowlist (NAME VARCHAR(288) NOT NULL, RULE TEXT CHARACTER SET utf8mb3 COLLATE utf8mb3_bin NOT NULL, ID INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY) ENGINE=InnoDB";
+        const string Grant = "GRANT FIREWALL_ADMIN ON *.* TO CURRENT_USER()"; // the firewall's functions want it, even from root
         const string Membership = "CREATE TABLE IF NOT EXISTS mysql.firewall_membership (GROUP_ID VARCHAR(288), MEMBER_ID VARCHAR(288), PRIMARY KEY (GROUP_ID, MEMBER_ID)) ENGINE=InnoDB";
         return how == AuditInstall.Component
-            ? [Groups, GroupRules, Membership, "INSTALL COMPONENT 'file://component_firewall' SET PERSIST component_firewall.database = 'mysql'"]
+            ? [Groups, GroupRules, Membership, "INSTALL COMPONENT 'file://component_firewall' SET PERSIST component_firewall.database = 'mysql'", Grant]
             :
             [
                 Groups, GroupRules, Membership,
                 "CREATE TABLE IF NOT EXISTS mysql.firewall_users (USERHOST VARCHAR(288) PRIMARY KEY, MODE ENUM('OFF','RECORDING','PROTECTING','RESET','DETECTING') DEFAULT 'OFF') ENGINE=InnoDB",
                 "CREATE TABLE IF NOT EXISTS mysql.firewall_whitelist (USERHOST VARCHAR(288) NOT NULL, RULE TEXT NOT NULL, ID INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY) ENGINE=InnoDB",
                 "INSTALL PLUGIN mysql_firewall SONAME 'firewall.so'", "INSTALL PLUGIN mysql_firewall_whitelist SONAME 'firewall.so'",
-                "INSTALL PLUGIN mysql_firewall_users SONAME 'firewall.so'",
+                "INSTALL PLUGIN mysql_firewall_users SONAME 'firewall.so'", Grant,
             ];
     }
 
@@ -183,6 +201,11 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
                 }
             }
 
+            var logging = (await MySqlQueries.TableAsync(session,
+                "SELECT VARIABLE_NAME, VARIABLE_VALUE FROM performance_schema.global_variables WHERE VARIABLE_NAME IN ('component_firewall.trace', 'mysql_firewall_trace', 'log_error_verbosity')")
+                .ConfigureAwait(true)).Rows.ToDictionary(r => r[0], r => r[1], StringComparer.Ordinal);
+            LogsBlocked = logging.GetValueOrDefault("log_error_verbosity") == "3"
+                && logging.GetValueOrDefault(Installed == AuditInstall.Component ? "component_firewall.trace" : "mysql_firewall_trace") == "ON";
             foreach (var row in (await MySqlQueries.TableAsync(session, "SHOW GLOBAL STATUS LIKE 'Firewall%'").ConfigureAwait(true)).Rows)
             {
                 Counters.Add($"{row[0]} = {row[1]}");
@@ -266,7 +289,7 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
     {
         var (_, key, rules) = profile.Tables;
         var name = Dialect.StringLiteral(profile.Name);
-        var normalized = $"normalize_statement({Dialect.StringLiteral(statement)})";
+        var normalized = $"STATEMENT_DIGEST_TEXT({Dialect.StringLiteral(statement)})";
         return
         [
             $"INSERT INTO {Table(rules)} ({key}, RULE) VALUES ({name}, {normalized})",
@@ -303,7 +326,7 @@ public sealed partial class MySqlFirewallViewModel : AdminDocument
             foreach (var statement in statements)
             {
                 var result = await MySqlQueries.TableAsync(session, statement).ConfigureAwait(true);
-                if (result.Rows.FirstOrDefault(r => r.Length == 1 && r[0] != "OK" && r[0].Length > 0) is [var answer])
+                if (result.Rows.FirstOrDefault(r => r.Length == 1 && (r[0].StartsWith("ERROR", StringComparison.Ordinal) || r[0] == "FAIL")) is [var answer])
                 {
                     throw new InvalidOperationException(answer);
                 }

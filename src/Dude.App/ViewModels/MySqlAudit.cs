@@ -73,7 +73,7 @@ public sealed partial class MySqlAuditViewModel : AdminDocument
         InstallChoice = InstallChoices[0];
         Classes = [Loc.Instance["MebHistory.All"], "connection", "general", "table_access", "query", "audit", "command", "message", "stored_program"];
         EventClass = Classes[0];
-        Start = DateTime.Now.AddHours(-1).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        Start = DateTime.UtcNow.AddHours(-1).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture); // the log keeps UTC times
     }
 
     public override string ObjectKey => $"{Kind}:{Source.Id:N}";
@@ -124,7 +124,12 @@ public sealed partial class MySqlAuditViewModel : AdminDocument
                 "audit_log_filter_flush", "audit_log_read_bookmark", "audit_log_read", "audit_log_encryption_password_get", "audit_log_rotate",
             }.Select(f => $"CREATE FUNCTION {f} RETURNS STRING SONAME 'audit_log.so'"));
             statements.Add("CREATE FUNCTION audit_log_encryption_password_set RETURNS INTEGER SONAME 'audit_log.so'");
+
+            // audit_log_read() reads JSON logs only; the format is read when the server starts.
+            statements.Add("SET PERSIST_ONLY audit_log_format = 'JSON'");
         }
+
+        statements.Add("GRANT AUDIT_ADMIN ON *.* TO CURRENT_USER()");
 
         return statements;
     }
@@ -147,6 +152,7 @@ public sealed partial class MySqlAuditViewModel : AdminDocument
             Settings.Add($"{row[0]} = {row[1]}");
         }
 
+        var assign = AssignFilter?.Name; // a reload keeps the filter chosen for the next assignment
         Filters.Clear();
         Assignments.Clear();
         if (IsInstalled)
@@ -162,6 +168,7 @@ public sealed partial class MySqlAuditViewModel : AdminDocument
             }
         }
 
+        AssignFilter = Filters.FirstOrDefault(f => f.Name == assign);
         Status = InstallState;
     }
 
