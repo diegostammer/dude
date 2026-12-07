@@ -6,7 +6,8 @@
 # The env file (kept outside the repository) sets:
 #   SA_PASSWORD   the sa password of the VM's default instance (mixed authentication)
 #   VM_NAME       the VirtualBox VM            VM_PASSWORD  its administrator's password
-#   VM_USER       optional, default Administrator (a member of BUILTIN\Administrators, sysadmin on the server)
+#   VM_ADMIN      optional, default Administrator: the account the tests run as in the VM (Windows authentication;
+#                 BUILTIN\Administrators is sysadmin on the server)
 #   WINDOWS_PORT  optional, default 14333: the host port forwarded to the VM's 1433
 # The host is the WSL default gateway (the Windows host), unless WINDOWS_HOST is set. The script skips, exiting 0 with
 # a message, when the env file or the server is missing, and skips the VM part when the VM is not running. Logs, with
@@ -81,17 +82,17 @@ if [[ "$MODE" != wsl ]]; then
   elif ! "$VBOX" list runningvms 2> /dev/null | grep -q "\"$VM_NAME\""; then
     results+=("skip  VM: $VM_NAME is not running")
   else
-    VM_USER=${VM_USER:-Administrator}
+    VM_ADMIN=${VM_ADMIN:-Administrator}
     # Runs a PowerShell script (stdin) in the VM as its administrator; extra NAME=VALUE arguments become its environment.
     vm() {
       local seconds=$1; shift
       local env=() script
       for pair in "$@"; do env+=(--putenv "$pair"); done
       script=$(iconv -f UTF-8 -t UTF-16LE | base64 -w0)
-      timeout "$((seconds + 30))" "$VBOX" guestcontrol "$VM_NAME" run --username "$VM_USER" --password "$VM_PASSWORD" \
+      timeout "$((seconds + 30))" "$VBOX" guestcontrol "$VM_NAME" run --username "$VM_ADMIN" --password "$VM_PASSWORD" \
         --timeout "$((seconds * 1000))" --wait-stdout --wait-stderr "${env[@]}" \
         --exe 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' -- powershell.exe -NoProfile -NonInteractive \
-        -EncodedCommand "$script" 2>&1 | tr -d '\r' | grep -vE '^#< CLIXML|^<Objs'
+        -EncodedCommand "$script" 2>&1 | tr -d '\r' | { grep -vE '^#< CLIXML|<Objs|^<Obj ' || true; }
     }
     echo "==> VM: the .NET SDK"
     vm 1800 <<'EOF'
@@ -101,7 +102,7 @@ if (-not ((Test-Path $dotnet) -and (& $dotnet --list-sdks | Select-String '^10\.
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
   New-Item -ItemType Directory -Force C:\dude-setup | Out-Null
   Invoke-WebRequest -UseBasicParsing https://dot.net/v1/dotnet-install.ps1 -OutFile C:\dude-setup\dotnet-install.ps1
-  & C:\dude-setup\dotnet-install.ps1 -Channel 10.0 -InstallDir 'C:\Program Files\dotnet' -NoPath | Select-Object -Last 2
+  & C:\dude-setup\dotnet-install.ps1 -Channel 10.0 -InstallDir 'C:\Program Files\dotnet' -NoPath *> $null
 }
 & $dotnet --list-sdks
 EOF
@@ -109,12 +110,12 @@ EOF
     archive=$(realpath "$LOGS")/tests.tar.gz
     # The test folders as the repository lays them out (the tests find artifacts/ beside Dude.slnx), without the
     # native libraries of other operating systems.
-    tar -czf "$archive" --exclude='runtimes/[!w]*' Dude.slnx tests/Dude.App.Tests/bin/Debug/net10.0 \
+    tar -czf "$archive" --exclude='runtimes/[!w]*' --exclude='runtimes/win-arm*' --exclude='runtimes/win-x86' Dude.slnx tests/Dude.App.Tests/bin/Debug/net10.0 \
       tests/Dude.Drivers.SqlServer.Tests/bin/Debug/net10.0 tests/Dude.Tools.Tests/bin/Debug/net10.0
     vm 120 <<'EOF' > /dev/null
 Remove-Item -Recurse -Force C:\dude-live -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force C:\dude-live | Out-Null
 EOF
-    "$VBOX" guestcontrol "$VM_NAME" copyto --username "$VM_USER" --password "$VM_PASSWORD" --target-directory 'C:\dude-live\' \
+    "$VBOX" guestcontrol "$VM_NAME" copyto --username "$VM_ADMIN" --password "$VM_PASSWORD" --target-directory 'C:\dude-live\' \
       "$(wslpath -w "$archive")"
     rm -f "$archive"
     vm 900 <<'EOF'

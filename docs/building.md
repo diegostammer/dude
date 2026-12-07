@@ -52,7 +52,7 @@ registry's client aliases, WMI service state, administrative shares, shared memo
 DUDE_WINDOWS_ENV=~/private/mssql-windows.env scripts/windows-live.sh   # --wsl-only or --vm-only for one half
 ```
 
-The env file (never in the repository) sets `SA_PASSWORD`, `VM_NAME` and `VM_PASSWORD` (and optionally `VM_USER`,
+The env file (never in the repository) sets `SA_PASSWORD`, `VM_NAME` and `VM_PASSWORD`, the password of the VM's administrator (and optionally `VM_ADMIN`, default Administrator,
 `WINDOWS_PORT`, default 14333, and `WINDOWS_HOST`, default the WSL gateway). The script runs the server-side classes
 from WSL over TCP to the host port forwarded to the VM's 1433, then copies the built test folders into the VM through
 VirtualBox guest control and runs the Windows-client classes there (installing the .NET 10 SDK in the VM on first
