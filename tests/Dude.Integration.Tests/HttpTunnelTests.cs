@@ -286,6 +286,43 @@ public sealed class HttpTunnelTests(HttpTunnelFixture net)
 
     [Fact]
     [Feature("CONN-0204")]
+    public async Task Requests_cut_on_the_way_are_made_again_and_the_session_goes_on()
+    {
+        // A proxy or load balancer that drops long requests: the open and receive requests in flight are cut, the
+        // connection on the web server goes on, and receiving again picks up where it was.
+        await using var relay = new TcpRelay(net.Php.Host, net.Php.Port);
+        await using var manager = Manager();
+        await using var connection = await manager.OpenAsync(Tunnelled(url: $"http://127.0.0.1:{relay.Port}/dude-tunnel.php"), cancellationToken: Ct);
+        (await ScalarAsync(connection, "SELECT 1")).ShouldBe(1);
+        await Task.Delay(500, Ct); // the receive request waits on the web server
+        relay.Cut();
+        await Task.Delay(1000, Ct);
+        (await ScalarAsync(connection, "SELECT 2")).ShouldBe(2);
+    }
+
+    [Fact]
+    [Feature("CONN-0204")]
+    public async Task A_local_connection_its_client_closes_ends_its_relay()
+    {
+        var source = Tunnelled();
+        var request = new HttpTunnelRequest { Settings = source.HttpTunnel, Token = HttpTunnelFixture.Token };
+        await using var tunnel = await HttpTunnels.OpenAsync(request, "db", 5432, Ct);
+        using (var client = new System.Net.Sockets.TcpClient())
+        {
+            await client.ConnectAsync(tunnel.Host, tunnel.Port, Ct);
+            await Task.Delay(500, Ct);
+        }
+
+        // The tunnel stays for the next connection.
+        await Task.Delay(500, Ct);
+        tunnel.IsAlive.ShouldBeTrue();
+        using var again = new System.Net.Sockets.TcpClient();
+        await again.ConnectAsync(tunnel.Host, tunnel.Port, Ct);
+        again.Connected.ShouldBeTrue();
+    }
+
+    [Fact]
+    [Feature("CONN-0204")]
     public async Task A_connection_the_database_server_ends_closes_through_the_tunnel()
     {
         await using var manager = Manager();

@@ -112,47 +112,49 @@ public sealed class MiniProxy : IAsyncDisposable
 
     private async Task HttpAsync(NetworkStream stream)
     {
-        while (true)
+        var head = await ReadHeadAsync(stream);
+        if (head is null)
         {
-            var head = await ReadHeadAsync(stream);
-            if (head is null)
-            {
-                return;
-            }
-
-            var lines = head.Split("\r\n");
-            var request = lines[0].Split(' ');
-            if (_credentials is not null && !lines.Contains($"Proxy-Authorization: Basic {_credentials}", StringComparer.OrdinalIgnoreCase))
-            {
-                await stream.WriteAsync("HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"dude\"\r\nContent-Length: 0\r\n\r\n"u8.ToArray(), _stop.Token);
-                continue;
-            }
-
-            using var remote = new TcpClient();
-            if (request[0] == "CONNECT")
-            {
-                var target = request[1].Split(':');
-                await remote.ConnectAsync(target[0], int.Parse(target[1], System.Globalization.CultureInfo.InvariantCulture), _stop.Token);
-                await stream.WriteAsync("HTTP/1.1 200 Connection established\r\n\r\n"u8.ToArray(), _stop.Token);
-            }
-            else
-            {
-                // A plain request names the whole URL: it goes to that server with the path only.
-                var url = new Uri(request[1]);
-                await remote.ConnectAsync(url.Host, url.Port, _stop.Token);
-                var forwarded = new StringBuilder($"{request[0]} {url.PathAndQuery} {request[2]}\r\n");
-                foreach (var line in lines.Skip(1).Where(l => !l.StartsWith("Proxy-", StringComparison.OrdinalIgnoreCase)))
-                {
-                    forwarded.Append(line).Append("\r\n");
-                }
-
-                await remote.GetStream().WriteAsync(Encoding.ASCII.GetBytes(forwarded.Append("\r\n").ToString()), _stop.Token);
-            }
-
-            Interlocked.Increment(ref _uses);
-            await PipeAsync(stream, remote.GetStream());
             return;
         }
+
+        var lines = head.Split("\r\n");
+        var request = lines[0].Split(' ');
+        if (_credentials is not null && !lines.Contains($"Proxy-Authorization: Basic {_credentials}", StringComparer.OrdinalIgnoreCase))
+        {
+            // The request's body is read past, then the client asks again on the same connection.
+            var length = lines.FirstOrDefault(l => l.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)) is { } header
+                ? int.Parse(header[15..].Trim(), System.Globalization.CultureInfo.InvariantCulture)
+                : 0;
+            await stream.ReadExactlyAsync(new byte[length], _stop.Token);
+            await stream.WriteAsync("HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"dude\"\r\nContent-Length: 0\r\n\r\n"u8.ToArray(), _stop.Token);
+            await HttpAsync(stream);
+            return;
+        }
+
+        using var remote = new TcpClient();
+        if (request[0] == "CONNECT")
+        {
+            var target = request[1].Split(':');
+            await remote.ConnectAsync(target[0], int.Parse(target[1], System.Globalization.CultureInfo.InvariantCulture), _stop.Token);
+            await stream.WriteAsync("HTTP/1.1 200 Connection established\r\n\r\n"u8.ToArray(), _stop.Token);
+        }
+        else
+        {
+            // A plain request names the whole URL: it goes to that server with the path only.
+            var url = new Uri(request[1]);
+            await remote.ConnectAsync(url.Host, url.Port, _stop.Token);
+            var forwarded = new StringBuilder($"{request[0]} {url.PathAndQuery} {request[2]}\r\n");
+            foreach (var line in lines.Skip(1).Where(l => !l.StartsWith("Proxy-", StringComparison.OrdinalIgnoreCase)))
+            {
+                forwarded.Append(line).Append("\r\n");
+            }
+
+            await remote.GetStream().WriteAsync(Encoding.ASCII.GetBytes(forwarded.Append("\r\n").ToString()), _stop.Token);
+        }
+
+        Interlocked.Increment(ref _uses);
+        await PipeAsync(stream, remote.GetStream());
     }
 
     /// <summary>The request line and headers (without the blank line), or null at the end of the stream.</summary>

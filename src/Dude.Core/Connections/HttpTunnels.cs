@@ -367,7 +367,8 @@ public static class HttpTunnels
             {
             }
 
-            await Task.Delay(System.Threading.Timeout.Infinite, cancellationToken).ConfigureAwait(false);
+            // Waits until the relay ends (quietly: the relay's end is not this task's failure).
+            await Task.WhenAny(Task.Delay(System.Threading.Timeout.Infinite, cancellationToken)).ConfigureAwait(false);
         }
 
         /// <summary>The database server's bytes to the local connection, until the script says the connection closed.</summary>
