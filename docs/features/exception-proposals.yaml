@@ -126,3 +126,20 @@ EXTN-0008: {decision: approved, proposal: out-of-scope, reason: "Owner decision 
 ADMN-0001: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-05: the Admin Pack is an extension bundle; DUDE has its parts built in (Agent, Profiler, import, DACPAC, schema compare) (M4)."}
 EXTN-0073: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-05: SMO and DacFx as script libraries; DUDE's own scripting and automation API covers this (M9)."}
 EDIT-0213: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-05: the editor component gives every line the same height, so blank lines cannot be drawn shorter."}
+# Remaining M2 and M3 candidates: decided by the owner on 2026-12-07 (the coordinator's recommendations, approved).
+ADMN-0029: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: a web administration page of a hosted team server; DUDE is desktop-only."}
+ADMN-0030: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: sign-in methods of a hosted team server; DUDE is desktop-only."}
+ADMN-0031: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: per-user permissions of a hosted team server; DUDE is desktop-only."}
+ADMN-0032: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: environment-variable configuration of a web deployment; DUDE is desktop-only."}
+ADMN-0045: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: web login with captcha and lockout of a Docker deployment; DUDE is desktop-only."}
+CONN-0198: {decision: approved, proposal: out-of-scope, reason: "Owner decision 2026-12-07: a managed Java runtime per JDBC driver; .NET drivers need no separate runtime."}
+EDIT-0128: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-07: DUDE's native SQL editor provides what the CodeMirror editor offers (dialect highlighting, hover details, editor themes); each capability has its own catalogue item and test (M6)."}
+EDIT-0243: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-07: DUDE's native SQL editor provides what the Monaco editor offers (highlighting, multi-cursor, occurrence selection, line duplication, minimap, whitespace markers, font zoom); each capability has its own catalogue item and test (M6)."}
+CMPR-0039: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-07: DUDE's own schema compare and sync covers comparing schemas, databases or objects by type and showing the DDL that syncs them (M7)."}
+EXPL-0037: {decision: approved, proposal: implement, reason: "Owner decision 2026-12-07: when the catalogue-based introspection fails, fall back to the driver's standard schema metadata (ADO.NET GetSchema), built with the generic ADO.NET and ODBC adapters (M8)."}
+CONN-0204: {decision: approved, proposal: implement, reason: "Owner decision 2026-12-07: DUDE ships its own HTTP tunnel script (token, host allow-list) and connects through it (M4)."}
+CONN-0248: {decision: approved, proposal: implement, reason: "Owner decision 2026-12-07: the HTTP tunnel script also supports base64-encoded queries, HTTP authentication and proxy settings (M4)."}
+GRID-0107: {decision: approved, proposal: implement, reason: "Owner decision 2026-12-07: user-configured map tile layers; DUDE ships no default tile service and keeps its offline vector map (M4)."}
+MONI-0120: {decision: approved, proposal: implement, reason: "Owner decision 2026-12-07: Query Insights from the local query history: slow, failing and most-run queries grouped by shape and compared across periods (M9)."}
+CONN-0215: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-07: one managed client library (MySqlConnector) for MySQL and MariaDB with every protocol option exposed; no native libmysql/libmariadb choice (M3)."}
+EXTN-0057: {decision: approved, proposal: equivalent, reason: "Owner decision 2026-12-07: MySQL Utilities reached end of life; DUDE opens MySQL Shell with the current session instead (M3)."}
