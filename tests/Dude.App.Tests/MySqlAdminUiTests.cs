@@ -608,6 +608,29 @@ public class MySqlAdminUiTests(MySqlUi my)
     }
 
     [AvaloniaFact]
+    [Feature("ADMN-0050")]
+    public async Task A_session_s_details_stay_empty_for_an_account_that_cannot_read_performance_schema()
+    {
+        var user = Unique("reader");
+        await my.ExecuteAsync($"CREATE USER '{user}'@'%' IDENTIFIED BY 'Pa55-word!'; GRANT SELECT ON shop.* TO '{user}'@'%'");
+        try
+        {
+            using var h = new Harness();
+            var sessions = new SessionsDocumentViewModel(h.Services, my.Add(h, "Reader", user, "Pa55-word!"));
+            sessions.EnsureStarted();
+            await Until(() => !sessions.IsBusy && sessions.Sessions.Count > 0, "the account's own sessions");
+            sessions.SelectedSession = sessions.Sessions[0];
+            await Until(() => !sessions.IsBusy, "the details");
+            sessions.StatusIsError.ShouldBeFalse(sessions.Status);
+            (sessions.Thread.Rows.Count, sessions.MetadataLocks.Rows.Count, sessions.Attributes.Rows.Count).ShouldBe((0, 0, 0));
+        }
+        finally
+        {
+            await my.ExecuteAsync($"DROP USER '{user}'@'%'");
+        }
+    }
+
+    [AvaloniaFact]
     [Feature("MONI-0048")]
     public async Task Performance_schema_instruments_and_consumers_are_switched_all_at_once_or_one_by_one()
     {

@@ -349,6 +349,44 @@ public class DesignUiTests(PostgresUi pg)
     }
 
     [AvaloniaFact]
+    public async Task A_form_run_reloads_the_explorer_only_where_its_data_source_is_open()
+    {
+        using var h = new Harness();
+        var source = pg.Add(h);
+        var explorer = h.ViewModel.Factory.Explorer;
+        var node = h.Nodes().OfType<DataSourceNode>().Single(n => n.Source.Id == source.Id);
+        node.IsExpanded.ShouldBeFalse();
+
+        // The data source's row collapsed: the schema is made, the tree is left alone.
+        async Task NewSchema(string name)
+        {
+            explorer.Selected = node;
+            explorer.NewObject(Dude.Drivers.PostgreSql.PostgresDesigner.Schema);
+            var form = Form(h);
+            form.Fields.Single(f => f.Id == "name").Value = name;
+            await form.RunCommand.ExecuteAsync(null);
+            form.StatusIsError.ShouldBeFalse(form.Status);
+        }
+
+        var closed = Unique("ds_closed");
+        await NewSchema(closed);
+        node.IsLoading.ShouldBeFalse();
+        node.IsExpanded.ShouldBeFalse("the tree is left alone");
+
+        // The data source's row gone from the explorer: the form still runs.
+        var gone = Unique("ds_gone");
+        explorer.Selected = node;
+        explorer.NewObject(Dude.Drivers.PostgreSql.PostgresDesigner.Schema);
+        var unlisted = Form(h);
+        unlisted.Fields.Single(f => f.Id == "name").Value = gone;
+        explorer.Roots.Remove(node).ShouldBeTrue();
+        await unlisted.RunCommand.ExecuteAsync(null);
+        unlisted.StatusIsError.ShouldBeFalse(unlisted.Status);
+        (await Scalar(pg, $"SELECT count(*) FROM pg_namespace WHERE nspname IN ('{closed}', '{gone}')")).ShouldBe(2L);
+        await Scalar(pg, $"DROP SCHEMA {closed}; DROP SCHEMA {gone}");
+    }
+
+    [AvaloniaFact]
     public async Task A_form_nobody_listens_to_still_runs()
     {
         using var h = new Harness();

@@ -245,6 +245,18 @@ public class KeyboardAndTabsUiTests
         recent.ContextMenu!.IsOpen.ShouldBeTrue();
         u.Click(u.Find<MenuItem>(T("Welcome.RemoveRecent")));
         h.Services.Settings.Current.RecentWorkspaces.ShouldBeEmpty();
+
+        // On a control without a context menu, or with nothing focused, Shift+F10 opens nothing.
+        var plain = new Button { Content = "plain" };
+        var host = h.Window.Content;
+        h.Window.Content = plain;
+        Harness.Pump();
+        plain.Focus(NavigationMethod.Tab);
+        u.Press(PhysicalKey.F10, Shift);
+        h.Window.FocusManager!.Focus(null); // nothing focused
+        u.Press(PhysicalKey.F10, Shift);
+        h.Window.Content = host;
+        Harness.Pump();
     }
 
     [AvaloniaFact]
@@ -308,6 +320,9 @@ public class KeyboardAndTabsUiTests
         u.Fill(T("Settings.QuickListNameLabel"), "Panels");
         u.Fill(T("Settings.QuickListCommands"), $"{CommandIds.ShowLog}, {CommandIds.ShowTasks}");
         u.Fill(T("Settings.QuickListShortcut"), "ctrl+alt+7");
+        var quickLists = h.Window.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "QuickListBox");
+        quickLists.Focus(NavigationMethod.Tab); // the list itself, not a row in it: the row picked stays
+        quickLists.SelectedItem.ShouldNotBeNull();
         u.Click(T("Settings.SaveQuickLists"));
         h.Services.Settings.Current.QuickLists.Single().Shortcut.ShouldBe("Ctrl+Alt+D7");
 

@@ -188,42 +188,42 @@ public sealed partial class SchemaCompareViewModel : DudeDocument
     /// <summary>Reads one side into a model schema.</summary>
     private async Task<(ModelSchema Schema, string Name)> ReadAsync(SchemaSide side)
     {
-        if (side.IsLive)
+        if (!side.IsLive)
         {
-            var source = side.Source ?? throw new InvalidOperationException(Loc.Instance["SchemaCompare.NoSource"]);
-            var name = side.Schema.Trim();
-            await using var connection = await _services.Connections.OpenAsync(source, _services.DataSources).ConfigureAwait(true);
-            var root = await ((ISchemaInspector)connection.Session).InspectAsync(InspectionScope.Of(name)).ConfigureAwait(true);
-            var model = new DataModel { Engine = source.DriverId };
-            CatalogImport.Import(model, CatalogImport.Importable(root).Where(o => o.SchemaName == name), ConflictRule.Skip);
-            var schema = model.Schemas.FirstOrDefault(s => s.Name == name) ?? new ModelSchema { Name = name };
-            if (side == Left && CopyData)
+            var text = await File.ReadAllTextAsync(side.File.Trim()).ConfigureAwait(true);
+            var read = side.Kind.Value == SchemaSideKind.Model ? ModelFile.Deserialize(text) : Sql!.ImportScript(text, side.Schema.Trim() is { Length: > 0 } s ? s : "schema");
+            var found = read.Schemas.FirstOrDefault(x => string.Equals(x.Name, side.Schema.Trim(), StringComparison.OrdinalIgnoreCase)) ?? read.Schemas.FirstOrDefault()
+                ?? throw new InvalidOperationException(Loc.Instance.Format("SchemaCompare.NoSchema", Path.GetFileName(side.File)));
+            return (found, side.Describe(found.Name));
+        }
+
+        var source = side.Source ?? throw new InvalidOperationException(Loc.Instance["SchemaCompare.NoSource"]);
+        var name = side.Schema.Trim();
+        await using var connection = await _services.Connections.OpenAsync(source, _services.DataSources).ConfigureAwait(true);
+        var root = await ((ISchemaInspector)connection.Session).InspectAsync(InspectionScope.Of(name)).ConfigureAwait(true);
+        var model = new DataModel { Engine = source.DriverId };
+        CatalogImport.Import(model, CatalogImport.Importable(root).Where(o => o.SchemaName == name), ConflictRule.Skip);
+        var schema = model.Schemas.FirstOrDefault(s => s.Name == name) ?? new ModelSchema { Name = name };
+        if (side == Left && CopyData)
+        {
+            var dialect = _services.Drivers.Get(source.DriverId).Dialect;
+            foreach (var table in schema.Tables)
             {
-                var dialect = _services.Drivers.Get(source.DriverId).Dialect;
-                foreach (var table in schema.Tables)
+                await foreach (var e in connection.Session.ExecuteAsync($"SELECT * FROM {dialect.Qualify(name, table.Name)}", new Sdk.Sessions.ExecutionOptions { MaxRows = RowLimit }).ConfigureAwait(true))
                 {
-                    await foreach (var e in connection.Session.ExecuteAsync($"SELECT * FROM {dialect.Qualify(name, table.Name)}", new Sdk.Sessions.ExecutionOptions { MaxRows = RowLimit }).ConfigureAwait(true))
+                    switch (e)
                     {
-                        switch (e)
-                        {
-                            case Sdk.Sessions.RowsChunk chunk:
-                                table.Inserts.AddRange(chunk.Rows.Select(row => row.Select(v => v is null or DBNull ? null : dialect.Literal(v)).ToList()));
-                                break;
-                            case Sdk.Sessions.RequestCompleted { Error: { } failed }:
-                                throw new InvalidOperationException(failed.Text);
-                        }
+                        case Sdk.Sessions.RowsChunk chunk:
+                            table.Inserts.AddRange(chunk.Rows.Select(row => row.Select(v => v is null or DBNull ? null : dialect.Literal(v)).ToList()));
+                            break;
+                        case Sdk.Sessions.RequestCompleted { Error: { } failed }:
+                            throw new InvalidOperationException(failed.Text);
                     }
                 }
             }
-
-            return (schema, side.Describe(name));
         }
 
-        var text = await File.ReadAllTextAsync(side.File.Trim()).ConfigureAwait(true);
-        var read = side.Kind.Value == SchemaSideKind.Model ? ModelFile.Deserialize(text) : Sql!.ImportScript(text, side.Schema.Trim() is { Length: > 0 } s ? s : "schema");
-        var found = read.Schemas.FirstOrDefault(x => string.Equals(x.Name, side.Schema.Trim(), StringComparison.OrdinalIgnoreCase)) ?? read.Schemas.FirstOrDefault()
-            ?? throw new InvalidOperationException(Loc.Instance.Format("SchemaCompare.NoSchema", Path.GetFileName(side.File)));
-        return (found, side.Describe(found.Name));
+        return (schema, side.Describe(name));
     }
 
     /// <summary>Reads both sides and lists their differences, with the report and the synchronization script.</summary>

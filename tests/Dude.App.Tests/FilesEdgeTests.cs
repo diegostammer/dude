@@ -1,5 +1,8 @@
 using Avalonia.Headless.XUnit;
 using Dude.App.ViewModels;
+using Dude.Core.Connections;
+using Dude.Core.History;
+using static Dude.App.Tests.ConnectionUserExtensions;
 
 namespace Dude.App.Tests;
 
@@ -109,11 +112,38 @@ public class FilesEdgeTests
         File.Exists(outside).ShouldBeTrue();
         h.Services.Notifications.History.ShouldContain(n => n.Severity == Core.Notifications.NotificationSeverity.Error);
 
+        // A bookmarked file renamed: its bookmark follows it.
+        h.Services.Settings.Current.Files.Bookmarks.Add(Path.Combine(folder, "taken.sql"));
+        files.Selected = await Child(root, "taken.sql");
+        answers.Enqueue("kept.sql");
+        await files.RenameCommand.ExecuteAsync(null);
+        h.Services.Settings.Current.Files.Bookmarks.ShouldContain(Path.Combine(folder, "kept.sql"));
+        h.Services.Settings.Current.Files.Bookmarks.ShouldNotContain(Path.Combine(folder, "taken.sql"));
+
+        // The attached folder itself, or nothing selected: nothing is renamed or deleted, nothing asked.
+        foreach (var selected in new[] { root, null })
+        {
+            files.Selected = selected;
+            await files.RenameCommand.ExecuteAsync(null);
+            await files.DeleteCommand.ExecuteAsync(null);
+        }
+
+        Directory.Exists(folder).ShouldBeTrue();
+        answers.ShouldBeEmpty();
+
         // Deleting declined: the folder stays.
         files.Selected = await Child(root, "renamed");
         files.Confirm = (_, _) => Task.FromResult(false);
         await files.DeleteCommand.ExecuteAsync(null);
         Directory.Exists(Path.Combine(folder, "renamed")).ShouldBeTrue();
+        files.Confirm = null;
+
+        // Deleting confirmed.
+        Directory.CreateDirectory(Path.Combine(folder, "extra"));
+        files.Confirm = (_, _) => Task.FromResult(true);
+        files.Selected = await Child(root, "extra");
+        await files.DeleteCommand.ExecuteAsync(null);
+        Directory.Exists(Path.Combine(folder, "extra")).ShouldBeFalse();
         files.Confirm = null;
 
         // A bookmark deleted from the Bookmarks row: the tree is laid out again.
@@ -192,5 +222,69 @@ public class FilesEdgeTests
         await files.MoveWorkspaceCommand.ExecuteAsync(null);
         Directory.Exists(moved).ShouldBeTrue();
         h.Services.Settings.Current.Files.Mounts.Single().Workspace.ShouldBe(moved);
+    }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0079", "EDIT-0126")]
+    public async Task New_query_files_bookmarks_quick_load_and_a_file_s_dialect_at_their_edges()
+    {
+        var driver = new ScriptedDriver();
+        using var h = new Harness(s => s.Drivers.Register(driver));
+        var source = h.Services.DataSources.Save(new DataSource { Name = "Plain", DriverId = "scripted", Host = "localhost", PasswordSource = PasswordSource.None });
+        var vm = h.ViewModel;
+        vm.Factory.Explorer.Selected = vm.Factory.Explorer.Roots.OfType<DataSourceNode>().Single();
+
+        // A new query file: named without ".sql", then the same name again (it exists).
+        async Task NewFile(string answer)
+        {
+            var asking = vm.NewQueryFileAsync();
+            await Until(() => vm.Prompt.IsOpen, "the file name question");
+            vm.Prompt.Text = answer;
+            vm.Prompt.Accept();
+            await asking;
+        }
+
+        var name = Path.Combine(h.Root, "edge-new", "first");
+        await NewFile(name);
+        File.Exists(name + ".sql").ShouldBeTrue();
+        var count = vm.Factory.OpenDocuments.Count;
+        await NewFile(name + ".sql");
+        vm.Factory.OpenDocuments.Count.ShouldBe(count, "it exists: nothing new opens");
+
+        // A file's dialect: offline until attached, the data source's while attached, offline once it is gone.
+        var file = vm.Factory.OpenDocuments.OfType<FileDocumentViewModel>().Last();
+        file.Target.Selected = null;
+        file.Dialect!().ShouldBe(h.Services.OfflineDialect);
+        file.Target.Refresh();
+        file.Target.Select(source.Id);
+        file.Dialect!().ShouldBe(driver.Dialect);
+
+        // A SQL bookmark: not from a file tab, not from an empty console, not without a name; then kept.
+        vm.Factory.Show(file);
+        await vm.BookmarkSqlAsync();
+        var console = vm.OpenConsole(source);
+        await vm.BookmarkSqlAsync();
+        console.Text = "SELECT 1";
+        var asking = vm.BookmarkSqlAsync();
+        await Until(() => vm.Prompt.IsOpen, "the bookmark name");
+        vm.Prompt.Text = string.Empty;
+        vm.Prompt.Accept();
+        await asking;
+        Directory.Exists(h.Services.SqlBookmarksFolder).ShouldBeFalse();
+        asking = vm.BookmarkSqlAsync();
+        await Until(() => vm.Prompt.IsOpen, "the bookmark name");
+        vm.Prompt.Text = "kept";
+        vm.Prompt.Accept();
+        await asking;
+        File.Exists(Path.Combine(h.Services.SqlBookmarksFolder, "kept.sql")).ShouldBeTrue();
+
+        // Quick load lists history with and without the data source's name.
+        h.Services.History.Add(new HistoryEntry { Sql = "SELECT 'named'", DataSourceName = "Plain" });
+        h.Services.History.Add(new HistoryEntry { Sql = "SELECT 'unnamed'" });
+        vm.QuickLoad();
+        vm.Palette.Results.ShouldContain(r => r.Title.EndsWith("SELECT 'unnamed'", StringComparison.Ordinal));
+
+        h.Services.DataSources.Remove(source.Id);
+        file.Dialect!().ShouldBe(h.Services.OfflineDialect);
     }
 }

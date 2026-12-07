@@ -110,16 +110,16 @@ public sealed partial class MainWindow : Window
         vm.FileDialogs ??= new StorageFileDialogs(() => StorageProvider);
         vm.MenuRequested += (_, _) =>
         {
+            // The File menu opens: it is the first item of the menu bar, which the
+            // window's markup writes out, so it is always there.
             var menu = this.FindControl<Menu>("ClassicMenu")!;
-            if (menu.Items.Count > 0 && menu.Items[0] is MenuItem first)
-            {
-                first.Focus(NavigationMethod.Tab);
-                first.Open();
-            }
+            var first = (MenuItem)menu.Items[0]!;
+            first.Focus(NavigationMethod.Tab);
+            first.Open();
         };
         vm.ContextMenuRequested += (_, _) =>
         {
-            if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control { ContextMenu: { } menu } control)
+            if (FocusManager.GetFocusedElement() is Control { ContextMenu: { } menu } control)
             {
                 menu.Open(control);
             }
@@ -128,7 +128,7 @@ public sealed partial class MainWindow : Window
         {
             if (args.PropertyName == nameof(CommandPaletteViewModel.IsOpen) && vm.Palette.IsOpen)
             {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("PaletteQuery")?.Focus());
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("PaletteQuery")!.Focus()); // in the window's markup
             }
         };
         vm.Prompt.PropertyChanged += (_, args) =>
@@ -137,9 +137,9 @@ public sealed partial class MainWindow : Window
             {
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
-                    var box = this.FindControl<TextBox>("PromptText");
-                    box?.Focus();
-                    box?.SelectAll();
+                    var box = this.FindControl<TextBox>("PromptText")!; // in the window's markup
+                    box.Focus();
+                    box.SelectAll();
                 });
             }
         };
@@ -147,7 +147,7 @@ public sealed partial class MainWindow : Window
         {
             if (args.PropertyName == nameof(ConfirmViewModel.IsOpen) && vm.Confirm.IsOpen)
             {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<Button>("ConfirmNo")?.Focus());
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => this.FindControl<Button>("ConfirmNo")!.Focus()); // always in the window's markup
             }
         };
     }

@@ -478,4 +478,52 @@ public class ModelUnitTests
 
         public Task<IDbSession> OpenAsync(ConnectionSettings settings, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
+
+    [AvaloniaFact]
+    [Feature("MODL-0062")]
+    public async Task Drops_and_right_clicks_on_the_diagram_act_only_on_what_they_are_for()
+    {
+        using var h = new Harness();
+        var model = new ModelDocumentViewModel(h.Services, Path.Combine(h.Root, "clicks" + ModelFile.Extension));
+        model.Change("add", () => model.Model.Schemas[0].Tables.Add(new ModelTable { Name = "t", Columns = [new ModelColumn { Name = "id", Type = "INT" }] }));
+        var diagram = (DiagramViewModel)model.Pages[1];
+        diagram.Drop(model.Model.Schemas[0].Tables[0].Id, 10, 10);
+        var figure = diagram.Diagram.Figures.Single();
+
+        // A drop onto a canvas showing no diagram, or of something that is no model object: nothing is placed.
+        var canvas = new DiagramCanvas { Diagram = null, Width = 600, Height = 400 };
+        var item = new DataTransferItem();
+        item.Set(DiagramCanvas.ObjectFormat, figure.ObjectId!);
+        var data = new DataTransfer();
+        data.Add(item);
+        canvas.RaiseEvent(new DragEventArgs(DragDrop.DropEvent, data, canvas, default, KeyModifiers.None));
+        canvas.Diagram = diagram;
+        canvas.RaiseEvent(new DragEventArgs(DragDrop.DropEvent, new DataTransfer(), canvas, default, KeyModifiers.None));
+        diagram.Diagram.Figures.ShouldHaveSingleItem();
+
+        // Right clicks: with another tool, on nothing, on the table (selected), on it again.
+        var window = h.Window;
+        window.Content = canvas;
+        Harness.Pump();
+        Point On(double x, double y) => canvas.TranslatePoint(new Point(x, y), window)!.Value;
+        void RightClick(Point at)
+        {
+            window.MouseDown(at, MouseButton.Right);
+            window.MouseUp(at, MouseButton.Right);
+            Harness.Pump();
+        }
+
+        var inside = On(figure.X + 5, figure.Y + 5);
+        diagram.Selected.Clear(); // the drop picked the new figure
+        diagram.Tool = DiagramTool.Hand;
+        RightClick(inside);
+        diagram.Selected.ShouldBeEmpty();
+        diagram.Tool = DiagramTool.Select;
+        RightClick(On(500, 350));
+        diagram.Selected.ShouldBeEmpty();
+        RightClick(inside);
+        await ExplorerUserExtensions.Until(() => diagram.Selected.Contains(figure.Id), "the table selected");
+        RightClick(inside);
+        diagram.Selected.ShouldBe([figure.Id]);
+    }
 }

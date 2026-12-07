@@ -266,4 +266,31 @@ public sealed class MySqlToolsEdgeUiTests(MySqlServerUi my) : MySqlServerTests(m
         variables.Variables.Select(v => v.Name).Order(StringComparer.Ordinal).ShouldBe(["max_connect_errors", "max_connections"]);
         u.Click(u.Find<Button>(T("Variables.DeleteGroup")));
     }
+
+    [AvaloniaFact]
+    [Feature("AUTO-0014")]
+    public async Task A_maintenance_task_is_saved_only_when_a_name_is_asked_for_even_before_a_database_is_picked()
+    {
+        using var h = new Harness();
+        h.Services.SavedTasks.Save(new Dude.Core.Tasks.SavedTask { Kind = MySqlMaintenanceViewModel.TaskKind, Name = "elsewhere", DataSourceId = Guid.NewGuid() });
+        h.Services.SavedTasks.Save(new Dude.Core.Tasks.SavedTask { Kind = MySqlMaintenanceViewModel.TaskKind, Name = "nowhere" });
+        var maintenance = new MySqlMaintenanceViewModel(h.Services, My.Add(h), null);
+        await maintenance.SaveTaskAsync();
+        maintenance.SavedTasks.ShouldBeEmpty("nobody to ask for a name, and tasks of another data source or of none are not listed");
+        maintenance.AskText = (_, _) => Task.FromResult<string?>("no database");
+        await maintenance.SaveTaskAsync();
+        h.Services.SavedTasks.For(MySqlMaintenanceViewModel.TaskKind).Single(t => t.Name == "no database").State["database"].ShouldBeEmpty();
+        maintenance.SavedTasks.ShouldHaveSingleItem().Name.ShouldBe("no database");
+
+        // With a task picked, its name is offered.
+        maintenance.SelectedTask = maintenance.SavedTasks[0];
+        string? offered = null;
+        maintenance.AskText = (_, suggested) =>
+        {
+            offered = suggested;
+            return Task.FromResult<string?>(null);
+        };
+        await maintenance.SaveTaskAsync();
+        offered.ShouldBe("no database");
+    }
 }

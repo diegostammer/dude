@@ -142,6 +142,12 @@ public class SqlServerExplorerMoreUnitTests
         Call(view, "OnRowAction", new Button { DataContext = node }, new RoutedEventArgs());
         Call(new ExplorerToolView(), "OnRowAction", new Button { DataContext = node, Tag = "edit" }, new RoutedEventArgs()); // a view without its explorer
         Call(view, "OnRowAction", new TextBox { DataContext = node, Tag = "edit" }, new RoutedEventArgs()); // not a row button
+        h.ViewModel.Factory.OpenDocuments.OfType<DataSourceEditorViewModel>().ShouldBeEmpty();
+        var edit = new RoutedEventArgs();
+        Call(view, "OnRowAction", new Button { DataContext = node, Tag = "edit" }, edit); // the row's own button
+        edit.Handled.ShouldBeTrue();
+        explorer.Selected.ShouldBe(node);
+        h.ViewModel.Factory.OpenDocuments.OfType<DataSourceEditorViewModel>().ShouldHaveSingleItem();
         Call(new ExplorerToolView(), "OnRenameKeyDown", box, new KeyEventArgs { Key = Avalonia.Input.Key.Escape });
 
         // Double-click set to the designer on a row without one, or a data source: the usual toggle.
@@ -234,5 +240,31 @@ public class SqlServerExplorerMoreUnitTests
         ExplorerDetailsViewModel.RowsText(5).ShouldBe("5");
         DetailRow.Of(node).Kind.ShouldBe("DataSource");
         db.ShouldNotBeNull();
+    }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0145")]
+    public async Task Dropping_reads_dependents_only_for_sql_server_objects_in_a_schema()
+    {
+        using var h = new Harness();
+        var (explorer, node, db) = SqlServer(h);
+        var notes = new List<string>();
+        explorer.Confirm = (_, text) =>
+        {
+            notes.Add(text);
+            return Task.FromResult(false);
+        };
+
+        // A role (in no schema) of SQL Server, and a table of another engine: no dependents are read.
+        explorer.Selected = new ObjectNode(node, null, db.Find(ObjectKind.Role, "readers")!);
+        explorer.CanDropObject.ShouldBeTrue();
+        await explorer.DropObjectCommand.ExecuteAsync(null);
+        var pg = new DataSourceNode(explorer, h.Services.DataSources.Save(new DataSource { Name = "pg", DriverId = "postgresql" }));
+        var pgDb = new DbObject(ObjectKind.Database, "p");
+        var table = pgDb.Add(new DbObject(ObjectKind.Schema, "public")).Add(new DbObject(ObjectKind.Table, "t"));
+        pg.Adopt(pgDb);
+        explorer.Selected = new ObjectNode(pg, null, table);
+        await explorer.DropObjectCommand.ExecuteAsync(null);
+        notes.Count.ShouldBe(2, "both drops were asked about, then declined");
     }
 }

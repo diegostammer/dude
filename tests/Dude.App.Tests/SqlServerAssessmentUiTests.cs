@@ -75,6 +75,11 @@ public sealed class SqlServerAssessmentUiTests(SqlServerTestServer server) : Sql
                 u.Pick(T("Agent.Database"), "master");
                 await Refresh(u, tool);
                 tool.Findings.ShouldNotContain(r => r.Object == db);
+
+                // No database picked: master is checked.
+                tool.Database = null;
+                await Refresh(u, tool);
+                tool.Findings.ShouldNotContain(r => r.Object == db);
                 u.Pick(T("Agent.Database"), db);
 
                 // Vulnerabilities: sa, the login without the policy, sysadmin's members, guest, TRUSTWORTHY, the orphan.

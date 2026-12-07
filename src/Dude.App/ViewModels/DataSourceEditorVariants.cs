@@ -122,7 +122,7 @@ public sealed partial class DataSourceEditorViewModel
         ClientKeyPassword = draft.ClientKeyPassword;
         UseSystemTrustStore = v.Tls.UseSystemTrustStore;
         TlsVersion = TlsVersions.FirstOrDefault(t => t.Value == v.Tls.MinimumProtocol) ?? TlsVersions[0];
-        Network.Load(v.Ssh, v.Proxy, v.Tunnel, i => i < draft.HopSecrets.Count ? draft.HopSecrets[i] : null, draft.ProxyPassword);
+        Network.Load(v.Ssh, v.Proxy, v.Tunnel, i => draft.HopSecrets[i], draft.ProxyPassword); // one secret per hop, as both drafts take them
     }
 
     /// <summary>Adds a variant that starts as a copy of the settings shown, and shows it.</summary>

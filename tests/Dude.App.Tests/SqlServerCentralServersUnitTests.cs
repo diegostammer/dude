@@ -53,4 +53,25 @@ public sealed class SqlServerCentralServersUnitTests
         console.Output.ShouldBe([Localization.Loc.Instance["Console.NoDefinition"]]);
         console.PeekText.ShouldBeNull();
     }
+
+    [AvaloniaFact]
+    [Feature("EXPL-0016")]
+    public async Task Central_servers_are_listed_with_its_saved_password_or_without_and_shown_only_to_a_listener()
+    {
+        var driver = new ScriptedSqlServerDriver();
+        using var h = new Harness(s => s.Drivers.Register(driver));
+        var explorer = new ExplorerToolViewModel(h.Services); // not in a window: nobody listens yet
+        var plain = driver.Source(h);
+        var saved = h.Services.DataSources.Save(plain with { Id = Guid.NewGuid(), Name = "Saved", PasswordSource = PasswordSource.Saved });
+        h.Services.Secrets.Set(saved.SecretKey, "pw");
+
+        // Nobody listening, then a listener: what the central server holds (nothing here) is shown.
+        explorer.Selected = new DataSourceNode(explorer, plain);
+        await explorer.ShowCentralServers();
+        var found = new List<string>();
+        explorer.FoundRequested += (_, e) => found.Add(e.Item1);
+        explorer.Selected = new DataSourceNode(explorer, saved);
+        await explorer.ShowCentralServers();
+        found.ShouldBe([Dude.App.Localization.Loc.Instance.Format("Cms.Where", "Saved")]);
+    }
 }

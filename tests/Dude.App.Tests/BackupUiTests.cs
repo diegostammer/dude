@@ -374,8 +374,35 @@ public class BackupUiTests(PostgresUi pg)
         backup.CommandText.ShouldStartWith("wsl.exe -d Debian --exec env PGHOST=");
         backup.CommandText.ShouldContain("/usr/bin/pg_dump --verbose");
         h.Screenshot("backup-wsl");
+
         u.Pick(T("Backup.RunIn"), T("Backup.Host.Local"));
         backup.CommandText.ShouldContain("/usr/bin/pg_dump --verbose");
+
+        // Run in WSL: a stand-in wsl.exe on the PATH runs the command it is given, as WSL would; the dump is written.
+        var bin = Path.Combine(Harness.RepoRoot, "artifacts", "e2e-tools", "wsl-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(bin);
+        var wsl = Path.Combine(bin, "wsl.exe");
+        await File.WriteAllTextAsync(wsl, "#!/bin/bash\nwhile [ \"$1\" != \"--exec\" ]; do shift; done\nshift\nexec \"$@\"\n", TestContext.Current.CancellationToken);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(wsl, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        var path = Environment.GetEnvironmentVariable("PATH");
+        var dump = Path.Combine(DumpFolder(), "wsl.sql");
+        try
+        {
+            Environment.SetEnvironmentVariable("PATH", bin + Path.PathSeparator + path);
+            u.Fill(T("Backup.ToolsFolder"), ToolsFolder(pg));
+            u.Pick(T("Backup.RunIn"), T("Backup.Host.Wsl"));
+            u.Pick(T("Backup.Format"), T("Backup.Format.Plain"));
+            u.Fill(T("Backup.File"), dump);
+            await Run(u, h, backup);
+            File.ReadAllText(dump).ShouldContain("PostgreSQL database dump");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("PATH", path);
+        }
     }
 
     [AvaloniaFact]
@@ -401,5 +428,32 @@ public class BackupUiTests(PostgresUi pg)
         u.ChooseFromMenu(u.TreeRow("Shop"), T("Explorer.BackUp"));
         h.ViewModel.Factory.ActiveDocument.ShouldBeSameAs(first);
         h.ViewModel.Factory.OpenDocuments.OfType<BackupDocumentViewModel>().Count().ShouldBe(2);
+    }
+
+    [AvaloniaFact]
+    [Feature("BKUP-0016")]
+    public async Task A_finished_backup_refreshes_the_explorer_only_where_its_source_is_open()
+    {
+        using var h = new Harness();
+        var source = pg.Add(h);
+        var folder = DumpFolder();
+        async Task Run(BackupDocumentViewModel backup, string name)
+        {
+            backup.Method = backup.Methods.Single(m => m.Value == BackupMethod.BuiltIn);
+            backup.FilePath = Path.Combine(folder, name);
+            await backup.Run();
+            backup.StatusIsError.ShouldBeFalse(backup.Status + "\n" + backup.Log);
+            File.Exists(backup.FilePath).ShouldBeTrue();
+        }
+
+        // A tab of its own: nobody listens when it finishes.
+        await Run(new BackupDocumentViewModel(h.Services, source), "alone.sql");
+
+        // The window's tab: the data source is in the explorer but not expanded, then no longer there at all.
+        var id = $"{BackupDocumentViewModel.KindName}:{source.Id:N}:{Guid.NewGuid():N}";
+        var wired = h.ViewModel.Factory.DocumentCreator!(BackupDocumentViewModel.KindName, id).ShouldBeOfType<BackupDocumentViewModel>();
+        await Run(wired, "collapsed.sql");
+        h.Services.DataSources.Remove(source.Id);
+        await Run(wired, "removed.sql");
     }
 }

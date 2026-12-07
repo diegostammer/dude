@@ -174,4 +174,19 @@ public class CloudExplorerUiTests
         await Until(() => !account.IsBusy, "the missing profile");
         account.Status.ShouldNotBeNull().ShouldContain("no AWS profile named nowhere-");
     }
+
+    [AvaloniaFact]
+    [Feature("CONN-0316")]
+    public async Task A_sign_in_code_the_cloud_explorer_needs_is_asked_in_the_window()
+    {
+        using var h = new Harness();
+        var u = new User(h);
+        u.RunCommand("Cmd.CloudExplorer");
+        var cloud = h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<CloudExplorerViewModel>();
+        var code = cloud.AskCode("Enter the code", TestContext.Current.CancellationToken);
+        await Until(() => h.ViewModel.Prompt.IsOpen, "the code question");
+        h.ViewModel.Prompt.Title.ShouldBe("Enter the code");
+        u.Answer("123456");
+        (await code).ShouldBe("123456");
+    }
 }

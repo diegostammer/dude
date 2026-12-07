@@ -168,22 +168,20 @@ public sealed partial class MySqlMaintenanceViewModel
                     await ObjectSql.QueryAsync(session, $"USE {Dialect.Quote(database)}").ConfigureAwait(true);
                     await ObjectSql.QueryAsync(session, "SET @dude_sql_mode = @@SESSION.sql_mode").ConfigureAwait(true);
                     await ObjectSql.QueryAsync(session, $"SET SESSION sql_mode = {Dialect.StringLiteral(kept.SqlMode)}").ConfigureAwait(true);
-                    Exception? failed = null;
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo? failed = null;
                     try
                     {
                         await ObjectSql.QueryAsync(session, kept.Create).ConfigureAwait(true);
                     }
                     catch (Exception e)
                     {
-                        failed = e;
+                        failed = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e);
                     }
 
-                    // The session's own mode back either way (an await in a finally block leaves the compiler a branch no exception takes).
+                    // The session's own mode back either way (an await in a finally block leaves the compiler a branch no
+                    // exception takes), then the failure, if any, with its own stack.
                     await ObjectSql.QueryAsync(session, "SET SESSION sql_mode = @dude_sql_mode").ConfigureAwait(true);
-                    if (failed is not null)
-                    {
-                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failed);
-                    }
+                    failed?.Throw();
 
                     Disabled.Set(Source.Id, database, name, null);
                 }

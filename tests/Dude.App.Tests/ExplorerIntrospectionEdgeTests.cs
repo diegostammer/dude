@@ -141,4 +141,18 @@ public class ExplorerIntrospectionEdgeTests
         node.Children.Add(new DatabaseNode(node, new DbObject(ObjectKind.Database, "plain")));
         ObjectListViewModel.For(node).All.Select(o => (o.Owner, o.Comment)).ShouldBe([("admin", "main"), (string.Empty, string.Empty)]);
     }
+
+    [Fact]
+    [Feature("EXPL-0006")]
+    public void Every_relation_kind_a_server_reports_has_its_explorer_kind()
+    {
+        foreach (var (relkind, kind) in new[]
+        {
+            ("v", ObjectKind.View), ("V", ObjectKind.View), ("SO", ObjectKind.Sequence), ("m", ObjectKind.MaterializedView),
+            ("f", ObjectKind.ForeignTable), ("S", ObjectKind.Sequence), ("r", ObjectKind.Table), ("U", ObjectKind.Table),
+        })
+        {
+            ExplorerToolViewModel.KindOf(relkind).ShouldBe(kind, relkind);
+        }
+    }
 }

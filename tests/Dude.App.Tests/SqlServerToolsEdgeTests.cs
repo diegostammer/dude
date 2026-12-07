@@ -104,4 +104,57 @@ public sealed class SqlServerToolsEdgeTests
         permissions.StatusIsError.ShouldBeTrue();
         permissions.Status.ShouldBe("Cannot execute as the server principal");
     }
+
+    [AvaloniaFact]
+    [Feature("MONI-0111", "MONI-0114")]
+    public async Task The_tuning_advisor_keeps_a_database_asked_for_and_refuses_an_empty_workload_or_statement()
+    {
+        var driver = new ScriptedSqlServerDriver().Answer("sys.databases", ["name"], ["master"], ["shop"]);
+        using var h = new Harness(s => s.Drivers.Register(driver));
+        var source = driver.Source(h, "shop");
+
+        // Opened from the menu: the data source's database; asked for by a console before the list was there: that one.
+        var tool = new TuningAdvisorViewModel(h.Services, source);
+        tool.EnsureStarted();
+        await Until(() => tool.Databases.Count == 2 && !tool.IsBusy, "the databases");
+        tool.Database.ShouldBe("shop");
+        var asked = new TuningAdvisorViewModel(h.Services, source, "sqlserver-tuning:asked");
+        asked.Analyze("SELECT 1", "master");
+        asked.EnsureStarted();
+        await Until(() => asked.Databases.Count == 2 && !asked.IsBusy, "the databases");
+        asked.Database.ShouldBe("master");
+
+        // Nothing to analyze, and no statement to try hints on.
+        tool.Workload = "  ";
+        await tool.Analyze();
+        (tool.Status, tool.StatusIsError).ShouldBe((T("Tuning.NoWorkload"), true));
+        tool.HintStatement = " ";
+        await tool.FindHints();
+        (tool.Status, tool.StatusIsError).ShouldBe((T("Tuning.NoWorkload"), true));
+
+        // A top count that is no number takes twenty statements from the plan cache.
+        tool.WorkloadSource = tool.Sources.Single(s => s.Key == "PlanCache");
+        tool.Top = "many";
+        await tool.Analyze();
+        driver.Executed.ShouldContain(s => s.Contains("TOP (20)", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    [Feature("MONI-0001")]
+    public async Task Insights_start_from_the_built_in_dashboards_or_from_the_settings_saved()
+    {
+        var driver = new ScriptedSqlServerDriver().Answer("sys.databases", ["name"], ["master"]);
+        using var h = new Harness(s => s.Drivers.Register(driver));
+        var source = driver.Source(h);
+        var file = Path.Combine(h.Root, "insights.json");
+        var first = new InsightsViewModel(h.Services, source) { SettingsFile = file };
+        first.EnsureStarted();
+        await Until(() => first.Tabs.Count > 0 && !first.IsBusy, "the built-in dashboards");
+        first.EditSettings();
+        await first.ApplySettings();
+        File.Exists(file).ShouldBeTrue(first.Status);
+        var second = new InsightsViewModel(h.Services, source, "sqlserver-insights:saved") { SettingsFile = file };
+        second.EnsureStarted();
+        await Until(() => second.Tabs.Count == first.Tabs.Count && !second.IsBusy, "the saved dashboards");
+    }
 }

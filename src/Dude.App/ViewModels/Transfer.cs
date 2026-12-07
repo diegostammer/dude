@@ -169,7 +169,7 @@ public sealed partial class TransferDocumentViewModel : SourceDocument
 
             var rows = new Progress<long>(n =>
             {
-                var share = data.Rows.Count == 0 ? 1 : (double)n / data.Rows.Count;
+                var share = (double)n / data.Rows.Count; // reported after each batch of rows, so there are rows
                 progress.Report(share);
                 Progress = share * 100;
             });

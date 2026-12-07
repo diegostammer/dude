@@ -52,7 +52,7 @@ public static class ConsoleCommands
         services.Search.Add(new Dude.Core.Search.ItemSearchProvider(Dude.Core.Search.SearchResultKind.File, () =>
             from console in active().Factory.OpenDocuments.OfType<QueryConsoleViewModel>()
             from line in console.Bookmarks.Order()
-            select new Dude.Core.Search.SearchItem(loc.Format("Console.BookmarkAt", line, console.Title ?? console.Id), console.LineText(line), () =>
+            select new Dude.Core.Search.SearchItem(loc.Format("Console.BookmarkAt", line, console.Title), console.LineText(line), () =>
             {
                 active().Factory.Show(console);
                 console.GoToLine(line);

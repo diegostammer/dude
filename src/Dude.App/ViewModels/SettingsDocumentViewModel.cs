@@ -69,7 +69,7 @@ public sealed partial class SettingsDocumentViewModel : DudeDocument
         RunConfigurations = new RunConfigurationsViewModel(services)
         {
             Run = name => RunConfigurationRunner.RunAsync(main, services, name),
-            Changed = () => RunConfigurationRunner.RegisterCommands(services, () => main.Windows?.Active ?? main),
+            Changed = () => RunConfigurationRunner.RegisterCommands(services, main.ActiveWindow),
         };
         DataEditor = new DataEditorSettingsViewModel(services);
         SelectedPage = Pages[0];

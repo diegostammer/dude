@@ -75,6 +75,26 @@ public class ConnectionVaultEdgeTests
     }
 
     [AvaloniaFact]
+    [Feature("CONN-0190", "CONN-0315")]
+    public async Task The_keychain_unlocks_the_vault_once_and_a_workspace_is_scanned_without_asking()
+    {
+        using var h = new Harness();
+        Harness.Pump();
+
+        // Opened by the keychain, then already open.
+        (await ConnectionCommands.UnlockAsync(h.ViewModel)).ShouldBeTrue();
+        h.Services.Vault.State.ShouldBe(VaultState.Open);
+        (await ConnectionCommands.UnlockAsync(h.ViewModel)).ShouldBeTrue();
+
+        // With a workspace open, its folder is scanned: nothing is asked.
+        var folder = Path.Combine(h.Root, "ws");
+        h.Services.Workspaces.Create(folder, "ws");
+        await File.WriteAllBytesAsync(Path.Combine(folder, "shop.sqlite"), [], TestContext.Current.CancellationToken);
+        await ConnectionCommands.FindInFolderAsync(h.ViewModel);
+        h.ViewModel.Prompt.IsOpen.ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
     public async Task Housekeeping_rounds_never_overlap_and_a_failing_round_is_reported()
     {
         using var h = new Harness();

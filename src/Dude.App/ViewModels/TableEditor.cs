@@ -547,16 +547,16 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
         finally
         {
             IsBusy = false;
-            if (_countPending)
-            {
-                _countPending = false;
-                await CountRowsAsync().ConfigureAwait(true);
-            }
-
             NotifyEditState();
             OnPropertyChanged(nameof(KeyText));
             Value.Refresh();
             RefreshTools();
+        }
+
+        if (_countPending) // counted once the page is shown (only a page read in full asks for it)
+        {
+            _countPending = false;
+            await CountRowsAsync().ConfigureAwait(true);
         }
 
         if (Buffer is not null)
@@ -745,7 +745,7 @@ public sealed partial class TableEditorViewModel : DudeDocument, IDataSourceDocu
 
     private Task AddFilterAsync(string condition) => GoAsync(() =>
     {
-        Where = TableDataSql.And(Where, condition) ?? string.Empty;
+        Where = TableDataSql.And(Where, condition)!; // every filter added is a condition, so there is always one
         Offset = 0;
         TotalRows = null;
     });

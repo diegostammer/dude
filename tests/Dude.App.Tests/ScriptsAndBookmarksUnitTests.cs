@@ -121,4 +121,39 @@ public class ScriptsAndBookmarksUnitTests
         var table = new TableEditorViewModel(h.Services, h.Services.DataSources.Find(editor.DataSourceId)!, new TableRef(null, "t"));
         (table.Watermark, table.WatermarkSize, table.WatermarkColor).ShouldBe((null, 44, ConnectionTypes.NeutralColor));
     }
+
+    [AvaloniaFact]
+    [Feature("EDIT-0126")]
+    public async Task Only_an_edited_tab_of_the_same_file_shown_in_full_gives_its_text_to_an_export()
+    {
+        using var h = new Harness();
+        h.Services.Settings.Current.Text.LargeFileMegabytes = 1;
+        var folder = Directory.CreateDirectory(Path.Combine(h.Root, "scripts")).FullName;
+        string Write(string name, string text)
+        {
+            var path = Path.Combine(folder, name);
+            File.WriteAllText(path, text);
+            return path;
+        }
+
+        var plain = Write("plain.sql", "select 1;");
+        var edited = Write("edited.sql", "select 2;");
+        var big = Write("big.sql", new string('x', (1024 * 1024) + 10));
+        h.ViewModel.OpenFiles([plain, edited, big]);
+        var tabs = h.ViewModel.Factory.OpenDocuments.OfType<FileDocumentViewModel>().ToList();
+        tabs.Single(t => t.Path == edited).Text = "select 22;";
+        var large = tabs.Single(t => t.Path == big);
+        large.IsTruncated.ShouldBeTrue();
+        large.Text += "y";
+        large.IsModified.ShouldBeTrue();
+
+        var dialogs = new FakeFileDialogs();
+        h.ViewModel.FileDialogs = dialogs;
+        var target = Directory.CreateDirectory(Path.Combine(h.Root, "out")).FullName;
+        dialogs.Folders.Enqueue(target);
+        (await h.ViewModel.ExportScriptsAsync([plain, edited, big])).ShouldBe(3);
+        File.ReadAllText(Path.Combine(target, "plain.sql")).ShouldBe("select 1;");
+        File.ReadAllText(Path.Combine(target, "edited.sql")).ShouldBe("select 22;");
+        new FileInfo(Path.Combine(target, "big.sql")).Length.ShouldBe(new FileInfo(big).Length, "a file shown in part is exported as saved");
+    }
 }

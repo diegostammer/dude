@@ -249,7 +249,7 @@ public sealed partial class SchemaCompareViewModel
         if (Right.Kind.Value == SchemaSideKind.Live)
         {
             var script = await comparison.ScriptAsync(Right.Schema.Trim()).ConfigureAwait(true);
-            if (script.Alerts.Where(a => a.IsDataLoss).Select(a => a.Text).ToList() is { Count: > 0 } losses)
+            if (script.Alerts.Where(a => a.IsDataLoss).Select(a => a.Text).ToList() is var losses && losses.Count > 0)
             {
                 if (!(Confirm is { } ask && await ask(Loc.Instance["SqlCmp.Apply"], Loc.Instance["SqlCmp.DataLoss"] + Environment.NewLine + string.Join(Environment.NewLine, losses)).ConfigureAwait(true)))
                 {

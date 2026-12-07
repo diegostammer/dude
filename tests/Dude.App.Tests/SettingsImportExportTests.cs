@@ -79,7 +79,17 @@ public class SettingsImportExportTests
         settings.DataChangePermission = null!;
         settings.StructurePermission = null!;
         settings.OtherPermission = null!;
-        h.Services.Settings.Current.Permissions.Rules.ShouldHaveSingleItem().ConnectionType.ShouldBe(Core.Connections.ConnectionTypes.Production);
+        var rule = h.Services.Settings.Current.Permissions.Rules.ShouldHaveSingleItem();
+        rule.ConnectionType.ShouldBe(Core.Connections.ConnectionTypes.Production);
+
+        // A permission chosen sets the rule's action.
+        var refuse = settings.PermissionActions[^1];
+        settings.QueryPermission = refuse;
+        settings.DataChangePermission = refuse;
+        settings.StructurePermission = refuse;
+        settings.OtherPermission = refuse;
+        rule = h.Services.Settings.Current.Permissions.Rules.ShouldHaveSingleItem(); // each change is saved, and read back
+        (rule.Query, rule.DataChange, rule.Structure, rule.Other).ShouldBe((refuse.Value, refuse.Value, refuse.Value, refuse.Value));
 
         // A quick list's shortcut taken by a command, and by a binding of a command that no longer exists.
         h.Services.Settings.Current.Shortcuts["no.such.command"] = ["Ctrl+Alt+Shift+F9"];
@@ -96,6 +106,9 @@ public class SettingsImportExportTests
         h.Services.Secrets.Set($"datasource:{source.Id:N}:ssh", "hop");
         settings.RefreshSavedSecrets();
         settings.SavedSecrets.ShouldContain(r => r.Label == Dude.App.Localization.Loc.Instance.Format("Settings.SecretSsh", "Tunnelled", 1));
+        h.Services.Secrets.Set(source.SshSecretKey(1), "second hop");
+        settings.RefreshSavedSecrets();
+        settings.SavedSecrets.ShouldContain(r => r.Label == Dude.App.Localization.Loc.Instance.Format("Settings.SecretSsh", "Tunnelled", 2));
 
         // Run configurations: a name cleared, a data source chosen and cleared; changes register the commands with or without windows.
         var runs = settings.RunConfigurations;
