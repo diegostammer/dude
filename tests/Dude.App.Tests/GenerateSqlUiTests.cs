@@ -195,21 +195,6 @@ public class SqlGeneratorTests
         Should.Throw<ArgumentNullException>(() => SqlGenerator.Statement(GeneratedStatement.Select, bare, null!));
         new StatementChoice(GeneratedStatement.Select).ToString().ShouldBe(T("Generate.Select"));
     }
-
-    [AvaloniaFact]
-    public async Task The_generator_without_a_window_does_nothing()
-    {
-        var model = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "s");
-        var generator = new GenerateSqlViewModel(new Dude.Core.Connections.DataSource { Name = "x" }, model, Dude.Drivers.PostgreSql.PostgresDialect.Instance, () => Task.FromResult<string?>(null));
-        generator.SelectedKind.Kind.ShouldBe(GeneratedStatement.Ddl);
-        await Until(() => generator.Sql.Length == 0, "no DDL");
-        generator.ToNewConsole();
-        generator.ToCurrentConsole();
-        generator.Status.ShouldBe(T("Generate.NoConsole"));
-        generator.ToClipboard();
-        await generator.ToFile();
-        Should.Throw<ArgumentNullException>(() => new GenerateSqlViewModel(new Dude.Core.Connections.DataSource(), null!, Dude.Drivers.PostgreSql.PostgresDialect.Instance, () => Task.FromResult<string?>(null)));
-    }
 }
 
 /// <summary>The export dialog with several tables: zipped files and folders that are not there.</summary>
@@ -280,7 +265,28 @@ public class GenerateSqlEdgeTests
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>().FilePath.ShouldEndWith("s.t.csv");
         h.ViewModel.ExportObject(new ObjectNode(node, null, db.Find(Dude.Sdk.Metadata.ObjectKind.Schema, "s")!.Add(new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.View, "lone"))));
         h.ViewModel.Factory.ActiveDocument.ShouldBeOfType<ExportViewModel>().Title.ShouldContain("lone");
+
+        // A schema alone, or nothing, has no rows to export.
+        var exports = h.ViewModel.Factory.OpenDocuments.OfType<ExportViewModel>().Count();
+        h.ViewModel.ExportObject(schemaNode);
+        h.ViewModel.ExportObject(null);
+        h.ViewModel.Factory.OpenDocuments.OfType<ExportViewModel>().Count().ShouldBe(exports);
         explorer.Selected = null;
+    }
+
+    [AvaloniaFact]
+    public async Task The_generator_without_a_window_does_nothing()
+    {
+        var model = new Dude.Sdk.Metadata.DbObject(Dude.Sdk.Metadata.ObjectKind.Schema, "s");
+        var generator = new GenerateSqlViewModel(new Dude.Core.Connections.DataSource { Name = "x" }, model, Dude.Drivers.PostgreSql.PostgresDialect.Instance, () => Task.FromResult<string?>(null));
+        generator.SelectedKind.Kind.ShouldBe(GeneratedStatement.Ddl);
+        await Until(() => generator.Sql.Length == 0, "no DDL");
+        generator.ToNewConsole();
+        generator.ToCurrentConsole();
+        generator.Status.ShouldBe(T("Generate.NoConsole"));
+        generator.ToClipboard();
+        await generator.ToFile();
+        Should.Throw<ArgumentNullException>(() => new GenerateSqlViewModel(new Dude.Core.Connections.DataSource(), null!, Dude.Drivers.PostgreSql.PostgresDialect.Instance, () => Task.FromResult<string?>(null)));
     }
 }
 
