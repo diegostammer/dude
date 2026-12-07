@@ -188,5 +188,10 @@ public class ExplorerOrganiseMatchingTests
         await explorer.ChooseTagColorCommand.ExecuteAsync(null);
         explorer.TagColor("solo").ShouldBe("#123456");
         chosen.ShouldBeEmpty();
+
+        // The data source's own tags replaced.
+        answers.Enqueue("#solo, duo");
+        await explorer.EditTagsCommand.ExecuteAsync(null);
+        h.Services.DataSources.Find(id)!.Tags.ShouldBe(["solo", "duo"]);
     }
 }

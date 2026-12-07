@@ -48,6 +48,7 @@ public sealed partial class ModelDocumentViewModel
         SelectedPage = Diagram ?? Pages.OfType<DiagramViewModel>().First(); // the tables go onto the diagram shown, or the first
         var diagram = Diagram!.Diagram;
         var wanted = tables.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var count = 0;
         try
         {
             await using var connection = await _services.Connections.OpenAsync(source, _services.DataSources).ConfigureAwait(true);
@@ -75,7 +76,6 @@ public sealed partial class ModelDocumentViewModel
 
             var shown = Model.AllTables().Select(t => Key(t.Schema.Name, t.Table.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var items = await TablesAsync(connection, wanted.Where(t => !shown.Contains(t)).ToHashSet(StringComparer.OrdinalIgnoreCase)).ConfigureAwait(true);
-            var count = 0;
             if (items.Count > 0)
             {
                 var imported = await ReadAsync(connection, items).ConfigureAwait(true);
@@ -92,7 +92,6 @@ public sealed partial class ModelDocumentViewModel
 
             Status = Loc.Instance.Format("MsDiagram.Added", count);
             StatusIsError = false;
-            return count;
         }
         catch (Exception e) when (e is InvalidOperationException or InvalidDataException or IOException or System.Data.Common.DbException or ConnectionException)
         {
@@ -100,6 +99,8 @@ public sealed partial class ModelDocumentViewModel
             StatusIsError = true;
             return 0;
         }
+
+        return count;
     }
 
     /// <summary>The tables of the live database named in <paramref name="keys"/>, as its catalog lists them.</summary>

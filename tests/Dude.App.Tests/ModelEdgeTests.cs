@@ -160,6 +160,24 @@ public class ModelEdgeTests
         model.SelectedDiagram = new ModelItem("gone", "Gone", string.Empty);
         await model.RenameDiagramCommand.ExecuteAsync(null);
         asked.ShouldBeFalse();
+
+        // No diagram chosen: nothing is asked; one chosen and no name given: it keeps its name.
+        model.SelectedDiagram = null;
+        await model.RenameDiagramCommand.ExecuteAsync(null);
+        asked.ShouldBeFalse();
+        var first = model.Model.Diagrams[0];
+        model.SelectedDiagram = new ModelItem(first.Id, first.Name, string.Empty);
+        model.AskText = (_, _) => Task.FromResult<string?>(string.Empty);
+        var name = first.Name;
+        await model.RenameDiagramCommand.ExecuteAsync(null);
+        first.Name.ShouldBe(name);
+
+        // A new table while the selection names a figure no longer on the diagram: the first schema.
+        diagram.Selected.Add("no-such-figure");
+        diagram.Tool = DiagramTool.Table;
+        await diagram.PressAsync(1500, 100);
+        diagram.Release();
+        model.Model.Schemas[0].Tables.ShouldContain(t => t.Name != "kept");
     }
 
     /// <summary>Reaches the objects a task offers to import.</summary>
@@ -265,6 +283,25 @@ public class ModelEdgeTests
         await ConnectionUserExtensions.Until(() => h.ViewModel.Prompt.IsOpen, "the path prompt");
         h.ViewModel.Prompt.Text.ShouldStartWith(folder);
         u.Press(Avalonia.Input.PhysicalKey.Escape);
+    }
+
+    [AvaloniaFact]
+    [Feature("MODL-0060")]
+    public void The_model_s_keys_wait_only_while_one_of_its_boxes_has_the_keyboard()
+    {
+        using var h = new Harness();
+        var model = Open(h);
+        var view = new Dude.App.Views.ModelView { DataContext = model };
+        model.IsTyping.ShouldBeFalse("the tab is in no window");
+        var box = new Avalonia.Controls.TextBox();
+        var window = new Avalonia.Controls.Window { Content = new Avalonia.Controls.DockPanel { Children = { box, view } } };
+        window.Show();
+        Harness.Pump();
+        model.IsTyping.ShouldBeFalse("nothing has the keyboard");
+        box.Focus();
+        Harness.Pump();
+        model.IsTyping.ShouldBeTrue();
+        window.Close();
     }
 }
 

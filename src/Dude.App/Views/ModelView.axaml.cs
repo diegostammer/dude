@@ -99,7 +99,7 @@ public partial class ModelView : UserControl
         _subscribed = Model;
         if (Model is { } model)
         {
-            model.Typing = () => TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox;
+            model.Typing = () => TopLevel.GetTopLevel(this)?.FocusManager.GetFocusedElement() is TextBox;
             model.PropertyChanged += OnModelChanged;
             Arrange();
         }
