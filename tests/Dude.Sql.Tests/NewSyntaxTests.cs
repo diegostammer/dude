@@ -46,6 +46,8 @@ public class NewSyntaxTests
         SqlInspections.Inspect(script, Dialects.Pg, null).ShouldBeEmpty();
         SqlInspections.Inspect("SELECT a + b;\nSELECT * FROM t;\nSELECT *, tidy();\nSELECT tidy(1", Dialects.Pg, database).ShouldBeEmpty();
         SqlInspections.Inspect("\\connect x\nSELECT tidy();", Dialects.Pg, database).ShouldHaveSingleItem();
+        database.Add(new DbObject(ObjectKind.Procedure, "loose")); // a procedure outside any schema
+        SqlInspections.Inspect("SELECT sales.loose();", Dialects.Pg, database).ShouldBeEmpty("it is not in that schema");
         Should.Throw<ArgumentNullException>(() => SqlInspections.Inspect(null!, Dialects.Pg, database));
         Should.Throw<ArgumentNullException>(() => SqlInspections.Inspect("x", null!, database));
     }
