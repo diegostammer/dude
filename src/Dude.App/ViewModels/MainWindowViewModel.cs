@@ -556,7 +556,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private QueryConsoleViewModel Console(DataSource source, string? id = null)
     {
         QueryConsoleViewModel? console = null;
-        console = new(_services, source, () => Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().FirstOrDefault(n => n.Source.Id == source.Id)?.Model,
+        console = new(_services, source, () => DataSourceNodes().FirstOrDefault(n => n.Source.Id == source.Id)?.Model,
             id ?? $"{QueryConsoleViewModel.KindName}:{source.Id:N}:{Guid.NewGuid():N}")
         {
             MaxRows = AdvancedNumber("grid.maxRows", (int)Math.Min(int.MaxValue, _services.Settings.Current.Execution.MaxRows)),
@@ -587,6 +587,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Opens (or brings forward) the audit log.</summary>
     public AuditLogViewModel OpenAuditLog() => (AuditLogViewModel)Factory.OpenDocument(new AuditLogViewModel(_services));
+
+    /// <summary>The data sources' nodes anywhere in the explorer, folders included.</summary>
+    private IEnumerable<DataSourceNode> DataSourceNodes() => Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>();
 
     private static IEnumerable<ExplorerNode> Flatten(ExplorerNode node)
     {
@@ -1294,7 +1297,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Database objects already loaded in the explorer, for Search Everywhere.</summary>
     public IEnumerable<SearchItem> DatabaseObjectItems()
     {
-        foreach (var node in Factory.Explorer.Roots.SelectMany(Flatten).OfType<DataSourceNode>().Where(n => n.Model is not null).ToList())
+        foreach (var node in DataSourceNodes().Where(n => n.Model is not null).ToList())
         {
             foreach (var model in Descendants(node.Model!).Where(o => !NotSearched.Contains(o.Kind)))
             {
