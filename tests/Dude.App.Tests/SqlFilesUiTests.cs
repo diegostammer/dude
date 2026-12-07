@@ -278,6 +278,18 @@ public class SqlFilesUiTests
         File.WriteAllText(Path.Combine(repo, "later.sql"), "select 4;");
         await Until(() => h.ViewModel.Factory.Files.Roots.SelectMany(r => r.SelfAndDescendants()).OfType<FileNode>().Any(n => n.Label == "later.sql"), "the new file in the tree");
 
+        // Git's own data changing (reading the Git states rewrites its index) leaves the tree as it is: no rebuild after
+        // the debounce of a change on disk.
+        var tree = h.ViewModel.Factory.Files.Roots.Single(r => r.FullPath == repo);
+        File.WriteAllText(Path.Combine(repo, ".git", "dude-note"), "x");
+        for (var end = DateTime.UtcNow.AddSeconds(1); DateTime.UtcNow < end;)
+        {
+            Harness.Pump();
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+
+        h.ViewModel.Factory.Files.Roots.Single(r => r.FullPath == repo).ShouldBeSameAs(tree);
+
         // A console's SQL kept as a bookmark with its data source, database and schema.
         var shop = h.Services.DataSources.Save(new DataSource { Name = "Shop", Database = "shop", DefaultSchema = "sales", Host = "127.0.0.1", Port = 1 });
         h.ViewModel.Factory.Explorer.Rebuild();
@@ -297,18 +309,7 @@ public class SqlFilesUiTests
         u.Click(u.Find<ToggleButton>(T("Files.Title")));
         u.TreeRow(T("Files.SqlBookmarks")).ShouldNotBeNull();
         u.Open(T("Files.SqlBookmarks"));
-        // The tree may rebuild under the pointer (a folder it watches changed): the user simply tries again.
-        bool Opened() => h.ViewModel.Factory.ActiveDocument is FileDocumentViewModel { Path: { } opened } && opened.EndsWith("Order count.sql", StringComparison.Ordinal);
-        for (var attempt = 0; attempt < 3 && !Opened(); attempt++)
-        {
-            var bookmarkRow = u.TreeRow("Order count.sql");
-            bookmarkRow.BringIntoView(); // the user scrolls down to it
-            Harness.Pump();
-            u.DoubleClick(bookmarkRow);
-            await Task.Delay(200, TestContext.Current.CancellationToken);
-            Harness.Pump();
-        }
-
+        u.DoubleClick(u.TreeRow("Order count.sql"));
         (await Wait(h, "Order count.sql")).Target.Selected!.Value.ShouldBe(shop.Id);
 
         // Quick Load puts a bookmark, another tab's text or a history entry into the active editor.
