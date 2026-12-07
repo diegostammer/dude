@@ -22,9 +22,21 @@ public class SqlServerTestServer : IAsyncLifetime
 
     public static string SaPassword => External is null ? Password : Environment.GetEnvironmentVariable("DUDE_TEST_MSSQL_PASSWORD") ?? Password;
 
-    public string Host => External is { } server ? server.Split(',')[0] : _container!.Hostname;
+    public virtual string Host => External is { } server ? server.Split(',')[0] : _container!.Hostname;
 
-    public int Port => External is { } server ? int.Parse(server.Split(',')[1], System.Globalization.CultureInfo.InvariantCulture) : _container!.GetMappedPublicPort(1433);
+    public virtual int Port => External is { } server ? int.Parse(server.Split(',')[1], System.Globalization.CultureInfo.InvariantCulture) : _container!.GetMappedPublicPort(1433);
+
+    /// <summary>The SQL login the tests use (sa, or the login of an external server's connection string).</summary>
+    public virtual string Login => "sa";
+
+    /// <summary>The login's password.</summary>
+    public virtual string LoginPassword => SaPassword;
+
+    /// <summary>Whether the server is a container this fixture starts (false: one already running).</summary>
+    protected virtual bool Starts => External is null;
+
+    /// <summary>Whether a server is there to test (an external one may be absent: its tests skip).</summary>
+    public virtual bool Available => true;
 
     /// <summary>The server's address on Docker's default bridge (for a bastion container to reach it); DUDE_TEST_MSSQL_IP for an external server.</summary>
     public string IpAddress => External is null ? _container!.IpAddress
@@ -37,8 +49,8 @@ public class SqlServerTestServer : IAsyncLifetime
     public string ConnectionString(string database = "master") => new SqlConnectionStringBuilder
     {
         DataSource = $"{Host},{Port}",
-        UserID = "sa",
-        Password = SaPassword,
+        UserID = Login,
+        Password = LoginPassword,
         InitialCatalog = database,
         TrustServerCertificate = true,
         Encrypt = SqlConnectionEncryptOption.Optional,
@@ -47,7 +59,12 @@ public class SqlServerTestServer : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        if (External is null)
+        if (!Available)
+        {
+            return;
+        }
+
+        if (Starts)
         {
             _container = (await ConfigureAsync(new ContainerBuilder(Image)))
                 .WithName($"dude-test-ms-{Guid.NewGuid():N}"[..24])

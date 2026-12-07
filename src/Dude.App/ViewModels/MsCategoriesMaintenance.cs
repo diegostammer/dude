@@ -52,9 +52,11 @@ public static partial class MsCategories
     private const string AgentKey = @"SOFTWARE\Microsoft\MSSQLServer\SQLServerAgent";
 
     /// <summary>
-    /// The Agent's properties: restarts, its error log, the alert system's mail profile and fail-safe operator, the job
-    /// history limits, the idle CPU condition and the connection's login timeout. Each changed one is written with the
-    /// Agent's procedures; on Linux the server keeps these in mssql-conf instead, which the form's hint says.
+    /// The Agent's properties: restarts, its error log, the alert system (mail profile, pager address templates, token
+    /// replacement, fail-safe operator and how it is notified), event forwarding, the job system's shutdown time-out, the
+    /// job history limits and a purge of old history, the idle CPU condition and the connection (local host alias, login
+    /// time-out). Each changed one is written with the Agent's procedures; on Linux the server keeps these in mssql-conf
+    /// instead, which the form's hint says.
     /// </summary>
     private static async Task<MsTask> AgentProperties(MsAdminViewModel vm, MsRow row)
     {
@@ -82,6 +84,7 @@ public static partial class MsCategories
         var level = Number(P("errorlogging_level"), 7);
         var method = Number(Of(alerts, "AlertNotificationMethod"), 0);
         var maxRows = Number(P("jobhistory_max_rows"), -1);
+        string A(string column) => Of(alerts, column);
         return new MsTask(string.Empty, "msdb", t =>
         {
             if (linux)
@@ -102,6 +105,8 @@ public static partial class MsCategories
             Set("restart_server", "sqlserver_restart", $"{Flag("restart_server")}");
             Set("restart_agent", "monitor_autostart", $"{Flag("restart_agent")}");
             Set("error_log", "errorlog_file", S(t["error_log"]));
+            Set("oem_log", "oem_errorlog", $"{Flag("oem_log")}");
+            Set("net_send", "error_recipient", S(t["net_send"]));
             if (Changed(t, "log_errors") || Changed(t, "log_warnings") || Changed(t, "log_information"))
             {
                 set.Add($"@errorlogging_level = {Flag("log_errors") | (Flag("log_warnings") * 2) | (Flag("log_information") * 4)}");
@@ -123,14 +128,35 @@ public static partial class MsCategories
             Set("idle_cpu", "cpu_poller_enabled", $"{Flag("idle_cpu")}");
             Set("idle_percent", "idle_cpu_percent", $"{Number(t["idle_percent"], 10)}");
             Set("idle_seconds", "idle_cpu_duration", $"{Number(t["idle_seconds"], 600)}");
+            Set("shutdown_timeout", "job_shutdown_timeout", $"{Number(t["shutdown_timeout"], 15)}");
+            Set("replace_tokens", "alert_replace_runtime_tokens", $"{Flag("replace_tokens")}");
+            Set("local_host", "local_host_server", S(t["local_host"]));
             Set("login_timeout", "login_timeout", $"{Number(t["login_timeout"], 30)}");
-            var alert = Changed(t, "failsafe") || Changed(t, "failsafe_email") || Changed(t, "failsafe_pager")
-                ? $"EXEC master.dbo.sp_MSsetalertinfo @failsafeoperator = {S(t["failsafe"])}, @notificationmethod = {Flag("failsafe_email") | (Flag("failsafe_pager") * 2)};"
-                : null;
+
+            // The alert system's settings: the fail-safe operator and how it is told, event forwarding, pager templates.
+            var alert = new List<string>();
+            void Alert(string[] keys, string text)
+            {
+                if (keys.Any(k => Changed(t, k)))
+                {
+                    alert.Add(text);
+                }
+            }
+
+            Alert(["failsafe", "failsafe_email", "failsafe_pager", "failsafe_netsend"], $"@failsafeoperator = {S(t["failsafe"])}, @notificationmethod = {Flag("failsafe_email") | (Flag("failsafe_pager") * 2) | (Flag("failsafe_netsend") * 4)}");
+            Alert(["forward", "forward_server", "forward_severity", "forward_all"], t.On("forward")
+                ? $"@forwardingserver = {S(t["forward_server"])}, @forwardingseverity = {Number(t["forward_severity"], 1)}, @forwardalways = {Flag("forward_all")}"
+                : "@forwardingserver = N''");
+            Alert(["pager_to"], $"@pagertotemplate = {S(t["pager_to"])}");
+            Alert(["pager_cc"], $"@pagercctemplate = {S(t["pager_cc"])}");
+            Alert(["pager_subject"], $"@pagersubjecttemplate = {S(t["pager_subject"])}");
+            Alert(["pager_body"], $"@pagersendsubjectonly = {1 - Flag("pager_body")}");
+            var purge = Number(t["purge_days"], 0);
             return
             [
                 .. set.Count > 0 ? new[] { $"EXEC msdb.dbo.sp_set_sqlagent_properties {string.Join(", ", set.Distinct())};" } : [],
-                .. alert is null ? [] : new[] { alert },
+                .. alert.Count > 0 ? new[] { $"EXEC master.dbo.sp_MSsetalertinfo {string.Join(", ", alert)};" } : [],
+                .. purge > 0 ? new[] { $"DECLARE @oldest datetime = DATEADD(day, -{purge}, GETDATE()); EXEC msdb.dbo.sp_purge_jobhistory @oldest_date = @oldest;" } : [],
             ];
         },
         [
@@ -140,16 +166,31 @@ public static partial class MsCategories
             Check("log_errors", "Ms.F.LogErrors", (level & 1) != 0),
             Check("log_warnings", "Ms.F.LogWarnings", (level & 2) != 0),
             Check("log_information", "Ms.F.LogInformation", (level & 4) != 0),
+            Check("oem_log", "Ms.F.OemErrorLog", P("oem_errorlog") == "1"),
+            Text("net_send", "Ms.F.NetSendRecipient", P("error_recipient")),
             Choice("mail_profile", "Ms.F.MailProfile", ["", .. profiles], profile),
+            Text("pager_to", "Ms.F.PagerTo", A("AlertPagerToTemplate")),
+            Text("pager_cc", "Ms.F.PagerCc", A("AlertPagerCCTemplate")),
+            Text("pager_subject", "Ms.F.PagerSubject", A("AlertPagerSubjectTemplate")),
+            Check("pager_body", "Ms.F.PagerBody", A("AlertPagerSendSubjectOnly") != "1"),
+            Check("replace_tokens", "Ms.F.ReplaceTokens", P("alert_replace_runtime_tokens") == "1"),
             Choice("failsafe", "Ms.F.FailSafeOperator", ["", .. operators], Of(alerts, "AlertFailSafeOperator")),
             Check("failsafe_email", "Ms.F.FailSafeEmail", (method & 1) != 0).When(t => t["failsafe"].Length > 0),
             Check("failsafe_pager", "Ms.F.FailSafePager", (method & 2) != 0).When(t => t["failsafe"].Length > 0),
+            Check("failsafe_netsend", "Ms.F.FailSafeNetSend", (method & 4) != 0).When(t => t["failsafe"].Length > 0),
+            Check("forward", "Ms.F.Forward", A("AlertForwardingServer").Length > 0),
+            Text("forward_server", "Ms.F.ForwardServer", A("AlertForwardingServer")).When(t => t.On("forward")),
+            Check("forward_all", "Ms.F.ForwardAll", A("AlertForwardAlways") == "1").When(t => t.On("forward")),
+            Text("forward_severity", "Ms.F.ForwardSeverity", A("AlertForwardingSeverity")).When(t => t.On("forward")),
+            Text("shutdown_timeout", "Ms.F.ShutdownTimeout", P("job_shutdown_timeout")),
             Check("limit_history", "Ms.F.LimitHistory", maxRows > 0),
             Text("history_rows", "Ms.F.HistoryRows", maxRows > 0 ? $"{maxRows}" : "1000").When(t => t.On("limit_history")),
             Text("history_rows_per_job", "Ms.F.HistoryRowsPerJob", P("jobhistory_max_rows_per_job")).When(t => t.On("limit_history")),
+            Text("purge_days", "Ms.F.PurgeHistoryDays"),
             Check("idle_cpu", "Ms.F.IdleCpu", P("cpu_poller_enabled") == "1"),
             Text("idle_percent", "Ms.F.IdlePercent", P("idle_cpu_percent")).When(t => t.On("idle_cpu")),
             Text("idle_seconds", "Ms.F.IdleSeconds", P("idle_cpu_duration")).When(t => t.On("idle_cpu")),
+            Text("local_host", "Ms.F.LocalHostAlias", P("local_host_server")),
             Text("login_timeout", "Ms.F.LoginTimeout", P("login_timeout")),
         ])
         {

@@ -32,10 +32,10 @@ public abstract class SqlServerToolUiTests(SqlServerTestServer server)
             Host = Server.Host,
             Port = Server.Port,
             Database = database,
-            User = "sa",
+            User = Server.Login,
             PasswordSource = PasswordSource.Saved,
         });
-        h.Services.Secrets.Set(source.SecretKey, SqlServerTestServer.SaPassword);
+        h.Services.Secrets.Set(source.SecretKey, Server.LoginPassword);
         h.ViewModel.Factory.Explorer.Rebuild();
         return (h, new User(h), dialogs);
     }

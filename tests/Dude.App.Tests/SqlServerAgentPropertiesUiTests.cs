@@ -66,10 +66,13 @@ public sealed class SqlServerAgentPropertiesUiTests(SqlServerTestServer server) 
     }
 
     private static TextTable Properties(string maxRows) => new(
-        ["sqlserver_restart", "monitor_autostart", "errorlog_file", "errorlogging_level", "jobhistory_max_rows", "jobhistory_max_rows_per_job", "cpu_poller_enabled", "idle_cpu_percent", "idle_cpu_duration", "login_timeout"],
-        [["1", "1", @"C:\log\SQLAGENT.OUT", "7", maxRows, "100", "0", "10", "600", "30"]]);
+        ["sqlserver_restart", "monitor_autostart", "errorlog_file", "errorlogging_level", "jobhistory_max_rows", "jobhistory_max_rows_per_job", "cpu_poller_enabled", "idle_cpu_percent", "idle_cpu_duration", "login_timeout",
+            "oem_errorlog", "error_recipient", "job_shutdown_timeout", "alert_replace_runtime_tokens", "local_host_server"],
+        [["1", "1", @"C:\log\SQLAGENT.OUT", "7", maxRows, "100", "0", "10", "600", "30", "0", string.Empty, "15", "0", string.Empty]]);
 
-    private static readonly TextTable Alerts = new(["AlertFailSafeOperator", "AlertNotificationMethod"], [["ops", "3"]]);
+    private static readonly TextTable Alerts = new(
+        ["AlertFailSafeOperator", "AlertNotificationMethod", "AlertForwardingServer", "AlertForwardingSeverity", "AlertPagerToTemplate", "AlertPagerCCTemplate", "AlertPagerSubjectTemplate", "AlertPagerSendSubjectOnly", "AlertForwardAlways"],
+        [["ops", "3", "CENTRAL", "16", "<pager>@example.com", string.Empty, "alert", "0", "1"]]);
 
     [AvaloniaFact]
     public void Agent_property_changes_make_the_agent_procedures_on_windows()
@@ -99,6 +102,29 @@ public sealed class SqlServerAgentPropertiesUiTests(SqlServerTestServer server) 
                 + "@cpu_poller_enabled = 1, @idle_cpu_percent = 20, @idle_cpu_duration = 900, @login_timeout = 45;",
             "EXEC master.dbo.sp_MSsetalertinfo @failsafeoperator = N'other', @notificationmethod = 1;",
         ]);
+
+        // The other pages: error log extras, pager templates, tokens, net send, forwarding, job system, purge, connection.
+        (form.On("forward"), form["forward_server"], form["forward_severity"], form.On("forward_all"), form.On("pager_body")).ShouldBe((true, "CENTRAL", "16", true, true));
+        form.Field("oem_log").IsChecked = true;
+        form.Field("net_send").Text = "desk";
+        form.Field("shutdown_timeout").Text = "30";
+        form.Field("replace_tokens").IsChecked = true;
+        form.Field("local_host").Text = "ALIAS";
+        form.Field("failsafe_netsend").IsChecked = true;
+        form.Field("forward_severity").Text = "20";
+        form.Field("forward_all").IsChecked = false;
+        form.Field("pager_to").Text = "<p>@pager";
+        form.Field("pager_cc").Text = "cc@example.com";
+        form.Field("pager_subject").Text = "subject";
+        form.Field("pager_body").IsChecked = false;
+        form.Field("purge_days").Text = "30";
+        form.Statements[0].ShouldContain("@oem_errorlog = 1, @error_recipient = N'desk'");
+        form.Statements[0].ShouldContain("@job_shutdown_timeout = 30, @alert_replace_runtime_tokens = 1, @local_host_server = N'ALIAS', @login_timeout = 45;");
+        form.Statements[1].ShouldBe("EXEC master.dbo.sp_MSsetalertinfo @failsafeoperator = N'other', @notificationmethod = 5, @forwardingserver = N'CENTRAL', @forwardingseverity = 20, @forwardalways = 0, "
+            + "@pagertotemplate = N'<p>@pager', @pagercctemplate = N'cc@example.com', @pagersubjecttemplate = N'subject', @pagersendsubjectonly = 1;");
+        form.Statements[2].ShouldBe("DECLARE @oldest datetime = DATEADD(day, -30, GETDATE()); EXEC msdb.dbo.sp_purge_jobhistory @oldest_date = @oldest;");
+        form.Field("forward").IsChecked = false;
+        form.Statements[1].ShouldContain("@notificationmethod = 5, @forwardingserver = N'', @pagertotemplate");
 
         // The history limit lifted, then set again on a server without one.
         form.Field("limit_history").IsChecked = false;

@@ -103,6 +103,32 @@ public sealed partial class MsField : ObservableObject
         return this;
     }
 
+    /// <summary>The names listed follow other fields (the columns of the table picked).</summary>
+    public Func<MsTask, IReadOnlyList<string>>? ItemsWhen { get; private set; }
+
+    public MsField ItemsFrom(Func<MsTask, IReadOnlyList<string>> names)
+    {
+        ItemsWhen = names;
+        return this;
+    }
+
+    /// <summary>Lists new names, none ticked, unless they are the ones listed; true when they changed.</summary>
+    internal bool Refill(IReadOnlyList<string> names)
+    {
+        if (Items.Select(i => i.Name).SequenceEqual(names))
+        {
+            return false;
+        }
+
+        Items.Clear();
+        foreach (var name in names)
+        {
+            Items.Add(new MsItem(name));
+        }
+
+        return true;
+    }
+
     /// <summary>Puts in new choices; the choice stays when it is one of them, else the first is chosen.</summary>
     internal void Offer(IReadOnlyList<string> options)
     {
@@ -244,6 +270,14 @@ public sealed partial class MsTask : ObservableObject
                 if (field.OptionsWhen is { } options)
                 {
                     field.Offer(options(this));
+                }
+
+                if (field.ItemsWhen is { } names && field.Refill(names(this)))
+                {
+                    foreach (var item in field.Items)
+                    {
+                        item.PropertyChanged += (_, _) => Update();
+                    }
                 }
             }
         }

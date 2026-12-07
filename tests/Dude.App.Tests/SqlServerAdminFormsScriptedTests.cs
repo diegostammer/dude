@@ -509,9 +509,11 @@ public sealed class SqlServerAdminFormsScriptedTests
         using var __ = h;
 
         // The Agent's properties: the error log levels and the mail profile, each written when changed.
-        string[] columns = ["errorlogging_level", "jobhistory_max_rows", "sqlserver_restart", "monitor_autostart", "errorlog_file", "jobhistory_max_rows_per_job", "cpu_poller_enabled", "idle_cpu_percent", "idle_cpu_duration", "login_timeout"];
-        var properties = new TextTable(columns, [["7", "1000", "1", "1", "/var/opt/mssql/log/SQLAGENT.OUT", "100", "0", "10", "600", "30"]]);
-        var alerts = new TextTable(["AlertNotificationMethod", "AlertFailSafeOperator"], [["0", string.Empty]]);
+        string[] columns = ["errorlogging_level", "jobhistory_max_rows", "sqlserver_restart", "monitor_autostart", "errorlog_file", "jobhistory_max_rows_per_job", "cpu_poller_enabled", "idle_cpu_percent", "idle_cpu_duration", "login_timeout",
+            "oem_errorlog", "error_recipient", "job_shutdown_timeout", "alert_replace_runtime_tokens", "local_host_server"];
+        var properties = new TextTable(columns, [["7", "1000", "1", "1", "/var/opt/mssql/log/SQLAGENT.OUT", "100", "0", "10", "600", "30", "0", string.Empty, "15", "0", string.Empty]]);
+        var alerts = new TextTable(["AlertNotificationMethod", "AlertFailSafeOperator", "AlertForwardingServer", "AlertForwardingSeverity", "AlertPagerToTemplate", "AlertPagerCCTemplate", "AlertPagerSubjectTemplate", "AlertPagerSendSubjectOnly", "AlertForwardAlways"],
+            [["0", string.Empty, string.Empty, "131", string.Empty, string.Empty, string.Empty, "0", "0"]]);
         var agent = MsCategories.AgentForm(properties, alerts, ["mail"], [], string.Empty, linux: false);
         Fill(agent).ShouldBeEmpty();
         foreach (var level in new[] { "log_errors", "log_warnings", "log_information" })

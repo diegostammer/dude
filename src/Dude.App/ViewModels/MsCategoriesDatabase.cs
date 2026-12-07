@@ -162,6 +162,7 @@ public static partial class MsCategories
                 new("Ms.A.Partition") { Form = Partition },
                 new("Explorer.Statistics") { Form = (vm, r) => NewStatistics(vm, r.Name) },
                 new("Ms.A.NewIndex") { Form = (vm, r) => NewIndex(vm, r.Name) },
+                new("Ms.A.FullTextIndex") { Form = (vm, r) => FullTextIndex(vm, r.Name) },
             ],
         },
         new("indexes", true, """
