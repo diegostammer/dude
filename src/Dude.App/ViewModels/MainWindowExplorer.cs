@@ -292,6 +292,11 @@ public sealed partial class MainWindowViewModel
             _ => null,
         })
         { AskText = (title, text) => vm.Prompt.AskAsync(title, text) }),
+        [EnterpriseBackupViewModel.KindName] = (vm, source, _) => vm.EnterpriseBackup(source),
+        [EnterpriseRestoreViewModel.KindName] = (vm, source, _) => vm.EnterpriseRestore(source),
+        [EnterpriseBackupHistoryViewModel.KindName] = (vm, source, _) => vm.BackupHistory(source),
+        [MySqlAuditViewModel.KindName] = (vm, source, _) => vm.Audit(source),
+        [MySqlFirewallViewModel.KindName] = (vm, source, _) => vm.Firewall(source),
         ["usages"] = (vm, _, node) => vm.Usages(((ObjectNode)node).EffectiveSource, ((ObjectNode)node).Model.Path),
     };
 

@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dude.App.ViewModels"
+             xmlns:l="using:Dude.App.Localization"
+             xmlns:c="using:Dude.App.Controls"
+             x:Class="Dude.App.Views.MySqlFirewallView"
+             x:DataType="vm:MySqlFirewallViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DudeBorderBrush}">
+      <WrapPanel Margin="6,3" ItemSpacing="4" LineSpacing="4">
+        <Button Classes="icon" Width="26" Height="26" Padding="4" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{l:Tr Monitor.Refresh}" AutomationProperties.Name="{l:Tr Monitor.Refresh}">
+          <c:Icon Kind="RefreshCw" />
+        </Button>
+        <TextBlock Text="{Binding InstallState}" VerticalAlignment="Center" Margin="4,0" />
+        <ComboBox ItemsSource="{Binding InstallChoices}" SelectedItem="{Binding InstallChoice}" Height="26" MinWidth="130" IsVisible="{Binding !IsInstalled}"
+                  AutomationProperties.Name="{l:Tr Enterprise.InstallAs}" ToolTip.Tip="{l:Tr Enterprise.InstallAs}" />
+        <Button Height="26" Padding="8,0" Command="{Binding InstallCommand}" IsVisible="{Binding !IsInstalled}" Content="{l:Tr EntFirewall.Install}"
+                AutomationProperties.Name="{l:Tr EntFirewall.Install}" />
+        <Button Height="26" Padding="8,0" Command="{Binding UninstallCommand}" IsVisible="{Binding IsInstalled}" Content="{l:Tr EntFirewall.Uninstall}"
+                AutomationProperties.Name="{l:Tr EntFirewall.Uninstall}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" Classes.error="{Binding StatusIsError}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+      </WrapPanel>
+    </Border>
+    <TabControl IsEnabled="{Binding IsInstalled}">
+      <TabItem Header="{l:Tr EntFirewall.Profiles}" AutomationProperties.Name="{l:Tr EntFirewall.Profiles}">
+        <Grid ColumnDefinitions="300,*" Margin="6">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
+              <TextBlock Classes="section" Text="{l:Tr EntFirewall.NewProfile}" />
+              <TextBox Text="{Binding NewName}" PlaceholderText="{l:Tr EntFirewall.NameHint}" AutomationProperties.Name="{l:Tr EntFirewall.NewName}" />
+              <WrapPanel ItemSpacing="8" LineSpacing="4">
+                <CheckBox IsChecked="{Binding NewIsGroup}" IsEnabled="{Binding HasAccounts}" Content="{l:Tr EntFirewall.Group}" AutomationProperties.Name="{l:Tr EntFirewall.IsGroup}" />
+                <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding NewMode}" MinWidth="130" AutomationProperties.Name="{l:Tr EntFirewall.NewMode}" />
+              </WrapPanel>
+              <Button Command="{Binding CreateProfileCommand}" Content="{l:Tr EntFirewall.Create}" AutomationProperties.Name="{l:Tr EntFirewall.Create}" />
+            </StackPanel>
+            <DataGrid ItemsSource="{Binding Profiles}" SelectedItem="{Binding Selected}" IsReadOnly="True" AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
+                      SelectionMode="Single" AutomationProperties.Name="{l:Tr EntFirewall.Profiles}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="{l:Tr DataSource.Name}" Binding="{Binding Name}" x:DataType="vm:FirewallProfile" Width="*" />
+                <DataGridTextColumn Header="{l:Tr Properties.Kind}" Binding="{Binding KindText}" x:DataType="vm:FirewallProfile" />
+                <DataGridTextColumn Header="{l:Tr EntFirewall.Mode}" Binding="{Binding Mode}" x:DataType="vm:FirewallProfile" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </DockPanel>
+          <StackPanel Grid.Column="1" Margin="10,0,0,0" Spacing="6" IsEnabled="{Binding HasSelection}">
+            <TextBlock Classes="section" Text="{l:Tr EntFirewall.Mode}" />
+            <WrapPanel ItemSpacing="4" LineSpacing="4">
+              <Button Command="{Binding SetModeCommand}" CommandParameter="RECORDING" Content="{l:Tr EntFirewall.Record}" AutomationProperties.Name="{l:Tr EntFirewall.Record}" />
+              <Button Command="{Binding SetModeCommand}" CommandParameter="PROTECTING" Content="{l:Tr EntFirewall.Protect}" AutomationProperties.Name="{l:Tr EntFirewall.Protect}" />
+              <Button Command="{Binding SetModeCommand}" CommandParameter="DETECTING" Content="{l:Tr EntFirewall.Detect}" AutomationProperties.Name="{l:Tr EntFirewall.Detect}" />
+              <Button Command="{Binding SetModeCommand}" CommandParameter="OFF" Content="{l:Tr EntFirewall.Off}" AutomationProperties.Name="{l:Tr EntFirewall.Off}" />
+              <Button Command="{Binding SetModeCommand}" CommandParameter="RESET" Content="{l:Tr EntFirewall.Reset}" AutomationProperties.Name="{l:Tr EntFirewall.Reset}" />
+            </WrapPanel>
+            <TextBlock Classes="section" Text="{l:Tr EntFirewall.Rules}" />
+            <ListBox ItemsSource="{Binding Rules}" SelectedItem="{Binding SelectedRule}" MinHeight="120" MaxHeight="260" AutomationProperties.Name="{l:Tr EntFirewall.Rules}" />
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBox Text="{Binding NewRule}" PlaceholderText="{l:Tr EntFirewall.RuleHint}" AutomationProperties.Name="{l:Tr EntFirewall.NewRule}" />
+              <Button Grid.Column="1" Margin="4,0,0,0" Command="{Binding AddRuleCommand}" Content="{l:Tr EntFirewall.AddRule}" AutomationProperties.Name="{l:Tr EntFirewall.AddRule}" />
+              <Button Grid.Column="2" Margin="4,0,0,0" Command="{Binding RemoveRuleCommand}" Content="{l:Tr EntFirewall.RemoveRule}" AutomationProperties.Name="{l:Tr EntFirewall.RemoveRule}" />
+            </Grid>
+            <StackPanel Spacing="6" IsVisible="{Binding IsGroupSelected}">
+              <TextBlock Classes="section" Text="{l:Tr EntFirewall.Members}" />
+              <ListBox ItemsSource="{Binding Members}" SelectedItem="{Binding SelectedMember}" MaxHeight="160" AutomationProperties.Name="{l:Tr EntFirewall.Members}" />
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBox Text="{Binding NewMember}" PlaceholderText="user@host" AutomationProperties.Name="{l:Tr EntFirewall.NewMember}" />
+                <Button Grid.Column="1" Margin="4,0,0,0" Command="{Binding AddMemberCommand}" Content="{l:Tr EntFirewall.AddMember}" AutomationProperties.Name="{l:Tr EntFirewall.AddMember}" />
+                <Button Grid.Column="2" Margin="4,0,0,0" Command="{Binding RemoveMemberCommand}" Content="{l:Tr EntFirewall.RemoveMember}"
+                        AutomationProperties.Name="{l:Tr EntFirewall.RemoveMember}" />
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </TabItem>
+      <TabItem Header="{l:Tr EntFirewall.Activity}" AutomationProperties.Name="{l:Tr EntFirewall.Activity}">
+        <Grid ColumnDefinitions="300,*" Margin="6">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr EntFirewall.Counters}" />
+            <ListBox ItemsSource="{Binding Counters}" AutomationProperties.Name="{l:Tr EntFirewall.Counters}" />
+          </DockPanel>
+          <DockPanel Grid.Column="1" Margin="10,0,0,0">
+            <TextBlock DockPanel.Dock="Top" Classes="section" Text="{l:Tr EntFirewall.Blocked}" />
+            <TextBlock DockPanel.Dock="Top" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,4" Text="{l:Tr EntFirewall.LogHint}" />
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+              <Button Content="{l:Tr EntFirewall.LogOn}" Command="{Binding LogOnCommand}" IsVisible="{Binding !LogsBlocked}"
+                      ToolTip.Tip="log_error_verbosity = 3" AutomationProperties.Name="{l:Tr EntFirewall.LogOn}" />
+              <Button Content="{l:Tr EntFirewall.LogOff}" Command="{Binding LogOffCommand}" IsVisible="{Binding LogsBlocked}"
+                      AutomationProperties.Name="{l:Tr EntFirewall.LogOff}" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Blocked}" AutomationProperties.Name="{l:Tr EntFirewall.Blocked}" />
+          </DockPanel>
+        </Grid>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

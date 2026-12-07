@@ -40,6 +40,7 @@
     <Compile Include="../Dude.Drivers.MySql.Tests/AuthServers.cs" Link="AuthServers.cs" />
     <!-- The SQL Server (container, or the one DUDE_TEST_MSSQL_SERVER names), shared with the SQL Server tools tests. -->
     <Compile Include="../Dude.Tools.Tests/SqlServerTestServer.cs" Link="SqlServerTestServer.cs" />
+    <Compile Include="../Dude.Drivers.MySql.Tests/EnterpriseServers.cs" Link="EnterpriseServers.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

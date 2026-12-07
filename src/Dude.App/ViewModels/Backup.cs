@@ -71,7 +71,7 @@ public abstract partial class BackupToolDocument : SourceDocument
         nameof(Progress), nameof(IsIndeterminate), nameof(Title), nameof(IsBusy), nameof(SelectedTask), nameof(IsModified), nameof(CanRun),
         nameof(IsNative), nameof(IsLocal), nameof(IsDocker), nameof(IsWsl), nameof(Source), nameof(Color), nameof(TabColor), nameof(TabIcon),
         nameof(HasTabIcon), nameof(IsActive), nameof(Context), nameof(Owner), nameof(Factory), nameof(HasSelectedTask), nameof(ArgumentsEdited),
-        nameof(Formats), nameof(Shows), nameof(Flags), "Consistencies", "ShowsConsistency",
+        nameof(Formats), nameof(Shows), nameof(Flags), "Consistencies", "ShowsConsistency", "CronLine", "Checks", "CanRestore", "Step",
     ];
 
     /// <summary>Where the last-used tool location is remembered (shared by backup and restore).</summary>
@@ -314,15 +314,18 @@ public abstract partial class BackupToolDocument : SourceDocument
         Refresh();
     }
 
-    /// <summary>Copies the command for a terminal.</summary>
-    [RelayCommand]
-    public void CopyCommand()
+    /// <summary>Puts text on the clipboard.</summary>
+    protected void RaiseCopy(string text)
     {
-        if (CommandText.Length > 0)
+        if (text.Length > 0)
         {
-            CopyRequested?.Invoke(this, CommandText);
+            CopyRequested?.Invoke(this, text);
         }
     }
+
+    /// <summary>Copies the command for a terminal.</summary>
+    [RelayCommand]
+    public void CopyCommand() => RaiseCopy(CommandText);
 
     /// <summary>Picks the file with the platform's file chooser.</summary>
     [RelayCommand]
@@ -527,7 +530,7 @@ public abstract partial class BackupToolDocument : SourceDocument
         var steps = new List<ProcessPlan>();
         steps.AddRange(Before(file));
         steps.Add(main);
-        steps.AddRange(After(file));
+        steps.AddRange(After(file, endpoint.Settings));
         var progress = new NativeProgress(ExpectedTables);
         var failures = new List<string>();
         try
@@ -568,6 +571,23 @@ public abstract partial class BackupToolDocument : SourceDocument
     /// <summary>Steps after the tool ran (copying the file out of a container).</summary>
     protected virtual IEnumerable<ProcessPlan> After(string file) => [];
 
+    /// <summary>Steps after the tool ran, which may connect with the data source's resolved settings.</summary>
+    protected virtual IEnumerable<ProcessPlan> After(string file, ConnectionSettings settings) => After(file);
+
+    /// <summary>Runs another command of the tools where they run (listing an image), into the log; returns its lines.</summary>
+    protected async Task<IReadOnlyList<string>> RunToolAsync(NativeCommand command, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var lines = new List<string>();
+        AppendLog("$ " + NativeTools.Render(command, Location, Windows));
+        var code = await ProcessRunner.RunAsync(NativeTools.Plan(command, Location, Windows), line =>
+        {
+            lines.Add(line);
+            AppendLog(line);
+        }, token).ConfigureAwait(true);
+        return code == 0 ? lines : throw new InvalidOperationException(Loc.Instance.Format("Backup.ToolFailed", command.Tool, code));
+    }
+
     /// <summary>Tables the run goes through, for progress (0: unknown).</summary>
     protected virtual int ExpectedTables => 0;
 
@@ -577,7 +597,7 @@ public abstract partial class BackupToolDocument : SourceDocument
     protected string ExpandFile() => Expand(FilePath.Trim());
 
     /// <summary>Replaces {database}, {source}, {date} and {time} in a file name or an argument.</summary>
-    private string Expand(string text)
+    protected string Expand(string text)
     {
         var now = DateTime.Now;
         return text

@@ -45,7 +45,7 @@ public abstract class MySqlDataSourceUiTestsBase(MySqlServerUi my, bool mariaDb)
     }
 
     [AvaloniaFact]
-    [Feature("CONN-0020", "CONN-0046", "CONN-0199")]
+    [Feature("CONN-0020", "CONN-0046", "CONN-0199", "CONN-0215")]
     public async Task A_pasted_url_driver_properties_and_tls_reach_the_session()
     {
         var db = await My.NewDatabaseAsync("src");
@@ -79,6 +79,15 @@ public abstract class MySqlDataSourceUiTestsBase(MySqlServerUi my, bool mariaDb)
             u.FillField("sql_mode", "ANSI_QUOTES");
             u.FillField("time_zone", "+02:00");
             u.FillField("init_command", "SET @dude_init = 7");
+
+            // One managed client library for MySQL and MariaDB: every protocol option of it is a field here.
+            foreach (var option in Dude.Drivers.MySql.MySqlDriver.Instance.Info.Properties)
+            {
+                u.Find<Control>(option.Name).ShouldNotBeNull(option.Name);
+            }
+
+            u.FillField("keepalive", "30");
+            u.Check("interactive");
             h.Screenshot(MariaDb ? "mariadb-data-source-properties" : "mysql-data-source-properties");
 
             // The connection test names the server.
@@ -86,6 +95,9 @@ public abstract class MySqlDataSourceUiTestsBase(MySqlServerUi my, bool mariaDb)
             editor.StatusIsError.ShouldBeFalse(editor.Status);
             editor.Diagnostics.ShouldNotBeNull().ShouldContain(MariaDb ? "MariaDB" : "MySQL");
             u.Click(T("DataSource.Save"));
+            var saved = h.Services.DataSources.All.Single().Properties;
+            saved["keepalive"].ShouldBe("30");
+            saved["interactive"].ShouldBe("true");
 
             // The session has them all, and runs over TLS and compression.
             await u.ExpandSource(h, "Pasted");

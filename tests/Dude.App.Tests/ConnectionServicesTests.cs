@@ -507,6 +507,11 @@ public class ConnectionServicesTests
 
         // The catalog and the explorer with nobody listening, nothing selected.
         new ConnectionCatalogViewModel(s.App).Choose(ConnectionCatalogViewModel.Presets[0]);
+        var listened = new ConnectionCatalogViewModel(s.App);
+        DataSource? chosen = null;
+        listened.Chosen += (_, source) => chosen = source;
+        listened.Choose(ConnectionCatalogViewModel.Presets[0]);
+        chosen.ShouldNotBeNull().Name.ShouldBe(ConnectionCatalogViewModel.Presets[0].Name);
         Should.Throw<ArgumentNullException>(() => new ConnectionCatalogViewModel(s.App).Choose(null!));
         var explorer = new ExplorerToolViewModel(s.App);
         explorer.OpenCatalog();
@@ -632,6 +637,7 @@ public class ConnectionServicesTests
         Should.Throw<ArgumentNullException>(() => SqlNames.For(null!, dialect, null, "t"));
         Should.Throw<ArgumentNullException>(() => SqlNames.Format(null!, false, null, "t"));
         new TunnelItem("d", "l", "t", "u", 1, false).State.ShouldBe(T("Tunnels.Down"));
+        new TunnelItem("d", "l", "t", "u", 1, true).State.ShouldBe(T("Tunnels.Alive"));
         var unreadable = Path.Combine(s.Root, "bad.crt");
         File.WriteAllText(unreadable, "not a certificate");
         CertificateItem.Read(unreadable).IsReadable.ShouldBeFalse();

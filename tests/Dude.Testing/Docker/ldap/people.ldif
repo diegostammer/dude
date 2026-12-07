@@ -1,0 +1,29 @@
+dn: dc=dude,dc=test
+objectClass: dcObject
+objectClass: organization
+dc: dude
+o: DUDE tests
+
+dn: ou=people,dc=dude,dc=test
+objectClass: organizationalUnit
+ou: people
+
+dn: uid=dudeldap,ou=people,dc=dude,dc=test
+objectClass: inetOrgPerson
+uid: dudeldap
+cn: DUDE LDAP
+sn: LDAP
+userPassword: ldap-secret
+
+dn: uid=dudesasl,ou=people,dc=dude,dc=test
+objectClass: inetOrgPerson
+uid: dudesasl
+cn: DUDE SASL
+sn: SASL
+userPassword: sasl-secret
+
+dn: uid=dudegss,ou=people,dc=dude,dc=test
+objectClass: inetOrgPerson
+uid: dudegss
+cn: DUDE GSSAPI
+sn: GSSAPI
