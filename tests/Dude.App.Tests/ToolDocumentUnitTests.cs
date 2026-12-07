@@ -278,6 +278,11 @@ public class ToolDocumentUnitTests
         explorer.Selected = new DatabaseNode(sourceNode, new DbObject(ObjectKind.Database, "shop"));
         explorer.NewObject(PostgresDesigner.Schema);
         var listened = new ExplorerToolViewModel(h.Services);
+        var tools = new List<ToolRequest>();
+        listened.ToolRequested += (_, request) => tools.Add(request);
+        listened.Selected = new DataSourceNode(listened, source);
+        listened.Diagnose();
+        tools.Single().Source.ShouldBe(source);
         DbObject? context = null;
         listened.DesignRequested += (_, request) => context = request.Form.Context;
         var loaded = new DbObject(ObjectKind.Database, "shop");

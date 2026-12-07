@@ -751,6 +751,22 @@ public class SettingsPagesTests
         s.ThemeBase = "dark"; // no theme being edited: nothing to change
         s.ThemeBase.ShouldBe("light");
 
+        // Duplicating or renaming needs a theme and a name; a theme created without a name gets the default one.
+        s.NewThemeName = "Edges Copy";
+        s.DuplicateTheme(); // no theme: nothing
+        s.RenameTheme();
+        s.NewThemeName = "  ";
+        s.CreateTheme();
+        s.SelectedCustomTheme.Name.ShouldBe(Dude.App.Localization.Loc.Instance["Settings.MyTheme"]);
+        s.DuplicateTheme(); // no name: nothing
+        s.RenameTheme();
+        s.NewThemeName = "Edges Copy";
+        s.DuplicateTheme();
+        s.NewThemeName = "Edges Renamed";
+        s.RenameTheme();
+        s.CustomThemes.Select(t => t.Name).ShouldContain("Edges Renamed");
+        s.CustomThemes.Select(t => t.Name).ShouldNotContain("Edges Copy", "the copy was renamed");
+
         // A question that may be turned off, asked without settings to remember it in, is asked.
         var confirm = new ConfirmViewModel();
         var answer = confirm.AskAsync("t", "m", "some.question");
